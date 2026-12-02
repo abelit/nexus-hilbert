@@ -5,7 +5,7 @@ metadata:
   os: [linux]
   requires:
     bins: [find, du]
-  ongrid:
+  nexus_hilbert:
     scope: edge
     edge_runtime: subprocess
     edge_capabilities:
@@ -14,7 +14,7 @@ metadata:
     activation:
       mode: keyword
       keywords: [disk, 磁盘, du]
-    min_ongrid_version: ">=0.7.30"
+    min_nexus_hilbert_version: ">=0.7.30"
 tools:
   - name: edge_du
     impl: edge:disk.DuSummary

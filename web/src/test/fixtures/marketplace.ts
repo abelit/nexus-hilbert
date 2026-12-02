@@ -44,7 +44,7 @@ export const etcdPack: InstalledPack = {
 };
 
 export const registries: RegistryEntry[] = [
-  { name: 'ongrid-official', url: 'https://registry.ongrid.io', allowed: true },
+  { name: 'nexus-hilbert-official', url: 'https://registry.nexus-hilbert.io', allowed: true },
 ];
 
 export const registriesEmpty: RegistryEntry[] = [];

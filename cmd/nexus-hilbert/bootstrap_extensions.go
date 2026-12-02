@@ -77,7 +77,7 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 	mpRepo := managermarketplacedata.NewRepo(storage.db)
 	mpDevMode := strings.EqualFold(envcompat.Get("MARKETPLACE_DEVMODE"), "true") ||
 		envcompat.Get("MARKETPLACE_DEVMODE") == ""
-	mpRequireSigned := []string{"ongrid-official"}
+	mpRequireSigned := []string{"nexus-hilbert-official", "ongrid-official"}
 	if v := strings.TrimSpace(envcompat.Get("MARKETPLACE_REQUIRE_SIGNED_SOURCES")); v != "" {
 		mpRequireSigned = mpRequireSigned[:0]
 		for _, part := range strings.Split(v, ",") {
@@ -101,7 +101,7 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 		BuiltinSkillsRoots:   []string{builtinSkillsRoot},
 		BuiltinAgentsRoots:   []string{builtinAgentsRoot},
 		StagingDir:           filepath.Join(os.TempDir(), "ongrid-marketplace-staging"),
-		AllowedSources:       []string{"ongrid-official", "local"},
+		AllowedSources:       []string{"nexus-hilbert-official", "ongrid-official", "local"},
 		RequireSignedSources: mpRequireSigned,
 		SignaturePinnedKey:   mpPinnedKey,
 		DevMode:              mpDevMode,

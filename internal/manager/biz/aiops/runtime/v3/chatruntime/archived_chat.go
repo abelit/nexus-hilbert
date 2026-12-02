@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/google/uuid"
 	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/graph"
 	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
+	"github.com/google/uuid"
 )
 
 type archivedChatReader interface {

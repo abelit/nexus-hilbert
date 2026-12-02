@@ -347,8 +347,8 @@ func walkSkillsRoot(skillsDir, resolvedRoot string) ([]*Skill, []LoadWarning) {
 		if sk.Activation.Mode == "" {
 			sk.Activation.Mode = "always"
 		}
-		if sk.Metadata.Ongrid.Activation.Mode == "" {
-			sk.Metadata.Ongrid.Activation.Mode = sk.Activation.Mode
+		if ext := sk.Metadata.ExtensionPtr(); ext.Activation.Mode == "" {
+			ext.Activation.Mode = sk.Activation.Mode
 		}
 		skills = append(skills, sk)
 		return nil

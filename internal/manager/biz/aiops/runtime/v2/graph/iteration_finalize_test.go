@@ -2,8 +2,8 @@ package graph
 
 import (
 	"context"
-	"github.com/cloudwego/eino/schema"
 	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/cloudwego/eino/schema"
 	"strings"
 	"testing"
 )

@@ -22,7 +22,7 @@ export interface InstallSource {
   url?: string;
   /** optional git ref (branch/tag); only meaningful for type=git. */
   ref?: string;
-  /** registry name (e.g. "ongrid-official"); required for type=registry. */
+  /** registry name (e.g. "nexus-hilbert-official"); required for type=registry. */
   registry?: string;
   /** pack slug under the registry. */
   pack_id?: string;

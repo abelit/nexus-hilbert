@@ -8,11 +8,11 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 	"github.com/cloudwego/eino/callbacks"
 	"github.com/cloudwego/eino/components"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
-	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 	"github.com/prometheus/client_golang/prometheus"
 )
 

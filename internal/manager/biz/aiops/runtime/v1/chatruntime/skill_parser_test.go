@@ -88,19 +88,19 @@ func TestParseSkillMd_WithOngridExt(t *testing.T) {
 	if len(warns) != 0 {
 		t.Fatalf("expected no warnings, got %+v", warns)
 	}
-	if sk.Metadata.Ongrid.Scope != "edge" {
-		t.Errorf("Ongrid.Scope = %q, want edge", sk.Metadata.Ongrid.Scope)
+	if sk.Metadata.Extension().Scope != "edge" {
+		t.Errorf("Ongrid.Scope = %q, want edge", sk.Metadata.Extension().Scope)
 	}
-	if sk.Metadata.Ongrid.EdgeRuntime != "subprocess" {
-		t.Errorf("Ongrid.EdgeRuntime = %q", sk.Metadata.Ongrid.EdgeRuntime)
+	if sk.Metadata.Extension().EdgeRuntime != "subprocess" {
+		t.Errorf("Ongrid.EdgeRuntime = %q", sk.Metadata.Extension().EdgeRuntime)
 	}
-	if len(sk.Metadata.Ongrid.EdgeCapabilities) != 2 {
-		t.Errorf("EdgeCapabilities len = %d, want 2", len(sk.Metadata.Ongrid.EdgeCapabilities))
+	if len(sk.Metadata.Extension().EdgeCapabilities) != 2 {
+		t.Errorf("EdgeCapabilities len = %d, want 2", len(sk.Metadata.Extension().EdgeCapabilities))
 	}
-	if sk.Metadata.Ongrid.MinOngridVersion != ">=0.7.30" {
-		t.Errorf("MinOngridVersion = %q", sk.Metadata.Ongrid.MinOngridVersion)
+	if sk.Metadata.Extension().MinimumVersion() != ">=0.7.30" {
+		t.Errorf("MinimumVersion = %q", sk.Metadata.Extension().MinimumVersion())
 	}
-	// metadata.ongrid.activation should win and be reflected in
+	// metadata.nexus_hilbert.activation should win and be reflected in
 	// top-level Activation per the parser's reconciliation rule.
 	if sk.Activation.Mode != "keyword" {
 		t.Errorf("Activation.Mode = %q, want keyword (from Nexus Hilbert ext)", sk.Activation.Mode)
@@ -208,6 +208,23 @@ func TestNormalizeSkillBodyH1_AlreadyTagged(t *testing.T) {
 }
 
 // --- helpers ---
+
+func TestParseSkillMd_AcceptsLegacyOngridExt(t *testing.T) {
+	sk, _, err := ParseSkillMd(fixtureSkill("with_legacy_ongrid_ext"))
+	if err != nil {
+		t.Fatalf("ParseSkillMd: %v", err)
+	}
+	ext := sk.Metadata.Extension()
+	if ext.Scope != "edge" {
+		t.Errorf("Scope = %q, want edge", ext.Scope)
+	}
+	if ext.MinimumVersion() != ">=0.7.30" {
+		t.Errorf("MinimumVersion = %q, want legacy version", ext.MinimumVersion())
+	}
+	if sk.Activation.Mode != "keyword" {
+		t.Errorf("Activation.Mode = %q, want keyword", sk.Activation.Mode)
+	}
+}
 
 func strSliceEq(a, b []string) bool {
 	if len(a) != len(b) {

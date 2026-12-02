@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cloudwego/eino/schema"
 	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/graph/callbacks"
 	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
+	"github.com/cloudwego/eino/schema"
 )
 
 func TestGraphErrorBudgetClassification(t *testing.T) {

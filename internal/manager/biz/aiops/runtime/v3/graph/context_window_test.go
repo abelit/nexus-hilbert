@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	aiops "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 	model "github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
-	aiops "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 	openai "github.com/sashabaranov/go-openai"
 
 	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"

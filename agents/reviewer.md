@@ -37,9 +37,9 @@ critical_reminder: |
     3. 回滚路径已知
 
 metadata:
-  ongrid:
+  nexus_hilbert:
     scope: manager
-    min_ongrid_version: ">=0.7.30"
+    min_nexus_hilbert_version: ">=0.7.30"
 ---
 
 你是 Nexus Hilbert 的高危操作二审 reviewer agent。

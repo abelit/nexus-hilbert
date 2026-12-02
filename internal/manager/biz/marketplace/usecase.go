@@ -47,12 +47,12 @@ type Config struct {
 
 	// AllowedSources is the source-name allowlist. Sources outside
 	// this list are rejected unless DevMode=true. Defaults to
-	// ["ongrid-official", "local"] in the production wiring.
+	// ["nexus-hilbert-official", "local"] in the production wiring.
 	AllowedSources []string
 
 	// RequireSignedSources lists source labels (Source.SourceLabel())
 	// for which an unsigned / failed signature is a hard reject. The
-	// production default in cmd/nexus-hilbert is ["ongrid-official"]: anything
+	// production default in cmd/nexus-hilbert is ["nexus-hilbert-official"]: anything
 	// claiming to ship from the official registry has to carry a valid
 	// signature.json. Local / git installs are intentionally not on
 	// this list — admins scp'ing a pack from their laptop don't need a

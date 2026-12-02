@@ -96,15 +96,15 @@ func ParseSkillMd(path string) (*Skill, []LoadWarning, error) {
 	// Reconcile metadata.ongrid.activation vs top-level activation.
 	// — both are accepted; ongrid one wins on conflict, with
 	// a warning so the author knows.
-	if sk.Metadata.Ongrid.Activation.Mode != "" {
-		if sk.Activation.Mode != "" && sk.Metadata.Ongrid.Activation.Mode != sk.Activation.Mode {
+	if sk.Metadata.Extension().Activation.Mode != "" {
+		if sk.Activation.Mode != "" && sk.Metadata.Extension().Activation.Mode != sk.Activation.Mode {
 			warnings = append(warnings, LoadWarning{
 				Path:   path,
 				Code:   "activation_conflict",
 				Reason: "both top-level activation and metadata.ongrid.activation are set; using metadata.ongrid.activation",
 			})
 		}
-		sk.Activation = sk.Metadata.Ongrid.Activation
+		sk.Activation = sk.Metadata.Extension().Activation
 	}
 
 	return &sk, warnings, nil

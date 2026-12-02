@@ -29,7 +29,7 @@ const (
 
 	// SourceTypeRegistry resolves (Registry, PackID, Version) through a
 	// configured registry proxy. v1 only knows
-	// "ongrid-official" — the proxy implementation lands in a
+	// "nexus-hilbert-official" — the proxy implementation lands in a
 	// follow-up PR; today the manager rejects this type unless the
 	// caller hands it the resolved tarball URL via the Registry+URL
 	// route (i.e. effectively a tarball install with a labelled source).
@@ -56,7 +56,7 @@ type Source struct {
 	Ref string `json:"ref,omitempty"`
 
 	// Registry is the configured registry name for SourceTypeRegistry
-	// (e.g. "ongrid-official"). Must appear in cfg.AllowedSources or
+	// (e.g. "nexus-hilbert-official"). Must appear in cfg.AllowedSources or
 	// cfg.DevMode must be true.
 	Registry string `json:"registry,omitempty"`
 

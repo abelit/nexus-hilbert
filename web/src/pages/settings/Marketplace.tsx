@@ -50,7 +50,7 @@ import { tr as trInline, useI18n } from '@/i18n/locale';
 //   A. 已安装列表 (top, default visible) — list + per-row [详情] expand + [卸载]
 //   B. 安装新包 (3-tab card: 本地路径 / Tarball URL / Git URL)
 //
-// 注册表入口（ongrid-official / openclaw-bridge）下架——后端 v1 stub 不
+// 注册表入口（nexus-hilbert-official / openclaw-bridge）下架——后端 v1 stub 不
 // 工作。Source.Type "registry" 仍在 API 类型里保留，未来 backend 真正实现
 // registry proxy 后再把 tab 加回来。
 //
@@ -439,7 +439,7 @@ function Meta({
 // ---------- B. install card ---------------------------------------------------
 
 // 注册表入口暂时下架（运营 / 用户都看不懂；也明确"等首批客户
-// 上规模再启动 ongrid-official"）。后端 SourceTypeRegistry 保留，未来恢复
+// 上规模再启动 nexus-hilbert-official"）。后端 SourceTypeRegistry 保留，未来恢复
 // 只需把 'registry' 加回这个 list 即可。
 const TABS: Array<{ key: SourceType | 'upload'; labelZh: string; labelEn: string; icon: IconType }> = [
   { key: 'upload', labelZh: '上传文件', labelEn: 'Upload', icon: Upload },

@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudwego/eino/schema"
 	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
 	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 	"github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
+	"github.com/cloudwego/eino/schema"
 )
 
 func TestRuntimeRemovedOrReplacedToolRejectsStaleReference(t *testing.T) {

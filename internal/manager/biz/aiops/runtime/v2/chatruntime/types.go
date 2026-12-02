@@ -177,6 +177,18 @@ type OngridExt struct {
 	// MinOngridVersion gates loading on the running ongrid build (e.g.
 	// ">=0.7.30"). Failed gate produces a warning, not an error, in PR-2.
 	MinOngridVersion string `yaml:"min_ongrid_version" json:"min_ongrid_version"`
+
+	// MinNexusHilbertVersion is the rebranded key. Manifests should write this;
+	// MinOngridVersion is still accepted for one release.
+	MinNexusHilbertVersion string `yaml:"min_nexus_hilbert_version" json:"min_nexus_hilbert_version"`
+}
+
+// MinimumVersion returns the new key when set, otherwise the legacy key.
+func (e OngridExt) MinimumVersion() string {
+	if e.MinNexusHilbertVersion != "" {
+		return e.MinNexusHilbertVersion
+	}
+	return e.MinOngridVersion
 }
 
 // SkillMetadata is the `metadata` frontmatter subtree common to both
@@ -188,8 +200,33 @@ type SkillMetadata struct {
 	// Requires is the openclaw `metadata.requires` shape.
 	Requires Requires `yaml:"requires" json:"requires"`
 
-	// Ongrid is the Nexus Hilbert-private extension subtree.
-	Ongrid OngridExt `yaml:"ongrid" json:"ongrid"`
+	// NexusHilbert is the rebranded extension subtree. Ongrid is the legacy
+	// key, accepted for one release.
+	NexusHilbert OngridExt `yaml:"nexus_hilbert" json:"nexus_hilbert"`
+	Ongrid       OngridExt `yaml:"ongrid" json:"ongrid"`
+}
+
+func (m SkillMetadata) usesNexusHilbert() bool {
+	e := m.NexusHilbert
+	return e.Scope != "" || e.EdgeRuntime != "" || len(e.EdgeCapabilities) > 0 ||
+		e.Activation.Mode != "" || e.MinimumVersion() != ""
+}
+
+// Extension returns the rebranded subtree when it carries any value,
+// otherwise the legacy subtree.
+func (m SkillMetadata) Extension() OngridExt {
+	if m.usesNexusHilbert() {
+		return m.NexusHilbert
+	}
+	return m.Ongrid
+}
+
+// ExtensionPtr is the mutable form used by the parser's activation fallback.
+func (m *SkillMetadata) ExtensionPtr() *OngridExt {
+	if m.usesNexusHilbert() {
+		return &m.NexusHilbert
+	}
+	return &m.Ongrid
 }
 
 // ToolDecl is a single tool declared by a skill. PR-2 stores the
