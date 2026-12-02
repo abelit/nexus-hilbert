@@ -3,7 +3,7 @@ package store
 import (
 	"context"
 	"errors"
-	"os"
+
 	"sync"
 	"testing"
 	"time"
@@ -17,6 +17,7 @@ import (
 	topologystore "github.com/ongridio/ongrid/internal/manager/data/topology/store"
 	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
 	topologymodel "github.com/ongridio/ongrid/internal/manager/model/topology"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/errs"
 )
 
@@ -32,7 +33,7 @@ func TestMigrateNodeHostFingerprintRetainsConcurrentTopologyMySQL(t *testing.T) 
 
 func testNodeHostConcurrentTopologyMySQL(t *testing.T, migrated bool) {
 	t.Helper()
-	dsn := os.Getenv("ONGRID_TEST_MYSQL_DSN")
+	dsn := envcompat.Get("TEST_MYSQL_DSN")
 	if dsn == "" {
 		t.Skip("set ONGRID_TEST_MYSQL_DSN to run MySQL identity migration regression")
 	}

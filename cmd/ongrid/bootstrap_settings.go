@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"log/slog"
-	"os"
+
 	"strconv"
 
 	managerbizaudit "github.com/ongridio/ongrid/internal/manager/biz/audit"
@@ -18,6 +18,7 @@ import (
 	managerserversetting "github.com/ongridio/ongrid/internal/manager/server/setting"
 	managersvcmonitor "github.com/ongridio/ongrid/internal/manager/service/monitor"
 	"github.com/ongridio/ongrid/internal/pkg/config"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/promauth"
 )
 
@@ -62,7 +63,7 @@ func bootstrapSettings(rootCtx context.Context, cfg *config.Config, log *slog.Lo
 	auditRepo := manageraudtdata.New(storage.db)
 	auditUC := managerbizaudit.New(auditRepo, log.With(slog.String("comp", "audit")))
 	auditRetentionDays := 180
-	if v := os.Getenv("ONGRID_AUDIT_RETENTION_DAYS"); v != "" {
+	if v := envcompat.Get("AUDIT_RETENTION_DAYS"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil {
 			auditRetentionDays = n
 		}
@@ -140,7 +141,7 @@ func bootstrapSettings(rootCtx context.Context, cfg *config.Config, log *slog.Lo
 	// Monitor-page mirror dashboard uid; ongrid → Grafana one-way sync of
 	// user-managed PromQL panels. Override via env when the operator wants
 	// to keep our managed dashboard out of an existing uid namespace.
-	if v := os.Getenv("ONGRID_GRAFANA_PANEL_DASHBOARD_UID"); v != "" {
+	if v := envcompat.Get("GRAFANA_PANEL_DASHBOARD_UID"); v != "" {
 		grafanaSvc.SetPanelDashboardUID(v)
 	}
 

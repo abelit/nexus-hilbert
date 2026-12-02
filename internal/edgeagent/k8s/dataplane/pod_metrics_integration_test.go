@@ -15,11 +15,12 @@ import (
 	"time"
 
 	"github.com/golang/snappy"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"google.golang.org/protobuf/encoding/protowire"
 )
 
 func TestPodMetricsPreservesTargetInfo(t *testing.T) {
-	binary := os.Getenv("ONGRID_TEST_OTELCOL_BINARY")
+	binary := envcompat.Get("TEST_OTELCOL_BINARY")
 	if binary == "" {
 		t.Skip("requires the bundled Collector via ONGRID_TEST_OTELCOL_BINARY")
 	}

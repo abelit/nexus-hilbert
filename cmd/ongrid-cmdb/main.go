@@ -32,6 +32,7 @@ import (
 	"github.com/ongridio/ongrid/internal/pkg/auth"
 	"github.com/ongridio/ongrid/internal/pkg/config"
 	"github.com/ongridio/ongrid/internal/pkg/dbx"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/httpserver"
 	"github.com/ongridio/ongrid/internal/pkg/logger"
 	"github.com/ongridio/ongrid/internal/pkg/prom"
@@ -71,7 +72,7 @@ func main() {
 			fmt.Fprintf(os.Stdout, "ongrid-cmdb %s\n", version)
 			return
 		case "--healthcheck":
-			addr := strings.TrimSpace(os.Getenv("ONGRID_HTTP_ADDR"))
+			addr := strings.TrimSpace(envcompat.Get("HTTP_ADDR"))
 			if addr == "" {
 				addr = defaultHTTPAddr
 			}
@@ -137,10 +138,10 @@ func main() {
 	// The standalone binary's defaults are its own ports, not the manager's
 	// :8080/:9100. Setting them before config.Load keeps a bare `./ongrid-cmdb`
 	// and `--healthcheck` (which reads the same env) on the same address.
-	if strings.TrimSpace(os.Getenv("ONGRID_HTTP_ADDR")) == "" {
+	if strings.TrimSpace(envcompat.Get("HTTP_ADDR")) == "" {
 		_ = os.Setenv("ONGRID_HTTP_ADDR", defaultHTTPAddr)
 	}
-	if strings.TrimSpace(os.Getenv("ONGRID_METRICS_ADDR")) == "" {
+	if strings.TrimSpace(envcompat.Get("METRICS_ADDR")) == "" {
 		_ = os.Setenv("ONGRID_METRICS_ADDR", defaultMetricsAddr)
 	}
 	cfg, err := config.Load()
@@ -161,12 +162,12 @@ func main() {
 	rootCtx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 
-	otelEndpoint := strings.TrimSpace(os.Getenv("ONGRID_OTEL_ENDPOINT"))
+	otelEndpoint := strings.TrimSpace(envcompat.Get("OTEL_ENDPOINT"))
 	if otelEndpoint == "" {
 		otelEndpoint = "tempo:4318"
 	}
 	otelSamplingRatio := 1.0
-	if raw := strings.TrimSpace(os.Getenv("ONGRID_OTEL_SAMPLING_RATIO")); raw != "" {
+	if raw := strings.TrimSpace(envcompat.Get("OTEL_SAMPLING_RATIO")); raw != "" {
 		ratio, parseErr := strconv.ParseFloat(raw, 64)
 		if parseErr != nil || math.IsNaN(ratio) || ratio < 0 || ratio > 1 {
 			log.Warn("tracing: invalid sampling ratio, using 1.0", slog.String("value", raw))

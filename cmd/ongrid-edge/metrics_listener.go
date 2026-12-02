@@ -7,17 +7,18 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"os"
+
 	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
 
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/httpserver"
 )
 
 func runEdgeMetrics(ctx context.Context, handler http.Handler, log *slog.Logger) error {
-	addr := strings.TrimSpace(os.Getenv("ONGRID_EDGE_METRICS_ADDR"))
+	addr := strings.TrimSpace(envcompat.Get("EDGE_METRICS_ADDR"))
 	automatic := addr == ""
 	if automatic {
 		addr = edgeMetricsAddr

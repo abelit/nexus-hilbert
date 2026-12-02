@@ -15,16 +15,17 @@ import (
 	"time"
 
 	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/logquery"
 )
 
 func TestLocalRuntimeLogPipelines(t *testing.T) {
-	if os.Getenv("ONGRID_LOGS_RUNTIME_E2E") != "1" {
+	if envcompat.Get("LOGS_RUNTIME_E2E") != "1" {
 		t.Skip("ONGRID_LOGS_RUNTIME_E2E is not set")
 	}
 	collector := requireEnv(t, "ONGRID_TEST_OTELCOL_BINARY")
 	lokiURL := strings.TrimRight(requireEnv(t, "ONGRID_LOGS_E2E_LOKI_URL"), "/")
-	lokiIngestEndpoint := strings.TrimSpace(os.Getenv("ONGRID_LOGS_E2E_LOKI_INGEST_ENDPOINT"))
+	lokiIngestEndpoint := strings.TrimSpace(envcompat.Get("LOGS_E2E_LOKI_INGEST_ENDPOINT"))
 	if lokiIngestEndpoint == "" {
 		lokiIngestEndpoint = lokiURL + "/loki/api/v1/push"
 	}
@@ -81,13 +82,13 @@ func TestLocalRuntimeLogPipelines(t *testing.T) {
 }
 
 func TestLocalRuntimeElasticsearchBasicAuth(t *testing.T) {
-	credentialFile := os.Getenv("ONGRID_LOGS_E2E_ES_BASIC_CREDENTIAL_FILE")
+	credentialFile := envcompat.Get("LOGS_E2E_ES_BASIC_CREDENTIAL_FILE")
 	if credentialFile == "" {
 		t.Skip("ONGRID_LOGS_E2E_ES_BASIC_CREDENTIAL_FILE is not set")
 	}
 	collector := requireEnv(t, "ONGRID_TEST_OTELCOL_BINARY")
 	endpoint := requireEnv(t, "ONGRID_LOGS_E2E_ES_URL")
-	writeEndpoint := os.Getenv("ONGRID_LOGS_E2E_ES_WRITE_URL")
+	writeEndpoint := envcompat.Get("LOGS_E2E_ES_WRITE_URL")
 	if writeEndpoint == "" {
 		writeEndpoint = endpoint
 	}
@@ -138,7 +139,7 @@ func requireEnv(t *testing.T, key string) string {
 
 func runtimeEdgeCredential(t *testing.T) (string, string) {
 	t.Helper()
-	path := strings.TrimSpace(os.Getenv("ONGRID_LOGS_E2E_EDGE_CREDENTIAL_FILE"))
+	path := strings.TrimSpace(envcompat.Get("LOGS_E2E_EDGE_CREDENTIAL_FILE"))
 	if path == "" {
 		return "", ""
 	}
@@ -189,7 +190,7 @@ func addElasticsearchSpec(spec map[string]interface{}, endpoint, keyFile, namesp
 func startRuntimePlugin(t *testing.T, collector string, cfg plugins.PluginConfig) func() {
 	t.Helper()
 	workRoot := t.TempDir()
-	if artifactRoot := strings.TrimSpace(os.Getenv("ONGRID_LOGS_E2E_ARTIFACT_DIR")); artifactRoot != "" {
+	if artifactRoot := strings.TrimSpace(envcompat.Get("LOGS_E2E_ARTIFACT_DIR")); artifactRoot != "" {
 		if err := os.MkdirAll(artifactRoot, 0o700); err != nil {
 			t.Fatalf("create runtime artifact root: %v", err)
 		}

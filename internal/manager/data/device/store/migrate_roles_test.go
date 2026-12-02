@@ -2,7 +2,7 @@ package store
 
 import (
 	"fmt"
-	"os"
+
 	"strings"
 	"testing"
 
@@ -14,6 +14,7 @@ import (
 	"gorm.io/gorm/logger"
 
 	model "github.com/ongridio/ongrid/internal/manager/model/device"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 )
 
 func TestMigrateUpgradesDeviceRolesSQLite(t *testing.T) {
@@ -25,7 +26,7 @@ func TestMigrateUpgradesDeviceRolesSQLite(t *testing.T) {
 }
 
 func TestMigrateUpgradesDeviceRolesMySQL(t *testing.T) {
-	dsn := os.Getenv("ONGRID_TEST_MYSQL_DSN")
+	dsn := envcompat.Get("TEST_MYSQL_DSN")
 	if dsn == "" {
 		t.Skip("set ONGRID_TEST_MYSQL_DSN to run MySQL upgrade regression")
 	}

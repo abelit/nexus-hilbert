@@ -5,7 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"os"
+
 	"regexp"
 	"slices"
 	"strconv"
@@ -16,6 +16,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	"github.com/ongridio/ongrid/internal/compat/minmax"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/k8sredact"
 )
 
@@ -26,7 +27,7 @@ var bearerCredential = regexp.MustCompile(`(?i)\bBearer\s+[^\s"',;]+`)
 
 // AgentContentEnabled is opt-in because traces use deployment-wide telemetry access.
 func AgentContentEnabled() bool {
-	enabled, _ := strconv.ParseBool(os.Getenv("ONGRID_AGENT_TRACE_CAPTURE_CONTENT"))
+	enabled, _ := strconv.ParseBool(envcompat.Get("AGENT_TRACE_CAPTURE_CONTENT"))
 	return enabled
 }
 

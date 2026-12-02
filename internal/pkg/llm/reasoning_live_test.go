@@ -7,13 +7,14 @@ import (
 	"time"
 
 	"github.com/cloudwego/eino/schema"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/require"
 )
 
 // 显式启用的真实上游冒烟；只使用合成测试工具，不访问设备或业务数据。
 func TestReasoningLive_LegacyHistoryThenToolContinuation(t *testing.T) {
-	if os.Getenv("ONGRID_REASONING_SMOKE") != "1" {
+	if envcompat.Get("REASONING_SMOKE") != "1" {
 		t.Skip("opt-in live provider smoke")
 	}
 	client := New(Config{APIKey: os.Getenv("SMOKE_API_KEY"), BaseURL: os.Getenv("SMOKE_BASE_URL"), Model: os.Getenv("SMOKE_MODEL"), TLSInsecure: os.Getenv("SMOKE_TLS_INSECURE") == "true"}, nil, prometheus.NewRegistry())

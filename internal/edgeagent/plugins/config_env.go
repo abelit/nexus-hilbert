@@ -3,6 +3,7 @@ package plugins
 import (
 	"context"
 	"encoding/json"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"os"
 	"strings"
 )
@@ -58,8 +59,8 @@ func (e *EnvConfigFetcher) Fetch(_ context.Context) (map[string]PluginConfig, er
 			Enabled:  envBool(prefix + "ENABLED"),
 			EdgeID:   deviceID,
 			Endpoint: os.Getenv(prefix + "ENDPOINT"),
-			AuthUser: firstNonEmpty(os.Getenv(prefix+"AUTH_USER"), os.Getenv("ONGRID_EDGE_ACCESS_KEY")),
-			AuthPass: firstNonEmpty(os.Getenv(prefix+"AUTH_PASS"), os.Getenv("ONGRID_EDGE_SECRET_KEY")),
+			AuthUser: firstNonEmpty(os.Getenv(prefix+"AUTH_USER"), envcompat.Get("EDGE_ACCESS_KEY")),
+			AuthPass: firstNonEmpty(os.Getenv(prefix+"AUTH_PASS"), envcompat.Get("EDGE_SECRET_KEY")),
 		}
 		if rawSpec := os.Getenv(prefix + "SPEC_JSON"); rawSpec != "" {
 			spec := map[string]interface{}{}

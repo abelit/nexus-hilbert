@@ -18,12 +18,13 @@ import (
 	"testing"
 
 	contract "github.com/ongridio/ongrid/internal/pkg/autoapm"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/tunnel"
 	"golang.org/x/sys/unix"
 )
 
 func TestDiscoveryListenerChild(t *testing.T) {
-	port := os.Getenv("ONGRID_TEST_LISTEN_PORT")
+	port := envcompat.Get("TEST_LISTEN_PORT")
 	if port == "" {
 		return
 	}

@@ -105,6 +105,16 @@ func TestIntAndPositiveInt(t *testing.T) {
 	}
 }
 
+func TestLookupValue(t *testing.T) {
+	resetWarningsForTest()
+	t.Setenv("ONGRID_LOOKUP_VALUE", "legacy")
+
+	value, ok := LookupValue("LOOKUP_VALUE")
+	if value != "legacy" || !ok {
+		t.Fatalf("LookupValue = (%q, %v), want (legacy, true)", value, ok)
+	}
+}
+
 func TestFloat(t *testing.T) {
 	resetWarningsForTest()
 	t.Setenv("NEXUS_HILBERT_FLOAT", "1.25")

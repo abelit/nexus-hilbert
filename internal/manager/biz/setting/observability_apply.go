@@ -13,6 +13,7 @@ import (
 	"time"
 
 	settingmodel "github.com/ongridio/ongrid/internal/manager/model/setting"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/errs"
 	"github.com/ongridio/ongrid/internal/pkg/runner"
 )
@@ -37,16 +38,16 @@ type ObservabilityApplier struct {
 
 func NewObservabilityApplierFromEnv(settings *Service, log *slog.Logger) *ObservabilityApplier {
 	var files []string
-	for _, file := range strings.Split(os.Getenv("ONGRID_OBSERVABILITY_COMPOSE_FILES"), ",") {
+	for _, file := range strings.Split(envcompat.Get("OBSERVABILITY_COMPOSE_FILES"), ",") {
 		if file = strings.TrimSpace(file); file != "" {
 			files = append(files, file)
 		}
 	}
 	return newObservabilityApplier(settings, observabilityApplyConfig{
-		Workdir:      strings.TrimSpace(os.Getenv("ONGRID_OBSERVABILITY_COMPOSE_DIR")),
-		EnvFile:      strings.TrimSpace(os.Getenv("ONGRID_OBSERVABILITY_ENV_FILE")),
+		Workdir:      strings.TrimSpace(envcompat.Get("OBSERVABILITY_COMPOSE_DIR")),
+		EnvFile:      strings.TrimSpace(envcompat.Get("OBSERVABILITY_ENV_FILE")),
 		ComposeFiles: files,
-		Project:      strings.TrimSpace(os.Getenv("ONGRID_OBSERVABILITY_COMPOSE_PROJECT")),
+		Project:      strings.TrimSpace(envcompat.Get("OBSERVABILITY_COMPOSE_PROJECT")),
 	}, runner.NewShellRunner(), log)
 }
 

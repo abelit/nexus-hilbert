@@ -7,7 +7,7 @@ import (
 	"github.com/ongridio/ongrid/internal/pkg/config"
 	"github.com/prometheus/client_golang/prometheus"
 	"log/slog"
-	"os"
+
 	"strings"
 
 	managerbizaiopsmentions "github.com/ongridio/ongrid/internal/manager/biz/aiops/mentions"
@@ -19,6 +19,7 @@ import (
 	manageraiopsdata "github.com/ongridio/ongrid/internal/manager/data/aiops/store"
 	managerserverimbridge "github.com/ongridio/ongrid/internal/manager/server/imbridge"
 	managersvcaiops "github.com/ongridio/ongrid/internal/manager/service/aiops"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 )
 
 type imbridgeModule struct {
@@ -42,8 +43,8 @@ func bootstrapIMBridge(rootCtx context.Context, cfg *config.Config, log *slog.Lo
 	var interaction *managerbizimbridge.Interaction
 	imbridgeSvc := managerbizimbridge.NewBridge(aiops.imbridgeRepo, imbridgeAgentAdapter, imBridgeServiceUserID, log, managerbizimbridge.WithApprovalPublicURL(publicURL))
 	// Opt-in until real provider E2E and deployment migration checks complete.
-	if os.Getenv("ONGRID_IM_APPROVAL_DELIVERY") == "true" {
-		if providers := strings.TrimSpace(os.Getenv("ONGRID_IM_NATIVE_APPROVAL_PROVIDERS")); providers != "" {
+	if envcompat.Get("IM_APPROVAL_DELIVERY") == "true" {
+		if providers := strings.TrimSpace(envcompat.Get("IM_NATIVE_APPROVAL_PROVIDERS")); providers != "" {
 			interaction = managerbizimbridge.NewInteraction(aiops.imbridgeRepo, extensions.approvalUC, imBridgeServiceUserID, strings.Split(providers, ","), log)
 			go interaction.Run(rootCtx)
 		}

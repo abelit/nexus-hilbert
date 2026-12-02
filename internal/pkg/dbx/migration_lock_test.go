@@ -3,7 +3,7 @@ package dbx
 import (
 	"context"
 	"fmt"
-	"os"
+
 	"path/filepath"
 	"strings"
 	"sync"
@@ -17,6 +17,7 @@ import (
 	"gorm.io/gorm/logger"
 
 	"github.com/ongridio/ongrid/internal/pkg/config"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 )
 
 // The SQLite tests pin the file-lock behavior. The MySQL tests are gated on
@@ -29,7 +30,7 @@ import (
 // created here and dropped by cleanup.
 func newMySQLTestPair(t *testing.T) (*gorm.DB, *gorm.DB) {
 	t.Helper()
-	dsn := strings.TrimSpace(os.Getenv("ONGRID_TEST_MYSQL_DSN"))
+	dsn := strings.TrimSpace(envcompat.Get("TEST_MYSQL_DSN"))
 	if dsn == "" {
 		t.Skip("ONGRID_TEST_MYSQL_DSN not set")
 	}

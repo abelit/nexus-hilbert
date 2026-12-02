@@ -12,6 +12,7 @@ import (
 
 	biz "github.com/ongridio/ongrid/internal/manager/biz/aiops"
 	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/errs"
 )
 
@@ -28,7 +29,7 @@ type SessionRepo struct {
 
 // NewSessionRepo constructs the repo around an opened *gorm.DB.
 func NewSessionRepo(db *gorm.DB) *SessionRepo {
-	root := strings.TrimSpace(os.Getenv("ONGRID_CHAT_ATTACHMENT_DIR"))
+	root := strings.TrimSpace(envcompat.Get("CHAT_ATTACHMENT_DIR"))
 	if root == "" {
 		root = "/var/lib/ongrid/chat-attachments"
 	}

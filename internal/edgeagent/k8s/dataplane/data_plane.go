@@ -20,6 +20,7 @@ import (
 	edgek8s "github.com/ongridio/ongrid/internal/edgeagent/k8s"
 	edgeplugins "github.com/ongridio/ongrid/internal/edgeagent/plugins"
 	edgeplugintraces "github.com/ongridio/ongrid/internal/edgeagent/plugins/traces"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/httpserver"
 	"github.com/ongridio/ongrid/internal/pkg/prom"
 	"github.com/ongridio/ongrid/internal/pkg/promauth"
@@ -94,7 +95,7 @@ func RunMetricsScraper(ctx context.Context, log *slog.Logger) error {
 		return fmt.Errorf("build k8s metrics remote_write client: %w", err)
 	}
 	registry := prom.NewRegistry()
-	endpoint := strings.TrimSpace(os.Getenv("ONGRID_K8S_METRICS_ENDPOINT"))
+	endpoint := strings.TrimSpace(envcompat.Get("K8S_METRICS_ENDPOINT"))
 	discoverApps := edgeconfig.EnvBool("ONGRID_K8S_APP_METRICS_DISCOVERY", false)
 	if endpoint == "" && !discoverApps {
 		return errors.New("k8s metrics scraper requires an endpoint or Pod discovery")
@@ -186,7 +187,7 @@ func (f *k8sTelemetryGatewayFetcher) Fetch(ctx context.Context) (map[string]edge
 	attrs := map[string]interface{}{
 		"cluster_id":        strconv.FormatUint(files.clusterID, 10),
 		"telemetry_gateway": "kubernetes",
-		"gateway_namespace": strings.TrimSpace(os.Getenv("ONGRID_K8S_POD_NAMESPACE")),
+		"gateway_namespace": strings.TrimSpace(envcompat.Get("K8S_POD_NAMESPACE")),
 	}
 	if files.clusterNodeID != 0 {
 		attrs["cluster_id"] = strconv.FormatUint(files.clusterNodeID, 10)

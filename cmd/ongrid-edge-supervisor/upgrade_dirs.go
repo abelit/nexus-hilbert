@@ -1,11 +1,11 @@
 package main
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/ongridio/ongrid/internal/edgeagent/edgedirs"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 )
 
 // pluginBinDir resolves the exporter directory used by the upgrade machine's
@@ -13,7 +13,7 @@ import (
 // derive <install root>\plugins from BinDir so dev/external launches still
 // accept plugin entries in a Windows bundle.
 func pluginBinDir() string {
-	if v := strings.TrimSpace(os.Getenv("ONGRID_EDGE_PLUGIN_BIN_DIR")); v != "" {
+	if v := strings.TrimSpace(envcompat.Get("EDGE_PLUGIN_BIN_DIR")); v != "" {
 		return v
 	}
 	return filepath.Join(filepath.Dir(edgedirs.BinDir), "plugins")

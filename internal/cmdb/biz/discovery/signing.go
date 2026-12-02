@@ -7,7 +7,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"os"
+
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"sort"
 	"strings"
 )
@@ -69,7 +70,7 @@ type artifactSigningPayload struct {
 // is absent the key is derived from the deployment's secret material, so a
 // restart keeps the same trust anchor instead of silently changing it.
 func SigningKeyFromEnv() (ed25519.PrivateKey, string, error) {
-	if raw := strings.TrimSpace(os.Getenv("ONGRID_CMDB_DISCOVERY_SIGNING_KEY")); raw != "" {
+	if raw := strings.TrimSpace(envcompat.Get("CMDB_DISCOVERY_SIGNING_KEY")); raw != "" {
 		seed, err := base64.StdEncoding.DecodeString(raw)
 		if err != nil {
 			return nil, "", fmt.Errorf("ONGRID_CMDB_DISCOVERY_SIGNING_KEY is not valid base64: %w", err)
@@ -80,9 +81,9 @@ func SigningKeyFromEnv() (ed25519.PrivateKey, string, error) {
 		key := ed25519.NewKeyFromSeed(seed)
 		return key, signingKeyID(key.Public().(ed25519.PublicKey)), nil
 	}
-	secret := strings.TrimSpace(os.Getenv("ONGRID_SECRET_KEY"))
+	secret := strings.TrimSpace(envcompat.Get("SECRET_KEY"))
 	if secret == "" {
-		secret = strings.TrimSpace(os.Getenv("ONGRID_JWT_SECRET"))
+		secret = strings.TrimSpace(envcompat.Get("JWT_SECRET"))
 	}
 	if secret == "" {
 		return nil, "", nil

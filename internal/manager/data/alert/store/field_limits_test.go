@@ -3,7 +3,7 @@ package store
 import (
 	"context"
 	"encoding/json"
-	"os"
+
 	"strings"
 	"testing"
 	"time"
@@ -18,6 +18,7 @@ import (
 
 	biz "github.com/ongridio/ongrid/internal/manager/biz/alert"
 	model "github.com/ongridio/ongrid/internal/manager/model/alert"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/notify"
 	"github.com/ongridio/ongrid/internal/pkg/promquery"
 )
@@ -31,7 +32,7 @@ func newDialectTestRepo(t *testing.T, dialect string) *Repo {
 		t.Cleanup(func() { require.NoError(t, sqlDB.Close()) })
 		return repo
 	}
-	dsn := os.Getenv("ONGRID_TEST_MYSQL_DSN")
+	dsn := envcompat.Get("TEST_MYSQL_DSN")
 	if dsn == "" {
 		t.Skip("set ONGRID_TEST_MYSQL_DSN to run MySQL alert store tests")
 	}

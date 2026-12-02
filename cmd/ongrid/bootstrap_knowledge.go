@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"log/slog"
-	"os"
 	"strconv"
 	"strings"
 
@@ -11,6 +10,7 @@ import (
 	managerknowledgedata "github.com/ongridio/ongrid/internal/manager/data/knowledge/store"
 	"github.com/ongridio/ongrid/internal/pkg/config"
 	"github.com/ongridio/ongrid/internal/pkg/embedding"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/qdrantx"
 )
 
@@ -33,29 +33,29 @@ func bootstrapKnowledge(rootCtx context.Context, cfg *config.Config, log *slog.L
 	// (works for OpenAI, GLM, Qwen, DeepSeek). Falls back to the
 	// existing OPENAI_API_KEY when ONGRID_EMBEDDING_API_KEY is empty
 	// (most operators just have one provider configured).
-	embAPIKey := os.Getenv("ONGRID_EMBEDDING_API_KEY")
+	embAPIKey := envcompat.Get("EMBEDDING_API_KEY")
 	if embAPIKey == "" {
 		embAPIKey = cfg.OpenAI.APIKey
 	}
-	embBaseURL := os.Getenv("ONGRID_EMBEDDING_BASE_URL")
+	embBaseURL := envcompat.Get("EMBEDDING_BASE_URL")
 	if embBaseURL == "" {
 		embBaseURL = cfg.OpenAI.BaseURL
 	}
 	embDim := 1536
-	if v := os.Getenv("ONGRID_EMBEDDING_DIM"); v != "" {
+	if v := envcompat.Get("EMBEDDING_DIM"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 {
 			embDim = n
 		}
 	}
 	embedder, embErr := embedding.New(embedding.Config{
-		Provider: os.Getenv("ONGRID_EMBEDDING_PROVIDER"),
-		Model:    os.Getenv("ONGRID_EMBEDDING_MODEL"),
+		Provider: envcompat.Get("EMBEDDING_PROVIDER"),
+		Model:    envcompat.Get("EMBEDDING_MODEL"),
 		BaseURL:  embBaseURL,
 		APIKey:   embAPIKey,
 		Dim:      embDim,
 		Log:      log.With(slog.String("comp", "embedding")),
 	})
-	qdrantURL := os.Getenv("ONGRID_QDRANT_URL")
+	qdrantURL := envcompat.Get("QDRANT_URL")
 	if qdrantURL == "" {
 		qdrantURL = "http://qdrant:6333"
 	}
@@ -77,7 +77,7 @@ func bootstrapKnowledge(rootCtx context.Context, cfg *config.Config, log *slog.L
 			maybeEmbedder = embedder
 		}
 		uc, kErr := managerbizknowledge.New(rootCtx, knowledgeRepo, qdrantClient, maybeEmbedder,
-			os.Getenv("ONGRID_KNOWLEDGE_REPO_DIR"),
+			envcompat.Get("KNOWLEDGE_REPO_DIR"),
 			log.With(slog.String("comp", "knowledge")))
 		if kErr != nil {
 			log.Warn("knowledge: usecase build failed", slog.Any("err", kErr))
@@ -105,7 +105,7 @@ func bootstrapKnowledge(rootCtx context.Context, cfg *config.Config, log *slog.L
 			// listener, so it runs in a goroutine and only when the vault
 			// isn't already indexed. The Knowledge page "云端同步" button
 			// re-runs the same SyncBuiltinVault path on demand.
-			if seed := strings.TrimSpace(os.Getenv("ONGRID_BUILTIN_VAULT_SEED")); seed == "-" || strings.EqualFold(seed, "off") {
+			if seed := strings.TrimSpace(envcompat.Get("BUILTIN_VAULT_SEED")); seed == "-" || strings.EqualFold(seed, "off") {
 				log.Info("knowledge: built-in vault seed disabled via env")
 			} else {
 				// Migrate away any legacy vault repo row (pre-ADR-029 installs

@@ -44,6 +44,7 @@ import (
 	// (internal/edgeagent/skill) routes execute_skill RPCs by key —
 	// without this import the registry is empty and every skill call
 	// returns "unknown skill".
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	_ "github.com/ongridio/ongrid/internal/skill/builtin"
 )
 
@@ -126,7 +127,7 @@ func run() error {
 	}
 
 	// 配置迁移必须在注册和健康标记之前完成；首次自举退出交还 systemd。
-	if restart, err := prepareSystemdUpgrade(context.Background(), os.Getenv("ONGRID_EDGE_UPGRADE_STAGE_DIR"), version); err != nil {
+	if restart, err := prepareSystemdUpgrade(context.Background(), envcompat.Get("EDGE_UPGRADE_STAGE_DIR"), version); err != nil {
 		return err
 	} else if restart {
 		fmt.Fprintln(os.Stderr, "systemd configuration bootstrap requested; restarting before registration")
@@ -162,7 +163,7 @@ func run() error {
 
 	rootCtx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
-	if handled, err := runK8sDataPlaneMode(rootCtx, strings.TrimSpace(os.Getenv("ONGRID_EDGE_MODE")), log); handled {
+	if handled, err := runK8sDataPlaneMode(rootCtx, strings.TrimSpace(envcompat.Get("EDGE_MODE")), log); handled {
 		if err != nil && !errors.Is(err, context.Canceled) {
 			log.Error("kubernetes data plane stopped with error", slog.Any("err", err))
 			return err
@@ -195,7 +196,7 @@ func run() error {
 		recoveryCfg := *cfg
 		eg.Go(func() error { return edgek8s.RetryNodeEnrollment(egCtx, recoveryCfg, version, log) })
 	}
-	if edgek8s.IsController(k8sInfo) && strings.TrimSpace(os.Getenv("ONGRID_K8S_TELEMETRY_SECRET")) != "" {
+	if edgek8s.IsController(k8sInfo) && strings.TrimSpace(envcompat.Get("K8S_TELEMETRY_SECRET")) != "" {
 		eg.Go(func() error { return edgek8s.RunTelemetryConfigSync(egCtx, cfg, k8sInfo, log) })
 	}
 
@@ -256,7 +257,7 @@ func run() error {
 	// directory (see paths_{linux,windows}.go). Empty disables
 	// agent_upgrade entirely (dev / non-systemd); set OVERRIDE via env
 	// to relocate for tests.
-	stageDir := os.Getenv("ONGRID_EDGE_UPGRADE_STAGE_DIR")
+	stageDir := envcompat.Get("EDGE_UPGRADE_STAGE_DIR")
 	if stageDir == "" {
 		stageDir = defaultStageDir()
 	}
@@ -288,8 +289,8 @@ func run() error {
 			pusher.RegisterHandlers()
 			eg.Go(func() error { return pusher.Run(egCtx) })
 		}
-		metricsEndpoint := strings.TrimSpace(os.Getenv("ONGRID_K8S_METRICS_ENDPOINT"))
-		gatewayMetricsEndpoint := strings.TrimSpace(os.Getenv("ONGRID_K8S_GATEWAY_METRICS_ENDPOINT"))
+		metricsEndpoint := strings.TrimSpace(envcompat.Get("K8S_METRICS_ENDPOINT"))
+		gatewayMetricsEndpoint := strings.TrimSpace(envcompat.Get("K8S_GATEWAY_METRICS_ENDPOINT"))
 		telemetryGatewayMetricsEnabled := edgeconfig.EnvBool("ONGRID_K8S_TELEMETRY_GATEWAY_ENABLED", false)
 		if gatewayMetricsEndpoint == "" && telemetryGatewayMetricsEnabled {
 			gatewayMetricsEndpoint = "http://127.0.0.1:9464/metrics"

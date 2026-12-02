@@ -35,6 +35,7 @@ import (
 	managersvck8s "github.com/ongridio/ongrid/internal/manager/service/k8s"
 	managersvcskill "github.com/ongridio/ongrid/internal/manager/service/skill"
 	"github.com/ongridio/ongrid/internal/pkg/config"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/mcpclient"
 	"github.com/ongridio/ongrid/internal/pkg/notify"
 	"github.com/ongridio/ongrid/internal/pkg/runner"
@@ -74,10 +75,10 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 	var mpAgentReg managerbizmarketplace.AgentRegistry = registryReloaders{runtime.bootstrapAgentReg, runtime.bootstrapV2AgentReg}
 	var skillAssetLeaser managersvcaiops.SkillAssetLeaser = runtime.bootstrapSkillReg
 	mpRepo := managermarketplacedata.NewRepo(storage.db)
-	mpDevMode := strings.EqualFold(os.Getenv("ONGRID_MARKETPLACE_DEVMODE"), "true") ||
-		os.Getenv("ONGRID_MARKETPLACE_DEVMODE") == ""
+	mpDevMode := strings.EqualFold(envcompat.Get("MARKETPLACE_DEVMODE"), "true") ||
+		envcompat.Get("MARKETPLACE_DEVMODE") == ""
 	mpRequireSigned := []string{"ongrid-official"}
-	if v := strings.TrimSpace(os.Getenv("ONGRID_MARKETPLACE_REQUIRE_SIGNED_SOURCES")); v != "" {
+	if v := strings.TrimSpace(envcompat.Get("MARKETPLACE_REQUIRE_SIGNED_SOURCES")); v != "" {
 		mpRequireSigned = mpRequireSigned[:0]
 		for _, part := range strings.Split(v, ",") {
 			if part = strings.TrimSpace(part); part != "" {
@@ -85,13 +86,13 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 			}
 		}
 	}
-	mpPinnedKey := os.Getenv("ONGRID_MARKETPLACE_PINNED_PUBKEY")
+	mpPinnedKey := envcompat.Get("MARKETPLACE_PINNED_PUBKEY")
 	// Skill roots — see boot LoadAll block downstream for the full
 	// rationale. Defined here too because marketplace UC is wired
 	// before that block runs.
-	builtinSkillsRoot := os.Getenv("ONGRID_BUILTIN_SKILLS_ROOT")
-	builtinAgentsRoot := firstNonEmpty(os.Getenv("ONGRID_BUILTIN_AGENTS_ROOT"), "./agents")
-	marketplaceSkillsRoot := firstNonEmpty(os.Getenv("ONGRID_SKILLS_ROOT"), "/var/lib/ongrid/skills")
+	builtinSkillsRoot := envcompat.Get("BUILTIN_SKILLS_ROOT")
+	builtinAgentsRoot := firstNonEmpty(envcompat.Get("BUILTIN_AGENTS_ROOT"), "./agents")
+	marketplaceSkillsRoot := firstNonEmpty(envcompat.Get("SKILLS_ROOT"), "/var/lib/ongrid/skills")
 	if err := os.MkdirAll(marketplaceSkillsRoot, 0o755); err != nil {
 		log.Warn("create marketplace skills root", slog.String("path", marketplaceSkillsRoot), slog.Any("err", err))
 	}
@@ -148,7 +149,7 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 	// skill (e.g. terraform-runner) can write .tf/state in one command and read
 	// it back in the next, instead of running in a throwaway temp dir. Root is
 	// a persistent volume; empty disables it (falls back to today's temp dir).
-	workspaceRoot := os.Getenv("ONGRID_WORKSPACE_ROOT")
+	workspaceRoot := envcompat.Get("WORKSPACE_ROOT")
 	if workspaceRoot == "" {
 		workspaceRoot = "/var/lib/ongrid/workspace"
 	}
@@ -183,7 +184,7 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 	// internal /pages/<token> URL. Pages live on the persistent volume; the
 	// route is registered on the mux below.
 	pagesDir := "/var/lib/ongrid/pages"
-	if d := os.Getenv("ONGRID_PAGES_DIR"); d != "" {
+	if d := envcompat.Get("PAGES_DIR"); d != "" {
 		pagesDir = d
 	}
 	pageStore := pagesdata.FileStore{Dir: pagesDir, Log: log.With(slog.String("comp", "serve_page"))}

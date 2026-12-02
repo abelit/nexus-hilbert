@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/ongridio/ongrid/internal/edgeagent/edgedirs"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/tunnel"
 )
 
@@ -56,7 +57,7 @@ type Response = tunnel.FileTransferResponse
 // Dir returns the sandbox directory. ONGRID_EDGE_TRANSFER_DIR overrides it
 // for tests and non-standard deployments.
 func Dir() string {
-	if v := strings.TrimSpace(os.Getenv("ONGRID_EDGE_TRANSFER_DIR")); v != "" {
+	if v := strings.TrimSpace(envcompat.Get("EDGE_TRANSFER_DIR")); v != "" {
 		return v
 	}
 	return filepath.Join(edgedirs.DataDir, transferDir)

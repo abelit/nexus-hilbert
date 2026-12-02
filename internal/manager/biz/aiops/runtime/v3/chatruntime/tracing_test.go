@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
+
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -29,6 +29,7 @@ import (
 	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/graph/callbacks"
 	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
 	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/llm"
 )
 
@@ -37,7 +38,7 @@ func recordAgentSpans(t *testing.T) *tracetest.SpanRecorder {
 	recorder := tracetest.NewSpanRecorder()
 	previous := otel.GetTracerProvider()
 	options := []sdktrace.TracerProviderOption{sdktrace.WithSpanProcessor(recorder)}
-	if endpoint := os.Getenv("ONGRID_AGENT_TRACE_SMOKE_OTLP"); endpoint != "" {
+	if endpoint := envcompat.Get("AGENT_TRACE_SMOKE_OTLP"); endpoint != "" {
 		exporter, err := otlptracehttp.New(context.Background(), otlptracehttp.WithEndpointURL(endpoint))
 		if err != nil {
 			t.Fatal(err)

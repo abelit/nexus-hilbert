@@ -37,6 +37,7 @@ import (
 	"github.com/cloudwego/eino/schema"
 	model "github.com/ongridio/ongrid/internal/manager/model/knowledge"
 	"github.com/ongridio/ongrid/internal/pkg/embedding"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/errs"
 	"github.com/ongridio/ongrid/internal/pkg/qdrantx"
 )
@@ -145,7 +146,7 @@ func New(ctx context.Context, repo RepoStore, vec QdrantClient, embed embedding.
 	dim := 1536
 	if embed != nil {
 		dim = embed.Dim()
-	} else if v := os.Getenv("ONGRID_EMBEDDING_DIM"); v != "" {
+	} else if v := envcompat.Get("EMBEDDING_DIM"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 {
 			dim = n
 		}

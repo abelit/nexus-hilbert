@@ -9,7 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"os"
+
 	"strconv"
 	"strings"
 	"time"
@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 
 	model "github.com/ongridio/ongrid/internal/manager/model/flow"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/errs"
 )
 
@@ -410,7 +411,7 @@ func (u *Usecase) PruneOldRuns(ctx context.Context) {
 		return
 	}
 	days := defaultRunRetentionDays
-	if v := strings.TrimSpace(os.Getenv("ONGRID_FLOW_RUN_RETENTION_DAYS")); v != "" {
+	if v := strings.TrimSpace(envcompat.Get("FLOW_RUN_RETENTION_DAYS")); v != "" {
 		if d, err := strconv.Atoi(v); err == nil && d > 0 {
 			days = d
 		}

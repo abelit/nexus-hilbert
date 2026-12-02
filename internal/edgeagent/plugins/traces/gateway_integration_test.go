@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	collectortrace "go.opentelemetry.io/proto/otlp/collector/trace/v1"
 	common "go.opentelemetry.io/proto/otlp/common/v1"
 	resource "go.opentelemetry.io/proto/otlp/resource/v1"
@@ -67,7 +68,7 @@ func TestGatewayTempoTiming(t *testing.T) {
 // Use the bundled official Collector; no replacement implementation can prove
 // that fan-out cloning, OTTL transforms and tail-sampling preserve the wire data.
 func TestGatewaySDKPreference(t *testing.T) {
-	binary := os.Getenv("ONGRID_TEST_OTELCOL_BINARY")
+	binary := envcompat.Get("TEST_OTELCOL_BINARY")
 	if binary == "" {
 		t.Skip("set ONGRID_TEST_OTELCOL_BINARY to the bundled Collector")
 	}

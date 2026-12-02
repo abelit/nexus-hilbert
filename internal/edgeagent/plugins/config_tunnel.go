@@ -8,11 +8,12 @@ import (
 	"log/slog"
 	"net"
 	"net/url"
-	"os"
+
 	"runtime"
 	"strings"
 	"sync"
 
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/tunnel"
 )
 
@@ -72,7 +73,7 @@ func NewTunnelConfigFetcher(client tunnel.Client, knownPlugins []string) *Tunnel
 // needed for Kubernetes enrollment, where access/secret are returned at
 // runtime rather than pre-populated in process env.
 func NewTunnelConfigFetcherWithCredentials(client tunnel.Client, knownPlugins []string, accessKey, secretKey string) *TunnelConfigFetcher {
-	secretBaseDir := strings.TrimSpace(os.Getenv("ONGRID_EDGE_SECRET_DIR"))
+	secretBaseDir := strings.TrimSpace(envcompat.Get("EDGE_SECRET_DIR"))
 	if secretBaseDir == "" {
 		secretBaseDir = "/var/lib/ongrid-edge/secrets"
 		if runtime.GOOS == "windows" {
@@ -83,18 +84,18 @@ func NewTunnelConfigFetcherWithCredentials(client tunnel.Client, knownPlugins []
 		client:           client,
 		knownPlugins:     append([]string(nil), knownPlugins...),
 		fallback:         NewEnvConfigFetcher(knownPlugins),
-		authUser:         firstNonEmpty(os.Getenv("ONGRID_EDGE_PLUGIN_DATAPLANE_USER"), os.Getenv("ONGRID_EDGE_ACCESS_KEY"), accessKey),
-		authPass:         firstNonEmpty(os.Getenv("ONGRID_EDGE_PLUGIN_DATAPLANE_PASS"), os.Getenv("ONGRID_EDGE_SECRET_KEY"), secretKey),
+		authUser:         firstNonEmpty(envcompat.Get("EDGE_PLUGIN_DATAPLANE_USER"), envcompat.Get("EDGE_ACCESS_KEY"), accessKey),
+		authPass:         firstNonEmpty(envcompat.Get("EDGE_PLUGIN_DATAPLANE_PASS"), envcompat.Get("EDGE_SECRET_KEY"), secretKey),
 		deviceID:         envUint("ONGRID_EDGE_DEVICE_ID"),
-		k8sRole:          os.Getenv("ONGRID_K8S_ROLE"),
-		k8sMode:          os.Getenv("ONGRID_K8S_MODE"),
+		k8sRole:          envcompat.Get("K8S_ROLE"),
+		k8sMode:          envcompat.Get("K8S_MODE"),
 		k8sClusterID:     envUint("ONGRID_K8S_CLUSTER_ID"),
-		k8sNodeName:      os.Getenv("ONGRID_K8S_NODE_NAME"),
-		k8sNamespace:     os.Getenv("ONGRID_K8S_POD_NAMESPACE"),
-		k8sPodName:       os.Getenv("ONGRID_K8S_POD_NAME"),
+		k8sNodeName:      envcompat.Get("K8S_NODE_NAME"),
+		k8sNamespace:     envcompat.Get("K8S_POD_NAMESPACE"),
+		k8sPodName:       envcompat.Get("K8S_POD_NAME"),
 		k8sTLSInsecure:   envBool("ONGRID_K8S_ENROLL_TLS_INSECURE"),
 		k8sGateway:       envBool("ONGRID_K8S_TELEMETRY_GATEWAY_ENABLED"),
-		managerPublicURL: os.Getenv("ONGRID_MANAGER_PUBLIC_URL"),
+		managerPublicURL: envcompat.Get("MANAGER_PUBLIC_URL"),
 		secretBaseDir:    secretBaseDir,
 		log:              slog.Default().With(slog.String("comp", "plugin-config-fetcher")),
 	}

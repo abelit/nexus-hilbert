@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"golang.org/x/sys/unix"
 )
 
@@ -19,7 +20,7 @@ import (
 // capabilities. UID changes and bounding-set drops must never affect go test's
 // main process, so both the launcher and simulated OBI run in child processes.
 func TestK8sHostCapabilitiesSurviveJVMAttach(t *testing.T) {
-	if os.Getenv("ONGRID_TEST_K8S_CAPABILITIES") != "1" {
+	if envcompat.Get("TEST_K8S_CAPABILITIES") != "1" {
 		t.Skip("requires Linux node capabilities; set ONGRID_TEST_K8S_CAPABILITIES=1")
 	}
 	const phaseEnv = "ONGRID_TEST_K8S_CAPABILITIES_PHASE"
@@ -213,11 +214,11 @@ func assertK8sAttachCapabilities(t *testing.T, phase string, lastCapability int,
 // Execute the existing real OBI suite after the launcher's non-root transition.
 // Run in an isolated Linux container with the rendered Chart's capabilities.
 func TestK8sHostAutoAPMIntegration(t *testing.T) {
-	binary := os.Getenv("ONGRID_TEST_K8S_AUTOAPM_BINARY")
+	binary := envcompat.Get("TEST_K8S_AUTOAPM_BINARY")
 	if binary == "" {
 		t.Skip("requires compiled Auto APM integration tests and pinned OBI/Collector binaries")
 	}
-	if os.Getenv("ONGRID_TEST_AUTOAPM_BIN_DIR") == "" {
+	if envcompat.Get("TEST_AUTOAPM_BIN_DIR") == "" {
 		t.Fatal("ONGRID_TEST_AUTOAPM_BIN_DIR is required for real OBI collection")
 	}
 	const phaseEnv = "ONGRID_TEST_K8S_AUTOAPM_LAUNCH"

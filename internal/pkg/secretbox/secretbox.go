@@ -15,7 +15,8 @@ import (
 	"encoding/base64"
 	"fmt"
 	"io"
-	"os"
+
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"strings"
 	"sync"
 )
@@ -33,7 +34,7 @@ const legacyFallback = "ongrid-insecure-default-secret-key-set-ONGRID_SECRET_KEY
 // loadKey derives the 32-byte AES key from the configured secret source.
 func loadKey() {
 	keyOnce.Do(func() {
-		keyVal, keyWeak = deriveKey(os.Getenv("ONGRID_SECRET_KEY"), os.Getenv("ONGRID_JWT_SECRET"))
+		keyVal, keyWeak = deriveKey(envcompat.Get("SECRET_KEY"), envcompat.Get("JWT_SECRET"))
 	})
 }
 
@@ -114,7 +115,7 @@ func Decrypt(enc string) (string, error) {
 		// Rows written before JWT-derived fallback support used the fixed key.
 		// Read them without forcing an operator migration; all new writes use the
 		// stronger derived key when a real JWT secret is available.
-		jwtKey, jwtWeak := deriveKey("", os.Getenv("ONGRID_JWT_SECRET"))
+		jwtKey, jwtWeak := deriveKey("", envcompat.Get("JWT_SECRET"))
 		legacy := sha256.Sum256([]byte(legacyFallback))
 		for _, candidate := range [][32]byte{jwtKey, legacy} {
 			if (candidate == jwtKey && jwtWeak) || candidate == keyVal {

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
+
 	"path/filepath"
 	"testing"
 	"time"
@@ -27,6 +27,7 @@ import (
 	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
 	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
 	k8smodel "github.com/ongridio/ongrid/internal/manager/model/k8s"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/errs"
 	"github.com/ongridio/ongrid/internal/pkg/tunnel"
 )
@@ -40,7 +41,7 @@ func TestKubernetesHostRollingUpgrade(t *testing.T) {
 }
 
 func TestKubernetesHostRollingUpgradeMySQL(t *testing.T) {
-	dsn := os.Getenv("ONGRID_TEST_MYSQL_DSN")
+	dsn := envcompat.Get("TEST_MYSQL_DSN")
 	if dsn == "" {
 		t.Skip("set ONGRID_TEST_MYSQL_DSN to run MySQL upgrade regression")
 	}

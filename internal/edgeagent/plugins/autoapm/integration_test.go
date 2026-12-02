@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/tunnel"
 	collectortrace "go.opentelemetry.io/proto/otlp/collector/trace/v1"
 	"google.golang.org/grpc"
@@ -32,7 +33,7 @@ import (
 // Run with host PIDs in isolated Linux network/mount namespaces, BPF capabilities and
 // ONGRID_TEST_AUTOAPM_BIN_DIR pointing to the pinned OBI/Collector binaries.
 func TestOBIFixtureProcess(t *testing.T) {
-	port := os.Getenv("ONGRID_TEST_AUTOAPM_APP_PORT")
+	port := envcompat.Get("TEST_AUTOAPM_APP_PORT")
 	if port == "" {
 		t.Skip("subprocess helper")
 	}
@@ -108,7 +109,7 @@ func (p *capturePusher) hasGoRuntime(instance string) bool {
 }
 
 func TestOBISelectiveIntegration(t *testing.T) {
-	bin := os.Getenv("ONGRID_TEST_AUTOAPM_BIN_DIR")
+	bin := envcompat.Get("TEST_AUTOAPM_BIN_DIR")
 	if bin == "" {
 		t.Skip("requires isolated Linux and pinned OBI/Collector binaries")
 	}

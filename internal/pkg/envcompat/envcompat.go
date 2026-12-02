@@ -77,6 +77,13 @@ func warnLegacy(suffix string) {
 	)
 }
 
+// LookupValue is the two-result form used by call sites migrated from
+// os.LookupEnv.
+func LookupValue(suffix string) (value string, ok bool) {
+	value, ok, _ = Lookup(suffix)
+	return value, ok
+}
+
 // Get returns the resolved value, or "" when neither prefix is set.
 func Get(suffix string) string {
 	value, _, _ := Lookup(suffix)

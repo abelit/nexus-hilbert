@@ -4,12 +4,13 @@ import (
 	"context"
 	"log/slog"
 	"math"
-	"os"
+
 	"strconv"
 	"strings"
 	"time"
 
 	aiopsgraphcb "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/graph/callbacks"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/tracing"
 )
 
@@ -24,12 +25,12 @@ func bootstrapTracing(rootCtx context.Context, log *slog.Logger, cleanup *startu
 	// trace_latency / trace_error_rate evaluators
 	// query. Without this Init() those evaluators read empty matrices.
 	// Endpoint is overridable via ONGRID_OTEL_ENDPOINT (empty disables).
-	otelEndpoint := os.Getenv("ONGRID_OTEL_ENDPOINT")
+	otelEndpoint := envcompat.Get("OTEL_ENDPOINT")
 	if otelEndpoint == "" {
 		otelEndpoint = "tempo:4318"
 	}
 	otelSamplingRatio := 1.0
-	if raw := strings.TrimSpace(os.Getenv("ONGRID_OTEL_SAMPLING_RATIO")); raw != "" {
+	if raw := strings.TrimSpace(envcompat.Get("OTEL_SAMPLING_RATIO")); raw != "" {
 		if ratio, parseErr := strconv.ParseFloat(raw, 64); parseErr != nil || math.IsNaN(ratio) || ratio < 0 || ratio > 1 {
 			log.Warn("tracing: invalid sampling ratio, using 1.0", slog.String("value", raw))
 		} else {

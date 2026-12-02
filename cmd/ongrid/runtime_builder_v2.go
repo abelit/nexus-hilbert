@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"log/slog"
-	"os"
+
 	"time"
 
 	einocallbacks "github.com/cloudwego/eino/callbacks"
@@ -20,6 +20,7 @@ import (
 	managersvcaiops "github.com/ongridio/ongrid/internal/manager/service/aiops"
 	managersvcfb "github.com/ongridio/ongrid/internal/manager/service/frontierbound"
 	"github.com/ongridio/ongrid/internal/pkg/config"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/llm"
 	"github.com/prometheus/client_golang/prometheus"
 )
@@ -35,9 +36,9 @@ import (
 //	ONGRID_BUILTIN_SKILLS_ROOT  optional extra skills directory (no default)
 //	ONGRID_SKILLS_ROOT          default /var/lib/ongrid/skills (marketplace mutable root)
 func loadV2BootstrapRegistries(log *slog.Logger) (*aiopschatruntime.SkillRegistry, *aiopschatruntime.AgentRegistry) {
-	builtinSkillsRoot := os.Getenv("ONGRID_BUILTIN_SKILLS_ROOT")
-	builtinAgentsRoot := firstNonEmpty(os.Getenv("ONGRID_BUILTIN_AGENTS_ROOT"), "./agents")
-	marketplaceSkillsRoot := firstNonEmpty(os.Getenv("ONGRID_SKILLS_ROOT"), "/var/lib/ongrid/skills")
+	builtinSkillsRoot := envcompat.Get("BUILTIN_SKILLS_ROOT")
+	builtinAgentsRoot := firstNonEmpty(envcompat.Get("BUILTIN_AGENTS_ROOT"), "./agents")
+	marketplaceSkillsRoot := firstNonEmpty(envcompat.Get("SKILLS_ROOT"), "/var/lib/ongrid/skills")
 	skillReg := aiopschatruntime.NewSkillRegistry()
 	agentReg := aiopschatruntime.NewAgentRegistry()
 	loadRes, loadErr := aiopschatruntime.LoadAll(aiopschatruntime.LoadAllConfig{

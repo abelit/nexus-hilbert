@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"gopkg.in/yaml.v3"
 )
 
@@ -17,7 +18,7 @@ import (
 // check against the exact bundled otelcol-contrib version. Compatibility jobs
 // may set ONGRID_TEST_OTELCOL_BINARY; ordinary unit-test runs skip it.
 func TestRenderedStandaloneConfigAcceptedByCollector(t *testing.T) {
-	binary := strings.TrimSpace(os.Getenv("ONGRID_TEST_OTELCOL_BINARY"))
+	binary := strings.TrimSpace(envcompat.Get("TEST_OTELCOL_BINARY"))
 	if binary == "" {
 		t.Skip("ONGRID_TEST_OTELCOL_BINARY is not set")
 	}

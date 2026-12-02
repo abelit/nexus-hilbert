@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
+
 	"sync"
 	"testing"
 	"time"
@@ -26,12 +26,13 @@ import (
 	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
 	"github.com/ongridio/ongrid/internal/pkg/config"
 	"github.com/ongridio/ongrid/internal/pkg/dbx"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/tunnel"
 )
 
 // Opt-in: starts and removes its own MySQL, never uses an existing database.
 func TestMySQLPoolHeartbeatBurst(t *testing.T) {
-	if os.Getenv("ONGRID_TEST_DB_POOL") != "1" {
+	if envcompat.Get("TEST_DB_POOL") != "1" {
 		t.Skip("set ONGRID_TEST_DB_POOL=1 with Docker available")
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)

@@ -19,6 +19,7 @@ import (
 	"github.com/ongridio/ongrid/internal/edgeagent/plugins/custommetrics"
 	"github.com/ongridio/ongrid/internal/edgeagent/plugins/traces"
 	contract "github.com/ongridio/ongrid/internal/pkg/autoapm"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 )
 
 const Name = "autoapm"
@@ -297,7 +298,7 @@ func obiEnvironment(_ plugins.PluginConfig) []string {
 // file, preserving Kubernetes token rotation without copying credentials.
 func (p *Plugin) writeKubeconfig() error {
 	host, port := os.Getenv("KUBERNETES_SERVICE_HOST"), os.Getenv("KUBERNETES_SERVICE_PORT")
-	account := os.Getenv("ONGRID_K8S_SERVICE_ACCOUNT_DIR")
+	account := envcompat.Get("K8S_SERVICE_ACCOUNT_DIR")
 	if host == "" || port == "" || account == "" || p.kubeconfigPath == "" {
 		return fmt.Errorf("Kubernetes API and service account configuration required for capture")
 	}

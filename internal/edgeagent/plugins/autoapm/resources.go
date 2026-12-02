@@ -15,6 +15,7 @@ import (
 	"github.com/ongridio/ongrid/internal/edgeagent/k8s"
 	"github.com/ongridio/ongrid/internal/edgeagent/plugins/traces"
 	contract "github.com/ongridio/ongrid/internal/pkg/autoapm"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/tunnel"
 	"github.com/prometheus/procfs"
 )
@@ -117,7 +118,7 @@ func (p *Plugin) collectResources(ctx context.Context, spec contract.Spec, sampl
 			}
 		}
 	} else {
-		containers, err = k8s.NodeContainerIDs(ctx, os.Getenv("ONGRID_K8S_NODE_NAME"))
+		containers, err = k8s.NodeContainerIDs(ctx, envcompat.Get("K8S_NODE_NAME"))
 	}
 	if err != nil {
 		return nil, err

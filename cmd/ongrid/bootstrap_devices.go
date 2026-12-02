@@ -23,6 +23,7 @@ import (
 	managersvck8s "github.com/ongridio/ongrid/internal/manager/service/k8s"
 	managersvctelemetry "github.com/ongridio/ongrid/internal/manager/service/telemetry"
 	"github.com/ongridio/ongrid/internal/pkg/config"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 )
 
 type devicesModule struct {
@@ -114,7 +115,7 @@ func bootstrapDevices(rootCtx context.Context, cfg *config.Config, log *slog.Log
 	// into the manager container. publicURL comes from runtime config so
 	// edges across the internet can pull them. The resolver is optional in
 	// degraded boots without the mount; package-upgrade handlers return 503.
-	edgeBundleDir := os.Getenv("ONGRID_EDGE_BUNDLE_DIR")
+	edgeBundleDir := envcompat.Get("EDGE_BUNDLE_DIR")
 	if edgeBundleDir == "" {
 		edgeBundleDir = "/usr/share/ongrid/edge-bundles"
 	}

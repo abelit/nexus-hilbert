@@ -4,7 +4,7 @@ import (
 	"context"
 	managersvcaiops "github.com/ongridio/ongrid/internal/manager/service/aiops"
 	"log/slog"
-	"os"
+
 	"strconv"
 	"time"
 
@@ -23,6 +23,7 @@ import (
 	managersvcalert "github.com/ongridio/ongrid/internal/manager/service/alert"
 	managersvcflow "github.com/ongridio/ongrid/internal/manager/service/flow"
 	"github.com/ongridio/ongrid/internal/pkg/config"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/notify"
 	"github.com/prometheus/client_golang/prometheus"
 )
@@ -79,14 +80,14 @@ func bootstrapAutomation(rootCtx context.Context, cfg *config.Config, log *slog.
 		// the richer Enqueue signature.
 		rcaInvConcrete *investigator.Usecase
 	)
-	if os.Getenv("ONGRID_INVESTIGATOR_ENABLED") == "true" {
+	if envcompat.Get("INVESTIGATOR_ENABLED") == "true" {
 		concreteRt := runtime.aiopsRuntime
 		if concreteRt == nil {
 			log.Warn("structured RCA investigator skipped: chatruntime runtime not available")
 		} else {
 			invRepo := manageralertdata.NewInvestigationRepo(storage.db)
 			maxCC := 5
-			if v := os.Getenv("ONGRID_INVESTIGATOR_MAX_CONCURRENT"); v != "" {
+			if v := envcompat.Get("INVESTIGATOR_MAX_CONCURRENT"); v != "" {
 				if n, err := strconv.Atoi(v); err == nil && n > 0 {
 					maxCC = n
 				}
@@ -96,11 +97,11 @@ func bootstrapAutomation(rootCtx context.Context, cfg *config.Config, log *slog.
 			// <provider>_default_model the home-page picker writes and
 			// invalidateLLMRouter refreshes. Env vars remain an explicit
 			// operator override for rare cases.
-			sumProvider := os.Getenv("ONGRID_INVESTIGATOR_SUMMARIZER_PROVIDER")
-			sumModel := os.Getenv("ONGRID_INVESTIGATOR_SUMMARIZER_MODEL")
+			sumProvider := envcompat.Get("INVESTIGATOR_SUMMARIZER_PROVIDER")
+			sumModel := envcompat.Get("INVESTIGATOR_SUMMARIZER_MODEL")
 			rcaInvConcrete = investigator.NewUsecase(invRepo, concreteRt, models.llmClient, investigator.Config{
 				Enabled:            true,
-				MinSeverity:        firstNonEmpty(os.Getenv("ONGRID_INVESTIGATOR_MIN_SEVERITY"), "warning"),
+				MinSeverity:        firstNonEmpty(envcompat.Get("INVESTIGATOR_MIN_SEVERITY"), "warning"),
 				DedupWindow:        5 * time.Minute,
 				WorkerTimeout:      5 * time.Minute,
 				AgentName:          "incident-investigator",
@@ -114,7 +115,7 @@ func bootstrapAutomation(rootCtx context.Context, cfg *config.Config, log *slog.
 				// English SPA by default; ops sets ONGRID_DEFAULT_LOCALE=zh
 				// for an explicitly Chinese-default install.
 				// See [[feedback_ai_output_locale]].
-				DefaultLocale: firstNonEmpty(os.Getenv("ONGRID_DEFAULT_LOCALE"), "en"),
+				DefaultLocale: firstNonEmpty(envcompat.Get("DEFAULT_LOCALE"), "en"),
 			}, log)
 			// Same InvestigationRepo also implements the
 			// related-alerts query (same DB handle, different method).
@@ -158,7 +159,7 @@ func bootstrapAutomation(rootCtx context.Context, cfg *config.Config, log *slog.
 			managerreportdata.NewFactsCollector(storage.db, reportProm),
 			reportRT,
 			managerbizreport.GeneratorConfig{
-				DefaultLocale:   firstNonEmpty(os.Getenv("ONGRID_DEFAULT_LOCALE"), "en"),
+				DefaultLocale:   firstNonEmpty(envcompat.Get("DEFAULT_LOCALE"), "en"),
 				PublicURL:       cfg.PublicURL,
 				TimeoutProvider: settings.settingSvc.AgentLLMTimeout,
 			},
@@ -174,7 +175,7 @@ func bootstrapAutomation(rootCtx context.Context, cfg *config.Config, log *slog.
 	}
 	reportUC := managerbizreport.NewUsecase(reportRepo, reportGen, uuid.NewString).
 		WithReadRepo(reportRepo).
-		WithDefaultLocale(firstNonEmpty(os.Getenv("ONGRID_DEFAULT_LOCALE"), "en"))
+		WithDefaultLocale(firstNonEmpty(envcompat.Get("DEFAULT_LOCALE"), "en"))
 	if reportSchedulerReady {
 		managerbizreport.NewScheduler(reportUC, log).Start(rootCtx)
 		log.Info("report: scheduler wired")

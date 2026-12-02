@@ -25,6 +25,7 @@ import (
 	edgeconfig "github.com/ongridio/ongrid/internal/edgeagent/config"
 	"github.com/ongridio/ongrid/internal/pkg/autoapm"
 	"github.com/ongridio/ongrid/internal/pkg/config"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/tunnel"
 )
 
@@ -54,7 +55,7 @@ type k8sSecretClient struct {
 }
 
 func loadStoredK8sCredential(ctx context.Context, cfg *config.Config, info *tunnel.KubernetesInfo, log *slog.Logger) (*k8sStoredCredential, error) {
-	if filePath := strings.TrimSpace(os.Getenv("ONGRID_K8S_CREDENTIAL_FILE")); filePath != "" {
+	if filePath := strings.TrimSpace(envcompat.Get("K8S_CREDENTIAL_FILE")); filePath != "" {
 		return loadStoredK8sCredentialFile(cfg, info, filePath, log)
 	}
 	client, err := newK8sSecretClient(info)
@@ -100,7 +101,7 @@ func loadStoredK8sCredential(ctx context.Context, cfg *config.Config, info *tunn
 }
 
 func storeK8sCredential(ctx context.Context, info *tunnel.KubernetesInfo, out k8sEnrollResponse, cfg *config.Config) error {
-	if filePath := strings.TrimSpace(os.Getenv("ONGRID_K8S_CREDENTIAL_FILE")); filePath != "" {
+	if filePath := strings.TrimSpace(envcompat.Get("K8S_CREDENTIAL_FILE")); filePath != "" {
 		return storeK8sCredentialFile(info, out, cfg, filePath)
 	}
 	client, err := newK8sSecretClient(info)
@@ -137,7 +138,7 @@ func storeK8sCredential(ctx context.Context, info *tunnel.KubernetesInfo, out k8
 		telemetry := *out.Telemetry
 		applyManagerTelemetryTLS(&telemetry, out.ManagerPublicURL, telemetry.ManagerPublicURL)
 		telemetryClient := *client
-		if secretName := strings.TrimSpace(os.Getenv("ONGRID_K8S_TELEMETRY_SECRET")); secretName != "" {
+		if secretName := strings.TrimSpace(envcompat.Get("K8S_TELEMETRY_SECRET")); secretName != "" {
 			telemetryClient.secretName = secretName
 		}
 		if err := telemetryClient.patchDataKeys(ctx, telemetrySecretData(telemetry)); err != nil {
@@ -158,7 +159,7 @@ func storeK8sTelemetryConfig(ctx context.Context, info *tunnel.KubernetesInfo, t
 	if client == nil {
 		return fmt.Errorf("kubernetes credential secret client is unavailable")
 	}
-	if secretName := strings.TrimSpace(os.Getenv("ONGRID_K8S_TELEMETRY_SECRET")); secretName != "" {
+	if secretName := strings.TrimSpace(envcompat.Get("K8S_TELEMETRY_SECRET")); secretName != "" {
 		client.secretName = secretName
 	}
 	desired := telemetrySecretData(telemetry)
@@ -183,7 +184,7 @@ func loadK8sTelemetryCredential(ctx context.Context, info *tunnel.KubernetesInfo
 	if client == nil {
 		return "", "", false, fmt.Errorf("kubernetes credential secret client is unavailable")
 	}
-	if secretName := strings.TrimSpace(os.Getenv("ONGRID_K8S_TELEMETRY_SECRET")); secretName != "" {
+	if secretName := strings.TrimSpace(envcompat.Get("K8S_TELEMETRY_SECRET")); secretName != "" {
 		client.secretName = secretName
 	}
 	data, found, err := client.getData(ctx)
@@ -313,7 +314,7 @@ func k8sCredentialKey(info *tunnel.KubernetesInfo) string {
 }
 
 func newK8sSecretClient(info *tunnel.KubernetesInfo) (*k8sSecretClient, error) {
-	secretName := strings.TrimSpace(os.Getenv("ONGRID_K8S_CREDENTIAL_SECRET"))
+	secretName := strings.TrimSpace(envcompat.Get("K8S_CREDENTIAL_SECRET"))
 	if secretName == "" {
 		return nil, nil
 	}

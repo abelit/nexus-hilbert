@@ -14,7 +14,8 @@ import (
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
-	"os"
+
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -32,7 +33,7 @@ func testDecision(t *testing.T, preauthorized bool) {
 	t.Helper()
 	t.Setenv("ONGRID_SECRET_KEY", "local-im-approval-test-key")
 	var dialector gorm.Dialector = sqlite.Open(filepath.Join(t.TempDir(), "im.db"))
-	if dsn := os.Getenv("ONGRID_IM_TEST_MYSQL_DSN"); dsn != "" {
+	if dsn := envcompat.Get("IM_TEST_MYSQL_DSN"); dsn != "" {
 		dialector = mysql.Open(dsn)
 	}
 	db, err := gorm.Open(dialector, &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})

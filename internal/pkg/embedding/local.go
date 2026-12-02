@@ -27,6 +27,7 @@ import (
 	"sync"
 
 	fastembed "github.com/anush008/fastembed-go"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 )
 
 // localEmbedder wraps a *fastembed.FlagEmbedding behind our Embedder
@@ -85,7 +86,7 @@ func newLocal(cfg Config) (*localEmbedder, error) {
 	if err != nil {
 		return nil, err
 	}
-	cacheDir := strings.TrimSpace(os.Getenv("ONGRID_EMBEDDING_CACHE_DIR"))
+	cacheDir := strings.TrimSpace(envcompat.Get("EMBEDDING_CACHE_DIR"))
 	if cacheDir == "" {
 		cacheDir = "/var/lib/ongrid/embeddings"
 	}
@@ -205,6 +206,7 @@ func (e *localEmbedder) Embed(ctx context.Context, texts []string) ([][]float32,
 // to keep totalLength < 512 tokens. For BGE-small-zh tokenizer:
 //   - 1 Chinese char ≈ 1 token
 //   - 1 English word ≈ 1-2 tokens (5 chars/word avg)
+//
 // 350 chars covers both worlds safely: 350 zh chars → ~350 tokens;
 // 350 en chars → ~70 tokens; both well under 512.
 //

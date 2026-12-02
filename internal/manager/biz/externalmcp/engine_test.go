@@ -9,7 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"os"
+
 	"path/filepath"
 	"strings"
 	"sync"
@@ -41,6 +41,7 @@ import (
 	server "github.com/ongridio/ongrid/internal/manager/server/externalmcp"
 	service "github.com/ongridio/ongrid/internal/manager/service/externalmcp"
 	"github.com/ongridio/ongrid/internal/pkg/auditctx"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/errs"
 	"github.com/ongridio/ongrid/internal/pkg/integrationauth"
 	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
@@ -76,7 +77,7 @@ func newFixture(t *testing.T, confirmation ...bool) *fixture {
 	t.Helper()
 	config := &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)}
 	var dialect gorm.Dialector = sqlite.Open(filepath.Join(t.TempDir(), "mcp.db"))
-	if dsn := os.Getenv("ONGRID_MCP_TEST_MYSQL_DSN"); dsn != "" {
+	if dsn := envcompat.Get("MCP_TEST_MYSQL_DSN"); dsn != "" {
 		cfg, err := mysqldriver.ParseDSN(dsn)
 		require.NoError(t, err)
 		cfg.DBName = ""

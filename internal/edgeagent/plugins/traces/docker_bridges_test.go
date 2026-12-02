@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"gopkg.in/yaml.v3"
 )
 
@@ -214,7 +215,7 @@ func TestDockerBridgeDiscoveryUsesOnlyLocalSocket(t *testing.T) {
 }
 
 func TestRenderedDockerBridgeConfigAcceptedByCollector(t *testing.T) {
-	binary := os.Getenv("ONGRID_TEST_OTELCOL_BINARY")
+	binary := envcompat.Get("TEST_OTELCOL_BINARY")
 	if binary == "" {
 		t.Skip("ONGRID_TEST_OTELCOL_BINARY is not set")
 	}

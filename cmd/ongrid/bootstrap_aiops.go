@@ -10,7 +10,7 @@ import (
 	skillcore "github.com/ongridio/ongrid/internal/skill"
 	skillbuiltin "github.com/ongridio/ongrid/internal/skill/builtin"
 	"log/slog"
-	"os"
+
 	"strconv"
 	"strings"
 
@@ -27,6 +27,7 @@ import (
 	manageraiopsconfig "github.com/ongridio/ongrid/internal/manager/service/aiopsconfig"
 	managersvcalert "github.com/ongridio/ongrid/internal/manager/service/alert"
 	"github.com/ongridio/ongrid/internal/pkg/config"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/notify"
 	"github.com/ongridio/ongrid/internal/pkg/resultanalysis"
 )
@@ -83,7 +84,7 @@ func bootstrapAIOps(cfg *config.Config, log *slog.Logger, notifyRouter *notify.R
 	// build below where the checker is set when the limit > 0.
 	aiopsRepo := manageraiopsdata.NewSessionRepo(storage.db)
 	quota := resultdata.DefaultQuota
-	if value := os.Getenv("ONGRID_TOOL_RESULTS_MAX_BYTES"); value != "" {
+	if value := envcompat.Get("TOOL_RESULTS_MAX_BYTES"); value != "" {
 		parsed, err := strconv.ParseInt(value, 10, 64)
 		if err != nil || parsed < 128<<20 {
 			log.Error("invalid tool result quota; using default")
@@ -91,7 +92,7 @@ func bootstrapAIOps(cfg *config.Config, log *slog.Logger, notifyRouter *notify.R
 			quota = parsed
 		}
 	}
-	resultRepo := resultdata.New(storage.db, firstNonEmpty(os.Getenv("ONGRID_TOOL_RESULTS_DIR"), "/var/lib/ongrid/tool-results"), quota)
+	resultRepo := resultdata.New(storage.db, firstNonEmpty(envcompat.Get("TOOL_RESULTS_DIR"), "/var/lib/ongrid/tool-results"), quota)
 	results := resultbiz.New(resultRepo, aiopsRepo, []byte("tool-result-cursors:"+cfg.JWT.Secret), log)
 	results.SetStorageEnabled(settings.settingSvc.AgentToolResultStorageEnabled)
 	analyzer, err := resultanalysis.NewClient()
@@ -224,7 +225,7 @@ func bootstrapAIOps(cfg *config.Config, log *slog.Logger, notifyRouter *notify.R
 
 	aiopsUsage := managerbizaiops.NewUsageUsecase(aiopsRepo, log)
 
-	if value := os.Getenv("ONGRID_AGENT_KERNEL"); value != "" {
+	if value := envcompat.Get("AGENT_KERNEL"); value != "" {
 		log.Warn("ONGRID_AGENT_KERNEL is obsolete; unified runtime is always used", slog.String("value", value))
 	}
 

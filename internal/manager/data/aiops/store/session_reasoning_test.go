@@ -1,7 +1,6 @@
 package store
 
 import (
-	"os"
 	"strings"
 	"testing"
 
@@ -13,6 +12,7 @@ import (
 	"gorm.io/gorm/logger"
 
 	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"github.com/ongridio/ongrid/internal/pkg/llm"
 )
 
@@ -21,7 +21,7 @@ func newReasoningTestRepo(t *testing.T, dialect string) *SessionRepo {
 	if dialect == "sqlite" {
 		return newTestRepo(t)
 	}
-	dsn := os.Getenv("ONGRID_TEST_MYSQL_DSN")
+	dsn := envcompat.Get("TEST_MYSQL_DSN")
 	if dsn == "" {
 		t.Skip("set ONGRID_TEST_MYSQL_DSN to run MySQL reasoning migration regression")
 	}

@@ -2,7 +2,7 @@ package data
 
 import (
 	"context"
-	"os"
+
 	"testing"
 
 	"github.com/glebarez/sqlite"
@@ -14,6 +14,7 @@ import (
 
 	metastore "github.com/ongridio/ongrid/internal/cmdb/data/meta/store"
 	"github.com/ongridio/ongrid/internal/cmdb/model/meta"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 )
 
 func newTestDB(t *testing.T) *gorm.DB {
@@ -189,7 +190,7 @@ func TestMigrateRejectsNilDB(t *testing.T) {
 func newTestMySQLDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	dsn := os.Getenv("ONGRID_TEST_MYSQL_DSN")
+	dsn := envcompat.Get("TEST_MYSQL_DSN")
 	if dsn == "" {
 		t.Skip("set ONGRID_TEST_MYSQL_DSN to run the MySQL migration regression")
 	}

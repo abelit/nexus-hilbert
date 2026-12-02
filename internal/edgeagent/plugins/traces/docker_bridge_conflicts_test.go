@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"os"
+
 	"path/filepath"
 	"reflect"
 	"runtime"
@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"gopkg.in/yaml.v3"
 )
 
@@ -236,8 +237,8 @@ func TestRenderSkipsOnlyConflictedBridgeProtocols(t *testing.T) {
 
 // Run only in an isolated Linux container: this test starts the real OTLP ports.
 func TestDockerBridgeRuntimeWithCollector(t *testing.T) {
-	binary := os.Getenv("ONGRID_TEST_OTELCOL_BINARY")
-	if runtime.GOOS != "linux" || binary == "" || os.Getenv("ONGRID_TEST_BRIDGE_RUNTIME") != "1" {
+	binary := envcompat.Get("TEST_OTELCOL_BINARY")
+	if runtime.GOOS != "linux" || binary == "" || envcompat.Get("TEST_BRIDGE_RUNTIME") != "1" {
 		t.Skip("requires an isolated Linux container and ONGRID_TEST_BRIDGE_RUNTIME=1")
 	}
 	addrs, err := net.InterfaceAddrs()

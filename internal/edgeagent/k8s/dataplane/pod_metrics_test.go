@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"gopkg.in/yaml.v3"
 )
 
@@ -48,7 +49,7 @@ func TestPodMetricsCollectorConfig(t *testing.T) {
 		}
 	}
 	// Exercise native validation against the exact Collector shipped in Edge.
-	if binary := os.Getenv("ONGRID_TEST_OTELCOL_BINARY"); binary != "" {
+	if binary := envcompat.Get("TEST_OTELCOL_BINARY"); binary != "" {
 		path := filepath.Join(t.TempDir(), "collector.yaml")
 		if err := os.WriteFile(path, raw, 0600); err != nil {
 			t.Fatal(err)

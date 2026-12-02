@@ -9,6 +9,7 @@ import (
 
 	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
 	contract "github.com/ongridio/ongrid/internal/pkg/autoapm"
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 	"gopkg.in/yaml.v3"
 )
 
@@ -35,7 +36,7 @@ func render(cfg plugins.PluginConfig) ([]byte, error) {
 		if s.ClusterID == 0 {
 			// Old Managers do not project unified identity. Retain their legacy
 			// registration ID until both sides support the new protocol.
-			if id, err := strconv.ParseUint(os.Getenv("ONGRID_K8S_CLUSTER_ID"), 10, 64); err != nil || id == 0 {
+			if id, err := strconv.ParseUint(envcompat.Get("K8S_CLUSTER_ID"), 10, 64); err != nil || id == 0 {
 				return nil, fmt.Errorf("auto APM: Kubernetes capture requires a cluster identity")
 			}
 		}
@@ -47,7 +48,7 @@ func render(cfg plugins.PluginConfig) ([]byte, error) {
 		// process/container IDs still limit capture to this node's selected Pods.
 		// ponytail: cache cluster metadata until OBI accepts an explicit node name.
 		hostname, err := os.Hostname()
-		kubernetes["meta_restrict_local_node"] = err == nil && hostname != "" && hostname == os.Getenv("ONGRID_K8S_NODE_NAME")
+		kubernetes["meta_restrict_local_node"] = err == nil && hostname != "" && hostname == envcompat.Get("K8S_NODE_NAME")
 		for _, target := range s.Kubernetes.Rules {
 			rule := map[string]interface{}{"k8s_namespace": "^" + regexp.QuoteMeta(target.Namespace) + "$"}
 			if attr := contract.WorkloadAttribute(target.WorkloadKind); attr != "" {
@@ -77,7 +78,7 @@ func collectorConfig(cfg plugins.PluginConfig, s contract.Spec) plugins.PluginCo
 		attrs["k8s_cluster_id"] = strconv.FormatUint(s.K8sClusterID, 10)
 	} else if s.Kubernetes != nil {
 		// Legacy wire format: do not mark an internal ID as a unified ID.
-		attrs["cluster_id"] = os.Getenv("ONGRID_K8S_CLUSTER_ID")
+		attrs["cluster_id"] = envcompat.Get("K8S_CLUSTER_ID")
 	}
 	if s.Environment != "" {
 		attrs["deployment.environment.name"] = s.Environment
