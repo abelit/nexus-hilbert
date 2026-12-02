@@ -42,6 +42,10 @@ import (
 // secretsFileName 是 DPAPI 加密的 token 文件名。
 const secretsFileName = "secrets.enc"
 
+// legacyDataDir 是重命名前的 ProgramData 目录。重装/升级时先把其中
+// secrets.enc、插件配置和采集状态复制到新目录，避免重新注册或丢失凭证。
+const legacyDataDir = `C:\ProgramData\ongrid-edge`
+
 // serviceRegKeyPath 是 Windows Service 注册表路径（HKLM 前缀由 registry.OpenKey 自动加）。
 const serviceRegKeyPath = `SYSTEM\CurrentControlSet\Services\` + serviceName
 
@@ -233,6 +237,79 @@ var secureUpgradeDir = install.EnsureSecureDir
 //  5. EnvWriter.Write — registry Environment（失败不回滚服务）
 //  6. ServiceController.Start — sc.exe start（失败即报错：自动化部署必须
 //     收到真实退出码；不回滚已创建服务，保留现场供 SCM/nssm 排障）
+// migrateLegacyDataDir copies the pre-rebrand ProgramData tree into the new
+// location when the new tree is absent or empty. It preserves the encrypted
+// secrets file byte-for-byte; DPAPI is machine-scoped, so the copied file
+// remains readable by the service without re-enrollment.
+func migrateLegacyDataDir(log *slog.Logger) error {
+	entries, err := os.ReadDir(edgedirs.DataDir)
+	if err == nil && len(entries) > 0 {
+		return nil
+	}
+	if err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("read data dir: %w", err)
+	}
+	info, err := os.Stat(legacyDataDir)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return fmt.Errorf("stat legacy data dir: %w", err)
+	}
+	if !info.IsDir() {
+		return nil
+	}
+	if err := copyDirTree(legacyDataDir, edgedirs.DataDir); err != nil {
+		return fmt.Errorf("copy legacy data dir: %w", err)
+	}
+	log.Info("copied legacy data dir",
+		slog.String("from", legacyDataDir),
+		slog.String("to", edgedirs.DataDir))
+	return nil
+}
+
+func copyDirTree(src, dst string) error {
+	return filepath.WalkDir(src, func(path string, entry os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		rel, err := filepath.Rel(src, path)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dst, rel)
+		info, err := entry.Info()
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() {
+			return os.MkdirAll(target, info.Mode().Perm())
+		}
+		if !info.Mode().IsRegular() {
+			return nil
+		}
+		in, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		out, err := os.OpenFile(target, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, info.Mode().Perm())
+		if err != nil {
+			_ = in.Close()
+			return err
+		}
+		_, copyErr := io.Copy(out, in)
+		closeOutErr := out.Close()
+		closeInErr := in.Close()
+		if copyErr != nil {
+			return copyErr
+		}
+		if closeOutErr != nil {
+			return closeOutErr
+		}
+		return closeInErr
+	})
+}
+
 func runInstall(
 	log *slog.Logger, opts installOptions,
 	ss install.SecretStore, sc install.ServiceController, ew install.EnvWriter,
@@ -246,7 +323,11 @@ func runInstall(
 	tokenBytes := []byte(opts.Token)
 	defer zeroBytes(tokenBytes)
 
-	// 确保 data 目录存在
+	// 确保 data 目录存在。跨品牌重装时先搬移旧 ProgramData；只在新目录
+	// 不存在或为空时复制，已运行的新版数据不会被覆盖。
+	if err := migrateLegacyDataDir(log); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(edgedirs.DataDir, 0755); err != nil {
 		return fmt.Errorf("create data dir: %w", err)
 	}

@@ -138,7 +138,7 @@ func bootstrapSettings(rootCtx context.Context, cfg *config.Config, log *slog.Lo
 	// Grafana integration biz layer (PR-2). Wraps the pkg/grafana HTTP
 	// client and reads creds from system_settings on every Test/Sync call.
 	grafanaSvc := managerbizgrafana.New(settingSvc, cfg.Grafana.TLSInsecure, log.With(slog.String("comp", "grafana")))
-	// Monitor-page mirror dashboard uid; ongrid → Grafana one-way sync of
+	// Monitor-page mirror dashboard uid; manager → Grafana one-way sync of
 	// user-managed PromQL panels. Override via env when the operator wants
 	// to keep our managed dashboard out of an existing uid namespace.
 	if v := envcompat.Get("GRAFANA_PANEL_DASHBOARD_UID"); v != "" {
@@ -147,7 +147,7 @@ func bootstrapSettings(rootCtx context.Context, cfg *config.Config, log *slog.Lo
 
 	// Monitor BC: user-managed Monitor-page panels. Persists to MySQL
 	// (monitor_panels) and asynchronously mirrors every change into the
-	// ongrid-monitor Grafana dashboard via grafanaSvc.SyncMonitorPanels.
+	// nexus-hilbert-monitor Grafana dashboard via grafanaSvc.SyncMonitorPanels.
 	// Sync failures don't block API 200 — see biz/monitor/service.go.
 	monitorRepo := managermonitordata.NewRepo(storage.db)
 	monitorSvc := managerbizmonitor.New(monitorRepo, grafanaSvc, log.With(slog.String("comp", "monitor")))

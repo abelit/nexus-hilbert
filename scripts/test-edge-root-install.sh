@@ -87,6 +87,7 @@ prepare_installer() {
         -e "s|/etc/nexus-hilbert|$target/root/etc/nexus-hilbert|g" \
         -e "s|/etc/systemd/system|$target/root/etc/systemd/system|g" \
         -e "s|/var/log/nexus-hilbert-edge|$target/root/var/log/nexus-hilbert-edge|g" \
+        -e "s|/var/lib/ongrid-edge|$target/root/var/lib/ongrid-edge|g" \
         -e "s|/var/lib/nexus-hilbert-edge|$target/root/var/lib/nexus-hilbert-edge|g" \
         "$repo_root/deploy/install/edge/$1" > "$target/bundle/installer.sh"
     args=()
@@ -97,7 +98,7 @@ prepare_installer() {
 
 check_permissions() {
     local path expected
-    for path in etc/nexus-hilbert-edge var/log/nexus-hilbert-edge var/lib/nexus-hilbert-edge etc/nexus-hilbert-edge/nexus-hilbert-edge.env; do
+    for path in etc/nexus-hilbert var/log/nexus-hilbert-edge var/lib/nexus-hilbert-edge etc/nexus-hilbert/nexus-hilbert-edge.env; do
         expected=750
         [[ $path != var/lib/nexus-hilbert-edge ]] || expected=755
         [[ $path != *.env ]] || expected=640
@@ -144,16 +145,17 @@ for scenario in fresh-yes fresh-no user-only group-only legacy; do
         run_installer
         # Reinstall must preserve data and settings while repairing old ownership.
         printf 'keep\n' > "$target/root/var/lib/nexus-hilbert-edge/keep"
-        printf '\nONGRID_EDGE_METRICS_ADDR=:19101\n' >> "$target/root/etc/nexus-hilbert-edge/nexus-hilbert-edge.env"
+        printf '\nONGRID_EDGE_METRICS_ADDR=:19101\n' >> "$target/root/etc/nexus-hilbert/nexus-hilbert-edge.env"
         /usr/bin/chown -R 65534:65534 "$target/root/etc/nexus-hilbert" "$target/root/var/lib/nexus-hilbert-edge" "$target/root/var/log/nexus-hilbert-edge"
         EDGE_TEST_RUNTIME_USER=root run_installer
         grep -Fxq keep "$target/root/var/lib/nexus-hilbert-edge/keep" || fail 'reinstall lost state'
-        grep -Fxq 'NEXUS_HILBERT_EDGE_METRICS_ADDR=:19101' "$target/root/etc/nexus-hilbert-edge/nexus-hilbert-edge.env" || fail 'reinstall lost metrics setting'
+        grep -Fxq 'NEXUS_HILBERT_EDGE_METRICS_ADDR=:19101' "$target/root/etc/nexus-hilbert/nexus-hilbert-edge.env" || fail 'reinstall lost metrics setting'
         if [[ $installer == install.sh ]]; then
             args=(--enrollment-token=test --server-edge-addr=test.invalid:40012 --server-http-addr=test.invalid)
             run_installer
         fi
     done
+
     bash "$repo_root/scripts/test-apply-pending-upgrade.sh" > "$tmp_dir/upgrade.log" 2>&1 \
         || { cat "$tmp_dir/upgrade.log" >&2; fail 'upgrade/rollback failed'; }
     [[ ! -s "$tmp_dir/accounts.log" ]] || { cat "$tmp_dir/accounts.log" >&2; fail 'touched legacy accounts'; }
@@ -161,6 +163,19 @@ for scenario in fresh-yes fresh-no user-only group-only legacy; do
     cmp /etc/group "$tmp_dir/group.before"
     printf 'PASS %s: online/offline install, reinstall, enrollment, upgrade and rollback\n' "$scenario"
 done
+
+# A pre-rebrand install kept state under /var/lib/ongrid-edge. Installing the
+# new unit must copy it once so enrollment and plugin state survive.
+scenario=legacy-state
+installer=install.sh
+prepare_installer install.sh
+mkdir -p "$target/root/var/lib/ongrid-edge/plugins"
+printf 'legacy-state\n' >"$target/root/var/lib/ongrid-edge/plugins/legacy"
+run_installer
+grep -Fxq 'legacy-state' "$target/root/var/lib/nexus-hilbert-edge/plugins/legacy" \
+    || fail 'installer did not copy legacy Edge state'
+grep -Fxq 'legacy-state' "$target/root/var/lib/ongrid-edge/plugins/legacy" \
+    || fail 'installer removed the legacy Edge state'
 
 # Fail before and after binary installation; cleanup must only remove its own temp files.
 installer=install.sh

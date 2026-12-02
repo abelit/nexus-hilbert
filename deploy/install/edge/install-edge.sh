@@ -133,6 +133,14 @@ install -m 0755 -o root -g root "$BIN_SRC" "$BIN_DEST"
 # as the main edge binary.
 mkdir -p "$PLUGIN_BIN_DIR"
 # The service runs as root. Prepare paths even when systemd ignores StateDirectory=.
+# Copy the pre-rebrand state once so enrollment, plugin configs and any cached
+# capture data survive the unit rename. The old directory is retained.
+LEGACY_STATE_DIR="/var/lib/ongrid-edge"
+if [[ -d "$LEGACY_STATE_DIR" ]] && { [[ ! -d "$STATE_DIR" ]] || [[ -z "$(ls -A "$STATE_DIR" 2>/dev/null)" ]]; }; then
+    mkdir -p "$STATE_DIR"
+    cp -a "$LEGACY_STATE_DIR/." "$STATE_DIR/"
+    log_info "copied legacy Edge state: $LEGACY_STATE_DIR -> $STATE_DIR (old retained)"
+fi
 mkdir -p "$STATE_DIR"
 chown root:root "$STATE_DIR"
 chmod 0755 "$STATE_DIR"
@@ -216,8 +224,17 @@ METRICS_ENV_LINE=""
 if [[ ${NEXUS_HILBERT_EDGE_METRICS_ADDR+x} ]]; then
     [[ "$NEXUS_HILBERT_EDGE_METRICS_ADDR" != *$'\n'* && "$NEXUS_HILBERT_EDGE_METRICS_ADDR" != *$'\r'* ]] || { log_error "metrics address must be one line"; exit 1; }
     METRICS_ENV_LINE="NEXUS_HILBERT_EDGE_METRICS_ADDR=$NEXUS_HILBERT_EDGE_METRICS_ADDR"
+elif [[ -n "${ONGRID_EDGE_METRICS_ADDR:-}" ]]; then
+    [[ "$ONGRID_EDGE_METRICS_ADDR" != *$'\n'* && "$ONGRID_EDGE_METRICS_ADDR" != *$'\r'* ]] || { log_error "metrics address must be one line"; exit 1; }
+    METRICS_ENV_LINE="NEXUS_HILBERT_EDGE_METRICS_ADDR=$ONGRID_EDGE_METRICS_ADDR"
 elif [[ -f "$ENV_FILE" ]]; then
     METRICS_ENV_LINE=$(sed -n '/^NEXUS_HILBERT_EDGE_METRICS_ADDR=/p' "$ENV_FILE")
+    if [[ -z "$METRICS_ENV_LINE" ]]; then
+        legacy_metrics=$(sed -n '/^ONGRID_EDGE_METRICS_ADDR=/p' "$ENV_FILE")
+        if [[ -n "$legacy_metrics" ]]; then
+            METRICS_ENV_LINE="NEXUS_HILBERT_EDGE_METRICS_ADDR=${legacy_metrics#*=}"
+        fi
+    fi
 fi
 log_info "rendering $ENV_FILE"
 mkdir -p "$CONFIG_DIR"

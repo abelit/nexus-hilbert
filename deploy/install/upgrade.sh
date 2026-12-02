@@ -317,7 +317,10 @@ prepare_edge_assets() {
     done
 
     local embedded=0
-    compgen -G "$EDGE_STAGE_DIR/ongrid-edge-linux-*" >/dev/null && embedded=1
+    if compgen -G "$EDGE_STAGE_DIR/nexus-hilbert-edge-linux-*" >/dev/null \
+        || compgen -G "$EDGE_STAGE_DIR/ongrid-edge-linux-*" >/dev/null; then
+        embedded=1
+    fi
     if (( embedded == 0 )); then
         [[ -x "$EDGE_STAGE_DIR/fetch-edge-assets.sh" ]] || {
             log_error "thin package is missing edge/fetch-edge-assets.sh"
@@ -422,6 +425,14 @@ fi
 ENV_FILE="$INSTALL_DIR/.env"
 # shellcheck source=env-compat.sh
 source "$SCRIPT_DIR/env-compat.sh"
+
+MYSQL_MIGRATE_LIB="$SCRIPT_DIR/mysql-migrate.sh"
+if [[ ! -r "$MYSQL_MIGRATE_LIB" ]]; then
+    log_error "upgrade package is missing mysql-migrate.sh"
+    exit 1
+fi
+# shellcheck source=mysql-migrate.sh
+source "$MYSQL_MIGRATE_LIB"
 migrate_legacy_env_keys "$ENV_FILE"
 
 if [[ ! -f "$ENV_FILE" ]]; then
@@ -448,7 +459,7 @@ if [[ -z "$NEW_VERSION" ]]; then
 fi
 [[ -n "$NEW_VERSION" ]] || { log_error "cannot determine new version"; exit 1; }
 log_info "new version: ${NEW_VERSION}"
-MIGRATION_HELPER_IMAGE="docker.cnb.cool/ongridio/ongrid:${NEW_VERSION}"
+MIGRATION_HELPER_IMAGE="harbor.aiops.cgzair.com/nexus-hilbert:${NEW_VERSION}"
 
 OLD_VERSION=$(grep -E '^NEXUS_HILBERT_VERSION=' "$ENV_FILE" | cut -d= -f2- | tr -d '[:space:]' || true)
 log_info "old version: ${OLD_VERSION:-unknown}"
@@ -755,6 +766,14 @@ chmod 600 "$ENV_FILE"
 # config files created under a restrictive umask stay 0640 until chmod'd here.
 nexus_hilbert_normalize_shared_asset_modes "$INSTALL_DIR"
 
+# The pre-rebrand install used database/user `ongrid`; the new Compose file
+# hardcodes `nexus_hilbert`. Create the role and copy the old schema before the
+# manager starts, otherwise MySQL rejects the new DSN on an existing volume.
+if ! nexus_hilbert_migrate_mysql; then
+    log_error "database rename migration failed; the stack remains stopped"
+    exit 1
+fi
+
 # Bring stack back up; gorm AutoMigrate handles schema diff.
 log_info "starting stack with new version"
 (
@@ -853,8 +872,11 @@ if [[ $HEALTH_OK -eq 1 ]]; then
 
     # (2) Old project images: keep only the version compose just brought
     # up. `docker image prune -af` would also remove cached build layers
-    # for unrelated workloads; filter to ongrid* repos.
+    # for unrelated workloads; filter to this project's repositories.
     for repo in \
+        harbor.aiops.cgzair.com/nexus-hilbert \
+        harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-cmdb \
+        harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-web \
         docker.cnb.cool/ongridio/ongrid \
         docker.cnb.cool/ongridio/ongrid/ongrid-cmdb \
         docker.cnb.cool/ongridio/ongrid/ongrid-web; do
@@ -870,7 +892,7 @@ if [[ $HEALTH_OK -eq 1 ]]; then
 
     # The replacement was fully prepared before downtime. Once the new stack
     # is healthy the old served Edge tree is no longer needed; verified direct
-    # downloads remain in /var/cache/ongrid for later installs/upgrades.
+    # downloads remain in /var/cache/nexus-hilbert for later installs/upgrades.
     if [[ -n "$EDGE_BACKUP_DIR" && -d "$EDGE_BACKUP_DIR" ]]; then
         if rm -rf "$EDGE_BACKUP_DIR"; then
             EDGE_BACKUP_DIR=""

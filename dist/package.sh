@@ -112,6 +112,8 @@ copy_opt "${REPO_ROOT}/deploy/install/restore.sh"          "${STAGE_DIR}/restore
 copy_opt "${REPO_ROOT}/deploy/install/backup-lib.sh"       "${STAGE_DIR}/backup-lib.sh"       644
 copy_opt "${REPO_ROOT}/deploy/install/public-url.sh"       "${STAGE_DIR}/public-url.sh"       644
 copy_opt "${REPO_ROOT}/deploy/install/env-compat.sh"       "${STAGE_DIR}/env-compat.sh"       644
+copy_opt "${REPO_ROOT}/deploy/install/migrate-brand.sh"    "${STAGE_DIR}/migrate-brand.sh"    755
+copy_opt "${REPO_ROOT}/deploy/install/mysql-migrate.sh"     "${STAGE_DIR}/mysql-migrate.sh"     644
 copy_opt "${REPO_ROOT}/deploy/install/data-permissions.sh"  "${STAGE_DIR}/data-permissions.sh"  644
 copy_opt "${REPO_ROOT}/deploy/install/pcap-parser-auth.sh" "${STAGE_DIR}/pcap-parser-auth.sh" 644
 copy_opt "${REPO_ROOT}/deploy/install/docker-compose.yml"  "${STAGE_DIR}/docker-compose.yml"

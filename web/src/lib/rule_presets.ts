@@ -78,14 +78,14 @@ const PRESET_DEFS: RulePresetDef[] = [
     nameEn: 'Manager unreachable',
     hintZh: 'Prom 直接 scrape Nexus Hilbert manager 失败 ⇒ manager 进程挂了 / 网络断了。比 prom_write_total 可靠（不需要 remote_write 通畅）。',
     hintEn: "Prom scrape of the Nexus Hilbert manager fails — manager process down or network broken. More reliable than prom_write_total (doesn't depend on remote_write).",
-    exprPreview: 'up{job="ongrid-manager"} == 0',
+    exprPreview: 'up{job="nexus-hilbert-manager"} == 0',
     group: '平台健康',
     draftBase: {
       kind: 'metric_raw',
       severity: 'critical',
       scope_type: 'global',
       enabled: true,
-      spec: { expr: 'up{job="ongrid-manager"} == 0' },
+      spec: { expr: 'up{job="nexus-hilbert-manager"} == 0' },
     },
   },
   {

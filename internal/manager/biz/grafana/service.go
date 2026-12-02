@@ -37,22 +37,23 @@ import (
 	pkggrafana "github.com/abelit/nexus-hilbert/internal/pkg/grafana"
 )
 
-// Identifiers we hand to the user's Grafana. Keep these stable; they're
-// embedded in dashboard JSON ($datasource UID references) and re-sync uses
-// them as keys for "is this already there?". Renaming them would create
-// duplicates instead of replacing.
+// Identifiers we hand to the user's Grafana. The v0.23.0 rebrand moved these
+// from ongrid* to nexus-hilbert*; the values are embedded in dashboard JSON
+// ($datasource UID references) and re-sync uses them as keys. Existing
+// installations get new resources, while the old ongrid* ones remain until an
+// operator removes them.
 const (
-	folderUID      = "ongrid"
-	folderTitle    = "ongrid"
+	folderUID      = "nexus-hilbert"
+	folderTitle    = "nexus-hilbert"
 	datasourceUID  = promDatasourceUID
 	datasourceName = promDatasourceName
 
-	promDatasourceUID  = "ongrid-prometheus"
-	promDatasourceName = "ongrid-prometheus"
-	lokiDatasourceUID  = "ongrid-loki"
-	lokiDatasourceName = "ongrid-loki"
-	esDatasourceUID    = "ongrid-elasticsearch"
-	esDatasourceName   = "ongrid-elasticsearch"
+	promDatasourceUID  = "nexus-hilbert-prometheus"
+	promDatasourceName = "nexus-hilbert-prometheus"
+	lokiDatasourceUID  = "nexus-hilbert-loki"
+	lokiDatasourceName = "nexus-hilbert-loki"
+	esDatasourceUID    = "nexus-hilbert-elasticsearch"
+	esDatasourceName   = "nexus-hilbert-elasticsearch"
 )
 
 //go:embed dashboards/*.json
@@ -89,13 +90,13 @@ func New(settings *settingbiz.Service, tlsInsecure bool, log *slog.Logger) *Serv
 		settings:           settings,
 		log:                log,
 		tlsInsecure:        tlsInsecure,
-		panelDashboardUID:  "ongrid-monitor",
-		panelDashboardName: "ongrid Monitor (managed)",
+		panelDashboardUID:  "nexus-hilbert-monitor",
+		panelDashboardName: "Nexus Hilbert Monitor (managed)",
 	}
 }
 
 // SetPanelDashboardUID overrides the Monitor mirror dashboard uid. cmd/
-// ongrid wires this from ONGRID_GRAFANA_PANEL_DASHBOARD_UID at startup.
+// cmd/nexus-hilbert wires this from NEXUS_HILBERT_GRAFANA_PANEL_DASHBOARD_UID at startup.
 // Empty input leaves the default in place.
 func (s *Service) SetPanelDashboardUID(uid string) {
 	uid = strings.TrimSpace(uid)
@@ -583,7 +584,7 @@ func dashboardTitle(raw []byte, fallback string) string {
 
 // SyncMonitorPanels mirrors the user-managed Monitor page panel list
 // into a single ongrid-managed Grafana dashboard. The dashboard's uid
-// is fixed (panelDashboardUID, default "ongrid-monitor") so re-pushes
+// is fixed (panelDashboardUID, default "nexus-hilbert-monitor") so re-pushes
 // always overwrite the same row instead of cluttering Grafana with
 // dashboards-per-edit.
 //
@@ -629,7 +630,7 @@ func (s *Service) SyncMonitorPanels(ctx context.Context, panels []*monitormodel.
 // They live in the frontend for instant first-paint without a Grafana round
 // trip, but the operator expects "在 Grafana 中打开" to show the SAME panels —
 // so we mirror them here and prepend to the user-managed list when building
-// the ongrid-monitor dashboard. $__rate_interval resolves natively in
+// the nexus-hilbert-monitor dashboard. $__rate_interval resolves natively in
 // Grafana. IDs are offset to 9000+ so they never collide with the
 // auto-increment monitor_panels row ids. KEEP IN LOCKSTEP WITH Monitor.tsx.
 func coreMonitorPanels() []*monitormodel.Panel {

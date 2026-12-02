@@ -18,9 +18,9 @@ func TestBuildMonitorDashboardJSON(t *testing.T) {
 		{ID: 2, Title: "Mem", Type: monitormodel.PanelTypeStat, PromQL: "mem_pct", Unit: "percent"},
 		{ID: 3, Title: "Disk", Type: monitormodel.PanelTypeGauge, PromQL: "disk_pct", Unit: "percent"},
 	}
-	out := buildMonitorDashboardJSON("ongrid-monitor", "Title", panels)
+	out := buildMonitorDashboardJSON("nexus-hilbert-monitor", "Title", panels)
 
-	if got := out["uid"]; got != "ongrid-monitor" {
+	if got := out["uid"]; got != "nexus-hilbert-monitor" {
 		t.Fatalf("uid = %v", got)
 	}
 	gp, ok := out["panels"].([]map[string]any)

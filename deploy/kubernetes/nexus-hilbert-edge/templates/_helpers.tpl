@@ -204,6 +204,6 @@ true
 {{- end -}}
 
 {{- define "nexus-hilbert-edge.image" -}}
-{{- $repo := default "docker.cnb.cool/nexus-hilbertio/nexus-hilbert-edge" .Values.image.repository -}}
+{{- $repo := default "harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-edge" .Values.image.repository -}}
 {{- printf "%s:%s" $repo (default .Chart.AppVersion .Values.image.tag) -}}
 {{- end -}}

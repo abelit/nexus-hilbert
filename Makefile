@@ -1110,6 +1110,9 @@ test-release-package: ## [test] 校验安装 URL 与 Compose 发布包内容
 	bash scripts/test-compose-release-package.sh
 	bash scripts/test-backup-restore.sh
 	bash scripts/test-apply-pending-upgrade.sh
+	bash scripts/test-migrate-brand.sh
+	bash scripts/test-mysql-migrate.sh
+	bash scripts/test-rebrand-integration.sh
 
 .PHONY: dist-clean
 dist-clean: ## [release] 清理 release 产物（dist/stage dist/out bin/<os>-*）

@@ -181,7 +181,11 @@ tar -xzf "$ARCHIVE" -C "$STAGING"
     log_error "unsupported backup format"
     exit 1
 }
-[[ -f "$STAGING/mysql/ongrid.sql.gz" ]] || {
+MYSQL_DUMP="$STAGING/mysql/nexus_hilbert.sql.gz"
+if [[ ! -f "$MYSQL_DUMP" && -f "$STAGING/mysql/ongrid.sql.gz" ]]; then
+    MYSQL_DUMP="$STAGING/mysql/ongrid.sql.gz"
+fi
+[[ -f "$MYSQL_DUMP" ]] || {
     log_error "archive is missing the MySQL dump"
     exit 1
 }
@@ -339,9 +343,19 @@ if ! nexus_hilbert_wait_for_mysql; then
     log_error "MySQL did not become ready for the import"
     exit 1
 fi
-gzip -dc "$STAGING/mysql/ongrid.sql.gz" \
-    | nexus_hilbert_compose exec -T mysql sh -c \
-        'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4'
+if [[ "$MYSQL_DUMP" == *"/ongrid.sql.gz" ]]; then
+    # A pre-rebrand dump contains `CREATE DATABASE ongrid; USE ongrid;`.
+    # Strip those statements and import the tables into the renamed database,
+    # otherwise the restored data lands in a schema the new Manager never reads.
+    gzip -dc "$MYSQL_DUMP" \
+        | sed -E '/^CREATE DATABASE .*ongrid/d; /^USE `?ongrid`?;/d' \
+        | nexus_hilbert_compose exec -T mysql sh -c \
+            'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 nexus_hilbert'
+else
+    gzip -dc "$MYSQL_DUMP" \
+        | nexus_hilbert_compose exec -T mysql sh -c \
+            'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4'
+fi
 
 if [[ "$WITH_CONFIG" -eq 1 ]]; then
     log_info "using .env and certs restored from the archive"

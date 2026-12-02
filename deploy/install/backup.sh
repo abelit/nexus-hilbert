@@ -152,7 +152,7 @@ else
     log_warn "stack is not running; creating a cold backup"
 fi
 
-STAGING=$(mktemp -d "$OUTPUT_DIR/.ongrid-backup.XXXXXX")
+STAGING=$(mktemp -d "$OUTPUT_DIR/.nexus-hilbert-backup.XXXXXX")
 mkdir -p "$STAGING/mysql" "$STAGING/data" "$STAGING/config"
 
 log_info "starting MySQL for the logical dump"
@@ -162,10 +162,10 @@ if ! nexus_hilbert_wait_for_mysql; then
     exit 1
 fi
 
-log_info "dumping database ongrid"
+log_info "dumping database nexus_hilbert"
 nexus_hilbert_compose exec -T mysql sh -c \
-    'exec mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --quick --routines --events --triggers --hex-blob --default-character-set=utf8mb4 --databases ongrid' \
-    | gzip -c >"$STAGING/mysql/ongrid.sql.gz"
+    'exec mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --quick --routines --events --triggers --hex-blob --default-character-set=utf8mb4 --databases nexus_hilbert' \
+    | gzip -c >"$STAGING/mysql/nexus_hilbert.sql.gz"
 
 log_info "archiving configuration"
 cp -a "$ENV_FILE" "$STAGING/config/.env"
@@ -203,14 +203,14 @@ done
         | xargs -0 sha256sum >manifest.sha256
 )
 
-ARCHIVE_BASE="$OUTPUT_DIR/ongrid-backup-${SAFE_VERSION}-${TIMESTAMP}"
+ARCHIVE_BASE="$OUTPUT_DIR/nexus-hilbert-backup-${SAFE_VERSION}-${TIMESTAMP}"
 ARCHIVE="${ARCHIVE_BASE}.tar.gz"
 suffix=0
 while [[ -e "$ARCHIVE" ]]; do
     suffix=$((suffix + 1))
     ARCHIVE="${ARCHIVE_BASE}-${suffix}.tar.gz"
 done
-TMP_ARCHIVE=$(mktemp "$OUTPUT_DIR/.ongrid-backup.XXXXXX.tar.gz")
+TMP_ARCHIVE=$(mktemp "$OUTPUT_DIR/.nexus-hilbert-backup.XXXXXX.tar.gz")
 tar -C "$STAGING" -cpzf "$TMP_ARCHIVE" .
 mv -f "$TMP_ARCHIVE" "$ARCHIVE"
 TMP_ARCHIVE=""
@@ -232,7 +232,7 @@ fi
 
 if [[ "$KEEP" -gt 0 ]]; then
     mapfile -t OLD_ARCHIVES < <(
-        find "$OUTPUT_DIR" -maxdepth 1 -type f -name 'ongrid-backup-*.tar.gz' -printf '%T@ %p\n' \
+        find "$OUTPUT_DIR" -maxdepth 1 -type f \( -name 'nexus-hilbert-backup-*.tar.gz' -o -name 'ongrid-backup-*.tar.gz' \) -printf '%T@ %p\n' \
             | sort -rn \
             | tail -n +$((KEEP + 1)) \
             | cut -d' ' -f2-

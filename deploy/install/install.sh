@@ -475,7 +475,10 @@ prepare_edge_assets() {
     done
 
     local embedded=0
-    compgen -G "$EDGE_STAGE_DIR/ongrid-edge-linux-*" >/dev/null && embedded=1
+    if compgen -G "$EDGE_STAGE_DIR/nexus-hilbert-edge-linux-*" >/dev/null \
+        || compgen -G "$EDGE_STAGE_DIR/ongrid-edge-linux-*" >/dev/null; then
+        embedded=1
+    fi
     if (( embedded == 0 )); then
         [[ -x "$EDGE_STAGE_DIR/fetch-edge-assets.sh" ]] || {
             log_error "thin package is missing edge/fetch-edge-assets.sh"

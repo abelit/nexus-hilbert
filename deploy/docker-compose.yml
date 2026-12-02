@@ -41,11 +41,11 @@ services:
       # Build context is the repo root so the Dockerfile (which lives in
       # deploy/) can see go.mod, cmd/, internal/, etc.
       context: ..
-      dockerfile: deploy/Dockerfile.ongrid
+      dockerfile: deploy/Dockerfile.nexus-hilbert
       args:
         VERSION: ${VERSION:-dev}
         # Go module proxy for the image build. Default mirrors the value
-        # in deploy/Dockerfile.ongrid (that file is authoritative) so a
+        # in deploy/Dockerfile.nexus-hilbert (that file is authoritative) so a
         # build host that can't reach proxy.golang.org still works; export
         # GOPROXY to point at a different mirror / corporate Athens.
         GOPROXY: ${GOPROXY:-https://goproxy.cn,https://proxy.golang.org,direct}
@@ -90,7 +90,7 @@ services:
       NEXUS_HILBERT_TOOLBAG_DEFERRAL_THRESHOLD: ${NEXUS_HILBERT_TOOLBAG_DEFERRAL_THRESHOLD:-${ONGRID_TOOLBAG_DEFERRAL_THRESHOLD:-30}}
       # Read-only CMDB tools for the assistant (ADR-037). An explicitly empty
       # value disables them; unset uses the compose-network service root.
-      NEXUS_HILBERT_CMDB_API_URL: ${ONGRID_CMDB_API_URL-http://ongrid-cmdb:8082}
+      NEXUS_HILBERT_CMDB_API_URL: ${NEXUS_HILBERT_CMDB_API_URL:-${ONGRID_CMDB_API_URL-http://ongrid-cmdb:8082}}
       # ADR-009: cloud-side Prometheus. Manager remote_writes open-set
       # samples here and the aiops query_promql tool reads from it.
       NEXUS_HILBERT_PROM_ENABLED: ${NEXUS_HILBERT_PROM_ENABLED:-${ONGRID_PROM_ENABLED:-true}}
@@ -123,7 +123,7 @@ services:
       # Override/blank the password when pointing at an external Grafana.
       NEXUS_HILBERT_GRAFANA_INTERNAL_URL: ${NEXUS_HILBERT_GRAFANA_INTERNAL_URL:-${ONGRID_GRAFANA_INTERNAL_URL:-http://grafana:3000/grafana}}
       NEXUS_HILBERT_GRAFANA_BOOTSTRAP_USER: ${NEXUS_HILBERT_GRAFANA_BOOTSTRAP_USER:-${ONGRID_GRAFANA_BOOTSTRAP_USER:-${GRAFANA_ADMIN_USER:-admin}}}
-      NEXUS_HILBERT_GRAFANA_BOOTSTRAP_PASSWORD: ${ONGRID_GRAFANA_BOOTSTRAP_PASSWORD-${GRAFANA_ADMIN_PASSWORD:-admin}}
+      NEXUS_HILBERT_GRAFANA_BOOTSTRAP_PASSWORD: ${NEXUS_HILBERT_GRAFANA_BOOTSTRAP_PASSWORD:-${ONGRID_GRAFANA_BOOTSTRAP_PASSWORD-${GRAFANA_ADMIN_PASSWORD:-admin}}}
       NEXUS_HILBERT_GRAFANA_TLS_INSECURE: ${NEXUS_HILBERT_GRAFANA_TLS_INSECURE:-${ONGRID_GRAFANA_TLS_INSECURE:-false}}
       # Public URL the manager hands out to edges as the data-plane
       # endpoint for plugin telemetry (ADR-014 / ADR-015).
@@ -214,7 +214,7 @@ services:
   ongrid-cmdb:
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.ongrid-cmdb
+      dockerfile: deploy/Dockerfile.nexus-hilbert-cmdb
       args:
         VERSION: ${VERSION:-dev}
         GOPROXY: ${GOPROXY:-https://goproxy.cn,https://proxy.golang.org,direct}
@@ -613,7 +613,7 @@ services:
 #  ongrid-edge:
 #    build:
 #      context: ..
-#      dockerfile: deploy/Dockerfile.ongrid-edge
+#      dockerfile: deploy/Dockerfile.nexus-hilbert-edge
 #      args:
 #        VERSION: ${VERSION:-dev}
 #    image: ongrid-edge:${VERSION:-dev}

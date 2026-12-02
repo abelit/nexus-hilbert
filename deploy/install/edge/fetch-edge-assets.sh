@@ -18,9 +18,9 @@ fi
 VERIFY_DEPS_SCRIPT="$SCRIPT_DIR/verify-edge-deps-archive.sh"
 EDGE_ASSETS_LIB="$SCRIPT_DIR/edge-assets-lib.sh"
 
-BASE_URL=${NEXUS_HILBERT_EDGE_ARTIFACT_BASE_URL:-https://cnb.cool/ongridio/ongrid-edge/-/releases/download}
+BASE_URL=${NEXUS_HILBERT_EDGE_ARTIFACT_BASE_URL:-https://github.com/abelit/nexus-hilbert/releases/download}
 DEPS_TAG=${NEXUS_HILBERT_EDGE_DEPS_TAG:-$CONFIG_DEPS_TAG}
-CACHE_DIR=${NEXUS_HILBERT_EDGE_ARTIFACT_CACHE_DIR:-/var/cache/ongrid/edge-artifacts}
+CACHE_DIR=${NEXUS_HILBERT_EDGE_ARTIFACT_CACHE_DIR:-/var/cache/nexus-hilbert/edge-artifacts}
 CURL_FLAGS=(
     --fail --location --show-error
     --retry 3 --retry-delay 3

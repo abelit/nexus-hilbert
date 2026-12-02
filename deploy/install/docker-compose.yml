@@ -123,7 +123,7 @@ services:
       NEXUS_HILBERT_TOOLBAG_DEFERRAL_THRESHOLD: ${NEXUS_HILBERT_TOOLBAG_DEFERRAL_THRESHOLD:-${ONGRID_TOOLBAG_DEFERRAL_THRESHOLD:-30}}
       # Read-only CMDB tools for the assistant (ADR-037). An explicitly empty
       # value disables them; unset uses the compose-network service root.
-      NEXUS_HILBERT_CMDB_API_URL: ${ONGRID_CMDB_API_URL-http://ongrid-cmdb:8082}
+      NEXUS_HILBERT_CMDB_API_URL: ${NEXUS_HILBERT_CMDB_API_URL:-${ONGRID_CMDB_API_URL-http://ongrid-cmdb:8082}}
       # Knowledge base / RAG: qdrant vector store + embedding provider.
       # ONGRID_QDRANT_URL is the qdrant HTTP endpoint (in-cluster, no
       # external port). ONGRID_EMBEDDING_PROVIDER picks the embedding
@@ -183,8 +183,8 @@ services:
       # Admin creds for one-shot bootstrap of the embedded SA token.
       # Empty BOOTSTRAP_PASSWORD = bootstrap disabled (operator pointing
       # at a customer-supplied external Grafana).
-      NEXUS_HILBERT_GRAFANA_BOOTSTRAP_USER: ${GRAFANA_ADMIN_USER:-admin}
-      NEXUS_HILBERT_GRAFANA_BOOTSTRAP_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-}
+      NEXUS_HILBERT_GRAFANA_BOOTSTRAP_USER: ${NEXUS_HILBERT_GRAFANA_BOOTSTRAP_USER:-${ONGRID_GRAFANA_BOOTSTRAP_USER:-${GRAFANA_ADMIN_USER:-admin}}}
+      NEXUS_HILBERT_GRAFANA_BOOTSTRAP_PASSWORD: ${NEXUS_HILBERT_GRAFANA_BOOTSTRAP_PASSWORD:-${GRAFANA_ADMIN_PASSWORD:-}}
       # Skip cert verify when calling Grafana — needed when admin points
       # at an external Grafana behind a self-signed cert. Internal mode
       # (http://grafana:3000/grafana) doesn't use TLS so the value is moot.
@@ -329,7 +329,7 @@ services:
       # choose S3 in Settings -> File storage when running multiple replicas.
       - ${NEXUS_HILBERT_DATA_DIR:-${ONGRID_DATA_DIR:-/var/lib/nexus-hilbert}}/cmdb-files:${NEXUS_HILBERT_CMDB_FILE_DIR:-${ONGRID_CMDB_FILE_DIR:-/var/lib/nexus-hilbert/cmdb-files}}
     healthcheck:
-      test: ["CMD", "/ongrid-cmdb", "--healthcheck"]
+      test: ["CMD", "/nexus-hilbert-cmdb", "--healthcheck"]
       interval: 10s
       timeout: 5s
       retries: 12

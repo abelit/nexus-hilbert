@@ -1295,8 +1295,8 @@ function KindSpecificFields({
             value={(form.spec?.expr as string) ?? ''}
             onChange={(e) => setSpec({ expr: e.target.value })}
             placeholder={tr(
-              'up{job="ongrid-manager"} == 0\n或\n100 * (1 - avg by (device_id) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 90',
-              'up{job="ongrid-manager"} == 0\nor\n100 * (1 - avg by (device_id) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 90',
+              'up{job="nexus-hilbert-manager"} == 0\n或\n100 * (1 - avg by (device_id) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 90',
+              'up{job="nexus-hilbert-manager"} == 0\nor\n100 * (1 - avg by (device_id) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 90',
             )}
             rows={4}
             className="w-full font-mono"
