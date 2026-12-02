@@ -33,18 +33,18 @@
 
 set -uo pipefail
 
-STAGE_DIR=${ONGRID_EDGE_UPGRADE_STAGE_DIR:-/var/lib/nexus-hilbert-edge/.upgrade}
+STAGE_DIR=${NEXUS_HILBERT_EDGE_UPGRADE_STAGE_DIR:-/var/lib/nexus-hilbert-edge/.upgrade}
 INCOMING_DIR=$STAGE_DIR/incoming
 MANIFEST=$INCOMING_DIR/MANIFEST.txt
 LAST_UPGRADE_AT=$STAGE_DIR/last_upgrade_at
 LAST_UPGRADE_VER=$STAGE_DIR/last_upgrade_ver
 HEALTHY_MARKER=$STAGE_DIR/healthy_marker
 NEW_TARGETS=$STAGE_DIR/last_upgrade_new_targets
-TARGET_BIN_DIR=${ONGRID_EDGE_UPGRADE_BIN_DIR:-/usr/local/bin}
-TARGET_LIB_DIR=${ONGRID_EDGE_UPGRADE_LIB_DIR:-/usr/local/lib/ongrid-edge}
+TARGET_BIN_DIR=${NEXUS_HILBERT_EDGE_UPGRADE_BIN_DIR:-/usr/local/bin}
+TARGET_LIB_DIR=${NEXUS_HILBERT_EDGE_UPGRADE_LIB_DIR:-/usr/local/lib/ongrid-edge}
 
 # Legacy single-file paths (kept for back-compat — see mode 3 below).
-LEGACY_TARGET=${ONGRID_EDGE_UPGRADE_LEGACY_TARGET:-/usr/local/bin/ongrid-edge}
+LEGACY_TARGET=${NEXUS_HILBERT_EDGE_UPGRADE_LEGACY_TARGET:-/usr/local/bin/ongrid-edge}
 LEGACY_PENDING=$STAGE_DIR/pending
 LEGACY_PENDING_SHA=$STAGE_DIR/pending.sha256
 LEGACY_PREVIOUS=$STAGE_DIR/previous
@@ -52,7 +52,7 @@ LEGACY_PREVIOUS=$STAGE_DIR/previous
 log() { logger -t nexus-hilbert-edge-upgrade "$*"; }
 
 # 配置迁移使用独立 drop-in，保留用户 unit 的其余配置。测试可重定向目录。
-SYSTEMD_UNIT_DIR=${ONGRID_EDGE_UPGRADE_SYSTEMD_DIR:-/etc/systemd/system}
+SYSTEMD_UNIT_DIR=${NEXUS_HILBERT_EDGE_UPGRADE_SYSTEMD_DIR:-/etc/systemd/system}
 CONFIG_DROPIN=$SYSTEMD_UNIT_DIR/nexus-hilbert-edge.service.d/90-nexus-hilbert-host-filesystem.conf
 CONFIG_BACKUP=$STAGE_DIR/systemd_config.previous
 CONFIG_STATE=$STAGE_DIR/systemd_config_previous_state

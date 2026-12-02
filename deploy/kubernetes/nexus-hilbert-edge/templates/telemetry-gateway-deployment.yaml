@@ -98,21 +98,21 @@ spec:
               containerPort: 9101
               protocol: TCP
           env:
-            - name: ONGRID_EDGE_MODE
+            - name: NEXUS_HILBERT_EDGE_MODE
               value: k8s-telemetry-gateway
-            - name: ONGRID_K8S_TELEMETRY_SECRET_DIR
+            - name: NEXUS_HILBERT_K8S_TELEMETRY_SECRET_DIR
               value: /var/run/nexus-hilbert-telemetry
-            - name: ONGRID_K8S_TELEMETRY_RELOAD_INTERVAL
+            - name: NEXUS_HILBERT_K8S_TELEMETRY_RELOAD_INTERVAL
               value: {{ default "10s" $gw.reloadInterval | quote }}
-            - name: ONGRID_K8S_ENROLL_TLS_INSECURE
+            - name: NEXUS_HILBERT_K8S_ENROLL_TLS_INSECURE
               value: {{ .Values.manager.tlsInsecure | quote }}
-            - name: ONGRID_K8S_GATEWAY_BATCH_SIZE
+            - name: NEXUS_HILBERT_K8S_GATEWAY_BATCH_SIZE
               value: {{ $sendSize | quote }}
-            - name: ONGRID_K8S_GATEWAY_BATCH_MAX_SIZE
+            - name: NEXUS_HILBERT_K8S_GATEWAY_BATCH_MAX_SIZE
               value: {{ $maxSize | quote }}
-            - name: ONGRID_K8S_GATEWAY_QUEUE_SIZE
+            - name: NEXUS_HILBERT_K8S_GATEWAY_QUEUE_SIZE
               value: {{ $queueSize | quote }}
-            - name: ONGRID_K8S_POD_NAMESPACE
+            - name: NEXUS_HILBERT_K8S_POD_NAMESPACE
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.namespace

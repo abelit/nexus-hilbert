@@ -69,9 +69,9 @@ for arch in linux-amd64 linux-arm64; do
                 "$extracted/MANIFEST.txt" > "$target/stage/incoming/MANIFEST.txt"
             [[ "$scenario" != upgrade ]] || printf 'old-agent\n' > "$target/bin/nexus-hilbert-edge"
             run_hook() {
-                ONGRID_EDGE_UPGRADE_STAGE_DIR="$target/stage" \
-                ONGRID_EDGE_UPGRADE_BIN_DIR="$target/bin" \
-                ONGRID_EDGE_UPGRADE_LIB_DIR="$target/lib" \
+                NEXUS_HILBERT_EDGE_UPGRADE_STAGE_DIR="$target/stage" \
+                NEXUS_HILBERT_EDGE_UPGRADE_BIN_DIR="$target/bin" \
+                NEXUS_HILBERT_EDGE_UPGRADE_LIB_DIR="$target/lib" \
                     bash "$repo_root/deploy/install/apply-pending-upgrade.sh"
             }
             run_hook

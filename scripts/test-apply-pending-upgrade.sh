@@ -16,10 +16,10 @@ sha256_file() {
 }
 
 run_hook() {
-  ONGRID_EDGE_UPGRADE_STAGE_DIR="$stage" \
-  ONGRID_EDGE_UPGRADE_BIN_DIR="$bin_dir" \
-  ONGRID_EDGE_UPGRADE_LIB_DIR="$lib_dir" \
-  ONGRID_EDGE_UPGRADE_LEGACY_TARGET="$bin_dir/ongrid-edge" \
+  NEXUS_HILBERT_EDGE_UPGRADE_STAGE_DIR="$stage" \
+  NEXUS_HILBERT_EDGE_UPGRADE_BIN_DIR="$bin_dir" \
+  NEXUS_HILBERT_EDGE_UPGRADE_LIB_DIR="$lib_dir" \
+  NEXUS_HILBERT_EDGE_UPGRADE_LEGACY_TARGET="$bin_dir/nexus-hilbert-edge" \
     bash "$hook"
 }
 
@@ -114,7 +114,7 @@ printf 'reload\n' >> "$SYSTEMD_RELOAD_LOG"
 MOCK
 chmod +x "$tmp_dir/mock-bin/systemctl"
 export PATH="$tmp_dir/mock-bin:$PATH"
-export ONGRID_EDGE_UPGRADE_SYSTEMD_DIR="$systemd_dir"
+export NEXUS_HILBERT_EDGE_UPGRADE_SYSTEMD_DIR="$systemd_dir"
 export SYSTEMD_RELOAD_LOG="$tmp_dir/reloads" SYSTEMD_FAIL_FLAG="$tmp_dir/fail-reload"
 : > "$SYSTEMD_RELOAD_LOG"
 printf 'old-agent\n' > "$bin_dir/nexus-hilbert-edge.previous"

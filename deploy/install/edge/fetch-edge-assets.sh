@@ -8,19 +8,19 @@ VERSION=${2:?version}
 shift 2
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-CONFIG_FILE=${ONGRID_EDGE_ARTIFACT_CONFIG:-$SCRIPT_DIR/edge-artifacts.env}
+CONFIG_FILE=${NEXUS_HILBERT_EDGE_ARTIFACT_CONFIG:-$SCRIPT_DIR/edge-artifacts.env}
 CONFIG_DEPS_TAG=""
 CONFIG_TARGETS=""
 if [[ -f "$CONFIG_FILE" ]]; then
-    CONFIG_DEPS_TAG=$(sed -n 's/^ONGRID_EDGE_DEPS_TAG=//p' "$CONFIG_FILE" | tail -n 1)
-    CONFIG_TARGETS=$(sed -n 's/^ONGRID_EDGE_TARGETS=//p' "$CONFIG_FILE" | tail -n 1)
+    CONFIG_DEPS_TAG=$(sed -n 's/^NEXUS_HILBERT_EDGE_DEPS_TAG=//p' "$CONFIG_FILE" | tail -n 1)
+    CONFIG_TARGETS=$(sed -n 's/^NEXUS_HILBERT_EDGE_TARGETS=//p' "$CONFIG_FILE" | tail -n 1)
 fi
 VERIFY_DEPS_SCRIPT="$SCRIPT_DIR/verify-edge-deps-archive.sh"
 EDGE_ASSETS_LIB="$SCRIPT_DIR/edge-assets-lib.sh"
 
-BASE_URL=${ONGRID_EDGE_ARTIFACT_BASE_URL:-https://cnb.cool/ongridio/ongrid-edge/-/releases/download}
-DEPS_TAG=${ONGRID_EDGE_DEPS_TAG:-$CONFIG_DEPS_TAG}
-CACHE_DIR=${ONGRID_EDGE_ARTIFACT_CACHE_DIR:-/var/cache/ongrid/edge-artifacts}
+BASE_URL=${NEXUS_HILBERT_EDGE_ARTIFACT_BASE_URL:-https://cnb.cool/ongridio/ongrid-edge/-/releases/download}
+DEPS_TAG=${NEXUS_HILBERT_EDGE_DEPS_TAG:-$CONFIG_DEPS_TAG}
+CACHE_DIR=${NEXUS_HILBERT_EDGE_ARTIFACT_CACHE_DIR:-/var/cache/ongrid/edge-artifacts}
 CURL_FLAGS=(
     --fail --location --show-error
     --retry 3 --retry-delay 3
@@ -39,7 +39,7 @@ fi
 if (( $# > 0 )); then
     TARGETS=("$@")
 else
-    raw_targets=${ONGRID_EDGE_TARGETS:-$CONFIG_TARGETS}
+    raw_targets=${NEXUS_HILBERT_EDGE_TARGETS:-$CONFIG_TARGETS}
     if [[ -z "$raw_targets" ]]; then
         [[ -r "$EDGE_ASSETS_LIB" ]] || {
             echo "missing Edge target selector: $EDGE_ASSETS_LIB" >&2
@@ -47,7 +47,7 @@ else
         }
         # shellcheck source=deploy/install/edge/edge-assets-lib.sh
         source "$EDGE_ASSETS_LIB"
-        raw_targets=$(nexus-hilbert_detect_host_edge_target)
+        raw_targets=$(nexus_hilbert_detect_host_edge_target)
     fi
     read -r -a TARGETS <<<"$raw_targets"
 fi
@@ -70,7 +70,7 @@ for target in "${TARGETS[@]}"; do
     esac
 done
 if (( needs_deps == 1 )); then
-    [[ -n "$DEPS_TAG" ]] || die "ONGRID_EDGE_DEPS_TAG is required (normally provided by edge-artifacts.env)"
+    [[ -n "$DEPS_TAG" ]] || die "NEXUS_HILBERT_EDGE_DEPS_TAG is required (normally provided by edge-artifacts.env)"
 fi
 
 command -v curl >/dev/null 2>&1 || die "curl is required"
@@ -195,7 +195,7 @@ for target in "${TARGETS[@]}"; do
                 install -m 0755 "$windows_binary" "$windows_dir/${plugin}-windows-amd64.exe"
             done
 
-            manifest_generator=${ONGRID_WINDOWS_MANIFEST_GENERATOR:-}
+            manifest_generator=${NEXUS_HILBERT_WINDOWS_MANIFEST_GENERATOR:-}
             if [[ -z "$manifest_generator" ]]; then
                 for candidate in \
                     "$SCRIPT_DIR/build-windows-manifest.sh" \

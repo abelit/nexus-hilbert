@@ -25,7 +25,7 @@ cat > "$tmp_dir/bundle/nexus-hilbert-edge" <<'EOF'
 set -eu
 for arg in "$@"; do
     if [[ $arg == --output=* ]]; then
-        printf 'ONGRID_EDGE_ACCESS_KEY=test\nONGRID_EDGE_SECRET_KEY=test\n' > "${arg#*=}"
+        printf 'NEXUS_HILBERT_EDGE_ACCESS_KEY=test\nONGRID_EDGE_SECRET_KEY=test\n' > "${arg#*=}"
     fi
 done
 EOF
@@ -66,8 +66,8 @@ printf '%s\n' "$path"
 EOF
 chmod +x "$tmp_dir/bin/"* "$tmp_dir/bundle/nexus-hilbert-edge"
 export PATH="$tmp_dir/bin:$PATH"
-export ONGRID_CLOUD_ADDR=test.invalid:40012 EDGE_ACCESS_KEY=test EDGE_SECRET_KEY=test
-export NO_COLOR=1 ONGRID_INSTALL_WAIT=5
+export NEXUS_HILBERT_CLOUD_ADDR=test.invalid:40012 EDGE_ACCESS_KEY=test EDGE_SECRET_KEY=test
+export NO_COLOR=1 NEXUS_HILBERT_INSTALL_WAIT=5
 
 for plugin in obi otelcol-contrib node_exporter process_exporter mysqld_exporter postgres_exporter redis_exporter mongodb_exporter; do
     cp "$tmp_dir/bundle/nexus-hilbert-edge" "$tmp_dir/bundle/$plugin-linux-$(dpkg --print-architecture)"
@@ -144,11 +144,11 @@ for scenario in fresh-yes fresh-no user-only group-only legacy; do
         run_installer
         # Reinstall must preserve data and settings while repairing old ownership.
         printf 'keep\n' > "$target/root/var/lib/nexus-hilbert-edge/keep"
-        printf '\nONGRID_EDGE_METRICS_ADDR=:19101\n' >> "$target/root/etc/ongrid-edge/ongrid-edge.env"
+        printf '\nONGRID_EDGE_METRICS_ADDR=:19101\n' >> "$target/root/etc/nexus-hilbert-edge/nexus-hilbert-edge.env"
         /usr/bin/chown -R 65534:65534 "$target/root/etc/nexus-hilbert" "$target/root/var/lib/nexus-hilbert-edge" "$target/root/var/log/nexus-hilbert-edge"
         EDGE_TEST_RUNTIME_USER=root run_installer
         grep -Fxq keep "$target/root/var/lib/nexus-hilbert-edge/keep" || fail 'reinstall lost state'
-        grep -Fxq 'ONGRID_EDGE_METRICS_ADDR=:19101' "$target/root/etc/ongrid-edge/ongrid-edge.env" || fail 'reinstall lost metrics setting'
+        grep -Fxq 'NEXUS_HILBERT_EDGE_METRICS_ADDR=:19101' "$target/root/etc/nexus-hilbert-edge/nexus-hilbert-edge.env" || fail 'reinstall lost metrics setting'
         if [[ $installer == install.sh ]]; then
             args=(--enrollment-token=test --server-edge-addr=test.invalid:40012 --server-http-addr=test.invalid)
             run_installer

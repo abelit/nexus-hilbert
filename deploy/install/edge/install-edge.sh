@@ -45,7 +45,7 @@ Options:
   -h, --help    Show this help.
 
 Parameters (env vars or interactive prompt):
-  ONGRID_CLOUD_ADDR   cloud tunnel endpoint, e.g. ongrid.example.com:40012
+  NEXUS_HILBERT_CLOUD_ADDR   cloud tunnel endpoint, e.g. ongrid.example.com:40012
   EDGE_ACCESS_KEY     access key (from cloud CreateEdge API)
   EDGE_SECRET_KEY     secret key (from cloud CreateEdge API)
 EOF
@@ -114,12 +114,12 @@ prompt_if_empty() {
     printf -v "$varname" '%s' "$val"
 }
 
-prompt_if_empty ONGRID_CLOUD_ADDR "cloud tunnel addr (e.g. ongrid.example.com:40012): " 0
+prompt_if_empty NEXUS_HILBERT_CLOUD_ADDR "cloud tunnel addr (e.g. ongrid.example.com:40012): " 0
 prompt_if_empty EDGE_ACCESS_KEY   "edge access key: " 0
 prompt_if_empty EDGE_SECRET_KEY   "edge secret key: " 1
 
-if [[ -z "${ONGRID_CLOUD_ADDR:-}" || -z "${EDGE_ACCESS_KEY:-}" || -z "${EDGE_SECRET_KEY:-}" ]]; then
-    log_error "ONGRID_CLOUD_ADDR / EDGE_ACCESS_KEY / EDGE_SECRET_KEY are all required"
+if [[ -z "${NEXUS_HILBERT_CLOUD_ADDR:-}" || -z "${EDGE_ACCESS_KEY:-}" || -z "${EDGE_SECRET_KEY:-}" ]]; then
+    log_error "NEXUS_HILBERT_CLOUD_ADDR / EDGE_ACCESS_KEY / EDGE_SECRET_KEY are all required"
     exit 1
 fi
 
@@ -213,11 +213,11 @@ done
 # ---------- render env file ----------
 # Preserve only this setting; never source the credentials file as shell code.
 METRICS_ENV_LINE=""
-if [[ ${ONGRID_EDGE_METRICS_ADDR+x} ]]; then
-    [[ "$ONGRID_EDGE_METRICS_ADDR" != *$'\n'* && "$ONGRID_EDGE_METRICS_ADDR" != *$'\r'* ]] || { log_error "metrics address must be one line"; exit 1; }
-    METRICS_ENV_LINE="ONGRID_EDGE_METRICS_ADDR=$ONGRID_EDGE_METRICS_ADDR"
+if [[ ${NEXUS_HILBERT_EDGE_METRICS_ADDR+x} ]]; then
+    [[ "$NEXUS_HILBERT_EDGE_METRICS_ADDR" != *$'\n'* && "$NEXUS_HILBERT_EDGE_METRICS_ADDR" != *$'\r'* ]] || { log_error "metrics address must be one line"; exit 1; }
+    METRICS_ENV_LINE="NEXUS_HILBERT_EDGE_METRICS_ADDR=$NEXUS_HILBERT_EDGE_METRICS_ADDR"
 elif [[ -f "$ENV_FILE" ]]; then
-    METRICS_ENV_LINE=$(sed -n '/^ONGRID_EDGE_METRICS_ADDR=/p' "$ENV_FILE")
+    METRICS_ENV_LINE=$(sed -n '/^NEXUS_HILBERT_EDGE_METRICS_ADDR=/p' "$ENV_FILE")
 fi
 log_info "rendering $ENV_FILE"
 mkdir -p "$CONFIG_DIR"
@@ -233,7 +233,7 @@ if [[ ! -f "$TEMPLATE" ]]; then
     exit 1
 fi
 sed \
-    -e "s|__CLOUD_ADDR__|$(esc "$ONGRID_CLOUD_ADDR")|g" \
+    -e "s|__CLOUD_ADDR__|$(esc "$NEXUS_HILBERT_CLOUD_ADDR")|g" \
     -e "s|__ACCESS_KEY__|$(esc "$EDGE_ACCESS_KEY")|g" \
     -e "s|__SECRET_KEY__|$(esc "$EDGE_SECRET_KEY")|g" \
     "$TEMPLATE" > "$ENV_FILE"
@@ -349,7 +349,7 @@ echo "Binary:     $BIN_DEST"
 echo "Env file:   $ENV_FILE"
 echo "Unit file:  $UNIT_FILE"
 echo "Logs:       journalctl -u nexus-hilbert-edge -f"
-echo "Cloud addr: $ONGRID_CLOUD_ADDR"
+echo "Cloud addr: $NEXUS_HILBERT_CLOUD_ADDR"
 echo ""
 echo "Uninstall:  sudo $0 --uninstall"
 echo ""

@@ -51,8 +51,8 @@ UNINSTALL=0
 
 # Wait up to N seconds for systemd-managed agent to log "registered with cloud"
 # before declaring success. Connect handshake is sub-second on a healthy box;
-# 20s leaves headroom for slow DNS / network. Set ONGRID_INSTALL_WAIT to override.
-WAIT_SECS="${ONGRID_INSTALL_WAIT:-20}"
+# 20s leaves headroom for slow DNS / network. Set NEXUS_HILBERT_INSTALL_WAIT to override.
+WAIT_SECS="${NEXUS_HILBERT_INSTALL_WAIT:-20}"
 
 # --- pretty-print helpers ----------------------------------------------------
 
@@ -100,7 +100,7 @@ Other:
   -h, --help                       this help
 
 Env:
-  ONGRID_INSTALL_WAIT=20           seconds to poll journal for connect-success (default 20)
+  NEXUS_HILBERT_INSTALL_WAIT=20           seconds to poll journal for connect-success (default 20)
   NO_COLOR=1                       disable ANSI colors
 EOF
 }
@@ -201,7 +201,7 @@ if [[ -n "$ENROLLMENT_TOKEN" ]]; then
     if [[ $TLS_INSECURE -eq 1 ]]; then
         ENROLL_ARGS+=(--tls-insecure)
     fi
-    ONGRID_ENROLLMENT_TOKEN="$ENROLLMENT_TOKEN" "$TMP_BIN" "${ENROLL_ARGS[@]}"
+    NEXUS_HILBERT_ENROLLMENT_TOKEN="$ENROLLMENT_TOKEN" "$TMP_BIN" "${ENROLL_ARGS[@]}"
     unset ENROLLMENT_TOKEN
 fi
 
@@ -283,11 +283,11 @@ chmod 750 "$ENV_DIR"
 
 # Preserve only this setting; never source the credentials file as shell code.
 METRICS_ENV_LINE=""
-if [[ ${ONGRID_EDGE_METRICS_ADDR+x} ]]; then
-    [[ "$ONGRID_EDGE_METRICS_ADDR" != *$'\n'* && "$ONGRID_EDGE_METRICS_ADDR" != *$'\r'* ]] || { log_error "metrics address must be one line"; exit 1; }
-    METRICS_ENV_LINE="ONGRID_EDGE_METRICS_ADDR=$ONGRID_EDGE_METRICS_ADDR"
+if [[ ${NEXUS_HILBERT_EDGE_METRICS_ADDR+x} ]]; then
+    [[ "$NEXUS_HILBERT_EDGE_METRICS_ADDR" != *$'\n'* && "$NEXUS_HILBERT_EDGE_METRICS_ADDR" != *$'\r'* ]] || { log_error "metrics address must be one line"; exit 1; }
+    METRICS_ENV_LINE="NEXUS_HILBERT_EDGE_METRICS_ADDR=$NEXUS_HILBERT_EDGE_METRICS_ADDR"
 elif [[ -f "$ENV_FILE" ]]; then
-    METRICS_ENV_LINE=$(sed -n '/^ONGRID_EDGE_METRICS_ADDR=/p' "$ENV_FILE")
+    METRICS_ENV_LINE=$(sed -n '/^NEXUS_HILBERT_EDGE_METRICS_ADDR=/p' "$ENV_FILE")
 fi
 if [[ -n "$PENDING_ENV_FILE" ]]; then
     install -m 0640 -o root -g root "$PENDING_ENV_FILE" "$ENV_FILE"
@@ -295,9 +295,9 @@ if [[ -n "$PENDING_ENV_FILE" ]]; then
     PENDING_ENV_FILE=""
 else
     cat > "$ENV_FILE" <<EOF
-ONGRID_EDGE_CLOUD_ADDR=${SERVER_EDGE_ADDR}
-ONGRID_EDGE_ACCESS_KEY=${ACCESS_KEY}
-ONGRID_EDGE_SECRET_KEY=${SECRET_KEY}
+NEXUS_HILBERT_EDGE_CLOUD_ADDR=${SERVER_EDGE_ADDR}
+NEXUS_HILBERT_EDGE_ACCESS_KEY=${ACCESS_KEY}
+NEXUS_HILBERT_EDGE_SECRET_KEY=${SECRET_KEY}
 EOF
 fi
 if [[ -n "$METRICS_ENV_LINE" ]]; then

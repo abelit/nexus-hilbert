@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Shared ONGRID_PUBLIC_URL validation and public IPv4 detection helpers.
+# Shared NEXUS_HILBERT_PUBLIC_URL validation and public IPv4 detection helpers.
 # Keep this file compatible with Bash 4.2 (the default on CentOS 7).
 
-ongrid_is_valid_ipv4() {
+nexus_hilbert_is_valid_ipv4() {
     local value="${1:-}" octet
     local -a octets
 
@@ -16,22 +16,22 @@ ongrid_is_valid_ipv4() {
     return 0
 }
 
-ongrid_fetch_public_ipv4() {
+nexus_hilbert_fetch_public_ipv4() {
     local url="$1" timeout_seconds="${2:-3}" candidate
 
     # -f rejects HTTP 4xx/5xx bodies. The format check below also rejects
     # proxies or metadata services that return an HTML error with status 200.
     candidate=$(curl -fsS --max-time "$timeout_seconds" "$url" 2>/dev/null || true)
     candidate=$(printf '%s' "$candidate" | tr -d '[:space:]')
-    ongrid_is_valid_ipv4 "$candidate" || return 1
+    nexus_hilbert_is_valid_ipv4 "$candidate" || return 1
     printf '%s' "$candidate"
 }
 
-ongrid_detect_public_ipv4() {
+nexus_hilbert_detect_public_ipv4() {
     local timeout_seconds url candidate
 
     while IFS='|' read -r timeout_seconds url; do
-        candidate=$(ongrid_fetch_public_ipv4 "$url" "$timeout_seconds" || true)
+        candidate=$(nexus_hilbert_fetch_public_ipv4 "$url" "$timeout_seconds" || true)
         if [[ -n "$candidate" ]]; then
             printf '%s' "$candidate"
             return 0
@@ -47,7 +47,7 @@ EOF
     return 1
 }
 
-ongrid_is_valid_public_url() {
+nexus_hilbert_is_valid_public_url() {
     local value="${1:-}" rest authority host port="" label
     local -a labels
 
@@ -85,7 +85,7 @@ ongrid_is_valid_public_url() {
 
         [[ -n "$host" ]] || return 1
         if [[ "$host" =~ ^[0-9.]+$ ]]; then
-            ongrid_is_valid_ipv4 "$host" || return 1
+            nexus_hilbert_is_valid_ipv4 "$host" || return 1
         else
             [[ "$host" != .* && "$host" != *. && "$host" != *..* ]] || return 1
             IFS=. read -r -a labels <<<"$host"

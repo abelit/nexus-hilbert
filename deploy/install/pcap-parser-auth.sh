@@ -3,7 +3,7 @@
 # This file is sourced by install.sh and upgrade.sh; it intentionally never
 # prints private key material.
 
-ongrid_prepare_pcap_parser_auth() (
+nexus_hilbert_prepare_pcap_parser_auth() (
     local data_dir="$1" root manager_dir parser_dir private_key public_key tmp_public
     root="${data_dir}/pcap-parser"
     manager_dir="${root}/manager"

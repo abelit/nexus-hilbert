@@ -47,7 +47,7 @@ Options:
   --yes           Skip the interactive confirmation.
   --no-start      Restore data but leave the stack stopped.
   --with-config   Also replace the current .env and certs/ with the copies
-                  in the archive. Refused when the archived ONGRID_DATA_DIR
+                  in the archive. Refused when the archived NEXUS_HILBERT_DATA_DIR
                   differs from the current one.
   -h, --help      Print this help.
 
@@ -78,7 +78,7 @@ done
     exit 2
 }
 
-ongrid_backup_init
+nexus_hilbert_backup_init
 
 snapshot_current_config() {
     cp -a "$ENV_FILE" "$STAGING/original-env" || return 1
@@ -122,7 +122,7 @@ rollback_restore() {
     fi
 
     if [[ "$STACK_DOWN" -eq 1 ]]; then
-        ongrid_compose down >/dev/null 2>&1 || true
+        nexus_hilbert_compose down >/dev/null 2>&1 || true
         for dir in "${PROCESSED_DIRS[@]}"; do
             src="$DATA_DIR/$dir"
             dst="$DATA_DIR/$dir.pre-restore-$RESTORE_TS"
@@ -133,7 +133,7 @@ rollback_restore() {
         done
 
         if [[ "${#RESTART_SERVICES[@]}" -gt 0 ]]; then
-            ongrid_compose up -d "${RESTART_SERVICES[@]}" \
+            nexus_hilbert_compose up -d "${RESTART_SERVICES[@]}" \
                 || log_error "could not restart the previous stack; check docker compose status"
         fi
     fi
@@ -177,7 +177,7 @@ tar -xzf "$ARCHIVE" -C "$STAGING"
     log_error "archive is missing manifest.sha256"
     exit 1
 }
-[[ "$(ongrid_value_from "$STAGING/manifest.env" ONGRID_BACKUP_FORMAT || true)" == "1" ]] || {
+[[ "$(nexus_hilbert_value_from "$STAGING/manifest.env" NEXUS_HILBERT_BACKUP_FORMAT || true)" == "1" ]] || {
     log_error "unsupported backup format"
     exit 1
 }
@@ -194,13 +194,13 @@ tar -xzf "$ARCHIVE" -C "$STAGING"
     exit 1
 }
 
-ARCHIVE_VERSION=$(ongrid_value_from "$STAGING/manifest.env" ONGRID_VERSION || true)
-ARCHIVE_CREATED_AT=$(ongrid_value_from "$STAGING/manifest.env" CREATED_AT || true)
-MANIFEST_DATA_DIRS=$(ongrid_value_from "$STAGING/manifest.env" DATA_DIRS || true)
+ARCHIVE_VERSION=$(nexus_hilbert_value_from "$STAGING/manifest.env" NEXUS_HILBERT_VERSION || true)
+ARCHIVE_CREATED_AT=$(nexus_hilbert_value_from "$STAGING/manifest.env" CREATED_AT || true)
+MANIFEST_DATA_DIRS=$(nexus_hilbert_value_from "$STAGING/manifest.env" DATA_DIRS || true)
 read -r -a RESTORE_DATA_DIRS <<<"$MANIFEST_DATA_DIRS"
 
 for dir in "${RESTORE_DATA_DIRS[@]}"; do
-    ongrid_valid_data_dir_name "$dir" || {
+    nexus_hilbert_valid_data_dir_name "$dir" || {
         log_error "archive manifest contains an unsafe data directory: $dir"
         exit 1
     }
@@ -214,17 +214,17 @@ for dir in "${RESTORE_DATA_DIRS[@]}"; do
     }
 done
 
-DATA_DIR=$(ongrid_data_dir) || {
-    log_error "could not resolve ONGRID_DATA_DIR from $ENV_FILE"
+DATA_DIR=$(nexus_hilbert_data_dir) || {
+    log_error "could not resolve NEXUS_HILBERT_DATA_DIR from $ENV_FILE"
     exit 1
 }
-LOG_DIR=$(ongrid_log_dir) || {
-    log_error "could not resolve ONGRID_LOG_DIR from $ENV_FILE"
+LOG_DIR=$(nexus_hilbert_log_dir) || {
+    log_error "could not resolve NEXUS_HILBERT_LOG_DIR from $ENV_FILE"
     exit 1
 }
-ongrid_require_runtime
+nexus_hilbert_require_runtime
 
-CURRENT_VERSION=$(ongrid_env_value ONGRID_VERSION || true)
+CURRENT_VERSION=$(nexus_hilbert_env_value NEXUS_HILBERT_VERSION || true)
 if [[ -n "$ARCHIVE_VERSION" && -n "$CURRENT_VERSION" && "$ARCHIVE_VERSION" != "$CURRENT_VERSION" ]]; then
     log_warn "archive was created by $ARCHIVE_VERSION, current install is $CURRENT_VERSION"
     log_warn "database schema compatibility is not guaranteed across versions"
@@ -235,7 +235,7 @@ fi
 
 ARCHIVED_DATA_DIR=""
 if [[ -r "$STAGING/config/.env" ]]; then
-    ARCHIVED_DATA_DIR=$(ongrid_value_from "$STAGING/config/.env" ONGRID_DATA_DIR || true)
+    ARCHIVED_DATA_DIR=$(nexus_hilbert_value_from "$STAGING/config/.env" NEXUS_HILBERT_DATA_DIR || true)
     ARCHIVED_DATA_DIR=${ARCHIVED_DATA_DIR:-/var/lib/nexus-hilbert}
     case "$ARCHIVED_DATA_DIR" in
         /*) ;;
@@ -244,7 +244,7 @@ if [[ -r "$STAGING/config/.env" ]]; then
     ARCHIVED_DATA_DIR=${ARCHIVED_DATA_DIR%/}
 fi
 if [[ "$WITH_CONFIG" -eq 1 && -n "$ARCHIVED_DATA_DIR" && "$ARCHIVED_DATA_DIR" != "$DATA_DIR" ]]; then
-    log_error "--with-config would point ONGRID_DATA_DIR at $ARCHIVED_DATA_DIR, but data was restored to $DATA_DIR"
+    log_error "--with-config would point NEXUS_HILBERT_DATA_DIR at $ARCHIVED_DATA_DIR, but data was restored to $DATA_DIR"
     log_error "re-run without --with-config, or restore on the original path"
     exit 1
 fi
@@ -292,8 +292,8 @@ fi
 RESTORE_TARGETS=("${RESTORE_DATA_DIRS[@]}" mysql)
 
 log_info "stopping the stack"
-mapfile -t RESTART_SERVICES < <(ongrid_compose ps --status running --services 2>/dev/null || true)
-ongrid_compose down
+mapfile -t RESTART_SERVICES < <(nexus_hilbert_compose ps --status running --services 2>/dev/null || true)
+nexus_hilbert_compose down
 STACK_DOWN=1
 
 for dir in "${RESTORE_TARGETS[@]}"; do
@@ -314,7 +314,7 @@ mkdir -p "$DATA_DIR"
 if [[ "$EUID" -eq 0 && -r "$SCRIPT_DIR/data-permissions.sh" ]]; then
     # shellcheck source=data-permissions.sh
     source "$SCRIPT_DIR/data-permissions.sh"
-    if ! ongrid_prepare_data_directories "$DATA_DIR" "$LOG_DIR"; then
+    if ! nexus_hilbert_prepare_data_directories "$DATA_DIR" "$LOG_DIR"; then
         log_error "could not initialize data directory ownership"
         exit 1
     fi
@@ -334,13 +334,13 @@ for dir in "${RESTORE_DATA_DIRS[@]}"; do
 done
 
 log_info "starting MySQL and importing the dump"
-ongrid_compose up -d mysql
-if ! ongrid_wait_for_mysql; then
+nexus_hilbert_compose up -d mysql
+if ! nexus_hilbert_wait_for_mysql; then
     log_error "MySQL did not become ready for the import"
     exit 1
 fi
 gzip -dc "$STAGING/mysql/ongrid.sql.gz" \
-    | ongrid_compose exec -T mysql sh -c \
+    | nexus_hilbert_compose exec -T mysql sh -c \
         'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4'
 
 if [[ "$WITH_CONFIG" -eq 1 ]]; then
@@ -354,11 +354,11 @@ else
 fi
 
 if [[ "$NO_START" -eq 1 ]]; then
-    ongrid_compose stop mysql >/dev/null 2>&1 || true
+    nexus_hilbert_compose stop mysql >/dev/null 2>&1 || true
     log_info "stack left stopped because --no-start was given"
 else
     log_info "starting the stack"
-    if ! ongrid_compose up -d; then
+    if ! nexus_hilbert_compose up -d; then
         RESTORE_COMPLETE=1
         log_error "data was restored, but the stack failed to start"
         log_error "inspect: docker compose --project-directory $INSTALL_DIR -f $COMPOSE_FILE logs"

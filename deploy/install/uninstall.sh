@@ -55,9 +55,16 @@ if [[ $EUID -ne 0 ]]; then
     exec sudo -E bash "$0" "$@"
 fi
 
-INSTALL_DIR="${ONGRID_INSTALL_DIR:-/opt/ongrid}"
+INSTALL_DIR="${NEXUS_HILBERT_INSTALL_DIR:-/opt/nexus-hilbert}"
+if [[ ! -d "$INSTALL_DIR" && -d /opt/ongrid ]]; then
+    INSTALL_DIR=/opt/ongrid
+    log_warn "using legacy install dir /opt/ongrid"
+fi
 COMPOSE_FILE="$INSTALL_DIR/docker-compose.yml"
 ENV_FILE="$INSTALL_DIR/.env"
+# shellcheck source=env-compat.sh
+source "$SCRIPT_DIR/env-compat.sh"
+migrate_legacy_env_keys "$ENV_FILE"
 
 if [[ ! -f "$COMPOSE_FILE" ]]; then
     log_warn "no compose file at $COMPOSE_FILE; nothing to stop"
@@ -95,11 +102,11 @@ VERSION_FROM_FILE=""
 if [[ -f "$INSTALL_DIR/VERSION" ]]; then
     VERSION_FROM_FILE=$(tr -d '[:space:]' < "$INSTALL_DIR/VERSION" || true)
 elif [[ -f "$ENV_FILE" ]]; then
-    VERSION_FROM_FILE=$(grep -E '^ONGRID_VERSION=' "$ENV_FILE" | cut -d= -f2- | tr -d '[:space:]' || true)
+    VERSION_FROM_FILE=$(grep -E '^NEXUS_HILBERT_VERSION=' "$ENV_FILE" | cut -d= -f2- | tr -d '[:space:]' || true)
 fi
 
 log_info "removing named volumes"
-docker volume rm ongrid_mysql_data ongrid_logs 2>/dev/null || true
+docker volume rm nexus_hilbert_mysql_data nexus_hilbert_logs 2>/dev/null || true
 
 # /var/lib/nexus-hilbert is the bind-mount root used by ADR-026 (mysql /
 # prometheus / loki / tempo / grafana / qdrant data dirs live here).
@@ -107,7 +114,7 @@ docker volume rm ongrid_mysql_data ongrid_logs 2>/dev/null || true
 # mysql data dir with the previous random password but writes a *new*
 # password into .env — manager crashloops with `Access denied for user
 # 'ongrid'@…`. Discovered during the 2026-05-20 reinstall smoke.
-DATA_DIR="${ONGRID_DATA_DIR:-/var/lib/nexus-hilbert}"
+DATA_DIR="${NEXUS_HILBERT_DATA_DIR:-/var/lib/nexus-hilbert}"
 if [[ -d "$DATA_DIR" ]]; then
     log_info "removing bind-mount data dirs in $DATA_DIR (mysql/qdrant/prom/loki/tempo/grafana)"
     for d in mysql qdrant prometheus loki tempo grafana; do
@@ -126,9 +133,9 @@ rm -rf "$INSTALL_DIR"
 
 if [[ -n "$VERSION_FROM_FILE" ]]; then
     for image in \
-        "docker.cnb.cool/ongridio/ongrid:${VERSION_FROM_FILE}" \
-        "docker.cnb.cool/ongridio/ongrid/ongrid-web:${VERSION_FROM_FILE}" \
-        "docker.cnb.cool/ongridio/ongrid/ongrid-cmdb:${VERSION_FROM_FILE}"; do
+        "harbor.aiops.cgzair.com/nexus-hilbert:${VERSION_FROM_FILE}" \
+        "harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-web:${VERSION_FROM_FILE}" \
+        "harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-cmdb:${VERSION_FROM_FILE}"; do
         log_info "removing $image"
         docker image rm "$image" 2>/dev/null || true
     done

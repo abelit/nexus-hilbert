@@ -133,24 +133,24 @@ set_env_value() {
 ensure_pcap_parser_upgrade_env() {
     local parser_image token
 
-    parser_image=$(grep -E '^ONGRID_PCAP_PARSER_IMAGE=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
+    parser_image=$(grep -E '^NEXUS_HILBERT_PCAP_PARSER_IMAGE=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
     if [[ -z "$parser_image" ]]; then
-        set_env_value ONGRID_PCAP_PARSER_IMAGE 'docker.cnb.cool/ongridio/pcap-parser:v0.12.0@sha256:5b117be302e61cfa1a964ac8649580185cb41868369471001c10d372ac4e9b5a'
-        log_info "backfilled ONGRID_PCAP_PARSER_IMAGE"
+        set_env_value NEXUS_HILBERT_PCAP_PARSER_IMAGE 'docker.cnb.cool/ongridio/pcap-parser:v0.12.0@sha256:5b117be302e61cfa1a964ac8649580185cb41868369471001c10d372ac4e9b5a'
+        log_info "backfilled NEXUS_HILBERT_PCAP_PARSER_IMAGE"
     fi
 
-    token=$(grep -E '^ONGRID_PACKET_PARSER_TOKEN_SECRET=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
+    token=$(grep -E '^NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
     if [[ -z "$token" ]]; then
         token=$(openssl rand -base64 48 | tr -d '=+/\n' | cut -c1-64) || {
-            log_error "could not generate ONGRID_PACKET_PARSER_TOKEN_SECRET"
+            log_error "could not generate NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET"
             return 1
         }
         [[ -n "$token" ]] || {
-            log_error "generated an empty ONGRID_PACKET_PARSER_TOKEN_SECRET"
+            log_error "generated an empty NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET"
             return 1
         }
-        set_env_value ONGRID_PACKET_PARSER_TOKEN_SECRET "$token"
-        log_info "backfilled ONGRID_PACKET_PARSER_TOKEN_SECRET"
+        set_env_value NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET "$token"
+        log_info "backfilled NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET"
     fi
 }
 
@@ -182,25 +182,25 @@ host_from_url() {
 
 ensure_tunnel_addr_env() {
     local configured public_url tunnel_port host
-    configured=$(grep -E '^ONGRID_TUNNEL_ADDR=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
+    configured=$(grep -E '^NEXUS_HILBERT_TUNNEL_ADDR=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
     if [[ -n "$configured" ]]; then
         return
     fi
-    public_url=$(grep -E '^ONGRID_PUBLIC_URL=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
-    tunnel_port=$(grep -E '^ONGRID_TUNNEL_PORT=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
+    public_url=$(grep -E '^NEXUS_HILBERT_PUBLIC_URL=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
+    tunnel_port=$(grep -E '^NEXUS_HILBERT_TUNNEL_PORT=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
     : "${tunnel_port:=40012}"
     host=$(host_from_url "$public_url")
     if [[ -n "$host" ]]; then
-        set_env_value ONGRID_TUNNEL_ADDR "${host}:${tunnel_port}"
-        log_info "ONGRID_TUNNEL_ADDR=${host}:${tunnel_port}"
+        set_env_value NEXUS_HILBERT_TUNNEL_ADDR "${host}:${tunnel_port}"
+        log_info "NEXUS_HILBERT_TUNNEL_ADDR=${host}:${tunnel_port}"
     fi
 }
 
 ensure_host_gateway_env() {
     local configured gateway
-    configured=$(grep -E '^ONGRID_HOST_GATEWAY=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
+    configured=$(grep -E '^NEXUS_HILBERT_HOST_GATEWAY=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
     if [[ -n "$configured" && "$configured" != "host-gateway" ]]; then
-        log_info "ONGRID_HOST_GATEWAY=${configured} (from .env)"
+        log_info "NEXUS_HILBERT_HOST_GATEWAY=${configured} (from .env)"
         return
     fi
 
@@ -211,12 +211,12 @@ ensure_host_gateway_env() {
     gateway=$(detect_docker_bridge_gateway)
     if [[ -z "$gateway" ]]; then
         log_error "docker daemon does not support host-gateway and docker bridge gateway could not be detected"
-        log_error "set ONGRID_HOST_GATEWAY=<docker0 gateway IP> in ${ENV_FILE}, then re-run sudo ./upgrade.sh"
+        log_error "set NEXUS_HILBERT_HOST_GATEWAY=<docker0 gateway IP> in ${ENV_FILE}, then re-run sudo ./upgrade.sh"
         return 1
     fi
 
-    set_env_value ONGRID_HOST_GATEWAY "$gateway"
-    log_warn "docker daemon does not support host-gateway; using ONGRID_HOST_GATEWAY=${gateway}"
+    set_env_value NEXUS_HILBERT_HOST_GATEWAY "$gateway"
+    log_warn "docker daemon does not support host-gateway; using NEXUS_HILBERT_HOST_GATEWAY=${gateway}"
 }
 
 preflight_runtime_images() {
@@ -233,7 +233,7 @@ preflight_runtime_images() {
     fi
     grafana_password=$(grep -E '^GRAFANA_ADMIN_PASSWORD=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true)
     : "${grafana_password:=preflight-only}"
-    if ! images=$(ONGRID_VERSION="$NEW_VERSION" GRAFANA_ADMIN_PASSWORD="$grafana_password" \
+    if ! images=$(NEXUS_HILBERT_VERSION="$NEW_VERSION" GRAFANA_ADMIN_PASSWORD="$grafana_password" \
         docker compose "${compose_args[@]}" --env-file "$ENV_FILE" config --images | sort -u); then
         log_error "new docker-compose.yml is invalid with the existing .env"
         return 1
@@ -263,7 +263,7 @@ prepare_edge_assets() {
         log_error "could not make the prepared Edge directory readable by Manager and nginx containers"
         return 1
     fi
-    ongrid_with_shared_asset_umask cp -rf "$source_dir/." "$EDGE_STAGE_DIR/"
+    nexus_hilbert_with_shared_asset_umask cp -rf "$source_dir/." "$EDGE_STAGE_DIR/"
     # This only reaches the *.sh that exist right now. The tarball, its .sha256
     # and the .ref files are written further below by fetch-edge-assets.sh and
     # build-edge-bundle.sh, which is why those need the relaxed umask rather
@@ -275,12 +275,12 @@ prepare_edge_assets() {
     }
     # shellcheck source=deploy/install/edge/edge-assets-lib.sh
     source "$EDGE_STAGE_DIR/edge-assets-lib.sh"
-    if ! resolved_targets=$(ongrid_resolve_edge_targets \
-        "${ONGRID_EDGE_TARGETS:-}" \
+    if ! resolved_targets=$(nexus_hilbert_resolve_edge_targets \
+        "${NEXUS_HILBERT_EDGE_TARGETS:-}" \
         "$EDGE_STAGE_DIR/edge-artifacts.env" \
         "$INSTALL_DIR/edge/edge-artifacts.env" \
         "$INSTALL_DIR/edge"); then
-        log_error "cannot resolve Edge target; supported hosts are x86_64/amd64 and aarch64/arm64, and ONGRID_EDGE_TARGETS accepts linux-amd64 linux-arm64; ONGRID_WINDOWS_EDGE_TARGETS accepts windows-amd64"
+        log_error "cannot resolve Edge target; supported hosts are x86_64/amd64 and aarch64/arm64, and NEXUS_HILBERT_EDGE_TARGETS accepts linux-amd64 linux-arm64; NEXUS_HILBERT_WINDOWS_EDGE_TARGETS accepts windows-amd64"
         return 1
     fi
     read -r -a edge_targets <<<"$resolved_targets"
@@ -288,21 +288,21 @@ prepare_edge_assets() {
     # Windows artifacts live under edge/windows/ and are never part of the
     # Linux upgrade bundle. Resolve the selection separately so an explicit
     # empty value can keep older installs Linux-only.
-    if ! resolved_windows_targets=$(ongrid_resolve_windows_edge_targets \
-        "${ONGRID_WINDOWS_EDGE_TARGETS+1}" \
-        "${ONGRID_WINDOWS_EDGE_TARGETS:-}" \
+    if ! resolved_windows_targets=$(nexus_hilbert_resolve_windows_edge_targets \
+        "${NEXUS_HILBERT_WINDOWS_EDGE_TARGETS+1}" \
+        "${NEXUS_HILBERT_WINDOWS_EDGE_TARGETS:-}" \
         "$INSTALL_DIR/.env" \
         "$EDGE_STAGE_DIR/edge-artifacts.env" \
         "$INSTALL_DIR/edge/edge-artifacts.env" \
         "$SCRIPT_DIR/.env.example"); then
-        log_error "cannot resolve Windows Edge target; ONGRID_WINDOWS_EDGE_TARGETS accepts windows-amd64"
+        log_error "cannot resolve Windows Edge target; NEXUS_HILBERT_WINDOWS_EDGE_TARGETS accepts windows-amd64"
         return 1
     fi
     windows_targets=()
     if [[ -n "$resolved_windows_targets" ]]; then
         read -r -a windows_targets <<<"$resolved_windows_targets"
     fi
-    # A legacy ONGRID_EDGE_TARGETS may still list windows-amd64; route it away
+    # A legacy NEXUS_HILBERT_EDGE_TARGETS may still list windows-amd64; route it away
     # from the bundle loop instead of failing the Linux build.
     for target in "${edge_targets[@]}"; do
         case "$target" in
@@ -324,29 +324,29 @@ prepare_edge_assets() {
             return 1
         }
         log_info "prefetching checksum-verified Edge assets for $resolved_targets before stopping the old stack"
-        ongrid_with_shared_asset_umask "$EDGE_STAGE_DIR/fetch-edge-assets.sh" \
+        nexus_hilbert_with_shared_asset_umask "$EDGE_STAGE_DIR/fetch-edge-assets.sh" \
             "$EDGE_STAGE_DIR" "$NEW_VERSION" \
             ${linux_targets[@]+"${linux_targets[@]}"} \
             ${windows_targets[@]+"${windows_targets[@]}"}
     else
         log_info "using complete Edge binaries embedded for $resolved_targets"
-        ongrid_validate_embedded_edge_assets "$EDGE_STAGE_DIR" "${linux_targets[*]}" || return 1
+        nexus_hilbert_validate_embedded_edge_assets "$EDGE_STAGE_DIR" "${linux_targets[*]}" || return 1
         if (( ${#windows_targets[@]} > 0 )) && [[ -d "$EDGE_STAGE_DIR/windows" ]]; then
-            ongrid_validate_embedded_edge_assets "$EDGE_STAGE_DIR" "${windows_targets[*]}" || return 1
+            nexus_hilbert_validate_embedded_edge_assets "$EDGE_STAGE_DIR" "${windows_targets[*]}" || return 1
         fi
     fi
 
-    deps_tag=$(ongrid_edge_config_value "$EDGE_STAGE_DIR/edge-artifacts.env" \
-        ONGRID_EDGE_DEPS_TAG 2>/dev/null || true)
-    ongrid_write_edge_artifact_config "$EDGE_STAGE_DIR/edge-artifacts.env" \
+    deps_tag=$(nexus_hilbert_edge_config_value "$EDGE_STAGE_DIR/edge-artifacts.env" \
+        NEXUS_HILBERT_EDGE_DEPS_TAG 2>/dev/null || true)
+    nexus_hilbert_write_edge_artifact_config "$EDGE_STAGE_DIR/edge-artifacts.env" \
         "$deps_tag" "${linux_targets[*]}" "${windows_targets[*]}"
     for target in ${linux_targets[@]+"${linux_targets[@]}"}; do
-        ongrid_with_shared_asset_umask "$EDGE_STAGE_DIR/build-edge-bundle.sh" \
+        nexus_hilbert_with_shared_asset_umask "$EDGE_STAGE_DIR/build-edge-bundle.sh" \
             "$EDGE_STAGE_DIR" "$NEW_VERSION" "$target"
     done
     # A Linux-only upgrade must not delete Windows installers that the Manager
     # already serves.
-    ongrid_preserve_windows_edge_assets "$EDGE_STAGE_DIR" "$INSTALL_DIR/edge" || return 1
+    nexus_hilbert_preserve_windows_edge_assets "$EDGE_STAGE_DIR" "$INSTALL_DIR/edge" || return 1
 }
 
 on_upgrade_error() {
@@ -355,7 +355,7 @@ on_upgrade_error() {
         rm -rf "$EDGE_STAGE_DIR"
     fi
     if [[ "${EDGE_SWAP_COMPLETE:-0}" == 1 && -n "${EDGE_BACKUP_DIR:-}" ]]; then
-        if ongrid_restore_edge_directory "$INSTALL_DIR" "$EDGE_BACKUP_DIR"; then
+        if nexus_hilbert_restore_edge_directory "$INSTALL_DIR" "$EDGE_BACKUP_DIR"; then
             EDGE_BACKUP_DIR=""
             EDGE_SWAP_COMPLETE=0
         else
@@ -395,7 +395,7 @@ while (( $# > 0 )); do
     esac
     shift
 done
-if ! REPAIR_PERMISSIONS=$(ongrid_normalize_boolean "$REPAIR_PERMISSIONS_RAW"); then
+if ! REPAIR_PERMISSIONS=$(nexus_hilbert_normalize_boolean "$REPAIR_PERMISSIONS_RAW"); then
     log_error "invalid REPAIR_PERMISSIONS value: ${REPAIR_PERMISSIONS_RAW}"
     log_error "expected one of: 1/true/yes/on or 0/false/no/off"
     exit 2
@@ -414,8 +414,15 @@ command -v docker >/dev/null 2>&1 || { log_error "docker CLI not found"; exit 1;
 docker info >/dev/null 2>&1 || { log_error "docker daemon not reachable"; exit 1; }
 docker compose version >/dev/null 2>&1 || { log_error "docker compose v2 required"; exit 1; }
 
-INSTALL_DIR="${ONGRID_INSTALL_DIR:-/opt/ongrid}"
+INSTALL_DIR="${NEXUS_HILBERT_INSTALL_DIR:-/opt/nexus-hilbert}"
+if [[ ! -d "$INSTALL_DIR" && -d /opt/ongrid ]]; then
+    INSTALL_DIR=/opt/ongrid
+    log_warn "using legacy install dir /opt/ongrid"
+fi
 ENV_FILE="$INSTALL_DIR/.env"
+# shellcheck source=env-compat.sh
+source "$SCRIPT_DIR/env-compat.sh"
+migrate_legacy_env_keys "$ENV_FILE"
 
 if [[ ! -f "$ENV_FILE" ]]; then
     log_error "no existing install found at $INSTALL_DIR/.env"
@@ -429,7 +436,7 @@ log_info "upgrading ongrid at $INSTALL_DIR"
 # means the old stack is still running if it fails. The stale-staging prune
 # reclaims trees left by earlier interrupted upgrades.
 chmod 755 "$INSTALL_DIR"
-ongrid_prune_stale_edge_staging "$INSTALL_DIR"
+nexus_hilbert_prune_stale_edge_staging "$INSTALL_DIR"
 
 # Determine new version from tarball.
 NEW_VERSION=""
@@ -437,21 +444,21 @@ if [[ -f "$SCRIPT_DIR/VERSION" ]]; then
     NEW_VERSION=$(tr -d '[:space:]' < "$SCRIPT_DIR/VERSION" || true)
 fi
 if [[ -z "$NEW_VERSION" ]]; then
-    NEW_VERSION=$(grep -E '^ONGRID_VERSION=' "$SCRIPT_DIR/.env.example" | cut -d= -f2- | tr -d '[:space:]' || true)
+    NEW_VERSION=$(grep -E '^NEXUS_HILBERT_VERSION=' "$SCRIPT_DIR/.env.example" | cut -d= -f2- | tr -d '[:space:]' || true)
 fi
 [[ -n "$NEW_VERSION" ]] || { log_error "cannot determine new version"; exit 1; }
 log_info "new version: ${NEW_VERSION}"
 MIGRATION_HELPER_IMAGE="docker.cnb.cool/ongridio/ongrid:${NEW_VERSION}"
 
-OLD_VERSION=$(grep -E '^ONGRID_VERSION=' "$ENV_FILE" | cut -d= -f2- | tr -d '[:space:]' || true)
+OLD_VERSION=$(grep -E '^NEXUS_HILBERT_VERSION=' "$ENV_FILE" | cut -d= -f2- | tr -d '[:space:]' || true)
 log_info "old version: ${OLD_VERSION:-unknown}"
 
 # Reject malformed values before pulling images or stopping the current stack.
 # Empty remains supported for legacy installs that intentionally disable the
 # data plane; install.sh always writes a non-empty value for new installs.
-CONFIGURED_PUBLIC_URL=$(grep -E '^ONGRID_PUBLIC_URL=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
-if [[ -n "$CONFIGURED_PUBLIC_URL" ]] && ! ongrid_is_valid_public_url "$CONFIGURED_PUBLIC_URL"; then
-    log_error "invalid ONGRID_PUBLIC_URL in ${ENV_FILE}; expected http(s)://host[:port]"
+CONFIGURED_PUBLIC_URL=$(grep -E '^NEXUS_HILBERT_PUBLIC_URL=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
+if [[ -n "$CONFIGURED_PUBLIC_URL" ]] && ! nexus_hilbert_is_valid_public_url "$CONFIGURED_PUBLIC_URL"; then
+    log_error "invalid NEXUS_HILBERT_PUBLIC_URL in ${ENV_FILE}; expected http(s)://host[:port]"
     log_error "correct it before retrying; the existing stack was not stopped"
     exit 1
 fi
@@ -476,15 +483,15 @@ preflight_runtime_images
 # Prepare mount-point directories while the current stack is still available.
 # This is deliberately non-recursive: existing descendants were written by the
 # same container UIDs, while walking large Loki/Tempo trees can take minutes.
-ONGRID_DATA_DIR="${ONGRID_DATA_DIR:-/var/lib/nexus-hilbert}"
-ONGRID_LOG_DIR="${ONGRID_LOG_DIR:-/var/log/nexus-hilbert}"
-log_info "data dir: $ONGRID_DATA_DIR  (override via ONGRID_DATA_DIR)"
-log_info "log dir:  $ONGRID_LOG_DIR  (override via ONGRID_LOG_DIR)"
-if ! ongrid_prepare_data_directories "$ONGRID_DATA_DIR" "$ONGRID_LOG_DIR"; then
+NEXUS_HILBERT_DATA_DIR="${NEXUS_HILBERT_DATA_DIR:-/var/lib/nexus-hilbert}"
+NEXUS_HILBERT_LOG_DIR="${NEXUS_HILBERT_LOG_DIR:-/var/log/nexus-hilbert}"
+log_info "data dir: $NEXUS_HILBERT_DATA_DIR  (override via NEXUS_HILBERT_DATA_DIR)"
+log_info "log dir:  $NEXUS_HILBERT_LOG_DIR  (override via NEXUS_HILBERT_LOG_DIR)"
+if ! nexus_hilbert_prepare_data_directories "$NEXUS_HILBERT_DATA_DIR" "$NEXUS_HILBERT_LOG_DIR"; then
     log_error "data directory permissions are not usable; the existing stack was not stopped"
     exit 1
 fi
-if ! ongrid_prepare_pcap_parser_auth "$ONGRID_DATA_DIR"; then
+if ! nexus_hilbert_prepare_pcap_parser_auth "$NEXUS_HILBERT_DATA_DIR"; then
     log_error "pcap-parser request signing material is not usable; the existing stack was not stopped"
     exit 1
 fi
@@ -498,29 +505,29 @@ fi
 # (operator promises to migrate manually per README "数据卷迁移").
 # IMPORTANT: docker-compose prefixes named volumes with the project name
 # (default = install-dir basename, i.e. "ongrid" → real volume names look
-# like ongrid_qdrant_data). The pre-v0.7.45 compose declared bare names
+# like nexus_hilbert_qdrant_data). The pre-v0.7.45 compose declared bare names
 # (qdrant_data) which compose then prefixed; older installs that started
-# with `docker compose` at /opt/ongrid/ end up with ongrid_<name>_data.
+# with `docker compose` at /opt/nexus-hilbert/ end up with nexus_hilbert_<name>_data.
 # We list both forms — first hit wins per dst. The 2026-05-19 test-env
 # migration lost 521MB of mysql + 121MB of qdrant (knowledge base) +
 # 547MB of prometheus TSDB because v0.7.45's upgrade.sh only looked at
 # the bare names. Don't repeat that.
 declare -A LEGACY_VOL_TO_DST=(
-    [ongrid_ongrid_mysql_data]="$ONGRID_DATA_DIR/mysql"
-    [ongrid_mysql_data]="$ONGRID_DATA_DIR/mysql"
-    [mysql_data]="$ONGRID_DATA_DIR/mysql"
-    [ongrid_prometheus_data]="$ONGRID_DATA_DIR/prometheus"
-    [prometheus_data]="$ONGRID_DATA_DIR/prometheus"
-    [ongrid_loki_data]="$ONGRID_DATA_DIR/loki"
-    [loki_data]="$ONGRID_DATA_DIR/loki"
-    [ongrid_tempo_data]="$ONGRID_DATA_DIR/tempo"
-    [tempo_data]="$ONGRID_DATA_DIR/tempo"
-    [ongrid_qdrant_data]="$ONGRID_DATA_DIR/qdrant"
-    [qdrant_data]="$ONGRID_DATA_DIR/qdrant"
-    [ongrid_grafana_data]="$ONGRID_DATA_DIR/grafana"
-    [grafana_data]="$ONGRID_DATA_DIR/grafana"
-    [ongrid_ongrid_logs]="$ONGRID_LOG_DIR"
-    [ongrid_logs]="$ONGRID_LOG_DIR"
+    [nexus_hilbert_ongrid_mysql_data]="$NEXUS_HILBERT_DATA_DIR/mysql"
+    [nexus_hilbert_mysql_data]="$NEXUS_HILBERT_DATA_DIR/mysql"
+    [mysql_data]="$NEXUS_HILBERT_DATA_DIR/mysql"
+    [nexus_hilbert_prometheus_data]="$NEXUS_HILBERT_DATA_DIR/prometheus"
+    [prometheus_data]="$NEXUS_HILBERT_DATA_DIR/prometheus"
+    [nexus_hilbert_loki_data]="$NEXUS_HILBERT_DATA_DIR/loki"
+    [loki_data]="$NEXUS_HILBERT_DATA_DIR/loki"
+    [nexus_hilbert_tempo_data]="$NEXUS_HILBERT_DATA_DIR/tempo"
+    [tempo_data]="$NEXUS_HILBERT_DATA_DIR/tempo"
+    [nexus_hilbert_qdrant_data]="$NEXUS_HILBERT_DATA_DIR/qdrant"
+    [qdrant_data]="$NEXUS_HILBERT_DATA_DIR/qdrant"
+    [nexus_hilbert_grafana_data]="$NEXUS_HILBERT_DATA_DIR/grafana"
+    [grafana_data]="$NEXUS_HILBERT_DATA_DIR/grafana"
+    [nexus_hilbert_ongrid_logs]="$NEXUS_HILBERT_LOG_DIR"
+    [nexus_hilbert_logs]="$NEXUS_HILBERT_LOG_DIR"
 )
 LEGACY_FOUND=()
 for v in "${!LEGACY_VOL_TO_DST[@]}"; do
@@ -532,7 +539,7 @@ done
 if (( ${#LEGACY_FOUND[@]} > 0 )) && [[ -z "$MIGRATE_VOLUMES" && -z "$NO_MIGRATE_VOLUMES" ]]; then
     log_error "legacy docker named volumes detected: ${LEGACY_FOUND[*]}"
     log_error "v0.7.45+ uses host bind mounts. Pick one:"
-    log_error "  - re-run with --migrate-volumes to auto-copy data into $ONGRID_DATA_DIR"
+    log_error "  - re-run with --migrate-volumes to auto-copy data into $NEXUS_HILBERT_DATA_DIR"
     log_error "  - re-run with --no-migrate-volumes if you'll migrate by hand (see README '数据卷迁移')"
     log_error "the existing stack was not stopped"
     exit 1
@@ -551,7 +558,7 @@ if ! (
     docker compose --env-file .env down
 ); then
     log_error "failed to stop the existing stack"
-    if ! ongrid_restore_existing_stack "$INSTALL_DIR"; then
+    if ! nexus_hilbert_restore_existing_stack "$INSTALL_DIR"; then
         log_error "automatic recovery failed"
     fi
     exit 1
@@ -560,7 +567,7 @@ fi
 # Embedding model cache (ADR-027 Phase-2). Only a newly staged, bounded model
 # tree is recursively chowned; accumulated service data is never traversed here.
 if [[ -d "$SCRIPT_DIR/embeddings/fast-bge-small-zh-v1.5" ]]; then
-    target="$ONGRID_DATA_DIR/embeddings/fast-bge-small-zh-v1.5"
+    target="$NEXUS_HILBERT_DATA_DIR/embeddings/fast-bge-small-zh-v1.5"
     if [[ ! -f "$target/model_optimized.onnx" ]]; then
         log_info "staging bundled embedding model → $target"
         mkdir -p "$target"
@@ -571,10 +578,10 @@ fi
 
 if (( ${#LEGACY_FOUND[@]} > 0 )); then
     if [[ -n "$MIGRATE_VOLUMES" ]]; then
-        log_warn "migrating legacy named volumes to $ONGRID_DATA_DIR (this can take minutes for large TSDBs)"
+        log_warn "migrating legacy named volumes to $NEXUS_HILBERT_DATA_DIR (this can take minutes for large TSDBs)"
         # Prefer the larger legacy volume when multiple candidates map to
-        # the same dst (e.g. an old `ongrid_mysql_data` orphan AND the
-        # active `ongrid_ongrid_mysql_data` both claim /var/lib/nexus-hilbert/mysql).
+        # the same dst (e.g. an old `nexus_hilbert_mysql_data` orphan AND the
+        # active `nexus_hilbert_ongrid_mysql_data` both claim /var/lib/nexus-hilbert/mysql).
         # Picking by size is a heuristic but matches real-world usage —
         # the active volume is always the biggest.
         declare -A SIZE_BY_DST=()
@@ -615,19 +622,19 @@ fi
 # cp -a may reapply source-directory metadata during a legacy migration, so
 # reassert only the mount-point owners in constant time. Full-tree repair is an
 # explicit recovery action and never part of a normal upgrade.
-if ! ongrid_prepare_data_directories_or_restore \
-    "$ONGRID_DATA_DIR" "$ONGRID_LOG_DIR" "$INSTALL_DIR"; then
+if ! nexus_hilbert_prepare_data_directories_or_restore \
+    "$NEXUS_HILBERT_DATA_DIR" "$NEXUS_HILBERT_LOG_DIR" "$INSTALL_DIR"; then
     exit 1
 fi
 if (( REPAIR_PERMISSIONS == 1 )); then
     log_warn "repairing data ownership recursively"
 fi
-if ! ongrid_repair_data_permissions_or_restore \
-    "$REPAIR_PERMISSIONS" "$ONGRID_DATA_DIR" "$INSTALL_DIR"; then
+if ! nexus_hilbert_repair_data_permissions_or_restore \
+    "$REPAIR_PERMISSIONS" "$NEXUS_HILBERT_DATA_DIR" "$INSTALL_DIR"; then
     exit 1
 fi
 
-export ONGRID_DATA_DIR ONGRID_LOG_DIR
+export NEXUS_HILBERT_DATA_DIR NEXUS_HILBERT_LOG_DIR
 
 # Overwrite shipped assets. Do NOT touch .env or certs/.
 log_info "copying new docker-compose.yml / frontier.yaml / nginx.conf / prometheus / edge / VERSION"
@@ -699,7 +706,7 @@ if [[ -n "$EDGE_STAGE_DIR" ]]; then
     fi
     if ! mv "$EDGE_STAGE_DIR" "$INSTALL_DIR/edge"; then
         if [[ "$EDGE_SWAP_COMPLETE" == 1 ]]; then
-            if ongrid_restore_edge_directory "$INSTALL_DIR" "$EDGE_BACKUP_DIR"; then
+            if nexus_hilbert_restore_edge_directory "$INSTALL_DIR" "$EDGE_BACKUP_DIR"; then
                 EDGE_BACKUP_DIR=""
                 EDGE_SWAP_COMPLETE=0
             else
@@ -712,8 +719,8 @@ if [[ -n "$EDGE_STAGE_DIR" ]]; then
     EDGE_STAGE_DIR=""
 fi
 
-# Bump ONGRID_VERSION in .env only.
-sed -i.bak -E "s|^ONGRID_VERSION=.*|ONGRID_VERSION=${NEW_VERSION}|" "$ENV_FILE"
+# Bump NEXUS_HILBERT_VERSION in .env only.
+sed -i.bak -E "s|^NEXUS_HILBERT_VERSION=.*|NEXUS_HILBERT_VERSION=${NEW_VERSION}|" "$ENV_FILE"
 rm -f "${ENV_FILE}.bak"
 
 # Backfill new required keys that older .env files predate. New compose
@@ -746,7 +753,7 @@ chmod 600 "$ENV_FILE"
 # Refreshed assets are all in place. This is the step that actually repairs an
 # existing install: `cp -f` leaves the mode of an existing destination alone, so
 # config files created under a restrictive umask stay 0640 until chmod'd here.
-ongrid_normalize_shared_asset_modes "$INSTALL_DIR"
+nexus_hilbert_normalize_shared_asset_modes "$INSTALL_DIR"
 
 # Bring stack back up; gorm AutoMigrate handles schema diff.
 log_info "starting stack with new version"
@@ -781,16 +788,16 @@ if [[ -n "$GRAFANA_PWD" ]]; then
     docker restart ongrid >/dev/null 2>&1 || true
 fi
 
-ONGRID_HTTP_PORT=$(grep -E '^ONGRID_HTTP_PORT=' "$ENV_FILE" | cut -d= -f2- || echo 443)
-: "${ONGRID_HTTP_PORT:=443}"
+NEXUS_HILBERT_HTTP_PORT=$(grep -E '^NEXUS_HILBERT_HTTP_PORT=' "$ENV_FILE" | cut -d= -f2- || echo 443)
+: "${NEXUS_HILBERT_HTTP_PORT:=443}"
 
-# nginx terminates TLS on host port ${ONGRID_HTTP_PORT}; -k tolerates
+# nginx terminates TLS on host port ${NEXUS_HILBERT_HTTP_PORT}; -k tolerates
 # self-signed cert so existing installs keep working post-upgrade.
-log_info "waiting for /healthz and /cmdb-readyz on https://localhost:${ONGRID_HTTP_PORT} (up to 90s)"
+log_info "waiting for /healthz and /cmdb-readyz on https://localhost:${NEXUS_HILBERT_HTTP_PORT} (up to 90s)"
 HEALTH_OK=0
 for i in $(seq 1 45); do
-    if curl -fsSk "https://localhost:${ONGRID_HTTP_PORT}/healthz" >/dev/null 2>&1 \
-        && curl -fsSk "https://localhost:${ONGRID_HTTP_PORT}/cmdb-readyz" >/dev/null 2>&1; then
+    if curl -fsSk "https://localhost:${NEXUS_HILBERT_HTTP_PORT}/healthz" >/dev/null 2>&1 \
+        && curl -fsSk "https://localhost:${NEXUS_HILBERT_HTTP_PORT}/cmdb-readyz" >/dev/null 2>&1; then
         HEALTH_OK=1
         EDGE_SWAP_COMPLETE=0
         log_info "ongrid and CMDB healthy (took ~$((i*2))s)"

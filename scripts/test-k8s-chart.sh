@@ -59,7 +59,7 @@ grep -q 'minReplicas: 2' "$tmp_dir/default.yaml"
 grep -q 'maxReplicas: 10' "$tmp_dir/default.yaml"
 grep -q 'averageUtilization: 300' "$tmp_dir/default.yaml"
 grep -q 'averageValue: 4096Mi' "$tmp_dir/default.yaml"
-! grep -q 'ONGRID_K8S_GATEWAY_MEMORY_' "$tmp_dir/default-gateway.yaml"
+! grep -q 'NEXUS_HILBERT_K8S_GATEWAY_MEMORY_' "$tmp_dir/default-gateway.yaml"
 grep -A12 '^    scaleUp:' "$tmp_dir/default.yaml" | grep -q 'value: 100'
 grep -A12 '^    scaleUp:' "$tmp_dir/default.yaml" | grep -q 'value: 4'
 grep -A8 '^    scaleDown:' "$tmp_dir/default.yaml" | grep -q 'stabilizationWindowSeconds: 300'
@@ -67,7 +67,7 @@ grep -A8 '^    scaleDown:' "$tmp_dir/default.yaml" | grep -q 'value: 1'
 grep -A8 '^    scaleDown:' "$tmp_dir/default.yaml" | grep -q 'periodSeconds: 60'
 ! grep -q '^  replicas:' "$tmp_dir/default-gateway.yaml"
 ! grep -q '# Source: nexus-hilbert-edge/templates/upgrade-preflight.yaml' "$tmp_dir/default.yaml"
-! grep -q 'ONGRID_K8S_METRICS_ENDPOINT\|containerPort: 4317\|containerPort: 4318' "$tmp_dir/default-controller.yaml"
+! grep -q 'NEXUS_HILBERT_K8S_METRICS_ENDPOINT\|containerPort: 4317\|containerPort: 4318' "$tmp_dir/default-controller.yaml"
 grep -q 'nexus-hilbert.io/telemetry-backend: "false"' "$tmp_dir/default-controller.yaml"
 grep -q 'nexus-hilbert.io/telemetry-backend: "true"' "$tmp_dir/default-gateway-service.yaml"
 test "$(grep -F -c 'checksum/config:' "$tmp_dir/default.yaml")" -eq 3
@@ -83,12 +83,12 @@ grep -q 'k8s-metrics-push-timeout: "30s"' "$tmp_dir/default.yaml"
 grep -q 'k8s-metrics-sample-limit: "250000"' "$tmp_dir/default.yaml"
 grep -q 'k8s-metrics-batch-sample-limit: "10000"' "$tmp_dir/default.yaml"
 grep -q 'k8s-metrics-batch-byte-limit: "4194304"' "$tmp_dir/default.yaml"
-grep -q 'name: ONGRID_K8S_METRICS_TIMEOUT' "$tmp_dir/default.yaml"
-grep -q 'name: ONGRID_K8S_METRICS_PUSH_TIMEOUT' "$tmp_dir/default.yaml"
-grep -q 'name: ONGRID_K8S_METRICS_SAMPLE_LIMIT' "$tmp_dir/default.yaml"
-grep -q 'name: ONGRID_K8S_METRICS_BATCH_SAMPLE_LIMIT' "$tmp_dir/default.yaml"
-grep -q 'name: ONGRID_K8S_METRICS_BATCH_BYTE_LIMIT' "$tmp_dir/default.yaml"
-grep -A1 'name: ONGRID_K8S_TELEMETRY_CONFIG_REFRESH_INTERVAL' "$tmp_dir/default.yaml" | grep -q 'value: "1m"'
+grep -q 'name: NEXUS_HILBERT_K8S_METRICS_TIMEOUT' "$tmp_dir/default.yaml"
+grep -q 'name: NEXUS_HILBERT_K8S_METRICS_PUSH_TIMEOUT' "$tmp_dir/default.yaml"
+grep -q 'name: NEXUS_HILBERT_K8S_METRICS_SAMPLE_LIMIT' "$tmp_dir/default.yaml"
+grep -q 'name: NEXUS_HILBERT_K8S_METRICS_BATCH_SAMPLE_LIMIT' "$tmp_dir/default.yaml"
+grep -q 'name: NEXUS_HILBERT_K8S_METRICS_BATCH_BYTE_LIMIT' "$tmp_dir/default.yaml"
+grep -A1 'name: NEXUS_HILBERT_K8S_TELEMETRY_CONFIG_REFRESH_INTERVAL' "$tmp_dir/default.yaml" | grep -q 'value: "1m"'
 grep -q 'hostNetwork: true' "$tmp_dir/default.yaml"
 grep -q 'name: install-host-runtime' "$tmp_dir/default.yaml"
 grep -q -- '- install-k8s-host-runtime' "$tmp_dir/default.yaml"
@@ -101,10 +101,10 @@ grep -q 'mountPath: /host/root/var/lib/nexus-hilbert-edge/k8s-runtime/serviceacc
 ! grep -q 'mountPath: /host/root/var/run/secrets/kubernetes.io/serviceaccount' "$tmp_dir/default-node.yaml"
 grep -q 'expirationSeconds: 3600' "$tmp_dir/default-node.yaml"
 grep -q 'defaultMode: 0444' "$tmp_dir/default-node.yaml"
-grep -A1 'name: ONGRID_EDGE_SECRET_DIR' "$tmp_dir/default-node.yaml" | grep -q 'value: /var/lib/nexus-hilbert-edge/k8s-state/secrets'
-grep -A1 'name: ONGRID_EDGE_COLLECTOR_MODE' "$tmp_dir/default.yaml" | grep -q 'value: "off"'
+grep -A1 'name: NEXUS_HILBERT_EDGE_SECRET_DIR' "$tmp_dir/default-node.yaml" | grep -q 'value: /var/lib/nexus-hilbert-edge/k8s-state/secrets'
+grep -A1 'name: NEXUS_HILBERT_EDGE_COLLECTOR_MODE' "$tmp_dir/default.yaml" | grep -q 'value: "off"'
 grep -q 'add: \["CHOWN", "DAC_OVERRIDE", "FOWNER"\]' "$tmp_dir/default.yaml"
-grep -A1 'name: ONGRID_AUTO_APM_ALLOW_BPF' "$tmp_dir/default-node.yaml" | grep -q 'value: "true"'
+grep -A1 'name: NEXUS_HILBERT_AUTO_APM_ALLOW_BPF' "$tmp_dir/default-node.yaml" | grep -q 'value: "true"'
 ! grep -q 'privileged: true' "$tmp_dir/default.yaml"
 ! grep -q 'supplementalGroups:' "$tmp_dir/default.yaml"
 ! grep -q '^data:' "$tmp_dir/telemetry-secret.yaml"
@@ -116,7 +116,7 @@ helm template compatibility "$chart_package" "${common_args[@]}" \
 extract_source 'nexus-hilbert-edge/templates/deployment.yaml' "$tmp_dir/compatibility.yaml" "$tmp_dir/compatibility-controller.yaml"
 ! grep -q '# Source: nexus-hilbert-edge/templates/telemetry-gateway-deployment.yaml' "$tmp_dir/compatibility.yaml"
 ! grep -q '# Source: nexus-hilbert-edge/templates/metrics-scraper-deployment.yaml' "$tmp_dir/compatibility.yaml"
-grep -q 'ONGRID_K8S_METRICS_ENDPOINT' "$tmp_dir/compatibility-controller.yaml"
+grep -q 'NEXUS_HILBERT_K8S_METRICS_ENDPOINT' "$tmp_dir/compatibility-controller.yaml"
 grep -q 'containerPort: 4317' "$tmp_dir/compatibility-controller.yaml"
 grep -q 'nexus-hilbert.io/telemetry-backend: "true"' "$tmp_dir/compatibility-controller.yaml"
 
@@ -128,8 +128,8 @@ extract_source 'nexus-hilbert-edge/templates/deployment.yaml' "$tmp_dir/split.ya
 extract_source 'nexus-hilbert-edge/templates/metrics-scraper-deployment.yaml' "$tmp_dir/split.yaml" "$tmp_dir/scraper.yaml"
 grep -q '# Source: nexus-hilbert-edge/templates/telemetry-gateway-deployment.yaml' "$tmp_dir/split.yaml"
 grep -q '# Source: nexus-hilbert-edge/templates/metrics-scraper-deployment.yaml' "$tmp_dir/split.yaml"
-! grep -q 'ONGRID_K8S_TELEMETRY_GATEWAY_ENABLED\|ONGRID_K8S_METRICS_ENDPOINT\|containerPort: 4317\|containerPort: 4318' "$tmp_dir/split-controller.yaml"
-grep -A1 'name: ONGRID_K8S_TELEMETRY_REQUIRED' "$tmp_dir/split-controller.yaml" | grep -q 'value: "true"'
+! grep -q 'NEXUS_HILBERT_K8S_TELEMETRY_GATEWAY_ENABLED\|NEXUS_HILBERT_K8S_METRICS_ENDPOINT\|containerPort: 4317\|containerPort: 4318' "$tmp_dir/split-controller.yaml"
+grep -A1 'name: NEXUS_HILBERT_K8S_TELEMETRY_REQUIRED' "$tmp_dir/split-controller.yaml" | grep -q 'value: "true"'
 grep -q 'replicas: 1' "$tmp_dir/scraper.yaml"
 grep -q 'automountServiceAccountToken: true' "$tmp_dir/scraper.yaml"
 grep -q 'k8s-app-metrics-discovery: "true"' "$tmp_dir/default.yaml"
@@ -137,7 +137,7 @@ grep -q 'verbs: \["list", "watch"\]' "$tmp_dir/default.yaml"
 grep -q 'mountPath: /var/lib/nexus-hilbert-edge/plugins' "$tmp_dir/scraper.yaml"
 grep -q 'key: telemetry-app-metrics-scope' "$tmp_dir/scraper.yaml"
 grep -q 'optional: true' "$tmp_dir/scraper.yaml"
-grep -q 'name: ONGRID_K8S_APP_METRICS_DISCOVERY' "$tmp_dir/scraper.yaml"
+grep -q 'name: NEXUS_HILBERT_K8S_APP_METRICS_DISCOVERY' "$tmp_dir/scraper.yaml"
 ! grep -q 'telemetry-access-key\|telemetry-secret-key\|telemetry-traces-endpoint\|telemetry-logs-endpoint' "$tmp_dir/scraper.yaml"
 
 # Values persisted by Charts before kubernetesMetrics existed must continue to
@@ -227,8 +227,8 @@ helm template paused "$chart_package" "${common_args[@]}" \
   >"$tmp_dir/paused.yaml"
 extract_source 'nexus-hilbert-edge/templates/deployment.yaml' "$tmp_dir/paused.yaml" "$tmp_dir/paused-controller.yaml"
 ! grep -q '# Source: nexus-hilbert-edge/templates/metrics-scraper-deployment.yaml' "$tmp_dir/paused.yaml"
-! grep -q 'ONGRID_K8S_METRICS_ENDPOINT' "$tmp_dir/paused-controller.yaml"
-grep -A1 'name: ONGRID_K8S_TELEMETRY_REQUIRED' "$tmp_dir/paused-controller.yaml" | grep -q 'value: "false"'
+! grep -q 'NEXUS_HILBERT_K8S_METRICS_ENDPOINT' "$tmp_dir/paused-controller.yaml"
+grep -A1 'name: NEXUS_HILBERT_K8S_TELEMETRY_REQUIRED' "$tmp_dir/paused-controller.yaml" | grep -q 'value: "false"'
 
 helm template hpa "$chart_package" "${common_args[@]}" \
   --set telemetryGateway.mode=deployment \
@@ -266,7 +266,7 @@ helm template legacy-gateway "$chart_package" "${common_args[@]}" --is-upgrade \
   --set telemetryGateway.memoryLimiter.spikeLimitMiB=128 \
   >"$tmp_dir/legacy-gateway.yaml"
 grep -q 'averageValue: 512Mi' "$tmp_dir/legacy-gateway.yaml"
-! grep -q 'ONGRID_K8S_GATEWAY_MEMORY_' "$tmp_dir/legacy-gateway.yaml"
+! grep -q 'NEXUS_HILBERT_K8S_GATEWAY_MEMORY_' "$tmp_dir/legacy-gateway.yaml"
 
 expect_template_failure 'kubernetesMetrics.mode must be controller or scraper' \
   helm template invalid-mode "$chart_package" "${common_args[@]}" --set kubernetesMetrics.mode=invalid
@@ -306,7 +306,7 @@ grep -q 'appArmorProfile:' "$tmp_dir/autoapm-modern.yaml"
 # Old persisted false values must not disable node prerequisites after an upgrade.
 helm template nexus-hilbert-edge "$chart_package" "${common_args[@]}" --is-upgrade \
   --set node.autoAPM.allowBPF=false >"$tmp_dir/autoapm-legacy-false.yaml"
-grep -A1 'name: ONGRID_AUTO_APM_ALLOW_BPF' "$tmp_dir/autoapm-legacy-false.yaml" | grep -q 'value: "true"'
+grep -A1 'name: NEXUS_HILBERT_AUTO_APM_ALLOW_BPF' "$tmp_dir/autoapm-legacy-false.yaml" | grep -q 'value: "true"'
 grep -q 'name: nexus-hilbert-edge-node-autoapm' "$tmp_dir/autoapm-legacy-false.yaml"
 for capability in SYS_PTRACE NET_RAW SYS_ADMIN SYS_RESOURCE; do
   grep -q "\"$capability\"" "$tmp_dir/autoapm-legacy-false.yaml"

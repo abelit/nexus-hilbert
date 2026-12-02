@@ -70,7 +70,7 @@ install_dir="$tmp_dir/opt/nexus-hilbert"
 )
 
 # Credentials, created the way the installer does.
-printf 'ONGRID_MYSQL_PASSWORD=secret\n' > "$install_dir/.env"
+printf 'NEXUS_HILBERT_MYSQL_PASSWORD=secret\n' > "$install_dir/.env"
 chmod 600 "$install_dir/.env"
 mkdir -p "$install_dir/certs"
 chmod 700 "$install_dir/certs"
@@ -83,7 +83,7 @@ assert_mode 640 "$install_dir/edge/edge-bundle-linux-amd64-v9.9.9.tar.gz"
 assert_mode 640 "$install_dir/frontier.yaml"
 assert_mode 750 "$install_dir/grafana/provisioning"
 
-nexus-hilbert_normalize_shared_asset_modes "$install_dir"
+nexus_hilbert_normalize_shared_asset_modes "$install_dir"
 
 # Bind-mounted files must be readable by a non-root, non-zero-gid container.
 for f in docker-compose.yml prometheus.yml prometheus-rules.yml \
@@ -110,20 +110,20 @@ assert_mode 700 "$install_dir/certs"
 assert_mode 600 "$install_dir/certs/tls.key"
 
 # Idempotent: a second pass must not change anything.
-nexus-hilbert_normalize_shared_asset_modes "$install_dir"
+nexus_hilbert_normalize_shared_asset_modes "$install_dir"
 assert_mode 644 "$install_dir/edge/edge-bundle-linux-amd64-v9.9.9.tar.gz"
 assert_mode 755 "$install_dir/edge/nexus-hilbert-edge-linux-amd64"
 assert_mode 600 "$install_dir/.env"
 
 # Missing install dir is a no-op, not an error.
-nexus-hilbert_normalize_shared_asset_modes "$tmp_dir/absent" \
+nexus_hilbert_normalize_shared_asset_modes "$tmp_dir/absent" \
     || fail "normalizing a missing install dir should succeed"
 
 # The umask wrapper must relax modes for the wrapped command and restore after.
 outer_umask=$(umask)
 (
     umask 027
-    nexus-hilbert_with_shared_asset_umask bash -c "printf 'x\n' > '$tmp_dir/wrapped.conf'"
+    nexus_hilbert_with_shared_asset_umask bash -c "printf 'x\n' > '$tmp_dir/wrapped.conf'"
     printf 'x\n' > "$tmp_dir/unwrapped.conf"
     [[ "$(umask)" == "0027" ]] || fail "umask not restored inside subshell: $(umask)"
 )
@@ -134,7 +134,7 @@ assert_mode 640 "$tmp_dir/unwrapped.conf"
 # A failing wrapped command must propagate its status so `set -e` and the ERR
 # trap still fire in the installers.
 set +e
-nexus-hilbert_with_shared_asset_umask bash -c 'exit 7'
+nexus_hilbert_with_shared_asset_umask bash -c 'exit 7'
 wrapped_rc=$?
 set -e
 [[ "$wrapped_rc" == 7 ]] || fail "wrapper swallowed the exit status: $wrapped_rc"
@@ -155,7 +155,7 @@ touch -d '3 hours ago' "$install_dir/.edge-stage.OLDONE" \
         "$install_dir/.edge-backup.RETAINED" "$install_dir/keepme" \
         "$install_dir/edge/.edge-stage.NESTED"
 
-nexus-hilbert_prune_stale_edge_staging "$install_dir"
+nexus_hilbert_prune_stale_edge_staging "$install_dir"
 
 [[ ! -d "$install_dir/.edge-stage.OLDONE" ]] || fail "stale staging dir was not pruned"
 [[ -d "$install_dir/.edge-backup.RETAINED" ]] \
@@ -168,7 +168,7 @@ nexus-hilbert_prune_stale_edge_staging "$install_dir"
 
 # Repeated startups must keep leaving the backup alone, since an operator may
 # take several attempts before deciding to roll back.
-nexus-hilbert_prune_stale_edge_staging "$install_dir"
+nexus_hilbert_prune_stale_edge_staging "$install_dir"
 [[ -f "$install_dir/.edge-backup.RETAINED/marker" ]] \
     || fail "retained Edge backup was pruned on a second startup"
 

@@ -111,12 +111,13 @@ copy_opt "${REPO_ROOT}/deploy/install/backup.sh"           "${STAGE_DIR}/backup.
 copy_opt "${REPO_ROOT}/deploy/install/restore.sh"          "${STAGE_DIR}/restore.sh"          755
 copy_opt "${REPO_ROOT}/deploy/install/backup-lib.sh"       "${STAGE_DIR}/backup-lib.sh"       644
 copy_opt "${REPO_ROOT}/deploy/install/public-url.sh"       "${STAGE_DIR}/public-url.sh"       644
+copy_opt "${REPO_ROOT}/deploy/install/env-compat.sh"       "${STAGE_DIR}/env-compat.sh"       644
 copy_opt "${REPO_ROOT}/deploy/install/data-permissions.sh"  "${STAGE_DIR}/data-permissions.sh"  644
 copy_opt "${REPO_ROOT}/deploy/install/pcap-parser-auth.sh" "${STAGE_DIR}/pcap-parser-auth.sh" 644
 copy_opt "${REPO_ROOT}/deploy/install/docker-compose.yml"  "${STAGE_DIR}/docker-compose.yml"
 copy_opt "${REPO_ROOT}/deploy/install/.env.example"        "${STAGE_DIR}/.env.example"
 if [[ -f "${STAGE_DIR}/.env.example" ]]; then
-    sed -i.bak -E "s|^ONGRID_VERSION=.*|ONGRID_VERSION=${VERSION}|" "${STAGE_DIR}/.env.example"
+    sed -i.bak -E "s|^NEXUS_HILBERT_VERSION=.*|NEXUS_HILBERT_VERSION=${VERSION}|" "${STAGE_DIR}/.env.example"
     rm -f "${STAGE_DIR}/.env.example.bak"
 fi
 copy_opt "${REPO_ROOT}/deploy/install/frontier.yaml"       "${STAGE_DIR}/frontier.yaml"
@@ -289,13 +290,13 @@ for exporter in mysqld_exporter postgres_exporter redis_exporter mongodb_exporte
     done
 done
 else
-    : "${ONGRID_EDGE_DEPS_TAG:?ONGRID_EDGE_DEPS_TAG is required for a thin package}"
+    : "${NEXUS_HILBERT_EDGE_DEPS_TAG:=${ONGRID_EDGE_DEPS_TAG:?NEXUS_HILBERT_EDGE_DEPS_TAG (or ONGRID_EDGE_DEPS_TAG) is required for a thin package}}"
     log "  edge binaries: direct CNB Release attachments (not embedded)"
 fi
 {
-    [[ -z "${ONGRID_EDGE_DEPS_TAG:-}" ]] \
-        || printf 'ONGRID_EDGE_DEPS_TAG=%s\n' "$ONGRID_EDGE_DEPS_TAG"
-    printf 'ONGRID_EDGE_TARGETS=%s\n' "$EDGE_TARGETS"
+    [[ -z "${NEXUS_HILBERT_EDGE_DEPS_TAG:-}" ]] \
+        || printf 'NEXUS_HILBERT_EDGE_DEPS_TAG=%s\n' "$NEXUS_HILBERT_EDGE_DEPS_TAG"
+    printf 'NEXUS_HILBERT_EDGE_TARGETS=%s\n' "$EDGE_TARGETS"
 } > "${STAGE_DIR}/edge/edge-artifacts.env"
 chmod 0644 "${STAGE_DIR}/edge/edge-artifacts.env"
 log "  + edge/edge-artifacts.env"

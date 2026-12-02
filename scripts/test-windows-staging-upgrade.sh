@@ -24,31 +24,31 @@ fail() {
 source "$lib"
 
 # --- target selection -------------------------------------------------------
-[[ "$(nexus-hilbert_normalize_windows_edge_targets windows-amd64)" == windows-amd64 ]] \
+[[ "$(nexus_hilbert_normalize_windows_edge_targets windows-amd64)" == windows-amd64 ]] \
     || fail "windows-amd64 was not accepted by the Windows target validator"
-[[ -z "$(nexus-hilbert_normalize_windows_edge_targets '')" ]] \
+[[ -z "$(nexus_hilbert_normalize_windows_edge_targets '')" ]] \
     || fail "an empty Windows target selection was not normalized to none"
-if nexus-hilbert_normalize_windows_edge_targets linux-amd64 >/dev/null 2>&1; then
+if nexus_hilbert_normalize_windows_edge_targets linux-amd64 >/dev/null 2>&1; then
     fail "the Windows target validator accepted a Linux target"
 fi
 
 # Default selection lives in .env.example and must resolve without any config.
-[[ "$(nexus-hilbert_resolve_windows_edge_targets 0 '' /does/not/exist \
+[[ "$(nexus_hilbert_resolve_windows_edge_targets 0 '' /does/not/exist \
     "$repo_root/deploy/install/.env.example")" == windows-amd64 ]] \
     || fail ".env.example did not provide the default windows-amd64 target"
 
 # An explicit empty value disables Windows staging, even when a package config
 # or the template declares the default.
-printf 'ONGRID_EDGE_TARGETS=linux-amd64\n' > "$tmp_dir/plain.env"
-[[ -z "$(nexus-hilbert_resolve_windows_edge_targets 1 '' "$tmp_dir/plain.env")" ]] \
-    || fail "an explicit empty ONGRID_WINDOWS_EDGE_TARGETS did not disable Windows staging"
-printf 'ONGRID_WINDOWS_EDGE_TARGETS=windows-amd64\n' > "$tmp_dir/windows.env"
-[[ "$(nexus-hilbert_resolve_windows_edge_targets 0 '' "$tmp_dir/windows.env")" == windows-amd64 ]] \
+printf 'NEXUS_HILBERT_EDGE_TARGETS=linux-amd64\n' > "$tmp_dir/plain.env"
+[[ -z "$(nexus_hilbert_resolve_windows_edge_targets 1 '' "$tmp_dir/plain.env")" ]] \
+    || fail "an explicit empty NEXUS_HILBERT_WINDOWS_EDGE_TARGETS did not disable Windows staging"
+printf 'NEXUS_HILBERT_WINDOWS_EDGE_TARGETS=windows-amd64\n' > "$tmp_dir/windows.env"
+[[ "$(nexus_hilbert_resolve_windows_edge_targets 0 '' "$tmp_dir/windows.env")" == windows-amd64 ]] \
     || fail "a persisted Windows target selection was not preserved"
 
 # --- user-facing errors -----------------------------------------------------
 for script in "$install_script" "$upgrade_script"; do
-    grep -Fq 'ONGRID_WINDOWS_EDGE_TARGETS accepts windows-amd64' "$script" \
+    grep -Fq 'NEXUS_HILBERT_WINDOWS_EDGE_TARGETS accepts windows-amd64' "$script" \
         || fail "$(basename "$script") does not list windows-amd64 in its target error"
 done
 
@@ -91,9 +91,9 @@ printf 'build %s\n' "$*" >> "$CALL_LOG"
 printf 'bundle\n' > "$1/edge-bundle-$3-$2.tar.gz"
 EOF
     chmod 0755 "$package/edge/fetch-edge-assets.sh" "$package/edge/build-edge-bundle.sh"
-    printf 'ONGRID_EDGE_DEPS_TAG=edge-deps-test\nONGRID_EDGE_TARGETS=linux-amd64\n' \
+    printf 'NEXUS_HILBERT_EDGE_DEPS_TAG=edge-deps-test\nONGRID_EDGE_TARGETS=linux-amd64\n' \
         > "$package/edge/edge-artifacts.env"
-    printf 'ONGRID_WINDOWS_EDGE_TARGETS=windows-amd64\n' > "$package/.env.example"
+    printf 'NEXUS_HILBERT_WINDOWS_EDGE_TARGETS=windows-amd64\n' > "$package/.env.example"
 }
 
 # Windows selection modes: unset -> template default; explicit -> caller value.
@@ -110,17 +110,17 @@ run_prepare() {
         export CALL_LOG
         # Do not let an ambient selection from the developer/CI shell change
         # what the extracted installer resolves; this test owns its inputs.
-        unset ONGRID_EDGE_TARGETS
-        unset ONGRID_WINDOWS_EDGE_TARGETS
+        unset NEXUS_HILBERT_EDGE_TARGETS
+        unset NEXUS_HILBERT_WINDOWS_EDGE_TARGETS
         case "$mode" in
-            unset) unset ONGRID_WINDOWS_EDGE_TARGETS ;;
-            explicit) export ONGRID_WINDOWS_EDGE_TARGETS="$value" ;;
+            unset) unset NEXUS_HILBERT_WINDOWS_EDGE_TARGETS ;;
+            explicit) export NEXUS_HILBERT_WINDOWS_EDGE_TARGETS="$value" ;;
             *) exit 64 ;;
         esac
         log_info()  { :; }
         log_warn()  { :; }
         log_error() { printf '%s\n' "$*" >&2; }
-        nexus-hilbert_with_shared_asset_umask() { "$@"; }
+        nexus_hilbert_with_shared_asset_umask() { "$@"; }
         source "$prepare"
         prepare_edge_assets
         printf '%s\n' "$EDGE_STAGE_DIR" > "$stage_out"
@@ -155,7 +155,7 @@ for prepare in "$tmp_dir/install-prepare.sh" "$tmp_dir/upgrade-prepare.sh"; do
     grep -Eq '^build ' "$log" || fail "$label did not build the Linux bundle"
     [[ -f "$stage/windows/nexus-hilbert-edge-supervisor-windows-amd64.exe" ]] \
         || fail "$label did not stage the flat windows-amd64 artifacts"
-    grep -Fxq 'ONGRID_WINDOWS_EDGE_TARGETS=windows-amd64' "$stage/edge-artifacts.env" \
+    grep -Fxq 'NEXUS_HILBERT_WINDOWS_EDGE_TARGETS=windows-amd64' "$stage/edge-artifacts.env" \
         || fail "$label did not persist the Windows target selection"
 done
 
@@ -182,7 +182,7 @@ fi
 cmp -s "$install_dir/edge/windows/nexus-hilbert-edge-supervisor-windows-amd64.exe" \
     "$stage/windows/nexus-hilbert-edge-supervisor-windows-amd64.exe" \
     || fail "the Linux-only upgrade stage did not preserve the existing Windows supervisor"
-grep -Fxq 'ONGRID_WINDOWS_EDGE_TARGETS=' "$stage/edge-artifacts.env" \
+grep -Fxq 'NEXUS_HILBERT_WINDOWS_EDGE_TARGETS=' "$stage/edge-artifacts.env" \
     || fail "the Linux-only upgrade did not persist the disabled Windows selection"
 
 # Simulate upgrade.sh's atomic swap: the prepared tree replaces the served one.

@@ -1,6 +1,6 @@
 # ongrid production Prometheus scrape config.
 # Shipped inside the release tarball; mounted into the prometheus container
-# read-only from /opt/ongrid/prometheus/. Only active when the compose stack
+# read-only from /opt/nexus-hilbert/prometheus/. Only active when the compose stack
 # is started with --profile monitoring.
 
 global:
