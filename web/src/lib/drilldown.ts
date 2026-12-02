@@ -152,7 +152,7 @@ function grafanaLangFromLocale(): string {
 async function buildGrafanaUrl(input: DrilldownInput): Promise<string | null> {
   const { grafanaDashboardUid, grafanaOrgId } = useObservability.getState();
   const baseUrl = await fetchGrafanaRootURL();
-  const dashboardUid = grafanaDashboardUid.trim() || 'ongrid-server-detail';
+  const dashboardUid = grafanaDashboardUid.trim() || 'nexus-hilbert-server-detail';
   if (!dashboardUid) return null;
   const params = new URLSearchParams();
   params.set('from', toRelativeFrom(input.rangeInput));

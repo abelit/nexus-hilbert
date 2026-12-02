@@ -897,10 +897,10 @@ describe('KubernetesPage', () => {
     expect(target.pathname).toBe('/grafana/explore');
     expect(target.searchParams.get('schemaVersion')).toBe('1');
     const panes = JSON.parse(target.searchParams.get('panes') || '{}');
-    expect(panes.og.datasource).toBe('ongrid-prometheus');
+    expect(panes.og.datasource).toBe('nexus-hilbert-prometheus');
     expect(panes.og.queries[0].datasource).toEqual({
       type: 'prometheus',
-      uid: 'ongrid-prometheus',
+      uid: 'nexus-hilbert-prometheus',
     });
     expect(panes.og.queries[0].queryType).toBe('range');
     expect(panes.og.queries[0].expr).toBe(

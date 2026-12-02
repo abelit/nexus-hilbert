@@ -19,7 +19,7 @@ Read the [frontend design language and development guide](../docs/design/fronten
 before adding or changing UI. It covers page structure, theme tokens, shared controls,
 form and filter layouts, accessibility, localization, and review checks.
 Shared controls live in [src/components/ui](src/components/ui/); complex interactions
-use Base UI with shadcn-style presentation adapted to Ongrid.
+use Base UI with shadcn-style presentation adapted to Nexus Hilbert.
 
 ## Build
 

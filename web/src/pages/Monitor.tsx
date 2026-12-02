@@ -322,7 +322,7 @@ export default function MonitorPage() {
   // The Monitor page mirrors its panels into the ongrid-monitor dashboard
   // (biz/grafana.SyncMonitorPanels: core fleet panels + user panels), so
   // "在 Grafana 中打开" must target that — not the per-device
-  // ongrid-server-detail drill-down dashboard, which lacks these panels and
+  // nexus-hilbert-server-detail drill-down dashboard, which lacks these panels and
   // was why the newly-added panels didn't show up after jumping over.
   const dashboardUid = 'ongrid-monitor';
   const orgId = grafanaOrgId.trim();

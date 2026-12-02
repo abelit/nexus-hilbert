@@ -1171,7 +1171,7 @@ function useGrafanaDrilldownUrl(incident: Incident | null): string | null {
   return useMemo(() => {
     if (!incident) return null;
     if (incident.target_type !== 'edge' || !incident.target_id) return null;
-    const dashboardUid = (grafanaDashboardUid || 'ongrid-server-detail').trim();
+    const dashboardUid = (grafanaDashboardUid || 'nexus-hilbert-server-detail').trim();
     if (!dashboardUid) return null;
     const base = (grafanaBaseUrl || '').replace(/\/+$/, '') || `${window.location.origin}/grafana`;
     const params = new URLSearchParams();
@@ -1246,7 +1246,7 @@ function useLokiExploreUrl(incident: Incident | null): string | null {
     return buildGrafanaExploreUrl({
       base,
       orgId: grafanaOrgId,
-      datasource: 'ongrid-loki',
+      datasource: 'nexus-hilbert-loki',
       expr,
       firedAt: incident.fired_at,
       queryShape: 'logql',
@@ -1275,7 +1275,7 @@ function useTempoExploreUrl(incident: Incident | null): string | null {
     return buildGrafanaExploreUrl({
       base,
       orgId: grafanaOrgId,
-      datasource: 'ongrid-tempo',
+      datasource: 'nexus-hilbert-tempo',
       expr,
       firedAt: incident.fired_at,
       queryShape: 'traceql',

@@ -768,13 +768,13 @@ function GrafanaDrilldownAdvanced() {
         <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
           <PromField
             label={tr('设备详情 Dashboard UID', 'Device detail Dashboard UID')}
-            hint={tr('安装包默认 provision 为 ongrid-server-detail；只有把面板复制到自己文件夹换了 UID 时才需要改', 'The installer provisions this as ongrid-server-detail by default; only change it if you copied the dashboard to your own folder with a new UID')}
+            hint={tr('安装包默认 provision 为 nexus-hilbert-server-detail；只有把面板复制到自己文件夹换了 UID 时才需要改', 'The installer provisions this as nexus-hilbert-server-detail by default; only change it if you copied the dashboard to your own folder with a new UID')}
             value={draft.grafanaDashboardUid}
             onChange={(v) => {
               setSavedFlag(false);
               setDraft((d) => ({ ...d, grafanaDashboardUid: v }));
             }}
-            placeholder="ongrid-server-detail"
+            placeholder="nexus-hilbert-server-detail"
           />
           <PromField
             label="Grafana orgId"
@@ -879,8 +879,8 @@ function useGrafanaExploreLink(datasource: string, expr: string): string | null 
     };
   }, []);
   if (!root) return null;
-  // datasource string is the managed uid (ongrid-loki / ongrid-tempo /
-  // ongrid-prometheus / ongrid-elasticsearch); derive the engine type for the v11
+  // datasource string is the managed uid (nexus-hilbert-loki / nexus-hilbert-tempo /
+  // nexus-hilbert-prometheus / ongrid-elasticsearch); derive the engine type for the v11
   // panes schema.
   const dsType = datasource.includes('tempo')
     ? 'tempo'
@@ -1002,7 +1002,7 @@ function LogsIntegrationCard() {
   const [error, setError] = useState<string | null>(null);
   const current = currentLogBackend(backend);
   const exploreUrl = useGrafanaExploreLink(
-    selected === 'elasticsearch' ? 'ongrid-elasticsearch' : 'ongrid-loki',
+    selected === 'elasticsearch' ? 'ongrid-elasticsearch' : 'nexus-hilbert-loki',
     selected === 'elasticsearch' ? '*' : '{nexus_hilbert_source=~".+"}',
   );
 
@@ -1766,7 +1766,7 @@ const emptyTempoForm: TempoForm = { url: '', basic_user: '', basic_password: '',
 function TempoCard() {
   const { tr } = useI18n();
   const count = usePluginCount('traces');
-  const exploreUrl = useGrafanaExploreLink('ongrid-tempo', '{}');
+  const exploreUrl = useGrafanaExploreLink('nexus-hilbert-tempo', '{}');
   const [server, setServer] = useState<TempoForm>(emptyTempoForm);
   const [draft, setDraft] = useState<TempoForm>(emptyTempoForm);
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});

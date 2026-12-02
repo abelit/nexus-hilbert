@@ -400,7 +400,7 @@ export default function TracesPage() {
     const url = buildExploreUrl({
       base,
       dsType: 'tempo',
-      dsUid: 'ongrid-tempo',
+      dsUid: 'nexus-hilbert-tempo',
       query: { query: expr, queryType: 'traceql' },
       fromMs: from,
       toMs: range === 'custom' && absoluteEnd ? Date.parse(absoluteEnd) : now,

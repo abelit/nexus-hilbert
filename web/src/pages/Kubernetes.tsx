@@ -799,7 +799,7 @@ export function KubernetesClusterDetailPage({ kubernetesClusterID }: { kubernete
     await openObservabilityUrl(buildExploreUrl({
       base,
       dsType: 'tempo',
-      dsUid: 'ongrid-tempo',
+      dsUid: 'nexus-hilbert-tempo',
       query: { query: issueTraceQuery(routeClusterID, issue), queryType: 'traceql' },
       fromMs: now - 60 * 60 * 1000,
       toMs: now,
@@ -1561,7 +1561,7 @@ function K8sHealthQueue({
     await openObservabilityUrl(buildExploreUrl({
       base,
       dsType: 'tempo',
-      dsUid: 'ongrid-tempo',
+      dsUid: 'nexus-hilbert-tempo',
       query: { query: issueTraceQuery(clusterID, issue), queryType: 'traceql' },
       fromMs: now - 60 * 60 * 1000,
       toMs: now,
@@ -1920,7 +1920,7 @@ function K8sTelemetryDrilldowns({
       const url = buildExploreUrl({
         base,
         dsType: 'prometheus',
-        dsUid: 'ongrid-prometheus',
+        dsUid: 'nexus-hilbert-prometheus',
         query: { expr: metricsExpr, queryType: 'range' },
         fromMs: now - 60 * 60 * 1000,
         toMs: now,
@@ -1949,7 +1949,7 @@ function K8sTelemetryDrilldowns({
       const url = buildExploreUrl({
         base,
         dsType: 'tempo',
-        dsUid: 'ongrid-tempo',
+        dsUid: 'nexus-hilbert-tempo',
         query: { query: traceQL, queryType: 'traceql' },
         fromMs: now - 60 * 60 * 1000,
         toMs: now,

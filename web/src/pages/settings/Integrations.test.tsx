@@ -564,8 +564,8 @@ describe('SettingsIntegrations log backend presentation', () => {
     await waitFor(() => expect(openObservabilityUrl).toHaveBeenCalledOnce());
     const target = new URL(vi.mocked(openObservabilityUrl).mock.calls[0][0]);
     const panes = JSON.parse(target.searchParams.get('panes') ?? '{}');
-    expect(panes.og.datasource).toBe('ongrid-loki');
-    expect(panes.og.queries[0].datasource).toEqual({ type: 'loki', uid: 'ongrid-loki' });
+    expect(panes.og.datasource).toBe('nexus-hilbert-loki');
+    expect(panes.og.queries[0].datasource).toEqual({ type: 'loki', uid: 'nexus-hilbert-loki' });
     expect(panes.og.queries[0].expr).toBe('{nexus_hilbert_source=~".+"}');
   });
 

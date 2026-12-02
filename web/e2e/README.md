@@ -1,6 +1,6 @@
 # Frontend browser tests
 
-The Playwright suite validates the real Ongrid frontend against a running local environment.
+The Playwright suite validates the real Nexus Hilbert frontend against a running local environment.
 
 ```bash
 cd web

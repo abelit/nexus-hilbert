@@ -22,8 +22,8 @@ export type ObservabilityState = {
 
 const DEFAULTS = {
   grafanaBaseUrl: '',
-  grafanaDatasourceUid: 'ongrid-prometheus',
-  grafanaDashboardUid: 'ongrid-server-detail',
+  grafanaDatasourceUid: 'nexus-hilbert-prometheus',
+  grafanaDashboardUid: 'nexus-hilbert-server-detail',
   grafanaOrgId: '1',
 };
 
