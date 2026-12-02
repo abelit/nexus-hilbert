@@ -110,7 +110,7 @@ if [[ "${release_names[*]}" != "${built[*]}" ]]; then
   built:        ${built[*]}
   release names: ${release_names[*]}"
 fi
-grep -Fq 'bash "$(CURDIR)/scripts/verify-cnb-release-attachments.sh"' "$makefile" \
+grep -Fq 'bash "$(CURDIR)/scripts/verify-release-assets.sh"' "$makefile" \
     || fail "Makefile does not declare the release verifier"
 grep -Fq '"$(VERSION)" $(EDGE_VERSION_ATTACHMENT_NAMES)' "$makefile" \
     || fail "verify-edge-version-release does not use the shared attachment-name list"

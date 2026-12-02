@@ -3,7 +3,7 @@
 
 set -euo pipefail
 
-BASE_URL=${1:?usage: verify-cnb-release-attachments.sh <base-url> <tag> [--output-dir dir] <filename...>}
+BASE_URL=${1:?usage: verify-release-assets.sh <base-url> <tag> [--output-dir dir] <filename...>}
 TAG=${2:?release tag}
 shift 2
 OUTPUT_DIR=""

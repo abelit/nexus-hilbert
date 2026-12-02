@@ -122,7 +122,7 @@ ARG OBI_VERSION
 ARG EDGE_DEPS_TAG
 ARG TARGETARCH
 RUN apk add --no-cache bash curl tar coreutils xz
-COPY scripts/fetch-obi.sh scripts/verify-cnb-release-attachments.sh /scripts/
+COPY scripts/fetch-obi.sh scripts/verify-release-assets.sh /scripts/
 COPY deploy/install/edge/verify-edge-deps-archive.sh /deploy/install/edge/verify-edge-deps-archive.sh
 RUN bash /scripts/fetch-obi.sh "$OBI_VERSION" "$TARGETARCH" /out "$EDGE_DEPS_TAG"
 

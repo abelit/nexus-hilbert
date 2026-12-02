@@ -155,7 +155,7 @@ grep -Eq '^CNB_ATTACHMENTS_IMAGE \?= cnbcool/attachments@sha256:[0-9a-f]{64}$' "
     || { echo "Makefile attachment uploader is not pinned by digest" >&2; exit 1; }
 grep -Fq 'CNB dependency release $(EDGE_DEPS_TAG) is complete; skip build and upload' "$makefile" \
     || { echo "complete dependency Releases are not skipped before rebuilding" >&2; exit 1; }
-grep -Fq 'scripts/verify-cnb-release-attachments.sh' "$makefile" \
+grep -Fq 'scripts/verify-release-assets.sh' "$makefile" \
     || { echo "Makefile release skip does not verify attachment contents" >&2; exit 1; }
 [[ ! -e "$repo_root/.cnb.yml" ]] \
     || { echo "a second CNB tag publisher can bypass GitHub immutable checks" >&2; exit 1; }

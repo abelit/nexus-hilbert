@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-verify_script="$repo_root/scripts/verify-cnb-release-attachments.sh"
+verify_script="$repo_root/scripts/verify-release-assets.sh"
 tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT
 

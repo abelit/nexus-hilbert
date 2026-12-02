@@ -74,10 +74,10 @@ CNB_API_ENDPOINT ?= https://api.cnb.cool
 CNB_RELEASE_TARGET_COMMITISH ?= main
 K8S_CHART_VERSION ?= $(patsubst v%,%,$(VERSION))
 K8S_CHART_PACKAGE ?= $(BIN_DIR)/k8s/nexus-hilbert-edge.tgz
-K8S_CHART_REF ?= oci://helm.cnb.cool/ongridio/ongrid-edge
-K8S_CHART_PUSH_TARGET ?= oci://helm.cnb.cool/ongridio
-CNB_HELM_REGISTRY ?= helm.cnb.cool
-CNB_HELM_USERNAME ?= cnb
+K8S_CHART_REF ?= oci://$(IMAGE_REGISTRY)/$(IMAGE_NAMESPACE)/charts/nexus-hilbert-edge
+K8S_CHART_PUSH_TARGET ?= oci://$(IMAGE_REGISTRY)/$(IMAGE_NAMESPACE)/charts
+CNB_HELM_REGISTRY ?= $(IMAGE_REGISTRY)
+CNB_HELM_USERNAME ?= nexus-hilbert
 RELEASE_MANIFEST_PLATFORM_FILTER ?= $(CURDIR)/scripts/release-manifest-platforms.jq
 RELEASE_IMAGE_PUBLISHER ?= $(CURDIR)/scripts/publish-release-image.sh
 RELEASE_IMAGE_PLATFORM_PUBLISHER ?= $(CURDIR)/scripts/publish-release-image-platform.sh
@@ -973,7 +973,7 @@ verify-edge-deps-release: ## [release] 校验一次性公共 Edge 依赖 Release
 	files=""; for target in $(EDGE_ATTACHMENT_TARGETS); do \
 		files="$$files edge-deps-$$target.tar.xz"; \
 	done; \
-	bash "$(CURDIR)/scripts/verify-cnb-release-attachments.sh" \
+	bash "$(CURDIR)/scripts/verify-release-assets.sh" \
 		"$(CNB_RELEASE_BASE_URL)" "$(EDGE_DEPS_TAG)" --output-dir "$$tmp_dir" $$files; \
 	for target in $(EDGE_ATTACHMENT_TARGETS); do \
 		bash "$(CURDIR)/deploy/install/edge/verify-edge-deps-archive.sh" \
@@ -982,7 +982,7 @@ verify-edge-deps-release: ## [release] 校验一次性公共 Edge 依赖 Release
 	@echo "verified immutable Edge dependency release $(EDGE_DEPS_TAG)"
 
 verify-edge-version-release: ## [release] 校验当前 VERSION 的 Edge Release 已完整发布
-	@bash "$(CURDIR)/scripts/verify-cnb-release-attachments.sh" \
+	@bash "$(CURDIR)/scripts/verify-release-assets.sh" \
 		"$(CNB_RELEASE_BASE_URL)" "$(VERSION)" $(EDGE_VERSION_ATTACHMENT_NAMES)
 	@echo "verified immutable Edge release $(VERSION)"
 
@@ -1051,7 +1051,7 @@ test-edge-attachments: ## [test] 校验附件构建、直链下载和 checksum �
 	bash scripts/test-windows-attachments.sh
 	bash scripts/test-windows-plugin-assets.sh
 	bash scripts/test-windows-manifest.sh
-	bash scripts/test-verify-cnb-release-attachments.sh
+	bash scripts/test-verify-release-assets.sh
 	bash scripts/test-ensure-cnb-release.sh
 	bash scripts/test-publish-cnb-release-attachments.sh
 

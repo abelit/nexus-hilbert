@@ -14,7 +14,7 @@ if [[ "$version" == *-ongrid.* ]]; then
     base=${5:-https://cnb.cool/ongridio/ongrid-edge/-/releases/download}
     repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
     asset="edge-deps-linux-${arch}.tar.xz"
-    bash "$repo_root/scripts/verify-cnb-release-attachments.sh" "$base" "$tag" --output-dir "$work/download" "$asset"
+    bash "$repo_root/scripts/verify-release-assets.sh" "$base" "$tag" --output-dir "$work/download" "$asset"
     bash "$repo_root/deploy/install/edge/verify-edge-deps-archive.sh" "$work/download/$asset" "linux-$arch" "$tag" "$work/extract"
     grep -Fxq "obi=$version" "$work/extract/DEPENDENCIES" || { echo 'OBI dependency version mismatch' >&2; exit 1; }
     install -m 0755 "$work/extract/obi" "$dest/obi"
