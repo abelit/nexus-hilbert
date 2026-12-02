@@ -40,7 +40,7 @@ const skills = [
 
 describe('SkillsPage', () => {
   beforeEach(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     server.use(
       http.get('/api/v1/skills', () =>
         HttpResponse.json({ items: skills, total: skills.length }),

@@ -64,7 +64,7 @@ function renderVNC() {
 
 describe('DeviceVNC', () => {
   beforeEach(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     rfbInstances.length = 0;
     createVNCTicket.mockReset().mockResolvedValue({
       ticket: 'vnc-ticket',

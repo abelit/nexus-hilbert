@@ -10,7 +10,7 @@ const permissions = vi.hoisted(() => ({ canMutate: true }));
 vi.mock('@/store/me', () => ({ usePermissions: () => permissions }));
 
 describe('Repository cards and SSH summary', () => {
-  beforeEach(() => { permissions.canMutate = true; localStorage.setItem('ongrid-locale', 'zh-CN'); });
+  beforeEach(() => { permissions.canMutate = true; localStorage.setItem('nexus-hilbert-locale', 'zh-CN'); });
   it('hides repository creation for read-only users', async () => {
     permissions.canMutate = false;
     server.use(http.get('/api/v1/knowledge/repos', () => HttpResponse.json({ items: [] })), http.get('/api/v1/knowledge/ssh-identities', () => HttpResponse.json({ items: [] })));

@@ -33,7 +33,7 @@ export const useUi = create<UiState>()(
       setPaletteOpen: (v) => set({ paletteOpen: v }),
     }),
     {
-      name: 'ongrid.ui',
+      name: 'nexus-hilbert.ui',
       storage: createJSONStorage(() => localStorage),
       // Don't persist transient overlay state; only the structural
       // sidebar preferences should survive reload.

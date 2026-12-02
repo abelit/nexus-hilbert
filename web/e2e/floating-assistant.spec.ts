@@ -5,9 +5,9 @@ test.use({ storageState: { cookies: [], origins: [] } });
 async function openTestPage(page: Page, width: number, zh = true) {
   await page.setViewportSize({ width, height: 820 });
   await page.addInitScript(zh => {
-    localStorage.setItem('ongrid-locale', zh ? 'zh-CN' : 'en-US');
-    localStorage.setItem('ongrid-theme-preference', zh ? 'light' : 'dark');
-    localStorage.setItem('ongrid.auth', JSON.stringify({ state: { token: 'e2e-token', role: 'admin', email: 'test@example.com' }, version: 0 }));
+    localStorage.setItem('nexus-hilbert-locale', zh ? 'zh-CN' : 'en-US');
+    localStorage.setItem('nexus-hilbert-theme-preference', zh ? 'light' : 'dark');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({ state: { token: 'e2e-token', role: 'admin', email: 'test@example.com' }, version: 0 }));
   }, zh);
   await page.route('**/api/v1/**', route => route.fulfill({ json: { items: [], total: 0 } }));
   const longModel = 'test-provider-long-model-name-'.repeat(3) + 'pro';

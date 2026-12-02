@@ -29,7 +29,7 @@ const file = {
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   state.previewService = 'builtin';
 });
 

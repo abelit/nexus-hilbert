@@ -9,9 +9,9 @@ for (const theme of ['light', 'dark']) {
       let probeFails = false;
       await page.setViewportSize({ width, height: 1000 });
       await page.addInitScript(({ theme, en }) => {
-        localStorage.setItem('ongrid-theme-preference', theme);
-        localStorage.setItem('ongrid-locale', en ? 'en-US' : 'zh-CN');
-        localStorage.setItem('ongrid.auth', JSON.stringify({ state: { token: 'test-token', role: 'admin', email: 'e2e@example.com', refreshToken: null }, version: 0 }));
+        localStorage.setItem('nexus-hilbert-theme-preference', theme);
+        localStorage.setItem('nexus-hilbert-locale', en ? 'en-US' : 'zh-CN');
+        localStorage.setItem('nexus-hilbert.auth', JSON.stringify({ state: { token: 'test-token', role: 'admin', email: 'e2e@example.com', refreshToken: null }, version: 0 }));
       }, { theme, en });
       await page.route('**/api/v1/**', async (route) => {
         const url = new URL(route.request().url());

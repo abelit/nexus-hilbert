@@ -16,7 +16,7 @@ const autoCommand = 'auto-detect command';
 
 describe('SettingsUpgrade', () => {
   beforeEach(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     server.use(
       http.post('/api/v1/system/upgrade/check', () =>
         HttpResponse.json({

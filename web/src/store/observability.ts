@@ -35,7 +35,7 @@ export const useObservability = create<ObservabilityState>()(
       reset: () => set({ ...DEFAULTS }),
     }),
     {
-      name: 'ongrid.observability',
+      name: 'nexus-hilbert.observability',
       storage: createJSONStorage(() => localStorage),
     }
   )

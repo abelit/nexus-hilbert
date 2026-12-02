@@ -25,7 +25,7 @@ const respond = (targets: ApmIngestion['targets']) => server.use(http.get('/api/
 }));
 
 describe('Service ingestion configuration', () => {
-  beforeEach(() => { localStorage.setItem('ongrid-locale', 'zh-CN'); respond([target]); });
+  beforeEach(() => { localStorage.setItem('nexus-hilbert-locale', 'zh-CN'); respond([target]); });
 
   it('automatically generates complete variables with the resolved receiver and exact resource scope', async () => {
     respond([{ ...target, location: 'host', endpoint: 'http://127.0.0.1:4318' }]);

@@ -99,8 +99,8 @@ const TYPE_CARDS: TypeMeta[] = [
     group: 'generic',
     labelZh: 'Webhook',
     labelEn: 'Webhook',
-    hintZh: '通用 JSON webhook；secret 设置后会附 X-Ongrid-Signature。',
-    hintEn: 'Generic JSON webhook; if a secret is set the request carries X-Ongrid-Signature.',
+    hintZh: '通用 JSON webhook；secret 设置后会附 X-Nexus Hilbert-Signature。',
+    hintEn: 'Generic JSON webhook; if a secret is set the request carries X-Nexus Hilbert-Signature.',
     endpointPlaceholder: 'https://example.com/ingest',
   },
 ];

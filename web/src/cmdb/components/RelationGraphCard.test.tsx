@@ -86,7 +86,7 @@ function graphFixture(): RelationGraph {
 }
 
 beforeEach(() => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   searchHierarchy.mockReset().mockResolvedValue({ result: [] });
   listRelations.mockReset().mockResolvedValue([]);
 });

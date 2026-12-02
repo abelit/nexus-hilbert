@@ -8,7 +8,7 @@ import SettingsLabs from './Labs';
 import { server } from '@/test/msw-server';
 
 beforeEach(() => {
-  localStorage.setItem('ongrid-locale', 'en-US');
+  localStorage.setItem('nexus-hilbert-locale', 'en-US');
 });
 
 describe('SettingsLabs large tool result storage', () => {

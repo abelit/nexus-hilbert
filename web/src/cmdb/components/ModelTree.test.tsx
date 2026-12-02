@@ -16,7 +16,7 @@ const groups = [
 ];
 
 beforeEach(() => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   useAuth.setState({ token: null, role: 'user' });
 });
 

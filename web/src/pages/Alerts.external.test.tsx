@@ -8,7 +8,7 @@ import { server } from '@/test/msw-server';
 import Alerts from './Alerts';
 
 it('renders the external alert tab from ?source=external', async () => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   server.use(
     http.get('/api/v1/federation/center-filters/summaries', () =>
       HttpResponse.json({

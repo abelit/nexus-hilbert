@@ -65,7 +65,7 @@ export function IMBindings({ apps }: { apps: IMApp[] }) {
  return <Card className="p-4 space-y-3">
   <h3 className="text-sm font-medium text-zinc-100">{tr('我的 IM 审批身份','My IM approval identities')}</h3>
   <p className="text-xs text-zinc-400">{tr('绑定后可在机器人消息中批准或拒绝操作。每次审批仍会检查当前管理员权限。','Bind your account to approve or reject bot requests. Current administrator permissions are checked for every decision.')}</p>
-  {disabled ? <p className="text-xs text-zinc-500">{tr('原生审批尚未启用，仍可通过消息中的链接在 Ongrid 审批。','Native approvals are not enabled. Use the link in bot messages to approve in Ongrid.')}</p> : <>
+  {disabled ? <p className="text-xs text-zinc-500">{tr('原生审批尚未启用，仍可通过消息中的链接在 Nexus Hilbert 审批。','Native approvals are not enabled. Use the link in bot messages to approve in Nexus Hilbert.')}</p> : <>
    <ol className="space-y-1 text-xs text-zinc-400">
     <li>{tr('1. 选择机器人，生成你自己账号的一次性绑定码。','1. Select a bot and generate a one-time code for your account.')}</li>
     <li>{tr('2. 私聊机器人发送绑定命令，本页面会自动检测。','2. Send the binding command privately to the bot. This page checks automatically.')}</li>

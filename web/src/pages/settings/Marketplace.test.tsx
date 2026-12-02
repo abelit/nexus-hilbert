@@ -33,7 +33,7 @@ const installedItemURL = (id: string) =>
 
 beforeEach(() => {
   mockRole = 'admin';
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
 });
 
 afterEach(() => {

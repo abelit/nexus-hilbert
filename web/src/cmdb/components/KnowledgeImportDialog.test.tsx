@@ -7,7 +7,7 @@ import { server } from '@/test/msw-server';
 import { KnowledgeImportDialog } from './KnowledgeImportDialog';
 import { ToastProvider } from './Toast';
 
-beforeEach(() => localStorage.setItem('ongrid-locale', 'zh-CN'));
+beforeEach(() => localStorage.setItem('nexus-hilbert-locale', 'zh-CN'));
 
 const item = {
   ciId: 42,

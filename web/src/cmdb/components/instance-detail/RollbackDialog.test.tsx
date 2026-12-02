@@ -63,7 +63,7 @@ function renderDialog(
 }
 
 beforeEach(() => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   previewMock.mockReset();
   rollbackMock.mockReset();
   previewMock.mockResolvedValue(PREVIEW);

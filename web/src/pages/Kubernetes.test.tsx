@@ -73,7 +73,7 @@ function renderKubernetesDetail(initialEntry = '/kubernetes/1', includeChatRoute
 
 describe('KubernetesPage', () => {
   beforeEach(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     invalidateGrafanaRootCache();
     Element.prototype.scrollIntoView = vi.fn();
     server.use(

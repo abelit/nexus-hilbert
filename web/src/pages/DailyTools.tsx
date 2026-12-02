@@ -194,7 +194,7 @@ const TOOLS: Array<{ key: ToolKey; category: ToolCategory; zh: string; en: strin
   { key: 'profile', category: 'performance', zh: '应用性能分析', en: 'Application performance' },
 ];
 
-const RUN_HISTORY_STORAGE_KEY = 'ongrid-daily-tools-runs-v1';
+const RUN_HISTORY_STORAGE_KEY = 'nexus-hilbert-daily-tools-runs-v1';
 
 type StoredRunHistory = {
   runs: ToolRun[];

@@ -56,7 +56,7 @@ describe('global assistant', () => {
 
     act(() => openAssistant({ prompt: '解释这条告警' }));
 
-    const panel = within(await screen.findByRole('dialog', { name: 'Ongrid AI 助理' }));
+    const panel = within(await screen.findByRole('dialog', { name: 'Nexus Hilbert AI 助理' }));
     expect(panel.getByRole('textbox')).toHaveValue('解释这条告警');
   });
 
@@ -68,7 +68,7 @@ describe('global assistant', () => {
     const launch = screen.getByRole('button', { name: 'AI 助理' });
     fireEvent.click(launch);
     const send = async (q: string, n: number) => {
-      const panel = within(await screen.findByRole('dialog', { name: 'Ongrid AI 助理' }));
+      const panel = within(await screen.findByRole('dialog', { name: 'Nexus Hilbert AI 助理' }));
       fireEvent.change(panel.getByRole('textbox'), { target: { value: q } });
       fireEvent.click(panel.getByRole('button', { name: '发送' }));
       await waitFor(() => expect(streamMessage).toHaveBeenCalledTimes(n));
@@ -99,7 +99,7 @@ describe('global assistant', () => {
     });
     render(<MemoryRouter initialEntries={['/alert']}><Console/></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'AI 助理' }));
-    const panel = within(await screen.findByRole('dialog', { name: 'Ongrid AI 助理' }));
+    const panel = within(await screen.findByRole('dialog', { name: 'Nexus Hilbert AI 助理' }));
     fireEvent.click(panel.getByRole('button', { name: /了解当前页/ }));
     const question = '这条告警是怎么触发的？';
     expect(panel.getByRole('textbox')).toHaveValue(question);
@@ -139,7 +139,7 @@ describe('global assistant', () => {
     vi.mocked(updateSessionModel).mockRejectedValueOnce(new Error('无法保存模型')).mockResolvedValue(undefined);
     render(<MemoryRouter initialEntries={['/alert']}><Console/></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'AI 助理' }));
-    const panel = within(await screen.findByRole('dialog', { name: 'Ongrid AI 助理' }));
+    const panel = within(await screen.findByRole('dialog', { name: 'Nexus Hilbert AI 助理' }));
     const model = await panel.findByLabelText('选择模型');
     async function pick(name: string) {
       await act(async () => user.click(model));
@@ -178,7 +178,7 @@ describe('global assistant', () => {
     }));
     render(<MemoryRouter initialEntries={['/alert']}><Console/></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'AI 助理' }));
-    const panel = within(await screen.findByRole('dialog', { name: 'Ongrid AI 助理' }));
+    const panel = within(await screen.findByRole('dialog', { name: 'Nexus Hilbert AI 助理' }));
     const model = await panel.findByLabelText('选择模型');
     expect(panel.getByLabelText('推理级别')).toHaveTextContent('High');
     for (const name of ['pro', 'fast']) {

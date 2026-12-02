@@ -165,7 +165,7 @@ function mocks(onPost?: (path: string, body: unknown) => void) {
 }
 
 beforeEach(() => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
 });
 
 describe('the related resources table', () => {

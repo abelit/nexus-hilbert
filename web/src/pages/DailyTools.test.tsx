@@ -67,7 +67,7 @@ async function selectEdge(label = '选择 #1 edge-001') {
 describe('DailyToolsPage', () => {
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     let uuidSeq = 0;
     vi.spyOn(crypto, 'randomUUID').mockImplementation(() => `11111111-1111-4111-8111-${String(++uuidSeq).padStart(12, '0')}` as `${string}-${string}-${string}-${string}-${string}`);
     server.use(
@@ -135,7 +135,7 @@ describe('DailyToolsPage', () => {
   });
 
   it('只有抓包历史时不显示工具空状态，清空后恢复空状态', async () => {
-    localStorage.setItem('ongrid-daily-tools-runs-v1', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-daily-tools-runs-v1', JSON.stringify({
       runs: [],
       captureRuns: [{
         id: 'capture-only', status: 'ready', title: '保存的抓包', target: 'tcp port 443',
@@ -157,7 +157,7 @@ describe('DailyToolsPage', () => {
   });
 
   it('恢复未清空的运行历史', async () => {
-    localStorage.setItem('ongrid-daily-tools-runs-v1', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-daily-tools-runs-v1', JSON.stringify({
       runs: [{
         id: 'saved-run-1', tool: 'ping', title: 'Ping saved.example', target: 'saved.example', status: 'success', startedAt: '2026-08-16T00:00:00Z',
         results: [{ edgeID: 1, edgeLabel: '#1 edge-001', status: 'success' }],
@@ -447,7 +447,7 @@ describe('DailyToolsPage', () => {
     const refreshGate = new Promise<void>((resolve) => {
       releaseRefresh = resolve;
     });
-    localStorage.setItem('ongrid-daily-tools-runs-v1', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-daily-tools-runs-v1', JSON.stringify({
       runs: [],
       captureRuns: [{
         id: 'saved-capture-running',
@@ -669,7 +669,7 @@ describe('DailyToolsPage', () => {
 
 it('APM 跳转预选设备、要求实例端点，并按历史区间查询完整身份', async () => {
   localStorage.clear();
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   let profileQuery: URL | undefined;
   server.use(
     http.get('/api/v1/edges', () => HttpResponse.json({ items: edges, total: edges.length })),

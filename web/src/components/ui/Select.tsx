@@ -1,5 +1,5 @@
 // Adapted from shadcn/ui's Base UI Select and Combobox (MIT).
-// Keep Ongrid's theme tokens and Tailwind 3; see shadcn.LICENSE.
+// Keep Nexus Hilbert's theme tokens and Tailwind 3; see shadcn.LICENSE.
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { Select as SelectPrimitive } from '@base-ui/react/select';
 import { Combobox } from '@base-ui/react/combobox';

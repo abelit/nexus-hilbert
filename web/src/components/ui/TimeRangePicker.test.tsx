@@ -7,7 +7,7 @@ const presets = [{ value: '1h', label: '最近 1 小时', durationMs: 3600000 }]
 
 describe('TimeRangePicker', () => {
   it('keeps edits in the popup until valid Apply, and discards Cancel and Escape', async () => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<TimeRangePicker value={{ range: '1h', start: '2026-09-08T09:00:00Z', end: '2026-09-08T10:00:00Z' }} presets={presets} onChange={onChange} minDurationMs={60000} />);
@@ -40,7 +40,7 @@ describe('TimeRangePicker', () => {
   });
 
   it('applies a relative preset immediately using the current time', async () => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     const onChange = vi.fn();
     const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-09-08T10:00:00Z'));
     try {

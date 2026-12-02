@@ -85,7 +85,7 @@ function renderHistory(props: { canRollback?: boolean; onRolledBack?: () => void
 }
 
 beforeEach(() => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   listMock.mockReset();
   previewMock.mockReset();
   rollbackMock.mockReset();

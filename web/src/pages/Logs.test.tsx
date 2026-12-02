@@ -122,7 +122,7 @@ async function waitForInitialLogs() {
 
 describe('LogsPage', () => {
   beforeEach(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     searchRequests.length = 0;
     server.use(
       http.get('/api/v1/edges', () => HttpResponse.json({
@@ -290,7 +290,7 @@ describe('LogsPage', () => {
 
   it('keeps the complete Windows path selectable when copying fails in English', async () => {
     const path = 'C:\\services\\checkout\\checkout-worker.log';
-    localStorage.setItem('ongrid-locale', 'en-US');
+    localStorage.setItem('nexus-hilbert-locale', 'en-US');
     server.use(http.post('/api/v1/logs/search', () => HttpResponse.json({
       code: 0, message: '', data: {
         records: [{ ...records[0], attributes: { 'log.file.path': path } }],

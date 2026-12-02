@@ -113,7 +113,7 @@ async function signIn() {
 
 describe('DeviceRDP', () => {
   beforeEach(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     createRDPTicket.mockReset().mockResolvedValue({
       ticket: 'rdp-ticket',
       expires_at: '2026-09-04T00:00:30Z',

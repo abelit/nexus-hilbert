@@ -7,6 +7,10 @@ import './styles/index.css';
 import { applyAccentOnBoot } from './store/theme';
 import { applyThemeOnBoot } from './store/mode';
 import { getLocale } from './i18n/locale';
+import { migrateLegacyStorage } from './lib/storage';
+
+// Copy legacy localStorage keys before any store reads them.
+migrateLegacyStorage();
 
 // Apply persisted theme + accent + lang before first paint. Each is
 // one DOM write; cheap to run unconditionally.

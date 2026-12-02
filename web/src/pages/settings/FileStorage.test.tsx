@@ -29,7 +29,7 @@ const localConfig = {
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   fetchMock.mockReset().mockResolvedValue(localConfig);
   saveMock.mockReset().mockImplementation((patch) => Promise.resolve({ ...localConfig, ...(patch as object) }));
   testMock.mockReset().mockResolvedValue({ ok: true, error: '' });

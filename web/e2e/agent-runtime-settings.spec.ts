@@ -9,9 +9,9 @@ for (const theme of ['light', 'dark']) {
       let selection = 'release';
       await page.setViewportSize({ width, height: 1000 });
       await page.addInitScript(({ theme, english }) => {
-        localStorage.setItem('ongrid-theme-preference', theme);
-        localStorage.setItem('ongrid-locale', english ? 'en-US' : 'zh-CN');
-        localStorage.setItem('ongrid.auth', JSON.stringify({ state: {
+        localStorage.setItem('nexus-hilbert-theme-preference', theme);
+        localStorage.setItem('nexus-hilbert-locale', english ? 'en-US' : 'zh-CN');
+        localStorage.setItem('nexus-hilbert.auth', JSON.stringify({ state: {
           token: 'e2e-token', role: 'admin', email: 'e2e@example.com', refreshToken: null,
         }, version: 0 }));
       }, { theme, english });

@@ -9,7 +9,7 @@ import SettingsAgent from './Agent';
 import { server } from '@/test/msw-server';
 
 beforeEach(() => {
-  localStorage.setItem('ongrid-locale', 'en-US');
+  localStorage.setItem('nexus-hilbert-locale', 'en-US');
 });
 
 describe('SettingsAgent command policy approval', () => {

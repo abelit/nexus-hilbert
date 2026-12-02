@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { server } from '@/test/msw-server';
 
-beforeEach(() => localStorage.setItem('ongrid-locale', 'zh-CN'));
+beforeEach(() => localStorage.setItem('nexus-hilbert-locale', 'zh-CN'));
 import { selectOption } from '@/test/select-option';
 import { ProviderConfig } from './ProviderConfig';
 import type { Rule } from '../../api/discovery';

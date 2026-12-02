@@ -10,7 +10,7 @@ const list = { items: [token], total: 1, scopes: ['devices:read', 'devices:write
 
 beforeEach(() => {
   vi.resetAllMocks();
-  localStorage.setItem('ongrid-locale', 'en-US');
+  localStorage.setItem('nexus-hilbert-locale', 'en-US');
   vi.mocked(listMcpTokens).mockResolvedValue(list);
   vi.mocked(createMcpToken).mockResolvedValue({ item: token, token: 'fixture-only-secret' });
   vi.mocked(deleteMcpToken).mockResolvedValue();

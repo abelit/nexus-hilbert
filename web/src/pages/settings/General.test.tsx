@@ -17,7 +17,7 @@ vi.mock('@/api/settings', () => ({
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   listMock.mockReset().mockResolvedValue({ items: [], total: 0 });
   setMock.mockReset().mockResolvedValue({});
   deleteMock.mockReset().mockResolvedValue(undefined);

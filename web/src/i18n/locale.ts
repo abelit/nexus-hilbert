@@ -16,8 +16,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 export type Locale = 'zh-CN' | 'en-US';
 
-const LOCALE_STORAGE_KEY = 'ongrid-locale';
-const LOCALE_CHANGE_EVENT = 'ongrid-locale-change';
+const LOCALE_STORAGE_KEY = 'nexus-hilbert-locale';
+const LOCALE_CHANGE_EVENT = 'nexus-hilbert-locale-change';
 
 // Mainland-CN + HK/Macau timezones. The user's effective time zone is the
 // primary auto-detect signal because foreign visitors with zh-* set in

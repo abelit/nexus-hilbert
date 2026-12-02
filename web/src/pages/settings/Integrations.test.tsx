@@ -98,7 +98,7 @@ describe('SettingsIntegrations log backend presentation', () => {
       detected_version: '8.16.3',
       tested_at: '2026-08-21T00:00:00Z',
     });
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
       configurable: true,
       value: vi.fn(),
@@ -239,7 +239,7 @@ describe('SettingsIntegrations log backend presentation', () => {
     expect(within(tempo!).getByRole('button', { name: '高级配置：内置存储限制' })).toBeVisible();
 
     fireEvent.click(within(prometheus!).getByRole('button', { name: '高级配置：内置存储限制' }));
-    expect(await within(prometheus!).findByText('仅对 Ongrid 内置 Prometheus 生效。')).toBeVisible();
+    expect(await within(prometheus!).findByText('仅对 Nexus Hilbert 内置 Prometheus 生效。')).toBeVisible();
   });
 
   it('selects Loki immediately and leaves device verification to the separate action', async () => {

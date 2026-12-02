@@ -38,7 +38,7 @@ function renderMenu(
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   exportRowsMock.mockReset();
   exportRowsMock.mockResolvedValue(undefined);
 });

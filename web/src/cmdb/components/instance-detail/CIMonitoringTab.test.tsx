@@ -6,7 +6,7 @@ import { server } from '@/test/msw-server';
 import { CIMonitoringTab } from './CIMonitoringTab';
 
 it('renders the Grafana link and filtered Prometheus alerts', async () => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   server.use(
     http.get('/api/v1/observability/ci/7/grafana', () =>
       HttpResponse.json({
