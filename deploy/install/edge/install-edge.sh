@@ -250,6 +250,17 @@ chmod 750 "$LOG_DIR"
 
 # ---------- systemd units ----------
 log_info "installing systemd units"
+# Stop and remove pre-rebrand units before installing the new names.
+if [[ -f /etc/systemd/system/ongrid-edge.service ]]; then
+    systemctl disable --now ongrid-edge.service >/dev/null 2>&1 || true
+fi
+if [[ -f /etc/systemd/system/ongrid-edge-upgrade.service ]]; then
+    systemctl disable --now ongrid-edge-upgrade.service >/dev/null 2>&1 || true
+fi
+rm -f /etc/systemd/system/ongrid-edge.service /etc/systemd/system/ongrid-edge-upgrade.service
+rm -rf /etc/systemd/system/ongrid-edge.service.d
+systemctl daemon-reload >/dev/null 2>&1 || true
+
 # Privileged apply oneshot (ADR-024) — runs apply-pending-upgrade.sh as root
 # before the agent. nexus-hilbert-edge.service pulls it via Wants=. Guarded so an
 # older bundle without this file still installs the agent unit.

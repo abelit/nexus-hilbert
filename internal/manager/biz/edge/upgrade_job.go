@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -16,7 +17,10 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
-const maxUpgradeJobEdges = 500
+const (
+	maxUpgradeJobEdges    = 500
+	renameBoundaryVersion = "v0.23.0"
+)
 
 type UpgradePackageResolver interface {
 	ResolveBundle(arch, version string) (url, sha256, resolvedVersion string, err error)
@@ -179,6 +183,15 @@ func (u *UpgradeJobUsecase) Create(ctx context.Context, in CreateUpgradeJobInput
 		}
 		if !upgradeVersionsEqual(resolvedVersion, targetVersion) {
 			return nil, fmt.Errorf("%w: %s bundle resolved to %s instead of %s", errs.ErrInvalid, arch, resolvedVersion, targetVersion)
+		}
+	}
+
+	if upgradeVersionAtLeast(targetVersion, renameBoundaryVersion) {
+		for _, item := range items {
+			if !upgradeVersionAtLeast(item.FromVersion, renameBoundaryVersion) {
+				return nil, fmt.Errorf("%w: reinstall required: edge %d runs %s; run install.sh before upgrading to %s",
+					errs.ErrInvalid, item.EdgeID, item.FromVersion, renameBoundaryVersion)
+			}
 		}
 	}
 
@@ -519,6 +532,11 @@ func (u *UpgradeJobUsecase) dispatchItem(ctx context.Context, item *model.Upgrad
 		}
 		return
 	}
+	if upgradeVersionAtLeast(item.TargetVersion, renameBoundaryVersion) &&
+		!upgradeVersionAtLeast(current.AgentVersion, renameBoundaryVersion) {
+		u.failDispatch(ctx, item, "reinstall_required", "reinstall required: run install.sh before upgrading to v0.23.0")
+		return
+	}
 	url, sha, resolvedVersion, err := u.resolver.ResolveBundle(item.Arch, item.TargetVersion)
 	if err != nil {
 		u.failDispatch(ctx, item, "bundle_unavailable", fmt.Sprintf("resolve bundle: %v", err))
@@ -733,6 +751,40 @@ func upgradeVersionsEqual(left, right string) bool {
 	}
 	left, right = normalize(left), normalize(right)
 	return left != "" && left == right
+}
+
+func upgradeVersionAtLeast(version, minimum string) bool {
+	parse := func(value string) ([3]int, bool) {
+		value = strings.ToLower(strings.TrimSpace(value))
+		value = strings.TrimPrefix(value, "v")
+		if idx := strings.IndexByte(value, '-'); idx >= 0 {
+			value = value[:idx]
+		}
+		parts := strings.Split(value, ".")
+		if len(parts) < 3 {
+			return [3]int{}, false
+		}
+		var out [3]int
+		for i := 0; i < 3; i++ {
+			n, err := strconv.Atoi(parts[i])
+			if err != nil || n < 0 {
+				return [3]int{}, false
+			}
+			out[i] = n
+		}
+		return out, true
+	}
+	current, ok1 := parse(version)
+	min, ok2 := parse(minimum)
+	if !ok1 || !ok2 {
+		return false
+	}
+	for i := 0; i < 3; i++ {
+		if current[i] != min[i] {
+			return current[i] > min[i]
+		}
+	}
+	return true
 }
 
 func isNewRegistration(previous, current *time.Time) bool {

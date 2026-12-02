@@ -272,6 +272,12 @@ func runInstall(
 		_ = ss.Remove()
 		return fmt.Errorf("resolve executable path: %w", err)
 	}
+	// The pre-rebrand service name cannot be renamed in place. Stop and delete
+	// it before registering nexus-hilbert-edge; data and DPAPI credentials stay.
+	legacy := install.NewServiceController("ongrid-edge")
+	_ = legacy.Stop()
+	_ = legacy.Delete()
+
 	if err := sc.Create(exePath); err != nil {
 		_ = ss.Remove()
 		return fmt.Errorf("create service: %w", err)

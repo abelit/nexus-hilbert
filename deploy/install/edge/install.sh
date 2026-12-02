@@ -322,6 +322,18 @@ chmod 0755 "$STATE_DIR"
 # replaces the old `ExecStartPre=-+...`: the `+` root-exec prefix is
 # unsupported on systemd < 231 and was silently ignored there, so upgrades
 # never applied on CentOS 7's systemd 219.
+# The pre-rebrand unit names cannot be renamed in place by systemd. Stop and
+# remove them before installing the nexus-hilbert units; data is untouched.
+if [[ -f /etc/systemd/system/ongrid-edge.service ]]; then
+    systemctl disable --now ongrid-edge.service >/dev/null 2>&1 || true
+fi
+if [[ -f /etc/systemd/system/ongrid-edge-upgrade.service ]]; then
+    systemctl disable --now ongrid-edge-upgrade.service >/dev/null 2>&1 || true
+fi
+rm -f /etc/systemd/system/ongrid-edge.service /etc/systemd/system/ongrid-edge-upgrade.service
+rm -rf /etc/systemd/system/ongrid-edge.service.d
+systemctl daemon-reload >/dev/null 2>&1 || true
+
 cat > "$UPGRADE_SERVICE_FILE" <<'EOF'
 [Unit]
 Description=nexus-hilbert edge pending-upgrade apply (root, pre-start)
