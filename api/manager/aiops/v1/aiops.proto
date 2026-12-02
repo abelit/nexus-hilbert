@@ -1,10 +1,10 @@
 syntax = "proto3";
 
-package ongrid.manager.aiops.v1;
+package nexus.hilbert.manager.aiops.v1;
 
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/singchia/ongrid/api/gen/manager/aiops/v1;aiopsv1";
+option go_package = "github.com/abelit/nexus-hilbert/api/gen/manager/aiops/v1;aiopsv1";
 
 // AiopsService 管理对话会话并驱动 OpenAI tool-calling agent 循环（ADR-002）。
 // org_id 从 URL path 与 JWT claims 取（ADR-003）。

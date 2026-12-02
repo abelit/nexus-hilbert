@@ -1,6 +1,6 @@
 syntax = "proto3";
-package ongrid.manager.knowledge.v1;
-option go_package = "github.com/ongridio/ongrid/api/gen/manager/knowledge/v1;knowledgev1";
+package nexus.hilbert.manager.knowledge.v1;
+option go_package = "github.com/abelit/nexus-hilbert/api/gen/manager/knowledge/v1;knowledgev1";
 
 // Additive fields on the existing knowledge repository HTTP DTO.
 message RepositorySourceStatus {

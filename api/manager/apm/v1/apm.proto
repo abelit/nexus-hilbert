@@ -1,10 +1,10 @@
 syntax = "proto3";
 
-package ongrid.manager.apm.v1;
+package nexus.hilbert.manager.apm.v1;
 
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/ongridio/ongrid/api/gen/manager/apm/v1;apmv1";
+option go_package = "github.com/abelit/nexus-hilbert/api/gen/manager/apm/v1;apmv1";
 
 // Authenticated REST routes under /api/v1/apm; no telemetry ingestion here.
 service APMService {

@@ -1,6 +1,6 @@
 syntax = "proto3";
-package ongrid.manager.imbridge.v1;
-option go_package = "github.com/ongridio/ongrid/api/gen/manager/imbridge/v1;imbridgev1";
+package nexus.hilbert.manager.imbridge.v1;
+option go_package = "github.com/abelit/nexus-hilbert/api/gen/manager/imbridge/v1;imbridgev1";
 
 // 受登录身份保护；user_id 从认证上下文取得，不能由请求指定。
 message CreateBindingChallengeRequest { uint64 app_id = 1; }

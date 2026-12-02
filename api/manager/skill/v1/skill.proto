@@ -1,7 +1,7 @@
 syntax = "proto3";
-package ongrid.manager.skill.v1;
+package nexus.hilbert.manager.skill.v1;
 import "google/protobuf/struct.proto";
-option go_package = "github.com/ongridio/ongrid/api/gen/manager/skill/v1;skillv1";
+option go_package = "github.com/abelit/nexus-hilbert/api/gen/manager/skill/v1;skillv1";
 // POST /v1/skills/{key}/execute。Host 技能通过当前绑定的 Edge 执行。
 message ExecuteRequest {
   uint64 device_id = 1;

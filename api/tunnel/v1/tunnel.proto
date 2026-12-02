@@ -14,12 +14,12 @@
 // on geminio End objects; these messages are just the request / response body shapes.
 syntax = "proto3";
 
-package ongrid.tunnel.v1;
+package nexus.hilbert.tunnel.v1;
 
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/struct.proto";
 
-option go_package = "github.com/singchia/ongrid/api/gen/tunnel/v1;tunnelv1";
+option go_package = "github.com/abelit/nexus-hilbert/api/gen/tunnel/v1;tunnelv1";
 
 // ============================================================
 // 共用类型（刻意不 import manager/edge 或 manager/metric —
