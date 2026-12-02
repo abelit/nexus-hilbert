@@ -6,7 +6,17 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
+
+	"github.com/ongridio/ongrid/internal/pkg/protocol"
 )
+
+func TestHandlerAdvertisesBothShellSubprotocols(t *testing.T) {
+	h := NewHandler(nil, nil, nil, nil, nil, nil, nil, nil)
+	got := h.upgrader.Subprotocols
+	if len(got) != 2 || got[0] != protocol.ShellSubprotocol || got[1] != protocol.ShellSubprotocolLegacy {
+		t.Fatalf("upgrader subprotocols = %#v", got)
+	}
+}
 
 func TestShellTicketIsOneTimeAndBound(t *testing.T) {
 	h := &Handler{tickets: map[string]shellTicket{}, failures: map[string]authFailures{}}

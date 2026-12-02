@@ -27,6 +27,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ongridio/ongrid/internal/pkg/protocol"
 	"github.com/ongridio/ongrid/internal/pkg/tunnel"
 )
 
@@ -160,15 +161,7 @@ func resolveTarget(stream tunnel.StreamConn) (string, tunnel.StreamConn, error) 
 // parseTargetPreface parses the "ONGRID-TARGET 127.0.0.1:<port>" control line
 // used by non-SSH forwards (VNC/RDP). The line is not forwarded to the target.
 func parseTargetPreface(line string) (string, bool) {
-	const prefix = "ONGRID-TARGET "
-	if !strings.HasPrefix(line, prefix) {
-		return "", false
-	}
-	target := strings.TrimSpace(strings.TrimPrefix(line, prefix))
-	if target == "" {
-		return "", false
-	}
-	return target, true
+	return protocol.ParseTargetPreface(line)
 }
 
 type replayStream struct {

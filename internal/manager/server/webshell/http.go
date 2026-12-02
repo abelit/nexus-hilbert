@@ -39,6 +39,7 @@ import (
 	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
 	wsmodel "github.com/ongridio/ongrid/internal/manager/model/webshell"
 	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/ongridio/ongrid/internal/pkg/protocol"
 	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
 	"github.com/ongridio/ongrid/internal/pkg/tunnel"
 )
@@ -74,17 +75,17 @@ type MaxUploadBytesFunc func(ctx context.Context) int64
 
 // Handler bundles dependencies. *Handler is constructed once at boot.
 type Handler struct {
-	streamer Streamer
-	caller   Caller
-	router   *bizwebshell.Router
-	audit    bizwebshell.Recorder
-	access   *bizwebshell.Access
-	devices  DeviceRepo
-	edges    edgebiz.Repo
-	authz    AuthzMW
-	log      *slog.Logger
-	upgrader websocket.Upgrader
-	mu       sync.Mutex
+	streamer         Streamer
+	caller           Caller
+	router           *bizwebshell.Router
+	audit            bizwebshell.Recorder
+	access           *bizwebshell.Access
+	devices          DeviceRepo
+	edges            edgebiz.Repo
+	authz            AuthzMW
+	log              *slog.Logger
+	upgrader         websocket.Upgrader
+	mu               sync.Mutex
 	tickets          map[string]shellTicket
 	failures         map[string]authFailures
 	writeRoots       WriteRootsFunc
@@ -110,7 +111,7 @@ func NewHandler(streamer Streamer, caller Caller, router *bizwebshell.Router, au
 		upgrader: websocket.Upgrader{
 			ReadBufferSize:  4096,
 			WriteBufferSize: 16384,
-			Subprotocols:    []string{"ongrid.shell.v1"},
+			Subprotocols:    protocol.ShellSubprotocols(),
 			CheckOrigin:     sameOrigin,
 		},
 		tickets:  make(map[string]shellTicket),
@@ -267,7 +268,7 @@ func (h *Handler) openVNC(w http.ResponseWriter, r *http.Request) {
 		_ = conn.WriteMessage(websocket.TextMessage, []byte("open VNC stream: "+err.Error()))
 		return
 	}
-	if _, err := stream.Write([]byte("ONGRID-TARGET 127.0.0.1:5900\n")); err != nil {
+	if _, err := stream.Write([]byte(protocol.TargetPrefaceLegacy + "127.0.0.1:5900\n")); err != nil {
 		_ = stream.Close()
 		_ = conn.WriteMessage(websocket.TextMessage, []byte("write VNC preface: "+err.Error()))
 		return

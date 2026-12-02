@@ -16,6 +16,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/ongridio/ongrid/internal/pkg/protocol"
 	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
 )
 
@@ -155,7 +156,7 @@ func (h *Handler) serveRDP(ctx context.Context, conn *websocket.Conn, ticket she
 	}
 	defer stream.Close()
 
-	if _, err := stream.Write([]byte("ONGRID-TARGET " + rdpLoopbackTarget + "\n")); err != nil {
+	if _, err := stream.Write([]byte(protocol.TargetPrefaceLegacy + rdpLoopbackTarget + "\n")); err != nil {
 		h.log.Warn("rdp: write target preface", slog.Any("err", err))
 		return
 	}
