@@ -5,7 +5,6 @@ import (
 	"log/slog"
 	"time"
 
-	einocallbacks "github.com/cloudwego/eino/callbacks"
 	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
 	v2 "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v2/chatruntime"
 	aiopschatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/chatruntime"
@@ -16,6 +15,7 @@ import (
 	managersvcaiops "github.com/abelit/nexus-hilbert/internal/manager/service/aiops"
 	managersvcalert "github.com/abelit/nexus-hilbert/internal/manager/service/alert"
 	"github.com/abelit/nexus-hilbert/internal/pkg/config"
+	einocallbacks "github.com/cloudwego/eino/callbacks"
 	"github.com/prometheus/client_golang/prometheus"
 )
 

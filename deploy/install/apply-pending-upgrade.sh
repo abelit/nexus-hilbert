@@ -33,7 +33,7 @@
 
 set -uo pipefail
 
-STAGE_DIR=${ONGRID_EDGE_UPGRADE_STAGE_DIR:-/var/lib/ongrid-edge/.upgrade}
+STAGE_DIR=${ONGRID_EDGE_UPGRADE_STAGE_DIR:-/var/lib/nexus-hilbert-edge/.upgrade}
 INCOMING_DIR=$STAGE_DIR/incoming
 MANIFEST=$INCOMING_DIR/MANIFEST.txt
 LAST_UPGRADE_AT=$STAGE_DIR/last_upgrade_at

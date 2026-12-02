@@ -236,7 +236,7 @@ fi
 ARCHIVED_DATA_DIR=""
 if [[ -r "$STAGING/config/.env" ]]; then
     ARCHIVED_DATA_DIR=$(ongrid_value_from "$STAGING/config/.env" ONGRID_DATA_DIR || true)
-    ARCHIVED_DATA_DIR=${ARCHIVED_DATA_DIR:-/var/lib/ongrid}
+    ARCHIVED_DATA_DIR=${ARCHIVED_DATA_DIR:-/var/lib/nexus-hilbert}
     case "$ARCHIVED_DATA_DIR" in
         /*) ;;
         *) ARCHIVED_DATA_DIR="$INSTALL_DIR/$ARCHIVED_DATA_DIR" ;;

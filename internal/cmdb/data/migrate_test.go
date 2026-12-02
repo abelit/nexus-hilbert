@@ -210,7 +210,7 @@ func newTestMySQLDB(t *testing.T) *gorm.DB {
 	}
 	t.Cleanup(func() { _ = adminSQL.Close() })
 
-	cfg.DBName = "ongrid_cmdb_test_" + uuid.New().String()
+	cfg.DBName = "nexus_hilbert_cmdb_test_" + uuid.New().String()
 	if err := admin.Exec("CREATE DATABASE `" + cfg.DBName + "`").Error; err != nil {
 		t.Fatal(err)
 	}

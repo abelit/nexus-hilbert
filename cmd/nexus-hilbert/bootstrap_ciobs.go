@@ -5,8 +5,8 @@ import (
 	"errors"
 	"log/slog"
 
-	ciobsbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/ciobs"
 	cmdbclient "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/cmdb"
+	ciobsbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/ciobs"
 	managerbizgrafana "github.com/abelit/nexus-hilbert/internal/manager/biz/grafana"
 	ciobsdata "github.com/abelit/nexus-hilbert/internal/manager/data/ciobs/store"
 	ciobsserver "github.com/abelit/nexus-hilbert/internal/manager/server/ciobs"

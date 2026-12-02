@@ -49,3 +49,35 @@ func TestResolveDir(t *testing.T) {
 		})
 	}
 }
+
+func TestResolveFile(t *testing.T) {
+	base := t.TempDir()
+	newPath := filepath.Join(base, "nexus_hilbert.db")
+	legacyPath := filepath.Join(base, "ongrid.db")
+
+	write := func(path string) {
+		if err := os.WriteFile(path, []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	write(newPath)
+	write(legacyPath)
+	if got, legacy := ResolveFile(newPath, legacyPath); got != newPath || legacy {
+		t.Fatalf("both = (%q, %v), want new", got, legacy)
+	}
+
+	if err := os.Remove(newPath); err != nil {
+		t.Fatal(err)
+	}
+	if got, legacy := ResolveFile(newPath, legacyPath); got != legacyPath || !legacy {
+		t.Fatalf("legacy = (%q, %v), want legacy", got, legacy)
+	}
+
+	if err := os.Remove(legacyPath); err != nil {
+		t.Fatal(err)
+	}
+	if got, legacy := ResolveFile(newPath, legacyPath); got != newPath || legacy {
+		t.Fatalf("neither = (%q, %v), want new", got, legacy)
+	}
+}

@@ -101,13 +101,13 @@ fi
 log_info "removing named volumes"
 docker volume rm ongrid_mysql_data ongrid_logs 2>/dev/null || true
 
-# /var/lib/ongrid is the bind-mount root used by ADR-026 (mysql /
+# /var/lib/nexus-hilbert is the bind-mount root used by ADR-026 (mysql /
 # prometheus / loki / tempo / grafana / qdrant data dirs live here).
 # Without this, a fresh install.sh after --purge picks up the old
 # mysql data dir with the previous random password but writes a *new*
 # password into .env — manager crashloops with `Access denied for user
 # 'ongrid'@…`. Discovered during the 2026-05-20 reinstall smoke.
-DATA_DIR="${ONGRID_DATA_DIR:-/var/lib/ongrid}"
+DATA_DIR="${ONGRID_DATA_DIR:-/var/lib/nexus-hilbert}"
 if [[ -d "$DATA_DIR" ]]; then
     log_info "removing bind-mount data dirs in $DATA_DIR (mysql/qdrant/prom/loki/tempo/grafana)"
     for d in mysql qdrant prometheus loki tempo grafana; do
@@ -116,7 +116,7 @@ if [[ -d "$DATA_DIR" ]]; then
         fi
     done
     # Only remove the parent dir itself if empty — operators sometimes
-    # park other state under /var/lib/ongrid (edge bundles, skill caches)
+    # park other state under /var/lib/nexus-hilbert (edge bundles, skill caches)
     # that we don't want to touch.
     rmdir "$DATA_DIR" 2>/dev/null || true
 fi
@@ -155,13 +155,13 @@ if (( local_edge_present )); then
             systemctl disable ongrid-edge ongrid-edge-upgrade 2>/dev/null || true
             rm -f /etc/systemd/system/ongrid-edge.service /etc/systemd/system/ongrid-edge-upgrade.service
             rm -f /usr/local/bin/ongrid-edge
-            rm -rf /etc/ongrid-edge /var/lib/ongrid-edge /var/log/ongrid-edge
+            rm -rf /etc/nexus-hilbert /var/lib/nexus-hilbert-edge /var/log/nexus-hilbert-edge
             systemctl daemon-reload
             log_info "ongrid-edge stopped + files removed"
         fi
     else
         log_warn "ongrid-edge daemon detected on this host — it kept its OLD"
-        log_warn "access_key in /etc/ongrid-edge/ongrid-edge.env, but the manager"
+        log_warn "access_key in /etc/nexus-hilbert/ongrid-edge.env, but the manager"
         log_warn "DB just got wiped. Next manager install will reject every push"
         log_warn "from this daemon and you'll see EMPTY Grafana panels until you"
         log_warn "re-enroll the edge with fresh keys."

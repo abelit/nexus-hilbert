@@ -476,8 +476,8 @@ preflight_runtime_images
 # Prepare mount-point directories while the current stack is still available.
 # This is deliberately non-recursive: existing descendants were written by the
 # same container UIDs, while walking large Loki/Tempo trees can take minutes.
-ONGRID_DATA_DIR="${ONGRID_DATA_DIR:-/var/lib/ongrid}"
-ONGRID_LOG_DIR="${ONGRID_LOG_DIR:-/var/log/ongrid}"
+ONGRID_DATA_DIR="${ONGRID_DATA_DIR:-/var/lib/nexus-hilbert}"
+ONGRID_LOG_DIR="${ONGRID_LOG_DIR:-/var/log/nexus-hilbert}"
 log_info "data dir: $ONGRID_DATA_DIR  (override via ONGRID_DATA_DIR)"
 log_info "log dir:  $ONGRID_LOG_DIR  (override via ONGRID_LOG_DIR)"
 if ! ongrid_prepare_data_directories "$ONGRID_DATA_DIR" "$ONGRID_LOG_DIR"; then
@@ -574,7 +574,7 @@ if (( ${#LEGACY_FOUND[@]} > 0 )); then
         log_warn "migrating legacy named volumes to $ONGRID_DATA_DIR (this can take minutes for large TSDBs)"
         # Prefer the larger legacy volume when multiple candidates map to
         # the same dst (e.g. an old `ongrid_mysql_data` orphan AND the
-        # active `ongrid_ongrid_mysql_data` both claim /var/lib/ongrid/mysql).
+        # active `ongrid_ongrid_mysql_data` both claim /var/lib/nexus-hilbert/mysql).
         # Picking by size is a heuristic but matches real-world usage —
         # the active volume is always the biggest.
         declare -A SIZE_BY_DST=()

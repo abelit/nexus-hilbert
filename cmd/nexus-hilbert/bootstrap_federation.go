@@ -3,8 +3,8 @@ package main
 import (
 	"log/slog"
 
-	federationbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/federation"
 	cmdbclient "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/cmdb"
+	federationbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/federation"
 	federationdata "github.com/abelit/nexus-hilbert/internal/manager/data/federation/store"
 	federationserver "github.com/abelit/nexus-hilbert/internal/manager/server/federation"
 	federationservice "github.com/abelit/nexus-hilbert/internal/manager/service/federation"
@@ -23,9 +23,9 @@ type federationModule struct {
 // adapter only delegates to the platform primitive.
 type secretboxCrypto struct{}
 
-func (secretboxCrypto) Encrypt(plain string) (string, error) { return secretbox.Encrypt(plain) }
+func (secretboxCrypto) Encrypt(plain string) (string, error)  { return secretbox.Encrypt(plain) }
 func (secretboxCrypto) Decrypt(cipher string) (string, error) { return secretbox.Decrypt(cipher) }
-func (secretboxCrypto) Weak() bool                           { return secretbox.KeyIsWeak() }
+func (secretboxCrypto) Weak() bool                            { return secretbox.KeyIsWeak() }
 
 func bootstrapFederation(log *slog.Logger, storage *storageModule, iam *iamModule, cmdbClient *cmdbclient.Client) *federationModule {
 	logger := log.With(slog.String("comp", "federation"))

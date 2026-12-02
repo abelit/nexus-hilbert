@@ -4,7 +4,6 @@ import (
 	"log/slog"
 	"net/http"
 
-	chi "github.com/go-chi/chi/v5"
 	managerserveraudit "github.com/abelit/nexus-hilbert/internal/manager/server/audit"
 	managermiddleware "github.com/abelit/nexus-hilbert/internal/manager/server/middleware"
 	pagesserver "github.com/abelit/nexus-hilbert/internal/manager/server/pages"
@@ -14,6 +13,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/config"
 	"github.com/abelit/nexus-hilbert/internal/pkg/httpserver"
 	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
+	chi "github.com/go-chi/chi/v5"
 	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )

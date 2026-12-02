@@ -6,7 +6,6 @@ import (
 
 	"time"
 
-	einocallbacks "github.com/cloudwego/eino/callbacks"
 	managerbizaiops "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops"
 	aiopschatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v2/chatruntime"
 	aiopsgraph "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v2/graph"
@@ -22,6 +21,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/config"
 	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
+	einocallbacks "github.com/cloudwego/eino/callbacks"
 	"github.com/prometheus/client_golang/prometheus"
 )
 
@@ -38,7 +38,7 @@ import (
 func loadV2BootstrapRegistries(log *slog.Logger) (*aiopschatruntime.SkillRegistry, *aiopschatruntime.AgentRegistry) {
 	builtinSkillsRoot := envcompat.Get("BUILTIN_SKILLS_ROOT")
 	builtinAgentsRoot := firstNonEmpty(envcompat.Get("BUILTIN_AGENTS_ROOT"), "./agents")
-	marketplaceSkillsRoot := firstNonEmpty(envcompat.Get("SKILLS_ROOT"), "/var/lib/ongrid/skills")
+	marketplaceSkillsRoot := firstNonEmpty(envcompat.Get("SKILLS_ROOT"), resolveLegacyDir("/var/lib/nexus-hilbert/skills", "/var/lib/ongrid/skills"))
 	skillReg := aiopschatruntime.NewSkillRegistry()
 	agentReg := aiopschatruntime.NewAgentRegistry()
 	loadRes, loadErr := aiopschatruntime.LoadAll(aiopschatruntime.LoadAllConfig{

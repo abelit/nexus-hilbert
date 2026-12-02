@@ -12,12 +12,20 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/config"
 	"github.com/abelit/nexus-hilbert/internal/pkg/logger"
 	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
+	"github.com/abelit/nexus-hilbert/internal/pkg/pathcompat"
 	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
 	"github.com/abelit/nexus-hilbert/internal/pkg/resultanalysis"
 )
 
 // version is overwritten at build time via -ldflags.
 var version = "dev"
+
+// resolveLegacyDir prefers the new directory, falling back to the legacy
+// directory when only that one exists.
+func resolveLegacyDir(newPath, legacyPath string) string {
+	resolved, _ := pathcompat.ResolveDir(newPath, legacyPath)
+	return resolved
+}
 
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == resultanalysis.WorkerArg {
@@ -44,7 +52,7 @@ func run() (runErr error) {
 		return err
 	}
 
-	log := logger.WithService(logger.New(slog.LevelInfo), "ongrid")
+	log := logger.WithService(logger.New(slog.LevelInfo), "nexus-hilbert")
 	log.Info("configuration loaded",
 		slog.String("http_addr", cfg.HTTPAddr),
 		slog.String("metrics_addr", cfg.MetricsAddr),

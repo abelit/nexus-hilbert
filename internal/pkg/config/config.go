@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/pathcompat"
 )
 
 // Config is the top-level runtime configuration shared by ongrid and
@@ -356,7 +357,7 @@ type FrontierClientConfig struct {
 	// network, e.g. "frontier:40011".
 	Addr string
 	// ServiceName is the identifier reported to the frontier on connect
-	// via fbsvc.OptionServiceName. Defaults to "ongrid-manager".
+	// via fbsvc.OptionServiceName. Defaults to "nexus-hilbert-manager".
 	ServiceName string
 	// Disabled skips the long-lived service-end dial to the frontier
 	// broker entirely. Set by ONGRID_FRONTIER_DISABLED=true. The e2e
@@ -473,7 +474,7 @@ type EdgeConfig struct {
 	// ScrapeConfigFile is the absolute path to the yaml file describing
 	// scrape targets. Only consulted when CollectorMode == "scrape".
 	//
-	// env: ONGRID_EDGE_SCRAPE_CONFIG_FILE; default /etc/ongrid-edge/scrape.yaml
+	// env: ONGRID_EDGE_SCRAPE_CONFIG_FILE; default /etc/nexus-hilbert/scrape.yaml
 	ScrapeConfigFile string
 
 	// CollectorInterval is how often the embedded collector takes a
@@ -531,7 +532,7 @@ func Load() (*Config, error) {
 		Traces:                  TracesConfig{URL: getOptionalURL("ONGRID_TRACE_QUERY_URL", "http://tempo:3200")},
 		Profiles:                ProfilesConfig{URL: getOptionalURL("ONGRID_PROFILE_QUERY_URL", "http://pyroscope:4040")},
 		FileStorage: CMDBFileStorageConfig{
-			LocalDir:           getEnv("ONGRID_CMDB_FILE_DIR", "/var/lib/ongrid/cmdb-files"),
+			LocalDir:           getEnv("ONGRID_CMDB_FILE_DIR", legacyDir("/var/lib/nexus-hilbert/cmdb-files", "/var/lib/ongrid/cmdb-files")),
 			Backend:            getEnv("ONGRID_CMDB_FILE_BACKEND", "local"),
 			S3EndpointURL:      getEnv("ONGRID_CMDB_S3_ENDPOINT_URL", ""),
 			S3AccessKey:        getEnv("ONGRID_CMDB_S3_ACCESS_KEY", ""),
@@ -571,9 +572,9 @@ func Load() (*Config, error) {
 	c.DB.Dialect = getEnv("ONGRID_DB_DIALECT", "mysql")
 	c.DB.DSN = getEnv(
 		"ONGRID_DB_DSN",
-		"ongrid:ongrid@tcp(127.0.0.1:3306)/ongrid?parseTime=true&charset=utf8mb4&loc=Local",
+		"nexus_hilbert:nexus_hilbert@tcp(127.0.0.1:3306)/nexus_hilbert?parseTime=true&charset=utf8mb4&loc=Local",
 	)
-	c.DB.Path = getEnv("ONGRID_DB_PATH", "./data/ongrid.db")
+	c.DB.Path = getEnv("ONGRID_DB_PATH", legacyFile("./data/nexus_hilbert.db", "./data/ongrid.db"))
 	for _, pool := range []struct {
 		key      string
 		value    *int
@@ -642,7 +643,7 @@ func Load() (*Config, error) {
 	c.Edge.AccessKey = getEnv("ONGRID_EDGE_ACCESS_KEY", "")
 	c.Edge.SecretKey = getEnv("ONGRID_EDGE_SECRET_KEY", "")
 	c.Edge.CollectorMode = getEnv("ONGRID_EDGE_COLLECTOR_MODE", "off")
-	c.Edge.ScrapeConfigFile = getEnv("ONGRID_EDGE_SCRAPE_CONFIG_FILE", "/etc/ongrid-edge/scrape.yaml")
+	c.Edge.ScrapeConfigFile = getEnv("ONGRID_EDGE_SCRAPE_CONFIG_FILE", "/etc/nexus-hilbert/scrape.yaml")
 	c.Edge.CollectorInterval = getEnvDuration("ONGRID_EDGE_COLLECTOR_INTERVAL", 10*time.Second)
 	c.Edge.TLSCAFile = getEnv("ONGRID_EDGE_TLS_CA_FILE", "")
 	c.Edge.TLSServerName = getEnv("ONGRID_EDGE_TLS_SERVER_NAME", "")
@@ -650,7 +651,7 @@ func Load() (*Config, error) {
 	c.Edge.SecretsFile = getEnv("ONGRID_EDGE_SECRETS_FILE", "")
 
 	c.FrontierClient.Addr = getEnv("ONGRID_FRONTIER_ADDR", "frontier:40011")
-	c.FrontierClient.ServiceName = getEnv("ONGRID_FRONTIER_SERVICE_NAME", "ongrid-manager")
+	c.FrontierClient.ServiceName = getEnv("ONGRID_FRONTIER_SERVICE_NAME", "nexus-hilbert-manager")
 	c.FrontierClient.Disabled = getEnvBool("ONGRID_FRONTIER_DISABLED", false)
 
 	c.Prom.Enabled = getEnvBool("ONGRID_PROM_ENABLED", false)
@@ -717,6 +718,16 @@ func getEnvBool(key string, def bool) bool {
 
 func getEnv(key, def string) string {
 	return envcompat.Or(envcompat.Suffix(key), def)
+}
+
+func legacyDir(newPath, legacyPath string) string {
+	resolved, _ := pathcompat.ResolveDir(newPath, legacyPath)
+	return resolved
+}
+
+func legacyFile(newPath, legacyPath string) string {
+	resolved, _ := pathcompat.ResolveFile(newPath, legacyPath)
+	return resolved
 }
 
 func getOptionalURL(key, def string) string {

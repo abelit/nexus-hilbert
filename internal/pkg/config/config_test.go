@@ -62,12 +62,12 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.DB.Dialect != "mysql" {
 		t.Errorf("DB.Dialect default = %q, want mysql", cfg.DB.Dialect)
 	}
-	wantDSN := "ongrid:ongrid@tcp(127.0.0.1:3306)/ongrid?parseTime=true&charset=utf8mb4&loc=Local"
+	wantDSN := "nexus_hilbert:nexus_hilbert@tcp(127.0.0.1:3306)/nexus_hilbert?parseTime=true&charset=utf8mb4&loc=Local"
 	if cfg.DB.DSN != wantDSN {
 		t.Errorf("DB.DSN default = %q, want %q", cfg.DB.DSN, wantDSN)
 	}
-	if cfg.DB.Path != "./data/ongrid.db" {
-		t.Errorf("DB.Path default = %q, want ./data/ongrid.db", cfg.DB.Path)
+	if cfg.DB.Path != "./data/nexus_hilbert.db" {
+		t.Errorf("DB.Path default = %q, want ./data/nexus_hilbert.db", cfg.DB.Path)
 	}
 	if cfg.DB.MaxOpenConns != 50 || cfg.DB.MaxIdleConns != 10 {
 		t.Errorf("DB pool defaults = %d/%d, want 50/10", cfg.DB.MaxOpenConns, cfg.DB.MaxIdleConns)
@@ -102,14 +102,14 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.FrontierClient.Addr != "frontier:40011" {
 		t.Errorf("FrontierClient.Addr default = %q, want frontier:40011", cfg.FrontierClient.Addr)
 	}
-	if cfg.FrontierClient.ServiceName != "ongrid-manager" {
-		t.Errorf("FrontierClient.ServiceName default = %q, want ongrid-manager", cfg.FrontierClient.ServiceName)
+	if cfg.FrontierClient.ServiceName != "nexus-hilbert-manager" {
+		t.Errorf("FrontierClient.ServiceName default = %q, want nexus-hilbert-manager", cfg.FrontierClient.ServiceName)
 	}
 	if cfg.Edge.CollectorMode != "off" {
 		t.Errorf("Edge.CollectorMode default = %q, want off", cfg.Edge.CollectorMode)
 	}
-	if cfg.Edge.ScrapeConfigFile != "/etc/ongrid-edge/scrape.yaml" {
-		t.Errorf("Edge.ScrapeConfigFile default = %q, want /etc/ongrid-edge/scrape.yaml", cfg.Edge.ScrapeConfigFile)
+	if cfg.Edge.ScrapeConfigFile != "/etc/nexus-hilbert/scrape.yaml" {
+		t.Errorf("Edge.ScrapeConfigFile default = %q, want /etc/nexus-hilbert/scrape.yaml", cfg.Edge.ScrapeConfigFile)
 	}
 	if cfg.Edge.CollectorInterval != 10*time.Second {
 		t.Errorf("Edge.CollectorInterval default = %v, want 10s", cfg.Edge.CollectorInterval)
@@ -212,7 +212,7 @@ func TestLoadPromOverrides(t *testing.T) {
 // embedded/scrape mode split.
 func TestLoadEdgeCollectorOverrides(t *testing.T) {
 	t.Setenv("ONGRID_EDGE_COLLECTOR_MODE", "scrape")
-	t.Setenv("ONGRID_EDGE_SCRAPE_CONFIG_FILE", "/opt/ongrid/scrape.yaml")
+	t.Setenv("ONGRID_EDGE_SCRAPE_CONFIG_FILE", "/opt/nexus-hilbert/scrape.yaml")
 	t.Setenv("ONGRID_EDGE_COLLECTOR_INTERVAL", "30s")
 
 	cfg, err := Load()
@@ -222,7 +222,7 @@ func TestLoadEdgeCollectorOverrides(t *testing.T) {
 	if cfg.Edge.CollectorMode != "scrape" {
 		t.Errorf("Edge.CollectorMode = %q", cfg.Edge.CollectorMode)
 	}
-	if cfg.Edge.ScrapeConfigFile != "/opt/ongrid/scrape.yaml" {
+	if cfg.Edge.ScrapeConfigFile != "/opt/nexus-hilbert/scrape.yaml" {
 		t.Errorf("Edge.ScrapeConfigFile = %q", cfg.Edge.ScrapeConfigFile)
 	}
 	if cfg.Edge.CollectorInterval != 30*time.Second {
@@ -340,12 +340,12 @@ func TestLoadAlertOverrides(t *testing.T) {
 
 func TestLoadOverrides(t *testing.T) {
 	t.Setenv("ONGRID_DB_DIALECT", "sqlite")
-	t.Setenv("ONGRID_DB_DSN", "u:p@tcp(db:3306)/ongrid")
-	t.Setenv("ONGRID_DB_PATH", "/var/lib/ongrid/db.sqlite")
+	t.Setenv("ONGRID_DB_DSN", "u:p@tcp(db:3306)/nexus_hilbert")
+	t.Setenv("ONGRID_DB_PATH", "/var/lib/nexus-hilbert/db.sqlite")
 	t.Setenv("ONGRID_ADMIN_EMAIL", "root@example.com")
 	t.Setenv("ONGRID_ADMIN_PASSWORD", "s3cret")
 	t.Setenv("ONGRID_FRONTIER_ADDR", "frontier-staging:31011")
-	t.Setenv("ONGRID_FRONTIER_SERVICE_NAME", "ongrid-manager-staging")
+	t.Setenv("ONGRID_FRONTIER_SERVICE_NAME", "nexus-hilbert-manager-staging")
 
 	cfg, err := Load()
 	if err != nil {
@@ -354,10 +354,10 @@ func TestLoadOverrides(t *testing.T) {
 	if cfg.DB.Dialect != "sqlite" {
 		t.Errorf("DB.Dialect = %q", cfg.DB.Dialect)
 	}
-	if cfg.DB.DSN != "u:p@tcp(db:3306)/ongrid" {
+	if cfg.DB.DSN != "u:p@tcp(db:3306)/nexus_hilbert" {
 		t.Errorf("DB.DSN = %q", cfg.DB.DSN)
 	}
-	if cfg.DB.Path != "/var/lib/ongrid/db.sqlite" {
+	if cfg.DB.Path != "/var/lib/nexus-hilbert/db.sqlite" {
 		t.Errorf("DB.Path = %q", cfg.DB.Path)
 	}
 	if cfg.Admin.Email != "root@example.com" {
@@ -369,7 +369,7 @@ func TestLoadOverrides(t *testing.T) {
 	if cfg.FrontierClient.Addr != "frontier-staging:31011" {
 		t.Errorf("FrontierClient.Addr = %q", cfg.FrontierClient.Addr)
 	}
-	if cfg.FrontierClient.ServiceName != "ongrid-manager-staging" {
+	if cfg.FrontierClient.ServiceName != "nexus-hilbert-manager-staging" {
 		t.Errorf("FrontierClient.ServiceName = %q", cfg.FrontierClient.ServiceName)
 	}
 }
@@ -397,13 +397,13 @@ func TestLoadDBPool(t *testing.T) {
 }
 
 func TestLoadCMDBAPIURL(t *testing.T) {
-	t.Setenv("ONGRID_CMDB_API_URL", "http://ongrid-cmdb:8082")
+	t.Setenv("ONGRID_CMDB_API_URL", "http://nexus-hilbert-cmdb:8082")
 	cfg, err := Load()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.CMDB.APIURL != "http://ongrid-cmdb:8082" {
-		t.Fatalf("CMDB.APIURL = %q, want http://ongrid-cmdb:8082", cfg.CMDB.APIURL)
+	if cfg.CMDB.APIURL != "http://nexus-hilbert-cmdb:8082" {
+		t.Fatalf("CMDB.APIURL = %q, want http://nexus-hilbert-cmdb:8082", cfg.CMDB.APIURL)
 	}
 
 	t.Setenv("ONGRID_CMDB_API_URL", "")

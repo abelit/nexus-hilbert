@@ -92,7 +92,7 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 	// before that block runs.
 	builtinSkillsRoot := envcompat.Get("BUILTIN_SKILLS_ROOT")
 	builtinAgentsRoot := firstNonEmpty(envcompat.Get("BUILTIN_AGENTS_ROOT"), "./agents")
-	marketplaceSkillsRoot := firstNonEmpty(envcompat.Get("SKILLS_ROOT"), "/var/lib/ongrid/skills")
+	marketplaceSkillsRoot := firstNonEmpty(envcompat.Get("SKILLS_ROOT"), resolveLegacyDir("/var/lib/nexus-hilbert/skills", "/var/lib/ongrid/skills"))
 	if err := os.MkdirAll(marketplaceSkillsRoot, 0o755); err != nil {
 		log.Warn("create marketplace skills root", slog.String("path", marketplaceSkillsRoot), slog.Any("err", err))
 	}
@@ -151,7 +151,7 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 	// a persistent volume; empty disables it (falls back to today's temp dir).
 	workspaceRoot := envcompat.Get("WORKSPACE_ROOT")
 	if workspaceRoot == "" {
-		workspaceRoot = "/var/lib/ongrid/workspace"
+		workspaceRoot = resolveLegacyDir("/var/lib/nexus-hilbert/workspace", "/var/lib/ongrid/workspace")
 	}
 	wsMgr := workspace.New(workspaceRoot)
 	(managersvcaiops.ApprovalExecutors{
@@ -183,7 +183,7 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 	// serve_page: the assistant can host a generated HTML report at an
 	// internal /pages/<token> URL. Pages live on the persistent volume; the
 	// route is registered on the mux below.
-	pagesDir := "/var/lib/ongrid/pages"
+	pagesDir := resolveLegacyDir("/var/lib/nexus-hilbert/pages", "/var/lib/ongrid/pages")
 	if d := envcompat.Get("PAGES_DIR"); d != "" {
 		pagesDir = d
 	}

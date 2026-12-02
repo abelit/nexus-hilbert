@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"strconv"
 
-	federationbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/federation"
 	cmdbclient "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/cmdb"
+	federationbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/federation"
 )
 
 // cmdbFederationReader adapts the caller-authenticated CMDB HTTP client to the

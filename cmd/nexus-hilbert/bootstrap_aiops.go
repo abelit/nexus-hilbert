@@ -92,7 +92,7 @@ func bootstrapAIOps(cfg *config.Config, log *slog.Logger, notifyRouter *notify.R
 			quota = parsed
 		}
 	}
-	resultRepo := resultdata.New(storage.db, firstNonEmpty(envcompat.Get("TOOL_RESULTS_DIR"), "/var/lib/ongrid/tool-results"), quota)
+	resultRepo := resultdata.New(storage.db, firstNonEmpty(envcompat.Get("TOOL_RESULTS_DIR"), resolveLegacyDir("/var/lib/nexus-hilbert/tool-results", "/var/lib/ongrid/tool-results")), quota)
 	results := resultbiz.New(resultRepo, aiopsRepo, []byte("tool-result-cursors:"+cfg.JWT.Secret), log)
 	results.SetStorageEnabled(settings.settingSvc.AgentToolResultStorageEnabled)
 	analyzer, err := resultanalysis.NewClient()

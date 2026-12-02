@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/google/uuid"
 	aiopsinvestigator "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/investigator"
 	managerbizalert "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
 	"github.com/abelit/nexus-hilbert/internal/manager/biz/alert/investigator"
@@ -25,6 +24,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/config"
 	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
+	"github.com/google/uuid"
 	"github.com/prometheus/client_golang/prometheus"
 )
 

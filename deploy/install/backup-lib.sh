@@ -92,7 +92,7 @@ ongrid_require_runtime() {
 ongrid_data_dir() {
     local dir
     dir=$(ongrid_env_value ONGRID_DATA_DIR || true)
-    dir=${dir:-/var/lib/ongrid}
+    dir=${dir:-/var/lib/nexus-hilbert}
     case "$dir" in
         /*) ;;
         *) dir="$INSTALL_DIR/$dir" ;;
@@ -105,7 +105,7 @@ ongrid_data_dir() {
 ongrid_log_dir() {
     local dir
     dir=$(ongrid_env_value ONGRID_LOG_DIR || true)
-    dir=${dir:-/var/log/ongrid}
+    dir=${dir:-/var/log/nexus-hilbert}
     case "$dir" in
         /*) ;;
         *) dir="$INSTALL_DIR/$dir" ;;

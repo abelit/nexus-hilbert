@@ -165,7 +165,7 @@ sudo ./uninstall.sh --purge --yes
 
 ## 数据存储
 
-v0.7.45 起所有有状态服务（MySQL / Prometheus / Loki / Tempo / qdrant / Grafana）的数据卷**直接 bind-mount 到宿主机**，默认根路径 `/var/lib/ongrid`，可通过 `ONGRID_DATA_DIR` 覆盖：
+v0.7.45 起所有有状态服务（MySQL / Prometheus / Loki / Tempo / qdrant / Grafana）的数据卷**直接 bind-mount 到宿主机**，默认根路径 `/var/lib/nexus-hilbert`，可通过 `ONGRID_DATA_DIR` 覆盖：
 
 ```text
 /var/lib/nexus-hilbert/

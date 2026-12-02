@@ -585,8 +585,8 @@ fi
 # We chown each subdir to the uid the container image runs as — missing
 # this on first boot makes prom/loki/tempo/grafana crash with "permission
 # denied on /<datadir>".
-ONGRID_DATA_DIR="${ONGRID_DATA_DIR:-/var/lib/ongrid}"
-ONGRID_LOG_DIR="${ONGRID_LOG_DIR:-/var/log/ongrid}"
+ONGRID_DATA_DIR="${ONGRID_DATA_DIR:-/var/lib/nexus-hilbert}"
+ONGRID_LOG_DIR="${ONGRID_LOG_DIR:-/var/log/nexus-hilbert}"
 log_info "data dir: $ONGRID_DATA_DIR  (override via ONGRID_DATA_DIR)"
 log_info "log dir:  $ONGRID_LOG_DIR  (override via ONGRID_LOG_DIR)"
 
