@@ -6,7 +6,7 @@
 ## 前置条件
 
 - manager 能访问上游地址（morse / ITSM）；至少配置一个可用连接。
-- 需要 CMDB 页签时，`ongrid-cmdb` 已部署，且 manager 配置了 `ONGRID_CMDB_API_URL`。
+- 需要 CMDB 页签时，`ongrid-cmdb` 已部署，且 manager 配置了 `NEXUS_HILBERT_CMDB_API_URL`。
   没有 CMDB 时，外部告警/工单中心仍可用，只有 CI 关联视图降级。
 - Grafana / Prometheus 的地址、认证仍在 **设置 → 集成** 配置；CI 监控页面不重复保存这些凭据。
 - **凭据加密**：连接中的 token/username/password 由 `secretbox` 加密。生产环境应设置

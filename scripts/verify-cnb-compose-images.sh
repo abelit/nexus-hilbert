@@ -54,9 +54,9 @@ docker.cnb.cool/ongridio/ongrid/searxng:latest
 docker.cnb.cool/ongridio/ongrid/tempo:2.10.0
 grafana/pyroscope:1.21.1
 harbor.it.cgzair.com/rustfs/rustfs:latest
-ongrid-cmdb:v9.9.9
-ongrid-web:v9.9.9
-ongrid:v9.9.9
+nexus-hilbert-cmdb:v9.9.9
+nexus-hilbert-web:v9.9.9
+nexus-hilbert:v9.9.9
 otel/opentelemetry-collector-contrib:0.157.0
 wangbowen/kkfileview:5.1.0
 alpine:3.20

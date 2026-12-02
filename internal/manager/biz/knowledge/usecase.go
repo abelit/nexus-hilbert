@@ -5,7 +5,7 @@
 //     (or POST /v1/knowledge/docs). We embed and upsert into qdrant.
 //  2. Repo sync: user registers a git URL; Sync() shells `git clone
 //     --no-single-branch` (or full-history fetch on existing clones) into
-//     /var/lib/ongrid/repos/<id>, walks the tree for .md / .txt /
+//     /var/lib/nexus-hilbert/repos/<id>, walks the tree for .md / .txt /
 //     .rst / .yaml / .yml / .toml / .json files, embeds each, replaces
 //     the qdrant point set for that repo.
 //
@@ -39,6 +39,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/embedding"
 	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/pathcompat"
 	"github.com/abelit/nexus-hilbert/internal/pkg/qdrantx"
 )
 
@@ -78,7 +79,9 @@ type QdrantClient interface {
 	Scroll(ctx context.Context, collection string, opts qdrantx.ScrollOpts) (*qdrantx.ScrollResult, error)
 }
 
-// CollectionName is the single qdrant collection ongrid writes to.
+// CollectionName is the qdrant collection knowledge writes to. The name stays
+// ongrid_knowledge so an upgrade keeps reading the vectors already indexed;
+// renaming it requires a Qdrant collection copy, not just a string change.
 const CollectionName = "ongrid_knowledge"
 
 // Re-exports so external callers stay on the biz alias.
@@ -121,7 +124,9 @@ func (u *Usecase) WithRepoDeleteHook(h func(ctx context.Context, url string)) *U
 	return u
 }
 
-// New returns a Usecase. cloneDir defaults to /var/lib/ongrid/repos.
+// New returns a Usecase. cloneDir defaults to /var/lib/nexus-hilbert/repos,
+// falling back to the legacy /var/lib/ongrid/repos when that directory is the
+// only one present.
 // Synchronously calls EnsureCollection at boot when an embedder is
 // configured — without one we accept reads against any pre-existing
 // qdrant collection and reject writes (CreateManualDoc / Sync) with
@@ -130,7 +135,7 @@ func (u *Usecase) WithRepoDeleteHook(h func(ctx context.Context, url string)) *U
 // what's there before configuring the embedder.
 func New(ctx context.Context, repo RepoStore, vec QdrantClient, embed embedding.Embedder, cloneDir string, log *slog.Logger) (*Usecase, error) {
 	if cloneDir == "" {
-		cloneDir = "/var/lib/ongrid/repos"
+		cloneDir, _ = pathcompat.ResolveDir("/var/lib/nexus-hilbert/repos", "/var/lib/ongrid/repos")
 	}
 	if log == nil {
 		log = slog.Default()

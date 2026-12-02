@@ -56,7 +56,7 @@ func TestReasoningEffortRecordedOnModelSpan(t *testing.T) {
 				}
 				var got string
 				for _, attr := range spans[0].Attributes() {
-					if attr.Key == "ongrid.llm.reasoning_effort" {
+					if attr.Key == "nexus_hilbert.llm.reasoning_effort" {
 						got = attr.Value.AsString()
 					}
 				}

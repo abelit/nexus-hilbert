@@ -313,7 +313,7 @@ grep -Fq 'nexus_hilbert_restore_existing_stack "$INSTALL_DIR"' "$upgrade_script"
     || fail "upgrade.sh does not restore the existing stack after preparation failure"
 grep -Fq 'nexus_hilbert_restore_edge_directory "$INSTALL_DIR" "$EDGE_BACKUP_DIR"' "$upgrade_script" \
     || fail "upgrade.sh does not restore the previous Edge directory after a post-swap failure"
-grep -Fq 'upgrade health check failed: ongrid or CMDB did not become healthy within 90s' "$upgrade_script" \
+grep -Fq 'upgrade health check failed: Nexus Hilbert manager or CMDB did not become healthy within 90s' "$upgrade_script" \
     || fail "upgrade.sh still reports a failed health check as a warning"
 grep -Fq 'manual Edge rollback: rm -rf --' "$upgrade_script" \
     || fail "upgrade.sh does not print an actionable Edge rollback command"
@@ -321,11 +321,11 @@ grep -Fq 'docker compose --env-file .env up -d --force-recreate ongrid nginx' "$
     || fail "manual Edge rollback does not recreate containers with Edge bind mounts"
 grep -Fq 'trap - ERR' "$upgrade_script" \
     || fail "upgrade.sh health failure can trigger a partial automatic Edge-only rollback"
-grep -Fq 'for d in /tmp/ongrid-v*-linux /tmp/ongrid-v*-linux-*; do' "$upgrade_script" \
+grep -Fq 'for d in /tmp/nexus-hilbert-v*-linux /tmp/nexus-hilbert-v*-linux-* /tmp/ongrid-v*-linux /tmp/ongrid-v*-linux-*; do' "$upgrade_script" \
     || fail "upgrade.sh does not prune both universal and legacy extracted release directories"
-grep -Fq '"$INSTALL_DIR"/ongrid-v*-linux.tar.xz' "$upgrade_script" \
+grep -Fq '"$INSTALL_DIR"/nexus-hilbert-v*-linux.tar.xz' "$upgrade_script" \
     || fail "upgrade.sh does not include universal xz release packages in retention cleanup"
-grep -Fq '"$INSTALL_DIR"/ongrid-v*-linux-*.tar.xz' "$upgrade_script" \
+grep -Fq '"$INSTALL_DIR"/nexus-hilbert-v*-linux-*.tar.xz' "$upgrade_script" \
     || fail "upgrade.sh no longer includes legacy architecture-specific xz packages in cleanup"
 for persistent_dir in mysql prometheus loki tempo grafana skills pages packet-captures chat-attachments tool-results workspace tools; do
     if grep -Eq "chown -R .*ONGRID_DATA_DIR/${persistent_dir}" "$upgrade_script"; then

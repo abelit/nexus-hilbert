@@ -53,17 +53,19 @@ check "restore still accepts legacy archives" \
 
 # --- install Compose --------------------------------------------------------
 check "install compose uses the new CMDB env var first" \
-  contains deploy/install/docker-compose.yml -- '${NEXUS_HILBERT_CMDB_API_URL:-${ONGRID_CMDB_API_URL-http://ongrid-cmdb:8082}}'
+  contains deploy/install/docker-compose.yml -- '${NEXUS_HILBERT_CMDB_API_URL:-${ONGRID_CMDB_API_URL-http://nexus-hilbert-cmdb:8082}}'
 check "dev compose uses the new CMDB env var first" \
-  contains deploy/docker-compose.yml -- '${NEXUS_HILBERT_CMDB_API_URL:-${ONGRID_CMDB_API_URL-http://ongrid-cmdb:8082}}'
+  contains deploy/docker-compose.yml -- '${NEXUS_HILBERT_CMDB_API_URL:-${ONGRID_CMDB_API_URL-http://nexus-hilbert-cmdb:8082}}'
 check "dev compose reads the new Grafana bootstrap password first" \
   contains deploy/docker-compose.yml -- '${NEXUS_HILBERT_GRAFANA_BOOTSTRAP_PASSWORD:-${ONGRID_GRAFANA_BOOTSTRAP_PASSWORD-'
 check "install compose healthchecks /nexus-hilbert-cmdb" \
   contains deploy/install/docker-compose.yml -- '"/nexus-hilbert-cmdb", "--healthcheck"'
 check "install compose no longer healthchecks /ongrid-cmdb" \
   lacks deploy/install/docker-compose.yml -- '"/ongrid-cmdb", "--healthcheck"'
-check "install prometheus scrapes the running CMDB service name" \
-  contains deploy/install/prometheus.yml -- 'ongrid-cmdb:9102'
+check "install prometheus scrapes the new CMDB container name" \
+  contains deploy/install/prometheus.yml -- 'nexus-hilbert-cmdb:9102'
+check "dev prometheus scrapes the new manager container name" \
+  contains deploy/prometheus/prometheus.yml -- "targets: ['nexus-hilbert-manager:9100']"
 
 # --- dev Compose build contexts --------------------------------------------
 for dockerfile in deploy/Dockerfile.nexus-hilbert deploy/Dockerfile.nexus-hilbert-cmdb; do
@@ -118,6 +120,34 @@ check "Linux Edge install copies legacy state" \
   contains deploy/install/edge/install.sh -- '/var/lib/ongrid-edge'
 check "Windows Edge supervisor copies legacy ProgramData" \
   contains cmd/nexus-hilbert-edge-supervisor/install_windows.go -- 'ongrid-edge'
+
+# --- remaining runtime identifiers -----------------------------------------
+check "knowledge clones default under nexus-hilbert" \
+  contains internal/manager/biz/knowledge/usecase.go -- '/var/lib/nexus-hilbert/repos'
+check "Edge packet capture defaults under nexus-hilbert" \
+  contains cmd/nexus-hilbert-edge/main.go -- '/var/lib/nexus-hilbert-edge/pcap'
+check "LLM spans use the nexus_hilbert attribute" \
+  contains internal/pkg/llm/client.go -- 'nexus_hilbert.llm.reasoning_effort'
+check "managed log secrets use the nexus-hilbert prefix" \
+  contains internal/manager/biz/logs/service.go -- 'nexus-hilbert-managed-logs-es-'
+check "Edge upgrade hook defaults to the nexus-hilbert lib dir" \
+  contains deploy/install/apply-pending-upgrade.sh -- '/usr/local/lib/nexus-hilbert-edge}'
+check "backups default under /var/backups/nexus-hilbert" \
+  contains deploy/install/backup.sh -- '/var/backups/nexus-hilbert'
+check "Prometheus self-alerts use a nexus-hilbert group" \
+  contains deploy/install/prometheus-rules.yml -- 'name: nexus-hilbert-self'
+check "Prometheus self-alerts no longer use Ongrid names" \
+  lacks deploy/install/prometheus-rules.yml -- 'alert: Ongrid'
+check "install Compose container names use the nexus-hilbert prefix" \
+  contains deploy/install/docker-compose.yml -- 'container_name: nexus-hilbert-manager'
+check "install Compose no longer names a container ongrid" \
+  lacks deploy/install/docker-compose.yml -- 'container_name: ongrid'
+check "dev Compose container names use the nexus-hilbert prefix" \
+  contains deploy/docker-compose.yml -- 'container_name: nexus-hilbert-manager'
+check "installer no longer execs the old Grafana container" \
+  lacks deploy/install/upgrade.sh -- 'docker exec ongrid-grafana'
+check "install Compose mounts edge bundles at the new manager path" \
+  contains deploy/install/docker-compose.yml -- '/usr/share/nexus-hilbert/edge-bundles'
 
 if (( FAIL )); then
   printf '\nrebrand integration checks failed\n' >&2

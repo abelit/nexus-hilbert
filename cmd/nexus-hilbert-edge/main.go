@@ -25,6 +25,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/config"
 	"github.com/abelit/nexus-hilbert/internal/pkg/httpserver"
 	"github.com/abelit/nexus-hilbert/internal/pkg/logger"
+	"github.com/abelit/nexus-hilbert/internal/pkg/pathcompat"
 	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
 	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 
@@ -262,6 +263,10 @@ func run() error {
 		stageDir = defaultStageDir()
 	}
 	log.Info("upgrade stage dir resolved", slog.String("path", stageDir))
+	packetCaptureDir := envcompat.Get("PACKET_CAPTURE_DIR")
+	if packetCaptureDir == "" {
+		packetCaptureDir, _ = pathcompat.ResolveDir("/var/lib/nexus-hilbert-edge/pcap", "/var/lib/ongrid-edge/pcap")
+	}
 	agent := edgebiz.NewAgent(client, collector, edgebiz.Config{
 		MetricsInterval:          cfg.Edge.CollectorInterval,
 		NetworkDiscoveryEnabled:  edgeconfig.EnvBool("ONGRID_NETWORK_DISCOVERY_ENABLED", true),
@@ -269,7 +274,7 @@ func run() error {
 		AgentVersion:             version,
 		Kubernetes:               k8sInfo,
 		UpgradeStageDir:          stageDir,
-		PacketCaptureDir:         edgeconfig.EnvOr("ONGRID_PACKET_CAPTURE_DIR", "/var/lib/ongrid-edge/pcap"),
+		PacketCaptureDir:         packetCaptureDir,
 	}, log)
 
 	if edgek8s.IsController(k8sInfo) {

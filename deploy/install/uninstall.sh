@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ongrid uninstall.sh - stop stack; optionally purge data volume and install dir.
+# nexus-hilbert uninstall.sh - stop stack; optionally purge data volume and install dir.
 
 set -euo pipefail
 
@@ -69,7 +69,7 @@ migrate_legacy_env_keys "$ENV_FILE"
 if [[ ! -f "$COMPOSE_FILE" ]]; then
     log_warn "no compose file at $COMPOSE_FILE; nothing to stop"
 else
-    log_info "stopping ongrid stack"
+    log_info "stopping Nexus Hilbert stack"
     (
         cd "$INSTALL_DIR"
         # No explicit -f so docker-compose.override.yml (if present) loads too.

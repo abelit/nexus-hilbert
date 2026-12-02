@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ongrid backup.sh - consistent offline backup of Manager business data.
+# nexus-hilbert backup.sh - consistent offline backup of Manager business data.
 #
 # The stack is stopped for the duration of the backup so MySQL, RustFS,
 # Qdrant and the other bind-mounted data directories are copied while
@@ -19,7 +19,7 @@ source "$BACKUP_LIB"
 
 umask 077
 
-OUTPUT_DIR="${NEXUS_HILBERT_BACKUP_DIR:-/var/backups/ongrid}"
+OUTPUT_DIR="${NEXUS_HILBERT_BACKUP_DIR:-/var/backups/nexus-hilbert}"
 KEEP=0
 INCLUDE_MONITORING=0
 STAGING=""
@@ -31,13 +31,13 @@ usage() {
     cat <<EOF
 Usage: sudo ./backup.sh [OPTIONS]
 
-Back up ongrid Manager business data to a single archive. The stack is
+Back up Nexus Hilbert Manager business data to a single archive. The stack is
 stopped while the data directories are copied, then the services that
 were running are started again.
 
 Options:
   --output DIR           Archive directory (default: \$NEXUS_HILBERT_BACKUP_DIR
-                         or /var/backups/ongrid)
+                         or /var/backups/nexus-hilbert)
   --keep N               Keep only the newest N archives (0 = keep all).
   --include-monitoring   Also archive prometheus, loki, tempo and grafana
                          data.

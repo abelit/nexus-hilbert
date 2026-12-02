@@ -29,7 +29,7 @@ processors:
         statements:
           # Tail sampling groups by TraceID. Partition its private copy by
           # resource identity so one SDK service cannot erase a downstream OBI service.
-          - set(span.attributes["ongrid.internal.original_trace_id"], span.trace_id.string)
+          - set(span.attributes["nexus_hilbert.internal.original_trace_id"], span.trace_id.string)
           - set(span.cache["scope"], "")
           - set(span.cache["scope"], Concat(["device:", String(resource.attributes["device_id"])], "")) where resource.attributes["device_id"] != nil
           - set(span.cache["scope"], Concat(["cluster:", String(resource.attributes["cluster_id"])], "")) where resource.attributes["cluster_id"] != nil and String(resource.attributes["cluster_id"]) != "0" and String(resource.attributes["cluster_id"]) != ""
@@ -75,8 +75,8 @@ processors:
     trace_statements:
       - context: span
         statements:
-          - set(span.trace_id.string, span.attributes["ongrid.internal.original_trace_id"])
-          - delete_key(span.attributes, "ongrid.internal.original_trace_id")
+          - set(span.trace_id.string, span.attributes["nexus_hilbert.internal.original_trace_id"])
+          - delete_key(span.attributes, "nexus_hilbert.internal.original_trace_id")
   batch/traces:
     send_batch_size: 1024
     send_batch_max_size: 2048

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ongrid install.sh - first-install or re-install on top of existing.
+# nexus-hilbert install.sh - first-install or re-install on top of existing.
 # Runs from inside the extracted tarball on the target VPS.
 
 set -euo pipefail
@@ -59,7 +59,7 @@ generate_self_signed_tls_cert() {
         return 1
     }
 
-    openssl_conf=$(mktemp "${TMPDIR:-/tmp}/ongrid-openssl.XXXXXX.cnf") || {
+    openssl_conf=$(mktemp "${TMPDIR:-/tmp}/nexus-hilbert-openssl.XXXXXX.cnf") || {
         log_error "failed to create temporary OpenSSL config"
         return 1
     }
@@ -70,10 +70,10 @@ prompt = no
 x509_extensions = v3_req
 
 [dn]
-CN = ongrid
+CN = nexus-hilbert
 
 [v3_req]
-subjectAltName = DNS:ongrid,DNS:localhost,IP:127.0.0.1
+subjectAltName = DNS:nexus-hilbert,DNS:localhost,IP:127.0.0.1
 EOF
 
     if ! openssl_output=$(openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
@@ -657,7 +657,7 @@ fi
 mkdir -p "$INSTALL_DIR/certs"
 chmod 700 "$INSTALL_DIR/certs"
 if [[ ! -f "$INSTALL_DIR/certs/tls.crt" || ! -f "$INSTALL_DIR/certs/tls.key" ]]; then
-    log_info "generating self-signed TLS cert (valid 365d, CN=ongrid)"
+    log_info "generating self-signed TLS cert (valid 365d, CN=nexus-hilbert)"
     generate_self_signed_tls_cert "$INSTALL_DIR/certs"
     log_warn "self-signed cert: browsers will warn — replace with a real cert in $INSTALL_DIR/certs/ later"
 fi
@@ -670,7 +670,7 @@ fi
 if [[ -z "$VERSION_FROM_FILE" ]]; then
     VERSION_FROM_FILE=$(grep -E '^NEXUS_HILBERT_VERSION=' "$SCRIPT_DIR/.env.example" | cut -d= -f2- | tr -d '[:space:]' || true)
 fi
-[[ -n "$VERSION_FROM_FILE" ]] || { log_error "cannot determine ongrid version"; exit 1; }
+[[ -n "$VERSION_FROM_FILE" ]] || { log_error "cannot determine Nexus Hilbert version"; exit 1; }
 
 # ---------- secret generator ----------
 gen_secret() {
@@ -879,7 +879,7 @@ if [[ $PROFILE_MONITORING -eq 1 ]]; then
 fi
 
 # Pull every rendered image before starting anything. All production Compose
-# images live under docker.cnb.cool/ongridio/ongrid; rendering first also
+# manager/CMDB/web images live under Harbor; rendering first also
 # validates the generated .env and any operator-provided override file.
 log_info "validating and pulling runtime images from CNB"
 if ! RUNTIME_IMAGES=$(
@@ -931,7 +931,7 @@ for i in $(seq 1 30); do
     if curl -fsSk "https://localhost:${NEXUS_HILBERT_HTTP_PORT}/healthz" >/dev/null 2>&1 \
         && curl -fsSk "https://localhost:${NEXUS_HILBERT_HTTP_PORT}/cmdb-readyz" >/dev/null 2>&1; then
         HEALTH_OK=1
-        log_info "ongrid and CMDB are healthy (took ~$((i*2))s)"
+        log_info "Nexus Hilbert manager and CMDB are healthy (took ~$((i*2))s)"
         break
     fi
     printf '.'
@@ -939,7 +939,7 @@ for i in $(seq 1 30); do
 done
 printf '\n'
 if [[ $HEALTH_OK -eq 0 ]]; then
-    log_warn "ongrid or CMDB did not become healthy within 60s"
+    log_warn "Nexus Hilbert manager or CMDB did not become healthy within 60s"
     log_warn "check logs: docker compose -f $INSTALL_DIR/docker-compose.yml logs ongrid"
     log_warn "             docker compose -f $INSTALL_DIR/docker-compose.yml logs ongrid-cmdb"
     log_warn "             docker compose -f $INSTALL_DIR/docker-compose.yml logs nginx"
@@ -971,7 +971,7 @@ fi
 # ---------- banner ----------
 echo ""
 echo "${C_BOLD}${C_CYAN}===============================================================${C_RESET}"
-echo "${C_BOLD}${C_GREEN}  ongrid installation complete${C_RESET}"
+echo "${C_BOLD}${C_GREEN}  Nexus Hilbert installation complete${C_RESET}"
 echo "${C_BOLD}${C_CYAN}===============================================================${C_RESET}"
 echo ""
 # Compose URLs. Default https:443 case prints clean https://host/; otherwise

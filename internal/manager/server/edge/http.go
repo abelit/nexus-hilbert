@@ -59,7 +59,7 @@ type EdgeService interface {
 // auto-fill (url, sha256) before dispatching the RPC.
 //
 // Implementation lives at the wiring site (cmd/nexus-hilbert/main.go) and reads
-// from the host-mounted /usr/share/ongrid/edge-bundles/ directory; nginx
+// from the host-mounted /usr/share/nexus-hilbert/edge-bundles/ directory; nginx
 // serves the corresponding host files through /edge/.
 type PackageResolver interface {
 	ResolveBundle(arch, version string) (url, sha256, resolvedVersion string, err error)

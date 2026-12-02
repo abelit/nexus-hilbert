@@ -902,8 +902,8 @@ func TestServiceStoresDirectAPIKeysAsManagedWriteOnlyCredentials(t *testing.T) {
 		t.Fatalf("Save(direct keys): %v", err)
 	}
 	if first.WriteCredentialRef == first.QueryCredentialRef ||
-		!strings.HasPrefix(first.WriteCredentialRef, "ongrid-managed-logs-es-write-") ||
-		!strings.HasPrefix(first.QueryCredentialRef, "ongrid-managed-logs-es-query-") {
+		!strings.HasPrefix(first.WriteCredentialRef, "nexus-hilbert-managed-logs-es-write-") ||
+		!strings.HasPrefix(first.QueryCredentialRef, "nexus-hilbert-managed-logs-es-query-") {
 		t.Fatalf("managed refs = write %q query %q", first.WriteCredentialRef, first.QueryCredentialRef)
 	}
 	if got := secrets.apiKey(first.WriteCredentialRef); got != "encoded-write-v1" {

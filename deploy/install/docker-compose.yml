@@ -1,16 +1,19 @@
-# ongrid production docker-compose — shipped inside the release tarball.
+# Nexus Hilbert production docker-compose — shipped inside the release tarball.
+# Compose service keys keep their pre-rebrand names so existing projects and
+# N-1 scripts keep resolving; container_name and DNS-visible identities use the
+# nexus-hilbert-* names.
 # Do NOT add a top-level `version:` key (modern compose).
 #
 # Operator flow:
-#   1. scp ongrid-<ver>.tar.xz vps:~/
-#   2. ssh vps 'tar xf ongrid-*.tar.xz && cd ongrid-* && sudo ./install.sh'
+#   1. scp nexus-hilbert-<ver>.tar.xz vps:~/
+#   2. ssh vps 'tar xf nexus-hilbert-*.tar.xz && cd nexus-hilbert-* && sudo ./install.sh'
 #
 # install.sh copies this file + frontier.yaml + prometheus.yml + edge/ to
-# /opt/nexus-hilbert, renders .env, pulls all runtime images from CNB, and brings
+# /opt/nexus-hilbert, renders .env, pulls runtime images from Harbor and CNB, and brings
 # the stack up.
 #
 # Differences vs deploy/docker-compose.yml (which is for local dev):
-#   - ongrid and Web images are pulled from the versioned CNB repositories.
+#   - Manager, CMDB and Web images are pulled from the versioned Harbor repository.
 #   - MySQL port 3306 is NOT published to host (container-network only).
 #   - All secrets come from .env (no hard-coded defaults for passwords).
 #   - prometheus is a core service (ADR-009): it receives remote_write
@@ -20,7 +23,7 @@
 services:
   mysql:
     image: docker.cnb.cool/ongridio/ongrid/mysql:8.0
-    container_name: ongrid-mysql
+    container_name: nexus-hilbert-mysql
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required in .env}
@@ -51,7 +54,11 @@ services:
 
   ongrid:
     image: harbor.aiops.cgzair.com/nexus-hilbert:${NEXUS_HILBERT_VERSION:-${ONGRID_VERSION}}
-    container_name: ongrid
+    container_name: nexus-hilbert-manager
+    networks:
+      default:
+        aliases:
+          - nexus-hilbert-manager
     restart: unless-stopped
     depends_on:
       mysql:
@@ -123,7 +130,7 @@ services:
       NEXUS_HILBERT_TOOLBAG_DEFERRAL_THRESHOLD: ${NEXUS_HILBERT_TOOLBAG_DEFERRAL_THRESHOLD:-${ONGRID_TOOLBAG_DEFERRAL_THRESHOLD:-30}}
       # Read-only CMDB tools for the assistant (ADR-037). An explicitly empty
       # value disables them; unset uses the compose-network service root.
-      NEXUS_HILBERT_CMDB_API_URL: ${NEXUS_HILBERT_CMDB_API_URL:-${ONGRID_CMDB_API_URL-http://ongrid-cmdb:8082}}
+      NEXUS_HILBERT_CMDB_API_URL: ${NEXUS_HILBERT_CMDB_API_URL:-${ONGRID_CMDB_API_URL-http://nexus-hilbert-cmdb:8082}}
       # Knowledge base / RAG: qdrant vector store + embedding provider.
       # ONGRID_QDRANT_URL is the qdrant HTTP endpoint (in-cluster, no
       # external port). ONGRID_EMBEDDING_PROVIDER picks the embedding
@@ -240,7 +247,7 @@ services:
       # edge upgrades. Bind-mount the host's /opt/nexus-hilbert/edge dir
       # (same dir nginx serves at /edge/) read-only so the resolver
       # can pick up new bundles dropped by install.sh / upgrade.sh.
-      - ./edge:/usr/share/ongrid/edge-bundles:ro
+      - ./edge:/usr/share/nexus-hilbert/edge-bundles:ro
       # ADR-027 Phase-2: local ONNX embedding model cache. install.sh
       # stages the bundled bge-small-zh-v1.5 here on first install;
       # operator can also drop other fastembed models in by mkdir +
@@ -288,7 +295,11 @@ services:
   # owns the CMDB AutoMigrate run (with an advisory lock).
   ongrid-cmdb:
     image: harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-cmdb:${NEXUS_HILBERT_VERSION:-${ONGRID_VERSION}}
-    container_name: ongrid-cmdb
+    container_name: nexus-hilbert-cmdb
+    networks:
+      default:
+        aliases:
+          - nexus-hilbert-cmdb
     restart: unless-stopped
     depends_on:
       mysql:
@@ -319,7 +330,7 @@ services:
       NEXUS_HILBERT_CMDB_FILE_PREVIEW_URL: ${NEXUS_HILBERT_CMDB_FILE_PREVIEW_URL:-${ONGRID_CMDB_FILE_PREVIEW_URL:-}}
       # kkFileView fetches signed attachments over the compose network; the
       # runtime setting can be changed in Settings -> File preview.
-      NEXUS_HILBERT_CMDB_FILE_FETCH_BASE_URL: ${NEXUS_HILBERT_CMDB_FILE_FETCH_BASE_URL:-${ONGRID_CMDB_FILE_FETCH_BASE_URL:-http://ongrid-cmdb:8082}}
+      NEXUS_HILBERT_CMDB_FILE_FETCH_BASE_URL: ${NEXUS_HILBERT_CMDB_FILE_FETCH_BASE_URL:-${ONGRID_CMDB_FILE_FETCH_BASE_URL:-http://nexus-hilbert-cmdb:8082}}
       NEXUS_HILBERT_CMDB_FILE_PREVIEW_INTERNAL_URL: ${NEXUS_HILBERT_CMDB_FILE_PREVIEW_INTERNAL_URL:-${ONGRID_CMDB_FILE_PREVIEW_INTERNAL_URL:-http://kkfileview:8012}}
       NEXUS_HILBERT_CMDB_FILE_MAX_MB: ${NEXUS_HILBERT_CMDB_FILE_MAX_MB:-${ONGRID_CMDB_FILE_MAX_MB:-50}}
       NEXUS_HILBERT_OTEL_ENDPOINT: ${NEXUS_HILBERT_OTEL_ENDPOINT:-${ONGRID_OTEL_ENDPOINT:-tempo:4318}}
@@ -348,7 +359,7 @@ services:
   # same-origin URL and kkFileView's assets stay under the same context path.
   kkfileview:
     image: wangbowen/kkfileview:5.1.0
-    container_name: ongrid-kkfileview
+    container_name: nexus-hilbert-kkfileview
     restart: unless-stopped
     environment:
       TZ: Asia/Shanghai
@@ -381,7 +392,7 @@ services:
   # compose network as http://rustfs:9000.
   rustfs-perms:
     image: alpine:3.20
-    container_name: ongrid-rustfs-perms
+    container_name: nexus-hilbert-rustfs-perms
     network_mode: none
     restart: "no"
     command:
@@ -393,7 +404,7 @@ services:
 
   rustfs:
     image: ${NEXUS_HILBERT_RUSTFS_IMAGE:-${ONGRID_RUSTFS_IMAGE:-harbor.it.cgzair.com/rustfs/rustfs:latest}}
-    container_name: ongrid-rustfs
+    container_name: nexus-hilbert-rustfs
     restart: unless-stopped
     security_opt:
       - "no-new-privileges:true"
@@ -440,7 +451,7 @@ services:
     # Upstream broker mirrored to the project CNB registry. The pinned tag is
     # bumped together with Makefile var FRONTIER_VERSION.
     image: docker.cnb.cool/ongridio/ongrid/frontier:1.2.6
-    container_name: ongrid-frontier
+    container_name: nexus-hilbert-frontier
     restart: unless-stopped
     volumes:
       - ./frontier.yaml:/usr/conf/frontier.yaml:ro
@@ -461,7 +472,7 @@ services:
   # operators can edit them without rebuilding the image.
   nginx:
     image: harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-web:${NEXUS_HILBERT_VERSION:-${ONGRID_VERSION}}
-    container_name: ongrid-nginx
+    container_name: nexus-hilbert-nginx
     restart: unless-stopped
     depends_on:
       ongrid:
@@ -494,7 +505,7 @@ services:
   # only Compose peers can reach its signed HTTP/gRPC listeners.
   pcap-parser:
     image: ${NEXUS_HILBERT_PCAP_PARSER_IMAGE:-${ONGRID_PCAP_PARSER_IMAGE:-docker.cnb.cool/ongridio/pcap-parser:v0.12.0@sha256:5b117be302e61cfa1a964ac8649580185cb41868369471001c10d372ac4e9b5a}}
-    container_name: ongrid-pcap-parser
+    container_name: nexus-hilbert-pcap-parser
     restart: unless-stopped
     environment:
       PCAP_PARSER_MANAGER_PUBLIC_KEY_FILE: /run/pcap-parser/request.pub
@@ -518,7 +529,7 @@ services:
   # at http://prometheus:9090/prometheus. Retention defaults: 90d / 20GB cap.
   prometheus:
     image: docker.cnb.cool/ongridio/ongrid/prometheus:v2.54.0
-    container_name: ongrid-prometheus
+    container_name: nexus-hilbert-prometheus
     restart: unless-stopped
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -560,7 +571,7 @@ services:
   # auth_request → manager edgeauth (ADR-014 §决策).
   loki:
     image: docker.cnb.cool/ongridio/ongrid/loki:3.4.0
-    container_name: ongrid-loki
+    container_name: nexus-hilbert-loki
     restart: unless-stopped
     environment:
       LOKI_RETENTION_PERIOD: ${NEXUS_HILBERT_LOKI_RETENTION_PERIOD:-${ONGRID_LOKI_RETENTION_PERIOD:-720h}}
@@ -585,7 +596,7 @@ services:
   # edgeauth (ADR-014 §决策第 1 条); manager Go is NOT on this byte stream.
   tempo:
     image: docker.cnb.cool/ongridio/ongrid/tempo:2.10.0
-    container_name: ongrid-tempo
+    container_name: nexus-hilbert-tempo
     restart: unless-stopped
     environment:
       TEMPO_BLOCK_RETENTION: ${NEXUS_HILBERT_TEMPO_BLOCK_RETENTION:-${ONGRID_TEMPO_BLOCK_RETENTION:-168h}}
@@ -608,7 +619,7 @@ services:
 
   profiles-gateway:
     image: docker.cnb.cool/ongridio/ongrid/opentelemetry-collector-contrib:0.157.0
-    container_name: ongrid-profiles-gateway
+    container_name: nexus-hilbert-profiles-gateway
     restart: unless-stopped
     command:
       - --config=/etc/otelcol/profiles-gateway.yaml
@@ -626,7 +637,7 @@ services:
 
   pyroscope:
     image: docker.cnb.cool/ongridio/ongrid/pyroscope:1.21.1
-    container_name: ongrid-pyroscope
+    container_name: nexus-hilbert-pyroscope
     restart: unless-stopped
     command:
       - -self-profiling.disable-push=true
@@ -650,7 +661,7 @@ services:
   # manager API).
   qdrant:
     image: docker.cnb.cool/ongridio/ongrid/qdrant:v1.11.3
-    container_name: ongrid-qdrant
+    container_name: nexus-hilbert-qdrant
     restart: unless-stopped
     volumes:
       # Qdrant collections on host. Container runs as root so no chown
@@ -672,11 +683,11 @@ services:
   # is hard-coded since the service is not exposed publicly.
   searxng:
     image: docker.cnb.cool/ongridio/ongrid/searxng:latest
-    container_name: ongrid-searxng
+    container_name: nexus-hilbert-searxng
     restart: unless-stopped
     environment:
       SEARXNG_BASE_URL: http://searxng:8080/
-      INSTANCE_NAME: ongrid-search
+      INSTANCE_NAME: nexus-hilbert-search
     volumes:
       - ./searxng:/etc/searxng:ro
     logging:
@@ -687,7 +698,7 @@ services:
 
   grafana:
     image: docker.cnb.cool/ongridio/ongrid/grafana-oss:11.1.4
-    container_name: ongrid-grafana
+    container_name: nexus-hilbert-grafana
     restart: unless-stopped
     depends_on:
       - prometheus

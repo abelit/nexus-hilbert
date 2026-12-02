@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared helpers for ongrid Compose data backup and restore scripts.
+# Shared helpers for Nexus Hilbert Compose data backup and restore scripts.
 
 if [[ -t 1 ]]; then
     C_RED=$'\033[0;31m'; C_GREEN=$'\033[0;32m'; C_YELLOW=$'\033[1;33m'

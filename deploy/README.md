@@ -5,12 +5,12 @@ development; production-style install assets live under `deploy/install/`.
 
 ## Contents
 
-- `Dockerfile.ongrid` — multi-stage build for the cloud service (`cmd/nexus-hilbert`). Final image is `debian:bookworm-slim`, nonroot — **not** distroless/static: the cloud binary is cgo-linked because the local ONNX embedder (fastembed-go → libonnxruntime) needs glibc + libstdc++ + libgomp, and the image bundles ONNX Runtime under `ONNX_PATH`.
-- `Dockerfile.ongrid-edge` — the edge agent (`cmd/nexus-hilbert-edge`) is pure-Go (`CGO_ENABLED=0`), so *its* image is distroless + static (`gcr.io/distroless/static-debian12:nonroot`) — the opposite of the cloud image, which carries the embedder. Exposes `9101` only for local `/metrics` debug; the agent dials out.
-- `Dockerfile.ongrid-cmdb` — the standalone CMDB service (`cmd/nexus-hilbert-cmdb`), pure-Go and distroless (`gcr.io/distroless/base-debian12:nonroot`). Listens on `8082` (API) and `9102` (`/metrics`); shares the manager database and JWT secret.
+- `Dockerfile.nexus-hilbert` — multi-stage build for the cloud service (`cmd/nexus-hilbert`). Final image is `debian:bookworm-slim`, nonroot — **not** distroless/static: the cloud binary is cgo-linked because the local ONNX embedder (fastembed-go → libonnxruntime) needs glibc + libstdc++ + libgomp, and the image bundles ONNX Runtime under `ONNX_PATH`.
+- `Dockerfile.nexus-hilbert-edge` — the edge agent (`cmd/nexus-hilbert-edge`) is pure-Go (`CGO_ENABLED=0`), so *its* image is distroless + static (`gcr.io/distroless/static-debian12:nonroot`) — the opposite of the cloud image, which carries the embedder. Exposes `9101` only for local `/metrics` debug; the agent dials out.
+- `Dockerfile.nexus-hilbert-cmdb` — the standalone CMDB service (`cmd/nexus-hilbert-cmdb`), pure-Go and distroless (`gcr.io/distroless/base-debian12:nonroot`). Listens on `8082` (API) and `9102` (`/metrics`); shares the manager database and JWT secret.
 - `docker-compose.yml` — spins up `mysql`, `ongrid`, `ongrid-cmdb`, `kkfileview`, `rustfs`, `frontier`, `nginx`, `prometheus`, and `grafana` on the `ongrid_net` bridge. MySQL is the default backend; its data lives in the named volume `mysql_data`. CMDB attachments use the `cmdb_files` volume by default and can switch to the bundled RustFS (`rustfs_data`) in Settings → File storage. `ongrid-edge` is intentionally excluded (edge runs on user hosts) — a commented stanza at the bottom shows how to run one for demos. nginx routes `/api/v1/cmdb/*` to `ongrid-cmdb`, `/file-preview/` to `kkfileview`, and everything else under `/api/` to `ongrid`.
 - `install/` — production-style release package assets, with an install guide (`install/README.md`) covering package upload, install, upgrade, and verification on a target host.
-- `prometheus/prometheus.yml` — minimal scrape config: jobs `prometheus`, `ongrid-manager` -> `ongrid:9100/metrics`, and `ongrid-cmdb` -> `ongrid-cmdb:9102/metrics`.
+- `prometheus/prometheus.yml` — minimal scrape config: jobs `prometheus`, `nexus-hilbert-manager` -> `nexus-hilbert-manager:9100/metrics`, and `nexus-hilbert-cmdb` -> `nexus-hilbert-cmdb:9102/metrics`.
 
 ## Quickstart
 
@@ -36,7 +36,7 @@ module and looks hung. Point the build at your own mirror by exporting
 
 ```
 GOPROXY=https://<mirror>,direct make compose-up
-docker build --build-arg GOPROXY=https://<mirror>,direct -f deploy/Dockerfile.ongrid .
+docker build --build-arg GOPROXY=https://<mirror>,direct -f deploy/Dockerfile.nexus-hilbert .
 ```
 
 ## Prometheus
@@ -52,8 +52,8 @@ does **not** publish Prometheus to the host; on server installs, verify it
 from inside the box:
 
 ```bash
-ssh root@<host> 'docker exec ongrid-prometheus wget -qO- http://localhost:9090/-/ready'
-ssh root@<host> 'docker exec ongrid-prometheus wget -qO- "http://localhost:9090/api/v1/query?query=up"'
+ssh root@<host> 'docker exec nexus-hilbert-prometheus wget -qO- http://localhost:9090/-/ready'
+ssh root@<host> 'docker exec nexus-hilbert-prometheus wget -qO- "http://localhost:9090/api/v1/query?query=up"'
 ```
 
 ## Grafana
@@ -66,8 +66,8 @@ Grafana is now part of both the local dev stack and the install stack:
 
 Grafana is provisioned with one default datasource:
 
-- name: `ongrid-prometheus`
-- uid: `ongrid-prometheus`
+- name: `nexus-hilbert-prometheus`
+- uid: `nexus-hilbert-prometheus`
 - url: `http://prometheus:9090/prometheus`
 
 The install/local packages also provision one default dashboard template:
@@ -105,7 +105,7 @@ In production, set both to strong values in `.env` **before** the first
 | `http://localhost:9100/metrics` | Prometheus `/metrics` on ongrid |
 | `https://localhost/api/v1/cmdb/health` | CMDB schema lineage (bearer token required) |
 | `https://localhost/cmdb-readyz` | CMDB readiness (no token; used by install/upgrade) |
-| `http://ongrid-cmdb:9102/metrics` | Prometheus `/metrics` on the CMDB service (compose network) |
+| `http://nexus-hilbert-cmdb:9102/metrics` | Prometheus `/metrics` on the CMDB service (compose network) |
 | `https://localhost/file-preview/` | kkFileView preview UI (proxied by nginx) |
 | `http://127.0.0.1:9001`          | RustFS console (access key `minioadmin`) |
 | `http://127.0.0.1:9000`          | RustFS S3 API (compose network: `http://rustfs:9000`) |
@@ -113,7 +113,7 @@ In production, set both to strong values in `.env` **before** the first
 | `http://localhost:9090`         | Prometheus UI (targets, graph)  |
 | `localhost:3306`                | MySQL (user `ongrid`, pw `ongrid`, db `ongrid`) |
 
-File preview uses `http://ongrid-cmdb:8082` as the kkFileView file access
+File preview uses `http://nexus-hilbert-cmdb:8082` as the kkFileView file access
 address by default. It is an ordinary runtime setting under Settings → File
 preview, so it can be changed without rebuilding the web image.
 

@@ -1,7 +1,7 @@
-# ongrid frontier broker config (upstream singchia/frontier).
+# Nexus Hilbert frontier broker config (upstream singchia/frontier).
 #
 # Schema: see https://github.com/singchia/frontier (etc/frontier.yaml).
-# We only set what's needed for ongrid's MVP single-broker topology. The
+# We only set what's needed for Nexus Hilbert's MVP single-broker topology. The
 # upstream image's default config search path is /usr/conf/frontier.yaml;
 # the docker-compose mounts this file there read-only.
 #

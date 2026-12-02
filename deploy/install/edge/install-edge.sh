@@ -45,7 +45,7 @@ Options:
   -h, --help    Show this help.
 
 Parameters (env vars or interactive prompt):
-  NEXUS_HILBERT_CLOUD_ADDR   cloud tunnel endpoint, e.g. ongrid.example.com:40012
+  NEXUS_HILBERT_CLOUD_ADDR   cloud tunnel endpoint, e.g. nexus-hilbert.example.com:40012
   EDGE_ACCESS_KEY     access key (from cloud CreateEdge API)
   EDGE_SECRET_KEY     secret key (from cloud CreateEdge API)
 EOF
@@ -114,7 +114,7 @@ prompt_if_empty() {
     printf -v "$varname" '%s' "$val"
 }
 
-prompt_if_empty NEXUS_HILBERT_CLOUD_ADDR "cloud tunnel addr (e.g. ongrid.example.com:40012): " 0
+prompt_if_empty NEXUS_HILBERT_CLOUD_ADDR "cloud tunnel addr (e.g. nexus-hilbert.example.com:40012): " 0
 prompt_if_empty EDGE_ACCESS_KEY   "edge access key: " 0
 prompt_if_empty EDGE_SECRET_KEY   "edge secret key: " 1
 

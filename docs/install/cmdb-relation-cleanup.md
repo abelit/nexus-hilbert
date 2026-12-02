@@ -6,10 +6,10 @@
 
 ```bash
 # 只统计关系清理，不软删关系边
-ongrid-cmdb --cleanup-relations --dry-run
+nexus-hilbert-cmdb --cleanup-relations --dry-run
 
 # 真实执行（软删除关系边）
-ongrid-cmdb --cleanup-relations
+nexus-hilbert-cmdb --cleanup-relations
 ```
 
 命令会先执行 `cmdbdata.Migrate`（AutoMigrate、语义回填、复合索引），然后输出 JSON 报告并退出，不启动 HTTP 服务。

@@ -240,8 +240,8 @@ func testAgentTracingRealGraphModelAndTool(t *testing.T, capture, large bool) {
 	}
 	run := normalized.Runs[0]
 	for _, step := range normalized.Steps {
-		if step.Kind == "llm" && step.Attributes["ongrid.llm.reasoning_effort"] != "default" {
-			t.Errorf("model request effort lost through callback and normalization: %v", step.Attributes["ongrid.llm.reasoning_effort"])
+		if step.Kind == "llm" && step.Attributes["nexus_hilbert.llm.reasoning_effort"] != "default" {
+			t.Errorf("model request effort lost through callback and normalization: %v", step.Attributes["nexus_hilbert.llm.reasoning_effort"])
 		}
 	}
 	if run.Usage.TotalTokens == nil || *run.Usage.TotalTokens != 100 || run.Usage.Conflict || run.ContentAvailable != capture {

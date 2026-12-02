@@ -670,7 +670,7 @@ curl -k -sSL https://<server>/install.sh | bash -s -- \
 2. 下载当前版本 `ongrid-edge-<target>-<version>` 裸二进制；
 3. 校验附件 SHA-256、压缩包内部 `MANIFEST.sha256` 和架构；
 4. 在 staging 目录重建 `/opt/ongrid/edge/` 布局，再原子安装；
-5. docker-compose 把 `./edge` 挂到 nginx 的 `/usr/share/nginx/html/edge`，以及 Manager 的 `/usr/share/ongrid/edge-bundles`。
+5. docker-compose 把 `./edge` 挂到 nginx 的 `/usr/share/nginx/html/edge`，以及 Manager 的 `/usr/share/nexus-hilbert/edge-bundles`。
 
 > curl-pipe 脚本下载二进制时**不做 SHA-256 校验**，它信任 Manager 的 HTTPS 入口；制品完整性校验发生在 Manager 安装/升级阶段。
 

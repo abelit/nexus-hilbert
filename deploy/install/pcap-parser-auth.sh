@@ -20,7 +20,7 @@ nexus_hilbert_prepare_pcap_parser_auth() (
     if [[ ! -f "$private_key" ]]; then
         openssl genpkey -algorithm ED25519 -out "$private_key" >/dev/null 2>&1 || return 1
     fi
-    tmp_public=$(mktemp "${TMPDIR:-/tmp}/ongrid-pcap-parser-public.XXXXXX") || return 1
+    tmp_public=$(mktemp "${TMPDIR:-/tmp}/nexus-hilbert-pcap-parser-public.XXXXXX") || return 1
     trap 'rm -f "$tmp_public"' EXIT
     openssl pkey -in "$private_key" -pubout -out "$tmp_public" >/dev/null 2>&1 || return 1
     install -m 0644 "$tmp_public" "$public_key"

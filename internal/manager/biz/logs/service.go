@@ -31,16 +31,17 @@ import (
 )
 
 const (
-	DefaultBackendName      = "external-elasticsearch"
-	SecretSlotESAPIKey      = "elasticsearch_api_key"
-	SecretSlotESBasicAuth   = "elasticsearch_basic_auth"
-	SecretSlotLokiBasicAuth = "loki_basic_auth"
-	managedLogsSecretPrefix = "ongrid-managed-logs-es-"
-	elasticsearchCredType   = "elasticsearch"
-	maxAPIKeyBytes          = 16 << 10
-	maxCAPEMBytes           = 256 << 10
-	maxBackendEndpoints     = 8
-	managedSecretCleanupTTL = 5 * time.Second
+	DefaultBackendName            = "external-elasticsearch"
+	SecretSlotESAPIKey            = "elasticsearch_api_key"
+	SecretSlotESBasicAuth         = "elasticsearch_basic_auth"
+	SecretSlotLokiBasicAuth       = "loki_basic_auth"
+	managedLogsSecretPrefix       = "nexus-hilbert-managed-logs-es-"
+	legacyManagedLogsSecretPrefix = "ongrid-managed-logs-es-"
+	elasticsearchCredType         = "elasticsearch"
+	maxAPIKeyBytes                = 16 << 10
+	maxCAPEMBytes                 = 256 << 10
+	maxBackendEndpoints           = 8
+	managedSecretCleanupTTL       = 5 * time.Second
 )
 
 var (
@@ -1552,7 +1553,7 @@ func supersededManagedCredentialRefs(previous, current *model.Backend) []string 
 	seen := make(map[string]struct{}, 2)
 	refs := make([]string, 0, 2)
 	for _, ref := range []string{previous.WriteCredentialRef, previous.QueryCredentialRef} {
-		if !strings.HasPrefix(ref, managedLogsSecretPrefix) {
+		if !isManagedLogsSecretRef(ref) {
 			continue
 		}
 		if _, ok := retained[ref]; ok {
@@ -1565,6 +1566,10 @@ func supersededManagedCredentialRefs(previous, current *model.Backend) []string 
 		refs = append(refs, ref)
 	}
 	return refs
+}
+
+func isManagedLogsSecretRef(ref string) bool {
+	return strings.HasPrefix(ref, managedLogsSecretPrefix) || strings.HasPrefix(ref, legacyManagedLogsSecretPrefix)
 }
 
 func newManagedLogsSecretName(role string, generation uint64) (string, error) {

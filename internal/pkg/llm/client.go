@@ -459,7 +459,7 @@ func (c *openaiClient) Chat(ctx context.Context, req ChatReq) (result *ChatResp,
 		effort = "default"
 	}
 	// Record the request choice, not an inferred provider compute budget.
-	span.SetAttributes(attribute.String("ongrid.llm.reasoning_effort", effort))
+	span.SetAttributes(attribute.String("nexus_hilbert.llm.reasoning_effort", effort))
 	if !callbackOwned {
 		tracing.RecordAgentContent(span, "input.value", sdkReq.Messages)
 	}

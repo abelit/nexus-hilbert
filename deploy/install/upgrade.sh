@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ongrid upgrade.sh - in-place upgrade, preserves .env and data volume.
+# nexus-hilbert upgrade.sh - in-place upgrade, preserves .env and data volume.
 # Run from inside a freshly extracted newer tarball.
 
 set -euo pipefail
@@ -66,7 +66,7 @@ generate_self_signed_tls_cert() {
         return 1
     }
 
-    openssl_conf=$(mktemp "${TMPDIR:-/tmp}/ongrid-openssl.XXXXXX.cnf") || {
+    openssl_conf=$(mktemp "${TMPDIR:-/tmp}/nexus-hilbert-openssl.XXXXXX.cnf") || {
         log_error "failed to create temporary OpenSSL config"
         return 1
     }
@@ -77,10 +77,10 @@ prompt = no
 x509_extensions = v3_req
 
 [dn]
-CN = ongrid
+CN = nexus-hilbert
 
 [v3_req]
-subjectAltName = DNS:ongrid,DNS:localhost,IP:127.0.0.1
+subjectAltName = DNS:nexus-hilbert,DNS:localhost,IP:127.0.0.1
 EOF
 
     if ! openssl_output=$(openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
@@ -441,7 +441,7 @@ if [[ ! -f "$ENV_FILE" ]]; then
     exit 1
 fi
 
-log_info "upgrading ongrid at $INSTALL_DIR"
+log_info "upgrading Nexus Hilbert at $INSTALL_DIR"
 # Symmetry with install.sh: an install created under a restrictive umask keeps a
 # 0750/0700 install dir, which blocks non-root tooling on the host. Doing it here
 # means the old stack is still running if it fails. The stale-staging prune
@@ -662,7 +662,7 @@ fi
 mkdir -p "$INSTALL_DIR/certs"
 chmod 700 "$INSTALL_DIR/certs"
 if [[ ! -f "$INSTALL_DIR/certs/tls.crt" || ! -f "$INSTALL_DIR/certs/tls.key" ]]; then
-    log_info "no TLS cert under $INSTALL_DIR/certs; generating self-signed (365d, CN=ongrid)"
+    log_info "no TLS cert under $INSTALL_DIR/certs; generating self-signed (365d, CN=nexus-hilbert)"
     generate_self_signed_tls_cert "$INSTALL_DIR/certs"
     log_warn "self-signed cert: replace with real one in $INSTALL_DIR/certs/ later"
 fi
@@ -792,19 +792,19 @@ if [[ -n "$GRAFANA_PWD" ]]; then
     log_info "syncing Grafana admin password from .env"
     # Wait for Grafana sqlite to be ready (cli refuses while migrations run).
     for i in $(seq 1 20); do
-        if docker exec ongrid-grafana grafana cli admin reset-admin-password "$GRAFANA_PWD" >/dev/null 2>&1; then
+        if docker exec nexus-hilbert-grafana grafana cli admin reset-admin-password "$GRAFANA_PWD" >/dev/null 2>&1; then
             log_info "Grafana admin password synced (took ~$((i*2))s)"
             break
         fi
         sleep 2
         if [[ $i -eq 20 ]]; then
             log_warn "could not sync Grafana admin password after 40s — bootstrap may fail; reset manually with:"
-            log_warn "  docker exec ongrid-grafana grafana cli admin reset-admin-password \"\$(grep ^GRAFANA_ADMIN_PASSWORD= $ENV_FILE | cut -d= -f2-)\""
+            log_warn "  docker exec nexus-hilbert-grafana grafana cli admin reset-admin-password \"\$(grep ^GRAFANA_ADMIN_PASSWORD= $ENV_FILE | cut -d= -f2-)\""
         fi
     done
     # Manager's bootstrap goroutine runs ~10s after its own startup. Restart
     # ongrid so it re-fires the bootstrap with the now-aligned admin pwd.
-    docker restart ongrid >/dev/null 2>&1 || true
+    docker restart nexus-hilbert-manager >/dev/null 2>&1 || true
 fi
 
 NEXUS_HILBERT_HTTP_PORT=$(grep -E '^NEXUS_HILBERT_HTTP_PORT=' "$ENV_FILE" | cut -d= -f2- || echo 443)
@@ -819,7 +819,7 @@ for i in $(seq 1 45); do
         && curl -fsSk "https://localhost:${NEXUS_HILBERT_HTTP_PORT}/cmdb-readyz" >/dev/null 2>&1; then
         HEALTH_OK=1
         EDGE_SWAP_COMPLETE=0
-        log_info "ongrid and CMDB healthy (took ~$((i*2))s)"
+        log_info "Nexus Hilbert manager and CMDB healthy (took ~$((i*2))s)"
         break
     fi
     printf '.'
@@ -827,7 +827,7 @@ for i in $(seq 1 45); do
 done
 printf '\n'
 if [[ $HEALTH_OK -eq 0 ]]; then
-    log_error "upgrade health check failed: ongrid or CMDB did not become healthy within 90s"
+    log_error "upgrade health check failed: Nexus Hilbert manager or CMDB did not become healthy within 90s"
     log_error "check: docker compose -f $INSTALL_DIR/docker-compose.yml logs ongrid"
     log_error "       docker compose -f $INSTALL_DIR/docker-compose.yml logs ongrid-cmdb"
     if [[ -n "$EDGE_BACKUP_DIR" && -d "$EDGE_BACKUP_DIR/edge" ]]; then
@@ -859,11 +859,11 @@ fi
 if [[ $HEALTH_OK -eq 1 ]]; then
     log_info "post-upgrade cleanup (older artefacts)"
 
-    # (1) Drop extracted /tmp/ongrid-v*/ dirs except the current upgrade.
-    # NB: SCRIPT_DIR for this upgrade is typically /tmp/ongrid-<NEW>/,
-    # so the basename = the dir we keep.
+    # (1) Drop extracted /tmp/nexus-hilbert-v*/ and /tmp/ongrid-v*/ dirs except
+    # the current upgrade. SCRIPT_DIR for this upgrade is one of those dirs, so
+    # the basename = the dir we keep.
     CURRENT_TMP=$(basename "$SCRIPT_DIR")
-    for d in /tmp/ongrid-v*-linux /tmp/ongrid-v*-linux-*; do
+    for d in /tmp/nexus-hilbert-v*-linux /tmp/nexus-hilbert-v*-linux-* /tmp/ongrid-v*-linux /tmp/ongrid-v*-linux-*; do
         [[ -d "$d" ]] || continue
         [[ "$(basename "$d")" == "$CURRENT_TMP" ]] && continue
         rm -rf "$d"
@@ -903,13 +903,17 @@ if [[ $HEALTH_OK -eq 1 ]]; then
 
     # (3) Cap release tarballs in $INSTALL_DIR — keep the two newest
     # (so operators can roll back one version) and drop the rest.
-    # Match both the universal package name and the legacy architecture-specific
-    # names, with both .tar.gz and .tar.xz, so upgrades keep pruning every format.
-    # The four explicit globs avoid .tar.* also matching .sha256.
+    # Match the rebranded and legacy package names, both universal and
+    # architecture-specific, with both .tar.gz and .tar.xz. The eight explicit
+    # globs avoid .tar.* also matching .sha256.
     # `|| true` inside the group: when only one extension is present the other
     # glob stays literal and `ls` exits non-zero — harmless here, but under
     # `set -o pipefail` it would abort this best-effort cleanup step.
-    { ls -1t "$INSTALL_DIR"/ongrid-v*-linux.tar.gz \
+    { ls -1t "$INSTALL_DIR"/nexus-hilbert-v*-linux.tar.gz \
+             "$INSTALL_DIR"/nexus-hilbert-v*-linux.tar.xz \
+             "$INSTALL_DIR"/nexus-hilbert-v*-linux-*.tar.gz \
+             "$INSTALL_DIR"/nexus-hilbert-v*-linux-*.tar.xz \
+             "$INSTALL_DIR"/ongrid-v*-linux.tar.gz \
              "$INSTALL_DIR"/ongrid-v*-linux.tar.xz \
              "$INSTALL_DIR"/ongrid-v*-linux-*.tar.gz \
              "$INSTALL_DIR"/ongrid-v*-linux-*.tar.xz 2>/dev/null || true; } \

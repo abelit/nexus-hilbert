@@ -41,7 +41,7 @@ LAST_UPGRADE_VER=$STAGE_DIR/last_upgrade_ver
 HEALTHY_MARKER=$STAGE_DIR/healthy_marker
 NEW_TARGETS=$STAGE_DIR/last_upgrade_new_targets
 TARGET_BIN_DIR=${NEXUS_HILBERT_EDGE_UPGRADE_BIN_DIR:-/usr/local/bin}
-TARGET_LIB_DIR=${NEXUS_HILBERT_EDGE_UPGRADE_LIB_DIR:-/usr/local/lib/ongrid-edge}
+TARGET_LIB_DIR=${NEXUS_HILBERT_EDGE_UPGRADE_LIB_DIR:-/usr/local/lib/nexus-hilbert-edge}
 
 # Legacy single-file paths (kept for back-compat — see mode 3 below).
 LEGACY_TARGET=${NEXUS_HILBERT_EDGE_UPGRADE_LEGACY_TARGET:-/usr/local/bin/ongrid-edge}

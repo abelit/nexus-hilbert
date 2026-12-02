@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ongrid restore.sh - restore Manager data from a backup.sh archive.
+# nexus-hilbert restore.sh - restore Manager data from a backup.sh archive.
 #
 # The stack is stopped, existing data directories are moved to
 # <name>.pre-restore-<timestamp> instead of being deleted, MySQL is
@@ -39,7 +39,7 @@ usage() {
     cat <<EOF
 Usage: sudo ./restore.sh ARCHIVE [OPTIONS]
 
-Restore ongrid Manager data from an archive created by backup.sh. The
+Restore Nexus Hilbert Manager data from an archive created by backup.sh. The
 stack is stopped and data is replaced; verify the archive path before
 running this command.
 
@@ -159,7 +159,7 @@ trap cleanup EXIT
     exit 1
 }
 
-STAGING=$(mktemp -d "${TMPDIR:-/tmp}/ongrid-restore.XXXXXX")
+STAGING=$(mktemp -d "${TMPDIR:-/tmp}/nexus-hilbert-restore.XXXXXX")
 
 log_info "verifying archive"
 tar -tzf "$ARCHIVE" >"$STAGING/archive.list"
