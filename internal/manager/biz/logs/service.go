@@ -44,7 +44,7 @@ const (
 )
 
 var (
-	datasetRE   = regexp.MustCompile(`^ongrid\.[a-z0-9][a-z0-9._-]{0,91}$`)
+	datasetRE   = regexp.MustCompile(`^(?:nexus_hilbert|ongrid)\.[a-z0-9][a-z0-9._-]{0,83}$`)
 	namespaceRE = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,99}$`)
 )
 
@@ -1411,7 +1411,7 @@ func newProbeID() (string, error) {
 	if _, err := rand.Read(raw); err != nil {
 		return "", fmt.Errorf("generate Edge log probe id: %w", err)
 	}
-	return "ongrid-log-probe-" + base64.RawURLEncoding.EncodeToString(raw), nil
+	return "nexus-hilbert-log-probe-" + base64.RawURLEncoding.EncodeToString(raw), nil
 }
 
 func newConnectionCheckGeneration() (uint64, error) {
@@ -1673,10 +1673,10 @@ func normalizeSaveInput(input SaveInput) (SaveInput, error) {
 	input.QueryEndpoint = queryEndpoint
 	input.Dataset = strings.ToLower(strings.TrimSpace(input.Dataset))
 	if input.Dataset == "" {
-		input.Dataset = "ongrid.generic"
+		input.Dataset = "nexus_hilbert.generic"
 	}
 	if !datasetRE.MatchString(input.Dataset) {
-		return SaveInput{}, fmt.Errorf("%w: dataset must match ongrid.<safe-slug>", errs.ErrInvalid)
+		return SaveInput{}, fmt.Errorf("%w: dataset must match nexus_hilbert.<safe-slug> or ongrid.<safe-slug>", errs.ErrInvalid)
 	}
 	input.Namespace = strings.ToLower(strings.TrimSpace(input.Namespace))
 	if input.Namespace == "" {
@@ -1786,7 +1786,7 @@ func decodeEndpoints(raw string) ([]string, error) {
 	return endpoints, nil
 }
 
-func indexPattern(namespace string) string { return "logs-ongrid.*.otel-" + namespace }
+func indexPattern(namespace string) string { return "logs-nexus_hilbert.*.otel-" + namespace }
 
 func safeProbeError(err error) string {
 	if err == nil {

@@ -84,7 +84,7 @@ func (p *capturePusher) count(metric string) float64 {
 	defer p.mu.Unlock()
 	var count float64
 	for _, s := range p.samples {
-		if s.Name == metric && s.Labels["service_name"] == "orders" && s.Labels["service_namespace"] == "trade" && s.Labels["deployment_environment_name"] == "acceptance" && s.Labels["ongrid_instrumentation_source"] == "obi" && s.Value > count {
+		if s.Name == metric && s.Labels["service_name"] == "orders" && s.Labels["service_namespace"] == "trade" && s.Labels["deployment_environment_name"] == "acceptance" && s.Labels["nexus_hilbert_instrumentation_source"] == "obi" && s.Value > count {
 			count = s.Value
 		}
 	}
@@ -96,7 +96,7 @@ func (p *capturePusher) hasGoRuntime(instance string) bool {
 	defer p.mu.Unlock()
 	found := map[string]bool{}
 	for _, s := range p.samples {
-		if s.Labels["service_name"] == "orders" && s.Labels["service_namespace"] == "trade" && s.Labels["service_instance_id"] == instance && s.Labels["ongrid_instrumentation_source"] == "obi" {
+		if s.Labels["service_name"] == "orders" && s.Labels["service_namespace"] == "trade" && s.Labels["service_instance_id"] == instance && s.Labels["nexus_hilbert_instrumentation_source"] == "obi" {
 			found[s.Name] = true
 		}
 	}

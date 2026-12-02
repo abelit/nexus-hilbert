@@ -72,7 +72,7 @@ func render(cfg plugins.PluginConfig) ([]byte, error) {
 }
 
 func collectorConfig(cfg plugins.PluginConfig, s contract.Spec) plugins.PluginConfig {
-	attrs := map[string]interface{}{"ongrid.instrumentation.source": "obi"}
+	attrs := map[string]interface{}{"nexus_hilbert.instrumentation.source": "obi"}
 	if s.ClusterID != 0 {
 		attrs["cluster_id"] = strconv.FormatUint(s.ClusterID, 10)
 		attrs["k8s_cluster_id"] = strconv.FormatUint(s.K8sClusterID, 10)

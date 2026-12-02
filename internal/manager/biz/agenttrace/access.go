@@ -105,7 +105,7 @@ func (q *ScopedQuerier) authorize(ctx context.Context, body []byte) error {
 				// Missing root metadata must never make Manager content public.
 				protected := internal
 				for _, attr := range span.Attributes {
-					if attr.Key == "ongrid.agent.session.id" || manager && (strings.HasPrefix(attr.Key, "gen_ai.") || strings.HasPrefix(attr.Key, "langfuse.")) {
+					if attr.Key == "nexus_hilbert.agent.session.id" || manager && (strings.HasPrefix(attr.Key, "gen_ai.") || strings.HasPrefix(attr.Key, "langfuse.")) {
 						protected = true
 					}
 				}
@@ -114,7 +114,7 @@ func (q *ScopedQuerier) authorize(ctx context.Context, body []byte) error {
 				// Inspect every raw span and every duplicate attribute, before
 				// Normalize can discard duplicate IDs or flatten attributes.
 				for _, attr := range span.Attributes {
-					if attr.Key != "ongrid.agent.session.id" && !(protected && attr.Key == "gen_ai.conversation.id") {
+					if attr.Key != "nexus_hilbert.agent.session.id" && !(protected && attr.Key == "gen_ai.conversation.id") {
 						continue
 					}
 					private = true
@@ -344,7 +344,7 @@ func (q *ScopedQuerier) TagValues(ctx context.Context, tag string) ([]string, er
 func privateAgentTag(tag string) bool {
 	key := strings.TrimPrefix(strings.TrimPrefix(tag, "span."), "resource.")
 	switch key {
-	case "ongrid.agent.session.id", "ongrid.agent.worker.id", "gen_ai.conversation.id",
+	case "nexus_hilbert.agent.session.id", "nexus_hilbert.agent.worker.id", "gen_ai.conversation.id",
 		"input.value", "output.value", "ongrid.skills.active",
 		"langfuse.observation.input", "langfuse.observation.output", "langfuse.observation.status_message":
 		return true

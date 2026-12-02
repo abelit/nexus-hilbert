@@ -136,7 +136,7 @@ func TestAlertDraftGuard_HidesSampleSourceMentionsForUnscopedMetricDraft(t *test
 		t.Fatal("guard = nil")
 	}
 	guard.OnEnd(context.Background(), toolRunInfo(draftConfigChangeToolName), &einotool.CallbackOutput{
-		Response: `{"kind":"config_draft","draft_hash":"sha256:real","payload":{"rule":{"kind":"metric_raw","spec":{"expr":"max by (device_id, ongrid_source) (mysql_global_status_threads_connected) > 75"}}}}`,
+		Response: `{"kind":"config_draft","draft_hash":"sha256:real","payload":{"rule":{"kind":"metric_raw","spec":{"expr":"max by (device_id, nexus_hilbert_source) (mysql_global_status_threads_connected) > 75"}}}}`,
 	})
 	out := &einomodel.CallbackOutput{Message: &schema.Message{
 		Role:    schema.Assistant,
@@ -161,7 +161,7 @@ func TestAlertDraftGuard_KeepsExplicitSourceMentionsForScopedMetricDraft(t *test
 		t.Fatal("guard = nil")
 	}
 	guard.OnEnd(context.Background(), toolRunInfo(draftConfigChangeToolName), &einotool.CallbackOutput{
-		Response: `{"kind":"config_draft","draft_hash":"sha256:real","payload":{"rule":{"kind":"metric_raw","spec":{"source_explicit":true,"expr":"mysql_global_status_threads_connected{ongrid_source=\"db:mysql-test\"} > 75"}}}}`,
+		Response: `{"kind":"config_draft","draft_hash":"sha256:real","payload":{"rule":{"kind":"metric_raw","spec":{"source_explicit":true,"expr":"mysql_global_status_threads_connected{nexus_hilbert_source=\"db:mysql-test\"} > 75"}}}}`,
 	})
 	out := &einomodel.CallbackOutput{Message: &schema.Message{
 		Role:    schema.Assistant,

@@ -42,7 +42,7 @@ describe('Service ingestion configuration', () => {
     expect(latest.get('device_id')).toBe('42');
     expect(latest.get('start')).toBe('2026-10-10T00:00:00Z');
     expect(config).toContain("export OTEL_SERVICE_NAME='billing-api'");
-    expect(config).toContain('service.namespace=payments,deployment.environment.name=staging,ongrid.target.id=' + target.target_id);
+    expect(config).toContain('service.namespace=payments,deployment.environment.name=staging,nexus_hilbert.target.id=' + target.target_id);
     expect(config).toContain('cat /proc/sys/kernel/random/uuid');
     expect(config).toContain(`service.instance.id='"$ONGRID_SERVICE_INSTANCE_ID"`);
     expect(config).not.toContain('billing-worker-3');

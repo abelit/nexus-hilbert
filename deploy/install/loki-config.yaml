@@ -38,7 +38,7 @@ limits_config:
           attributes:
             - device_id
             - cluster_id
-            - ongrid_source
+            - nexus_hilbert_source
             - namespace
             - service.name
         - action: structured_metadata

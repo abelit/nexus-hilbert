@@ -73,7 +73,7 @@ func validateMetricRawDraft(rule aiopstools.AlertRuleConfigInput, requestText st
 				Severity:   validationSeverityError,
 				Code:       "metric_raw_no_preview_series",
 				Message:    "PromQL 通过语法检查，但预览窗口内没有任何可评估序列；对带算术/比值的表达式，这通常表示 metric label 不匹配、分子缺失或 selector 过窄。",
-				Suggestion: "重新用 list_metric_catalog 返回的 sample_labels 校对表达式。多指标计算请先按同一维度聚合，例如 sum/max by (device_id, ongrid_source)，再用 on(device_id, ongrid_source) group_left 连接；分子可能为空时用 or/vector 或先加存在性条件。",
+				Suggestion: "重新用 list_metric_catalog 返回的 sample_labels 校对表达式。多指标计算请先按同一维度聚合，例如 sum/max by (device_id, nexus_hilbert_source)，再用 on(device_id, nexus_hilbert_source) group_left 连接；分子可能为空时用 or/vector 或先加存在性条件。",
 			})
 		}
 		if issue, ok := suspiciousMagnitudeIssue(preview, threshold); ok {

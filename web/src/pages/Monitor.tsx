@@ -110,8 +110,8 @@ function buildMonitorPanels(): GrafanaPanel[] {
     targets: [
       {
         // retired the direct-scrape path; every sample
-        // now carries ongrid_source="embedded". The old empty-string
-        // matcher (ongrid_source="") would have dropped 100% of points.
+        // now carries nexus_hilbert_source="embedded". The old empty-string
+        // matcher (nexus_hilbert_source="") would have dropped 100% of points.
         // device_id grouping is sufficient on its own.
         expr: '100 * (1 - avg by (device_id) (rate(node_cpu_seconds_total{mode="idle"}[$__rate_interval])))',
       },
@@ -139,7 +139,7 @@ function buildMonitorPanels(): GrafanaPanel[] {
         // anchor and the filter is silently dropped, which is exactly
         // why picking one device on the UI used to leave this panel
         // showing the whole fleet (fix 2026-05-17 after the
-        // ongrid_source="" matcher was removed).
+        // nexus_hilbert_source="" matcher was removed).
         expr: '100 * (1 - (sum by (device_id) (node_memory_MemAvailable_bytes{}) / sum by (device_id) (node_memory_MemTotal_bytes{})))',
       },
     ],
@@ -156,7 +156,7 @@ function buildMonitorPanels(): GrafanaPanel[] {
         // virtual filesystems (tmpfs / overlay / squashfs / proc /
         // sysfs / devtmpfs) that node_exporter also reports. Collapse
         // the legend to (device_id × device) — mountpoint / fstype /
-        // ongrid_source are too noisy for a fleet panel.
+        // nexus_hilbert_source are too noisy for a fleet panel.
         // device label commonly carries the full path (/dev/vda2 etc.);
         // accept both with and without the /dev/ prefix so this works
         // across node_exporter's --collector.filesystem device value

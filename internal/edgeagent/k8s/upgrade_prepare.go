@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	telemetryBackendLabel                = "ongrid.io/telemetry-backend"
+	telemetryBackendLabel                = "nexus-hilbert.io/telemetry-backend"
 	kubernetesStrategicMergePatchContent = "application/strategic-merge-patch+json"
 	defaultUpgradePollInterval           = time.Second
 )

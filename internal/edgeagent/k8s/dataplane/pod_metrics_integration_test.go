@@ -133,7 +133,7 @@ app_requests_total{route="/work"} 9
 	mu.Lock()
 	defer mu.Unlock()
 	for _, name := range []string{"target_info", "app_requests_total"} {
-		for label, want := range map[string]string{"cluster_id": "7", "ongrid_source": "k8s:app-metrics", "namespace": "shop", "pod": "orders-one"} {
+		for label, want := range map[string]string{"cluster_id": "7", "nexus_hilbert_source": "k8s:app-metrics", "namespace": "shop", "pod": "orders-one"} {
 			if got := seen[name][label]; got != want {
 				t.Errorf("%s label %s = %q, want %q", name, label, got, want)
 			}

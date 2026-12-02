@@ -57,9 +57,9 @@ const DefaultListenAddress = ":9102"
 // metric going stale during a quick incident.
 const supplementaryInterval = 15 * time.Second
 
-// New constructs the hostmetrics plugin. binDir is where ongrid-edge
+// New constructs the hostmetrics plugin. binDir is where nexus-hilbert-edge
 // looks for the bundled node_exporter binary (typically
-// /usr/local/lib/ongrid-edge); workDir is plugin scratch dir.
+// /usr/local/lib/nexus-hilbert-edge); workDir is plugin scratch dir.
 func New(binDir, workDir string, log *slog.Logger) plugins.Plugin {
 	if log == nil {
 		log = slog.Default()

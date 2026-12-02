@@ -384,7 +384,7 @@ func (rt *Runtime) Handle(ctx context.Context, req *Request) (result *Reply, ret
 		}
 		tracing.EndSpan(span, runErr)
 	}()
-	span.SetAttributes(attribute.String("ongrid.agent.kernel", "graph"))
+	span.SetAttributes(attribute.String("nexus_hilbert.agent.kernel", "graph"))
 
 	// 2. Render @-mention bullets.
 	mentionsRendered := ""

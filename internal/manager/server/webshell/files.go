@@ -20,8 +20,8 @@ import (
 
 // Device file channel (Windows and Linux edges).
 //
-// Files are written to the edge sandbox (C:\ProgramData\ongrid-edge\transfer
-// or /var/lib/ongrid-edge/transfer) over a dedicated tunnel stream. This is
+// Files are written to the edge sandbox (C:\ProgramData\nexus-hilbert-edge\transfer
+// or /var/lib/nexus-hilbert-edge/transfer) over a dedicated tunnel stream. This is
 // deliberately independent of the RDP clipboard: it is deterministic, auditable
 // and does not depend on the remote desktop's clipboard policy or OS version.
 

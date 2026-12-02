@@ -40,7 +40,7 @@ func accessContext(id uint64) context.Context {
 func TestSessionIsolation(t *testing.T) {
 	body := testBody(t, testSpan(1, 0, map[string]any{
 		"gen_ai.operation.name": "invoke_agent", "gen_ai.conversation.id": "foreign-session",
-		"ongrid.agent.session.id": "foreign-session", "input.value": "private question",
+		"nexus_hilbert.agent.session.id": "foreign-session", "input.value": "private question",
 	}))
 	backend := &fixtureQuerier{body: body, ids: []map[string]string{{"traceID": fixtureTraceID}}, metrics: json.RawMessage(`{"totalJobs":1}`)}
 	svc := New(NewScopedQuerier(backend, accessSessions{owners: map[string]uint64{"foreign-session": 2}}))
@@ -69,15 +69,15 @@ func TestSessionIsolation(t *testing.T) {
 }
 
 func TestRawTraceOwnershipBoundaries(t *testing.T) {
-	owned := testSpan(1, 0, map[string]any{"gen_ai.operation.name": "invoke_agent", "ongrid.agent.session.id": "owned"})
-	foreign := testSpan(2, 1, map[string]any{"ongrid.agent.session.id": "foreign", "input.value": "secret"})
-	duplicate := testSpan(1, 0, map[string]any{"ongrid.agent.session.id": "foreign"})
+	owned := testSpan(1, 0, map[string]any{"gen_ai.operation.name": "invoke_agent", "nexus_hilbert.agent.session.id": "owned"})
+	foreign := testSpan(2, 1, map[string]any{"nexus_hilbert.agent.session.id": "foreign", "input.value": "secret"})
+	duplicate := testSpan(1, 0, map[string]any{"nexus_hilbert.agent.session.id": "foreign"})
 	duplicateAttr := testSpan(1, 0, nil)
-	duplicateAttr["attributes"] = append(testAttributes(map[string]any{"ongrid.agent.session.id": "foreign"}), testAttributes(map[string]any{"ongrid.agent.session.id": "owned"})...)
+	duplicateAttr["attributes"] = append(testAttributes(map[string]any{"nexus_hilbert.agent.session.id": "foreign"}), testAttributes(map[string]any{"nexus_hilbert.agent.session.id": "owned"})...)
 	conversationFirst := testSpan(1, 0, nil)
-	conversationFirst["attributes"] = append(testAttributes(map[string]any{"gen_ai.conversation.id": "foreign"}), testAttributes(map[string]any{"ongrid.agent.session.id": "owned"})...)
+	conversationFirst["attributes"] = append(testAttributes(map[string]any{"gen_ai.conversation.id": "foreign"}), testAttributes(map[string]any{"nexus_hilbert.agent.session.id": "owned"})...)
 	sessionFirst := testSpan(1, 0, nil)
-	sessionFirst["attributes"] = append(testAttributes(map[string]any{"ongrid.agent.session.id": "owned"}), testAttributes(map[string]any{"gen_ai.conversation.id": "foreign"})...)
+	sessionFirst["attributes"] = append(testAttributes(map[string]any{"nexus_hilbert.agent.session.id": "owned"}), testAttributes(map[string]any{"gen_ai.conversation.id": "foreign"})...)
 	for _, tc := range []struct {
 		name   string
 		spans  []map[string]any
@@ -93,11 +93,11 @@ func TestRawTraceOwnershipBoundaries(t *testing.T) {
 		{name: "duplicate attribute", spans: []map[string]any{duplicateAttr}},
 		{name: "conversation before session marker", spans: []map[string]any{conversationFirst}},
 		{name: "session marker before conversation", spans: []map[string]any{sessionFirst}},
-		{name: "deleted session", spans: []map[string]any{testSpan(1, 0, map[string]any{"ongrid.agent.session.id": "deleted"})}},
-		{name: "empty session", spans: []map[string]any{testSpan(1, 0, map[string]any{"ongrid.agent.session.id": ""})}},
-		{name: "wrong session type", spans: []map[string]any{testSpan(1, 0, map[string]any{"ongrid.agent.session.id": 1})}},
-		{name: "system session", spans: []map[string]any{testSpan(1, 0, map[string]any{"ongrid.agent.session.id": "system"})}},
-		{name: "worker", spans: []map[string]any{testSpan(1, 0, map[string]any{"ongrid.agent.session.id": "worker", "gen_ai.conversation.id": "owned"})}, allow: true},
+		{name: "deleted session", spans: []map[string]any{testSpan(1, 0, map[string]any{"nexus_hilbert.agent.session.id": "deleted"})}},
+		{name: "empty session", spans: []map[string]any{testSpan(1, 0, map[string]any{"nexus_hilbert.agent.session.id": ""})}},
+		{name: "wrong session type", spans: []map[string]any{testSpan(1, 0, map[string]any{"nexus_hilbert.agent.session.id": 1})}},
+		{name: "system session", spans: []map[string]any{testSpan(1, 0, map[string]any{"nexus_hilbert.agent.session.id": "system"})}},
+		{name: "worker", spans: []map[string]any{testSpan(1, 0, map[string]any{"nexus_hilbert.agent.session.id": "worker", "gen_ai.conversation.id": "owned"})}, allow: true},
 		{name: "external conversation collision", spans: []map[string]any{testSpan(1, 0, map[string]any{"gen_ai.conversation.id": "foreign", "gen_ai.operation.name": "chat"})}, allow: true},
 		{name: "legacy envelope", spans: []map[string]any{owned, foreign}, modify: func(e *struct {
 			Resources []resourceSpans `json:"resourceSpans"`
@@ -166,7 +166,7 @@ func TestBuiltInTraceScopesAndMissingRoots(t *testing.T) {
 }
 
 func TestAccessFailsClosedWithoutCallerOrRepository(t *testing.T) {
-	body := testBody(t, testSpan(1, 0, map[string]any{"ongrid.agent.session.id": "owned"}))
+	body := testBody(t, testSpan(1, 0, map[string]any{"nexus_hilbert.agent.session.id": "owned"}))
 	backend := &fixtureQuerier{body: body}
 	q := NewScopedQuerier(backend, accessSessions{owners: map[string]uint64{"owned": 0}})
 	for _, ctx := range []context.Context{context.Background(), accessContext(0)} {
@@ -202,7 +202,7 @@ func TestExternalSDKAccessUnchanged(t *testing.T) {
 }
 
 func TestOwnedRootCannotAuthorizeUnrelatedIncompleteSpans(t *testing.T) {
-	root := testSpan(1, 0, map[string]any{"ongrid.agent.session.id": "owned"})
+	root := testSpan(1, 0, map[string]any{"nexus_hilbert.agent.session.id": "owned"})
 	for _, tc := range []struct {
 		name  string
 		spans []map[string]any
@@ -245,7 +245,7 @@ func TestSearchPreservesVerifiedResultsAndPartialWithoutHiddenIDs(t *testing.T) 
 	for _, readErr := range []error{tracequery.ErrResponseTooLarge, errors.New("foreign private error"), nil} {
 		badID := "ffffffffffffffffffffffffffffffff"
 		backend := accessReadFailure{fixtureQuerier: &fixtureQuerier{
-			body: testBody(t, testSpan(1, 0, map[string]any{"gen_ai.operation.name": "invoke_agent", "ongrid.agent.session.id": "owned"})),
+			body: testBody(t, testSpan(1, 0, map[string]any{"gen_ai.operation.name": "invoke_agent", "nexus_hilbert.agent.session.id": "owned"})),
 			ids:  []map[string]string{{"traceID": fixtureTraceID}, {"traceID": badID, "rootTraceName": "foreign private"}},
 		}, badID: badID, err: readErr}
 		out, err := New(NewScopedQuerier(backend, accessSessions{owners: map[string]uint64{"owned": 1}})).List(accessContext(1), fixtureQuery())
@@ -260,7 +260,7 @@ func TestSearchPreservesVerifiedResultsAndPartialWithoutHiddenIDs(t *testing.T) 
 }
 
 func TestFilteredCandidatesRetainSearchLimit(t *testing.T) {
-	backend := &fixtureQuerier{body: testBody(t, testSpan(1, 0, map[string]any{"ongrid.agent.session.id": "foreign"}))}
+	backend := &fixtureQuerier{body: testBody(t, testSpan(1, 0, map[string]any{"nexus_hilbert.agent.session.id": "foreign"}))}
 	for range candidateLimit {
 		backend.ids = append(backend.ids, map[string]string{"traceID": fixtureTraceID})
 	}
@@ -312,7 +312,7 @@ func TestOrdinaryTraceSearchAndTagsUnchanged(t *testing.T) {
 		}
 	}
 	searches := backend.searches
-	for _, tag := range []string{"service.name", "resource.service.name", "service.namespace", "deployment.environment.name", "name", "span:name", "http.method", "custom.tag", "gen_ai.request.model", "gen_ai.usage.total_tokens", "ongrid.agent.kernel", "langfuse.observation.type"} {
+	for _, tag := range []string{"service.name", "resource.service.name", "service.namespace", "deployment.environment.name", "name", "span:name", "http.method", "custom.tag", "gen_ai.request.model", "gen_ai.usage.total_tokens", "nexus_hilbert.agent.kernel", "langfuse.observation.type"} {
 		values, err := q.TagValues(accessContext(1), tag)
 		if err != nil || backend.tag != tag || !reflect.DeepEqual(values, []string{"z-old-service", "a-custom-value"}) || backend.searches != searches {
 			t.Fatalf("ordinary tags changed or sampled: tag=%q values=%v err=%v", tag, values, err)

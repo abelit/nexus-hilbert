@@ -13,7 +13,7 @@ set -euo pipefail
 
 DATA_DIR="/var/lib/ongrid"
 DB_NAME="ongrid"
-DB_PATH="./data/ongrid.db"
+DB_PATH="./data/nexus_hilbert.db"
 COMPOSE_FILE=""
 DRY_RUN=0
 MIGRATE_MYSQL=0
@@ -29,7 +29,7 @@ usage: migrate-brand.sh [--dry-run] [--data-dir DIR] [--db-name NAME]
   --dry-run       print the plan without touching files or databases
   --data-dir      legacy data directory (default /var/lib/ongrid)
   --db-name       legacy database name (default ongrid)
-  --db-path       legacy SQLite file (default ./data/ongrid.db)
+  --db-path       legacy SQLite file (default ./data/nexus_hilbert.db)
   --compose-file  optional Compose file to inspect
   --mysql         also copy the MySQL database with mysqldump/mysql
 EOF

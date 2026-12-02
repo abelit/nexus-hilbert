@@ -23,7 +23,7 @@ type DeliveryMetrics struct {
 }
 
 func NewDeliveryMetrics(reg prometheus.Registerer) (*DeliveryMetrics, error) {
-	m := &DeliveryMetrics{attempts: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "ongrid_im_approval_deliveries_total", Help: "IM approval delivery attempts by outcome."}, []string{"provider", "outcome"}), backlog: prometheus.NewGaugeVec(prometheus.GaugeOpts{Name: "ongrid_im_approval_backlog", Help: "Undelivered or failed approval notifications."}, []string{"provider"}), oldest: prometheus.NewGaugeVec(prometheus.GaugeOpts{Name: "ongrid_im_approval_oldest_seconds", Help: "Age of the oldest notification awaiting delivery."}, []string{"provider"})}
+	m := &DeliveryMetrics{attempts: prometheus.NewCounterVec(prometheus.CounterOpts{Name: "nexus_hilbert_im_approval_deliveries_total", Help: "IM approval delivery attempts by outcome."}, []string{"provider", "outcome"}), backlog: prometheus.NewGaugeVec(prometheus.GaugeOpts{Name: "nexus_hilbert_im_approval_backlog", Help: "Undelivered or failed approval notifications."}, []string{"provider"}), oldest: prometheus.NewGaugeVec(prometheus.GaugeOpts{Name: "nexus_hilbert_im_approval_oldest_seconds", Help: "Age of the oldest notification awaiting delivery."}, []string{"provider"})}
 	for _, c := range []prometheus.Collector{m.attempts, m.backlog, m.oldest} {
 		if err := reg.Register(c); err != nil {
 			return nil, err

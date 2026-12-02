@@ -16,7 +16,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
-const databaseMetricsSecretDir = "/var/lib/ongrid-edge/secrets"
+const databaseMetricsSecretDir = "/var/lib/nexus-hilbert-edge/secrets"
 
 var databaseMetricsSourceIDRE = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`)
 

@@ -7,7 +7,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
 )
 
-const testTextfileDir = `C:\ProgramData\ongrid-edge\plugins\hostmetrics\textfile`
+const testTextfileDir = `C:\ProgramData\nexus-hilbert-edge\plugins\hostmetrics\textfile`
 
 func TestBuildArgsWindowsOmitsNodeExporterFlags(t *testing.T) {
 	cfg := plugins.PluginConfig{Spec: map[string]interface{}{
@@ -92,9 +92,9 @@ func TestBuildArgsLinuxUnchanged(t *testing.T) {
 		"--collector.textfile",
 		"--no-collector.net",
 		"--collector.extra",
-		"--collector.textfile.directory=/var/lib/ongrid-edge/plugins/hostmetrics/textfile",
+		"--collector.textfile.directory=/var/lib/nexus-hilbert-edge/plugins/hostmetrics/textfile",
 	}
-	got := buildArgsFor("linux", cfg, "/var/lib/ongrid-edge/plugins/hostmetrics/textfile")
+	got := buildArgsFor("linux", cfg, "/var/lib/nexus-hilbert-edge/plugins/hostmetrics/textfile")
 	if strings.Join(got, "\x00") != strings.Join(want, "\x00") {
 		t.Fatalf("argv = %v, want %v", got, want)
 	}

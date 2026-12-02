@@ -20,7 +20,7 @@ type SCServiceController struct {
 }
 
 // NewServiceController 创建 sc.exe ServiceController。
-// serviceName 是 Windows Service 名称（如 "ongrid-edge"）。
+// serviceName 是 Windows Service 名称（如 "nexus-hilbert-edge"）。
 func NewServiceController(serviceName string) ServiceController {
 	return &SCServiceController{name: serviceName}
 }

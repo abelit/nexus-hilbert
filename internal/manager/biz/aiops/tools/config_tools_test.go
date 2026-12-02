@@ -115,7 +115,7 @@ func TestConfigDraftToolInfoDescribesDraftValidationContract(t *testing.T) {
 			t.Fatalf("Parameters should describe alert draft contract, missing %q: %s", want, params)
 		}
 	}
-	for _, overSpecified := range []string{`conn_type=\"current\"`, `clamp_min`, `ongrid_source=\"db:...\"`} {
+	for _, overSpecified := range []string{`conn_type=\"current\"`, `clamp_min`, `nexus_hilbert_source=\"db:...\"`} {
 		if strings.Contains(params, overSpecified) {
 			t.Fatalf("Parameters should not hard-code database PromQL policy %q: %s", overSpecified, params)
 		}

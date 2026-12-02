@@ -24,8 +24,8 @@ func startAgentSpan(ctx context.Context, session *aiopsmodel.Session, name strin
 			attribute.String("gen_ai.operation.name", "invoke_agent"),
 			attribute.String("gen_ai.agent.name", name),
 			attribute.String("gen_ai.conversation.id", conversationID),
-			attribute.String("ongrid.agent.session.id", session.ID),
-			attribute.Bool("ongrid.agent.content.capture", tracing.AgentContentEnabled()),
+			attribute.String("nexus_hilbert.agent.session.id", session.ID),
+			attribute.Bool("nexus_hilbert.agent.content.capture", tracing.AgentContentEnabled()),
 		),
 	)
 }

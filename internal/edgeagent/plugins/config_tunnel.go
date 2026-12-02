@@ -75,9 +75,9 @@ func NewTunnelConfigFetcher(client tunnel.Client, knownPlugins []string) *Tunnel
 func NewTunnelConfigFetcherWithCredentials(client tunnel.Client, knownPlugins []string, accessKey, secretKey string) *TunnelConfigFetcher {
 	secretBaseDir := strings.TrimSpace(envcompat.Get("EDGE_SECRET_DIR"))
 	if secretBaseDir == "" {
-		secretBaseDir = "/var/lib/ongrid-edge/secrets"
+		secretBaseDir = "/var/lib/nexus-hilbert-edge/secrets"
 		if runtime.GOOS == "windows" {
-			secretBaseDir = `C:\ProgramData\ongrid-edge\secrets`
+			secretBaseDir = `C:\ProgramData\nexus-hilbert-edge\secrets`
 		}
 	}
 	return &TunnelConfigFetcher{

@@ -81,7 +81,7 @@ func newMySQLTestPair(t *testing.T) (*gorm.DB, *gorm.DB) {
 }
 
 func TestRunMigrationsLocked_SerializesConcurrentSQLiteMigrations(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "ongrid.db")
+	path := filepath.Join(t.TempDir(), "nexus_hilbert.db")
 	db1, err := Open(config.DBConfig{Dialect: "sqlite", Path: path}, nil)
 	if err != nil {
 		t.Fatalf("open db1: %v", err)
@@ -127,7 +127,7 @@ func TestRunMigrationsLocked_SerializesConcurrentSQLiteMigrations(t *testing.T) 
 }
 
 func TestRunMigrationsLocked_TimesOutWhenLockHeld(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "ongrid.db")
+	path := filepath.Join(t.TempDir(), "nexus_hilbert.db")
 	db, err := Open(config.DBConfig{Dialect: "sqlite", Path: path}, nil)
 	if err != nil {
 		t.Fatalf("open db: %v", err)

@@ -24,7 +24,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "ongrid-prometheus"
+        "uid": "nexus-hilbert-prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -110,7 +110,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "ongrid-prometheus"
+            "uid": "nexus-hilbert-prometheus"
           },
           "editorMode": "code",
           "expr": "100 * (1 - avg by (device_id) (rate(node_cpu_seconds_total{device_id=\"$device_id\",mode=\"idle\"}[5m])))",
@@ -125,7 +125,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "ongrid-prometheus"
+        "uid": "nexus-hilbert-prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -211,7 +211,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "ongrid-prometheus"
+            "uid": "nexus-hilbert-prometheus"
           },
           "editorMode": "code",
           "expr": "100 * (1 - (node_memory_MemAvailable_bytes{device_id=\"$device_id\"} / node_memory_MemTotal_bytes{device_id=\"$device_id\"}))",
@@ -226,7 +226,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "ongrid-prometheus"
+        "uid": "nexus-hilbert-prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -310,7 +310,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "ongrid-prometheus"
+            "uid": "nexus-hilbert-prometheus"
           },
           "editorMode": "code",
           "expr": "node_load1{device_id=\"$device_id\"}",
@@ -325,7 +325,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "ongrid-prometheus"
+        "uid": "nexus-hilbert-prometheus"
       },
       "fieldConfig": {
         "defaults": {
@@ -392,7 +392,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "ongrid-prometheus"
+            "uid": "nexus-hilbert-prometheus"
           },
           "editorMode": "code",
           "expr": "sum by (device_id) (rate(node_network_receive_bytes_total{device_id=\"$device_id\"}[5m]))",
@@ -408,7 +408,7 @@
   "refresh": "30s",
   "schemaVersion": 39,
   "tags": [
-    "ongrid",
+    "nexus-hilbert",
     "server"
   ],
   "templating": {
@@ -421,7 +421,7 @@
         },
         "datasource": {
           "type": "prometheus",
-          "uid": "ongrid-prometheus"
+          "uid": "nexus-hilbert-prometheus"
         },
         "definition": "label_values(node_load1, device_id)",
         "hide": 0,
@@ -450,7 +450,7 @@
   "timepicker": {},
   "timezone": "browser",
   "title": "服务器详情",
-  "uid": "ongrid-server-detail",
+  "uid": "nexus-hilbert-server-detail",
   "version": 1,
   "weekStart": ""
 }

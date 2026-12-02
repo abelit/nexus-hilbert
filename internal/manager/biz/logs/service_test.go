@@ -292,7 +292,7 @@ func TestServiceSelectionSecretsAndIndependentConnectionChecks(t *testing.T) {
 
 	var authMu sync.Mutex
 	seenAuth := map[string]int{}
-	probePattern := regexp.MustCompile(`ongrid-log-probe-[A-Za-z0-9_-]+`)
+	probePattern := regexp.MustCompile(`nexus-hilbert-log-probe-[A-Za-z0-9_-]+`)
 	es := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		authMu.Lock()
 		seenAuth[r.Header.Get("Authorization")]++
@@ -396,7 +396,7 @@ func TestServiceSelectionSecretsAndIndependentConnectionChecks(t *testing.T) {
 	authMu.Unlock()
 	select {
 	case config := <-grafanaSyncer.elasticsearch:
-		if config.URL != es.URL || config.IndexPattern != "logs-ongrid.*.otel-prod" || config.APIKey != "query-key" {
+		if config.URL != es.URL || config.IndexPattern != "logs-nexus_hilbert.*.otel-prod" || config.APIKey != "query-key" {
 			t.Fatalf("Grafana Elasticsearch config = %+v", config)
 		}
 	case <-time.After(2 * time.Second):
@@ -469,7 +469,7 @@ func TestServiceSelectionSecretsAndIndependentConnectionChecks(t *testing.T) {
 	second, err := svc.Save(context.Background(), bizlogs.SaveInput{
 		WriteEndpoints:     []string{es.URL},
 		QueryEndpoint:      es.URL,
-		Dataset:            "ongrid.application",
+		Dataset:            "nexus_hilbert.application",
 		Namespace:          "prod",
 		WriteCredentialRef: "es-write",
 		QueryCredentialRef: "es-query",
@@ -631,7 +631,7 @@ func TestServiceReplacementSelectionUsesOnlyNewElasticsearch(t *testing.T) {
 	svc.SetConnectionEdgeInventory(fixedEdgeInventory{{EdgeID: 42, Online: true}})
 	first, err := svc.Save(context.Background(), bizlogs.SaveInput{
 		WriteEndpoints: []string{es.URL}, QueryEndpoint: es.URL,
-		Dataset: "ongrid.host", Namespace: "old",
+		Dataset: "nexus_hilbert.host", Namespace: "old",
 		WriteCredentialRef: "write-v1", QueryCredentialRef: "query-v1", TLSInsecure: true,
 	})
 	if err != nil {
@@ -642,7 +642,7 @@ func TestServiceReplacementSelectionUsesOnlyNewElasticsearch(t *testing.T) {
 	}
 	second, err := svc.Save(context.Background(), bizlogs.SaveInput{
 		WriteEndpoints: []string{es.URL}, QueryEndpoint: es.URL,
-		Dataset: "ongrid.host", Namespace: "new",
+		Dataset: "nexus_hilbert.host", Namespace: "new",
 		WriteCredentialRef: "write-v2", QueryCredentialRef: "query-v2", TLSInsecure: true,
 	})
 	if err != nil {
@@ -731,7 +731,7 @@ func TestServiceCloseCursorUsesOriginElasticsearchAfterBackendSwitch(t *testing.
 		Name: "external-elasticsearch", Type: logsmodel.BackendTypeElasticsearch,
 		Status: logsmodel.BackendStatusSelected, Generation: 1,
 		WriteEndpointsJSON: `["` + oldServer.URL + `"]`, QueryEndpoint: oldServer.URL,
-		Dataset: "ongrid.system", Namespace: "default", IndexPattern: "logs-ongrid.default.otel-*",
+		Dataset: "ongrid.system", Namespace: "default", IndexPattern: "logs-nexus_hilbert.default.otel-*",
 		WriteCredentialRef: "old-write", QueryCredentialRef: "old-query", TLSInsecure: true,
 	}
 	if err := repo.SaveBackend(t.Context(), oldBackend); err != nil {
@@ -741,7 +741,7 @@ func TestServiceCloseCursorUsesOriginElasticsearchAfterBackendSwitch(t *testing.
 		Name: "external-elasticsearch", Type: logsmodel.BackendTypeElasticsearch,
 		Status: logsmodel.BackendStatusUnselected, Generation: 2,
 		WriteEndpointsJSON: `["` + newServer.URL + `"]`, QueryEndpoint: newServer.URL,
-		Dataset: "ongrid.system", Namespace: "default", IndexPattern: "logs-ongrid.default.otel-*",
+		Dataset: "ongrid.system", Namespace: "default", IndexPattern: "logs-nexus_hilbert.default.otel-*",
 		WriteCredentialRef: "new-write", QueryCredentialRef: "new-query", TLSInsecure: true,
 	}
 	if err := repo.SaveBackend(t.Context(), newBackend); err != nil {
@@ -810,7 +810,7 @@ func TestServiceSelectChecksEveryWriteEndpointWithoutBroadeningWriteKey(t *testi
 	svc.SetConnectionEdgeInventory(fixedEdgeInventory{{EdgeID: 42, Online: true}})
 	backend, err := svc.Save(context.Background(), bizlogs.SaveInput{
 		WriteEndpoints: []string{firstEndpoint.URL, secondEndpoint.URL}, QueryEndpoint: firstEndpoint.URL,
-		Dataset: "ongrid.host", Namespace: "prod",
+		Dataset: "nexus_hilbert.host", Namespace: "prod",
 		WriteCredentialRef: "write", QueryCredentialRef: "query", TLSInsecure: true,
 	})
 	if err != nil {
@@ -922,7 +922,7 @@ func TestServiceStoresDirectAPIKeysAsManagedWriteOnlyCredentials(t *testing.T) {
 
 	unchanged, err := svc.Save(context.Background(), bizlogs.SaveInput{
 		WriteEndpoints: []string{"https://es.example.com"}, QueryEndpoint: "https://es.example.com",
-		Dataset: "ongrid.application", Namespace: "prod",
+		Dataset: "nexus_hilbert.application", Namespace: "prod",
 	})
 	if err != nil {
 		t.Fatalf("Save(blank write-only fields): %v", err)
@@ -936,7 +936,7 @@ func TestServiceStoresDirectAPIKeysAsManagedWriteOnlyCredentials(t *testing.T) {
 
 	rotated, err := svc.Save(context.Background(), bizlogs.SaveInput{
 		WriteEndpoints: []string{"https://es.example.com"}, QueryEndpoint: "https://es.example.com",
-		Dataset: "ongrid.application", Namespace: "prod", WriteAPIKey: "encoded-write-v2",
+		Dataset: "nexus_hilbert.application", Namespace: "prod", WriteAPIKey: "encoded-write-v2",
 	})
 	if err != nil {
 		t.Fatalf("Save(rotate write key): %v", err)

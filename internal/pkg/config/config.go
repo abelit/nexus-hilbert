@@ -5,7 +5,7 @@
 //
 // Field grouping reflects the post-pivot stack: HTTP / metrics, DB (MySQL
 // default, SQLite opt-in), JWT (iam), OpenAI (llm), Admin bootstrap (cloud
-// only), Edge (ongrid-edge).
+// only), Edge (nexus-hilbert-edge).
 package config
 
 import (
@@ -20,7 +20,7 @@ import (
 )
 
 // Config is the top-level runtime configuration shared by ongrid and
-// ongrid-edge. Fields unused by one binary are simply ignored.
+// nexus-hilbert-edge. Fields unused by one binary are simply ignored.
 type Config struct {
 	ExternalMCP ExternalMCPConfig
 	HTTPAddr    string
@@ -448,7 +448,7 @@ type AdminConfig struct {
 	Password string
 }
 
-// EdgeConfig is consumed only by ongrid-edge to dial the cloud tunnel.
+// EdgeConfig is consumed only by nexus-hilbert-edge to dial the cloud tunnel.
 type EdgeConfig struct {
 	CloudAddr        string
 	AccessKey        string
@@ -459,7 +459,7 @@ type EdgeConfig struct {
 	// behaves. Defaults to "off" because the hostmetrics + procmetrics
 	// plugins now expose host / per-process metrics to the manager via
 	// direct Prometheus scrape — pushing duplicate samples via tunnel
-	// produces noisy "ongrid_source=embedded" extra series in panel
+	// produces noisy "nexus_hilbert_source=embedded" extra series in panel
 	// legends.
 	//
 	// Values:

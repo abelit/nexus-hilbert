@@ -1,10 +1,10 @@
 // Package traces is the edge-side `traces` plugin.
 //
 // It wraps an OpenTelemetry Collector (otelcol-contrib) subprocess:
-// ongrid-edge writes an otelcol config derived from the manager-pushed
+// nexus-hilbert-edge writes an otelcol config derived from the manager-pushed
 // PluginConfig, spawns otelcol-contrib, and lets it accept OTLP gRPC/HTTP
 // from local applications and push directly to manager nginx /v1/traces.
-// ongrid-edge does not touch the trace byte stream.
+// nexus-hilbert-edge does not touch the trace byte stream.
 //
 // Plugin name "traces" is plural — OTel signal naming convention
 // and matches the OTLP endpoint path /v1/traces.
@@ -21,13 +21,13 @@ import (
 // directory key under <workDir>/plugins/.
 const Name = "traces"
 
-// New constructs the traces plugin. binDir is where ongrid-edge looks for
-// the bundled otelcol-contrib binary (typically /usr/local/lib/ongrid-edge);
+// New constructs the traces plugin. binDir is where nexus-hilbert-edge looks for
+// the bundled otelcol-contrib binary (typically /usr/local/lib/nexus-hilbert-edge);
 // workDir is where rendered config + subprocess log live (typically
-// /var/lib/ongrid-edge/plugins).
+// /var/lib/nexus-hilbert-edge/plugins).
 //
 // The returned *plugins.SubprocessPlugin satisfies plugins.Plugin and is
-// registered with the Supervisor by ongrid-edge main.
+// registered with the Supervisor by nexus-hilbert-edge main.
 func New(binDir, workDir string, log *slog.Logger) plugins.Plugin {
 	binary := plugins.BinaryPath(binDir, "otelcol-contrib")
 	return plugins.NewSubprocess(plugins.SubprocessOpts{

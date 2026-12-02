@@ -88,7 +88,7 @@ var dialectGuide = map[string]string{
 	"promql": `PromQL（Prometheus 查询语言）。规则：
 - 用 ongrid 已有的 metric：node_cpu_seconds_total, node_memory_MemAvailable_bytes,
   node_filesystem_avail_bytes, node_load1, node_network_*_bytes_total,
-  node_disk_*_bytes_total, host_cpu_pct, host_mem_pct, host_disk_used_pct, ongrid_edge_status
+  node_disk_*_bytes_total, host_cpu_pct, host_mem_pct, host_disk_used_pct, nexus_hilbert_edge_status
 - by/without 聚合：sum by (device_id) / avg by (host)
 - 速率：rate(metric[5m])
 - 严禁编造 metric 名

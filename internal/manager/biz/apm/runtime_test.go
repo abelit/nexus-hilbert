@@ -44,7 +44,7 @@ func TestRuntimePromQL(t *testing.T) {
 		inputs = append(inputs, map[string]any{"series": name + "{" + scope + extra + "}", "values": values})
 	}
 	add("go_memstats_alloc_bytes_total", "", "0 60 120 0 60 120")
-	add("go_memstats_alloc_bytes_total", `,ongrid_source="k8s:app-metrics"`, "0+60000x5")
+	add("go_memstats_alloc_bytes_total", `,nexus_hilbert_source="k8s:app-metrics"`, "0+60000x5")
 	add("go_gc_duration_seconds_sum", "", "0 0.6 1.2 0 0.6 1.2")
 	add("go_gc_duration_seconds_count", "", "0 6 12 0 6 12")
 	add("jvm_memory_used_bytes", `,jvm_memory_type="heap",jvm_memory_pool_name="eden"`, "10+0x5")
@@ -73,20 +73,20 @@ func TestRuntimePromQL(t *testing.T) {
 	add("jvm_memory_limit_bytes", `,jvm_memory_type="non_heap",jvm_memory_pool_name="code"`, "500+0x5")
 	add("jvm_memory_used_after_last_gc_bytes", `,jvm_memory_type="heap",jvm_memory_pool_name="old"`, "25+0x5")
 	add("nodejs_eventloop_time_seconds_total", `,nodejs_eventloop_state="active"`, "0+15x5")
-	add("ongrid_apm_process_cpu_seconds_total", `,process_pid="21",process_start_ticks="100"`, "0+6x5")
-	add("ongrid_apm_process_cpu_seconds_total", `,process_pid="22",process_start_ticks="200"`, "0 12 24 0 12 24")
-	add("ongrid_apm_process_cpu_seconds_total", `,process_pid="exited"`, "0 9000 18000 _ _ _")
+	add("nexus_hilbert_apm_process_cpu_seconds_total", `,process_pid="21",process_start_ticks="100"`, "0+6x5")
+	add("nexus_hilbert_apm_process_cpu_seconds_total", `,process_pid="22",process_start_ticks="200"`, "0 12 24 0 12 24")
+	add("nexus_hilbert_apm_process_cpu_seconds_total", `,process_pid="exited"`, "0 9000 18000 _ _ _")
 	add("process_cpu_seconds_total", "", "0+600x5") // SDK duplicate must not add to Edge CPU.
-	add("ongrid_apm_process_resident_memory_bytes", `,process_pid="21"`, "1024+0x5")
-	add("ongrid_apm_process_resident_memory_bytes", `,process_pid="22"`, "2048+0x5")
-	add("ongrid_apm_process_resident_memory_bytes", `,process_pid="exited"`, "9000 9000 9000 _ _ _")
+	add("nexus_hilbert_apm_process_resident_memory_bytes", `,process_pid="21"`, "1024+0x5")
+	add("nexus_hilbert_apm_process_resident_memory_bytes", `,process_pid="22"`, "2048+0x5")
+	add("nexus_hilbert_apm_process_resident_memory_bytes", `,process_pid="exited"`, "9000 9000 9000 _ _ _")
 	add("process_resident_memory_bytes", "", "99999+0x5")
 	add("process_memory_usage_bytes", "", "99999+0x5")
-	add("ongrid_apm_process_virtual_memory_bytes", "", "8192+0x5")
-	add("ongrid_apm_process_threads", "", "5+0x5")
-	add("ongrid_apm_process_open_fds", "", "4+0x5")
-	add("ongrid_apm_process_io_read_bytes_total", "", "0+600x5")
-	add("ongrid_apm_process_io_write_bytes_total", "", "0+1200x5")
+	add("nexus_hilbert_apm_process_virtual_memory_bytes", "", "8192+0x5")
+	add("nexus_hilbert_apm_process_threads", "", "5+0x5")
+	add("nexus_hilbert_apm_process_open_fds", "", "4+0x5")
+	add("nexus_hilbert_apm_process_io_read_bytes_total", "", "0+600x5")
+	add("nexus_hilbert_apm_process_io_write_bytes_total", "", "0+1200x5")
 	samples := []any{}
 	for _, item := range []struct {
 		name  string
@@ -146,13 +146,13 @@ func TestRuntimeMetricsStopAfterLastProcessObservation(t *testing.T) {
 		inputs = append(inputs, map[string]any{"series": fmt.Sprintf(`%s{service_name="orders",service_namespace="trade",deployment_environment_name="production",service_instance_id=%q}`, metric, instance), "values": values})
 	}
 	for _, metric := range []string{"cpu_seconds_total", "io_read_bytes_total", "io_write_bytes_total"} {
-		add("ongrid_apm_process_"+metric, "retired", "0+1x4 _x36")
-		add("ongrid_apm_process_"+metric, "running", "0+0x40")
+		add("nexus_hilbert_apm_process_"+metric, "retired", "0+1x4 _x36")
+		add("nexus_hilbert_apm_process_"+metric, "running", "0+0x40")
 	}
-	add("ongrid_apm_process_cpu_seconds_total", "parallel", "0+1x40")
-	add("ongrid_apm_process_resident_memory_bytes", "retired", "1024+0x4 _x36")
-	add("ongrid_apm_process_resident_memory_bytes", "running", "1024+0x40")
-	add("ongrid_apm_process_resident_memory_bytes", "parallel", "1024+0x40")
+	add("nexus_hilbert_apm_process_cpu_seconds_total", "parallel", "0+1x40")
+	add("nexus_hilbert_apm_process_resident_memory_bytes", "retired", "1024+0x4 _x36")
+	add("nexus_hilbert_apm_process_resident_memory_bytes", "running", "1024+0x40")
+	add("nexus_hilbert_apm_process_resident_memory_bytes", "parallel", "1024+0x40")
 	for _, metric := range []string{"go_goroutine_count", "go_memory_gc_cycles_total", "jvm_thread_count", "nodejs_eventloop_utilization_ratio", "process_cpu_seconds_total", "process_resident_memory_bytes"} {
 		// OBI keeps exporting cached runtime values after Edge observes the exit.
 		add(metric, "retired", "1+0x25 _x15")
@@ -242,7 +242,7 @@ func TestRuntimeTimeWindowPromQL(t *testing.T) {
 	}
 	inputs := []any{}
 	add := func(metric, instance, values string) {
-		inputs = append(inputs, map[string]any{"series": fmt.Sprintf(`%s{service="orders",service_name="orders",service_namespace="trade",deployment_environment_name="production",span_kind="SPAN_KIND_SERVER",ongrid_source="obi",service_instance_id=%q}`, metric, instance), "values": values})
+		inputs = append(inputs, map[string]any{"series": fmt.Sprintf(`%s{service="orders",service_name="orders",service_namespace="trade",deployment_environment_name="production",span_kind="SPAN_KIND_SERVER",nexus_hilbert_source="obi",service_instance_id=%q}`, metric, instance), "values": values})
 	}
 	add("http_server_request_duration_seconds_count", "cached", "5+0x4")
 	add("http_server_request_duration_seconds_count", "active", "0+1x4")
@@ -250,12 +250,12 @@ func TestRuntimeTimeWindowPromQL(t *testing.T) {
 	add("http_server_request_duration_seconds_count", "new", "_ _ _ 5 5")
 	add("http_server_request_duration_seconds_count", "single", "_ _ _ _ 7")
 	add("http_server_request_duration_seconds_count", "route", "5+0x4")
-	inputs = append(inputs, map[string]any{"series": `http_server_request_duration_seconds_count{service_name="orders",service_namespace="trade",deployment_environment_name="production",ongrid_source="obi",service_instance_id="route",http_route="/new"}`, "values": "_ _ _ _ 1"})
+	inputs = append(inputs, map[string]any{"series": `http_server_request_duration_seconds_count{service_name="orders",service_namespace="trade",deployment_environment_name="production",nexus_hilbert_source="obi",service_instance_id="route",http_route="/new"}`, "values": "_ _ _ _ 1"})
 	inputs = append(inputs, map[string]any{"series": `http_server_request_duration_seconds_count{service_name="orders",service_namespace="trade",deployment_environment_name="production",service_instance_id="sdk-idle"}`, "values": "5+0x4"})
 	add("traces_spanmetrics_calls_total", "cached-trace", "5+0x4")
 	add("traces_spanmetrics_calls_total", "new-trace", "_ _ _ _ 1")
-	add("ongrid_apm_process_resident_memory_bytes", "idle", "_ _ _ 10 10")
-	add("ongrid_apm_process_resident_memory_bytes", "exited", "10 10 _ _ _")
+	add("nexus_hilbert_apm_process_resident_memory_bytes", "idle", "_ _ _ 10 10")
+	add("nexus_hilbert_apm_process_resident_memory_bytes", "exited", "10 10 _ _ _")
 	add("go_goroutine_count", "exited", "7 7 _ _ _")
 	add("go_goroutine_count", "zero", "_ _ _ 0 0")
 	add("go_processor_limit", "zero", "_ _ _ 2 2")

@@ -956,7 +956,7 @@ type ElasticsearchLogsForm = {
   tlsInsecure: boolean;
 };
 
-const defaultElasticsearchDataset = 'ongrid.system';
+const defaultElasticsearchDataset = 'nexus_hilbert.system';
 const defaultElasticsearchNamespace = 'default';
 
 const emptyElasticsearchLogsForm: ElasticsearchLogsForm = {
@@ -1003,7 +1003,7 @@ function LogsIntegrationCard() {
   const current = currentLogBackend(backend);
   const exploreUrl = useGrafanaExploreLink(
     selected === 'elasticsearch' ? 'ongrid-elasticsearch' : 'ongrid-loki',
-    selected === 'elasticsearch' ? '*' : '{ongrid_source=~".+"}',
+    selected === 'elasticsearch' ? '*' : '{nexus_hilbert_source=~".+"}',
   );
 
   useAssistantPage('集成设置', 'Integrations', {

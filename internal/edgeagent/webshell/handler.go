@@ -194,5 +194,5 @@ func validateTarget(target string) error {
 // the manager-side ssh.NewClientConn fails with a useful message
 // rather than a generic "EOF on protocol read".
 func writeStreamError(s io.Writer, msg string) {
-	_, _ = io.WriteString(s, "ongrid-edge webshell forwarder: "+msg+"\n")
+	_, _ = io.WriteString(s, "nexus-hilbert-edge webshell forwarder: "+msg+"\n")
 }

@@ -210,7 +210,7 @@ type PluginRow struct {
 // pluginDefaultEnabled declares the on-by-default policy for fresh
 // edges that don't yet have a row in edge_plugin_configs. Every
 // subprocess + push path ships in the edge tarball (install-edge.sh
-// drops the binaries into /usr/local/lib/ongrid-edge), so they're
+// drops the binaries into /usr/local/lib/nexus-hilbert-edge), so they're
 // safe to auto-start on first connect. Without this every freshly
 // installed edge shows up with empty Monitor panels and silent log /
 // trace ingestion until an operator hand-clicks every toggle on

@@ -128,7 +128,7 @@ func profileMode(spec map[string]any) (string, error) {
 func resourceAttributes(edgeID uint64, profileType, serviceName string) []map[string]any {
 	attrs := []map[string]any{
 		{"key": "device_id", "value": strconv.FormatUint(edgeID, 10), "action": "upsert"},
-		{"key": "ongrid_source", "value": "otel_profiles", "action": "upsert"},
+		{"key": "nexus_hilbert_source", "value": "otel_profiles", "action": "upsert"},
 		{"key": "profile.type", "value": profileType, "action": "upsert"},
 	}
 	if serviceName != "" {

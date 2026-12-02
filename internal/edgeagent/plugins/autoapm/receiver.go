@@ -25,7 +25,7 @@ type processBinding struct {
 func resourceBindings(samples []tunnel.PromSample) map[[4]string][]processBinding {
 	out := map[[4]string][]processBinding{}
 	for _, sample := range samples {
-		if sample.Name != "ongrid_apm_process_scrape_success" || sample.Value != 1 || sample.Labels["ongrid_target_id"] == "" {
+		if sample.Name != "nexus_hilbert_apm_process_scrape_success" || sample.Value != 1 || sample.Labels["nexus_hilbert_target_id"] == "" {
 			continue
 		}
 		labels := sample.Labels
@@ -35,7 +35,7 @@ func resourceBindings(samples []tunnel.PromSample) map[[4]string][]processBindin
 			continue
 		}
 		key := [4]string{labels["service_name"], labels["service_namespace"], labels["deployment_environment_name"], labels["service_instance_id"]}
-		out[key] = append(out[key], processBinding{PID: int32(pid), StartTicks: start, TargetID: labels["ongrid_target_id"], ContainerName: labels["container_name"], ContainerID: labels["container_id"], ObservedAt: sample.TsMs})
+		out[key] = append(out[key], processBinding{PID: int32(pid), StartTicks: start, TargetID: labels["nexus_hilbert_target_id"], ContainerName: labels["container_name"], ContainerID: labels["container_id"], ObservedAt: sample.TsMs})
 	}
 	return out
 }

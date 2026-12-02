@@ -51,7 +51,7 @@ func adapt(s *Step) {
 	// LangSmith trace.session_id identifies a project, not a conversation.
 	s.SessionID = stringAttr(a, "gen_ai.conversation.id", "session.id", "langsmith.metadata.thread_id", "langsmith.metadata.session_id", "langsmith.metadata.conversation_id", "traceloop.association.properties.session_id", "traceloop.association.properties.thread_id")
 	if s.Scope.Name == "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/chatruntime" || s.Scope.Name == "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/agent" {
-		s.ChatSessionID = stringAttr(a, "ongrid.agent.session.id")
+		s.ChatSessionID = stringAttr(a, "nexus_hilbert.agent.session.id")
 	}
 	if s.Identity.Environment == "" {
 		s.Identity.Environment = stringAttr(a, "langfuse.environment")

@@ -75,7 +75,7 @@ function backend(status: LogBackend['status'], currentBackend: LogBackend['curre
     query_endpoint: 'https://es.example.com:9200',
     dataset: 'ongrid.system',
     namespace: 'prod',
-    index_pattern: 'logs-ongrid.*.otel-prod',
+    index_pattern: 'logs-nexus_hilbert.*.otel-prod',
     write_credential_ref: 'write-key',
     query_credential_ref: 'query-key',
     has_custom_ca: false,
@@ -566,7 +566,7 @@ describe('SettingsIntegrations log backend presentation', () => {
     const panes = JSON.parse(target.searchParams.get('panes') ?? '{}');
     expect(panes.og.datasource).toBe('ongrid-loki');
     expect(panes.og.queries[0].datasource).toEqual({ type: 'loki', uid: 'ongrid-loki' });
-    expect(panes.og.queries[0].expr).toBe('{ongrid_source=~".+"}');
+    expect(panes.og.queries[0].expr).toBe('{nexus_hilbert_source=~".+"}');
   });
 
   it('tests an unselected Elasticsearch configuration without selecting it', async () => {

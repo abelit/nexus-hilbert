@@ -178,7 +178,7 @@ func TestGatewaySDKPreference(t *testing.T) {
 			attrs[k] = v
 		}
 		if obi {
-			attrs["ongrid.instrumentation.source"] = "obi"
+			attrs["nexus_hilbert.instrumentation.source"] = "obi"
 		}
 		res := &resource.Resource{}
 		for k, v := range attrs {

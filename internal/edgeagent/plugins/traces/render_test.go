@@ -96,7 +96,7 @@ func TestRenderHappyPath(t *testing.T) {
 		// Resource attribute injection: device_id is the load-bearing label.
 		"key: device_id",
 		`value: "42"`,
-		"key: ongrid_source",
+		"key: nexus_hilbert_source",
 		// Extra attribute echoes through.
 		"key: deployment_env",
 		// Pipeline shape: traces only, otlp -> resource/device -> batch ->

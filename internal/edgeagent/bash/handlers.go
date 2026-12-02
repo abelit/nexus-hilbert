@@ -8,7 +8,7 @@
 // Sandbox wiring at boot:
 //
 //   - Policy: cmdpolicy.DefaultReadOnly() always. If
-//     /etc/ongrid-edge/bash-policy.yaml exists we merge it on top
+//     /etc/nexus-hilbert-edge/bash-policy.yaml exists we merge it on top
 //     (operator extension/override path).
 //   - PathValidator: REUSES host_files.SandboxConfig — there is one
 //     allowlist and one validator on the edge, shared by every skill
@@ -41,7 +41,7 @@ import (
 // expected and silently ignored; parse errors are logged but boot
 // continues with the default-only baseline so a typo can't hose the
 // agent.
-const DefaultPolicyOverridePath = "/etc/ongrid-edge/bash-policy.yaml"
+const DefaultPolicyOverridePath = "/etc/nexus-hilbert-edge/bash-policy.yaml"
 
 // Register installs the bash.exec handler on client. log may be nil
 // (defaults to slog.Default()). Returns an error only when the
@@ -97,7 +97,7 @@ func Register(client tunnel.Client, log *slog.Logger) error {
 
 // makeHandler is split out so tests can wire a sandbox directly without
 // going through Register (which depends on the real fs at
-// /etc/ongrid-edge/bash-policy.yaml).
+// /etc/nexus-hilbert-edge/bash-policy.yaml).
 func makeHandler(sandbox *cmdpolicy.Sandbox, log *slog.Logger) tunnel.Handler {
 	if log == nil {
 		log = slog.Default()

@@ -507,7 +507,7 @@ func TestAutoheal_TwoOfFourMissing_StubsInserted(t *testing.T) {
 	if stubIDs["call_01"] || stubIDs["call_03"] {
 		t.Errorf("real responses got autohealed: %v", stubIDs)
 	}
-	if v := counterValue(t, reg, "ongrid_chat_tool_response_loss_total", "autoheal_stub", "host_bash"); v != 2 {
+	if v := counterValue(t, reg, "nexus_hilbert_chat_tool_response_loss_total", "autoheal_stub", "host_bash"); v != 2 {
 		t.Errorf("autoheal counter = %v, want 2", v)
 	}
 }

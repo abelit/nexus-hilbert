@@ -63,7 +63,7 @@ type Machine struct {
 	pc        ProcessController
 	// selfPathResolver 返回 supervisor 进程实际运行的 .exe 路径。
 	// 生产默认 os.Executable（edgedirs.BinDir 硬编码可能与
-	// 运行路径不一致，如旧 nssm 遗留的 C:\ongrid-edge\ 安装路径）。
+	// 运行路径不一致，如旧 nssm 遗留的 C:\nexus-hilbert-edge\ 安装路径）。
 	// 测试注入 stub 模拟非标准安装路径。
 	// nil 时 resolveSupervisorPath fallback 到 m.binDir + SupervisorBinaryName。
 	selfPathResolver func() (string, error)

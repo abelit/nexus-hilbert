@@ -291,7 +291,7 @@ func containsExplicitSourceMatcher(raw interface{}) bool {
 	if !ok {
 		return false
 	}
-	return strings.Contains(text, `ongrid_source="`) ||
+	return strings.Contains(text, `nexus_hilbert_source="`) ||
 		strings.Contains(text, `device_id="`) ||
 		strings.Contains(text, `instance="`) ||
 		strings.Contains(text, `service="`)

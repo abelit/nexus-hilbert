@@ -23,7 +23,7 @@ const (
 	logsLokiSecretSlot    = "loki_basic_auth"
 )
 
-var logsProbeIDPattern = regexp.MustCompile(`^ongrid-log-probe-[A-Za-z0-9_-]{20,64}$`)
+var logsProbeIDPattern = regexp.MustCompile(`^nexus-hilbert-log-probe-[A-Za-z0-9_-]{20,64}$`)
 var logsManagedRuntimeFilePattern = regexp.MustCompile(`^(elasticsearch_(api_key|authorization)\.g[1-9][0-9]*(\.generation)?|loki_authorization\.g[1-9][0-9]*(\.generation)?|elasticsearch_ca\.g[1-9][0-9]*\.pem|logs_probe\.g[1-9][0-9]*\.[0-9a-f]{16}\.log)$`)
 
 func (t *TunnelConfigFetcher) materializeLogsRuntime(ctx context.Context, cfg PluginConfig) (PluginConfig, error) {

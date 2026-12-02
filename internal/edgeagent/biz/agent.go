@@ -85,7 +85,7 @@ type Config struct {
 	Kubernetes *tunnel.KubernetesInfo
 
 	// UpgradeStageDir is where agent_upgrade stages downloaded binaries.
-	// Default /var/lib/ongrid-edge/.upgrade. Empty disables the
+	// Default /var/lib/nexus-hilbert-edge/.upgrade. Empty disables the
 	// MethodAgentUpgrade handler entirely (useful for dev where systemd
 	// isn't available — manager will see "method not found").
 	UpgradeStageDir string
@@ -177,7 +177,7 @@ func NewAgent(client tunnel.Client, collector Collector, cfg Config, log *slog.L
 	}
 	captureDir := strings.TrimSpace(cfg.PacketCaptureDir)
 	if captureDir == "" {
-		captureDir = "/var/lib/ongrid-edge/pcap"
+		captureDir = "/var/lib/nexus-hilbert-edge/pcap"
 	}
 	capturer, err := packetcapture.New(captureDir)
 	if err != nil {

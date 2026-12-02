@@ -55,7 +55,7 @@ func buildRuns(trace *Trace) {
 		current := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
 		step := &trace.Steps[current.index]
-		if capture, ok := step.Attributes["ongrid.agent.content.capture"].(bool); ok {
+		if capture, ok := step.Attributes["nexus_hilbert.agent.content.capture"].(bool); ok {
 			current.captureDisabled = !capture
 		}
 		if current.captureDisabled {

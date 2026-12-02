@@ -68,7 +68,7 @@ func TestAPMLogCorrelationIntegration(t *testing.T) {
 				if err := os.WriteFile(filepath.Join(dir, "key"), []byte("test-only"), 0644); err != nil {
 					t.Fatal(err)
 				}
-				spec := map[string]any{"backend": backend, "enable_journald": false, "start_at": "beginning", "sources": []any{map[string]any{"id": "apm-test", "include": []any{"/apm/source.log"}, "parser": "json"}}, "backend_generation": 1, "elasticsearch_endpoints": []any{"http://elasticsearch:9200"}, "elasticsearch_api_key_file": "/apm/key", "elasticsearch_dataset": "ongrid.host", "elasticsearch_namespace": "apm-test", "elasticsearch_tls_insecure_skip_verify": true, "loki_auth_mode": "none"}
+				spec := map[string]any{"backend": backend, "enable_journald": false, "start_at": "beginning", "sources": []any{map[string]any{"id": "apm-test", "include": []any{"/apm/source.log"}, "parser": "json"}}, "backend_generation": 1, "elasticsearch_endpoints": []any{"http://elasticsearch:9200"}, "elasticsearch_api_key_file": "/apm/key", "elasticsearch_dataset": "nexus_hilbert.host", "elasticsearch_namespace": "apm-test", "elasticsearch_tls_insecure_skip_verify": true, "loki_auth_mode": "none"}
 				raw, err := render(plugins.PluginConfig{EdgeID: 42, Endpoint: "http://loki:3100/otlp/v1/logs", Spec: spec})
 				if err != nil {
 					t.Fatal(err)
@@ -100,7 +100,7 @@ func TestAPMLogCorrelationIntegration(t *testing.T) {
 				})
 				var searcher logquery.Searcher = logquery.New("http://127.0.0.1:13100", nil)
 				if backend == backendExternalES {
-					searcher, err = logquery.NewElasticsearchClient(logquery.ElasticsearchConfig{Endpoint: "http://127.0.0.1:19200", IndexPattern: "logs-ongrid.host.otel-*", APIKey: "test-only", AllowInsecureHTTP: true}, nil, nil)
+					searcher, err = logquery.NewElasticsearchClient(logquery.ElasticsearchConfig{Endpoint: "http://127.0.0.1:19200", IndexPattern: "logs-nexus_hilbert.host.otel-*", APIKey: "test-only", AllowInsecureHTTP: true}, nil, nil)
 					if err != nil {
 						t.Fatal(err)
 					}

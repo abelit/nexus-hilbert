@@ -896,11 +896,11 @@ type GetProcessListResponse struct {
 // AgentUpgradeRequest tells the edge agent to swap its own binary to
 // the artifact at URL. The agent stream-downloads to a private staging
 // area, verifies the artifact's sha256, atomically renames it to
-// `/var/lib/ongrid-edge/.upgrade/pending`, then exits cleanly.
+// `/var/lib/nexus-hilbert-edge/.upgrade/pending`, then exits cleanly.
 //
 // On the next process start (driven by systemd Restart=always), the
 // unit's ExecStartPre script (running as root) renames the staged
-// binary over `/usr/local/bin/ongrid-edge`, backs up the previous
+// binary over `/usr/local/bin/nexus-hilbert-edge`, backs up the previous
 // binary to `.upgrade/previous`, and lets ExecStart run the new code.
 //
 // SHA256 is required and lower-hex (64 chars). URL is fetched without
@@ -924,7 +924,7 @@ type AgentUpgradeResponse struct {
 // release tarball at URL, verify its outer SHA256, extract, then
 // per-file sha-check every entry listed in the bundle's MANIFEST.txt.
 // On success the edge has the new bundle fully staged under
-// /var/lib/ongrid-edge/.upgrade/incoming/ but the swap hasn't happened
+// /var/lib/nexus-hilbert-edge/.upgrade/incoming/ but the swap hasn't happened
 // yet — that's done by MethodApplyPackage so the manager can stagger
 // stage and apply (e.g. stage all edges, then apply when the user
 // clicks "go").
@@ -938,7 +938,7 @@ type FetchPackageRequest struct {
 // files the manifest declared; useful for the manager to surface
 // "staged 6 files" in the UI without round-tripping again.
 type FetchPackageResponse struct {
-	StagedPath    string `json:"staged_path"`    // /var/lib/ongrid-edge/.upgrade/incoming
+	StagedPath    string `json:"staged_path"`    // /var/lib/nexus-hilbert-edge/.upgrade/incoming
 	Bytes         int64  `json:"bytes"`          // size of the tarball
 	ManifestFiles int    `json:"manifest_files"` // entries in MANIFEST.txt
 	Version       string `json:"version,omitempty"`

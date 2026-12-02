@@ -65,13 +65,13 @@ func TestIngester_Push_AddsCloudLabelsAndSorts(t *testing.T) {
 			TsMs:   1700000001000,
 		},
 		{
-			Name: "ongrid_test_metric",
+			Name: "nexus_hilbert_test_metric",
 			Labels: map[string]string{
 				// Reserved keys must NOT clobber the cloud-controlled values.
-				"__name__":      "evil",
-				"device_id":     "evil",
-				"ongrid_source": "evil",
-				"foo":           "bar",
+				"__name__":             "evil",
+				"device_id":            "evil",
+				"nexus_hilbert_source": "evil",
+				"foo":                  "bar",
 			},
 			Value: 1,
 			TsMs:  1700000002000,
@@ -94,8 +94,8 @@ func TestIngester_Push_AddsCloudLabelsAndSorts(t *testing.T) {
 	if m0["device_id"] != "42" {
 		t.Errorf("sample0 device_id = %q", m0["device_id"])
 	}
-	if m0["ongrid_source"] != "embedded:gopsutil" {
-		t.Errorf("sample0 ongrid_source = %q", m0["ongrid_source"])
+	if m0["nexus_hilbert_source"] != "embedded:gopsutil" {
+		t.Errorf("sample0 nexus_hilbert_source = %q", m0["nexus_hilbert_source"])
 	}
 	if m0["mode"] != "idle" || m0["cpu"] != "0" || m0["device"] != "eth0" {
 		t.Errorf("sample0 user labels missing: %v", m0)
@@ -117,8 +117,8 @@ func TestIngester_Push_AddsCloudLabelsAndSorts(t *testing.T) {
 	if m1["device_id"] != "42" {
 		t.Errorf("sample1 device_id = %q", m1["device_id"])
 	}
-	if m1["ongrid_source"] != "embedded:gopsutil" {
-		t.Errorf("sample1 ongrid_source = %q", m1["ongrid_source"])
+	if m1["nexus_hilbert_source"] != "embedded:gopsutil" {
+		t.Errorf("sample1 nexus_hilbert_source = %q", m1["nexus_hilbert_source"])
 	}
 	if len(fw.last[1].Labels) != 3 {
 		t.Errorf("sample1 should have 3 labels, got %d", len(fw.last[1].Labels))
@@ -126,14 +126,14 @@ func TestIngester_Push_AddsCloudLabelsAndSorts(t *testing.T) {
 
 	// Sample 2: reserved keys must be cloud-controlled.
 	m2 := labelMap(fw.last[2].Labels)
-	if m2["__name__"] != "ongrid_test_metric" {
+	if m2["__name__"] != "nexus_hilbert_test_metric" {
 		t.Errorf("sample2 __name__ = %q (cloud should win)", m2["__name__"])
 	}
 	if m2["device_id"] != "42" {
 		t.Errorf("sample2 device_id = %q (cloud should win)", m2["device_id"])
 	}
-	if m2["ongrid_source"] != "embedded:gopsutil" {
-		t.Errorf("sample2 ongrid_source = %q (cloud should win)", m2["ongrid_source"])
+	if m2["nexus_hilbert_source"] != "embedded:gopsutil" {
+		t.Errorf("sample2 nexus_hilbert_source = %q (cloud should win)", m2["nexus_hilbert_source"])
 	}
 	if m2["foo"] != "bar" {
 		t.Errorf("sample2 foo = %q", m2["foo"])
@@ -142,6 +142,40 @@ func TestIngester_Push_AddsCloudLabelsAndSorts(t *testing.T) {
 	// Values + ts round-trip.
 	if fw.last[0].Value != 12.5 || fw.last[0].TsMs != 1700000000000 {
 		t.Errorf("sample0 value/ts mismatch: %+v", fw.last[0])
+	}
+}
+
+func TestIngester_Push_NormalizesLegacyEdgeNames(t *testing.T) {
+	fw := &fakeWriter{}
+	ing := NewIngester(fw, slog.Default())
+	in := []tunnel.PromSample{{
+		Name: "ongrid_apm_process_cpu_seconds_total",
+		Labels: map[string]string{
+			"ongrid_target_id":              "t1",
+			"ongrid_instrumentation_source": "obi",
+			"ongrid_source":                 "legacy-ignored",
+		},
+		Value: 1,
+		TsMs:  1,
+	}}
+	if err := ing.Push(context.Background(), 9, "edge-source", in); err != nil {
+		t.Fatalf("Push: %v", err)
+	}
+	m := labelMap(fw.last[0].Labels)
+	if m["__name__"] != "nexus_hilbert_apm_process_cpu_seconds_total" {
+		t.Errorf("metric name = %q", m["__name__"])
+	}
+	if m["nexus_hilbert_target_id"] != "t1" {
+		t.Errorf("target id = %q", m["nexus_hilbert_target_id"])
+	}
+	if m["nexus_hilbert_instrumentation_source"] != "obi" {
+		t.Errorf("instrumentation source = %q", m["nexus_hilbert_instrumentation_source"])
+	}
+	if m["nexus_hilbert_source"] != "edge-source" {
+		t.Errorf("source = %q", m["nexus_hilbert_source"])
+	}
+	if _, ok := m["ongrid_source"]; ok {
+		t.Errorf("legacy source label leaked: %v", m)
 	}
 }
 
@@ -169,8 +203,8 @@ func TestIngester_Push_NoSourceOmitsLabel(t *testing.T) {
 		t.Fatalf("len = %d", len(fw.last))
 	}
 	m := labelMap(fw.last[0].Labels)
-	if _, ok := m["ongrid_source"]; ok {
-		t.Errorf("ongrid_source should be omitted when source==\"\": %v", m)
+	if _, ok := m["nexus_hilbert_source"]; ok {
+		t.Errorf("nexus_hilbert_source should be omitted when source==\"\": %v", m)
 	}
 }
 
@@ -181,13 +215,13 @@ func TestIngester_PushKubernetes_AddsClusterLabelsAndDropsHostIdentity(t *testin
 		{
 			Name: "kube_pod_status_phase",
 			Labels: map[string]string{
-				"namespace":     "default",
-				"pod":           "api-123",
-				"phase":         "Running",
-				"cluster_id":    "evil",
-				"device_id":     "evil",
-				"edge_id":       "evil",
-				"ongrid_source": "evil",
+				"namespace":            "default",
+				"pod":                  "api-123",
+				"phase":                "Running",
+				"cluster_id":           "evil",
+				"device_id":            "evil",
+				"edge_id":              "evil",
+				"nexus_hilbert_source": "evil",
 			},
 			Value: 1,
 			TsMs:  1700000000000,
@@ -207,8 +241,8 @@ func TestIngester_PushKubernetes_AddsClusterLabelsAndDropsHostIdentity(t *testin
 	if m["cluster_id"] != "9" {
 		t.Errorf("cluster_id = %q, want 9", m["cluster_id"])
 	}
-	if m["ongrid_source"] != "k8s:kube-state-metrics" {
-		t.Errorf("ongrid_source = %q", m["ongrid_source"])
+	if m["nexus_hilbert_source"] != "k8s:kube-state-metrics" {
+		t.Errorf("nexus_hilbert_source = %q", m["nexus_hilbert_source"])
 	}
 	if _, ok := m["device_id"]; ok {
 		t.Errorf("device_id must not be kept on cluster metrics: %v", m)

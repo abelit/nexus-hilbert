@@ -24,9 +24,9 @@ ordering/timestamp rejections from a real ingester problem.**
 
 ```bash
 # Edge logs subprocess: is the OTel exporter being throttled?
-tail -n 100 /var/lib/ongrid-edge/plugins/logs/logs.log 2>/dev/null | grep -iE '429|out of order|error|sending_queue'
+tail -n 100 /var/lib/nexus-hilbert-edge/plugins/logs/logs.log 2>/dev/null | grep -iE '429|out of order|error|sending_queue'
 # Supervisor/config failures are recorded by the parent service.
-journalctl -u ongrid-edge -n 100 2>/dev/null | grep -iE 'logs|otelcol|error'
+journalctl -u nexus-hilbert-edge -n 100 2>/dev/null | grep -iE 'logs|otelcol|error'
 # Loki side: distributor/ingester health + discards
 curl -sS http://<loki>:3100/metrics | grep -E 'loki_discarded_samples_total|loki_request_duration'
 ```

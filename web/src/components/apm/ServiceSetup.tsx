@@ -43,7 +43,7 @@ export function ServiceSetup({ service, params, onClose }: { service: ApmSummary
     ['service.namespace', service.identity.service_namespace],
     ['deployment.environment.name', service.identity.environment],
     ['service.instance.id', kubernetes ? '$(ONGRID_POD_UID)' : ''],
-    ['ongrid.target.id', kubernetes ? '' : target?.target_id],
+    ['nexus_hilbert.target.id', kubernetes ? '' : target?.target_id],
     ['container.name', target?.location === 'docker' ? target.instance.container_name : ''],
     ['service.version', kubernetes && versionField ? '$(ONGRID_SERVICE_VERSION)' : ''],
   ].filter(([, value]) => !!value).map(([key, value]) => `${key}=${kubernetes && (key === 'service.instance.id' || key === 'service.version') ? value : encodeURIComponent(value!).replace(/%3A/g, ':')}`).join(',');

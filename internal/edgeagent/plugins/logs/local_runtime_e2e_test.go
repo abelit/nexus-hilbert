@@ -43,7 +43,7 @@ func TestLocalRuntimeLogPipelines(t *testing.T) {
 		t.Helper()
 		client, err := logquery.NewElasticsearchClient(logquery.ElasticsearchConfig{
 			Endpoint:          esURL,
-			IndexPattern:      "logs-ongrid.host.otel-" + namespace,
+			IndexPattern:      "logs-nexus_hilbert.host.otel-" + namespace,
 			APIKey:            queryKey,
 			AllowInsecureHTTP: true,
 		}, nil, nil)
@@ -119,7 +119,7 @@ func TestLocalRuntimeElasticsearchBasicAuth(t *testing.T) {
 	stop := startRuntimePlugin(t, collector, plugins.PluginConfig{Enabled: true, EdgeID: deviceID, Spec: spec})
 	defer stop()
 	client, err := logquery.NewElasticsearchClient(logquery.ElasticsearchConfig{
-		Endpoint: endpoint, IndexPattern: "logs-ongrid.host.otel-" + namespace, AllowInsecureHTTP: true,
+		Endpoint: endpoint, IndexPattern: "logs-nexus_hilbert.host.otel-" + namespace, AllowInsecureHTTP: true,
 		BasicUser: credentials.QueryUsername, BasicPassword: credentials.QueryPassword,
 	}, nil, nil)
 	if err != nil {
@@ -182,7 +182,7 @@ func addElasticsearchSpec(spec map[string]interface{}, endpoint, keyFile, namesp
 	spec["backend_generation"] = generation
 	spec["elasticsearch_endpoints"] = []interface{}{endpoint}
 	spec["elasticsearch_api_key_file"] = keyFile
-	spec["elasticsearch_dataset"] = "ongrid.host"
+	spec["elasticsearch_dataset"] = "nexus_hilbert.host"
 	spec["elasticsearch_namespace"] = namespace
 	spec["elasticsearch_tls_insecure_skip_verify"] = true
 }

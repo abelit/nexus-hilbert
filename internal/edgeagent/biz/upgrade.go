@@ -54,7 +54,7 @@ func (a *Agent) handleAgentUpgrade(ctx context.Context, req tunnel.AgentUpgradeR
 
 	// Pre-create the stage dir; agent runs as a non-root user so this
 	// only succeeds if the install script set perms (mode 0750 owned
-	// by ongrid-edge). MkdirAll is idempotent and benign if it exists.
+	// by nexus-hilbert-edge). MkdirAll is idempotent and benign if it exists.
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return tunnel.AgentUpgradeResponse{}, fmt.Errorf("agent_upgrade: mkdir stage: %w", err)
 	}

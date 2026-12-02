@@ -41,7 +41,7 @@ import (
 // chat_tool_calls). Logger is optional — used to record best-effort
 // persistence failures so they don't fail user-visible requests but
 // stay observable. Registerer is optional — when set, the handler
-// increments ongrid_persist_errors_total{kind=...} for any persist
+// increments nexus_hilbert_persist_errors_total{kind=...} for any persist
 // failure (错误处理 — persist 失败不阻断 graph).
 type PersistenceDeps struct {
 	SessionID  string
@@ -236,14 +236,14 @@ func NewPersistenceHandler(deps PersistenceDeps) *PersistenceHandler {
 	if deps.Registerer != nil {
 		h.errCounter = registerOrExisting(deps.Registerer, prometheus.NewCounterVec(
 			prometheus.CounterOpts{
-				Name: "ongrid_persist_errors_total",
+				Name: "nexus_hilbert_persist_errors_total",
 				Help: "Total Nexus Hilbert AIOps persistence failures (chat_messages / chat_tool_calls writes).",
 			},
 			[]string{"kind"},
 		)).(*prometheus.CounterVec)
 		h.lossCounter = registerOrExisting(deps.Registerer, prometheus.NewCounterVec(
 			prometheus.CounterOpts{
-				Name: "ongrid_chat_tool_response_loss_total",
+				Name: "nexus_hilbert_chat_tool_response_loss_total",
 				Help: "Total Nexus Hilbert AIOps tool responses lost (OnEnd never fired) and autohealed via stub.",
 			},
 			[]string{"outcome", "tool_name"},

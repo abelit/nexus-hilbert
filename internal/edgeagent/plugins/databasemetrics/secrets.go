@@ -17,13 +17,13 @@ import (
 )
 
 const (
-	secretBaseDir    = "/var/lib/ongrid-edge/secrets"
+	secretBaseDir    = "/var/lib/nexus-hilbert-edge/secrets"
 	maxSecretContent = 16 << 10
 )
 
 // RegisterSecretHandler installs the manager->edge one-shot credential writer
 // used by managed databasemetrics sources. It deliberately only accepts paths
-// under /var/lib/ongrid-edge/secrets so plugin config cannot turn this RPC
+// under /var/lib/nexus-hilbert-edge/secrets so plugin config cannot turn this RPC
 // into a general-purpose file write primitive.
 func RegisterSecretHandler(client tunnel.Client, log *slog.Logger) {
 	if log == nil {

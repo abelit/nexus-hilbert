@@ -4,7 +4,7 @@
 // the cloud Prom instance.
 //
 // Responsibilities:
-//   - merge the device_id + ongrid_source labels onto every sample (the
+//   - merge the device_id + nexus_hilbert_source labels onto every sample (the
 //     edge does not know its own numeric ID; only the cloud does, and
 //     keeping the source as a label is how multi-collector deployments
 //     stay distinguishable in PromQL)
@@ -21,6 +21,7 @@ import (
 	"log/slog"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -89,7 +90,7 @@ func (i *Ingester) HealthSnapshot() (int, time.Time) {
 }
 
 // Push converts each tunnel.PromSample to a promwrite.Sample with the
-// device_id + ongrid_source labels merged in, sorts the label set, and
+// device_id + nexus_hilbert_source labels merged in, sorts the label set, and
 // forwards the result to the Writer in one call. Empty input is a no-op.
 //
 // the source string is opaque to the manager: examples are
@@ -116,7 +117,7 @@ func (i *Ingester) Push(ctx context.Context, deviceID uint64, source string, sam
 	}
 	fixedLabels := map[string]string{"device_id": strconv.FormatUint(deviceID, 10)}
 	if source != "" {
-		fixedLabels["ongrid_source"] = source
+		fixedLabels["nexus_hilbert_source"] = source
 	}
 	out := buildPromSamples(samples, fixedLabels, reservedHostLabels)
 	if err := i.write(ctx, "device_id", deviceID, source, out); err != nil {
@@ -141,7 +142,7 @@ func (i *Ingester) PushKubernetes(ctx context.Context, clusterID uint64, source 
 	}
 	fixedLabels := map[string]string{"cluster_id": strconv.FormatUint(clusterID, 10)}
 	if source != "" {
-		fixedLabels["ongrid_source"] = source
+		fixedLabels["nexus_hilbert_source"] = source
 	}
 	out := buildPromSamples(samples, fixedLabels, reservedKubernetesLabels)
 	if err := i.write(ctx, "cluster_id", clusterID, source, out); err != nil {
@@ -152,24 +153,46 @@ func (i *Ingester) PushKubernetes(ctx context.Context, clusterID uint64, source 
 
 var (
 	reservedHostLabels = map[string]struct{}{
-		"__name__":      {},
-		"device_id":     {},
-		"ongrid_source": {},
+		"__name__":             {},
+		"device_id":            {},
+		"nexus_hilbert_source": {},
+		"ongrid_source":        {},
 	}
 	reservedKubernetesLabels = map[string]struct{}{
-		"__name__":      {},
-		"cluster_id":    {},
-		"device_id":     {},
-		"edge_id":       {},
-		"ongrid_source": {},
+		"__name__":             {},
+		"cluster_id":           {},
+		"device_id":            {},
+		"edge_id":              {},
+		"nexus_hilbert_source": {},
+		"ongrid_source":        {},
 	}
 )
+
+func normalizeLegacyMetricName(name string) string {
+	if strings.HasPrefix(name, "ongrid_") {
+		return "nexus_hilbert_" + strings.TrimPrefix(name, "ongrid_")
+	}
+	return name
+}
+
+func normalizeLegacyLabelName(name string) string {
+	switch name {
+	case "ongrid_source":
+		return "nexus_hilbert_source"
+	case "ongrid_instrumentation_source":
+		return "nexus_hilbert_instrumentation_source"
+	case "ongrid_target_id":
+		return "nexus_hilbert_target_id"
+	default:
+		return name
+	}
+}
 
 func buildPromSamples(samples []tunnel.PromSample, fixedLabels map[string]string, reserved map[string]struct{}) []pkgpromwrite.Sample {
 	out := make([]pkgpromwrite.Sample, 0, len(samples))
 	for _, s := range samples {
 		labels := make([]pkgpromwrite.Label, 0, len(s.Labels)+1+len(fixedLabels))
-		labels = append(labels, pkgpromwrite.Label{Name: "__name__", Value: s.Name})
+		labels = append(labels, pkgpromwrite.Label{Name: "__name__", Value: normalizeLegacyMetricName(s.Name)})
 		for k, v := range fixedLabels {
 			if v == "" {
 				continue
@@ -177,10 +200,11 @@ func buildPromSamples(samples []tunnel.PromSample, fixedLabels map[string]string
 			labels = append(labels, pkgpromwrite.Label{Name: k, Value: v})
 		}
 		for k, v := range s.Labels {
-			if _, ok := reserved[k]; ok {
+			name := normalizeLegacyLabelName(k)
+			if _, ok := reserved[name]; ok {
 				continue
 			}
-			labels = append(labels, pkgpromwrite.Label{Name: k, Value: v})
+			labels = append(labels, pkgpromwrite.Label{Name: name, Value: v})
 		}
 		// Prometheus requires labels sorted by name.
 		sort.Slice(labels, func(a, b int) bool { return labels[a].Name < labels[b].Name })

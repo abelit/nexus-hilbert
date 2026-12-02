@@ -170,7 +170,7 @@ func testAgentTracingRealGraphModelAndTool(t *testing.T, capture, large bool) {
 	if spanAttrs(agent)["gen_ai.conversation.id"].AsString() != session.ID {
 		t.Fatal("conversation ID lost")
 	}
-	if spanAttrs(agent)["ongrid.agent.content.capture"].AsBool() != capture {
+	if spanAttrs(agent)["nexus_hilbert.agent.content.capture"].AsBool() != capture {
 		t.Fatal("capture policy missing from run")
 	}
 	counts := map[string]int{}
@@ -322,16 +322,16 @@ func TestAgentTracingBackgroundWorkerKeepsAncestry(t *testing.T) {
 	for time.Now().Before(deadline) {
 		for _, span := range recorder.Ended() {
 			attrs := spanAttrs(span)
-			if attrs["ongrid.agent.worker.id"].AsString() != worker.ID {
+			if attrs["nexus_hilbert.agent.worker.id"].AsString() != worker.ID {
 				continue
 			}
 			if span.Parent().SpanID() != parent.SpanContext().SpanID() || span.SpanContext().TraceID() != parent.SpanContext().TraceID() {
 				t.Fatal("background worker lost ancestry")
 			}
-			if attrs["gen_ai.conversation.id"].AsString() != parentID || attrs["ongrid.agent.session.id"].AsString() != worker.SessionID {
+			if attrs["gen_ai.conversation.id"].AsString() != parentID || attrs["nexus_hilbert.agent.session.id"].AsString() != worker.SessionID {
 				t.Fatal("worker must share the root conversation and retain its own session")
 			}
-			if !attrs["ongrid.agent.content.capture"].AsBool() || attrs["input.value"].AsString() != `"test"` || attrs["output.value"].AsString() != `"done"` {
+			if !attrs["nexus_hilbert.agent.content.capture"].AsBool() || attrs["input.value"].AsString() != `"test"` || attrs["output.value"].AsString() != `"done"` {
 				t.Fatal("worker must record its input and output directly")
 			}
 			if span.Status().Code == codes.Error {

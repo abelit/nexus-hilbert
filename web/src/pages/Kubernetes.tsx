@@ -1899,7 +1899,7 @@ function K8sTelemetryDrilldowns({
 
   const metricsExpr = useMemo(() => {
     if (!clusterID) return '';
-    return `sum by (namespace, phase) (kube_pod_status_phase{cluster_id="${clusterID}",ongrid_source=~"k8s:.*"} == 1)`;
+    return `sum by (namespace, phase) (kube_pod_status_phase{cluster_id="${clusterID}",nexus_hilbert_source=~"k8s:.*"} == 1)`;
   }, [clusterID]);
   const logsQuery = useMemo(() => {
     if (!logClusterID) return '';

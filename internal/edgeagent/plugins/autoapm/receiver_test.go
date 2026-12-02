@@ -65,9 +65,9 @@ func TestDockerBindingUsesLiveContainerIdentityBehindInit(t *testing.T) {
 	})
 	t.Setenv("DOCKER_HOST", "unix://"+socket)
 	// The init process may lack readable I/O; a verified application binding is sufficient.
-	p := Plugin{bindings: resourceBindings([]tunnel.PromSample{{Name: "ongrid_apm_process_scrape_success", Value: 1, TsMs: time.Now().UnixMilli(), Labels: map[string]string{
+	p := Plugin{bindings: resourceBindings([]tunnel.PromSample{{Name: "nexus_hilbert_apm_process_scrape_success", Value: 1, TsMs: time.Now().UnixMilli(), Labels: map[string]string{
 		"service_name": "orders", "service_namespace": "shop", "deployment_environment_name": "test", "service_instance_id": "opaque-app",
-		"container_name": "app-blue", "container_id": id, "process_pid": "22", "process_start_ticks": "1000", "ongrid_target_id": "selected-target",
+		"container_name": "app-blue", "container_id": id, "process_pid": "22", "process_start_ticks": "1000", "nexus_hilbert_target_id": "selected-target",
 	}}})}
 	request := tunnel.ApplicationReceiverRequest{ServiceName: "orders", Namespace: "shop", Environment: "test", InstanceID: "opaque-app", ContainerName: "app-blue"}
 	pid, target, _, err := p.receiverProcess(t.Context(), fs, request)
@@ -115,7 +115,7 @@ func TestNativeBindingFollowsOpaqueInstanceAcrossRestarts(t *testing.T) {
 			t.Fatalf("restart PID %d: %d samples, %v", pid, len(samples), err)
 		}
 		for _, sample := range samples {
-			if sample.Labels["service_instance_id"] != id || sample.Labels["ongrid_target_id"] != target.ID() {
+			if sample.Labels["service_instance_id"] != id || sample.Labels["nexus_hilbert_target_id"] != target.ID() {
 				t.Fatalf("wrong identity or environment leaked: %+v", sample)
 			}
 			for _, value := range sample.Labels {

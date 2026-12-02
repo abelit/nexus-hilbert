@@ -38,7 +38,7 @@ func RecordAgentContent(span trace.Span, key string, value any) {
 	}
 	encoded, err := json.Marshal(value)
 	if err != nil {
-		span.SetAttributes(attribute.String("ongrid.agent.content.error", "serialization_failed"))
+		span.SetAttributes(attribute.String("nexus_hilbert.agent.content.error", "serialization_failed"))
 		return
 	}
 	span.SetAttributes(attribute.String(key, MaskAgentContent(string(encoded))))

@@ -48,7 +48,7 @@ func TestRenderedConfigsAcceptedByCollector(t *testing.T) {
 				"backend": backendExternalES, "backend_generation": uint64(3),
 				"elasticsearch_endpoints":    []interface{}{"https://es.example.com:9200"},
 				"elasticsearch_api_key_file": apiKeyPath,
-				"elasticsearch_dataset":      "ongrid.host", "elasticsearch_namespace": "default",
+				"elasticsearch_dataset":      "nexus_hilbert.host", "elasticsearch_namespace": "default",
 				"enable_journald": false, "file_paths": []interface{}{`/var/log/*.log`},
 			},
 		},
@@ -58,7 +58,7 @@ func TestRenderedConfigsAcceptedByCollector(t *testing.T) {
 				"backend": backendExternalES, "backend_generation": uint64(3),
 				"elasticsearch_endpoints":          []interface{}{"https://es.example.com:9200"},
 				"elasticsearch_authorization_file": authPath,
-				"elasticsearch_dataset":            "ongrid.host", "elasticsearch_namespace": "default",
+				"elasticsearch_dataset":            "nexus_hilbert.host", "elasticsearch_namespace": "default",
 				"enable_journald": false, "file_paths": []interface{}{`/var/log/*.log`},
 			},
 		},
@@ -116,7 +116,7 @@ func TestRenderBuiltInLokiPipeline(t *testing.T) {
 		AuthPass: "sk-secret",
 		Spec: map[string]interface{}{
 			"file_paths":      []interface{}{`/var/log/syslog`, `/var/log/auth.log`},
-			"journald_units":  []interface{}{"ongrid-edge", "sshd"},
+			"journald_units":  []interface{}{"nexus-hilbert-edge", "sshd"},
 			"extra_labels":    map[string]interface{}{"service.name": "edge", "deployment.environment": "test"},
 			"enable_journald": true,
 			// Persisted configuration from older Edges must not restore a limit.
@@ -299,7 +299,7 @@ func TestRenderJournaldIsEnabledByDefault(t *testing.T) {
 	operators := list(t, asObject(t, receiver)["operators"])
 	for _, operator := range operators[:len(operators)-1] {
 		field := scalar(t, asObject(t, operator), "field")
-		if field != `resource["device_id"]` && field != `resource["ongrid_source"]` {
+		if field != `resource["device_id"]` && field != `resource["nexus_hilbert_source"]` {
 			t.Fatalf("journald resource field = %q", field)
 		}
 	}
@@ -333,7 +333,7 @@ func TestRenderKubernetesMode(t *testing.T) {
 	if len(list(t, kubernetes["include"])) != 2 {
 		t.Fatal("unselected paths included")
 	}
-	assertStringListContains(t, kubernetes["exclude"], "/var/log/pods/ongrid-system_ongrid-edge-node-*/*/*.log")
+	assertStringListContains(t, kubernetes["exclude"], "/var/log/pods/nexus-hilbert-system_nexus-hilbert-edge-node-*/*/*.log")
 	assertStringListContains(t, kubernetes["exclude"], "/var/log/pods/custom_custom-edge-node-x_*/*/*.log")
 	resource := object(t, kubernetes, "resource")
 	if scalar(t, resource, "device_id") != "42" || scalar(t, resource, "cluster_id") != "7" {
@@ -386,9 +386,9 @@ func TestRenderExternalElasticsearchPipeline(t *testing.T) {
 			"backend":                    backendExternalES,
 			"backend_generation":         uint64(9),
 			"elasticsearch_endpoints":    []interface{}{"https://es-a.example.com:9200", "https://es-b.example.com:9200"},
-			"elasticsearch_api_key_file": "/var/lib/ongrid-edge/secrets/logs/elasticsearch_api_key",
-			"elasticsearch_ca_file":      "/var/lib/ongrid-edge/secrets/logs/elasticsearch_ca.pem",
-			"elasticsearch_dataset":      "ongrid.container",
+			"elasticsearch_api_key_file": "/var/lib/nexus-hilbert-edge/secrets/logs/elasticsearch_api_key",
+			"elasticsearch_ca_file":      "/var/lib/nexus-hilbert-edge/secrets/logs/elasticsearch_ca.pem",
+			"elasticsearch_dataset":      "nexus_hilbert.container",
 			"elasticsearch_namespace":    "prod",
 		},
 	})
@@ -398,11 +398,11 @@ func TestRenderExternalElasticsearchPipeline(t *testing.T) {
 	}
 	es := object(t, exporters, "elasticsearch/generation_9")
 	assertStringListContains(t, es["endpoints"], "https://es-a.example.com:9200")
-	if got := scalar(t, es, "api_key"); got != "${file:/var/lib/ongrid-edge/secrets/logs/elasticsearch_api_key}" {
+	if got := scalar(t, es, "api_key"); got != "${file:/var/lib/nexus-hilbert-edge/secrets/logs/elasticsearch_api_key}" {
 		t.Fatalf("api_key = %q", got)
 	}
 	assertStringListContains(t, object(t, es, "mapping")["allowed_modes"], "otel")
-	if got := scalar(t, object(t, es, "tls"), "ca_file"); got != "/var/lib/ongrid-edge/secrets/logs/elasticsearch_ca.pem" {
+	if got := scalar(t, object(t, es, "tls"), "ca_file"); got != "/var/lib/nexus-hilbert-edge/secrets/logs/elasticsearch_ca.pem" {
 		t.Fatalf("tls.ca_file = %q", got)
 	}
 	batch := object(t, object(t, es, "sending_queue"), "batch")
@@ -412,17 +412,17 @@ func TestRenderExternalElasticsearchPipeline(t *testing.T) {
 
 	actions := list(t, object(t, object(t, root, "processors"), "resource/backend")["attributes"])
 	assertResourceAction(t, actions, "data_stream.type", "logs")
-	assertResourceActionMode(t, actions, "data_stream.dataset", "ongrid.container", "insert")
+	assertResourceActionMode(t, actions, "data_stream.dataset", "nexus_hilbert.container", "insert")
 	assertResourceAction(t, actions, "data_stream.namespace", "prod")
-	assertResourceAction(t, actions, "ongrid.backend_generation", "9")
+	assertResourceAction(t, actions, "nexus_hilbert.backend_generation", "9")
 }
 
 func TestRenderExternalElasticsearchRejectsUnsafeConfiguration(t *testing.T) {
 	base := map[string]interface{}{
 		"backend": backendExternalES, "backend_generation": uint64(1),
 		"elasticsearch_endpoints":    []interface{}{"https://es.example.com:9200"},
-		"elasticsearch_api_key_file": "/var/lib/ongrid-edge/secrets/logs/key",
-		"elasticsearch_dataset":      "ongrid.host", "elasticsearch_namespace": "default",
+		"elasticsearch_api_key_file": "/var/lib/nexus-hilbert-edge/secrets/logs/key",
+		"elasticsearch_dataset":      "nexus_hilbert.host", "elasticsearch_namespace": "default",
 	}
 	tests := []struct {
 		name   string
@@ -466,7 +466,7 @@ func TestRenderElasticsearchBasicAuthUsesOnlyManagedHeader(t *testing.T) {
 			"backend": backendExternalES, "backend_generation": uint64(3),
 			"elasticsearch_endpoints":          []string{"https://es.example.com:9200"},
 			"elasticsearch_authorization_file": "/secrets/es-basic.g3",
-			"elasticsearch_dataset":            "ongrid.host", "elasticsearch_namespace": "default",
+			"elasticsearch_dataset":            "nexus_hilbert.host", "elasticsearch_namespace": "default",
 		},
 	})
 	es := object(t, object(t, root, "exporters"), "elasticsearch/generation_3")

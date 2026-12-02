@@ -201,7 +201,7 @@ func testListeningWorkers(t *testing.T, shared bool) {
 	identities := []tunnel.PromSample{}
 	for _, pid := range []int{first, second} {
 		identities = append(identities, tunnel.PromSample{Name: "target_info", Value: 1, Labels: map[string]string{
-			"ongrid_instrumentation_source": "obi", "host_name": "host", "service_name": "workers", "service_namespace": "shop", "deployment_environment_name": "test", "service_instance_id": fmt.Sprintf("host:%d", pid), "instance": fmt.Sprintf("host:%d", pid),
+			"nexus_hilbert_instrumentation_source": "obi", "host_name": "host", "service_name": "workers", "service_namespace": "shop", "deployment_environment_name": "test", "service_instance_id": fmt.Sprintf("host:%d", pid), "instance": fmt.Sprintf("host:%d", pid),
 		}})
 	}
 	p := Plugin{discover: discover}
@@ -246,7 +246,7 @@ func TestDiscoveryDisplayLimitDoesNotDropResources(t *testing.T) {
 		t.Fatalf("heartbeat should remain bounded with a warning: %+v", p.health)
 	}
 	spec := contract.Spec{Environment: "test", Targets: []contract.Target{{Executable: chosen.Executable, Port: chosen.Port, ServiceName: "orders", ServiceNamespace: "shop"}}}
-	labels := map[string]string{"ongrid_instrumentation_source": "obi", "host_name": "host", "service_name": "orders", "service_namespace": "shop", "deployment_environment_name": "test", "service_instance_id": fmt.Sprintf("host:%d", os.Getpid()), "instance": fmt.Sprintf("host:%d", os.Getpid())}
+	labels := map[string]string{"nexus_hilbert_instrumentation_source": "obi", "host_name": "host", "service_name": "orders", "service_namespace": "shop", "deployment_environment_name": "test", "service_instance_id": fmt.Sprintf("host:%d", os.Getpid()), "instance": fmt.Sprintf("host:%d", os.Getpid())}
 	samples, err := p.collectResources(t.Context(), spec, []tunnel.PromSample{{Name: "target_info", Value: 1, Labels: labels}})
 	if err != nil || len(samples) != 8 {
 		t.Fatalf("selected process beyond display limit lost resources: %d %v", len(samples), err)

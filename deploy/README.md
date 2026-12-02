@@ -130,7 +130,7 @@ the file), then set in `.env`:
 
 ```
 ONGRID_DB_DIALECT=sqlite
-ONGRID_DB_PATH=/data/ongrid.db
+ONGRID_DB_PATH=/data/nexus_hilbert.db
 ```
 
 You can then drop the `mysql` service from the compose stack (`docker

@@ -176,7 +176,7 @@ services:
     # if switching to sqlite: add bind mount here
     #   volumes:
     #     - ./data:/data
-    #   and set ONGRID_DB_DIALECT=sqlite, ONGRID_DB_PATH=/data/ongrid.db.
+    #   and set ONGRID_DB_DIALECT=sqlite, ONGRID_DB_PATH=/data/nexus_hilbert.db.
     volumes:
       # ADR-024 edge upgrade bundles. ./edge holds edge-bundle-<arch>-
       # <ver>.tar.gz + .tar.gz.sha256 (placed there by install.sh /
@@ -261,7 +261,7 @@ services:
       # the shared ./data mount below. Without the shared mount the manager
       # and CMDB would each get a separate database file. The default stack is
       # MySQL and uses neither.
-      # ONGRID_DB_PATH: ${NEXUS_HILBERT_DB_PATH:-${ONGRID_DB_PATH:-/data/ongrid.db}}
+      # ONGRID_DB_PATH: ${NEXUS_HILBERT_DB_PATH:-${ONGRID_DB_PATH:-/data/nexus_hilbert.db}}
     # No host port: nginx and Prometheus reach it on the compose network.
     networks:
       - ongrid_net

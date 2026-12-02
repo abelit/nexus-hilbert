@@ -9,7 +9,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// ScrapeConfig is the parsed shape of /etc/ongrid-edge/scrape.yaml.
+// ScrapeConfig is the parsed shape of /etc/nexus-hilbert-edge/scrape.yaml.
 type ScrapeConfig struct {
 	Targets []ScrapeTarget `yaml:"targets"`
 }

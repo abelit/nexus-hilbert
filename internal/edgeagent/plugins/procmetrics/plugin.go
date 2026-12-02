@@ -54,7 +54,7 @@ var defaultProcessNames = []map[string]interface{}{
 }
 
 // configTmpl is the rendered process-exporter YAML.
-const configTmpl = `# Rendered by ongrid-edge procmetrics plugin.
+const configTmpl = `# Rendered by nexus-hilbert-edge procmetrics plugin.
 # DO NOT EDIT — regenerated from manager-pushed PluginConfig on every reconcile.
 
 process_names:

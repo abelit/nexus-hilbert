@@ -47,7 +47,7 @@ const bundleDirName = "incoming"
 
 // maxBundleBytes caps the tarball we'll accept (decompressed + on the
 // wire). otelcol-contrib is the largest component, plus node_exporter,
-// process_exporter, database exporters and ongrid-edge. The 1 GB cap
+// process_exporter, database exporters and nexus-hilbert-edge. The 1 GB cap
 // keeps headroom for Collector/exporter growth
 // without re-tuning every release.
 const maxBundleBytes = 1024 * 1024 * 1024

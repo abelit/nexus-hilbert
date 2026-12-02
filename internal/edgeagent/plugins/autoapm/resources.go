@@ -50,7 +50,7 @@ func (p *Plugin) Call(ctx context.Context, method string, req, resp any) error {
 		if err != nil {
 			success = 0
 		}
-		batch.Samples = append(batch.Samples, tunnel.PromSample{Name: "ongrid_apm_resource_collection_success", Value: success, TsMs: time.Now().UnixMilli()})
+		batch.Samples = append(batch.Samples, tunnel.PromSample{Name: "nexus_hilbert_apm_resource_collection_success", Value: success, TsMs: time.Now().UnixMilli()})
 		// Enrich once per scrape, then split transport requests without limiting
 		// the total sample count. Keep the scrape's final up sample last.
 		for i, sample := range batch.Samples {
@@ -133,7 +133,7 @@ func resourceIdentities(samples []tunnel.PromSample) []map[string]string {
 	out := []map[string]string{}
 	seen := map[[7]string]bool{}
 	for _, sample := range samples {
-		if sample.Name != "target_info" || sample.Value <= 0 || sample.Labels["ongrid_instrumentation_source"] != "obi" {
+		if sample.Name != "target_info" || sample.Value <= 0 || sample.Labels["nexus_hilbert_instrumentation_source"] != "obi" {
 			continue
 		}
 		labels := map[string]string{}
@@ -256,7 +256,7 @@ func collectProcessResources(ctx context.Context, fs procfs.FS, spec contract.Sp
 				}
 				bound := maps.Clone(labels)
 				bound["instance"] = labels["service_instance_id"]
-				bound["ongrid_target_id"] = target.ID()
+				bound["nexus_hilbert_target_id"] = target.ID()
 				if container.ID != "" {
 					// Resolve the live full ID; OBI target_info may retain a replaced container's short ID.
 					bound["container_id"] = container.ID
@@ -395,7 +395,7 @@ func readProcessResources(ctx context.Context, proc procfs.Proc, identity map[st
 	labels["process_start_ticks"] = strconv.FormatUint(stat.Starttime, 10)
 	out := []tunnel.PromSample{}
 	add := func(name string, value float64) {
-		out = append(out, tunnel.PromSample{Name: "ongrid_apm_process_" + name, Labels: labels, Value: value, TsMs: now})
+		out = append(out, tunnel.PromSample{Name: "nexus_hilbert_apm_process_" + name, Labels: labels, Value: value, TsMs: now})
 	}
 	add("cpu_seconds_total", stat.CPUTime())
 	add("resident_memory_bytes", float64(stat.ResidentMemory()))

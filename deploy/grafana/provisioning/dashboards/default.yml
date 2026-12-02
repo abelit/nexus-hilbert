@@ -1,10 +1,10 @@
 apiVersion: 1
 
 providers:
-  - name: ongrid-default
+  - name: nexus-hilbert-default
     orgId: 1
-    folder: ongrid
-    folderUid: ongrid
+    folder: nexus-hilbert
+    folderUid: nexus-hilbert
     type: file
     disableDeletion: false
     updateIntervalSeconds: 30

@@ -39,7 +39,7 @@ func (q Query) metricSelector(extra ...string) string {
 		return q.selector(extra...)
 	}
 	// Raw Pod metrics retain their own semantics; do not add them to APM.
-	labels := []string{`service_name!=""`, `ongrid_source!="k8s:app-metrics"`}
+	labels := []string{`service_name!=""`, `nexus_hilbert_source!="k8s:app-metrics"`}
 	if q.ServiceName != "" {
 		labels = append(labels, "service_name="+strconv.Quote(q.ServiceName))
 	}

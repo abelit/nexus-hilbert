@@ -463,7 +463,7 @@ func TestRotateSecret_NonAdminForbidden(t *testing.T) {
 type fakePkgResolver struct{}
 
 func (fakePkgResolver) ResolveBundle(_ string, _ string) (string, string, string, error) {
-	return "https://example/ongrid-edge", strings.Repeat("a", 64), "v9.9.9", nil
+	return "https://example/nexus-hilbert-edge", strings.Repeat("a", 64), "v9.9.9", nil
 }
 
 type recordingPkgResolver struct {
@@ -475,7 +475,7 @@ func (r *recordingPkgResolver) ResolveBundle(arch, _ string) (string, string, st
 	r.mu.Lock()
 	r.arches = append(r.arches, arch)
 	r.mu.Unlock()
-	return "https://example/ongrid-edge", strings.Repeat("a", 64), "v9.9.9", nil
+	return "https://example/nexus-hilbert-edge", strings.Repeat("a", 64), "v9.9.9", nil
 }
 
 func (r *recordingPkgResolver) resolvedArches() []string {

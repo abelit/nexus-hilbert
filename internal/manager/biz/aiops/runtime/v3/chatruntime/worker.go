@@ -298,7 +298,7 @@ func (rt *Runtime) SpawnWorker(ctx context.Context, req SpawnRequest) (*Worker, 
 
 // CountWorkersByStatus returns the live worker counts split by status.
 // Used by the ADR-026 self-obs sampler ticker (cmd/nexus-hilbert/main.go) to
-// keep ongrid_chatruntime_worker_sessions{status="running|pending"}
+// keep nexus_hilbert_chatruntime_worker_sessions{status="running|pending"}
 // fresh. Holds the runtime mutex briefly; safe at any interval.
 func (rt *Runtime) CountWorkersByStatus() (running, pending int) {
 	if rt == nil {
@@ -458,7 +458,7 @@ func (rt *Runtime) runWorker(ctx context.Context, agentDef *Agent, sessID, userT
 		ctx = basetool.WithAPMSource(ctx, session.APMSource)
 	}
 	ctx, span := startAgentSpan(ctx, session, agentDef.Name)
-	span.SetAttributes(attribute.String("ongrid.agent.kernel", "graph"), attribute.String("ongrid.agent.worker.id", workerID))
+	span.SetAttributes(attribute.String("nexus_hilbert.agent.kernel", "graph"), attribute.String("nexus_hilbert.agent.worker.id", workerID))
 	tracing.RecordAgentContent(span, "input.value", userText)
 	defer func() {
 		if retErr == nil {

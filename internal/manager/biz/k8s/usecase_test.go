@@ -176,7 +176,7 @@ func TestInstallCommandDerivesExternalTunnelAddr(t *testing.T) {
 	if !strings.Contains(cmd, "--set-string manager.tlsInsecure=true") {
 		t.Fatalf("install command missing tlsInsecure for self-signed manager TLS: %s", cmd)
 	}
-	if !strings.Contains(cmd, "'oci://helm.cnb.cool/ongridio/ongrid-edge'") {
+	if !strings.Contains(cmd, "'oci://helm.cnb.cool/ongridio/nexus-hilbert-edge'") {
 		t.Fatalf("install command should use the CNB OCI chart: %s", cmd)
 	}
 	if !strings.Contains(cmd, "--version '0.10.0'") {
@@ -190,7 +190,7 @@ func TestInstallCommandOmitsChartVersionForDevBuild(t *testing.T) {
 		ImageTag:  "dev",
 	})
 	cmd := uc.installCommand(6, model.ModeFullNode, "controller-token", "node-token")
-	if !strings.Contains(cmd, "'oci://helm.cnb.cool/ongridio/ongrid-edge'") {
+	if !strings.Contains(cmd, "'oci://helm.cnb.cool/ongridio/nexus-hilbert-edge'") {
 		t.Fatalf("install command should use the CNB OCI chart: %s", cmd)
 	}
 	if strings.Contains(cmd, "--version") {
@@ -206,8 +206,8 @@ func TestUpgradeCommandUsesManagerConfig(t *testing.T) {
 	})
 	command := uc.UpgradeCommand(&model.Cluster{ControllerNamespace: "ongrid-system"})
 	for _, want := range []string{
-		"helm upgrade ongrid-edge",
-		"'oci://helm.cnb.cool/ongridio/ongrid-edge'",
+		"helm upgrade nexus-hilbert-edge",
+		"'oci://helm.cnb.cool/ongridio/nexus-hilbert-edge'",
 		"--version '0.9.1'",
 		"--namespace 'ongrid-system'",
 		"--reset-then-reuse-values",
@@ -240,7 +240,7 @@ func TestInstallCommandKeepsPlaceholdersWhenExternalAddressUnknown(t *testing.T)
 	if !strings.Contains(cmd, "--set-string manager.tlsInsecure=true") {
 		t.Fatalf("install command missing tlsInsecure for self-signed manager TLS: %s", cmd)
 	}
-	if !strings.Contains(cmd, "'oci://helm.cnb.cool/ongridio/ongrid-edge'") {
+	if !strings.Contains(cmd, "'oci://helm.cnb.cool/ongridio/nexus-hilbert-edge'") {
 		t.Fatalf("install command should use the CNB OCI chart: %s", cmd)
 	}
 	if !strings.Contains(cmd, "--version '0.10.0'") {
@@ -644,7 +644,7 @@ func TestUsecaseLookupControllerCluster(t *testing.T) {
 		Role:       model.RoleController,
 		NodeName:   "node-a",
 		Namespace:  "ongrid-system",
-		PodName:    "ongrid-edge-controller-abc",
+		PodName:    "nexus-hilbert-edge-controller-abc",
 	}); err != nil {
 		t.Fatalf("HandleRegister(controller) error = %v", err)
 	}
@@ -652,7 +652,7 @@ func TestUsecaseLookupControllerCluster(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetCluster() error = %v", err)
 	}
-	if registered.ControllerNodeName != "node-a" || registered.ControllerNamespace != "ongrid-system" || registered.ControllerPodName != "ongrid-edge-controller-abc" {
+	if registered.ControllerNodeName != "node-a" || registered.ControllerNamespace != "ongrid-system" || registered.ControllerPodName != "nexus-hilbert-edge-controller-abc" {
 		t.Fatalf("controller runtime location = node:%q namespace:%q pod:%q", registered.ControllerNodeName, registered.ControllerNamespace, registered.ControllerPodName)
 	}
 	if repo.lastInstallation == nil || repo.lastInstallation.ScopeType != "cluster" {

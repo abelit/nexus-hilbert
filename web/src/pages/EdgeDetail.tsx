@@ -4257,7 +4257,7 @@ function LogsSpecForm({
         </div>
         {labelEntries.length === 0 && (
           <div className="rounded-md border border-dashed border-zinc-800 px-2 py-2 text-[11px] text-zinc-500">
-            {tr('—（仅会自动注入设备 / ongrid_source 等白名单 label）', '— (only allow-listed labels like device / ongrid_source are auto-injected)')}
+            {tr('—（仅会自动注入设备 / nexus_hilbert_source 等白名单 label）', '— (only allow-listed labels like device / nexus_hilbert_source are auto-injected)')}
           </div>
         )}
         <div className="space-y-1.5">

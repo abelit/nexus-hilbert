@@ -530,7 +530,7 @@ func TestTunnelConfigFetcherMaterializesExternalElasticsearchSecret(t *testing.T
 				"backend_generation":        float64(3),
 				"elasticsearch_secret_slot": "elasticsearch_api_key",
 				"elasticsearch_ca_pem":      "test-ca",
-				"log_probe_id":              "ongrid-log-probe-abcdefghijklmnopqrstuvwx",
+				"log_probe_id":              "nexus-hilbert-log-probe-abcdefghijklmnopqrstuvwx",
 			}},
 		}},
 		secret: &tunnel.GetPluginSecretResponse{
@@ -600,7 +600,7 @@ func TestTunnelConfigFetcherMaterializesExternalElasticsearchSecret(t *testing.T
 	if err != nil {
 		t.Fatalf("read probe file: %v", err)
 	}
-	if string(probe) != "ongrid-log-probe-abcdefghijklmnopqrstuvwx\n" {
+	if string(probe) != "nexus-hilbert-log-probe-abcdefghijklmnopqrstuvwx\n" {
 		t.Fatalf("probe content = %q", probe)
 	}
 	if err := fetcher.ReportPluginConfigApplied(context.Background(), "logs", cfg, nil); err != nil {
@@ -729,8 +729,8 @@ func TestMaterializeLogsRuntimeUsesUniqueProbePathForSameGenerationRetry(t *test
 		return cfg, path
 	}
 
-	firstID := "ongrid-log-probe-abcdefghijklmnopqrstuvwx"
-	secondID := "ongrid-log-probe-zyxwvutsrqponmlkjihgfedc"
+	firstID := "nexus-hilbert-log-probe-abcdefghijklmnopqrstuvwx"
+	secondID := "nexus-hilbert-log-probe-zyxwvutsrqponmlkjihgfedc"
 	_, firstPath := materialize(firstID)
 	_, secondPath := materialize(secondID)
 	if firstPath == secondPath {

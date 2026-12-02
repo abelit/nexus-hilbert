@@ -38,8 +38,8 @@ const (
 
 // RunTelemetryGateway supervises standalone telemetry ingestion until cancellation.
 func RunTelemetryGateway(ctx context.Context, log *slog.Logger) error {
-	binDir := edgeconfig.EnvOr("ONGRID_EDGE_PLUGIN_BIN_DIR", "/usr/local/lib/ongrid-edge")
-	workDir := edgeconfig.EnvOr("ONGRID_EDGE_PLUGIN_WORK_DIR", "/var/lib/ongrid-edge/plugins")
+	binDir := edgeconfig.EnvOr("ONGRID_EDGE_PLUGIN_BIN_DIR", "/usr/local/lib/nexus-hilbert-edge")
+	workDir := edgeconfig.EnvOr("ONGRID_EDGE_PLUGIN_WORK_DIR", "/var/lib/nexus-hilbert-edge/plugins")
 	plugin := edgeplugintraces.New(binDir, workDir, log.With(slog.String("comp", "telemetry-gateway")))
 	supervisor := edgeplugins.NewSupervisor(edgeplugins.SupervisorOpts{
 		Fetcher:        &k8sTelemetryGatewayFetcher{dir: telemetrySecretDir()},

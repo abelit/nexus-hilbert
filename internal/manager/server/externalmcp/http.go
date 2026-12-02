@@ -67,10 +67,10 @@ type Handler struct {
 
 func New(engine *biz.Engine, origins []string, reg *prometheus.Registry) *Handler {
 	h := &Handler{engine: engine, origins: slices.Clone(origins), slots: map[string]*slot{}, inflight: make(chan struct{}, maxMCPRequests)}
-	h.requests = prometheus.NewCounterVec(prometheus.CounterOpts{Name: "ongrid_external_mcp_calls_total", Help: "External MCP tool calls by fixed tool name and result."}, []string{"tool", "result"})
-	h.latency = prometheus.NewHistogramVec(prometheus.HistogramOpts{Name: "ongrid_external_mcp_call_duration_seconds", Help: "External MCP tool call latency.", Buckets: prometheus.DefBuckets}, []string{"tool"})
-	h.rejections = prometheus.NewCounterVec(prometheus.CounterOpts{Name: "ongrid_external_mcp_rejections_total", Help: "External MCP rejections by bounded reason."}, []string{"reason"})
-	h.responseBytes = prometheus.NewHistogram(prometheus.HistogramOpts{Name: "ongrid_external_mcp_result_bytes", Help: "External MCP structured result bytes before text duplication.", Buckets: []float64{1024, 8192, 32768, 65536, 122880}})
+	h.requests = prometheus.NewCounterVec(prometheus.CounterOpts{Name: "nexus_hilbert_external_mcp_calls_total", Help: "External MCP tool calls by fixed tool name and result."}, []string{"tool", "result"})
+	h.latency = prometheus.NewHistogramVec(prometheus.HistogramOpts{Name: "nexus_hilbert_external_mcp_call_duration_seconds", Help: "External MCP tool call latency.", Buckets: prometheus.DefBuckets}, []string{"tool"})
+	h.rejections = prometheus.NewCounterVec(prometheus.CounterOpts{Name: "nexus_hilbert_external_mcp_rejections_total", Help: "External MCP rejections by bounded reason."}, []string{"reason"})
+	h.responseBytes = prometheus.NewHistogram(prometheus.HistogramOpts{Name: "nexus_hilbert_external_mcp_result_bytes", Help: "External MCP structured result bytes before text duplication.", Buckets: []float64{1024, 8192, 32768, 65536, 122880}})
 	if reg != nil {
 		reg.MustRegister(h.requests, h.latency, h.rejections, h.responseBytes)
 	}

@@ -35,7 +35,7 @@ const (
 	hpaMetricWarningWindow      = 5 * time.Minute
 	eventRetentionBatchLimit    = 1000
 	bootstrapTokenBytes         = 32
-	defaultK8sChartRef          = "oci://helm.cnb.cool/ongridio/ongrid-edge"
+	defaultK8sChartRef          = "oci://helm.cnb.cool/ongridio/nexus-hilbert-edge"
 	telemetryAuthModeTelemetry  = "telemetry"
 	telemetryAuthModeBackend    = "backend"
 )
@@ -2558,7 +2558,7 @@ func jsonText(v any, fallback string) string {
 func (u *Usecase) installCommand(clusterID uint64, mode, controllerToken, nodeToken string) string {
 	publicURL, tunnelAddr := installEndpoints(u.cfg.PublicURL, u.cfg.TunnelAddr)
 	args := []string{
-		"helm upgrade --install ongrid-edge",
+		"helm upgrade --install nexus-hilbert-edge",
 		shellQuote(defaultK8sChartRef),
 	}
 	if chartVersion := installChartVersion(u.cfg.ImageTag); chartVersion != "" {
@@ -2587,7 +2587,7 @@ func (u *Usecase) UpgradeCommand(cluster *model.Cluster) string {
 		namespace = "ongrid-system"
 	}
 	args := []string{
-		"helm upgrade ongrid-edge",
+		"helm upgrade nexus-hilbert-edge",
 		shellQuote(defaultK8sChartRef),
 	}
 	if chartVersion := installChartVersion(u.cfg.ImageTag); chartVersion != "" {

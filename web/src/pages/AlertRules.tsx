@@ -255,7 +255,7 @@ export default function AlertRulesPage() {
     const byKind: Record<string, number> = {};
     for (const r of items) {
       if (r.enabled) enabled++;
-      if (r.source_type === 'ongrid_builtin') builtin++;
+      if (r.source_type === 'nexus_hilbert_builtin') builtin++;
       byKind[r.kind] = (byKind[r.kind] || 0) + 1;
     }
     return { total: items.length, enabled, builtin, byKind };
@@ -484,7 +484,7 @@ function RuleRow({
   viewerTip?: string;
 }) {
   const { tr } = useI18n();
-  const isBuiltin = rule.source_type === 'ongrid_builtin';
+  const isBuiltin = rule.source_type === 'nexus_hilbert_builtin';
   const desc = describeKind(rule.kind);
   const scopeLabel =
     rule.scope_type === 'host' ? tr('按主机', 'Per host')
@@ -700,7 +700,7 @@ function RuleEditorModalInner({
   onSaved(): void;
 }) {
   const { tr } = useI18n();
-  const isBuiltin = rule?.source_type === 'ongrid_builtin';
+  const isBuiltin = rule?.source_type === 'nexus_hilbert_builtin';
 
   const [form, setForm] = useState<RuleInput>(() => {
     const base: RuleInput = {
@@ -1641,9 +1641,9 @@ function KindSpecificFields({
       <div className="space-y-3">
         <Field label="stream_selector（LogQL label match）">
           <Input
-            value={(form.spec?.stream_selector as string) ?? '{ongrid_source=~"journald(:.*)?"}'}
+            value={(form.spec?.stream_selector as string) ?? '{nexus_hilbert_source=~"journald(:.*)?"}'}
             onChange={(e) => setSpec({ stream_selector: e.target.value })}
-            placeholder='{device_id="123",ongrid_source=~"journald(:.*)?"}'
+            placeholder='{device_id="123",nexus_hilbert_source=~"journald(:.*)?"}'
             className="w-full font-mono"
           />
         </Field>
@@ -1697,7 +1697,7 @@ function KindSpecificFields({
       <div className="space-y-3">
         <Field label="stream_selector">
           <Input
-            value={(form.spec?.stream_selector as string) ?? '{ongrid_source=~".+"}'}
+            value={(form.spec?.stream_selector as string) ?? '{nexus_hilbert_source=~".+"}'}
             onChange={(e) => setSpec({ stream_selector: e.target.value })}
             placeholder='{device_id="123"}'
             className="w-full font-mono"

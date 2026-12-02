@@ -904,7 +904,7 @@ describe('KubernetesPage', () => {
     });
     expect(panes.og.queries[0].queryType).toBe('range');
     expect(panes.og.queries[0].expr).toBe(
-      'sum by (namespace, phase) (kube_pod_status_phase{cluster_id="1",ongrid_source=~"k8s:.*"} == 1)',
+      'sum by (namespace, phase) (kube_pod_status_phase{cluster_id="1",nexus_hilbert_source=~"k8s:.*"} == 1)',
     );
 
     open.mockRestore();

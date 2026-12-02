@@ -171,7 +171,7 @@ func writeEnrollmentEnvFile(path string, result edgeEnrollResponse) error {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return fmt.Errorf("create enrollment output directory: %w", err)
 	}
-	temporary, err := os.CreateTemp(dir, ".ongrid-edge-env-")
+	temporary, err := os.CreateTemp(dir, ".nexus-hilbert-edge-env-")
 	if err != nil {
 		return fmt.Errorf("create temporary enrollment output: %w", err)
 	}

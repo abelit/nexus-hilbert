@@ -717,7 +717,7 @@ func (r databaseStatusRunner) analyzeSource(ctx context.Context, src databaseMet
 
 	selector := labelSelector(map[string]string{
 		"device_id":     strconv.FormatUint(src.DeviceID, 10),
-		"ongrid_source": src.SourceLabel,
+		"nexus_hilbert_source": src.SourceLabel,
 	})
 	activeSeriesExpr := fmt.Sprintf("sum(count by (__name__) ({%s}))", selector)
 	activeSeriesQueried := false

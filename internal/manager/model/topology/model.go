@@ -203,7 +203,7 @@ func BuiltinNodeTypes() []NodeType {
 			DisplayNameEN: "Device",
 			Builtin:       true,
 			Tier:          3,
-			Description:   "物理 / 逻辑主机 — ongrid-edge 跑在上面的那台机器。",
+			Description:   "物理 / 逻辑主机 — nexus-hilbert-edge 跑在上面的那台机器。",
 		},
 		{
 			Name:          string(NodeTypeRack),

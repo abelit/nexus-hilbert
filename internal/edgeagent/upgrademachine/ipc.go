@@ -65,10 +65,10 @@ const (
 // 二进制文件名常量（对称 edgedirs.WorkerBinary，本包自包含以避免 cmd → edgedirs 反向依赖）。
 const (
 	// SupervisorBinaryName 是 supervisor.exe 文件名（MANIFEST dest 匹配键）。
-	SupervisorBinaryName = "ongrid-edge-supervisor.exe"
+	SupervisorBinaryName = "nexus-hilbert-edge-supervisor.exe"
 
 	// WorkerBinaryName 是 worker.exe 文件名（BootCheck KillByImage 清理 orphan worker 用）。
-	WorkerBinaryName = "ongrid-edge-worker.exe"
+	WorkerBinaryName = "nexus-hilbert-edge-worker.exe"
 )
 
 // IncomingDir 返回 StageDir 下的 incoming/ 子目录路径。

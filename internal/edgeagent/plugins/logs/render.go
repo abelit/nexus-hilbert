@@ -33,9 +33,9 @@ var (
 	selectedPodLogPattern = regexp.MustCompile(`^/var/log/pods/[a-z0-9][a-z0-9-]*_(\*|[a-zA-Z0-9][a-zA-Z0-9.-]*)_(\*|[a-zA-Z0-9][a-zA-Z0-9.-]*)/(\*|[a-z0-9][a-z0-9-]*)/\*\.log$`)
 	sourceIDPattern       = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$`)
 	resourceKeyRegex      = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9._-]{0,127}$`)
-	datasetPattern        = regexp.MustCompile(`^ongrid\.[a-z0-9][a-z0-9._-]{0,91}$`)
+	datasetPattern        = regexp.MustCompile(`^(?:nexus_hilbert|ongrid)\.[a-z0-9][a-z0-9._-]{0,83}$`)
 	namespacePattern      = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,99}$`)
-	logsProbeIDPattern    = regexp.MustCompile(`^ongrid-log-probe-[A-Za-z0-9_-]{20,64}$`)
+	logsProbeIDPattern    = regexp.MustCompile(`^nexus-hilbert-log-probe-[A-Za-z0-9_-]{20,64}$`)
 )
 
 type fileSource struct {
@@ -178,9 +178,9 @@ func render(cfg plugins.PluginConfig) ([]byte, error) {
 		if err := validateLogPattern(probeFile); err != nil {
 			return nil, fmt.Errorf("logs plugin: probe file: %w", err)
 		}
-		const receiverID = "filelog/ongrid-probe"
+		const receiverID = "filelog/nexus-hilbert-probe"
 		receivers[receiverID] = fileReceiver(cfg.EdgeID, fileSource{
-			ID: "ongrid-probe", ServiceName: "ongrid-edge", Include: []string{probeFile}, Parser: "plain", StartAt: "beginning",
+			ID: "nexus-hilbert-probe", ServiceName: "nexus-hilbert-edge", Include: []string{probeFile}, Parser: "plain", StartAt: "beginning",
 		})
 		receiverIDs = append(receiverIDs, receiverID)
 	}
@@ -210,7 +210,7 @@ func render(cfg plugins.PluginConfig) ([]byte, error) {
 		fmt.Sprintf(`replace_pattern(log.body, %s, "$1=<redacted>") where IsString(log.body)`, strconv.Quote(sensitiveBodyPattern)),
 		fmt.Sprintf(`delete_matching_keys(log.attributes, %s)`, strconv.Quote(sensitiveAttributeKeyPattern)),
 		fmt.Sprintf(`delete_matching_keys(resource.attributes, %s)`, strconv.Quote(sensitiveAttributeKeyPattern)),
-		`limit(log.attributes, 64, ["log.file.path", "systemd.unit", "ongrid.probe_id"])`,
+		`limit(log.attributes, 64, ["log.file.path", "systemd.unit", "nexus_hilbert.probe_id"])`,
 		`truncate_all(log.attributes, 4096)`,
 		`set(log.attributes["systemd.unit"], log.attributes["_SYSTEMD_UNIT"]) where log.attributes["_SYSTEMD_UNIT"] != nil`,
 	)
@@ -285,7 +285,7 @@ func render(cfg plugins.PluginConfig) ([]byte, error) {
 			"pipelines":  pipelines,
 			"telemetry": map[string]interface{}{
 				"resource": map[string]interface{}{
-					"ongrid.plugin": "logs", "ongrid.backend": backend,
+					"nexus_hilbert.plugin": "logs", "nexus_hilbert.backend": backend,
 				},
 				"logs": map[string]interface{}{"level": "info", "encoding": "json"},
 				"metrics": map[string]interface{}{
@@ -306,7 +306,7 @@ func render(cfg plugins.PluginConfig) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("logs plugin: encode otelcol config: %w", err)
 	}
-	return append([]byte("# Rendered by ongrid-edge logs plugin. DO NOT EDIT.\n"), body...), nil
+	return append([]byte("# Rendered by nexus-hilbert-edge logs plugin. DO NOT EDIT.\n"), body...), nil
 }
 
 func levelDetectionStatements() []string {
@@ -354,7 +354,7 @@ func levelDetectionStatements() []string {
 }
 
 func journaldReceiver(spec map[string]interface{}, edgeID uint64, startAt string) map[string]interface{} {
-	resource := map[string]interface{}{"device_id": strconv.FormatUint(edgeID, 10), "ongrid_source": "journald"}
+	resource := map[string]interface{}{"device_id": strconv.FormatUint(edgeID, 10), "nexus_hilbert_source": "journald"}
 	operators := resourceAddOperators(resource)
 	operators = append(operators, map[string]interface{}{
 		"id": "journald-message", "type": "move", "from": "body.MESSAGE", "to": "body",
@@ -375,7 +375,7 @@ func journaldReceiver(spec map[string]interface{}, edgeID uint64, startAt string
 
 func kubernetesReceiver(spec map[string]interface{}, edgeID uint64, clusterID, nodeName string, podPaths []string, startAt string) map[string]interface{} {
 	resource := map[string]interface{}{
-		"device_id": strconv.FormatUint(edgeID, 10), "cluster_id": clusterID, "ongrid_source": "kubernetes:pod",
+		"device_id": strconv.FormatUint(edgeID, 10), "cluster_id": clusterID, "nexus_hilbert_source": "kubernetes:pod",
 	}
 	if nodeName != "" {
 		resource["k8s.node.name"] = nodeName
@@ -384,8 +384,8 @@ func kubernetesReceiver(spec map[string]interface{}, edgeID uint64, clusterID, n
 	excludes = append(excludes,
 		"/var/log/pods/ongrid-system_ongrid-node-*/*/*.log",
 		"/var/log/pods/ongrid_ongrid-node-*/*/*.log",
-		"/var/log/pods/ongrid-system_ongrid-edge-node-*/*/*.log",
-		"/var/log/pods/ongrid_ongrid-edge-node-*/*/*.log",
+		"/var/log/pods/nexus-hilbert-system_nexus-hilbert-edge-node-*/*/*.log",
+		"/var/log/pods/ongrid_nexus-hilbert-edge-node-*/*/*.log",
 	)
 	if ownPod := stringSpec(spec, "pod_log_self_exclude"); ownPod != "" {
 		excludes = append(excludes, ownPod)
@@ -415,9 +415,9 @@ const (
 
 func kubernetesLogOperators() []map[string]interface{} {
 	const (
-		stream = `attributes.ongrid_java.stream`
-		line   = `attributes.ongrid_java.line`
-		tail   = `attributes.ongrid_java.tail`
+		stream = `attributes.nexus_hilbert_java.stream`
+		line   = `attributes.nexus_hilbert_java.line`
+		tail   = `attributes.nexus_hilbert_java.tail`
 		// Docker includes its line ending in body. Keep the original body for single records.
 		plainLine = `trimSuffix(trimSuffix(body, "\n"), "\r")`
 	)
@@ -446,13 +446,13 @@ func kubernetesLogOperators() []map[string]interface{} {
 		{"id": "java-header-body", "type": "add", "field": line, "if": tail + ` != "" && ` + header,
 			"value": `EXPR(` + line + ` + "\n" + ` + tail + `)`},
 		{"id": "java-body", "type": "add", "if": line + " != " + plainLine, "field": "body", "value": "EXPR(" + line + ")"},
-		{"type": "remove", "field": "attributes.ongrid_java"},
+		{"type": "remove", "field": "attributes.nexus_hilbert_java"},
 	}
 }
 
 func fileReceiver(edgeID uint64, source fileSource) map[string]interface{} {
 	resource := map[string]interface{}{
-		"device_id": strconv.FormatUint(edgeID, 10), "ongrid_source": source.ID,
+		"device_id": strconv.FormatUint(edgeID, 10), "nexus_hilbert_source": source.ID,
 	}
 	if source.ServiceName != "" {
 		resource["service.name"] = source.ServiceName
@@ -563,9 +563,9 @@ func commonResourceActions(cfg plugins.PluginConfig, spec map[string]interface{}
 }
 
 func backendResourceActions(spec map[string]interface{}, backend string) ([]interface{}, error) {
-	actions := []interface{}{resourceAction("ongrid.backend", backend)}
+	actions := []interface{}{resourceAction("nexus_hilbert.backend", backend)}
 	if generation := strings.TrimSpace(stringSpec(spec, "backend_generation")); generation != "" {
-		actions = append(actions, resourceAction("ongrid.backend_generation", generation))
+		actions = append(actions, resourceAction("nexus_hilbert.backend_generation", generation))
 	}
 	if backend != backendExternalES {
 		return actions, nil
@@ -813,7 +813,7 @@ func parseFileSource(entry map[string]interface{}, defaultStartAt string) (fileS
 		return fileSource{}, errors.New("service_name is too long")
 	}
 	if source.Dataset != "" && !datasetPattern.MatchString(source.Dataset) {
-		return fileSource{}, errors.New("dataset must match ongrid.<safe-slug>")
+		return fileSource{}, errors.New("dataset must match nexus_hilbert.<safe-slug> or ongrid.<safe-slug>")
 	}
 	source.Include = normalizedStrings(stringSliceOrScalar(entry, "include"), maxSourcePatterns)
 	source.Exclude = normalizedStrings(stringSliceOrScalar(entry, "exclude"), maxSourcePatterns)

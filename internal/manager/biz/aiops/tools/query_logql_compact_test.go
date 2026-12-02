@@ -28,8 +28,8 @@ func TestMarshalQueryLogQLToolResult_ElasticsearchKeepsOnlyKeyFields(t *testing.
 				"device_id":    "123",
 				"cluster_id":   "48",
 				"namespace":    "ongrid-system",
-				"workload":     "ongrid-edge-node",
-				"pod":          "ongrid-edge-node-hgzlq",
+				"workload":     "nexus-hilbert-edge-node",
+				"pod":          "nexus-hilbert-edge-node-hgzlq",
 				"container":    "edge-node",
 				"node":         "worker1",
 				"source_id":    "kubernetes:pod",
@@ -63,7 +63,7 @@ func TestMarshalQueryLogQLToolResult_ElasticsearchKeepsOnlyKeyFields(t *testing.
 		t.Fatalf("record core fields = %#v", record)
 	}
 	if record.DeviceID != "123" || record.ClusterID != "48" || record.Namespace != "ongrid-system" ||
-		record.Workload != "ongrid-edge-node" || record.Pod != "ongrid-edge-node-hgzlq" ||
+		record.Workload != "nexus-hilbert-edge-node" || record.Pod != "nexus-hilbert-edge-node-hgzlq" ||
 		record.Container != "edge-node" || record.Node != "worker1" {
 		t.Fatalf("record location fields = %#v", record)
 	}
@@ -113,7 +113,7 @@ func TestMarshalQueryLogQLToolResult_LokiStreamsKeepOnlyKeyDimensions(t *testing
 				"1700000000000000000",
 				"request timed out",
 				{
-					"ongrid_source":"kubernetes:pod",
+					"nexus_hilbert_source":"kubernetes:pod",
 					"level":"error",
 					"trace_id":"trace-1",
 					"custom":"drop-me"
@@ -157,7 +157,7 @@ func TestMarshalQueryLogQLToolResult_LokiStreamsKeepOnlyKeyDimensions(t *testing
 	if err := json.Unmarshal(value[2], &metadata); err != nil {
 		t.Fatalf("decode compact metadata: %v", err)
 	}
-	if metadata["ongrid_source"] != "kubernetes:pod" || metadata["level"] != "error" || metadata["trace_id"] != "trace-1" {
+	if metadata["nexus_hilbert_source"] != "kubernetes:pod" || metadata["level"] != "error" || metadata["trace_id"] != "trace-1" {
 		t.Fatalf("metadata = %#v", metadata)
 	}
 	if _, ok := metadata["custom"]; ok {

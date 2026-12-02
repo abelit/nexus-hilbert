@@ -53,7 +53,7 @@ var ListMetricCatalogSchema = json.RawMessage(`{
     "labels": {
       "type": "object",
       "additionalProperties": true,
-      "description": "Optional exact label matchers to combine with selector, e.g. {'device_id': 5, 'ongrid_source': 'custom:api'}."
+      "description": "Optional exact label matchers to combine with selector, e.g. {'device_id': 5, 'nexus_hilbert_source': 'custom:api'}."
     },
     "max_metrics": {
       "type": "integer",
@@ -282,7 +282,7 @@ func metricCatalogGroupLabels() []string {
 		"__name__",
 		"device_id",
 		"edge_id",
-		"ongrid_source",
+		"nexus_hilbert_source",
 		"job",
 		"instance",
 		"service",
