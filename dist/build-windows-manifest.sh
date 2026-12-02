@@ -6,15 +6,15 @@
 # <windows-dir> is the directory served as /edge/windows/. It uses the same
 # flat `<component>-<os>-<arch>[-variant].exe` naming as the Linux payloads:
 #
-#   ongrid-edge-supervisor-windows-amd64.exe
-#   ongrid-edge-worker-windows-amd64.exe
+#   nexus-hilbert-edge-supervisor-windows-amd64.exe
+#   nexus-hilbert-edge-worker-windows-amd64.exe
 #   windows_exporter-windows-amd64.exe
 #   otelcol-contrib-windows-amd64.exe
 #   mysqld_exporter-windows-amd64.exe
 #   postgres_exporter-windows-amd64.exe
 #   redis_exporter-windows-amd64.exe
-#   ongrid-edge-supervisor-legacy-windows-amd64.exe
-#   ongrid-edge-worker-legacy-windows-amd64.exe
+#   nexus-hilbert-edge-supervisor-legacy-windows-amd64.exe
+#   nexus-hilbert-edge-worker-legacy-windows-amd64.exe
 #
 # manifest.json (schema 1) lists each file once per variant. `install_as` is
 # the canonical filename the installer writes into `bin/` or `plugins/`; the
@@ -63,8 +63,8 @@ is_regular_file() {
 
 # Required flat files per variant, as "path:dest:install_as".
 modern_files=(
-    "ongrid-edge-supervisor-windows-amd64.exe:bin:ongrid-edge-supervisor.exe"
-    "ongrid-edge-worker-windows-amd64.exe:bin:ongrid-edge-worker.exe"
+    "nexus-hilbert-edge-supervisor-windows-amd64.exe:bin:nexus-hilbert-edge-supervisor.exe"
+    "nexus-hilbert-edge-worker-windows-amd64.exe:bin:nexus-hilbert-edge-worker.exe"
     "windows_exporter-windows-amd64.exe:plugins:windows_exporter.exe"
     "otelcol-contrib-windows-amd64.exe:plugins:otelcol-contrib.exe"
     "mysqld_exporter-windows-amd64.exe:plugins:mysqld_exporter.exe"
@@ -72,8 +72,8 @@ modern_files=(
     "redis_exporter-windows-amd64.exe:plugins:redis_exporter.exe"
 )
 legacy_files=(
-    "ongrid-edge-supervisor-legacy-windows-amd64.exe:bin:ongrid-edge-supervisor.exe"
-    "ongrid-edge-worker-legacy-windows-amd64.exe:bin:ongrid-edge-worker.exe"
+    "nexus-hilbert-edge-supervisor-legacy-windows-amd64.exe:bin:nexus-hilbert-edge-supervisor.exe"
+    "nexus-hilbert-edge-worker-legacy-windows-amd64.exe:bin:nexus-hilbert-edge-worker.exe"
     "windows_exporter-windows-amd64.exe:plugins:windows_exporter.exe"
     "otelcol-contrib-windows-amd64.exe:plugins:otelcol-contrib.exe"
     "mysqld_exporter-windows-amd64.exe:plugins:mysqld_exporter.exe"

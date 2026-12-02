@@ -24,7 +24,7 @@ func TestOBIFilesystemWithoutBPFFSDoesNotBlockNodeStartup(t *testing.T) {
 			if err := PrepareOBIFilesystem(context.Background(), root, os.Getuid(), os.Getgid()); err != nil {
 				t.Fatalf("optional bpffs blocks node startup: %v", err)
 			}
-			if _, err := os.Stat(filepath.Join(base, "ongrid")); !os.IsNotExist(err) {
+			if _, err := os.Stat(filepath.Join(base, "nexus-hilbert")); !os.IsNotExist(err) {
 				t.Fatalf("must not create a pin directory outside bpffs: %v", err)
 			}
 		})

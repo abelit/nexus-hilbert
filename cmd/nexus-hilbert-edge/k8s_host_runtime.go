@@ -12,7 +12,7 @@ import (
 const (
 	installK8sHostRuntimeCommand = "install-k8s-host-runtime"
 	enterK8sHostCommand          = "enter-k8s-host"
-	containerPluginDir           = "/usr/local/lib/ongrid-edge"
+	containerPluginDir           = "/usr/local/lib/nexus-hilbert-edge"
 	containerServiceAccountDir   = "/var/run/secrets/kubernetes.io/serviceaccount"
 )
 

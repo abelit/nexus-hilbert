@@ -62,7 +62,7 @@ func PrepareOBIFilesystem(ctx context.Context, root string, uid, gid int) error 
 	if err != nil {
 		return fmt.Errorf("inspect host bpffs at /sys/fs/bpf: %w", err)
 	}
-	return ensureOwnedDirectory(filepath.Join(base, "ongrid"), uid, gid, 0750)
+	return ensureOwnedDirectory(filepath.Join(base, "nexus-hilbert"), uid, gid, 0750)
 }
 
 // Enter switches to the host root and Edge user, retaining the node capabilities.

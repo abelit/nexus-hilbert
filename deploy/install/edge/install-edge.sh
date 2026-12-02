@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ongrid edge install-edge.sh - install ongrid-edge as a systemd service on
+# nexus-hilbert edge install-edge.sh - install nexus-hilbert-edge as a systemd service on
 # the target host (NOT the cloud box). Run inside the extracted edge bundle:
 #   sudo ./install-edge.sh
 # Or uninstall: sudo ./install-edge.sh --uninstall
@@ -22,15 +22,15 @@ log_error() { printf '%s[ERROR]%s %s\n' "$C_RED"    "$C_RESET" "$*" >&2; }
 
 trap 'log_error "install-edge failed at line $LINENO"' ERR
 
-BIN_DEST=/usr/local/bin/ongrid-edge
-PLUGIN_BIN_DIR=/usr/local/lib/ongrid-edge   # bundled plugin binaries (otelcol-contrib, exporters)
-STATE_DIR=/var/lib/ongrid-edge               # agent state root (StateDirectory=)
+BIN_DEST=/usr/local/bin/nexus-hilbert-edge
+PLUGIN_BIN_DIR=/usr/local/lib/nexus-hilbert-edge   # bundled plugin binaries (otelcol-contrib, exporters)
+STATE_DIR=/var/lib/nexus-hilbert-edge               # agent state root (StateDirectory=)
 PLUGIN_WORK_DIR="${STATE_DIR}/plugins"       # rendered plugin configs + subprocess logs
-CONFIG_DIR=/etc/ongrid-edge
-ENV_FILE="${CONFIG_DIR}/ongrid-edge.env"
-UNIT_FILE=/etc/systemd/system/ongrid-edge.service
-UPGRADE_UNIT_FILE=/etc/systemd/system/ongrid-edge-upgrade.service
-LOG_DIR=/var/log/ongrid-edge
+CONFIG_DIR=/etc/nexus-hilbert
+ENV_FILE="${CONFIG_DIR}/nexus-hilbert-edge.env"
+UNIT_FILE=/etc/systemd/system/nexus-hilbert-edge.service
+UPGRADE_UNIT_FILE=/etc/systemd/system/nexus-hilbert-edge-upgrade.service
+LOG_DIR=/var/log/nexus-hilbert-edge
 
 UNINSTALL=0
 while [[ $# -gt 0 ]]; do
@@ -61,15 +61,15 @@ fi
 
 # ---------- uninstall path ----------
 if [[ $UNINSTALL -eq 1 ]]; then
-    log_info "stopping ongrid-edge"
-    systemctl stop ongrid-edge 2>/dev/null || true
-    systemctl disable ongrid-edge 2>/dev/null || true
+    log_info "stopping nexus-hilbert-edge"
+    systemctl stop nexus-hilbert-edge 2>/dev/null || true
+    systemctl disable nexus-hilbert-edge 2>/dev/null || true
     rm -f "$UNIT_FILE" "$UPGRADE_UNIT_FILE"
     systemctl daemon-reload || true
     rm -f "$BIN_DEST"
     rm -rf "$CONFIG_DIR"
-    # keep logs in /var/log/ongrid-edge for post-mortem; operator can rm -rf if desired.
-    log_info "ongrid-edge uninstalled (logs under $LOG_DIR preserved)"
+    # keep logs in /var/log/nexus-hilbert-edge for post-mortem; operator can rm -rf if desired.
+    log_info "nexus-hilbert-edge uninstalled (logs under $LOG_DIR preserved)"
     exit 0
 fi
 
@@ -87,13 +87,13 @@ case "$OS" in
     *) log_error "unsupported OS: $OS"; exit 1 ;;
 esac
 
-BIN_SRC="${SCRIPT_DIR}/ongrid-edge-${OS}-${ARCH}"
+BIN_SRC="${SCRIPT_DIR}/nexus-hilbert-edge-${OS}-${ARCH}"
 if [[ ! -f "$BIN_SRC" ]]; then
-    # Fallback: try plain ./ongrid-edge.
-    if [[ -f "${SCRIPT_DIR}/ongrid-edge" ]]; then
-        BIN_SRC="${SCRIPT_DIR}/ongrid-edge"
+    # Fallback: try plain ./nexus-hilbert-edge.
+    if [[ -f "${SCRIPT_DIR}/nexus-hilbert-edge" ]]; then
+        BIN_SRC="${SCRIPT_DIR}/nexus-hilbert-edge"
     else
-        log_error "no binary for ${OS}-${ARCH}; expected ${BIN_SRC} or ${SCRIPT_DIR}/ongrid-edge"
+        log_error "no binary for ${OS}-${ARCH}; expected ${BIN_SRC} or ${SCRIPT_DIR}/nexus-hilbert-edge"
         exit 1
     fi
 fi
@@ -141,7 +141,7 @@ chown root:root "$PLUGIN_WORK_DIR"
 chmod 750 "$PLUGIN_WORK_DIR"
 
 # C11 Phase-B / ADR-024 remote upgrade hook — `apply-pending-upgrade.sh`
-# runs as root via the ongrid-edge-upgrade.service oneshot (installed
+# runs as root via the nexus-hilbert-edge-upgrade.service oneshot (installed
 # below) before every agent start, and swaps the staged bundle into place.
 # Idempotent / safe with no pending file (exits 0). The oneshot unit
 # references this absolute path. See ADR-018 / ADR-024 / HLD-007.
@@ -156,9 +156,9 @@ fi
 # Stage dir for remote upgrade — edge writes pending binary here, swap
 # script reads it. Pre-create so the agent doesn't need to chown at
 # runtime.
-mkdir -p /var/lib/ongrid-edge/.upgrade
-chown -R root:root /var/lib/ongrid-edge/.upgrade
-chmod 0750 /var/lib/ongrid-edge/.upgrade
+mkdir -p /var/lib/nexus-hilbert-edge/.upgrade
+chown -R root:root /var/lib/nexus-hilbert-edge/.upgrade
+chmod 0750 /var/lib/nexus-hilbert-edge/.upgrade
 
 # otelcol-contrib (logs, traces, and application profiles plugins).
 if [[ -f "${SCRIPT_DIR}/obi.NOTICES-${OS}-${ARCH}" ]]; then
@@ -178,7 +178,7 @@ fi
 
 # node_exporter + process_exporter — bundled exporter binaries used by
 # the hostmetrics / procmetrics edge plugins. Install-edge.sh just
-# drops them under ${PLUGIN_BIN_DIR}; the ongrid-edge plugin
+# drops them under ${PLUGIN_BIN_DIR}; the nexus-hilbert-edge plugin
 # supervisor owns their lifecycle (manager pushes enable + spec via
 # the existing PluginConfig mechanism; no separate systemd units).
 NODE_EXPORTER_SRC="${SCRIPT_DIR}/node_exporter-${OS}-${ARCH}"
@@ -227,7 +227,7 @@ chown root:root "$CONFIG_DIR"
 # Escape sed replacement chars.
 esc() { printf '%s' "$1" | sed -e 's/[\\|&]/\\&/g'; }
 
-TEMPLATE="${SCRIPT_DIR}/ongrid-edge.env.example"
+TEMPLATE="${SCRIPT_DIR}/nexus-hilbert-edge.env.example"
 if [[ ! -f "$TEMPLATE" ]]; then
     log_error "missing template: $TEMPLATE"
     exit 1
@@ -251,37 +251,37 @@ chmod 750 "$LOG_DIR"
 # ---------- systemd units ----------
 log_info "installing systemd units"
 # Privileged apply oneshot (ADR-024) — runs apply-pending-upgrade.sh as root
-# before the agent. ongrid-edge.service pulls it via Wants=. Guarded so an
+# before the agent. nexus-hilbert-edge.service pulls it via Wants=. Guarded so an
 # older bundle without this file still installs the agent unit.
-UPGRADE_UNIT_SRC="${SCRIPT_DIR}/ongrid-edge-upgrade.service"
+UPGRADE_UNIT_SRC="${SCRIPT_DIR}/nexus-hilbert-edge-upgrade.service"
 if [[ -f "$UPGRADE_UNIT_SRC" ]]; then
     install -m 0644 -o root -g root "$UPGRADE_UNIT_SRC" "$UPGRADE_UNIT_FILE"
 else
-    log_warn "ongrid-edge-upgrade.service not bundled; remote whole-bundle upgrade won't apply on this host"
+    log_warn "nexus-hilbert-edge-upgrade.service not bundled; remote whole-bundle upgrade won't apply on this host"
 fi
-install -m 0644 -o root -g root "${SCRIPT_DIR}/ongrid-edge.service" "$UNIT_FILE"
+install -m 0644 -o root -g root "${SCRIPT_DIR}/nexus-hilbert-edge.service" "$UNIT_FILE"
 systemctl daemon-reload
 
-log_info "enabling + (re)starting ongrid-edge"
+log_info "enabling + (re)starting nexus-hilbert-edge"
 # `restart` (not `enable --now`) so a re-install over an already-running edge
 # actually picks up the freshly-written env (new keys / cloud addr). `enable
 # --now` only `start`s, which is a no-op when the old process is still up — it
 # would keep dialing with the previous credentials and fail "unauthorized".
-systemctl enable ongrid-edge >/dev/null 2>&1 || true
-systemctl restart ongrid-edge
+systemctl enable nexus-hilbert-edge >/dev/null 2>&1 || true
+systemctl restart nexus-hilbert-edge
 sleep 5
 
 echo ""
-if systemctl is-active --quiet ongrid-edge; then
-    log_info "ongrid-edge is running"
+if systemctl is-active --quiet nexus-hilbert-edge; then
+    log_info "nexus-hilbert-edge is running"
 else
-    log_warn "ongrid-edge is NOT active; see status below"
+    log_warn "nexus-hilbert-edge is NOT active; see status below"
 fi
-systemctl status ongrid-edge --no-pager || true
+systemctl status nexus-hilbert-edge --no-pager || true
 
 echo ""
 log_info "last 20 log lines:"
-journalctl -u ongrid-edge -n 20 --no-pager || true
+journalctl -u nexus-hilbert-edge -n 20 --no-pager || true
 
 # ---------- post-install self-check ----------
 # The #1 silent failure is "agent runs but ships nothing": a plugin binary
@@ -306,7 +306,7 @@ done
 # 1b) State dir writable by the runtime identity. A blank User= means root.
 # On systemd < 235 (CentOS/RHEL 7) StateDirectory= is silently ignored, so
 # this catches the "online but no data" failure before collector setup does.
-RUNTIME_USER=$(systemctl show -p User --value ongrid-edge 2>/dev/null || true)
+RUNTIME_USER=$(systemctl show -p User --value nexus-hilbert-edge 2>/dev/null || true)
 RUNTIME_USER=${RUNTIME_USER:-root}
 if [[ "$RUNTIME_USER" == "root" ]]; then
     SVC_W=(test -w "$STATE_DIR")
@@ -322,7 +322,7 @@ if [[ -d "$STATE_DIR" ]] && "${SVC_W[@]}" 2>/dev/null; then
     log_info "state dir writable by $RUNTIME_USER: $STATE_DIR"
 else
     log_error "$RUNTIME_USER cannot write $STATE_DIR — every collector plugin will fail; edge will be online with no data"
-    log_error "  fix: mkdir -p $STATE_DIR; chmod 0755 $STATE_DIR; systemctl restart ongrid-edge"
+    log_error "  fix: mkdir -p $STATE_DIR; chmod 0755 $STATE_DIR; systemctl restart nexus-hilbert-edge"
     SELFCHECK_FAIL=1
 fi
 
@@ -343,12 +343,12 @@ fi
 
 echo ""
 echo "${C_BOLD}${C_CYAN}===============================================================${C_RESET}"
-echo "${C_BOLD}${C_GREEN}  ongrid-edge installed${C_RESET}"
+echo "${C_BOLD}${C_GREEN}  nexus-hilbert-edge installed${C_RESET}"
 echo "${C_BOLD}${C_CYAN}===============================================================${C_RESET}"
 echo "Binary:     $BIN_DEST"
 echo "Env file:   $ENV_FILE"
 echo "Unit file:  $UNIT_FILE"
-echo "Logs:       journalctl -u ongrid-edge -f"
+echo "Logs:       journalctl -u nexus-hilbert-edge -f"
 echo "Cloud addr: $ONGRID_CLOUD_ADDR"
 echo ""
 echo "Uninstall:  sudo $0 --uninstall"

@@ -188,7 +188,7 @@ func (o *installOptions) Validate() error {
 // 顺序固定，便于人工排查与重装比对。
 // TLS env vars 只在用户显式提供 --tls-ca-file / --tls-server-name 时
 // 写入。缺失会导致 frontier TLS 连接失败（"force closed"）—
-// 必须传 --tls-ca-file C:/ongrid-edge/ca.pem。
+// 必须传 --tls-ca-file C:/nexus-hilbert-edge/ca.pem。
 func (o *installOptions) envPairs() []string {
 	pairs := []string{
 		"ONGRID_EDGE_CLOUD_ADDR=" + o.CloudAddr,

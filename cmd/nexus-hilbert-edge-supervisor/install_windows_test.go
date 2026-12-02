@@ -210,7 +210,7 @@ func TestInstallOptions_TLSEnvPairs(t *testing.T) {
 		Token:         "tok",
 		CloudAddr:     "broker.example.com:16667",
 		AccessKey:     "ak123",
-		TLSCAFile:     `C:\ongrid-edge\ca.pem`,
+		TLSCAFile:     `C:\nexus-hilbert-edge\ca.pem`,
 		TLSServerName: "broker.example.com",
 	}
 	pairs := o.envPairs()
@@ -268,7 +268,7 @@ func TestEnvPairs_IncludesScrapeConfig(t *testing.T) {
 		CollectorMode:    "off",
 		PluginBinDir:     `C:\bin`,
 		PluginWorkDir:    `C:\data`,
-		ScrapeConfigFile: `C:\ProgramData\ongrid-edge\scrape.yaml`,
+		ScrapeConfigFile: `C:\ProgramData\nexus-hilbert\scrape.yaml`,
 	}
 	pairs := o.envPairs()
 	found := false
@@ -769,14 +769,14 @@ func writeInstallConfig(t *testing.T, body string) string {
 // = 两种形式。
 func TestParseInstallOptions_ConfigFileFlag(t *testing.T) {
 	t.Run("space form", func(t *testing.T) {
-		opts := parseInstallOptions([]string{"--config-file", `C:\ProgramData\ongrid-edge\install.json`})
-		if opts.ConfigFile != `C:\ProgramData\ongrid-edge\install.json` {
+		opts := parseInstallOptions([]string{"--config-file", `C:\ProgramData\nexus-hilbert\install.json`})
+		if opts.ConfigFile != `C:\ProgramData\nexus-hilbert\install.json` {
 			t.Errorf("ConfigFile = %q", opts.ConfigFile)
 		}
 	})
 	t.Run("equals form", func(t *testing.T) {
-		opts := parseInstallOptions([]string{"--config-file=C:/ProgramData/ongrid-edge/install.json"})
-		if opts.ConfigFile != "C:/ProgramData/ongrid-edge/install.json" {
+		opts := parseInstallOptions([]string{"--config-file=C:/ProgramData/nexus-hilbert/install.json"})
+		if opts.ConfigFile != "C:/ProgramData/nexus-hilbert/install.json" {
 			t.Errorf("ConfigFile = %q", opts.ConfigFile)
 		}
 	})

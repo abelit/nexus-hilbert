@@ -21,7 +21,7 @@ die()  { printf '[fetch-emb] error: %s\n' "$*" >&2; exit 1; }
 # The upstream GCS object is no longer public. This release contains the
 # same model bytes in the cache layout expected by fastembed-go v1.0.0.
 MODEL=fast-bge-small-zh-v1.5
-SOURCE=ongrid-v0.17.6-linux-arm64
+SOURCE=nexus-hilbert-v0.17.6-linux-arm64
 SOURCE_SHA256=4f3b55dc8215d6bb45f8c4a236fcd7d907e635a6bdabc1ab71b84cd5e3a6b6e0
 TARGET="$DEST/$MODEL"
 

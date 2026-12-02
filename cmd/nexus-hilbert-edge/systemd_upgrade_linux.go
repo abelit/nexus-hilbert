@@ -21,7 +21,7 @@ func prepareSystemdUpgrade(ctx context.Context, stage, version string) (bool, er
 		return false, nil
 	}
 	if stage == "" {
-		stage = "/var/lib/ongrid-edge/.upgrade"
+		stage = "/var/lib/nexus-hilbert-edge/.upgrade"
 	}
 	if !upgradeVersionMatches(stage, "last_upgrade_ver", version) {
 		return false, nil
@@ -33,7 +33,7 @@ func prepareSystemdUpgrade(ctx context.Context, stage, version string) (bool, er
 	}
 	checkCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	raw, err := exec.CommandContext(checkCtx, "systemctl", "show", "ongrid-edge.service", "-p", "MainPID", "-p", "ProtectSystem", "-p", "ProtectHome", "-p", "PrivateTmp").Output()
+	raw, err := exec.CommandContext(checkCtx, "systemctl", "show", "nexus-hilbert-edge.service", "-p", "MainPID", "-p", "ProtectSystem", "-p", "ProtectHome", "-p", "PrivateTmp").Output()
 	if err != nil {
 		return false, fmt.Errorf("read systemd upgrade state: %w", err)
 	}

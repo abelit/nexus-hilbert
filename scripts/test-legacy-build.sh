@@ -36,7 +36,7 @@ trap cleanup EXIT
 
 bash "$repo_root/tools/build-legacy-windows.sh" "$out_dir"
 
-for artifact in ongrid-edge-supervisor.exe ongrid-edge-worker.exe; do
+for artifact in nexus-hilbert-edge-supervisor.exe nexus-hilbert-edge-worker.exe; do
 	path="$out_dir/$artifact"
 	[[ -s "$path" ]] || fail "$artifact is missing or empty"
 	version_output=$(GOTOOLCHAIN=$legacy_go go version -m "$path")

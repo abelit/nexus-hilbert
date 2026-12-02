@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ongrid-edge curl-pipe installer.
+# nexus-hilbert-edge curl-pipe installer.
 #
 # Usage:
 #   curl -k -sSL https://<server>/install.sh | bash -s -- \
@@ -17,7 +17,7 @@
 #
 #   --server-http-addr  is the same host:port your browser uses (the nginx
 #                       front-door); the script downloads the right binary
-#                       from https://<http-addr>/edge/ongrid-edge-<os>-<arch>.
+#                       from https://<http-addr>/edge/nexus-hilbert-edge-<os>-<arch>.
 #   --server-edge-addr  is the geminio tunnel endpoint (host:port).
 #
 # Supported targets: linux/amd64, linux/arm64.
@@ -38,12 +38,12 @@ SERVER_HTTP_ADDR=""
 TLS_INSECURE=0
 
 INSTALL_DIR="/usr/local/bin"
-ENV_DIR="/etc/ongrid-edge"
-ENV_FILE="${ENV_DIR}/ongrid-edge.env"
-SERVICE_FILE="/etc/systemd/system/ongrid-edge.service"
-UPGRADE_SERVICE_FILE="/etc/systemd/system/ongrid-edge-upgrade.service"
-LOG_DIR="/var/log/ongrid-edge"
-STATE_DIR="/var/lib/ongrid-edge"
+ENV_DIR="/etc/nexus-hilbert"
+ENV_FILE="${ENV_DIR}/nexus-hilbert-edge.env"
+SERVICE_FILE="/etc/systemd/system/nexus-hilbert-edge.service"
+UPGRADE_SERVICE_FILE="/etc/systemd/system/nexus-hilbert-edge-upgrade.service"
+LOG_DIR="/var/log/nexus-hilbert-edge"
+STATE_DIR="/var/lib/nexus-hilbert-edge"
 TMP_BIN=""
 PENDING_ENV_FILE=""
 
@@ -91,12 +91,12 @@ Usage: install.sh [OPTIONS]
 Required (install, choose one credential mode):
   --access-key=KEY --secret-key=SECRET
   --enrollment-token=TOKEN         reusable bounded bootstrap token
-  --server-edge-addr=HOST:PORT     edge geminio endpoint, e.g. ongrid.example.com:40012
-  --server-http-addr=HOST[:PORT]   http endpoint, e.g. ongrid.example.com:8443
+  --server-edge-addr=HOST:PORT     edge geminio endpoint, e.g. nexus-hilbert.example.com:40012
+  --server-http-addr=HOST[:PORT]   http endpoint, e.g. nexus-hilbert.example.com:8443
 
 Other:
   --tls-insecure                   skip TLS verification for enrollment (self-signed only)
-  --uninstall                      stop + remove ongrid-edge (keeps /var/log)
+  --uninstall                      stop + remove nexus-hilbert-edge (keeps /var/log)
   -h, --help                       this help
 
 Env:
@@ -129,9 +129,9 @@ fi
 # --- uninstall path ----------------------------------------------------------
 
 if [[ $UNINSTALL -eq 1 ]]; then
-    log_info "stopping ongrid-edge"
-    systemctl disable --now ongrid-edge 2>/dev/null || true
-    rm -f "$SERVICE_FILE" "$INSTALL_DIR/ongrid-edge"
+    log_info "stopping nexus-hilbert-edge"
+    systemctl disable --now nexus-hilbert-edge 2>/dev/null || true
+    rm -f "$SERVICE_FILE" "$INSTALL_DIR/nexus-hilbert-edge"
     rm -rf "$ENV_DIR"
     systemctl daemon-reload || true
     log_ok "uninstalled (logs under $LOG_DIR preserved)"
@@ -165,13 +165,13 @@ if [[ "$OS" != "linux" ]]; then
     exit 1
 fi
 
-BINARY="ongrid-edge-${OS}-${ARCH}"
+BINARY="nexus-hilbert-edge-${OS}-${ARCH}"
 URL="https://${SERVER_HTTP_ADDR}/edge/${BINARY}"
 
 # --- download ----------------------------------------------------------------
 
 log_info "downloading ${URL}"
-TMP_BIN=$(mktemp /tmp/ongrid-edge.XXXXXX)
+TMP_BIN=$(mktemp /tmp/nexus-hilbert-edge.XXXXXX)
 if ! curl -fLk --retry 3 --retry-delay 2 -o "$TMP_BIN" "$URL"; then
     log_error "download failed: ${URL}"
     log_error "  - check that the http endpoint is correct and reachable"
@@ -191,7 +191,7 @@ fi
 if [[ -n "$ENROLLMENT_TOKEN" ]]; then
     log_info "claiming an independent edge identity"
     chmod 0755 "$TMP_BIN"
-    PENDING_ENV_FILE=$(mktemp /tmp/ongrid-edge-env.XXXXXX)
+    PENDING_ENV_FILE=$(mktemp /tmp/nexus-hilbert-edge-env.XXXXXX)
     ENROLL_ARGS=(
         enroll
         "--manager-url=https://${SERVER_HTTP_ADDR}"
@@ -208,23 +208,23 @@ fi
 # Stop the running agent only after enrollment has succeeded, immediately
 # before replacing its binary. ETXTBSY is rare on Linux for ELF replacement,
 # but an explicit stop keeps the refresh deterministic.
-if systemctl is-active --quiet ongrid-edge 2>/dev/null; then
-    log_info "stopping running ongrid-edge to refresh binary"
-    systemctl stop ongrid-edge || true
+if systemctl is-active --quiet nexus-hilbert-edge 2>/dev/null; then
+    log_info "stopping running nexus-hilbert-edge to refresh binary"
+    systemctl stop nexus-hilbert-edge || true
 fi
 
-install -m 0755 -o root -g root "$TMP_BIN" "${INSTALL_DIR}/ongrid-edge"
+install -m 0755 -o root -g root "$TMP_BIN" "${INSTALL_DIR}/nexus-hilbert-edge"
 rm -f "$TMP_BIN"
 TMP_BIN=""
 
 # --- ADR-024 ExecStartPre hook ----------------------------------------------
 #
-# apply-pending-upgrade.sh runs before ongrid-edge each boot. It looks for a
+# apply-pending-upgrade.sh runs before nexus-hilbert-edge each boot. It looks for a
 # staged bundle dropped by the edge agent (during MethodFetchPackage), swaps
 # every file in MANIFEST.txt atomically, then on the NEXT boot rolls back if
 # no healthy_marker landed. Without this script installed remote whole-bundle
 # upgrades are silently no-ops. Anonymous /edge/ static path serves it.
-APPLY_HOOK_DIR=/usr/local/lib/ongrid-edge
+APPLY_HOOK_DIR=/usr/local/lib/nexus-hilbert-edge
 APPLY_HOOK="${APPLY_HOOK_DIR}/apply-pending-upgrade.sh"
 APPLY_URL="https://${SERVER_HTTP_ADDR}/edge/apply-pending-upgrade.sh"
 log_info "installing ${APPLY_HOOK}"
@@ -317,44 +317,44 @@ chmod 0755 "$STATE_DIR"
 
 # ADR-024 privileged apply oneshot. Runs apply-pending-upgrade.sh as root
 # (no sandbox) before the agent, so it can write the root-owned binary paths
-# under /usr/local. ongrid-edge.service pulls it via Wants=, which re-runs it
+# under /usr/local. nexus-hilbert-edge.service pulls it via Wants=, which re-runs it
 # on every Restart=always auto-restart (verified on systemd 219). This
 # replaces the old `ExecStartPre=-+...`: the `+` root-exec prefix is
 # unsupported on systemd < 231 and was silently ignored there, so upgrades
 # never applied on CentOS 7's systemd 219.
 cat > "$UPGRADE_SERVICE_FILE" <<'EOF'
 [Unit]
-Description=ongrid edge pending-upgrade apply (root, pre-start)
-Documentation=file:///usr/local/lib/ongrid-edge/apply-pending-upgrade.sh
+Description=nexus-hilbert edge pending-upgrade apply (root, pre-start)
+Documentation=file:///usr/local/lib/nexus-hilbert-edge/apply-pending-upgrade.sh
 # The online installer can continue when this optional script cannot be
 # downloaded. Skip this unit in that case so the agent does not leave a
 # persistent failed unit on every start.
-ConditionFileIsExecutable=/usr/local/lib/ongrid-edge/apply-pending-upgrade.sh
-Before=ongrid-edge.service
+ConditionFileIsExecutable=/usr/local/lib/nexus-hilbert-edge/apply-pending-upgrade.sh
+Before=nexus-hilbert-edge.service
 After=local-fs.target
 
 [Service]
 Type=oneshot
 RemainAfterExit=no
-ExecStart=/usr/local/lib/ongrid-edge/apply-pending-upgrade.sh
+ExecStart=/usr/local/lib/nexus-hilbert-edge/apply-pending-upgrade.sh
 EOF
 
 cat > "$SERVICE_FILE" <<'EOF'
 [Unit]
-Description=ongrid edge agent
+Description=nexus-hilbert edge agent
 After=network-online.target
 Wants=network-online.target
 # ADR-024 remote upgrade: the privileged "apply staged bundle + rollback
-# check" step runs as the separate root oneshot ongrid-edge-upgrade.service.
+# check" step runs as the separate root oneshot nexus-hilbert-edge-upgrade.service.
 # Wants= pulls it on every (re)start incl. Restart=always; After= guarantees
 # the swap lands before the agent execs.
-Wants=ongrid-edge-upgrade.service
-After=ongrid-edge-upgrade.service
+Wants=nexus-hilbert-edge-upgrade.service
+After=nexus-hilbert-edge-upgrade.service
 
 [Service]
 Type=simple
-EnvironmentFile=/etc/ongrid-edge/ongrid-edge.env
-ExecStart=/usr/local/bin/ongrid-edge
+EnvironmentFile=/etc/nexus-hilbert/nexus-hilbert-edge.env
+ExecStart=/usr/local/bin/nexus-hilbert-edge
 Restart=always
 RestartSec=5
 # Root execution is required for explicitly approved host maintenance such as
@@ -368,7 +368,7 @@ ProtectSystem=false
 ProtectHome=false
 PrivateTmp=false
 # 保留状态目录创建，兼容旧 systemd 的目录创建仍由安装器负责。
-StateDirectory=ongrid-edge
+StateDirectory=nexus-hilbert-edge
 StateDirectoryMode=0755
 StandardOutput=journal
 StandardError=journal
@@ -378,13 +378,13 @@ WantedBy=multi-user.target
 EOF
 
 systemctl daemon-reload
-log_info "starting ongrid-edge"
-systemctl enable ongrid-edge >/dev/null 2>&1 || true
-systemctl restart ongrid-edge
+log_info "starting nexus-hilbert-edge"
+systemctl enable nexus-hilbert-edge >/dev/null 2>&1 || true
+systemctl restart nexus-hilbert-edge
 
 # --- post-start verification -------------------------------------------------
 
-# Resolve version line. The agent logs "ongrid-edge vX.Y.Z starting" to the
+# Resolve version line. The agent logs "nexus-hilbert-edge vX.Y.Z starting" to the
 # journal as the very first line on boot — extract it from there rather than
 # re-invoking the binary (which would race the live systemd process and is
 # how the old install.sh leaked a misleading "unauthorized" into its summary).
@@ -403,15 +403,15 @@ while :; do
     NOW=$(date +%s)
     if (( NOW - START_TS >= WAIT_SECS )); then break; fi
 
-    JOURNAL=$(journalctl -u ongrid-edge --since "-${WAIT_SECS}s" --no-pager 2>/dev/null || true)
+    JOURNAL=$(journalctl -u nexus-hilbert-edge --since "-${WAIT_SECS}s" --no-pager 2>/dev/null || true)
 
     # Capture version line as soon as the agent prints it on boot.
     if [[ -z "$VERSION_LINE" ]]; then
-        VERSION_LINE=$(printf '%s\n' "$JOURNAL" | grep -oE 'ongrid-edge v[0-9][^ ]* starting' | tail -1 | sed 's/ starting$//' || true)
+        VERSION_LINE=$(printf '%s\n' "$JOURNAL" | grep -oE 'nexus-hilbert-edge v[0-9][^ ]* starting' | tail -1 | sed 's/ starting$//' || true)
     fi
 
     # Failure: service flapped or fatal error logged.
-    if ! systemctl is-active --quiet ongrid-edge 2>/dev/null; then
+    if ! systemctl is-active --quiet nexus-hilbert-edge 2>/dev/null; then
         STATUS="failed"
         FAIL_REASON="service not active"
         break
@@ -438,7 +438,7 @@ while :; do
 done
 printf '\n'
 
-[[ -z "$VERSION_LINE" ]] && VERSION_LINE="ongrid-edge ($(stat -c '%y' ${INSTALL_DIR}/ongrid-edge 2>/dev/null | cut -d. -f1))"
+[[ -z "$VERSION_LINE" ]] && VERSION_LINE="nexus-hilbert-edge ($(stat -c '%y' ${INSTALL_DIR}/nexus-hilbert-edge 2>/dev/null | cut -d. -f1))"
 
 # --- self-check --------------------------------------------------------------
 #
@@ -459,9 +459,9 @@ done
 # State dir must exist and be writable by the runtime user. On systemd < 235
 # (CentOS/RHEL 7) the unit's StateDirectory= is silently ignored, so this is
 # the probe that catches the "online but no data" failure: without a writable
-# /var/lib/ongrid-edge every collector plugin fails `configure` with EACCES.
+# /var/lib/nexus-hilbert-edge every collector plugin fails `configure` with EACCES.
 # A blank User= means systemd runs the agent as root.
-RUNTIME_USER=$(systemctl show -p User --value ongrid-edge 2>/dev/null || true)
+RUNTIME_USER=$(systemctl show -p User --value nexus-hilbert-edge 2>/dev/null || true)
 RUNTIME_USER=${RUNTIME_USER:-root}
 if [[ "$RUNTIME_USER" == "root" ]]; then
     SVC_W=(test -w "$STATE_DIR")
@@ -477,7 +477,7 @@ if [[ -d "$STATE_DIR" ]] && "${SVC_W[@]}" 2>/dev/null; then
     log_ok "state dir writable by ${RUNTIME_USER}: ${STATE_DIR}"
 else
     log_error "${RUNTIME_USER} cannot write ${STATE_DIR} — every collector plugin will fail; edge will be online with no data"
-    log_error "  fix: mkdir -p ${STATE_DIR}; chmod 0755 ${STATE_DIR}; systemctl restart ongrid-edge"
+    log_error "  fix: mkdir -p ${STATE_DIR}; chmod 0755 ${STATE_DIR}; systemctl restart nexus-hilbert-edge"
     SELFCHECK_FAIL=1
 fi
 if "${JREAD[@]}" >/dev/null 2>&1; then
@@ -504,7 +504,7 @@ case "$STATUS" in
         else
             log_ok "connected:    via ${SERVER_EDGE_ADDR}"
         fi
-        log_ok "tail logs:    journalctl -u ongrid-edge -f"
+        log_ok "tail logs:    journalctl -u nexus-hilbert-edge -f"
         log_ok "env file:     ${ENV_FILE}"
         log_ok "uninstall:    curl -k -sSL https://${SERVER_HTTP_ADDR}/install.sh | bash -s -- --uninstall"
         ;;
@@ -513,14 +513,14 @@ case "$STATUS" in
         log_warn "service did not reach connected state: ${FAIL_REASON}"
         echo
         echo "${C_DIM}---- last 20 journal lines ----${C_RESET}"
-        journalctl -u ongrid-edge -n 20 --no-pager 2>/dev/null | sed 's/^/    /' || true
+        journalctl -u nexus-hilbert-edge -n 20 --no-pager 2>/dev/null | sed 's/^/    /' || true
         echo
         if [[ "$FAIL_REASON" == *unauthorized* ]]; then
             log_warn "next step: confirm the access_key/secret_key match what the UI shows."
             log_warn "  the secret_key was only displayed once — if lost, rotate the edge in the UI."
         else
             log_warn "next step: tail the journal to diagnose:"
-            log_warn "  journalctl -u ongrid-edge -f"
+            log_warn "  journalctl -u nexus-hilbert-edge -f"
         fi
         log_ok "env file:     ${ENV_FILE}"
         log_ok "uninstall:    curl -k -sSL https://${SERVER_HTTP_ADDR}/install.sh | bash -s -- --uninstall"
@@ -530,7 +530,7 @@ case "$STATUS" in
         log_ok "installed:    ${VERSION_LINE}"
         log_warn "service is running but did not log a connect within ${WAIT_SECS}s"
         log_warn "this can happen on slow networks; tail the journal to confirm:"
-        log_warn "  journalctl -u ongrid-edge -f"
+        log_warn "  journalctl -u nexus-hilbert-edge -f"
         log_ok "env file:     ${ENV_FILE}"
         log_ok "uninstall:    curl -k -sSL https://${SERVER_HTTP_ADDR}/install.sh | bash -s -- --uninstall"
         ;;

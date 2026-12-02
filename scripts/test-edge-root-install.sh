@@ -18,9 +18,9 @@ while [[ $# -gt 0 ]]; do
     if [[ $1 == -o ]]; then dest=$2; shift; fi
     shift
 done
-cp "$EDGE_TEST_DIR/bundle/ongrid-edge" "$dest"
+cp "$EDGE_TEST_DIR/bundle/nexus-hilbert-edge" "$dest"
 EOF
-cat > "$tmp_dir/bundle/ongrid-edge" <<'EOF'
+cat > "$tmp_dir/bundle/nexus-hilbert-edge" <<'EOF'
 #!/bin/bash
 set -eu
 for arg in "$@"; do
@@ -37,7 +37,7 @@ EOF
 cat > "$tmp_dir/bin/journalctl" <<'EOF'
 #!/bin/bash
 if [[ $* == '-n 1 --no-pager' && ${EDGE_TEST_JOURNAL_FAIL:-0} == 1 ]]; then exit 55; fi
-printf 'ongrid-edge v0.0.0 starting\nagent: registered with cloud {"edge_id":1}\n'
+printf 'nexus-hilbert-edge v0.0.0 starting\nagent: registered with cloud {"edge_id":1}\n'
 EOF
 cat > "$tmp_dir/bin/account-command" <<'EOF'
 #!/bin/bash
@@ -64,17 +64,17 @@ path=$(/usr/bin/mktemp "$@")
 printf '%s\n' "$path" >> "$EDGE_TEST_DIR/temps.log"
 printf '%s\n' "$path"
 EOF
-chmod +x "$tmp_dir/bin/"* "$tmp_dir/bundle/ongrid-edge"
+chmod +x "$tmp_dir/bin/"* "$tmp_dir/bundle/nexus-hilbert-edge"
 export PATH="$tmp_dir/bin:$PATH"
 export ONGRID_CLOUD_ADDR=test.invalid:40012 EDGE_ACCESS_KEY=test EDGE_SECRET_KEY=test
 export NO_COLOR=1 ONGRID_INSTALL_WAIT=5
 
 for plugin in obi otelcol-contrib node_exporter process_exporter mysqld_exporter postgres_exporter redis_exporter mongodb_exporter; do
-    cp "$tmp_dir/bundle/ongrid-edge" "$tmp_dir/bundle/$plugin-linux-$(dpkg --print-architecture)"
+    cp "$tmp_dir/bundle/nexus-hilbert-edge" "$tmp_dir/bundle/$plugin-linux-$(dpkg --print-architecture)"
 done
-cp "$repo_root/deploy/install/edge/ongrid-edge.env.example" \
-    "$repo_root/deploy/install/edge/ongrid-edge.service" \
-    "$repo_root/deploy/install/edge/ongrid-edge-upgrade.service" \
+cp "$repo_root/deploy/install/edge/nexus-hilbert-edge.env.example" \
+    "$repo_root/deploy/install/edge/nexus-hilbert-edge.service" \
+    "$repo_root/deploy/install/edge/nexus-hilbert-edge-upgrade.service" \
     "$repo_root/deploy/install/apply-pending-upgrade.sh" "$tmp_dir/bundle/"
 
 prepare_installer() {
@@ -83,11 +83,11 @@ prepare_installer() {
     cp -R "$tmp_dir/bundle/." "$target/bundle/"
     # Redirect only managed paths; execute the complete production installer.
     sed -e "s|/usr/local/bin|$target/root/usr/local/bin|g" \
-        -e "s|/usr/local/lib/ongrid-edge|$target/root/usr/local/lib/ongrid-edge|g" \
-        -e "s|/etc/ongrid-edge|$target/root/etc/ongrid-edge|g" \
+        -e "s|/usr/local/lib/nexus-hilbert-edge|$target/root/usr/local/lib/nexus-hilbert-edge|g" \
+        -e "s|/etc/nexus-hilbert|$target/root/etc/nexus-hilbert|g" \
         -e "s|/etc/systemd/system|$target/root/etc/systemd/system|g" \
-        -e "s|/var/log/ongrid-edge|$target/root/var/log/ongrid-edge|g" \
-        -e "s|/var/lib/ongrid-edge|$target/root/var/lib/ongrid-edge|g" \
+        -e "s|/var/log/nexus-hilbert-edge|$target/root/var/log/nexus-hilbert-edge|g" \
+        -e "s|/var/lib/nexus-hilbert-edge|$target/root/var/lib/nexus-hilbert-edge|g" \
         "$repo_root/deploy/install/edge/$1" > "$target/bundle/installer.sh"
     args=()
     if [[ $1 == install.sh ]]; then
@@ -97,16 +97,16 @@ prepare_installer() {
 
 check_permissions() {
     local path expected
-    for path in etc/ongrid-edge var/log/ongrid-edge var/lib/ongrid-edge etc/ongrid-edge/ongrid-edge.env; do
+    for path in etc/nexus-hilbert-edge var/log/nexus-hilbert-edge var/lib/nexus-hilbert-edge etc/nexus-hilbert-edge/nexus-hilbert-edge.env; do
         expected=750
-        [[ $path != var/lib/ongrid-edge ]] || expected=755
+        [[ $path != var/lib/nexus-hilbert-edge ]] || expected=755
         [[ $path != *.env ]] || expected=640
         [[ $(stat -c '%u:%g:%a' "$target/root/$path") == "0:0:$expected" ]] \
             || fail "$scenario/$installer wrong owner/mode: $path"
     done
     if [[ $installer == install-edge.sh ]]; then
         for path in plugins .upgrade; do
-            [[ $(stat -c '%u:%g:%a' "$target/root/var/lib/ongrid-edge/$path") == 0:0:750 ]] \
+            [[ $(stat -c '%u:%g:%a' "$target/root/var/lib/nexus-hilbert-edge/$path") == 0:0:750 ]] \
                 || fail "$scenario/$installer wrong state directory owner/mode: $path"
         done
     fi
@@ -119,21 +119,21 @@ run_installer() {
         fail "$scenario/$installer installation failed"
     fi
     grep -Fq 'self-check passed' "$target/install.log" || { cat "$target/install.log" >&2; fail 'self-check failed'; }
-    grep -Fxq 'restart ongrid-edge' "$tmp_dir/systemctl.log" || fail 'service was not restarted'
+    grep -Fxq 'restart nexus-hilbert-edge' "$tmp_dir/systemctl.log" || fail 'service was not restarted'
     check_permissions
 }
 
 for scenario in fresh-yes fresh-no user-only group-only legacy; do
-    if getent passwd ongrid-edge >/dev/null; then /usr/sbin/userdel ongrid-edge; fi
-    if getent group ongrid-edge >/dev/null; then /usr/sbin/groupdel ongrid-edge; fi
+    if getent passwd nexus-hilbert-edge >/dev/null; then /usr/sbin/userdel nexus-hilbert-edge; fi
+    if getent group nexus-hilbert-edge >/dev/null; then /usr/sbin/groupdel nexus-hilbert-edge; fi
     sed -i 's/^USERGROUPS_ENAB.*/USERGROUPS_ENAB no/' /etc/login.defs
     case "$scenario" in
         fresh-yes) sed -i 's/^USERGROUPS_ENAB.*/USERGROUPS_ENAB yes/' /etc/login.defs ;;
-        user-only) /usr/sbin/useradd --system --no-user-group --gid users ongrid-edge ;;
-        group-only) /usr/sbin/groupadd --system ongrid-edge ;;
+        user-only) /usr/sbin/useradd --system --no-user-group --gid users nexus-hilbert-edge ;;
+        group-only) /usr/sbin/groupadd --system nexus-hilbert-edge ;;
         legacy)
-            /usr/sbin/groupadd --system ongrid-edge
-            /usr/sbin/useradd --system --gid ongrid-edge ongrid-edge
+            /usr/sbin/groupadd --system nexus-hilbert-edge
+            /usr/sbin/useradd --system --gid nexus-hilbert-edge nexus-hilbert-edge
             ;;
     esac
     cp /etc/passwd "$tmp_dir/passwd.before"
@@ -143,11 +143,11 @@ for scenario in fresh-yes fresh-no user-only group-only legacy; do
         prepare_installer "$installer"
         run_installer
         # Reinstall must preserve data and settings while repairing old ownership.
-        printf 'keep\n' > "$target/root/var/lib/ongrid-edge/keep"
+        printf 'keep\n' > "$target/root/var/lib/nexus-hilbert-edge/keep"
         printf '\nONGRID_EDGE_METRICS_ADDR=:19101\n' >> "$target/root/etc/ongrid-edge/ongrid-edge.env"
-        /usr/bin/chown -R 65534:65534 "$target/root/etc/ongrid-edge" "$target/root/var/lib/ongrid-edge" "$target/root/var/log/ongrid-edge"
+        /usr/bin/chown -R 65534:65534 "$target/root/etc/nexus-hilbert" "$target/root/var/lib/nexus-hilbert-edge" "$target/root/var/log/nexus-hilbert-edge"
         EDGE_TEST_RUNTIME_USER=root run_installer
-        grep -Fxq keep "$target/root/var/lib/ongrid-edge/keep" || fail 'reinstall lost state'
+        grep -Fxq keep "$target/root/var/lib/nexus-hilbert-edge/keep" || fail 'reinstall lost state'
         grep -Fxq 'ONGRID_EDGE_METRICS_ADDR=:19101' "$target/root/etc/ongrid-edge/ongrid-edge.env" || fail 'reinstall lost metrics setting'
         if [[ $installer == install.sh ]]; then
             args=(--enrollment-token=test --server-edge-addr=test.invalid:40012 --server-http-addr=test.invalid)

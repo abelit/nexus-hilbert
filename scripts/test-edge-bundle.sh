@@ -12,7 +12,7 @@ fixture_repo="$tmp_dir/repo"
 mkdir -p "$fixture_repo/dist" "$fixture_repo/deploy/install"
 cp "$repo_root/dist/build-edge-bundle.sh" "$fixture_repo/dist/"
 cp "$repo_root/deploy/install/apply-pending-upgrade.sh" "$fixture_repo/deploy/install/"
-components=(ongrid-edge node_exporter process_exporter mysqld_exporter postgres_exporter
+components=(nexus-hilbert-edge node_exporter process_exporter mysqld_exporter postgres_exporter
     redis_exporter mongodb_exporter otelcol-contrib obi obi.NOTICES)
 
 build_bundle() {
@@ -49,8 +49,8 @@ for arch in linux-amd64 linux-arm64; do
         for component in "${components[@]}" apply-pending-upgrade.sh; do
             [[ -s "$extracted/$component" ]] || fail "$builder/$arch omitted $component"
             mode=0755
-            root=/usr/local/lib/ongrid-edge
-            [[ "$component" != ongrid-edge ]] || root=/usr/local/bin
+            root=/usr/local/lib/nexus-hilbert-edge
+            [[ "$component" != nexus-hilbert-edge ]] || root=/usr/local/bin
             [[ "$component" != obi.NOTICES ]] || mode=0644
             sha=$(sha256sum "$extracted/$component" | awk '{print $1}')
             grep -Eq "^$sha[[:space:]]+$mode[[:space:]]+$component[[:space:]]+$root/$component$" \
@@ -65,9 +65,9 @@ for arch in linux-amd64 linux-arm64; do
             mkdir -p "$target/stage/incoming" "$target/bin" "$target/lib"
             cp -R "$extracted/." "$target/stage/incoming/"
             sed -e "s|/usr/local/bin/|$target/bin/|g" \
-                -e "s|/usr/local/lib/ongrid-edge/|$target/lib/|g" \
+                -e "s|/usr/local/lib/nexus-hilbert-edge/|$target/lib/|g" \
                 "$extracted/MANIFEST.txt" > "$target/stage/incoming/MANIFEST.txt"
-            [[ "$scenario" != upgrade ]] || printf 'old-agent\n' > "$target/bin/ongrid-edge"
+            [[ "$scenario" != upgrade ]] || printf 'old-agent\n' > "$target/bin/nexus-hilbert-edge"
             run_hook() {
                 ONGRID_EDGE_UPGRADE_STAGE_DIR="$target/stage" \
                 ONGRID_EDGE_UPGRADE_BIN_DIR="$target/bin" \

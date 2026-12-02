@@ -10,16 +10,16 @@ package main
 // defaultPluginBinDir is the fallback when ONGRID_EDGE_PLUGIN_BIN_DIR is
 // unset. Points at the install directory of subprocess binaries
 // (node_exporter / otelcol / ...).
-func defaultPluginBinDir() string { return "/usr/local/lib/ongrid-edge" }
+func defaultPluginBinDir() string { return "/usr/local/lib/nexus-hilbert-edge" }
 
 // defaultPluginWorkDir is the fallback when ONGRID_EDGE_PLUGIN_WORK_DIR is
 // unset. Working directory for subprocesses (state files / pid files /
 // scratch output).
-func defaultPluginWorkDir() string { return "/var/lib/ongrid-edge/plugins" }
+func defaultPluginWorkDir() string { return "/var/lib/nexus-hilbert-edge/plugins" }
 
 // defaultStageDir is the fallback when ONGRID_EDGE_UPGRADE_STAGE_DIR is
 // unset. Staging directory for bundle upgrades.
-func defaultStageDir() string { return "/var/lib/ongrid-edge/.upgrade" }
+func defaultStageDir() string { return "/var/lib/nexus-hilbert-edge/.upgrade" }
 
 // defaultSecretsFile returns the default path of the DPAPI-encrypted
 // secrets.enc. There is no DPAPI on Linux, so it returns an empty string

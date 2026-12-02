@@ -259,7 +259,7 @@ func storeK8sCredentialFile(info *tunnel.KubernetesInfo, out k8sEnrollResponse, 
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return fmt.Errorf("create k8s credential directory: %w", err)
 	}
-	tmp, err := os.CreateTemp(dir, ".ongrid-credential-")
+	tmp, err := os.CreateTemp(dir, ".nexus-hilbert-credential-")
 	if err != nil {
 		return fmt.Errorf("create temporary k8s credential file: %w", err)
 	}

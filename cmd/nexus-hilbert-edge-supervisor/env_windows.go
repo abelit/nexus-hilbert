@@ -13,7 +13,7 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-// serviceRegKeyPath is the HKLM path to the ongrid-edge service entry.
+// serviceRegKeyPath is the HKLM path to the nexus-hilbert-edge service entry.
 // Kept in sync with install_windows.go; duplicate literal avoids a
 // shared const across the install / worker split.
 const envRegKeyPath = `SYSTEM\CurrentControlSet\Services\` + serviceName

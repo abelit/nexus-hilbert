@@ -44,7 +44,7 @@ assert_mode() {
         || fail "expected mode $expected on $path, got $actual"
 }
 
-install_dir="$tmp_dir/opt/ongrid"
+install_dir="$tmp_dir/opt/nexus-hilbert"
 
 # Build a fake install the way a hardened host would: everything created under
 # umask 027 so files land 0640 and directories 0750.
@@ -65,8 +65,8 @@ install_dir="$tmp_dir/opt/ongrid"
     printf 'bundle\n' > "$install_dir/edge/edge-bundle-linux-amd64-v9.9.9.tar.gz"
     printf 'sha\n' > "$install_dir/edge/edge-bundle-linux-amd64-v9.9.9.tar.gz.sha256"
     printf 'ref\n' > "$install_dir/edge/edge-assets-linux-amd64.ref"
-    printf 'bin\n' > "$install_dir/edge/ongrid-edge-linux-amd64"
-    chmod 0755 "$install_dir/edge/ongrid-edge-linux-amd64"
+    printf 'bin\n' > "$install_dir/edge/nexus-hilbert-edge-linux-amd64"
+    chmod 0755 "$install_dir/edge/nexus-hilbert-edge-linux-amd64"
 )
 
 # Credentials, created the way the installer does.
@@ -83,7 +83,7 @@ assert_mode 640 "$install_dir/edge/edge-bundle-linux-amd64-v9.9.9.tar.gz"
 assert_mode 640 "$install_dir/frontier.yaml"
 assert_mode 750 "$install_dir/grafana/provisioning"
 
-ongrid_normalize_shared_asset_modes "$install_dir"
+nexus-hilbert_normalize_shared_asset_modes "$install_dir"
 
 # Bind-mounted files must be readable by a non-root, non-zero-gid container.
 for f in docker-compose.yml prometheus.yml prometheus-rules.yml \
@@ -101,7 +101,7 @@ assert_mode 644 "$install_dir/prometheus/prometheus.yml"
 assert_mode 755 "$install_dir"
 assert_mode 755 "$install_dir/edge"
 assert_mode 755 "$install_dir/grafana/provisioning"
-assert_mode 755 "$install_dir/edge/ongrid-edge-linux-amd64"
+assert_mode 755 "$install_dir/edge/nexus-hilbert-edge-linux-amd64"
 
 # Credentials must be untouched — a recursive chmod over the install dir would
 # have widened both of these.
@@ -110,20 +110,20 @@ assert_mode 700 "$install_dir/certs"
 assert_mode 600 "$install_dir/certs/tls.key"
 
 # Idempotent: a second pass must not change anything.
-ongrid_normalize_shared_asset_modes "$install_dir"
+nexus-hilbert_normalize_shared_asset_modes "$install_dir"
 assert_mode 644 "$install_dir/edge/edge-bundle-linux-amd64-v9.9.9.tar.gz"
-assert_mode 755 "$install_dir/edge/ongrid-edge-linux-amd64"
+assert_mode 755 "$install_dir/edge/nexus-hilbert-edge-linux-amd64"
 assert_mode 600 "$install_dir/.env"
 
 # Missing install dir is a no-op, not an error.
-ongrid_normalize_shared_asset_modes "$tmp_dir/absent" \
+nexus-hilbert_normalize_shared_asset_modes "$tmp_dir/absent" \
     || fail "normalizing a missing install dir should succeed"
 
 # The umask wrapper must relax modes for the wrapped command and restore after.
 outer_umask=$(umask)
 (
     umask 027
-    ongrid_with_shared_asset_umask bash -c "printf 'x\n' > '$tmp_dir/wrapped.conf'"
+    nexus-hilbert_with_shared_asset_umask bash -c "printf 'x\n' > '$tmp_dir/wrapped.conf'"
     printf 'x\n' > "$tmp_dir/unwrapped.conf"
     [[ "$(umask)" == "0027" ]] || fail "umask not restored inside subshell: $(umask)"
 )
@@ -134,7 +134,7 @@ assert_mode 640 "$tmp_dir/unwrapped.conf"
 # A failing wrapped command must propagate its status so `set -e` and the ERR
 # trap still fire in the installers.
 set +e
-ongrid_with_shared_asset_umask bash -c 'exit 7'
+nexus-hilbert_with_shared_asset_umask bash -c 'exit 7'
 wrapped_rc=$?
 set -e
 [[ "$wrapped_rc" == 7 ]] || fail "wrapper swallowed the exit status: $wrapped_rc"
@@ -155,7 +155,7 @@ touch -d '3 hours ago' "$install_dir/.edge-stage.OLDONE" \
         "$install_dir/.edge-backup.RETAINED" "$install_dir/keepme" \
         "$install_dir/edge/.edge-stage.NESTED"
 
-ongrid_prune_stale_edge_staging "$install_dir"
+nexus-hilbert_prune_stale_edge_staging "$install_dir"
 
 [[ ! -d "$install_dir/.edge-stage.OLDONE" ]] || fail "stale staging dir was not pruned"
 [[ -d "$install_dir/.edge-backup.RETAINED" ]] \
@@ -168,7 +168,7 @@ ongrid_prune_stale_edge_staging "$install_dir"
 
 # Repeated startups must keep leaving the backup alone, since an operator may
 # take several attempts before deciding to roll back.
-ongrid_prune_stale_edge_staging "$install_dir"
+nexus-hilbert_prune_stale_edge_staging "$install_dir"
 [[ -f "$install_dir/.edge-backup.RETAINED/marker" ]] \
     || fail "retained Edge backup was pruned on a second startup"
 

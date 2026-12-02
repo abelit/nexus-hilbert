@@ -27,7 +27,7 @@ func TestMergedServiceEnv_DedupCaseInsensitive(t *testing.T) {
 	environFunc = func() []string {
 		return []string{
 			"PATH=/usr/bin",
-			"ongrid_edge_access_key=old-value", // lowercase key, same env var
+			"nexus-hilbert_edge_access_key=old-value", // lowercase key, same env var
 			"SYSTEMROOT=C:\\Windows",
 		}
 	}

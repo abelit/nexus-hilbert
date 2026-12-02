@@ -21,7 +21,7 @@ func TestRunEnrollmentCommandWritesPrivateEnvironmentFile(t *testing.T) {
 	}))
 	defer server.Close()
 	t.Setenv(enrollmentTokenEnv, "oen_test_token_with_more_than_forty_characters")
-	path := filepath.Join(t.TempDir(), "ongrid-edge.env")
+	path := filepath.Join(t.TempDir(), "nexus-hilbert-edge.env")
 	handled, err := runEnrollmentCommand(context.Background(), []string{
 		"enroll",
 		"--manager-url=" + server.URL,

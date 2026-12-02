@@ -1,4 +1,4 @@
-// Command ongrid-edge-supervisor 是 Windows 版 Edge Agent 的 supervisor 进程
+// Command nexus-hilbert-edge-supervisor 是 Windows 版 Edge Agent 的 supervisor 进程
 //。
 //  职责：
 //   - Windows Service 入口（golang.org/x/sys/windows/svc）
@@ -28,7 +28,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/edgeagent/install"
 )
 
-const serviceName = "ongrid-edge"
+const serviceName = "nexus-hilbert-edge"
 
 // version 是编译期版本号（Makefile -ldflags "-X main.version=v$(VERSION)" 注入）。
 // SupervisorSelfSwap.smokeTestVersion 跑 `supervisor.exe.new --version` 验证
@@ -55,8 +55,8 @@ func main() {
 			opts := parseInstallOptions(os.Args[2:])
 			if err := opts.Validate(); err != nil {
 				log.Error("--install 参数错误", "err", err)
-				fmt.Fprintf(os.Stderr, "Usage: ongrid-edge-supervisor.exe --install --token <X> --cloud-addr <host:port> --access-key <X> [--collector-mode off] [--plugin-bin-dir <P>] [--plugin-work-dir <P>] [--scrape-config-file <P>] [--tls-ca-file <P>] [--tls-server-name <X>]\n")
-				fmt.Fprintf(os.Stderr, "       ongrid-edge-supervisor.exe --install --config-file <P>  (secret read from the file, never argv)\n")
+				fmt.Fprintf(os.Stderr, "Usage: nexus-hilbert-edge-supervisor.exe --install --token <X> --cloud-addr <host:port> --access-key <X> [--collector-mode off] [--plugin-bin-dir <P>] [--plugin-work-dir <P>] [--scrape-config-file <P>] [--tls-ca-file <P>] [--tls-server-name <X>]\n")
+				fmt.Fprintf(os.Stderr, "       nexus-hilbert-edge-supervisor.exe --install --config-file <P>  (secret read from the file, never argv)\n")
 				os.Exit(2)
 			}
 			if err := runInstall(log, opts,
@@ -78,7 +78,7 @@ func main() {
 			}
 			return
 		case "--version", "-v":
-			fmt.Fprintf(os.Stdout, "ongrid-edge-supervisor %s\n", version)
+			fmt.Fprintf(os.Stdout, "nexus-hilbert-edge-supervisor %s\n", version)
 			return
 		case "--upgrade":
 			//   trigger：写 sentinel + os.Exit(0) 让 SCM 重启
@@ -91,11 +91,11 @@ func main() {
 			os.Exit(0)
 		case "--help", "-h":
 			fmt.Fprintf(os.Stdout, "Usage:\n")
-			fmt.Fprintf(os.Stdout, "  ongrid-edge-supervisor.exe --install --token <X> --cloud-addr <host:port> --access-key <X> [--collector-mode off] [--plugin-bin-dir <P>] [--plugin-work-dir <P>] [--scrape-config-file <P>] [--tls-ca-file <P>] [--tls-server-name <X>]\n")
-			fmt.Fprintf(os.Stdout, "  ongrid-edge-supervisor.exe --install --config-file <P>  (secret read from the file, never argv)\n")
-			fmt.Fprintf(os.Stdout, "  ongrid-edge-supervisor.exe --uninstall\n")
-			fmt.Fprintf(os.Stdout, "  ongrid-edge-supervisor.exe --upgrade  (write sentinel + exit; SCM restart triggers SelfSwap)\n")
-			fmt.Fprintf(os.Stdout, "  ongrid-edge-supervisor.exe (run as Windows Service)\n")
+			fmt.Fprintf(os.Stdout, "  nexus-hilbert-edge-supervisor.exe --install --token <X> --cloud-addr <host:port> --access-key <X> [--collector-mode off] [--plugin-bin-dir <P>] [--plugin-work-dir <P>] [--scrape-config-file <P>] [--tls-ca-file <P>] [--tls-server-name <X>]\n")
+			fmt.Fprintf(os.Stdout, "  nexus-hilbert-edge-supervisor.exe --install --config-file <P>  (secret read from the file, never argv)\n")
+			fmt.Fprintf(os.Stdout, "  nexus-hilbert-edge-supervisor.exe --uninstall\n")
+			fmt.Fprintf(os.Stdout, "  nexus-hilbert-edge-supervisor.exe --upgrade  (write sentinel + exit; SCM restart triggers SelfSwap)\n")
+			fmt.Fprintf(os.Stdout, "  nexus-hilbert-edge-supervisor.exe (run as Windows Service)\n")
 			return
 		}
 	}

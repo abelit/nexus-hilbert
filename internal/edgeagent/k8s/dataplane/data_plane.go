@@ -15,7 +15,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	edgeconfig "github.com/abelit/nexus-hilbert/internal/edgeagent/config"
 	edgek8s "github.com/abelit/nexus-hilbert/internal/edgeagent/k8s"
 	edgeplugins "github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
@@ -25,11 +24,12 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
 	"github.com/abelit/nexus-hilbert/internal/pkg/promauth"
 	pkgpromwrite "github.com/abelit/nexus-hilbert/internal/pkg/promwrite"
+	"github.com/go-chi/chi/v5"
 	"github.com/prometheus/client_golang/prometheus"
 	"golang.org/x/sync/errgroup"
 )
 
-const defaultK8sTelemetrySecretDir = "/var/run/ongrid-telemetry"
+const defaultK8sTelemetrySecretDir = "/var/run/nexus-hilbert-telemetry"
 
 const (
 	telemetrySignalAuthTelemetry = "telemetry"

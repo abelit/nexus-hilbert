@@ -1,5 +1,5 @@
 [Unit]
-Description=ongrid edge agent
+Description=nexus-hilbert edge agent
 After=network-online.target
 Wants=network-online.target
 # C11 Phase-B / ADR-024 remote upgrade. The privileged "apply staged bundle"
@@ -11,13 +11,13 @@ Wants=network-online.target
 # This replaces the old `ExecStartPre=-+.../apply-pending-upgrade.sh`, whose
 # `+` root-exec prefix is unsupported on systemd < 231 (CentOS 7 = 219) and
 # was silently ignored there, so upgrades never applied on old systemd.
-Wants=ongrid-edge-upgrade.service
-After=ongrid-edge-upgrade.service
+Wants=nexus-hilbert-edge-upgrade.service
+After=nexus-hilbert-edge-upgrade.service
 
 [Service]
 Type=simple
-EnvironmentFile=/etc/ongrid-edge/ongrid-edge.env
-ExecStart=/usr/local/bin/ongrid-edge
+EnvironmentFile=/etc/nexus-hilbert/nexus-hilbert-edge.env
+ExecStart=/usr/local/bin/nexus-hilbert-edge
 Restart=always
 RestartSec=5
 # The agent runs as root so an explicitly approved host_bash write command can
@@ -32,7 +32,7 @@ ProtectSystem=false
 ProtectHome=false
 PrivateTmp=false
 # 保留状态目录创建，兼容旧 systemd 的目录创建仍由安装器负责。
-StateDirectory=ongrid-edge
+StateDirectory=nexus-hilbert-edge
 StateDirectoryMode=0755
 StandardOutput=journal
 StandardError=journal

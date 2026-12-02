@@ -9,7 +9,7 @@ package edgedirs
 // 不会用到。
 const (
 	BinDir        = `/usr/local/bin`
-	DataDir       = `/var/lib/ongrid-edge`
-	PluginWorkDir = `/var/lib/ongrid-edge/plugins`
-	StageDir      = `/var/lib/ongrid-edge/.upgrade`
+	DataDir       = `/var/lib/nexus-hilbert-edge`
+	PluginWorkDir = `/var/lib/nexus-hilbert-edge/plugins`
+	StageDir      = `/var/lib/nexus-hilbert-edge/.upgrade`
 )

@@ -17,7 +17,7 @@
 #
 # Usage: build-edge-bundle.sh <edge_dir> <version> [arch]
 #   edge_dir   the installed edge dir holding the loose binaries
-#              (e.g. /opt/ongrid/edge); also where the bundle is written.
+#              (e.g. /opt/nexus-hilbert/edge); also where the bundle is written.
 #   version    e.g. v0.7.159
 #   arch       bundle target arch; default linux-amd64 for legacy callers.
 
@@ -29,17 +29,17 @@ ARCH=${3:-linux-amd64}
 
 # (src_in_bundle  mode  dest_path  loose_file_in_edge_dir)
 ENTRIES=(
-  "ongrid-edge              0755 /usr/local/bin/ongrid-edge                          ongrid-edge-${ARCH}"
-  "node_exporter            0755 /usr/local/lib/ongrid-edge/node_exporter            node_exporter-${ARCH}"
-  "process_exporter         0755 /usr/local/lib/ongrid-edge/process_exporter         process_exporter-${ARCH}"
-  "mysqld_exporter          0755 /usr/local/lib/ongrid-edge/mysqld_exporter          mysqld_exporter-${ARCH}"
-  "postgres_exporter        0755 /usr/local/lib/ongrid-edge/postgres_exporter        postgres_exporter-${ARCH}"
-  "redis_exporter           0755 /usr/local/lib/ongrid-edge/redis_exporter           redis_exporter-${ARCH}"
-  "mongodb_exporter         0755 /usr/local/lib/ongrid-edge/mongodb_exporter         mongodb_exporter-${ARCH}"
-  "obi.NOTICES              0644 /usr/local/lib/ongrid-edge/obi.NOTICES              obi.NOTICES-${ARCH}"
-  "obi                      0755 /usr/local/lib/ongrid-edge/obi                      obi-${ARCH}"
-  "otelcol-contrib          0755 /usr/local/lib/ongrid-edge/otelcol-contrib          otelcol-contrib-${ARCH}"
-  "apply-pending-upgrade.sh 0755 /usr/local/lib/ongrid-edge/apply-pending-upgrade.sh apply-pending-upgrade.sh"
+  "nexus-hilbert-edge              0755 /usr/local/bin/nexus-hilbert-edge                          nexus-hilbert-edge-${ARCH}"
+  "node_exporter            0755 /usr/local/lib/nexus-hilbert-edge/node_exporter            node_exporter-${ARCH}"
+  "process_exporter         0755 /usr/local/lib/nexus-hilbert-edge/process_exporter         process_exporter-${ARCH}"
+  "mysqld_exporter          0755 /usr/local/lib/nexus-hilbert-edge/mysqld_exporter          mysqld_exporter-${ARCH}"
+  "postgres_exporter        0755 /usr/local/lib/nexus-hilbert-edge/postgres_exporter        postgres_exporter-${ARCH}"
+  "redis_exporter           0755 /usr/local/lib/nexus-hilbert-edge/redis_exporter           redis_exporter-${ARCH}"
+  "mongodb_exporter         0755 /usr/local/lib/nexus-hilbert-edge/mongodb_exporter         mongodb_exporter-${ARCH}"
+  "obi.NOTICES              0644 /usr/local/lib/nexus-hilbert-edge/obi.NOTICES              obi.NOTICES-${ARCH}"
+  "obi                      0755 /usr/local/lib/nexus-hilbert-edge/obi                      obi-${ARCH}"
+  "otelcol-contrib          0755 /usr/local/lib/nexus-hilbert-edge/otelcol-contrib          otelcol-contrib-${ARCH}"
+  "apply-pending-upgrade.sh 0755 /usr/local/lib/nexus-hilbert-edge/apply-pending-upgrade.sh apply-pending-upgrade.sh"
 )
 
 work=$(mktemp -d)

@@ -1,4 +1,4 @@
-// Command ongrid-edge is the edge-side binary. It opens a tunnel to cloud,
+// Command nexus-hilbert-edge is the edge-side binary. It opens a tunnel to cloud,
 // pushes host metrics, and serves tool RPC handlers (get_host_load / ...).
 package main
 
@@ -104,21 +104,21 @@ func run() error {
 	}
 
 	// Print-and-exit flags before anything that can fail (config load,
-	// env access). install.sh and operators rely on `ongrid-edge --version`
+	// env access). install.sh and operators rely on `nexus-hilbert-edge --version`
 	// printing the build tag without starting the agent.
 	for _, a := range os.Args[1:] {
 		switch a {
 		case "--version", "-v":
-			fmt.Fprintf(os.Stdout, "ongrid-edge %s\n", version)
+			fmt.Fprintf(os.Stdout, "nexus-hilbert-edge %s\n", version)
 			return nil
 		case "--help", "-h":
-			fmt.Fprintf(os.Stdout, "ongrid-edge %s\n", version)
-			fmt.Fprintln(os.Stdout, "Run as a systemd service. See /etc/ongrid-edge/ongrid-edge.env for config.")
+			fmt.Fprintf(os.Stdout, "nexus-hilbert-edge %s\n", version)
+			fmt.Fprintln(os.Stdout, "Run as a systemd service. See /etc/nexus-hilbert/nexus-hilbert-edge.env for config.")
 			return nil
 		}
 	}
 
-	fmt.Fprintf(os.Stderr, "ongrid-edge %s starting\n", version)
+	fmt.Fprintf(os.Stderr, "nexus-hilbert-edge %s starting\n", version)
 
 	cfg, err := config.Load()
 	if err != nil {
@@ -134,7 +134,7 @@ func run() error {
 		return nil
 	}
 
-	log := logger.WithService(logger.New(slog.LevelInfo), "ongrid-edge")
+	log := logger.WithService(logger.New(slog.LevelInfo), "nexus-hilbert-edge")
 	log.Info("configuration loaded",
 		slog.String("cloud_addr", cfg.Edge.CloudAddr),
 		slog.String("collector_mode", cfg.Edge.CollectorMode),
@@ -366,7 +366,7 @@ func run() error {
 		log.Error("shutdown with error", slog.Any("err", err))
 		return err
 	}
-	log.Info("ongrid-edge shutdown complete")
+	log.Info("nexus-hilbert-edge shutdown complete")
 	return nil
 }
 

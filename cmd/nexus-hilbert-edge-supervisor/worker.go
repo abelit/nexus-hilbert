@@ -293,7 +293,7 @@ func runWorkerOnce(ctx context.Context, log *slog.Logger, watchUpgrade bool, wat
 	// *current process* env — which on some Windows builds excludes
 	// service-specific pairs (root cause TBD; symptom: worker's
 	// ONGRID_EDGE_ACCESS_KEY comes through empty even though the field
-	// is set in HKLM\...\Services\ongrid-edge\Environment). Workaround:
+	// is set in HKLM\...\Services\nexus-hilbert-edge\Environment). Workaround:
 	// read the Environment multi-string straight from the registry and
 	// merge with os.Environ so the worker sees every pair the operator
 	// configured via supervisor.exe --install. .
