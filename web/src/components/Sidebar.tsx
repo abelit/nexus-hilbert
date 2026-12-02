@@ -39,7 +39,7 @@ import {
   Settings2,
 } from 'lucide-react';
 import { Avatar } from './Avatar';
-import { OngridLogo } from './OngridLogo';
+import { NexusHilbertLogo } from './NexusHilbertLogo';
 import { SessionRevealRegion } from './SessionRevealRegion';
 import { Button } from './ui';
 import { useI18n } from '@/i18n/locale';
@@ -76,7 +76,7 @@ export function Sidebar() {
   // /v1/users/{id} 改的，比 email 在 sidebar / user menu 里更友好。
   const { me } = useMe();
   const { isAdmin } = usePermissions();
-  const displayName = (me?.display_name?.trim() || email) ?? tr('Ongrid 用户', 'Ongrid user');
+  const displayName = (me?.display_name?.trim() || email) ?? tr('Nexus Hilbert 用户', 'Nexus Hilbert user');
   const navigate = useNavigate();
   const location = useLocation();
   const [narrow, setNarrow] = useState(() => window.matchMedia?.('(max-width: 767px)').matches ?? false);
@@ -193,14 +193,14 @@ export function Sidebar() {
         <SessionRevealRegion>
         {/* Brand mark + expand toggle: logo doubles as the expand
             affordance — saves a row in the narrow column. */}
-        <Hint content={tr('Ongrid · 点击展开', 'Ongrid · click to expand')}><Button variant="subtle" size="sm"
+        <Hint content={tr('Nexus Hilbert · 点击展开', 'Nexus Hilbert · click to expand')}><Button variant="subtle" size="sm"
           type="button"
           onClick={toggleNavigation}
           aria-label={tr('展开侧边栏', 'Expand sidebar')}
 
           className="p-1"
         >
-          <OngridLogo size={34} />
+          <NexusHilbertLogo size={34} />
         </Button></Hint>
         </SessionRevealRegion>
         <Button variant="subtle" size="sm"
@@ -298,11 +298,11 @@ export function Sidebar() {
       <SessionRevealRegion className="flex items-center gap-1.5 border-b border-zinc-800/60 px-3 py-3">
         <Link
           to="/"
-          aria-label={tr('Ongrid 首页', 'Ongrid home')}
+          aria-label={tr('Nexus Hilbert 首页', 'Nexus Hilbert home')}
           className="flex min-w-0 items-center gap-1.5 rounded-lg px-1 py-1 -ml-1 hover:bg-zinc-800/40"
         >
-          <OngridLogo size={32} className="-mr-0.5 shrink-0" />
-          <span className="text-[16px] font-semibold tracking-tight text-zinc-100">Ongrid</span>
+          <NexusHilbertLogo size={32} className="-mr-0.5 shrink-0" />
+          <span className="text-[16px] font-semibold tracking-tight text-zinc-100">Nexus Hilbert</span>
           {/* Version moved to Settings → About (the brand mark stays clean). */}
         </Link>
         {/* Version + upgrade CTA moved to Settings → About / Upgrade — the brand

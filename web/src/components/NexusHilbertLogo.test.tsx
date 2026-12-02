@@ -1,13 +1,13 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { OngridLogo } from './OngridLogo';
+import { NexusHilbertLogo } from './NexusHilbertLogo';
 
 const stops = (root: ParentNode) => Array.from(root.querySelectorAll('stop')).map(node => node.getAttribute('stop-color'));
 
-describe('OngridLogo', () => {
+describe('NexusHilbertLogo', () => {
   it('renders one variant per theme and lets the dark class pick', () => {
-    const { container } = render(<OngridLogo />);
+    const { container } = render(<NexusHilbertLogo />);
     const groups = Array.from(container.querySelectorAll('svg > g'));
 
     expect(groups).toHaveLength(2);
@@ -21,8 +21,8 @@ describe('OngridLogo', () => {
   it('keeps gradient ids unique so several marks can share a page', () => {
     const { container } = render(
       <>
-        <OngridLogo />
-        <OngridLogo />
+        <NexusHilbertLogo />
+        <NexusHilbertLogo />
       </>,
     );
     const ids = Array.from(container.querySelectorAll('defs [id]')).map(node => node.id);
@@ -35,7 +35,12 @@ describe('OngridLogo', () => {
   });
 
   it('exposes an accessible name', () => {
-    const { getByRole } = render(<OngridLogo title="Ongrid" />);
-    expect(getByRole('img', { name: 'Ongrid' })).toBeInTheDocument();
+    const { getByRole } = render(<NexusHilbertLogo title="Nexus Hilbert" />);
+    expect(getByRole('img', { name: 'Nexus Hilbert' })).toBeInTheDocument();
+  });
+
+  it('defaults to the Nexus Hilbert accessible name', () => {
+    const { getByRole } = render(<NexusHilbertLogo />);
+    expect(getByRole('img', { name: 'Nexus Hilbert' })).toBeInTheDocument();
   });
 });

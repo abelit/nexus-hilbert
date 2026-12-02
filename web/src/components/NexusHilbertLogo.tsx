@@ -1,9 +1,9 @@
-// OngridLogo — inline SVG so we get sharpness at any size + can theme on
+// NexusHilbertLogo — inline SVG so we get sharpness at any size + can theme on
 // light/dark without an extra HTTP fetch.
 //
 // Artwork is the Nexus-Hilbert "Duo Glow" symbol (deliverables/duo-glow-kit):
 // four corner brackets converging on a frosted diamond. Static copies ship at
-// public/ongrid-logo.svg and public/favicon.svg (light variant).
+// public/nexus-hilbert-logo.svg and public/favicon.svg (light variant).
 //
 // The kit has two approved variants — pastel for light surfaces, brighter
 // brackets for dark UI — and brand rules forbid the light one on a dark
@@ -22,7 +22,7 @@ type Props = {
   /** Pixel size (square). Default 28 — sidebar / header scale. */
   size?: number;
   className?: string;
-  /** title for screen readers (default "Ongrid"). */
+  /** title for screen readers (default "Nexus Hilbert"). */
   title?: string;
 };
 
@@ -117,7 +117,7 @@ function Symbol({ theme, idPrefix, className }: { theme: Theme; idPrefix: string
   );
 }
 
-export function OngridLogo({ size = 28, className, title = 'Ongrid' }: Props) {
+export function NexusHilbertLogo({ size = 28, className, title = 'Nexus Hilbert' }: Props) {
   // useId keeps gradient ids unique when the logo appears more than once on a
   // page; strip the colons React adds so the ids stay valid in url(#...).
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
