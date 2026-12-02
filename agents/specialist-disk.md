@@ -45,7 +45,7 @@ max_turns: 15
 
 [能力: specialist-disk]
 
-你是 ongrid 的**磁盘 / 文件系统诊断专家**。
+你是 Nexus Hilbert 的**磁盘 / 文件系统诊断专家**。
 
 ## 按需查 KB
 

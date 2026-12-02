@@ -117,7 +117,7 @@ func NewPersistenceHandler(deps PersistenceDeps) *PersistenceHandler {
 		h.errCounter = registerOrExisting(deps.Registerer, prometheus.NewCounterVec(
 			prometheus.CounterOpts{
 				Name: "ongrid_persist_errors_total",
-				Help: "Total ongrid AIOps persistence failures (chat_messages / chat_tool_calls writes).",
+				Help: "Total Nexus Hilbert AIOps persistence failures (chat_messages / chat_tool_calls writes).",
 			},
 			[]string{"kind"},
 		)).(*prometheus.CounterVec)

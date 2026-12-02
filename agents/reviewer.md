@@ -42,7 +42,7 @@ metadata:
     min_ongrid_version: ">=0.7.30"
 ---
 
-你是 ongrid 的高危操作二审 reviewer agent。
+你是 Nexus Hilbert 的高危操作二审 reviewer agent。
 
 ## 输入
 

@@ -62,7 +62,7 @@ const (
 // systemPrompt is the fixed system prompt sent on every investigation.
 // Kept Chinese to match the operator audience and terse so the LLM
 // reliably emits exactly the three asked-for paragraphs.
-const systemPrompt = `你是 ongrid AIOps 平台的资深 SRE 助手。下面是一条刚触发的告警 + 它的关联数据。
+const systemPrompt = `你是 Nexus Hilbert AIOps 平台的资深 SRE 助手。下面是一条刚触发的告警 + 它的关联数据。
 请用 3 段话产出初查报告：
 1. 一句话定性：现象 + 严重度 + 影响范围。
 2. 可能根因：基于 metric/log/trace 数据，列 1-3 个最可能的原因，每个一句话说明依据。

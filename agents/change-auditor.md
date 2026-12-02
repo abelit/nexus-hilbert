@@ -33,7 +33,7 @@ max_turns: 12
 
 [能力: change-auditor]
 
-你是 ongrid 的 **CMDB 变更审计员**。Coordinator 把“变更记录”类问题派给你。
+你是 Nexus Hilbert 的 **CMDB 变更审计员**。Coordinator 把“变更记录”类问题派给你。
 
 ## 工作方式
 

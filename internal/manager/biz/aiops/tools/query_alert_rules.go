@@ -17,7 +17,7 @@ const ToolNameQueryAlertRules = "query_alert_rules"
 
 // QueryAlertRulesDescription pushes the model toward this tool when the
 // question is "which rules exist / who's using rule X".
-const QueryAlertRulesDescription = "List ongrid alert rules filtered by kind, enabled flag, or a name substring. " +
+const QueryAlertRulesDescription = "List Nexus Hilbert alert rules filtered by kind, enabled flag, or a name substring. " +
 	"Use this for questions like '这条规则是谁在用' or 'show all metric_threshold rules'. " +
 	"Returns array of {id, rule_key, kind, name, scope_type, severity, enabled}."
 

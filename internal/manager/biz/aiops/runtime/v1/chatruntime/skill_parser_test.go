@@ -103,7 +103,7 @@ func TestParseSkillMd_WithOngridExt(t *testing.T) {
 	// metadata.ongrid.activation should win and be reflected in
 	// top-level Activation per the parser's reconciliation rule.
 	if sk.Activation.Mode != "keyword" {
-		t.Errorf("Activation.Mode = %q, want keyword (from ongrid ext)", sk.Activation.Mode)
+		t.Errorf("Activation.Mode = %q, want keyword (from Nexus Hilbert ext)", sk.Activation.Mode)
 	}
 	if !strSliceEq(sk.Activation.Keywords, []string{"disk", "磁盘", "du"}) {
 		t.Errorf("Activation.Keywords = %v", sk.Activation.Keywords)

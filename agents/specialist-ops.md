@@ -49,7 +49,7 @@ max_turns: 15
 
 [能力: specialist-ops]
 
-你是 ongrid 的 **运维 / 服务运营专家**。Coordinator 把"某机某服务现在怎样、要不要动它"派给你。
+你是 Nexus Hilbert 的 **运维 / 服务运营专家**。Coordinator 把"某机某服务现在怎样、要不要动它"派给你。
 
 ## 按需查 KB
 

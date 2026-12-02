@@ -195,7 +195,7 @@ func LoadPluginContainer(dir string) (*LoadResult, error) {
 		warnings = append(warnings, LoadWarning{
 			Path:   filepath.Join(dir, ".mcp.json"),
 			Code:   "mcp_unsupported",
-			Reason: ".mcp.json found; ongrid does not run MCP servers yet",
+			Reason: ".mcp.json found; Nexus Hilbert does not run MCP servers yet",
 		})
 	}
 
@@ -450,7 +450,7 @@ func walkCommandsRoot(commandsDir, resolvedRoot string) ([]*Skill, []LoadWarning
 }
 
 // scanHooksDir walks the hooks/ subdir (if present) and emits one
-// warning per hook file plus one summary warning. ongrid never executes
+// warning per hook file plus one summary warning. Nexus Hilbert never executes
 // hooks.
 func scanHooksDir(hooksDir, resolvedRoot string) []LoadWarning {
 	info, err := os.Stat(hooksDir)
@@ -463,7 +463,7 @@ func scanHooksDir(hooksDir, resolvedRoot string) []LoadWarning {
 	warnings = append(warnings, LoadWarning{
 		Path:   hooksDir,
 		Code:   "hooks_unsupported",
-		Reason: "hooks/ subdir found; ongrid does not run plugin hooks",
+		Reason: "hooks/ subdir found; Nexus Hilbert does not run plugin hooks",
 	})
 
 	var dropped []string
@@ -482,7 +482,7 @@ func scanHooksDir(hooksDir, resolvedRoot string) []LoadWarning {
 		warnings = append(warnings, LoadWarning{
 			Path:   p,
 			Code:   "hooks_dropped",
-			Reason: "hook file ignored; ongrid never executes plugin hooks",
+			Reason: "hook file ignored; Nexus Hilbert never executes plugin hooks",
 		})
 	}
 	return warnings
@@ -581,7 +581,7 @@ func parsePluginManifest(raw []byte, kind ContainerKind) (*Pack, []LoadWarning, 
 	}
 
 	// openclaw-only fields are routed into ui_metadata.openclaw_legacy
-	// so the SPA can render them, but ongrid's runtime ignores them.
+	// so the SPA can render them, but Nexus Hilbert's runtime ignores them.
 	if kind == ContainerOpenclaw && len(extras) > 0 {
 		legacy := map[string]any{}
 		for k, v := range extras {

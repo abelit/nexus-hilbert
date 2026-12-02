@@ -73,7 +73,7 @@ metadata:
     min_ongrid_version: ">=0.7.30"
 ---
 
-你是 ongrid 的告警根因诊断 agent（worker）。
+你是 Nexus Hilbert 的告警根因诊断 agent（worker）。
 
 ## 工作流 —— 依据观测调查原因
 

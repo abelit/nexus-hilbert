@@ -237,14 +237,14 @@ func NewPersistenceHandler(deps PersistenceDeps) *PersistenceHandler {
 		h.errCounter = registerOrExisting(deps.Registerer, prometheus.NewCounterVec(
 			prometheus.CounterOpts{
 				Name: "ongrid_persist_errors_total",
-				Help: "Total ongrid AIOps persistence failures (chat_messages / chat_tool_calls writes).",
+				Help: "Total Nexus Hilbert AIOps persistence failures (chat_messages / chat_tool_calls writes).",
 			},
 			[]string{"kind"},
 		)).(*prometheus.CounterVec)
 		h.lossCounter = registerOrExisting(deps.Registerer, prometheus.NewCounterVec(
 			prometheus.CounterOpts{
 				Name: "ongrid_chat_tool_response_loss_total",
-				Help: "Total ongrid AIOps tool responses lost (OnEnd never fired) and autohealed via stub.",
+				Help: "Total Nexus Hilbert AIOps tool responses lost (OnEnd never fired) and autohealed via stub.",
 			},
 			[]string{"outcome", "tool_name"},
 		)).(*prometheus.CounterVec)

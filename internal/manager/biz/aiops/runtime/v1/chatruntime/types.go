@@ -1,4 +1,4 @@
-// Package chatruntime is the in-process orchestration layer for the ongrid
+// Package chatruntime is the in-process orchestration layer for Nexus Hilbert
 // AIOps agent. It owns the data shape of a "skill bundle" and an
 // "agent persona": both are SKILL.md / *.md files with YAML
 // frontmatter + markdown body. This file defines just the in-memory structs;
@@ -105,7 +105,7 @@ type Requires struct {
 	Config []string `yaml:"config" json:"config"`
 }
 
-// OngridExt is the ongrid-private extension subtree under metadata.ongrid.
+// OngridExt is the Nexus Hilbert-private extension subtree under metadata.ongrid.
 // — these fields are ignored by openclaw / claude-code, so
 // the same SKILL.md file runs on multiple platforms.
 type OngridExt struct {
@@ -141,7 +141,7 @@ type SkillMetadata struct {
 	// Requires is the openclaw `metadata.requires` shape.
 	Requires Requires `yaml:"requires" json:"requires"`
 
-	// Ongrid is the ongrid-private extension subtree.
+	// Ongrid is the Nexus Hilbert-private extension subtree.
 	Ongrid OngridExt `yaml:"ongrid" json:"ongrid"`
 }
 

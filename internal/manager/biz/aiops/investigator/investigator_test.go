@@ -186,8 +186,8 @@ func TestInvestigateAsyncWritesEvent(t *testing.T) {
 	if llmFake.gotMsgs[0].Role != "system" {
 		t.Errorf("msg[0].role=%q, want system", llmFake.gotMsgs[0].Role)
 	}
-	if !strings.Contains(llmFake.gotMsgs[0].Content, "ongrid AIOps") {
-		t.Errorf("system prompt doesn't mention ongrid AIOps: %q", llmFake.gotMsgs[0].Content)
+	if !strings.Contains(llmFake.gotMsgs[0].Content, "Nexus Hilbert AIOps") {
+		t.Errorf("system prompt doesn't mention Nexus Hilbert AIOps: %q", llmFake.gotMsgs[0].Content)
 	}
 	if llmFake.gotMsgs[1].Role != "user" {
 		t.Errorf("msg[1].role=%q, want user", llmFake.gotMsgs[1].Role)

@@ -13,8 +13,8 @@ func TestComposeSystemPrompt_Empty(t *testing.T) {
 }
 
 func TestComposeSystemPrompt_BaseOnly(t *testing.T) {
-	got := ComposeSystemPrompt("you are ongrid.", nil, nil)
-	if got != "you are ongrid." {
+	got := ComposeSystemPrompt("you are Nexus Hilbert.", nil, nil)
+	if got != "you are Nexus Hilbert." {
 		t.Errorf("got %q", got)
 	}
 }

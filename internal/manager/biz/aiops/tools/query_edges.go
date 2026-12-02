@@ -26,7 +26,7 @@ const ToolNameQueryEdges = "query_devices"
 // QueryEdgesDescription is the single-sentence description shown to the LLM.
 // Phrased to direct the model here whenever the question is about which
 // devices (machines) match a coarse status / role / freshness filter.
-const QueryEdgesDescription = "List ongrid-managed devices (hosts) filtered by role, online status, last-seen freshness, name substring, or IP address. " +
+const QueryEdgesDescription = "List Nexus Hilbert-managed devices (hosts) filtered by role, online status, last-seen freshness, name substring, or IP address. " +
 	"Use this whenever the question is about which machines exist or which ones match a coarse attribute. " +
 	"Returns devices with device_type and status. online is only present for Hosts; SNMP targets use reachability_status and collection_status, with scanner and polling evidence. use device_id (NOT edge_id) in any PromQL/LogQL/TraceQL you generate."
 

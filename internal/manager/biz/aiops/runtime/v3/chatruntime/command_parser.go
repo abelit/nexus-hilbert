@@ -115,7 +115,7 @@ func ConvertCommandFile(path string) (*Skill, []LoadWarning, error) {
 		// allowed-tools list verbatim so the LLM can take it as a clue
 		// about the author's intent.
 		b.WriteString("\n")
-		b.WriteString(fmt.Sprintf("> 上游 (claude) 允许使用的工具: %s。ongrid 不强制此清单，仅作提示。\n",
+		b.WriteString(fmt.Sprintf("> 上游 (claude) 允许使用的工具: %s。Nexus Hilbert 不强制此清单，仅作提示。\n",
 			strings.Join(fm.AllowedTools, ", ")))
 	}
 
