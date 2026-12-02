@@ -228,7 +228,7 @@ make verify-edge-deps-release \
   CNB_RELEASE_BASE_URL=https://mirror.example.com/ongrid-edge-releases
 ```
 
-`verify-cnb-release-attachments.sh` 只依赖 base URL + tag + 文件名，不调用 CNB API。
+`verify-release-assets.sh` 只依赖 base URL + tag + 文件名，不调用 CNB API。
 
 **5. 不使用任何发布服务器**
 
