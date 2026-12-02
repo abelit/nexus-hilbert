@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Fixture test for migrate-brand.sh's dry-run planning.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+MIGRATE="$SCRIPT_DIR/../deploy/install/migrate-brand.sh"
+
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/migrate-brand.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+
+old_dir="$tmp/ongrid"
+mkdir -p "$old_dir"
+printf 'sentinel\n' >"$old_dir/sentinel.txt"
+
+out=$("$MIGRATE" --dry-run --data-dir "$old_dir" --db-name ongrid)
+
+if [[ "$out" != *"$old_dir -> $tmp/nexus-hilbert"* ]]; then
+  echo "migrate-brand test: data dir plan missing" >&2
+  printf '%s\n' "$out" >&2
+  exit 1
+fi
+if [[ "$out" != *"ongrid -> nexus_hilbert"* ]]; then
+  echo "migrate-brand test: database plan missing" >&2
+  printf '%s\n' "$out" >&2
+  exit 1
+fi
+if [[ ! -f "$old_dir/sentinel.txt" ]]; then
+  echo "migrate-brand test: dry-run modified the data directory" >&2
+  exit 1
+fi
+
+echo "migrate-brand tests passed"
