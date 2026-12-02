@@ -27,6 +27,7 @@ ongrid\.shell\.v1
 ONGRID-TARGET
 X-Ongrid-Signature
 ongrid\.cmdb\.model
+ongrid:autoapm:
 min_ongrid_version
 metadata\.ongrid
 ongrid_source

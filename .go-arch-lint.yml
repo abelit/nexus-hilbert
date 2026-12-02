@@ -164,6 +164,7 @@ excludeFiles:
 # .claude/worktrees holds local agent worktrees, not project source.
 exclude:
   - web/node_modules
+  - api/gen
   - tools/envcodemod
   - tools/legacy-spike
   - tools/windows-installer
