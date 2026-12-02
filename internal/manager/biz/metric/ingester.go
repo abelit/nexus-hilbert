@@ -8,8 +8,8 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/metric"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/metric"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // Ingester batches incoming samples and flushes them to the Writer every

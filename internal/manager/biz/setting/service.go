@@ -24,8 +24,8 @@ import (
 	"strings"
 	"sync"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/setting"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Repo is the persistence surface the service depends on. The concrete

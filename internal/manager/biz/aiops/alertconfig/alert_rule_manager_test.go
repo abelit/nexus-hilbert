@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
 )
 
 type fakeAlertRulePort struct {

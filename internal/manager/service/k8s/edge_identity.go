@@ -3,9 +3,9 @@ package k8s
 import (
 	"context"
 
-	managerbizk8s "github.com/ongridio/ongrid/internal/manager/biz/k8s"
-	managersvcedge "github.com/ongridio/ongrid/internal/manager/service/edge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	managerbizk8s "github.com/abelit/nexus-hilbert/internal/manager/biz/k8s"
+	managersvcedge "github.com/abelit/nexus-hilbert/internal/manager/service/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 type EdgeIdentityIssuer struct {

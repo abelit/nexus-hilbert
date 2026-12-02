@@ -17,9 +17,9 @@ import (
 	dto "github.com/prometheus/client_model/go"
 	"github.com/prometheus/common/expfmt"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/collector"
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/collector"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // specView is the parsed-and-defaulted shape of PluginConfig.Spec.

@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/alert/investigator"
-	"github.com/ongridio/ongrid/internal/pkg/prom"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/alert/investigator"
+	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
 )
 
 // RunInvestigatorMetrics samples concurrency usage until shutdown.

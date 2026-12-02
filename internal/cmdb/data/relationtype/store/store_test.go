@@ -10,8 +10,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func newTestRepo(t *testing.T) (*Repo, *gorm.DB) {

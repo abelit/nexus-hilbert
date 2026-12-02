@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
 )
 
 type lokiRangeQuerier interface {

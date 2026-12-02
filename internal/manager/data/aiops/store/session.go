@@ -10,10 +10,10 @@ import (
 
 	"gorm.io/gorm"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/aiops"
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func isDuplicate(err error) bool {
@@ -42,7 +42,7 @@ func NewSessionRepoWithAttachmentRoot(db *gorm.DB, root string) *SessionRepo {
 	return &SessionRepo{db: db, attachmentRoot: filepath.Clean(root)}
 }
 
-// NewBizRepo is the wire-ready constructor. cmd/ongrid binds this at
+// NewBizRepo is the wire-ready constructor. cmd/nexus-hilbert binds this at
 // assembly time to obtain a biz.SessionRepo without exposing the concrete
 // type to the composition root.
 func NewBizRepo(db *gorm.DB) biz.SessionRepo { return NewSessionRepo(db) }

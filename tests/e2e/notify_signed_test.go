@@ -24,7 +24,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/tests/e2e/testenv"
+	"github.com/abelit/nexus-hilbert/tests/e2e/testenv"
 )
 
 // G4 covers both providers in one test file (one catalog row, two

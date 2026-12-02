@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
 )
 
 func healthTarget(t *testing.T) (*httptest.Server, *atomic.Int32) {

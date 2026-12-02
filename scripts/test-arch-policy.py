@@ -51,8 +51,8 @@ def main():
             ('internal/skill', 'internal/manager/model/audit', False),
             ('internal/manager/service', 'internal/manager/data/audit/store', False),
             ('internal/manager/biz', 'internal/manager/data/audit/store', False),
-            ('cmd/ongrid-edge', 'internal/iam/model', False),
-            ('cmd/ongrid', 'internal/edgeagent/edgedirs', False),
+            ('cmd/nexus-hilbert-edge', 'internal/iam/model', False),
+            ('cmd/nexus-hilbert', 'internal/edgeagent/edgedirs', False),
             ('internal/manager/biz', 'internal/manager/model/audit', True),
             ('internal/manager/biz', 'internal/skill', True),
         ]

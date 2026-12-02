@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/knowledge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/qdrantx"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/knowledge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/qdrantx"
 )
 
 // fakeVec is a record-only QdrantClient. GetPoints returns whatever head

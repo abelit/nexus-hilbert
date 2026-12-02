@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 type stubAuthenticator struct {

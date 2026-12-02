@@ -13,7 +13,7 @@ import (
 	"sync"
 
 	"github.com/google/uuid"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 )
 
 type skillAssetLease struct {

@@ -11,10 +11,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	relationtypebiz "github.com/ongridio/ongrid/internal/cmdb/biz/relationtype"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	relationtypebiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/relationtype"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // roleAdmin mirrors iam/model.RoleAdmin without crossing the BC boundary
@@ -33,7 +33,7 @@ func NewHandler(uc *relationtypebiz.Usecase) *Handler { return &Handler{uc: uc} 
 // Register attaches the relation-type routes on r.
 //
 // The caller is responsible for r already carrying the auth middleware — CMDB
-// is mounted inside cmd/ongrid-cmdb's protected /api group, so bearer
+// is mounted inside cmd/nexus-hilbert-cmdb's protected /api group, so bearer
 // verification is inherited rather than re-implemented.
 //
 // Routes:

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
 func TestListMetricCatalogTool_Info(t *testing.T) {

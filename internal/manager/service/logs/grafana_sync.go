@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"time"
 
-	grafanabiz "github.com/ongridio/ongrid/internal/manager/biz/grafana"
+	grafanabiz "github.com/abelit/nexus-hilbert/internal/manager/biz/grafana"
 )
 
 // SyncGrafanaAtBoot waits for embedded Grafana before reconciling the selected backend.

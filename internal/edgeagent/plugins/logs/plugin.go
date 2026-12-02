@@ -10,7 +10,7 @@ import (
 	"log/slog"
 	"path/filepath"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
 )
 
 // Name is the OTel signal name used as plugin identifier and as the

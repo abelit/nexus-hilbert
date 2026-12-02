@@ -70,7 +70,7 @@ Graph 默认运行路径与旧循环维护独立工具列表，安全 Skill 注�
 - 显式空工具视图清除继承的父回合权限列表。
 - 上述新增用例及 `make test-agent-runtime` 的 Linux race 回归通过。`be50baba` 的 GitHub CI 已通过全仓 build/vet/race、部署清单及前端检查；后续架构修复提交仍须重新检查 CI。
 - 本地全仓测试尝试未通过：只读模块缓存缺少 APM 示例依赖，且 Docker amd64 仿真环境的 autoapm 进程发现测试失败。不能把本地全仓测试记为通过；原生 Ubuntu CI 的同项已通过。
-- 告警初查使用启动时的 BaseTool 快照，避免后台任务与后续 Registry 装配并发读写；Manager 装配包 `go test -race ./cmd/ongrid` 通过。
+- 告警初查使用启动时的 BaseTool 快照，避免后台任务与后续 Registry 装配并发读写；Manager 装配包 `go test -race ./cmd/nexus-hilbert` 通过。
 
 
 ## 架构与验收收尾（2026-10-16）

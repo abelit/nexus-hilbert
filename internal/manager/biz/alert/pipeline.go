@@ -12,13 +12,13 @@ import (
 
 	"go.opentelemetry.io/otel"
 
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
-	"github.com/ongridio/ongrid/internal/pkg/notify"
-	"github.com/ongridio/ongrid/internal/pkg/prom"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
+	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
 // EdgeLister enumerates registered edges. *edgebiz.Usecase satisfies it.
@@ -195,7 +195,7 @@ func (e *PipelineEvaluator) EvaluateOnce(ctx context.Context) {
 }
 
 func (e *PipelineEvaluator) evaluate(ctx context.Context) {
-	ctx, span := otel.Tracer("github.com/ongridio/ongrid/internal/manager/biz/alert").Start(ctx, "alert.Evaluate")
+	ctx, span := otel.Tracer("github.com/abelit/nexus-hilbert/internal/manager/biz/alert").Start(ctx, "alert.Evaluate")
 	defer span.End()
 	now := e.now()
 	if e.edges != nil {

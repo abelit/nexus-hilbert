@@ -25,9 +25,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/edgedirs"
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/edgedirs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 const (

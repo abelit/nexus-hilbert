@@ -3,8 +3,8 @@ package ci
 import (
 	"context"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 )
 
 // Repo is the whole consumer-side persistence port for CI instances: the

@@ -13,7 +13,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/ongridio/ongrid/internal/manager/biz/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
 	"io"
 	"log/slog"
 	"reflect"
@@ -21,13 +21,13 @@ import (
 	"sync"
 	"time"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/aiops"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/chatprotocol"
-	chatruntime "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/chatprotocol"
+	chatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // RoleAdmin / RoleViewer mirror iam/model.Role* without crossing the BC

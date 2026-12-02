@@ -15,9 +15,9 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/protocol"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/protocol"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // RDP access for Windows edges through IronRDP's RDCleanPath protocol.

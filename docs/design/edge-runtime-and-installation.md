@@ -95,7 +95,7 @@ Frontier 只负责传输，不承载业务。它故障时：
 
 ### 2.2 启动主循环
 
-入口在 [cmd/ongrid-edge/main.go](../../cmd/ongrid-edge/main.go)，主循环在 [internal/edgeagent/biz/agent.go](../../internal/edgeagent/biz/agent.go)：
+入口在 [cmd/nexus-hilbert-edge/main.go](../../cmd/nexus-hilbert-edge/main.go)，主循环在 [internal/edgeagent/biz/agent.go](../../internal/edgeagent/biz/agent.go)：
 
 ```text
 加载配置 → 处理待应用的升级包 → 建立 outbound tunnel
@@ -114,7 +114,7 @@ Frontier 只负责传输，不承载业务。它故障时：
 
 ### 2.3 采集、插件与 Kubernetes
 
-指标采集模式见 [cmd/ongrid-edge/bootstrap_collector.go](../../cmd/ongrid-edge/bootstrap_collector.go)：
+指标采集模式见 [cmd/nexus-hilbert-edge/bootstrap_collector.go](../../cmd/nexus-hilbert-edge/bootstrap_collector.go)：
 
 | 模式 | 行为 |
 | --- | --- |
@@ -821,7 +821,7 @@ ongrid-edge-supervisor.exe --install `
   [--tls-server-name <name>]
 ```
 
-[install_windows.go](../../cmd/ongrid-edge-supervisor/install_windows.go) 做：
+[install_windows.go](../../cmd/nexus-hilbert-edge-supervisor/install_windows.go) 做：
 
 1. `CryptProtectData` 加密 secret，写 `secrets.enc`；
 2. 立即验证能解密；
@@ -842,7 +842,7 @@ ongrid-edge-supervisor.exe --install `
 ### 7.1 源码位置
 
 ```text
-cmd/ongrid-edge-supervisor/
+cmd/nexus-hilbert-edge-supervisor/
 ├── main.go
 ├── service.go
 ├── worker.go
@@ -869,13 +869,13 @@ cd /path/to/nexus-hilbert
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
   go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" \
   -o bin/windows-amd64/ongrid-edge-supervisor.exe \
-  ./cmd/ongrid-edge-supervisor
+  ./cmd/nexus-hilbert-edge-supervisor
 
 # worker（必须叫这个名字）
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
   go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" \
   -o bin/windows-amd64/ongrid-edge-worker.exe \
-  ./cmd/ongrid-edge
+  ./cmd/nexus-hilbert-edge
 ```
 
 worker 的文件名必须是 `ongrid-edge-worker.exe`，因为 [edgedirs_windows.go](../../internal/edgeagent/edgedirs/edgedirs_windows.go) 里硬编码了：
@@ -981,7 +981,7 @@ Linux 和 Windows 跑的是同一套 Edge Agent 代码，但进程模型、安�
 | K8s Controller/Node | ✅ Helm Chart | ❌ |
 | 批量 enrollment | ✅ | ❌ |
 
-Windows 的平台能力注册明确只保证 `host_files`（[capabilities_windows.go](../../cmd/ongrid-edge/capabilities_windows.go)），并注明 bash/restart_service 尚未移植。
+Windows 的平台能力注册明确只保证 `host_files`（[capabilities_windows.go](../../cmd/nexus-hilbert-edge/capabilities_windows.go)），并注明 bash/restart_service 尚未移植。
 
 ### 8.6 升级与回滚
 
@@ -1078,4 +1078,4 @@ Windows Service 没有 console，worker 的 stdout/stderr 被重定向到文件�
 - [Edge 侧 tunnel](../../internal/pkg/tunnel/doc.go)
 - [Edge Agent 主循环](../../internal/edgeagent/biz/agent.go)
 - [命令策略](../../internal/edgeagent/cmdpolicy/policy.go)
-- [Windows supervisor](../../cmd/ongrid-edge-supervisor/main.go)
+- [Windows supervisor](../../cmd/nexus-hilbert-edge-supervisor/main.go)

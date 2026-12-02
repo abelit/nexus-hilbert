@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	filemodel "github.com/ongridio/ongrid/internal/cmdb/model/file"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	filemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/file"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 type memRepo struct {

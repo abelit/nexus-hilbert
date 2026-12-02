@@ -10,13 +10,13 @@ import (
 	"strings"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
-	"github.com/ongridio/ongrid/internal/pkg/notify"
-	"github.com/ongridio/ongrid/internal/pkg/prom"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
+	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // Notifier is the narrow notify surface this package needs. The notify

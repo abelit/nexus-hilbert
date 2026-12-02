@@ -9,7 +9,7 @@ import (
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/knowledge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/knowledge"
 )
 
 func TestMigrateRepositorySchedule(t *testing.T) {

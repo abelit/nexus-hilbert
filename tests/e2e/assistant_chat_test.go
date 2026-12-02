@@ -21,9 +21,9 @@ import (
 	"testing"
 	"time"
 
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	"github.com/ongridio/ongrid/tests/e2e/testenv"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	"github.com/abelit/nexus-hilbert/tests/e2e/testenv"
 )
 
 func TestAssistantChat_UserVisibleLoop(t *testing.T) {

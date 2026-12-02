@@ -23,11 +23,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/auth"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
-// apiPrefix is where cmd/ongrid-cmdb mounts its handlers: the routes register
+// apiPrefix is where cmd/nexus-hilbert-cmdb mounts its handlers: the routes register
 // /v1/cmdb/* and the process mounts them under /api.
 const apiPrefix = "/api/v1/cmdb"
 

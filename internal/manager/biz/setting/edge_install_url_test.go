@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/setting"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // TestValidateEdgeInstallURL covers the two admin-editable Edge install base

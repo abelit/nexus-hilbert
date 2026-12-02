@@ -22,15 +22,15 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
 )
 
 // roleAdmin mirrors iam/model.RoleAdmin without crossing the BC boundary
@@ -58,7 +58,7 @@ type EdgeService interface {
 // triple. The HTTP handler's upgrade-package endpoint queries this to
 // auto-fill (url, sha256) before dispatching the RPC.
 //
-// Implementation lives at the wiring site (cmd/ongrid/main.go) and reads
+// Implementation lives at the wiring site (cmd/nexus-hilbert/main.go) and reads
 // from the host-mounted /usr/share/ongrid/edge-bundles/ directory; nginx
 // serves the corresponding host files through /edge/.
 type PackageResolver interface {

@@ -10,9 +10,9 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/topology"
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/topology"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Migrate registers nodes / relations / relation_types with GORM
@@ -63,7 +63,7 @@ func seedBuiltinNodeTypes(db *gorm.DB) error {
 // any schema change there should update this query too.
 //
 // Cleanly skips when the `devices` table doesn't exist yet (fresh DB
-// before device migration has ever run). The cmd/ongrid migration
+// before device migration has ever run). The cmd/nexus-hilbert migration
 // order puts device.Migrate before topology.Migrate so on a real
 // boot we always see the table.
 func backfillDeviceNodes(db *gorm.DB) error {

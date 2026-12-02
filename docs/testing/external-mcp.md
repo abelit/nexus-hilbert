@@ -36,7 +36,7 @@
 按用户要求取消所有新外部 MCP 写请求的 Nexus Hilbert 二次审批，人工确认由 WorkBuddy 等客户端负责。专用资源工具、主机/Kubernetes 动作、通知/页面工具和平台 API 均经同一个操作入口按 PAT 权限执行。服务端不证明客户端是否弹出确认窗口；预检查、版本校验、幂等、加密和审计保持有效。
 
 - 本机 Manager 更新至 `dev-external-mcp-20261029.2`，Web 更新至 `dev-external-mcp-20261029.4`。仅更新两个镜像引用，保存配置和回滚快照；环境变量、挂载及 WorkBuddy 配置未改。
-- biz/service/server 三个 externalmcp 包及 `cmd/ongrid` 的 race 测试通过。回归确认 API 写入直接入队、不创建 Approval、请求仍加密、幂等重试不重复执行；旧审批的恢复和取消仍有效。
+- biz/service/server 三个 externalmcp 包及 `cmd/nexus-hilbert` 的 race 测试通过。回归确认 API 写入直接入队、不创建 Approval、请求仍加密、幂等重试不重复执行；旧审批的恢复和取消仍有效。
 - 真实 HTTPS / MySQL：只读 PAT 隐藏写工具且伪造写请求被拒；操作发现和 dry_run 返回 `approval_required=false`，预览不写入。独立临时拓扑节点创建及删除均无需平台审批即可成功，读回验证通过，同键重试返回原 Operation ID。
 - 两个临时 PAT 已删除，旧凭证访问返回 401；临时节点无残留。`/healthz` 与 `/readyz` 均为 200。
 - 前端 8 项测试、构建与 lint 通过（0 error、43 条既有 warning）。真实浏览器完成 390/768/1280/1920px × 中英文 × 深浅主题的页面及创建/编辑检查，共 32 个弹窗场景；确认说明可读且无溢出。本机真实页面已核对新文案，四套 Skill 格式校验通过。
@@ -100,7 +100,7 @@
 ```sh
 go test -race ./internal/iam/... ./internal/manager/biz/externalmcp \
   ./internal/manager/service/externalmcp ./internal/manager/biz/approval \
-  ./internal/manager/biz/audit ./internal/pkg/dbx ./internal/pkg/config ./cmd/ongrid
+  ./internal/manager/biz/audit ./internal/pkg/dbx ./internal/pkg/config ./cmd/nexus-hilbert
 
 # 使用专用测试数据库账号。测试创建随机库并在退出时删除，不使用生产 DSN。
 ONGRID_MCP_TEST_MYSQL_DSN='<isolated MySQL DSN with parseTime=true>' \

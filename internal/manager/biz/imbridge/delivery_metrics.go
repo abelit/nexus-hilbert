@@ -5,7 +5,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
 )
 
 type DeliveryStats struct {

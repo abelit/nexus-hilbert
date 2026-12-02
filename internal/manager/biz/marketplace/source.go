@@ -6,7 +6,7 @@
 //	source.go — Source / SourceType / Caller value types
 //	signature.go — VerifySignature stub (cosign skeleton)
 //	repo.go — Repo interface + InstallResult / CapabilityDeclaration
-//	usecase.go — Usecase = the orchestrator wired in cmd/ongrid
+//	usecase.go — Usecase = the orchestrator wired in cmd/nexus-hilbert
 package marketplace
 
 // SourceType is a constant set of install transports —

@@ -16,11 +16,11 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/alert"
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
-	"github.com/ongridio/ongrid/internal/pkg/notify"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
 func newDialectTestRepo(t *testing.T, dialect string) *Repo {

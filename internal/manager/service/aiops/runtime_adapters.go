@@ -3,12 +3,12 @@ package aiops
 import (
 	"context"
 	"fmt"
-	managerbizaiopsmentions "github.com/ongridio/ongrid/internal/manager/biz/aiops/mentions"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	aiopschatruntime "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/chatruntime"
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	aiopstoolsdec "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/decorators"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	managerbizaiopsmentions "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/mentions"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	aiopschatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/chatruntime"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	aiopstoolsdec "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/decorators"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 	"sync"
 )
 

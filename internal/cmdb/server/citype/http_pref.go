@@ -8,9 +8,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	citypebiz "github.com/ongridio/ongrid/internal/cmdb/biz/citype"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	citypebiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/citype"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // registerPreferenceRoutes attaches the per-user preference and model-group

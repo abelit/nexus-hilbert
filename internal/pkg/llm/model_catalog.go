@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/zhipuauth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/zhipuauth"
 )
 
 const anthropicAPIVersion = "2026-10-21"

@@ -14,14 +14,14 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/ongridio/ongrid/internal/manager/biz/approval"
-	operation "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	approvalmodel "github.com/ongridio/ongrid/internal/manager/model/approval"
-	"github.com/ongridio/ongrid/internal/pkg/auditctx"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/integrationauth"
-	"github.com/ongridio/ongrid/internal/pkg/secretbox"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/approval"
+	operation "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	approvalmodel "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
+	"github.com/abelit/nexus-hilbert/internal/pkg/auditctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/secretbox"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 const Source = "external_mcp"

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/setting"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 // LLMSettingsResolver shapes per-provider rows in system_settings.llm.*

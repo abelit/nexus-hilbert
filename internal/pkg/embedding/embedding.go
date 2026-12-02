@@ -32,7 +32,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/zhipuauth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/zhipuauth"
 )
 
 // Embedder is the narrow interface the knowledge service consumes.

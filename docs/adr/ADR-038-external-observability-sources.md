@@ -36,7 +36,7 @@ Prometheus 设置，以及两套「历史设置」。迁移评估发现：
    链接通过可空 `connection_id` 选择，0 表示内部。停用内部连接后，解析返回
    `connection_disabled`，保存/预览指向它的链接会被拒绝。外部连接同样不做反向代理。页面按
    供应商各一张卡片，连接、内部配置与链接在同一张卡片内完成，不拆成左右栏或供应商页签。
-5. **CI 解析走调用方 JWT**。`cmd/ongrid` 用现有 CMDB HTTP 客户端实现 `CMDBReader`；后台 RCA /
+5. **CI 解析走调用方 JWT**。`cmd/nexus-hilbert` 用现有 CMDB HTTP 客户端实现 `CMDBReader`；后台 RCA /
    工作流没有调用者时继续 fail-closed，不引入服务账号。CMDB 不可用时，全局中心仍工作，
    CI 页签/映射预览降级为 `cmdb_unavailable`。
 6. **凭据**：`federation_connections.auth_cipher` 使用 `secretbox`；弱密钥时拒绝保存凭据；

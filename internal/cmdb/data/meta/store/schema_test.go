@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"github.com/ongridio/ongrid/internal/cmdb/model/meta"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/meta"
 )
 
 func newTestDB(t *testing.T) *gorm.DB {

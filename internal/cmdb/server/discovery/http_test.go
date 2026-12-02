@@ -9,9 +9,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	discoverybiz "github.com/ongridio/ongrid/internal/cmdb/biz/discovery"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	discoverybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // The discovery routes' wire contract. What a rule or a credential MEANS is

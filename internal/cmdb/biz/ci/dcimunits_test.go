@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // The rack arithmetic, without a database.

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
 )
 
 // This file hand-mirrors api/tunnel/v1/tunnel.proto message shapes as Go

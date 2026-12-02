@@ -42,9 +42,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	"github.com/ongridio/ongrid/internal/manager/biz/toolresult"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 	"strings"
 	"sync"
 	"time"
@@ -55,12 +55,12 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v2/graph"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v2/graph/callbacks"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
-	"github.com/ongridio/ongrid/internal/pkg/tracing"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v2/graph"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v2/graph/callbacks"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 // WorkerStatus enumerates the worker state machine. See package header
@@ -341,7 +341,7 @@ func (rt *Runtime) SpawnWorker(ctx context.Context, req SpawnRequest) (*Worker, 
 }
 
 // CountWorkersByStatus returns the live worker counts split by status.
-// Used by the ADR-026 self-obs sampler ticker (cmd/ongrid/main.go) to
+// Used by the ADR-026 self-obs sampler ticker (cmd/nexus-hilbert/main.go) to
 // keep ongrid_chatruntime_worker_sessions{status="running|pending"}
 // fresh. Holds the runtime mutex briefly; safe at any interval.
 func (rt *Runtime) CountWorkersByStatus() (running, pending int) {

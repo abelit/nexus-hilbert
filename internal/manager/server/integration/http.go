@@ -13,14 +13,14 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	bizaudit "github.com/ongridio/ongrid/internal/manager/biz/audit"
-	bizgrafana "github.com/ongridio/ongrid/internal/manager/biz/grafana"
-	bizsetting "github.com/ongridio/ongrid/internal/manager/biz/setting"
-	auditmodel "github.com/ongridio/ongrid/internal/manager/model/audit"
-	auditmw "github.com/ongridio/ongrid/internal/manager/server/middleware"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	pkggrafana "github.com/ongridio/ongrid/internal/pkg/grafana"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	bizaudit "github.com/abelit/nexus-hilbert/internal/manager/biz/audit"
+	bizgrafana "github.com/abelit/nexus-hilbert/internal/manager/biz/grafana"
+	bizsetting "github.com/abelit/nexus-hilbert/internal/manager/biz/setting"
+	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
+	auditmw "github.com/abelit/nexus-hilbert/internal/manager/server/middleware"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	pkggrafana "github.com/abelit/nexus-hilbert/internal/pkg/grafana"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // GrafanaService is the narrow surface the handler depends on. *bizgrafana.Service

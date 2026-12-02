@@ -28,7 +28,7 @@ flowchart LR
 - `internal/iam/{biz,data}/integrationtoken`：令牌生命周期与当前身份。
 - `internal/manager/{biz,data,server,service}/externalmcp`：目录、协议、资源适配和持久执行。
 - `internal/pkg/integrationauth`：跨域身份契约；`dbx`：显式事务及提交后回调。
-- `cmd/ongrid/bootstrap_external_mcp.go`：跨域接口装配，iam 与 manager 不互相 import。
+- `cmd/nexus-hilbert/bootstrap_external_mcp.go`：跨域接口装配，iam 与 manager 不互相 import。
 
 ## 工具与策略
 

@@ -2,9 +2,9 @@ package imbridge
 
 import (
 	"context"
-	approval "github.com/ongridio/ongrid/internal/manager/model/approval"
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	approval "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/stretchr/testify/require"
 	"testing"
 	"time"

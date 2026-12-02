@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/k8s"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/k8sredact"
-	"github.com/ongridio/ongrid/internal/pkg/passwd"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/k8sredact"
+	"github.com/abelit/nexus-hilbert/internal/pkg/passwd"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 const testClusterUID = "cluster-uid-test"

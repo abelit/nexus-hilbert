@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func validateCustomMetricsSpec(spec map[string]interface{}) error {

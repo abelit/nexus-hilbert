@@ -18,12 +18,12 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/jsonschema-go/jsonschema"
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/externalmcp"
-	service "github.com/ongridio/ongrid/internal/manager/service/externalmcp"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/integrationauth"
-	"github.com/ongridio/ongrid/internal/pkg/secretbox"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
+	service "github.com/abelit/nexus-hilbert/internal/manager/service/externalmcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/secretbox"
 )
 
 // New HTTP routes stay private until their scope, transport and effects are reviewed.

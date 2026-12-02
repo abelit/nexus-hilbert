@@ -24,13 +24,13 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/agenttrace"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/graph"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/graph/callbacks"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/agenttrace"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/graph"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/graph/callbacks"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 func recordAgentSpans(t *testing.T) *tracetest.SpanRecorder {

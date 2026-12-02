@@ -12,11 +12,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/k8s"
-	model "github.com/ongridio/ongrid/internal/manager/model/k8s"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/k8s"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 const roleAdmin = "admin"

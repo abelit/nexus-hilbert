@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	cibiz "github.com/ongridio/ongrid/internal/cmdb/biz/ci"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 )
 
 // The sheet import against a database.

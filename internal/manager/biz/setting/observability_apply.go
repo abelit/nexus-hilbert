@@ -12,10 +12,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	settingmodel "github.com/ongridio/ongrid/internal/manager/model/setting"
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/runner"
+	settingmodel "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/runner"
 )
 
 // observabilityApplyConfig enables the deliberately opt-in Compose applicator.

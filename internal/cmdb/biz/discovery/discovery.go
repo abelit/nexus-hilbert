@@ -4,7 +4,7 @@ import (
 	"crypto/ed25519"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // Actor is the caller, as the ownership rules need them.

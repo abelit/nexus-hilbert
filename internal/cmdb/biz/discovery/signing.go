@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 	"sort"
 	"strings"
 )

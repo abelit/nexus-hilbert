@@ -3,7 +3,7 @@
 // /loki/* through nginx for queries (the data plane /loki/api/v1/push
 // route is auth_request-gated for ingest only —).
 //
-// Routes mounted under /api/v1 by cmd/ongrid/main.go:
+// Routes mounted under /api/v1 by cmd/nexus-hilbert/main.go:
 //
 //	GET /v1/logs/query_range — proxy /loki/api/v1/query_range
 //	GET /v1/logs/labels — proxy /loki/api/v1/labels
@@ -25,11 +25,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	bizlogs "github.com/ongridio/ongrid/internal/manager/biz/logs"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	bizlogs "github.com/abelit/nexus-hilbert/internal/manager/biz/logs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 const (

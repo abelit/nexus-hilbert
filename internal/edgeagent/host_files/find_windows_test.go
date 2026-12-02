@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // TestRunFindOnePathWindows_Smoke exercises the Windows entry point so the

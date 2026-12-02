@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins/traces"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins/traces"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 	"github.com/prometheus/procfs"
 )
 

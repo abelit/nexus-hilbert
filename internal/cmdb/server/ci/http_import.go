@@ -6,8 +6,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	cibiz "github.com/ongridio/ongrid/internal/cmdb/biz/ci"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // registerImport attaches the sheet-import routes.

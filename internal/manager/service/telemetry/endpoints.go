@@ -8,10 +8,10 @@ import (
 	"os"
 	"strings"
 
-	managerbizk8s "github.com/ongridio/ongrid/internal/manager/biz/k8s"
-	managerbizsetting "github.com/ongridio/ongrid/internal/manager/biz/setting"
-	"github.com/ongridio/ongrid/internal/pkg/config"
-	pkglogquery "github.com/ongridio/ongrid/internal/pkg/logquery"
+	managerbizk8s "github.com/abelit/nexus-hilbert/internal/manager/biz/k8s"
+	managerbizsetting "github.com/abelit/nexus-hilbert/internal/manager/biz/setting"
+	"github.com/abelit/nexus-hilbert/internal/pkg/config"
+	pkglogquery "github.com/abelit/nexus-hilbert/internal/pkg/logquery"
 )
 
 // PluginEndpointResolver implements edgebiz.EndpointResolver: maps a

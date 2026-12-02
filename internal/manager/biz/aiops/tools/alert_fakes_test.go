@@ -4,8 +4,8 @@ import (
 	"context"
 	"sync"
 
-	alertbiz "github.com/ongridio/ongrid/internal/manager/biz/alert"
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
+	alertbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 )
 
 // fakeAlertUC is a minimal AlertUsecase used by the BaseTool tests for

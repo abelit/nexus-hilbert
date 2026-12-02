@@ -3,8 +3,8 @@ package flow
 import (
 	"testing"
 
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	cmdb "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/cmdb"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	cmdb "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/cmdb"
 )
 
 func TestExecuteK8sActionIsExcludedFromWorkflowToolPalette(t *testing.T) {

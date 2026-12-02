@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins/metricscommon"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins/metricscommon"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil"
 )

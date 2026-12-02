@@ -30,9 +30,9 @@ import (
 	"strings"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/monitor"
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/monitor"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Repo is the narrow persistence contract this service depends on. The

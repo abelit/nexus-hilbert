@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strconv"
 
-	contract "github.com/ongridio/ongrid/internal/pkg/autoapm"
+	contract "github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
 	"github.com/prometheus/procfs"
 )
 

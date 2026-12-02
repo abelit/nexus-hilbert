@@ -11,10 +11,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	svc "github.com/ongridio/ongrid/internal/manager/service/prometheus"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	svc "github.com/abelit/nexus-hilbert/internal/manager/service/prometheus"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 const promTicketCookie = "ongrid_prom_ticket"

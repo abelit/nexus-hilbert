@@ -3,7 +3,7 @@ package store
 import (
 	"gorm.io/gorm"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/ciobs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/ciobs"
 )
 
 // Migrate registers ci_monitoring_links with GORM AutoMigrate.

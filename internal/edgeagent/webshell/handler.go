@@ -27,8 +27,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/protocol"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/protocol"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // Acceptor accepts inbound streams. *tunnel.Client satisfies it.

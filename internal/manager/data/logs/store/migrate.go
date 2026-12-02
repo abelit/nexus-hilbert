@@ -3,8 +3,8 @@ package store
 import (
 	"gorm.io/gorm"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/logs"
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/logs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 )
 
 // Migrate creates and updates the log backend control-plane tables at startup.

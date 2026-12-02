@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tracequery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracequery"
 )
 
 type fixtureQuerier struct {

@@ -12,11 +12,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/k8s"
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins/traces"
-	contract "github.com/ongridio/ongrid/internal/pkg/autoapm"
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/k8s"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins/traces"
+	contract "github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 	"github.com/prometheus/procfs"
 )
 

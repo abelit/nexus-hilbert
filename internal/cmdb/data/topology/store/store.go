@@ -9,9 +9,9 @@ import (
 
 	"gorm.io/gorm"
 
-	topologybiz "github.com/ongridio/ongrid/internal/cmdb/biz/topology"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	topologymodel "github.com/ongridio/ongrid/internal/cmdb/model/topology"
+	topologybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/topology"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	topologymodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/topology"
 )
 
 // Repo implements the topology store.

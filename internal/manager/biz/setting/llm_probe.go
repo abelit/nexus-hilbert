@@ -17,8 +17,8 @@ import (
 
 	openai "github.com/sashabaranov/go-openai"
 
-	settingmodel "github.com/ongridio/ongrid/internal/manager/model/setting"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	settingmodel "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 const (

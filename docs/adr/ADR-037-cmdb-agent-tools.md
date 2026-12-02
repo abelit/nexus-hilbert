@@ -14,7 +14,7 @@ CMDB 已经是独立进程（ADR-035），对外提供 `/api/v1/cmdb/*`；AIOps 
 
 1. **形态**：在 `internal/manager/biz/aiops/tools/cmdb/` 新增一组 manager 侧 BaseTool，经 `inventory_bridge` 自动进入技能目录。全部为 `ScopeManager` 语义（不经过 edge，不需要 `device_id`），执行时调用 CMDB REST，不 import `internal/cmdb`。
 2. **传输**：新建一个只依赖 `shared_pkg` 的 HTTP client 子包，负责 base URL、超时、错误翻译和输出裁剪；不经过 nginx 公网入口，使用部署内地址。`ONGRID_CMDB_API_URL` 填**服务根地址**（如 `http://ongrid-cmdb:8082`），client 自己拼接 `/api/v1/cmdb/...`（CMDB 进程把 `/v1/cmdb/*` 挂在 `/api` 下）。
-3. **身份**：每个请求携带**调用者本人**的短期 JWT。`cmd/ongrid` 用同一 `auth.Signer`、以 `tenantctx.From(ctx)` 的 `UserID/Role/IsSuperuser` 签发（TTL 约 1 分钟）；不使用服务账号或管理员凭据。CMDB 侧照常验签，操作审计记录真实用户。
+3. **身份**：每个请求携带**调用者本人**的短期 JWT。`cmd/nexus-hilbert` 用同一 `auth.Signer`、以 `tenantctx.From(ctx)` 的 `UserID/Role/IsSuperuser` 签发（TTL 约 1 分钟）；不使用服务账号或管理员凭据。CMDB 侧照常验签，操作审计记录真实用户。
    - **P0 仅覆盖交互式会话**：告警自动调查、flow 等用 `context.Background()` 启动的路径没有 `tenantctx`，工具返回明确的“需要调用者身份”错误并 fail-closed，不静默降级为系统身份。后台身份透传（归属人或专用只读系统身份）留到后续计划。
 4. **可用性**：仅当配置了 `ONGRID_CMDB_API_URL` 且 client 非 nil 时注册工具；CMDB 未部署时能力整体缺席，而不是让模型调用后拿到 502。
 5. **分级**：本次交付只做 **P0 只读**；P1 扩展只读、P2 写操作各自另立计划，不复用本次 PR。P0 工具 class 一律 `read`。删除 CI、批量删除、模型/属性/关系类型 CRUD、ACL 与用户管理不提供。
@@ -63,5 +63,5 @@ P2 开工前必须先解决一个已知缺口：`HumanApprovalGate` 的 execute 
 
 - 受影响包 `go test -race ./internal/manager/biz/aiops/tools/... ./internal/pkg/config/...`
 - `make arch-lint` 证明没有新增跨 BC import。
-- lint/build：`go vet ./...`、`go build ./cmd/ongrid`。
+- lint/build：`go vet ./...`、`go build ./cmd/nexus-hilbert`。
 - 不加数据库迁移，不修改 CMDB schema。

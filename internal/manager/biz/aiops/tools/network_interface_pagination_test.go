@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"testing"
 
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
 )
 
 type interfacePage struct {

@@ -8,8 +8,8 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/ongridio/ongrid/internal/manager/model/webshell"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/manager/model/webshell"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Migrate runs AutoMigrate for the webshell_sessions table.

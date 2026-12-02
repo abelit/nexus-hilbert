@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	oteltracing "github.com/ongridio/ongrid/internal/pkg/tracing"
+	oteltracing "github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 // InstantResult is the unmarshalled `data` field from a Prom query response,
@@ -27,7 +27,7 @@ type InstantResult struct {
 }
 
 // BaseURLResolver returns the current Prometheus API root. It's invoked
-// once per Query / QueryRange call. The wiring layer (cmd/ongrid +
+// once per Query / QueryRange call. The wiring layer (cmd/nexus-hilbert +
 // biz/setting) caches with ~5s TTL so admin UI edits propagate without
 // a restart but don't hammer the DB on every PromQL invocation.
 type BaseURLResolver interface {

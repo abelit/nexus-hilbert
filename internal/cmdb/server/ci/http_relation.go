@@ -11,9 +11,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	cibiz "github.com/ongridio/ongrid/internal/cmdb/biz/ci"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // registerRelations attaches the relation routes.

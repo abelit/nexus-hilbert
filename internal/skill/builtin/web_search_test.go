@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/skill"
+	"github.com/abelit/nexus-hilbert/internal/skill"
 )
 
 // stubKeyResolver is the legacy test double for the deprecated

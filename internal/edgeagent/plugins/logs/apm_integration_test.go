@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
 )
 
 // The test stack has no credentials or production data. Both backends receive

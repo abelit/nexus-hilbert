@@ -18,14 +18,14 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	session "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	model "github.com/ongridio/ongrid/internal/manager/model/toolresult"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/mcpclient"
-	"github.com/ongridio/ongrid/internal/pkg/resultfile"
-	"github.com/ongridio/ongrid/internal/pkg/resultset"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	session "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/mcpclient"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultfile"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultset"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 )
 
 // Byte counting is deliberately conservative without a provider tokenizer.

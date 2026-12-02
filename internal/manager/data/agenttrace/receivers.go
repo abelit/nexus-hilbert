@@ -3,8 +3,8 @@ package agenttrace
 import (
 	"context"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/agenttrace"
-	"github.com/ongridio/ongrid/internal/manager/biz/apm"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/agenttrace"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/apm"
 )
 
 type ReceiverResolver struct{ apm apm.ReceiverResolver }

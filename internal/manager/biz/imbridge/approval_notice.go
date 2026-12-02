@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/chatprotocol"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/chatprotocol"
 )
 
 // ApprovalStatusReader returns only the status of an approval belonging to

@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	bridge "github.com/ongridio/ongrid/internal/manager/biz/imbridge"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	bridge "github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge"
 	"strings"
 )
 

@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 )
 
 // Config is the top-level runtime configuration shared by ongrid and

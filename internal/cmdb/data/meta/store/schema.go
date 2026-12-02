@@ -7,8 +7,8 @@ import (
 
 	"gorm.io/gorm"
 
-	metabiz "github.com/ongridio/ongrid/internal/cmdb/biz/meta"
-	"github.com/ongridio/ongrid/internal/cmdb/model/meta"
+	metabiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/meta"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/meta"
 )
 
 // Repo is the GORM-backed implementation of the cmdb/biz/meta port.

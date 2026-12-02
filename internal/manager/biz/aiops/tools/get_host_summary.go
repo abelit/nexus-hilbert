@@ -7,14 +7,14 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	alertbiz "github.com/ongridio/ongrid/internal/manager/biz/alert"
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	alertbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 const ToolNameGetHostSummary = "get_host_summary"

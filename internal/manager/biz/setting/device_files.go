@@ -8,7 +8,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 const (

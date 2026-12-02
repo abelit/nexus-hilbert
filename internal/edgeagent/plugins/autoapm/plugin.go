@@ -15,11 +15,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins/custommetrics"
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins/traces"
-	contract "github.com/ongridio/ongrid/internal/pkg/autoapm"
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins/custommetrics"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins/traces"
+	contract "github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 )
 
 const Name = "autoapm"

@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 	logspb "go.opentelemetry.io/proto/otlp/collector/logs/v1"
 	"google.golang.org/protobuf/encoding/protojson"
 	"gopkg.in/yaml.v3"

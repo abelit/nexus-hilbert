@@ -10,11 +10,11 @@ import (
 	"strings"
 	"testing"
 
-	ciobsbiz "github.com/ongridio/ongrid/internal/manager/biz/ciobs"
-	federationbiz "github.com/ongridio/ongrid/internal/manager/biz/federation"
-	model "github.com/ongridio/ongrid/internal/manager/model/ciobs"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
+	ciobsbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/ciobs"
+	federationbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/federation"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/ciobs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
 type fakeCrypto struct{ weak bool }

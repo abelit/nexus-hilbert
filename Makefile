@@ -1,7 +1,7 @@
 # ongrid Makefile — 唯一构建/测试/部署入口（gospec 红线）
 # 所有 CI / Dockerfile / README 都应只调 make target，禁裸 go build / docker build。
 
-MODULE      := github.com/ongridio/ongrid
+MODULE      := github.com/abelit/nexus-hilbert
 BIN_DIR     := bin
 VERSION     := $(shell cat VERSION 2>/dev/null || git describe --tags --always --dirty 2>/dev/null || echo v0.0.0-dev)
 LDFLAGS     := -X main.version=$(VERSION)
@@ -107,15 +107,15 @@ build: build-ongrid build-ongrid-cmdb build-ongrid-edge ## 构建 ongrid、CMDB 
 
 build-ongrid: ## 构建云端 ongrid
 	@mkdir -p $(BIN_DIR)
-	$(GO_BUILD) -o $(BIN_DIR)/ongrid ./cmd/ongrid
+	$(GO_BUILD) -o $(BIN_DIR)/ongrid ./cmd/nexus-hilbert
 
 build-ongrid-cmdb: ## 构建 CMDB 独立服务
 	@mkdir -p $(BIN_DIR)
-	$(GO_BUILD) -o $(BIN_DIR)/ongrid-cmdb ./cmd/ongrid-cmdb
+	$(GO_BUILD) -o $(BIN_DIR)/ongrid-cmdb ./cmd/nexus-hilbert-cmdb
 
 build-ongrid-edge: ## 构建边端 ongrid-edge
 	@mkdir -p $(BIN_DIR)
-	$(GO_BUILD) -o $(BIN_DIR)/ongrid-edge ./cmd/ongrid-edge
+	$(GO_BUILD) -o $(BIN_DIR)/ongrid-edge ./cmd/nexus-hilbert-edge
 
 # ----------------------------------------------------------------------------
 # test
@@ -284,15 +284,15 @@ compose-down: ## 本地 docker compose 停止
 
 .PHONY: run-ongrid run-ongrid-cmdb run-ongrid-edge
 run-ongrid: ## 本地直接跑 ongrid
-	go run ./cmd/ongrid
+	go run ./cmd/nexus-hilbert
 
 run-ongrid-cmdb: ## 本地直接跑 CMDB 独立服务
 	ONGRID_HTTP_ADDR=$${ONGRID_CMDB_HTTP_ADDR:-:8082} \
 	ONGRID_METRICS_ADDR=$${ONGRID_CMDB_METRICS_ADDR:-:9102} \
-	go run ./cmd/ongrid-cmdb
+	go run ./cmd/nexus-hilbert-cmdb
 
 run-ongrid-edge: ## 本地直接跑 ongrid-edge
-	go run ./cmd/ongrid-edge
+	go run ./cmd/nexus-hilbert-edge
 
 # ----------------------------------------------------------------------------
 # Release / packaging
@@ -313,7 +313,7 @@ build-linux: ## [release] 交叉编译 ongrid linux/amd64
 	@mkdir -p $(BIN_DIR)/linux-amd64
 	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w $(LDFLAGS)" \
-		-o $(BIN_DIR)/linux-amd64/ongrid ./cmd/ongrid
+		-o $(BIN_DIR)/linux-amd64/ongrid ./cmd/nexus-hilbert
 	@echo "built $(BIN_DIR)/linux-amd64/ongrid"
 
 .PHONY: build-edge-all
@@ -325,38 +325,38 @@ build-edge-linux-amd64: ## [release] edge linux/amd64
 	@mkdir -p $(BIN_DIR)/linux-amd64
 	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w $(LDFLAGS)" \
-		-o $(BIN_DIR)/linux-amd64/ongrid-edge ./cmd/ongrid-edge
+		-o $(BIN_DIR)/linux-amd64/ongrid-edge ./cmd/nexus-hilbert-edge
 
 .PHONY: build-edge-linux-arm64
 build-edge-linux-arm64: ## [release] edge linux/arm64
 	@mkdir -p $(BIN_DIR)/linux-arm64
 	GOOS=linux GOARCH=arm64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w $(LDFLAGS)" \
-		-o $(BIN_DIR)/linux-arm64/ongrid-edge ./cmd/ongrid-edge
+		-o $(BIN_DIR)/linux-arm64/ongrid-edge ./cmd/nexus-hilbert-edge
 
 .PHONY: build-edge-darwin-amd64
 build-edge-darwin-amd64: ## [release] edge darwin/amd64
 	@mkdir -p $(BIN_DIR)/darwin-amd64
 	GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w $(LDFLAGS)" \
-		-o $(BIN_DIR)/darwin-amd64/ongrid-edge ./cmd/ongrid-edge
+		-o $(BIN_DIR)/darwin-amd64/ongrid-edge ./cmd/nexus-hilbert-edge
 
 .PHONY: build-edge-darwin-arm64
 build-edge-darwin-arm64: ## [release] edge darwin/arm64
 	@mkdir -p $(BIN_DIR)/darwin-arm64
 	GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w $(LDFLAGS)" \
-		-o $(BIN_DIR)/darwin-arm64/ongrid-edge ./cmd/ongrid-edge
+		-o $(BIN_DIR)/darwin-arm64/ongrid-edge ./cmd/nexus-hilbert-edge
 
 .PHONY: build-edge-windows-amd64
 build-edge-windows-amd64: ## [release] edge windows/amd64 supervisor and worker
 	@mkdir -p $(BIN_DIR)/windows-amd64
 	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w $(LDFLAGS)" \
-		-o $(BIN_DIR)/windows-amd64/ongrid-edge-supervisor.exe ./cmd/ongrid-edge-supervisor
+		-o $(BIN_DIR)/windows-amd64/ongrid-edge-supervisor.exe ./cmd/nexus-hilbert-edge-supervisor
 	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w $(LDFLAGS)" \
-		-o $(BIN_DIR)/windows-amd64/ongrid-edge-worker.exe ./cmd/ongrid-edge
+		-o $(BIN_DIR)/windows-amd64/ongrid-edge-worker.exe ./cmd/nexus-hilbert-edge
 
 # The legacy target must be built with a real Go 1.20 toolchain; the harness
 # pins go1.20.14 internally because Go 1.21+ binaries do not load on 2008 R2.
@@ -1011,7 +1011,7 @@ publish-edge-deps-attachments: ## [release] 幂等创建并上传一次性公共
 	CNB_RELEASE_TARGET_COMMITISH="$(CNB_RELEASE_TARGET_COMMITISH)" \
 		bash scripts/ensure-cnb-release.sh "$(EDGE_DEPS_TAG)" "$(CNB_REPO_SLUG)" \
 		"Ongrid Edge shared dependencies" \
-		"Immutable third-party Edge runtime dependencies. Source: https://github.com/ongridio/ongrid"; \
+		"Immutable third-party Edge runtime dependencies. Source: https://github.com/abelit/nexus-hilbert"; \
 	files=""; for target in $(EDGE_ATTACHMENT_TARGETS); do \
 		files="$$files $(CURDIR)/$(EDGE_ATTACHMENTS_OUT)/edge-deps-$$target.tar.xz $(CURDIR)/$(EDGE_ATTACHMENTS_OUT)/edge-deps-$$target.tar.xz.sha256"; \
 	done; \
@@ -1035,7 +1035,7 @@ publish-edge-version-attachments: ## [release] 自动创建并上传当前 VERSI
 	CNB_RELEASE_TARGET_COMMITISH="$(CNB_RELEASE_TARGET_COMMITISH)" \
 		bash scripts/ensure-cnb-release.sh "$(VERSION)" "$(CNB_REPO_SLUG)" \
 		"Ongrid Edge $(VERSION)" \
-		"Ongrid Edge binaries for $(VERSION). Source: https://github.com/ongridio/ongrid" \
+		"Ongrid Edge binaries for $(VERSION). Source: https://github.com/abelit/nexus-hilbert" \
 		"$(if $(findstring -,$(VERSION)),true,false)"; \
 	CNB_API_ENDPOINT="$(CNB_API_ENDPOINT)" \
 		bash scripts/publish-cnb-release-attachments.sh "$(VERSION)" "$(CNB_REPO_SLUG)" "$(CNB_RELEASE_BASE_URL)" "$(CNB_ATTACHMENTS_IMAGE)" $$files
@@ -1166,7 +1166,7 @@ test-web-ci-platform: ## Run the serial platform frontend CI tests (requires npm
 
 .PHONY: test-agent-runtime
 test-agent-runtime: ## 统一 Agent runtime 回归（tools 依赖 Linux cmdpolicy）
-	go test -race ./internal/manager/biz/aiops/... ./internal/manager/biz/approval ./internal/manager/service/aiops ./internal/manager/server/aiops ./internal/manager/biz/imbridge ./internal/manager/service/imbridge ./internal/manager/service/flow ./internal/manager/biz/report ./internal/manager/biz/alert/investigator ./internal/manager/biz/marketplace ./internal/manager/biz/agenttrace ./internal/manager/service/skill ./internal/skill/... ./cmd/ongrid
+	go test -race ./internal/manager/biz/aiops/... ./internal/manager/biz/approval ./internal/manager/service/aiops ./internal/manager/server/aiops ./internal/manager/biz/imbridge ./internal/manager/service/imbridge ./internal/manager/service/flow ./internal/manager/biz/report ./internal/manager/biz/alert/investigator ./internal/manager/biz/marketplace ./internal/manager/biz/agenttrace ./internal/manager/service/skill ./internal/skill/... ./cmd/nexus-hilbert
 
 .PHONY: test-rca-eval
 test-rca-eval: ## RCA 案例、回放和真实运行时链路回归（无需模型密钥）

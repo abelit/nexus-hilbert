@@ -38,7 +38,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // restartHandlerTimeout caps a single edge-side restart_service handler

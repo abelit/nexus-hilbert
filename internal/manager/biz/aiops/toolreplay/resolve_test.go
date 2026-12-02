@@ -3,7 +3,7 @@ package toolreplay
 import (
 	"testing"
 
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 )
 
 func sp(s string) *string { return &s }

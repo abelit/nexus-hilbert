@@ -23,11 +23,11 @@ import (
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 
-	bizapproval "github.com/ongridio/ongrid/internal/manager/biz/approval"
-	bizsecret "github.com/ongridio/ongrid/internal/manager/biz/secret"
-	approvalstore "github.com/ongridio/ongrid/internal/manager/data/approval/store"
-	secretstore "github.com/ongridio/ongrid/internal/manager/data/secret/store"
-	"github.com/ongridio/ongrid/internal/pkg/runner"
+	bizapproval "github.com/abelit/nexus-hilbert/internal/manager/biz/approval"
+	bizsecret "github.com/abelit/nexus-hilbert/internal/manager/biz/secret"
+	approvalstore "github.com/abelit/nexus-hilbert/internal/manager/data/approval/store"
+	secretstore "github.com/abelit/nexus-hilbert/internal/manager/data/secret/store"
+	"github.com/abelit/nexus-hilbert/internal/pkg/runner"
 )
 
 func openDB(t *testing.T) *gorm.DB {

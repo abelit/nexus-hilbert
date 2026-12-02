@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 )
 
 // DCIMRepo is the persistence the data-centre module needs beyond the generic

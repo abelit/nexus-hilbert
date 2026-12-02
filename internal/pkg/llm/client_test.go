@@ -595,7 +595,7 @@ func TestNormalizeOpenAIBaseURL(t *testing.T) {
 }
 
 // TestOllamaBareBaseURLReproduction reproduces the field bug
-// (https://github.com/ongridio/ongrid/pull/54): an operator points the
+// (https://github.com/abelit/nexus-hilbert/pull/54): an operator points the
 // Custom provider at a bare Ollama address "http://host:11434" (no /v1).
 //
 // The fake mimics Ollama exactly: it is a Go mux, so any unregistered

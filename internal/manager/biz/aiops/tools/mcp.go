@@ -15,8 +15,8 @@ import (
 
 	"github.com/cloudwego/eino/compose"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/pkg/mcpclient"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/pkg/mcpclient"
 )
 
 // MCPCaller runs an MCP tool synchronously (trusted-server path).

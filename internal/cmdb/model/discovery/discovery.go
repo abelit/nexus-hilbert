@@ -18,7 +18,7 @@ import (
 	"sort"
 	"time"
 
-	cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
+	cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // The provider kinds, as cantor named them. They are stored on a rule and on a

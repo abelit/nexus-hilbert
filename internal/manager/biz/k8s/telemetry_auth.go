@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/passwd"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/passwd"
 )
 
 const (

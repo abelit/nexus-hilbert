@@ -23,7 +23,7 @@ package collector
 import (
 	"context"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // NoopPush returns a Collector that produces no periodic samples while

@@ -7,9 +7,9 @@ import (
 	"sort"
 	"strings"
 
-	settingmodel "github.com/ongridio/ongrid/internal/manager/model/setting"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	settingmodel "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 // ErrLLMModelsUnavailable hides untrusted upstream response details while

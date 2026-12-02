@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 type RuntimePoint struct {

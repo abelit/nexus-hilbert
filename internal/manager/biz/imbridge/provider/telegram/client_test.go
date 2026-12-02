@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 )
 
 // testClient points a real Client at an httptest server (base URL override),

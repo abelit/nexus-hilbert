@@ -4,16 +4,16 @@ package tools
 import (
 	"context"
 	"encoding/json"
-	"github.com/ongridio/ongrid/internal/manager/biz/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
 	"log/slog"
 	"os"
 	"strconv"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/cmdb"
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	topologybiz "github.com/ongridio/ongrid/internal/manager/biz/topology"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/cmdb"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	topologybiz "github.com/abelit/nexus-hilbert/internal/manager/biz/topology"
 )
 
 // Caller is the narrow seam this package needs from the frontierbound SDK
@@ -252,7 +252,7 @@ const defaultDeferralThreshold = 30
 // the dependencies the Registry was given, then wraps the slice in a
 // *ToolBag — the deferred-loading layer
 //
-// Wiring contract for callers (cmd/ongrid/main.go):
+// Wiring contract for callers (cmd/nexus-hilbert/main.go):
 //
 //   - Use bag.SchemasForLLM() when feeding the graph (this is what the
 //     ChatModel sees; deferral may be active).

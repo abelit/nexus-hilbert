@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	skillsvc "github.com/ongridio/ongrid/internal/manager/biz/skill"
-	skillcore "github.com/ongridio/ongrid/internal/skill"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	skillsvc "github.com/abelit/nexus-hilbert/internal/manager/biz/skill"
+	skillcore "github.com/abelit/nexus-hilbert/internal/skill"
 )
 
 // SkillRunner is the narrow contract the bridge needs. *skillsvc.Service

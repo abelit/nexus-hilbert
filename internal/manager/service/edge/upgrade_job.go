@@ -3,8 +3,8 @@ package edge
 import (
 	"context"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
 )
 
 // UpgradeJobs is the HTTP-facing service facade for durable package rollout

@@ -27,10 +27,10 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 
-	"github.com/ongridio/ongrid/internal/pkg/prom"
-	pkgpromwrite "github.com/ongridio/ongrid/internal/pkg/promwrite"
-	"github.com/ongridio/ongrid/internal/pkg/tracing"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
+	pkgpromwrite "github.com/abelit/nexus-hilbert/internal/pkg/promwrite"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // Health is the lightweight health snapshot the alert pipeline evaluator
@@ -194,7 +194,7 @@ func buildPromSamples(samples []tunnel.PromSample, fixedLabels map[string]string
 }
 
 func (i *Ingester) write(ctx context.Context, entityLabel string, entityID uint64, source string, out []pkgpromwrite.Sample) (retErr error) {
-	ctx, span := otel.Tracer("github.com/ongridio/ongrid/internal/manager/biz/promwrite").Start(ctx, "metrics.RemoteWrite")
+	ctx, span := otel.Tracer("github.com/abelit/nexus-hilbert/internal/manager/biz/promwrite").Start(ctx, "metrics.RemoteWrite")
 	span.SetAttributes(
 		attribute.Int("metrics.sample_count", len(out)),
 		attribute.String("metrics.entity_type", entityLabel),

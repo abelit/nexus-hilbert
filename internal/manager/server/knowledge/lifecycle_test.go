@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/knowledge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/knowledge"
 )
 
 // TestE2E_ManualDocLifecycle drives the full create→list→get→search→edit→

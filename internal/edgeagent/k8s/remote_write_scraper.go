@@ -13,10 +13,10 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins/metricscommon"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
-	pkgpromwrite "github.com/ongridio/ongrid/internal/pkg/promwrite"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins/metricscommon"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	pkgpromwrite "github.com/abelit/nexus-hilbert/internal/pkg/promwrite"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 const (

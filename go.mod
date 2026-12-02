@@ -1,4 +1,4 @@
-module github.com/ongridio/ongrid
+module github.com/abelit/nexus-hilbert
 
 go 1.25.0
 

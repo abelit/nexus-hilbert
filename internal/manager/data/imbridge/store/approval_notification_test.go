@@ -2,8 +2,8 @@ package store
 
 import (
 	"context"
-	approval "github.com/ongridio/ongrid/internal/manager/model/approval"
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	approval "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 	"sync"
 	"testing"
 	"time"

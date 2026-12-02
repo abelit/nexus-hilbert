@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	settingbiz "github.com/ongridio/ongrid/internal/manager/biz/setting"
-	settingmodel "github.com/ongridio/ongrid/internal/manager/model/setting"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	pkggrafana "github.com/ongridio/ongrid/internal/pkg/grafana"
+	settingbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/setting"
+	settingmodel "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	pkggrafana "github.com/abelit/nexus-hilbert/internal/pkg/grafana"
 )
 
 type fakeSettingRepo struct {

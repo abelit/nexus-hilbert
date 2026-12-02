@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
 )
 
 const testTextfileDir = `C:\ProgramData\ongrid-edge\plugins\hostmetrics\textfile`

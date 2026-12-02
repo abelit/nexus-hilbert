@@ -10,8 +10,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	upgradesvc "github.com/ongridio/ongrid/internal/manager/service/systemupgrade"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	upgradesvc "github.com/abelit/nexus-hilbert/internal/manager/service/systemupgrade"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 type stubUpgrade struct {

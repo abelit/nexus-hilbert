@@ -1,6 +1,6 @@
 package user
 
-import "github.com/ongridio/ongrid/internal/pkg/passwd"
+import "github.com/abelit/nexus-hilbert/internal/pkg/passwd"
 
 // hashPassword is a thin wrapper around passwd.Hash. The argon2id helpers
 // were promoted to internal/pkg/passwd so manager/biz/edge can reuse the

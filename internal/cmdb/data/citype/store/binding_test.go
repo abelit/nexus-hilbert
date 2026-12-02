@@ -7,11 +7,11 @@ import (
 
 	"gorm.io/gorm"
 
-	citypebiz "github.com/ongridio/ongrid/internal/cmdb/biz/citype"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
-	valuemodel "github.com/ongridio/ongrid/internal/cmdb/model/value"
+	citypebiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/citype"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
+	valuemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 )
 
 // bindAttr attaches an attribute to a type directly, bypassing the usecase.

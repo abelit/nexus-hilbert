@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	auditmodel "github.com/ongridio/ongrid/internal/manager/model/audit"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
 )
 
 // query_change_events.go — HLD-013 Phase 2. Gives the RCA

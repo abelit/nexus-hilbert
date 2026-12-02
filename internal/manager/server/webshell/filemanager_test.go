@@ -18,7 +18,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	edgefm "github.com/ongridio/ongrid/internal/edgeagent/filemanager"
+	edgefm "github.com/abelit/nexus-hilbert/internal/edgeagent/filemanager"
 )
 
 type fmStreamer struct{}

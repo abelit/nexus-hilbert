@@ -6,7 +6,7 @@ package device
 import (
 	"context"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/device"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/device"
 )
 
 // ListFilter narrows Device.List results.

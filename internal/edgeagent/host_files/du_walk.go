@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // runDuOnePathGo is the platform-neutral, Go-native implementation of

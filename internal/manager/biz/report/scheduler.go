@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/report"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/report"
 )
 
 // defaultTick is how often the evaluator scans for due schedules. 1

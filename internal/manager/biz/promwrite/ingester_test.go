@@ -12,8 +12,8 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
-	pkgpromwrite "github.com/ongridio/ongrid/internal/pkg/promwrite"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	pkgpromwrite "github.com/abelit/nexus-hilbert/internal/pkg/promwrite"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // fakeWriter records the last Write call.

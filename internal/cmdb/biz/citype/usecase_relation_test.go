@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	cibiz "github.com/ongridio/ongrid/internal/cmdb/biz/ci"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // --- the relation half of the attribute double ---

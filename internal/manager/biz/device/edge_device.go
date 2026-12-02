@@ -3,7 +3,7 @@ package device
 import (
 	"context"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/device"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/device"
 )
 
 // EdgeDeviceRepo is the persistence contract for the edge_devices M:N

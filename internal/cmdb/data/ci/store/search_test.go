@@ -11,12 +11,12 @@ import (
 
 	"gorm.io/gorm"
 
-	cibiz "github.com/ongridio/ongrid/internal/cmdb/biz/ci"
-	"github.com/ongridio/ongrid/internal/cmdb/biz/search"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
-	"github.com/ongridio/ongrid/internal/cmdb/model/value"
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/biz/search"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 )
 
 // The query compiler's behavioural tests.

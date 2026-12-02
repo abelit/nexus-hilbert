@@ -5,7 +5,7 @@ import (
 	"io"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 func TestValidateTargetAllowsAnyLoopbackPort(t *testing.T) {

@@ -38,7 +38,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
 )
 
 // Name is the OTel-aligned plugin name; matches manager's

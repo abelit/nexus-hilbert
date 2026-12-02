@@ -9,7 +9,7 @@ import (
 
 	openai "github.com/sashabaranov/go-openai"
 
-	"github.com/ongridio/ongrid/internal/pkg/zhipuauth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/zhipuauth"
 )
 
 // ProbeResult is the small, secret-free result returned by

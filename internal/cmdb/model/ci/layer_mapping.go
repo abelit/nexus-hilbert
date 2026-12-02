@@ -1,6 +1,6 @@
 package ci
 
-import cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
+import cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 
 // LayerMapping records one source CI's projection into a service-layer target.
 // It is the M1 migration's idempotency key: a rerun of the apply skips a source

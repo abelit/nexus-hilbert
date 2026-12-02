@@ -17,9 +17,9 @@ import (
 	"syscall"
 	"testing"
 
-	contract "github.com/ongridio/ongrid/internal/pkg/autoapm"
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	contract "github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 	"golang.org/x/sys/unix"
 )
 

@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	alertdraft "github.com/ongridio/ongrid/internal/manager/biz/aiops/alertdraft"
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	managersvcalert "github.com/ongridio/ongrid/internal/manager/service/alert"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	alertdraft "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/alertdraft"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	managersvcalert "github.com/abelit/nexus-hilbert/internal/manager/service/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 type fakeAlertRuleService struct {

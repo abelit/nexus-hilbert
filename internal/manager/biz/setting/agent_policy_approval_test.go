@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/setting"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
 )
 
 type policyApprovalErrorRepo struct{ Repo }

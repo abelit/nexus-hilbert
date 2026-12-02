@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 // fakeDefaults stubs the LLMSettingsResolver surface the adapter needs.

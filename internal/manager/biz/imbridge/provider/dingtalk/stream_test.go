@@ -11,7 +11,7 @@ import (
 	"github.com/open-dingtalk/dingtalk-stream-sdk-go/chatbot"
 	"github.com/open-dingtalk/dingtalk-stream-sdk-go/client"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 )
 
 type fakeReplier struct {

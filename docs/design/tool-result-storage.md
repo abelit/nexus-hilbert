@@ -390,7 +390,7 @@ cursor 绑定 result_id、内容版本、part、查询指纹、偏移和有效�
 
 | 范围 | 需要接入或检查的位置 |
 | --- | --- |
-| 装配与 schema | cmd/ongrid/bootstrap_storage.go、bootstrap_aiops/runtime、模块 Migrate |
+| 装配与 schema | cmd/nexus-hilbert/bootstrap_storage.go、bootstrap_aiops/runtime、模块 Migrate |
 | 最早采集 | internal/pkg/mcpclient、biz/mcp、internal/pkg/runner、Edge cmdpolicy 与 tunnel 结果契约 |
 | 共用执行入口 | tools/basetool、decorators 的审计边界、v2/v3 graph/tool_adapter、MCP trusted/approval 两条路径 |
 | 持久化与回放 | v2/v3 graph/callbacks/persistence、data/aiops/store/session、历史组装、memo、SSE |

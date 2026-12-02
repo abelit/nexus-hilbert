@@ -3,8 +3,8 @@ package tools
 import (
 	"context"
 	"encoding/json"
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	model "github.com/ongridio/ongrid/internal/manager/model/device"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/device"
 	"strings"
 	"testing"
 	"time"

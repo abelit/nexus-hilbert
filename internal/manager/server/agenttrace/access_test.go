@@ -11,12 +11,12 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/agenttrace"
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	traceserver "github.com/ongridio/ongrid/internal/manager/server/traces"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
-	"github.com/ongridio/ongrid/internal/pkg/tracequery"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/agenttrace"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	traceserver "github.com/abelit/nexus-hilbert/internal/manager/server/traces"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracequery"
 )
 
 type sessionOwners map[string]uint64
@@ -40,9 +40,9 @@ func TestHTTPUserIsolationAcrossAgentAndTraceRoutes(t *testing.T) {
 			fmt.Fprint(w, `{"tagValues":["alice-private","bob-private"]}`)
 		case strings.HasPrefix(r.URL.Path, "/api/traces/"):
 			id := strings.TrimPrefix(r.URL.Path, "/api/traces/")
-			name, scope := "alice", "github.com/ongridio/ongrid/internal/manager/biz/aiops/chatruntime"
+			name, scope := "alice", "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/chatruntime"
 			if strings.HasSuffix(id, "2") {
-				name, scope = "bob", "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v2/chatruntime"
+				name, scope = "bob", "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v2/chatruntime"
 			}
 			// The two users deliberately share the application identity.
 			fmt.Fprintf(w, `{"resourceSpans":[{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"ongrid-manager"}},{"key":"service.namespace","value":{"stringValue":"ongrid"}},{"key":"deployment.environment.name","value":{"stringValue":"test"}}]},"scopeSpans":[{"scope":{"name":%q},"spans":[{"traceId":%q,"spanId":"0000000000000001","name":%q,"startTimeUnixNano":"1791936000000000000","endTimeUnixNano":"1791936001000000000","attributes":[{"key":"gen_ai.operation.name","value":{"stringValue":"invoke_agent"}},{"key":"ongrid.agent.session.id","value":{"stringValue":%q}},{"key":"gen_ai.conversation.id","value":{"stringValue":%q}},{"key":"input.value","value":{"stringValue":%q}}]}]}]}]}`,

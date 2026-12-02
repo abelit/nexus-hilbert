@@ -12,7 +12,7 @@ import (
 	"go.opentelemetry.io/otel"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 
-	"github.com/ongridio/ongrid/internal/pkg/tracing"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 // TraceHandler uses Eino's maintained callback with the existing Tempo exporter.

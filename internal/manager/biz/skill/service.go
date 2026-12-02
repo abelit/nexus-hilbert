@@ -19,9 +19,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
-	skillcore "github.com/ongridio/ongrid/internal/skill"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
+	skillcore "github.com/abelit/nexus-hilbert/internal/skill"
 )
 
 // Caller is the narrow auth context the service needs. Mirrors

@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	managerlogs "github.com/ongridio/ongrid/internal/manager/biz/logs"
-	logsmodel "github.com/ongridio/ongrid/internal/manager/model/logs"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	managerlogs "github.com/abelit/nexus-hilbert/internal/manager/biz/logs"
+	logsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/logs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
 )
 
 type queryLogQLSelectionRepo struct {

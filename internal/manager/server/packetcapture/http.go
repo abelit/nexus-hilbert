@@ -13,10 +13,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	bizpacketcapture "github.com/ongridio/ongrid/internal/manager/biz/packetcapture"
-	model "github.com/ongridio/ongrid/internal/manager/model/packetcapture"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	bizpacketcapture "github.com/abelit/nexus-hilbert/internal/manager/biz/packetcapture"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/packetcapture"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 const roleViewer = "viewer"

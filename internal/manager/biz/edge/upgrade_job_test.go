@@ -13,12 +13,12 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	store "github.com/ongridio/ongrid/internal/manager/data/edge/store"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	store "github.com/abelit/nexus-hilbert/internal/manager/data/edge/store"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 type upgradeDeviceReader struct {

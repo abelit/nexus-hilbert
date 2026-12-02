@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 )
 
 func TestCollectionPaginationContracts(t *testing.T) {

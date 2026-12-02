@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/dpapi"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/dpapi"
 )
 
 // LoadSecrets 读取 secrets.enc 文件并使用 DPAPI 解密 broker token。

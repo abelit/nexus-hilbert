@@ -12,9 +12,9 @@ import (
 	"github.com/open-dingtalk/dingtalk-stream-sdk-go/chatbot"
 	"github.com/open-dingtalk/dingtalk-stream-sdk-go/client"
 
-	bizbridge "github.com/ongridio/ongrid/internal/manager/biz/imbridge"
-	"github.com/ongridio/ongrid/internal/manager/biz/imbridge/imformat"
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	bizbridge "github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge/imformat"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 )
 
 // StreamClient receives DingTalk chatbot callbacks over the official

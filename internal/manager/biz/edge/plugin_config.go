@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"log/slog"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // PluginConfigRepo is the narrow persistence contract this biz layer
@@ -39,7 +39,7 @@ type DatabaseMetricsSecretWriter interface {
 }
 
 // EndpointResolver returns the data plane endpoint a given plugin
-// should push to. Implementation lives at the wiring site (cmd/ongrid)
+// should push to. Implementation lives at the wiring site (cmd/nexus-hilbert)
 // because it composes ONGRID_PUBLIC_URL + the per-plugin path AND
 // consults system_settings (loki.url / tempo.url) so an admin edit in
 // the Integrations UI re-targets edges automatically. Stubbed out as
@@ -112,7 +112,7 @@ func (uc *PluginConfigUC) UpsertSpec(ctx context.Context, edgeID uint64, plugin 
 	return err
 }
 
-// SetNotifier injects the notifier post-construction. cmd/ongrid wires
+// SetNotifier injects the notifier post-construction. cmd/nexus-hilbert wires
 // the use-case before frontierbound is ready, then back-fills the
 // notifier once the tunnel is alive.
 func (uc *PluginConfigUC) SetNotifier(n EdgeReloadNotifier) { uc.notifier = n }

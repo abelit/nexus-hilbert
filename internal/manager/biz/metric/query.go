@@ -7,8 +7,8 @@ import (
 	"log/slog"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/metric"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/metric"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Resolution selects which physical table feeds a range query.

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
+	cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // IDList is cantor's JSON attribute-id set, as stored in

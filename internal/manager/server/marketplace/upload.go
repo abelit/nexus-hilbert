@@ -19,8 +19,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	bizmp "github.com/ongridio/ongrid/internal/manager/biz/marketplace"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	bizmp "github.com/abelit/nexus-hilbert/internal/manager/biz/marketplace"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 const (

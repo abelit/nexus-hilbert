@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	aiopstoolsbase "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	pagesbiz "github.com/ongridio/ongrid/internal/manager/biz/pages"
-	pagesmodel "github.com/ongridio/ongrid/internal/manager/model/pages"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	aiopstoolsbase "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	pagesbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/pages"
+	pagesmodel "github.com/abelit/nexus-hilbert/internal/manager/model/pages"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // FileStore implements aiopstools.PageStore (the serve_page seam) by

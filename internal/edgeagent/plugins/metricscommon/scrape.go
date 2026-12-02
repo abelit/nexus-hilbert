@@ -16,7 +16,7 @@ import (
 
 	"github.com/prometheus/common/expfmt"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // Target is one HTTP /metrics endpoint to scrape.

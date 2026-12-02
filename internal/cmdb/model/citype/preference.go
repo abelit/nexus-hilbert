@@ -1,6 +1,6 @@
 package citype
 
-import cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
+import cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 
 // The preference tables are PER-USER, which makes them unlike every other table
 // in CMDB: a row is not a fact about the inventory but a fact about one person's

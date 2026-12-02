@@ -7,9 +7,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	alertbiz "github.com/ongridio/ongrid/internal/manager/biz/alert"
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	alertbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 )
 
 // ToolNameQueryIncidents is the stable wire name the LLM sees.

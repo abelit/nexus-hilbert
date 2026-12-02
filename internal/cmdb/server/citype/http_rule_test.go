@@ -10,9 +10,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	citypebiz "github.com/ongridio/ongrid/internal/cmdb/biz/citype"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
+	citypebiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/citype"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 )
 
 // --- the rule half of the server double ---

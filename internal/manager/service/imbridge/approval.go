@@ -3,8 +3,8 @@ package imbridge
 import (
 	"context"
 	"fmt"
-	model "github.com/ongridio/ongrid/internal/manager/model/approval"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // ApprovalRepository is read-only; approval decisions continue through the

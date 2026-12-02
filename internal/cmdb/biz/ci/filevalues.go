@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // FileCleaner is the file domain's lifecycle port. The CI usecase owns the

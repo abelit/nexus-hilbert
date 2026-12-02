@@ -18,9 +18,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
-	"github.com/ongridio/ongrid/internal/pkg/k8sredact"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/k8sredact"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 const (

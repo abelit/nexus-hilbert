@@ -11,8 +11,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	session "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	model "github.com/ongridio/ongrid/internal/manager/model/toolresult"
+	session "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/toolresult"
 )
 
 type budgetSessions struct{}

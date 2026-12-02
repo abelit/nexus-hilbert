@@ -12,10 +12,10 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/ongridio/ongrid/internal/manager/biz/agenttrace"
-	server "github.com/ongridio/ongrid/internal/manager/server/agenttrace"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
-	"github.com/ongridio/ongrid/internal/pkg/tracequery"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/agenttrace"
+	server "github.com/abelit/nexus-hilbert/internal/manager/server/agenttrace"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracequery"
 )
 
 func main() {

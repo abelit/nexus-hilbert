@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/apm"
-	"github.com/ongridio/ongrid/internal/manager/biz/topology"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/apm"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/topology"
 )
 
 func RunServiceReconcile(ctx context.Context, services *apm.Service, graph *topology.Usecase, log *slog.Logger) error {

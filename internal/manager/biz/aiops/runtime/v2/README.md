@@ -4,7 +4,7 @@
 
 提取该 release 的 `biz/aiops/chatruntime/` 与 `biz/aiops/graph/`，包括测试、testdata、prompt、Worker 和回调；不提取 legacy `agent/`。原文件清单与 Git blob 记录在 [source.json](source.json)。
 
-v2 已接入管理员运行时选择，执行本目录的 Eino Graph、上下文策略和 Worker；不转发到 v3。`cmd/ongrid/runtime_builder_v2.go` 独立装配注册器、工具目录、装饰器和回调。来源清单记录的是提取时的原始 Git blob，后续兼容修改不改写来源。
+v2 已接入管理员运行时选择，执行本目录的 Eino Graph、上下文策略和 Worker；不转发到 v3。`cmd/nexus-hilbert/runtime_builder_v2.go` 独立装配注册器、工具目录、装饰器和回调。来源清单记录的是提取时的原始 Git blob，后续兼容修改不改写来源。
 
 为接入当前系统而回补的兼容与安全能力：
 

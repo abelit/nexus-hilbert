@@ -3,7 +3,7 @@ package knowledge
 import (
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/qdrantx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/qdrantx"
 )
 
 // TestDedupeByIDAlias_PrechunkingManualDoc — the regression that drove the

@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	managerbizimbridgefeishu "github.com/ongridio/ongrid/internal/manager/biz/imbridge/provider/feishu"
-	managerbizimbridgeslack "github.com/ongridio/ongrid/internal/manager/biz/imbridge/provider/slack"
-	managerbizimbridgetelegram "github.com/ongridio/ongrid/internal/manager/biz/imbridge/provider/telegram"
-	managerimbridgemodel "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	managerbizimbridgefeishu "github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge/provider/feishu"
+	managerbizimbridgeslack "github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge/provider/slack"
+	managerbizimbridgetelegram "github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge/provider/telegram"
+	managerimbridgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 )
 
 // IMMessageSender sends to an explicit group through an IM Bridge app.

@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/resultfile"
-	"github.com/ongridio/ongrid/internal/pkg/resultset"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultfile"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultset"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 )
 
 const AllPagesArgument = "ongrid_all_pages"

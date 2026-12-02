@@ -3,7 +3,7 @@ package config
 import (
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 )
 
 // EnvDuration reads a positive duration, or returns fallback.

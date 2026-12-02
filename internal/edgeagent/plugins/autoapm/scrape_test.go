@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins/custommetrics"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins/custommetrics"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 type scrapeTestPusher struct {

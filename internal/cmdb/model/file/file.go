@@ -3,7 +3,7 @@
 package file
 
 import (
-	cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
+	cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // Configuration kinds. One row per kind keeps the encrypted payload small and

@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/audit"
-	model "github.com/ongridio/ongrid/internal/manager/model/audit"
-	"github.com/ongridio/ongrid/internal/pkg/auditctx"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/audit"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
+	"github.com/abelit/nexus-hilbert/internal/pkg/auditctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 type auditRecorder struct{ rows []model.Log }

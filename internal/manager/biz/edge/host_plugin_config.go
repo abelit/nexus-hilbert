@@ -3,8 +3,8 @@ package edge
 import (
 	"context"
 	"fmt"
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // HostPluginConfigRepo 保存 Host 的长期配置，不以安装实例为主键。

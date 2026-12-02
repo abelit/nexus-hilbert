@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 func TestParseTextSamplePreservesFlatPrometheusSeries(t *testing.T) {

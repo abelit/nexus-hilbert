@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
 const ToolNameAnalyzeDatabaseStatus = "analyze_database_status"

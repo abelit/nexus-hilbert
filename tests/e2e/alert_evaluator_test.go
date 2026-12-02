@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/tests/e2e/testenv"
+	"github.com/abelit/nexus-hilbert/tests/e2e/testenv"
 )
 
 func TestAlert_MetricRawEvaluatorFires_E1(t *testing.T) {

@@ -2,7 +2,7 @@ package imbridge
 
 import (
 	"context"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/chatprotocol"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/chatprotocol"
 	"io"
 	"log/slog"
 	"strings"

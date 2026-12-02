@@ -12,7 +12,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/ongridio/ongrid/internal/skill"
+	"github.com/abelit/nexus-hilbert/internal/skill"
 )
 
 func init() { skill.Register(WebSearch) }
@@ -320,7 +320,7 @@ func (s *webSearchSkill) searchSearxng(
 	}
 	// SearXNG checks Accept and rejects bot-like UAs. Set both.
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "ongrid-web-search/1.0 (+https://github.com/ongridio/ongrid)")
+	req.Header.Set("User-Agent", "ongrid-web-search/1.0 (+https://github.com/abelit/nexus-hilbert)")
 
 	resp, err := client.Do(req)
 	if err != nil {

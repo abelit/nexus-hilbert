@@ -16,9 +16,9 @@ import (
 	"testing"
 	"time"
 
-	chatruntime "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/chatruntime"
-	model "github.com/ongridio/ongrid/internal/manager/model/marketplace"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	chatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/chatruntime"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/marketplace"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // ----- in-memory repo --------------------------------------------------

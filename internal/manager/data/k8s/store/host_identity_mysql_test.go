@@ -14,11 +14,11 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	topologystore "github.com/ongridio/ongrid/internal/manager/data/topology/store"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	topologymodel "github.com/ongridio/ongrid/internal/manager/model/topology"
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	topologystore "github.com/abelit/nexus-hilbert/internal/manager/data/topology/store"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	topologymodel "github.com/abelit/nexus-hilbert/internal/manager/model/topology"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func TestMigrateNodeHostFingerprintRetainsConcurrentTopologyMySQL(t *testing.T) {

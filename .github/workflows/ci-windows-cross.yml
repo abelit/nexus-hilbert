@@ -13,7 +13,7 @@ on:
   pull_request:
     paths:
       - 'internal/edgeagent/**'
-      - 'cmd/ongrid-edge*/**'
+      - 'cmd/nexus-hilbert-edge*/**'
       - '.github/workflows/ci-windows-cross.yml'
       - 'scripts/ci-docs-only.py'
       - 'scripts/check-issue-templates.rb'
@@ -74,7 +74,7 @@ jobs:
         # 必须在 PR CI 阶段被发现
         run: |
           go build ./internal/edgeagent/dpapi/... ./internal/edgeagent/edgedirs/... ./internal/edgeagent/install/... ./internal/edgeagent/config/...
-          go build ./cmd/ongrid-edge ./cmd/ongrid-edge-supervisor
+          go build ./cmd/nexus-hilbert-edge ./cmd/nexus-hilbert-edge-supervisor
 
       - name: go vet (GOOS=windows)
         if: steps.changes.outputs.docs_only != 'true'
@@ -84,7 +84,7 @@ jobs:
         run: |
           # vet 覆盖 Windows 子包 + 两个最终交付入口（避免 Linux-only 文件的误报）
           go vet ./internal/edgeagent/dpapi/... ./internal/edgeagent/edgedirs/... ./internal/edgeagent/install/... ./internal/edgeagent/config/...
-          go vet ./cmd/ongrid-edge ./cmd/ongrid-edge-supervisor
+          go vet ./cmd/nexus-hilbert-edge ./cmd/nexus-hilbert-edge-supervisor
 
       - name: go test (GOOS=windows, no-cgo)
         if: steps.changes.outputs.docs_only != 'true'

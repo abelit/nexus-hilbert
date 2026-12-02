@@ -21,8 +21,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/filetransfer"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/filetransfer"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // MaxUploadSize caps a single upload through the file manager (8 GiB).

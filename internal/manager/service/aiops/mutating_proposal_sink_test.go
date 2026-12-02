@@ -6,10 +6,10 @@ import (
 	"time"
 
 	"github.com/glebarez/sqlite"
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	aiopstoolsdec "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/decorators"
-	manageraiopsdata "github.com/ongridio/ongrid/internal/manager/data/aiops/store"
-	manageraiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	aiopstoolsdec "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/decorators"
+	manageraiopsdata "github.com/abelit/nexus-hilbert/internal/manager/data/aiops/store"
+	manageraiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )

@@ -13,8 +13,8 @@ import (
 	"github.com/golang/snappy"
 	"github.com/singchia/geminio"
 
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // fakePromIngester captures the last Push call.

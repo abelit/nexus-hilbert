@@ -17,7 +17,7 @@
 | 检查 | 结果与覆盖 |
 |---|---|
 | IM 业务、四平台适配器、IM store、service 的 `go test -race` | 通过；包括已有富文本和分页回归 |
-| approval biz/store、cmd/ongrid 的 `go test -race` | 通过 |
+| approval biz/store、cmd/nexus-hilbert 的 `go test -race` | 通过 |
 | `go test -race ./internal/manager/service/aiops -run 'Test.*(Approval\|HumanApproval)' -count=1` | 通过；v2/v3 MCP 审批后恢复、执行 token 单次消费、重启后 fail-closed |
 | 新投递存储测试 | 通过；重启补偿、外部会话/提出者隔离、目标不可改投、多 worker 抢占、旧租约拒绝、租约过期恢复和保留清理 |
 | 新投递业务测试 | 通过；四平台统一失败重试、终态通知、状态不变不重发、禁用应用和过期上下文禁止发送 |
@@ -32,7 +32,7 @@
 ## 可复现入口
 
 ```bash
-go test -race ./internal/manager/data/imbridge/... ./internal/manager/biz/imbridge/... ./internal/manager/service/imbridge/... ./internal/manager/biz/approval/... ./internal/manager/data/approval/... ./cmd/ongrid
+go test -race ./internal/manager/data/imbridge/... ./internal/manager/biz/imbridge/... ./internal/manager/service/imbridge/... ./internal/manager/biz/approval/... ./internal/manager/data/approval/... ./cmd/nexus-hilbert
 go test -race ./internal/manager/service/aiops -run 'Test.*(Approval|HumanApproval)' -count=1
 cd web
 npm test -- src/pages/ApprovalDetail.test.tsx src/lib/loginReturn.test.ts

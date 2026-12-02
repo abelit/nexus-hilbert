@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // ApprovalReceipt 仅给出可操作的提示，不回显内部错误或身份信息。

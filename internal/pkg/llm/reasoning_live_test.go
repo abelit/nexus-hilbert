@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/cloudwego/eino/schema"
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/require"
 )

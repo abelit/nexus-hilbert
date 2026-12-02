@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"time"
 
-	managerbizalert "github.com/ongridio/ongrid/internal/manager/biz/alert"
-	"github.com/ongridio/ongrid/internal/manager/biz/alert/investigator"
+	managerbizalert "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/alert/investigator"
 )
 
 // BackfillInvestigations compensates for incidents skipped before the investigator was available.

@@ -28,7 +28,7 @@
 package toolreplay
 
 import (
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 )
 
 // ResolvedToolCall is one entry in the tool_calls slot of an assistant

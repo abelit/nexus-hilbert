@@ -11,9 +11,9 @@ import (
 	"time"
 
 	"github.com/glebarez/sqlite"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	"github.com/ongridio/ongrid/internal/manager/biz/approval"
-	"github.com/ongridio/ongrid/internal/manager/data/approval/store"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/approval"
+	"github.com/abelit/nexus-hilbert/internal/manager/data/approval/store"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )

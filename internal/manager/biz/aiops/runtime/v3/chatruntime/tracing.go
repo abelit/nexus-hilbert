@@ -7,8 +7,8 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/tracing"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 func startAgentSpan(ctx context.Context, session *aiopsmodel.Session, name string) (context.Context, trace.Span) {
@@ -19,7 +19,7 @@ func startAgentSpan(ctx context.Context, session *aiopsmodel.Session, name strin
 	if session.AgentID != nil && *session.AgentID != "" {
 		name = *session.AgentID
 	}
-	return otel.Tracer("github.com/ongridio/ongrid/internal/manager/biz/aiops/chatruntime").Start(ctx, "invoke_agent "+name,
+	return otel.Tracer("github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/chatruntime").Start(ctx, "invoke_agent "+name,
 		trace.WithAttributes(
 			attribute.String("gen_ai.operation.name", "invoke_agent"),
 			attribute.String("gen_ai.agent.name", name),

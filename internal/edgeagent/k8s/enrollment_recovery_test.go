@@ -17,8 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/config"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/config"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 func setNodeEnrollmentEnvironment(t *testing.T, managerURL string) string {

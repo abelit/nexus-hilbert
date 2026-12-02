@@ -12,8 +12,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/metric"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/metric"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // MetricService is the narrow service contract the handler depends on.

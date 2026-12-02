@@ -37,7 +37,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"github.com/ongridio/ongrid/internal/pkg/config"
+	"github.com/abelit/nexus-hilbert/internal/pkg/config"
 )
 
 // Open opens the configured database backend. Dialect selects MySQL (default)
@@ -159,7 +159,7 @@ func instrumentGORMLogger(base logger.Interface, dialect string) logger.Interfac
 	return otelGORMLogger{
 		Interface: base,
 		dialect:   dialect,
-		tracer:    otel.Tracer("github.com/ongridio/ongrid/internal/pkg/dbx"),
+		tracer:    otel.Tracer("github.com/abelit/nexus-hilbert/internal/pkg/dbx"),
 	}
 }
 

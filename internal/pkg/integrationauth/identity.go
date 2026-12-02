@@ -6,7 +6,7 @@ import (
 	"context"
 	"slices"
 
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 const Audience = "external-mcp"

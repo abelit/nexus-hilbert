@@ -53,12 +53,15 @@ components:
       - internal/edgeagent/dpapi/**
       - internal/edgeagent/enrollment/**
       - internal/edgeagent/edgedirs/**
+      - internal/edgeagent/filemanager/**
+      - internal/edgeagent/filetransfer/**
       - internal/edgeagent/host_files/**
       - internal/edgeagent/install/**
       - internal/edgeagent/k8s/**
       - internal/edgeagent/operator/**
       - internal/edgeagent/packetcapture/**
       - internal/edgeagent/plugins/**
+      - internal/edgeagent/powershell/**
       - internal/edgeagent/restart_service/**
       - internal/edgeagent/skill/**
       - internal/edgeagent/streamrouter/**
@@ -69,9 +72,9 @@ components:
 
   shared_pkg: { in: [internal/pkg/**, internal/compat/**] }
   api:        { in: api/** }
-  cmd_manager: { in: cmd/ongrid/** }
-  cmd_edge: { in: [cmd/ongrid-edge/**, cmd/ongrid-edge-supervisor/**] }
-  cmd_ongrid_cmdb: { in: cmd/ongrid-cmdb/** }
+  cmd_manager: { in: cmd/nexus-hilbert/** }
+  cmd_edge: { in: [cmd/nexus-hilbert-edge/**, cmd/nexus-hilbert-edge-supervisor/**] }
+  cmd_nexus_hilbert_cmdb: { in: cmd/nexus-hilbert-cmdb/** }
 
 # 允许依赖的正向清单（未列出 = 禁止）
 deps:
@@ -144,8 +147,8 @@ deps:
     mayDependOn: [cmd_manager, iam_server, iam_service, iam_biz, iam_data, iam_model, manager_server, manager_service, manager_biz, manager_data, manager_model, shared_pkg, shared_skill, api]
   cmd_edge:
     mayDependOn: [cmd_edge, edgeagent_service, edgeagent_biz, edgeagent_model, edgeagent_runtime, shared_pkg, shared_skill, api]
-  cmd_ongrid_cmdb:
-    mayDependOn: [cmd_ongrid_cmdb, cmdb_server, cmdb_biz, cmdb_data, cmdb_model, shared_pkg, api]
+  cmd_nexus_hilbert_cmdb:
+    mayDependOn: [cmd_nexus_hilbert_cmdb, cmdb_server, cmdb_biz, cmdb_data, cmdb_model, shared_pkg, api]
 
 commonComponents: []
 # 包内测试允许组装真实存储/跨域 fixture；生产文件仍严格执行分层。
@@ -161,6 +164,7 @@ excludeFiles:
 # .claude/worktrees holds local agent worktrees, not project source.
 exclude:
   - web/node_modules
+  - tools/envcodemod
   - tools/legacy-spike
   - tools/windows-installer
   - third_party/geminio

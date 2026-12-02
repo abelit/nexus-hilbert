@@ -3,7 +3,7 @@ package discovery
 import (
 	"time"
 
-	cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
+	cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // The discovery pool: what an agent reported before anybody decided whether it

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/report"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/report"
 )
 
 // task.go — the unified-task usecase (HLD-022 Phase 2). Stored tasks are oneoff

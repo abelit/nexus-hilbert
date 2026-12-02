@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 	"gorm.io/gorm"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/monitor"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/monitor"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Repo is the GORM-backed persistence for monitor_panels. Each call uses

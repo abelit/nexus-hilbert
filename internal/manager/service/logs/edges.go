@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"time"
 
-	managerbizedge "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	managerbizlogs "github.com/ongridio/ongrid/internal/manager/biz/logs"
-	managermodeledge "github.com/ongridio/ongrid/internal/manager/model/edge"
+	managerbizedge "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	managerbizlogs "github.com/abelit/nexus-hilbert/internal/manager/biz/logs"
+	managermodeledge "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
 	"golang.org/x/sync/errgroup"
 )
 

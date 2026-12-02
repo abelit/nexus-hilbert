@@ -11,10 +11,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/monitor"
-	model "github.com/ongridio/ongrid/internal/manager/model/monitor"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/monitor"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/monitor"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // PanelService is the narrow biz contract the handler needs.

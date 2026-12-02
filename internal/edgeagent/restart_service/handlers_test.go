@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // fakeClient is a tunnel.Client stub. Same shape as the host_files

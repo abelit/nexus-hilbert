@@ -16,10 +16,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	bizmp "github.com/ongridio/ongrid/internal/manager/biz/marketplace"
-	model "github.com/ongridio/ongrid/internal/manager/model/marketplace"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	bizmp "github.com/abelit/nexus-hilbert/internal/manager/biz/marketplace"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/marketplace"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // Service is the narrow surface the handler depends on. *bizmp.Usecase
@@ -41,7 +41,7 @@ type Handler struct {
 func NewHandler(svc Service) *Handler { return &Handler{svc: svc} }
 
 // Register attaches the routes under a chi.Router that already has
-// the auth middleware in front of it (see cmd/ongrid).
+// the auth middleware in front of it (see cmd/nexus-hilbert).
 func (h *Handler) Register(r chi.Router) {
 	r.Post("/v1/marketplace/install", h.install)
 	r.Post("/v1/marketplace/upload", h.upload)

@@ -29,7 +29,7 @@ linters-settings:
   gocyclo:
     min-complexity: 15
   goimports:
-    local-prefixes: github.com/ongridio/ongrid
+    local-prefixes: github.com/abelit/nexus-hilbert
   revive:
     rules:
       - name: exported

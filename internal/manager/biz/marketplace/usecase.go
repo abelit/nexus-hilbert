@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
-	chatruntime "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/chatruntime"
-	model "github.com/ongridio/ongrid/internal/manager/model/marketplace"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	chatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/chatruntime"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/marketplace"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Config wires the usecase's filesystem layout + trust knobs.
@@ -52,7 +52,7 @@ type Config struct {
 
 	// RequireSignedSources lists source labels (Source.SourceLabel())
 	// for which an unsigned / failed signature is a hard reject. The
-	// production default in cmd/ongrid is ["ongrid-official"]: anything
+	// production default in cmd/nexus-hilbert is ["ongrid-official"]: anything
 	// claiming to ship from the official registry has to carry a valid
 	// signature.json. Local / git installs are intentionally not on
 	// this list — admins scp'ing a pack from their laptop don't need a
@@ -63,12 +63,12 @@ type Config struct {
 	// pubkey that signature.json's pub_key must match (DER-equal).
 	// Empty string disables the pin: any well-formed key passes
 	// signature verification but the gate above still applies. Wired
-	// from ONGRID_MARKETPLACE_PINNED_PUBKEY in cmd/ongrid.
+	// from ONGRID_MARKETPLACE_PINNED_PUBKEY in cmd/nexus-hilbert.
 	SignaturePinnedKey string
 
 	// DevMode skips the source allowlist + lets unsigned packs
 	// install. Default true in dev installs (env-flag-controlled in
-	// cmd/ongrid).
+	// cmd/nexus-hilbert).
 	DevMode bool
 
 	// HTTPClient is the client used for tarball downloads. nil →

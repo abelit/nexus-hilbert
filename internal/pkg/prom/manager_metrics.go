@@ -11,7 +11,7 @@ import (
 // Manager-side self-observability metrics. These are package-globals so the
 // hot-path call sites (alert evaluator tick, promwrite Push) don't need to
 // thread a struct handle through their constructors. RegisterManagerMetrics
-// must be called once at boot (cmd/ongrid/main.go) with the shared registry
+// must be called once at boot (cmd/nexus-hilbert/main.go) with the shared registry
 // returned by NewRegistry; subsequent calls are no-ops (already-registered
 // downgrades to a warn).
 //
@@ -92,7 +92,7 @@ var (
 
 	// DBPoolOpenConns / DBPoolInUse / DBPoolWaitCountTotal expose the
 	// database/sql pool stats. Sampled into the gauges by a 10s ticker
-	// in cmd/ongrid/main.go (StartDBPoolSampler). WaitCount is a
+	// in cmd/nexus-hilbert/main.go (StartDBPoolSampler). WaitCount is a
 	// monotone counter inside database/sql so we expose it as such.
 	DBPoolOpenConns      prometheus.Gauge
 	DBPoolInUse          prometheus.Gauge

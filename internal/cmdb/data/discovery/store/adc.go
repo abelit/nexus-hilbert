@@ -10,9 +10,9 @@ import (
 
 	"gorm.io/gorm"
 
-	discoverybiz "github.com/ongridio/ongrid/internal/cmdb/biz/discovery"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	discoverymodel "github.com/ongridio/ongrid/internal/cmdb/model/discovery"
+	discoverybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	discoverymodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/discovery"
 )
 
 // The discovery pool's persistence.

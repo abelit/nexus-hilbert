@@ -7,10 +7,10 @@ import (
 	"regexp"
 	"strings"
 
-	approval "github.com/ongridio/ongrid/internal/manager/model/approval"
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/k8sredact"
+	approval "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/k8sredact"
 )
 
 // 平台消息会被持久化：除了结构化字段，还必须处理命令参数内的凭证。

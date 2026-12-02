@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strconv"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	"github.com/ongridio/ongrid/internal/cmdb/model/value"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 )
 
 // Catalog is the metadata a query is resolved against: the attribute

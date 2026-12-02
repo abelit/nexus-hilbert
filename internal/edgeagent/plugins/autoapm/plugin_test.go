@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
-	contract "github.com/ongridio/ongrid/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
+	contract "github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
 	"gopkg.in/yaml.v3"
 )
 

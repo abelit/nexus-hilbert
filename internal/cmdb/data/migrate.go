@@ -1,7 +1,7 @@
 // Package data composes the CMDB AutoMigrate steps.
 //
 // Ongrid has no versioned migration runner: each data package exposes a
-// Migrate(db) function and cmd/ongrid-cmdb passes them to
+// Migrate(db) function and cmd/nexus-hilbert-cmdb passes them to
 // dbx.RunMigrationsLocked. This package is the single CMDB entry point so the
 // assembly layer adds one line rather than one line per CMDB sub-domain.
 package data
@@ -14,14 +14,14 @@ import (
 
 	"gorm.io/gorm"
 
-	cistore "github.com/ongridio/ongrid/internal/cmdb/data/ci/store"
-	citypestore "github.com/ongridio/ongrid/internal/cmdb/data/citype/store"
-	discoverystore "github.com/ongridio/ongrid/internal/cmdb/data/discovery/store"
-	filestore "github.com/ongridio/ongrid/internal/cmdb/data/file/store"
-	metastore "github.com/ongridio/ongrid/internal/cmdb/data/meta/store"
-	topologystore "github.com/ongridio/ongrid/internal/cmdb/data/topology/store"
-	"github.com/ongridio/ongrid/internal/cmdb/model/meta"
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
+	cistore "github.com/abelit/nexus-hilbert/internal/cmdb/data/ci/store"
+	citypestore "github.com/abelit/nexus-hilbert/internal/cmdb/data/citype/store"
+	discoverystore "github.com/abelit/nexus-hilbert/internal/cmdb/data/discovery/store"
+	filestore "github.com/abelit/nexus-hilbert/internal/cmdb/data/file/store"
+	metastore "github.com/abelit/nexus-hilbert/internal/cmdb/data/meta/store"
+	topologystore "github.com/abelit/nexus-hilbert/internal/cmdb/data/topology/store"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/meta"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 )
 
 // provenanceProbeTable is a nexus-cantor table that CMDB also owns.

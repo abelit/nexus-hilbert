@@ -3,7 +3,7 @@
 // while keeping a hard short-circuit for superusers — corrupt casbin
 // policies can never lock the system administrator out of the box.
 //
-// Usage from cmd/ongrid:
+// Usage from cmd/nexus-hilbert:
 //
 //	mw := authzmw.New(authzEnf, log)
 //	r.With(mw.Require("edge:*", "write")).Post("/v1/edges", ...)
@@ -28,8 +28,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // Authorizer is the narrow contract — *iam/biz/authz.Enforcer satisfies

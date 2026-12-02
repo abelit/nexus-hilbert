@@ -6,7 +6,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 func decodeReasoningOverrides(provider, raw string) (map[string]llm.ReasoningOverride, error) {

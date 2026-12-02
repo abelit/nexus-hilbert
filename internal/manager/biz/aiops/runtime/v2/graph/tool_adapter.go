@@ -13,9 +13,9 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
-	"github.com/ongridio/ongrid/internal/pkg/tracing"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 // toolMemo is a per-run cache of identical (read-tool, args) calls. The
@@ -440,7 +440,7 @@ func (a *einoToolAdapter) InvokableRun(ctx context.Context, argumentsInJSON stri
 			}
 		}
 	}
-	ctx, span := otel.Tracer("github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v2/graph").Start(ctx, "aiops.Tool."+a.cacheName,
+	ctx, span := otel.Tracer("github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v2/graph").Start(ctx, "aiops.Tool."+a.cacheName,
 		trace.WithAttributes(attribute.String("aiops.tool.name", a.cacheName)),
 	)
 	var spanErr error

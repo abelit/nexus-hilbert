@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/toolresult"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 )
 
 func TestRowQueryAndExportSelectSameOriginalRecords(t *testing.T) {

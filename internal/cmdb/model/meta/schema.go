@@ -5,7 +5,7 @@ package meta
 import (
 	"time"
 
-	cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
+	cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // Generation identifies which CMDB schema lineage a database holds.

@@ -14,10 +14,10 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	bizreport "github.com/ongridio/ongrid/internal/manager/biz/report"
-	reportstore "github.com/ongridio/ongrid/internal/manager/data/report/store"
-	reportmodel "github.com/ongridio/ongrid/internal/manager/model/report"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	bizreport "github.com/abelit/nexus-hilbert/internal/manager/biz/report"
+	reportstore "github.com/abelit/nexus-hilbert/internal/manager/data/report/store"
+	reportmodel "github.com/abelit/nexus-hilbert/internal/manager/model/report"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 func newTestHandler(t *testing.T) (*Handler, *gorm.DB) {

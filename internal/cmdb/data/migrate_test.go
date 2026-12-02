@@ -12,9 +12,9 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	metastore "github.com/ongridio/ongrid/internal/cmdb/data/meta/store"
-	"github.com/ongridio/ongrid/internal/cmdb/model/meta"
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
+	metastore "github.com/abelit/nexus-hilbert/internal/cmdb/data/meta/store"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/meta"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 )
 
 func newTestDB(t *testing.T) *gorm.DB {

@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	federationbiz "github.com/ongridio/ongrid/internal/manager/biz/federation"
-	model "github.com/ongridio/ongrid/internal/manager/model/ciobs"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
+	federationbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/federation"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/ciobs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
 var (

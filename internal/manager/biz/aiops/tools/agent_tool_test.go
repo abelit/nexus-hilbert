@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 )
 
 // fakeSpawner is an in-memory WorkerSpawner used by the AgentTool /

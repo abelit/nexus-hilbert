@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 )
 
 // ToolNameQueryAlertRules is the stable wire name the LLM sees.

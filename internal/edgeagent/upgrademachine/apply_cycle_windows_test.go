@@ -61,7 +61,7 @@ func buildSleeper(t *testing.T) string {
 }
 
 // realWindowsPC 是真实的 Windows ProcessController（taskkill 实现）。
-// 对称 cmd/ongrid-edge-supervisor/upgrade_windows.go 的 windowsProcessController，
+// 对称 cmd/nexus-hilbert-edge-supervisor/upgrade_windows.go 的 windowsProcessController，
 // 但放在测试包中避免循环依赖（cmd/ 不能被 import）。
 type realWindowsPC struct{}
 

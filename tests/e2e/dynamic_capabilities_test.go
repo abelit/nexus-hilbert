@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/tests/e2e/testenv"
+	"github.com/abelit/nexus-hilbert/tests/e2e/testenv"
 )
 
 // dynamicMCP is controlled through locks/channels, but all Manager interactions

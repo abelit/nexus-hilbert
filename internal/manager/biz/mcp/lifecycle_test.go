@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/mcp"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/mcpclient"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/mcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/mcpclient"
 )
 
 func TestDiscoveryCannotRestoreDisabledOrDeletedServer(t *testing.T) {

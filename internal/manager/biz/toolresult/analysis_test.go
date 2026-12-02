@@ -14,13 +14,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/toolresult"
-	session "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/resultanalysis"
-	"github.com/ongridio/ongrid/internal/pkg/runner"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
+	session "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultanalysis"
+	"github.com/abelit/nexus-hilbert/internal/pkg/runner"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 )
 
 type analysisFunc func(context.Context, resultanalysis.Request) (runner.Result, error)

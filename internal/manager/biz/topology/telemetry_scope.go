@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strconv"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/topology"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/topology"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 type ClusterDeviceResolver interface {

@@ -49,7 +49,7 @@ make build-edge-linux-arm64    # bin/linux-arm64/ongrid-edge
 ```bash
 GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
   go build -trimpath -ldflags "-s -w -X main.version=$VERSION" \
-  -o bin/linux-amd64/ongrid-edge ./cmd/ongrid-edge
+  -o bin/linux-amd64/ongrid-edge ./cmd/nexus-hilbert-edge
 ```
 
 Linux 是单进程 agent：没有 supervisor/worker 拆分，插件由 agent 作为子进程启动。

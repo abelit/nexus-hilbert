@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	model "github.com/ongridio/ongrid/internal/manager/model/device"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func TestUpsertCandidatesPreservesTerminalStatus(t *testing.T) {

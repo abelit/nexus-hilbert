@@ -22,11 +22,11 @@ import (
 	"strings"
 	"time"
 
-	edgeconfig "github.com/ongridio/ongrid/internal/edgeagent/config"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
-	"github.com/ongridio/ongrid/internal/pkg/config"
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	edgeconfig "github.com/abelit/nexus-hilbert/internal/edgeagent/config"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/config"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 const (

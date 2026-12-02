@@ -8,10 +8,10 @@ import (
 	"strings"
 
 	"github.com/google/jsonschema-go/jsonschema"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/externalmcp"
-	alertsvc "github.com/ongridio/ongrid/internal/manager/service/alert"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
+	alertsvc "github.com/abelit/nexus-hilbert/internal/manager/service/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
 )
 
 type ruleInput struct {

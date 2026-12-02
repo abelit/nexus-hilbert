@@ -18,8 +18,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
 // PromQuerier is the narrow surface this handler needs. *promquery.Client
@@ -34,7 +34,7 @@ type PromQuerier interface {
 // edge created after the pre-launch backfill (which assumed
 // edge_id==device_id and only held for edges 1-N at the cutover).
 //
-// Wiring at cmd/ongrid binds this to the edge usecase so queries can
+// Wiring at cmd/nexus-hilbert binds this to the edge usecase so queries can
 // resolve "edge 8" → "device 67" before building the PromQL.
 type HostDeviceResolver interface {
 	ResolveHostDeviceID(ctx context.Context, edgeID uint64) (uint64, error)

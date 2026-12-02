@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	wsmodel "github.com/ongridio/ongrid/internal/manager/model/webshell"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/secretbox"
+	wsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/webshell"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/secretbox"
 )
 
 type AccessRepo interface {

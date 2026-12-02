@@ -25,7 +25,7 @@ import (
 	"strings"
 	"time"
 
-	oteltracing "github.com/ongridio/ongrid/internal/pkg/tracing"
+	oteltracing "github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 // QueryRangeResult is the unmarshalled `data` field from

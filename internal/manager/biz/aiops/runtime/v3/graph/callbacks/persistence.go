@@ -17,8 +17,8 @@ package callbacks
 import (
 	"context"
 	"errors"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 	"log/slog"
 	"sync"
 	"time"
@@ -31,8 +31,8 @@ import (
 	"github.com/cloudwego/eino/schema"
 	"github.com/prometheus/client_golang/prometheus"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/aiops"
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 )
 
 // PersistenceDeps bundles the persistence handler's collaborators.

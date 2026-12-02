@@ -4,7 +4,7 @@ package store
 import (
 	"gorm.io/gorm"
 
-	"github.com/ongridio/ongrid/internal/iam/model"
+	"github.com/abelit/nexus-hilbert/internal/iam/model"
 )
 
 // Migrate runs AutoMigrate for the org_memberships table.

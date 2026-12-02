@@ -3,7 +3,7 @@ package collector
 import (
 	"context"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/model"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/model"
 )
 
 // CollectMem samples memory usage from /proc/meminfo.

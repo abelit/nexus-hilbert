@@ -17,7 +17,7 @@ func TestCheckDetectsNewerRelease(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		if _, err := w.Write([]byte(`{
 			"tag_name":"v0.8.10",
-			"html_url":"https://github.com/ongridio/ongrid/releases/tag/v0.8.10",
+			"html_url":"https://github.com/abelit/nexus-hilbert/releases/tag/v0.8.10",
 			"published_at":"2026-06-10T00:00:00Z"
 		}`)); err != nil {
 			t.Fatalf("write response: %v", err)
@@ -134,7 +134,7 @@ func TestCheckUsesOfficialMetadataBeforeGitHubFallback(t *testing.T) {
 			w.Header().Set("Content-Type", "application/json")
 			if _, err := w.Write([]byte(`{
 				"version":"v0.8.10",
-				"release_url":"https://github.com/ongridio/ongrid/releases/tag/v0.8.10",
+				"release_url":"https://github.com/abelit/nexus-hilbert/releases/tag/v0.8.10",
 				"download_base":"https://mirror.example.test/dl"
 			}`)); err != nil {
 				t.Fatalf("write response: %v", err)

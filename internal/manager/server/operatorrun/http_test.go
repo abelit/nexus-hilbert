@@ -10,8 +10,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/operatorrun"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/operatorrun"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 type fakeService struct {

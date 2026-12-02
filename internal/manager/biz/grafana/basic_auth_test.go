@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	pkggrafana "github.com/ongridio/ongrid/internal/pkg/grafana"
+	pkggrafana "github.com/abelit/nexus-hilbert/internal/pkg/grafana"
 )
 
 func TestElasticsearchDatasourceBasicAuthUsesSecureHeader(t *testing.T) {

@@ -10,10 +10,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	skillsvc "github.com/ongridio/ongrid/internal/manager/biz/skill"
-	skillcore "github.com/ongridio/ongrid/internal/skill"
-	_ "github.com/ongridio/ongrid/internal/skill/builtin"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	skillsvc "github.com/abelit/nexus-hilbert/internal/manager/biz/skill"
+	skillcore "github.com/abelit/nexus-hilbert/internal/skill"
+	_ "github.com/abelit/nexus-hilbert/internal/skill/builtin"
 )
 
 func TestGraphCatalogIncludesAndExecutesSafeSkills(t *testing.T) {

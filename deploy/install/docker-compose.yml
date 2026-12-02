@@ -79,7 +79,7 @@ services:
       ONGRID_ADMIN_PASSWORD: ${ONGRID_ADMIN_PASSWORD:-}
       ONGRID_OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       # Model defaults intentionally NOT hard-coded here — the Go side
-      # (cmd/ongrid/main.go firstNonEmpty fallbacks) owns the current
+      # (cmd/nexus-hilbert/main.go firstNonEmpty fallbacks) owns the current
       # defaults so a single code edit keeps the seed list, the env
       # resolver defaults, and what gets pushed into compose all in sync.
       # Hard-coding here is how gpt-4o + claude-3-5-sonnet + glm-4-plus +

@@ -528,7 +528,7 @@ func sharedMySQL(t *testing.T) string {
 	return dsn
 }
 
-// managerBinary builds cmd/ongrid once per `go test` and returns the
+// managerBinary builds cmd/nexus-hilbert once per `go test` and returns the
 // path to the resulting binary. Subsequent Starts reuse it.
 func managerBinary(t *testing.T) string {
 	t.Helper()
@@ -544,13 +544,13 @@ func managerBinary(t *testing.T) string {
 			return
 		}
 		out := filepath.Join(dir, "ongrid-manager")
-		cmd := exec.Command("go", "build", "-o", out, "./cmd/ongrid")
+		cmd := exec.Command("go", "build", "-o", out, "./cmd/nexus-hilbert")
 		cmd.Dir = repo
 		var buf bytes.Buffer
 		cmd.Stdout = &buf
 		cmd.Stderr = &buf
 		if err := cmd.Run(); err != nil {
-			binaryErr = fmt.Errorf("go build ./cmd/ongrid: %w\n%s", err, buf.String())
+			binaryErr = fmt.Errorf("go build ./cmd/nexus-hilbert: %w\n%s", err, buf.String())
 			return
 		}
 		binaryPath = out

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/packetcapture"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/packetcapture"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 type sessionTestRepo struct {

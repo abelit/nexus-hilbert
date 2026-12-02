@@ -7,7 +7,7 @@
 //
 //   - Start manager with ONGRID_ALERT_EVAL_INTERVAL=2s (E1 pattern) +
 //     ONGRID_INVESTIGATOR_ENABLED=true (default OFF — gates the entire
-//     investigator usecase, see cmd/ongrid/main.go:1424).
+//     investigator usecase, see cmd/nexus-hilbert/main.go:1424).
 //   - Login admin, create a metric_raw global-scope rule + push a
 //     matching FakeProm instant series, exactly as in E1.
 //   - Override the FakeLLM canned reply BEFORE fire so the worker's
@@ -44,7 +44,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/tests/e2e/testenv"
+	"github.com/abelit/nexus-hilbert/tests/e2e/testenv"
 )
 
 func TestRCA_InvestigationPipeline_F1(t *testing.T) {

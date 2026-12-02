@@ -13,8 +13,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // TunnelConfigFetcher pulls plugin configs from the manager via the

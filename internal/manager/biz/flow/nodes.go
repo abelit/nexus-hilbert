@@ -1,6 +1,6 @@
 // nodes.go — the node executors and the seams they call through.
 // Each executor: resolved config in → (data output, control port) out.
-// Seams are wired in cmd/ongrid/main.go over the existing subsystems
+// Seams are wired in cmd/nexus-hilbert/main.go over the existing subsystems
 // (chatruntime worker spawn, tools.Registry, notification channels) —
 // nil seams degrade that node type to a config-time error, the engine
 // itself stays testable with fakes.

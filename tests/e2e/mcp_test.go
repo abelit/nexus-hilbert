@@ -23,7 +23,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/ongridio/ongrid/tests/e2e/testenv"
+	"github.com/abelit/nexus-hilbert/tests/e2e/testenv"
 )
 
 // mockMCP is a minimal MCP server: it records the Authorization header it saw

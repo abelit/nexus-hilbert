@@ -3,7 +3,7 @@ package grafana
 import (
 	"testing"
 
-	monitormodel "github.com/ongridio/ongrid/internal/manager/model/monitor"
+	monitormodel "github.com/abelit/nexus-hilbert/internal/manager/model/monitor"
 )
 
 // TestBuildMonitorDashboardJSON verifies the renderer maps each ongrid

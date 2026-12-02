@@ -10,8 +10,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	topologybiz "github.com/ongridio/ongrid/internal/cmdb/biz/topology"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
+	topologybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/topology"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 func newTestDB(t *testing.T) *gorm.DB {

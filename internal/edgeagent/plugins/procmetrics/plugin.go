@@ -20,7 +20,7 @@ import (
 	"path/filepath"
 	"text/template"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
 	"gopkg.in/yaml.v3"
 )
 

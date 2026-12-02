@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/skill"
+	"github.com/abelit/nexus-hilbert/internal/skill"
 )
 
 func init() { skill.Register(&ReadJournal{}) }

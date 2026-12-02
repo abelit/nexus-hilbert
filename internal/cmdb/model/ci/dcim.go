@@ -1,6 +1,6 @@
 package ci
 
-import cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
+import cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 
 // OperateType values recorded on a data-centre operation.
 //

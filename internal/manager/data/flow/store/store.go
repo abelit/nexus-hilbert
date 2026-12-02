@@ -10,9 +10,9 @@ import (
 
 	"gorm.io/gorm"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/flow"
-	model "github.com/ongridio/ongrid/internal/manager/model/flow"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/flow"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/flow"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Repo implements biz/flow.Repo.

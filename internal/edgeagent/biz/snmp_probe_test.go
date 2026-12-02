@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/gosnmp/gosnmp"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 func TestProbeNetworkSNMPValidatesCredentialsBeforeNetworkCall(t *testing.T) {

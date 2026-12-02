@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
 )
 
 func TestHostServiceLogsFollowTargetsAndPreserveDeviceSettings(t *testing.T) {

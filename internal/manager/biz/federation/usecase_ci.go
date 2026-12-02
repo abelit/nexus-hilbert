@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/federation"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/federation"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // ErrCMDBUnavailable means the CMDB service is not configured (or not

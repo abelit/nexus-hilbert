@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	edgeconfig "github.com/ongridio/ongrid/internal/edgeagent/config"
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	edgeconfig "github.com/abelit/nexus-hilbert/internal/edgeagent/config"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
 	"gopkg.in/yaml.v3"
 )
 

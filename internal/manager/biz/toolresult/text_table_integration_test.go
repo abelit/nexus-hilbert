@@ -14,17 +14,17 @@ import (
 
 	"github.com/cloudwego/eino/compose"
 	"github.com/cloudwego/eino/schema"
-	v3 "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/graph"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	mcpbiz "github.com/ongridio/ongrid/internal/manager/biz/mcp"
-	"github.com/ongridio/ongrid/internal/manager/biz/toolresult"
-	"github.com/ongridio/ongrid/internal/manager/data/pages"
-	mcpmodel "github.com/ongridio/ongrid/internal/manager/model/mcp"
-	"github.com/ongridio/ongrid/internal/pkg/mcpclient"
-	"github.com/ongridio/ongrid/internal/pkg/resultanalysis"
-	"github.com/ongridio/ongrid/internal/pkg/resultset"
-	"github.com/ongridio/ongrid/internal/pkg/runner"
+	v3 "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/graph"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	mcpbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/mcp"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/manager/data/pages"
+	mcpmodel "github.com/abelit/nexus-hilbert/internal/manager/model/mcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/mcpclient"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultanalysis"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultset"
+	"github.com/abelit/nexus-hilbert/internal/pkg/runner"
 )
 
 func TestSingleTurnExportFromMCPText(t *testing.T) {

@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
+	cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // ViewGroup is a sidebar folder (c_topology_view_groups).

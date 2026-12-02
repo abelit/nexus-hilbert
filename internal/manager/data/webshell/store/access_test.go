@@ -9,10 +9,10 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	bizwebshell "github.com/ongridio/ongrid/internal/manager/biz/webshell"
-	webshellstore "github.com/ongridio/ongrid/internal/manager/data/webshell/store"
-	wsmodel "github.com/ongridio/ongrid/internal/manager/model/webshell"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	bizwebshell "github.com/abelit/nexus-hilbert/internal/manager/biz/webshell"
+	webshellstore "github.com/abelit/nexus-hilbert/internal/manager/data/webshell/store"
+	wsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/webshell"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func TestCredentialIsolationEncryptionAndHostPin(t *testing.T) {

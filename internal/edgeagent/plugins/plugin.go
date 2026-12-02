@@ -13,7 +13,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
 )
 
 // Plugin is what every edge capability implements. The Supervisor calls

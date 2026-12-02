@@ -6,12 +6,12 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/externalmcp"
-	model "github.com/ongridio/ongrid/internal/manager/model/approval"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/integrationauth"
-	"github.com/ongridio/ongrid/internal/pkg/secretbox"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/secretbox"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 	"github.com/stretchr/testify/require"
 )
 

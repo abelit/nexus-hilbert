@@ -12,9 +12,9 @@ import (
 
 	"gorm.io/gorm"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/federation"
-	model "github.com/ongridio/ongrid/internal/manager/model/federation"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/federation"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/federation"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 type Repo struct {

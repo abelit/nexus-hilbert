@@ -109,7 +109,7 @@ Nexus Hilbert 的护城河是 `geminio` 双向通道 + AI agent 能在客户机�
   - token 翻倍 —— gate 在 `severity ≥ critical`
 - **D.3** `□` Eval / replay 框架
   - 5–10 个 golden incident，标好期望 tool 集 + 关键词
-  - `cmd/ongrid-eval` CLI
+  - `cmd/nexus-hilbert-eval` CLI
   - CI 钩子：改 prompt / persona / 工具描述时强跑
 - **D.4** `□` 提案 & 确认中介层
   - **作用**：所有 agent 触发的 mutating 动作 —— chat、SOP 执行（K）、

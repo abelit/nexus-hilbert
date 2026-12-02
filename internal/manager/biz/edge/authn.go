@@ -5,14 +5,14 @@ import (
 	"log/slog"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/passwd"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/passwd"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // AccessKeyAuthenticator implements tunnel.AuthFunc for edge handshakes.
-// Injected into internal/pkg/tunnel at wiring time by cmd/ongrid.
+// Injected into internal/pkg/tunnel at wiring time by cmd/nexus-hilbert.
 type AccessKeyAuthenticator struct {
 	repo  Repo
 	log   *slog.Logger

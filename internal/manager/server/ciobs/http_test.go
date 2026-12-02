@@ -17,13 +17,13 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	ciobsbiz "github.com/ongridio/ongrid/internal/manager/biz/ciobs"
-	federationbiz "github.com/ongridio/ongrid/internal/manager/biz/federation"
-	ciobsdata "github.com/ongridio/ongrid/internal/manager/data/ciobs/store"
-	ciobsserver "github.com/ongridio/ongrid/internal/manager/server/ciobs"
-	ciobsservice "github.com/ongridio/ongrid/internal/manager/service/ciobs"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	ciobsbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/ciobs"
+	federationbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/federation"
+	ciobsdata "github.com/abelit/nexus-hilbert/internal/manager/data/ciobs/store"
+	ciobsserver "github.com/abelit/nexus-hilbert/internal/manager/server/ciobs"
+	ciobsservice "github.com/abelit/nexus-hilbert/internal/manager/service/ciobs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 type testCMDB struct{ instance *federationbiz.CMDBInstance }

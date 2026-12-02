@@ -9,9 +9,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	bizlogs "github.com/ongridio/ongrid/internal/manager/biz/logs"
-	logsmodel "github.com/ongridio/ongrid/internal/manager/model/logs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	bizlogs "github.com/abelit/nexus-hilbert/internal/manager/biz/logs"
+	logsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/logs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 type stubBackendService struct {

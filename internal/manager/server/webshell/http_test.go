@@ -7,7 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/ongridio/ongrid/internal/pkg/protocol"
+	"github.com/abelit/nexus-hilbert/internal/pkg/protocol"
 )
 
 func TestHandlerAdvertisesBothShellSubprotocols(t *testing.T) {

@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/chatprotocol"
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/chatprotocol"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 )
 
 // Repo is the narrow data-layer surface this bridge needs. Implemented

@@ -11,9 +11,9 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	bizbridge "github.com/ongridio/ongrid/internal/manager/biz/imbridge"
-	"github.com/ongridio/ongrid/internal/manager/biz/imbridge/imformat"
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	bizbridge "github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge/imformat"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 )
 
 // pingInterval is the keep-alive we send Slack — Slack closes idle Socket

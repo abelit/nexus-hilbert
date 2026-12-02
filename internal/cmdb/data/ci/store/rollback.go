@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	cibiz "github.com/ongridio/ongrid/internal/cmdb/biz/ci"
-	cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // historyRow is the audit slice a rollback replays. It is deliberately narrow:

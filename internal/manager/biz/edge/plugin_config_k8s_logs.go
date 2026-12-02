@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"regexp"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 var journalUnitPattern = regexp.MustCompile(`^(?:[A-Za-z0-9_.:@*?-]|\\x[0-9A-Fa-f]{2})+$`)

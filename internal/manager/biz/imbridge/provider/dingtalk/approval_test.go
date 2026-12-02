@@ -3,8 +3,8 @@ package dingtalk
 import (
 	"context"
 	"encoding/json"
-	bridge "github.com/ongridio/ongrid/internal/manager/biz/imbridge"
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	bridge "github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 	"github.com/stretchr/testify/require"
 	"net/http"
 	"net/http/httptest"

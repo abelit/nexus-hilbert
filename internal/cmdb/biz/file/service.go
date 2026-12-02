@@ -15,10 +15,10 @@ import (
 	"strings"
 	"time"
 
-	filemodel "github.com/ongridio/ongrid/internal/cmdb/model/file"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/objectstore"
-	"github.com/ongridio/ongrid/internal/pkg/secretbox"
+	filemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/file"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/objectstore"
+	"github.com/abelit/nexus-hilbert/internal/pkg/secretbox"
 )
 
 // Repo is the persistence port consumed by this package. It is declared here

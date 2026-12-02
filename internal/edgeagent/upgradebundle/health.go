@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/upgrademachine"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/upgrademachine"
 )
 
 // HealthyMarkerFile 是 register_edge 成功后写的版本号文件名。
@@ -43,7 +43,7 @@ func WriteHealthyMarker(stageDir, version string) error {
 // DeleteRollbackSentinel 删除 <stageDir>/rollback.done sentinel 文件。
 // DownloadBundle 步骤 2（download.go 清理旧残留段）自动调用此函数，
 // 保证新升级下载前清掉上次 rollback 留下的 sentinel —— 否则 superviseWorker
-// （cmd/ongrid-edge-supervisor/worker.go:80）检测到 rollback.done → watchUpgrade=false
+// （cmd/nexus-hilbert-edge-supervisor/worker.go:80）检测到 rollback.done → watchUpgrade=false
 // → 跳过新升级的 health watch → 坏 bundle 不触发 rollback → brick。
 // 设计说明：原  注释承诺 "manager 推送入口" 清理，但代码考古证明 manager
 // 是远程进程（部署在 manager），不持有 edge 本地 stageDir → 物理上无法直接删文件。

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/flow"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/flow"
 )
 
 type triggerReproRepo struct {

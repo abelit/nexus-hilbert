@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	edgecollector "github.com/ongridio/ongrid/internal/edgeagent/collector"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	edgecollector "github.com/abelit/nexus-hilbert/internal/edgeagent/collector"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 type edgeEnrollRequest struct {

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func TestDeleteCleansTopologyAndLinkedEdges(t *testing.T) {

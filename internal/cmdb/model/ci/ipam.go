@@ -3,7 +3,7 @@ package ci
 import (
 	"time"
 
-	cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
+	cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // IPAM operation types, as cantor numbered them.

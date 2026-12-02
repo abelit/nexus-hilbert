@@ -9,12 +9,12 @@ package store
 import (
 	"gorm.io/gorm"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/marketplace"
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/marketplace"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 )
 
 // Migrate registers the installed_skills table with GORM's AutoMigrate.
-// Composed from cmd/ongrid via dbx.RunMigrations like the other BC
+// Composed from cmd/nexus-hilbert via dbx.RunMigrations like the other BC
 // migrations.
 func Migrate(db *gorm.DB) error {
 	if dbx.NeedsDeleteMarkerMigration(db, model.InstalledPack{}.TableName()) {

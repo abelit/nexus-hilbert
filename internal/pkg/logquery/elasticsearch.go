@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	oteltracing "github.com/ongridio/ongrid/internal/pkg/tracing"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	oteltracing "github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 const (

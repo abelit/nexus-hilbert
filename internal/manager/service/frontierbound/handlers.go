@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	bizlogs "github.com/ongridio/ongrid/internal/manager/biz/logs"
-	metricbiz "github.com/ongridio/ongrid/internal/manager/biz/metric"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	bizlogs "github.com/abelit/nexus-hilbert/internal/manager/biz/logs"
+	metricbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/metric"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // PromwriteIngester is the narrow surface the push_prom_samples handler
@@ -68,7 +68,7 @@ type EdgeAuthenticator interface {
 }
 
 // Wiring is the set of biz dependencies the manager-side handlers need.
-// It is supplied by cmd/ongrid/main.go and consumed by Install.
+// It is supplied by cmd/nexus-hilbert/main.go and consumed by Install.
 type Wiring struct {
 	EdgeAuthn      EdgeAuthenticator
 	EdgeUC         *edgebiz.Usecase

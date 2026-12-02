@@ -8,8 +8,8 @@ import (
 	"log/slog"
 	"strings"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/topology"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/topology"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Usecase is the biz-layer facade over the four topology repos. HTTP

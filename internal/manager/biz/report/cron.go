@@ -6,8 +6,8 @@ import (
 
 	"github.com/robfig/cron/v3"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/report"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/report"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // CronNext computes the next fire time strictly after `after`, in the

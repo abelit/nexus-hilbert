@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/edgedirs"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/edgedirs"
 )
 
 // SCServiceController 是 ServiceController 的 Windows 实现，

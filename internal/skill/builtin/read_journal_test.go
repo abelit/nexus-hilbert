@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/skill"
+	"github.com/abelit/nexus-hilbert/internal/skill"
 )
 
 func TestReadJournal_Metadata(t *testing.T) {

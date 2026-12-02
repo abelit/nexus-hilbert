@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	approval "github.com/ongridio/ongrid/internal/manager/model/approval"
+	approval "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
 )
 
 // approvalToolResult 为模型补充持久化审批事实，不改变执行器结果或审批状态机。

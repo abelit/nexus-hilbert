@@ -48,13 +48,13 @@ import (
 	"github.com/cloudwego/eino/compose"
 	"github.com/cloudwego/eino/schema"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/aiops"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v1/graph"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v1/graph/callbacks"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v1/graph"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v1/graph/callbacks"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 // Mention mirrors the legacy agent.Mention shape so chatruntime can
@@ -191,7 +191,7 @@ type Config struct {
 	ChatModel model.ToolCallingChatModel
 
 	// ToolBag is the pre-decorated BaseTool list the graph exposes
-	// to the LLM. cmd/ongrid/main.go assembles this once via
+	// to the LLM. cmd/nexus-hilbert/main.go assembles this once via
 	// Registry.BuildBaseTools + AppendHostFilesTools + Wrap.
 	ToolBag []basetool.BaseTool
 
@@ -312,7 +312,7 @@ func (rt *Runtime) SetMentionResolver(r MentionResolver) {
 // Note: the bag is INFORMATIONAL only. The graph still feeds the
 // LLM via cfg.ToolBag, which the caller assembles from
 // bag.SchemasForLLM() before calling NewRuntime — see
-// cmd/ongrid/main.go's buildAIOpsRuntime for the wiring.
+// cmd/nexus-hilbert/main.go's buildAIOpsRuntime for the wiring.
 func (rt *Runtime) SetToolBag(bag ToolBagProvider) {
 	if rt == nil {
 		return

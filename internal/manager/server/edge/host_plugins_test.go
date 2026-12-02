@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 type hostPluginFake struct {

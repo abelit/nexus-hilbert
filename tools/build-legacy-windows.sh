@@ -155,10 +155,10 @@ fi
 	cd "$work"
 	GOTOOLCHAIN=$legacy_go GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w -X main.version=$version" \
-		-o "$out_dir/ongrid-edge-supervisor.exe" ./cmd/ongrid-edge-supervisor
+		-o "$out_dir/ongrid-edge-supervisor.exe" ./cmd/nexus-hilbert-edge-supervisor
 	GOTOOLCHAIN=$legacy_go GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w -X main.version=$version" \
-		-o "$out_dir/ongrid-edge-worker.exe" ./cmd/ongrid-edge
+		-o "$out_dir/ongrid-edge-worker.exe" ./cmd/nexus-hilbert-edge
 )
 
 # 6. Fail loudly if an artifact is missing, empty, or built by a newer Go.

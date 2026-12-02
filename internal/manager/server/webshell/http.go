@@ -33,15 +33,15 @@ import (
 	"github.com/gorilla/websocket"
 	"golang.org/x/crypto/ssh"
 
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	bizwebshell "github.com/ongridio/ongrid/internal/manager/biz/webshell"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
-	wsmodel "github.com/ongridio/ongrid/internal/manager/model/webshell"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/protocol"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	bizwebshell "github.com/abelit/nexus-hilbert/internal/manager/biz/webshell"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	wsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/webshell"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/protocol"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // AuthzMW is the narrow casbin middleware contract.

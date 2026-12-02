@@ -7,7 +7,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/ongridio/ongrid/internal/cmdb/biz/search"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/biz/search"
 )
 
 // These tests assert the QUERY PLAN, not the answer, because the compiler's

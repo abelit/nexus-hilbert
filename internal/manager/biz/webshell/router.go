@@ -14,7 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	wsmodel "github.com/ongridio/ongrid/internal/manager/model/webshell"
+	wsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/webshell"
 )
 
 // Caller is the narrow tunnel surface used to invoke RPCs against
@@ -204,7 +204,7 @@ func (r *Router) StdoutBytes(sid string) uint64 {
 }
 
 // Recorder is the narrow audit surface. *data/webshell/store.Repo
-// satisfies it via the small adapter in cmd/ongrid wiring.
+// satisfies it via the small adapter in cmd/nexus-hilbert wiring.
 type Recorder interface {
 	Open(ctx context.Context, s *wsmodel.Session) error
 	SetHostFingerprint(ctx context.Context, sessionID, fingerprint string) error

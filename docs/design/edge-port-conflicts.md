@@ -11,7 +11,7 @@
 
 ## 已验证代码依据
 
-- 原实现 `cmd/ongrid-edge/main.go` 把 `:9101` 直接传给 HTTP server；监听错误向 errgroup 返回，导致 Edge 退出。
+- 原实现 `cmd/nexus-hilbert-edge/main.go` 把 `:9101` 直接传给 HTTP server；监听错误向 errgroup 返回，导致 Edge 退出。
 - 普通 Edge 的该端口提供 `/metrics` 和 `/healthz`，不是 Manager/Frontier 隧道地址，也不是 host/proc Exporter 地址。
 - Node DaemonSet 为 hostNetwork，共享宿主端口，模板当前未声明 HTTP 健康探针。
 - 独立 Gateway/Scraper 已读取 `ONGRID_EDGE_METRICS_ADDR`，其 Pod 探针固定引用 diagnostics/9101。它们不纳入本次动态切换，保持现有行为。
@@ -50,7 +50,7 @@
 
 ## 改动位置
 
-1. `cmd/ongrid-edge/`：诊断监听的自动/固定选择、启动接入与测试；不改独立数据面模式。
+1. `cmd/nexus-hilbert-edge/`：诊断监听的自动/固定选择、启动接入与测试；不改独立数据面模式。
 2. `internal/pkg/httpserver/`：复用已有生命周期，补充接收已绑定 listener 的入口，保留 Start 调用方行为。
 3. `deploy/install/edge/` 与 `docs/install/edge.md`：显式覆盖的保存/重装保留和操作说明。
 
@@ -66,8 +66,8 @@
 
 ## 本次验证结果
 
-- Linux（隔离 golang:1.25-bookworm 容器）：`go test -race ./internal/pkg/httpserver ./cmd/ongrid-edge -count=1`、对应 `go vet` 和 `make build-ongrid-edge` 通过。
+- Linux（隔离 golang:1.25-bookworm 容器）：`go test -race ./internal/pkg/httpserver ./cmd/nexus-hilbert-edge -count=1`、对应 `go vet` 和 `make build-ongrid-edge` 通过。
 - 安装检查：`make test-edge-metrics-env` 通过，覆盖两个入口的新装、保留、显式覆盖、清空、IPv6 及拒绝换行输入。
 - 真实二进制：默认 `[::]:9101`；预占 9101 后改为 `[::]:34423`，两种情况下 `/healthz`、`/metrics` 均返回 200，正常退出并释放端口；显式固定 9101 遇占用明确失败。测试使用隔离容器，没有连接客户或本地 Manager。
 - 额外检查 IPv4/IPv6、多个并发回退 listener、取消和端口释放；独立数据面固定端口冲突仍失败，不自动回退。
-- 未做真实 systemd 安装、Kubernetes 集群部署、Manager 联网采集或 Windows 运行验证。macOS 上 cmd/ongrid-edge 原有平台函数缺失，改在 Linux 验证，未扩展平台支持。
+- 未做真实 systemd 安装、Kubernetes 集群部署、Manager 联网采集或 Windows 运行验证。macOS 上 cmd/nexus-hilbert-edge 原有平台函数缺失，改在 Linux 验证，未扩展平台支持。

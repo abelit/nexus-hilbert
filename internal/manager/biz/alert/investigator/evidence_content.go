@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/k8sredact"
+	"github.com/abelit/nexus-hilbert/internal/pkg/k8sredact"
 )
 
 var evidenceBearer = regexp.MustCompile(`(?i)\bBearer\s+[^\s"',;]+`)

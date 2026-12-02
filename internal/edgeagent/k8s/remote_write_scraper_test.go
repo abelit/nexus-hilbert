@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -15,7 +15,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	pkgpromwrite "github.com/ongridio/ongrid/internal/pkg/promwrite"
+	pkgpromwrite "github.com/abelit/nexus-hilbert/internal/pkg/promwrite"
 )
 
 type recordingRemoteWriteWriter struct {

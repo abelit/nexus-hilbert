@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/tracequery"
-	"github.com/ongridio/ongrid/internal/pkg/tracing"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracequery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 type attribute struct {

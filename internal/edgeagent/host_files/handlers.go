@@ -54,7 +54,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // Scans may traverse large trees; keep budgets aligned with the caller.

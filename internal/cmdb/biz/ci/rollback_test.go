@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/cmdb/model"
-	"github.com/ongridio/ongrid/internal/cmdb/model/value"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 )
 
 // --- helpers ---

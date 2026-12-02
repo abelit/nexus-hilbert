@@ -1,9 +1,9 @@
 package skill
 
 import (
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/chatruntime"
-	managerbizskill "github.com/ongridio/ongrid/internal/manager/biz/skill"
-	skillcore "github.com/ongridio/ongrid/internal/skill"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/chatruntime"
+	managerbizskill "github.com/abelit/nexus-hilbert/internal/manager/biz/skill"
+	skillcore "github.com/abelit/nexus-hilbert/internal/skill"
 )
 
 // RuntimeCatalog projects SKILL.md metadata into the Manager skill inventory.

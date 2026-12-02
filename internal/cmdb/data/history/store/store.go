@@ -8,9 +8,9 @@ import (
 
 	"gorm.io/gorm"
 
-	historybiz "github.com/ongridio/ongrid/internal/cmdb/biz/history"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
+	historybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/history"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 )
 
 // Repo implements the history reads over GORM, plus the one write the

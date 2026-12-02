@@ -10,7 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/ongridio/ongrid/internal/manager/biz/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
 	"log/slog"
 	"strconv"
 	"strings"
@@ -22,16 +22,16 @@ import (
 	"github.com/cloudwego/eino/schema"
 	"go.opentelemetry.io/otel/attribute"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/aiops"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/graph"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/graph/callbacks"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/toolreplay"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
-	"github.com/ongridio/ongrid/internal/pkg/tracing"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/graph"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/graph/callbacks"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/toolreplay"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 // Public protocol aliases preserve existing callers while ownership moves to contract.
@@ -76,7 +76,7 @@ type Config struct {
 	ChatModel model.ToolCallingChatModel
 
 	// ToolBag is the pre-decorated BaseTool list the graph exposes
-	// to the LLM. cmd/ongrid/main.go assembles this once via
+	// to the LLM. cmd/nexus-hilbert/main.go assembles this once via
 	// Registry.BuildBaseTools + AppendHostFilesTools + Wrap.
 	ToolBag []basetool.BaseTool
 
@@ -227,7 +227,7 @@ func (rt *Runtime) SetCredentialBinder(b CredentialBinder) {
 // SetAgentWriteEnabledProvider wires the live write-action gate (an admin
 // system_settings toggle). fn is consulted per request; returning false forces
 // a read-only toolbag. nil clears the gate (always enabled). Post-construction
-// setter so cmd/ongrid can hand in a closure over the setting service after the
+// setter so cmd/nexus-hilbert can hand in a closure over the setting service after the
 // runtime is built.
 func (rt *Runtime) SetAgentWriteEnabledProvider(fn func(ctx context.Context) bool) {
 	if rt == nil {
@@ -245,7 +245,7 @@ func (rt *Runtime) SetAgentWriteEnabledProvider(fn func(ctx context.Context) boo
 // Note: the bag is INFORMATIONAL only. The graph still feeds the
 // LLM via cfg.ToolBag, which the caller assembles from
 // bag.SchemasForLLM() before calling NewRuntime — see
-// cmd/ongrid/main.go's buildAIOpsRuntime for the wiring.
+// cmd/nexus-hilbert/main.go's buildAIOpsRuntime for the wiring.
 func (rt *Runtime) SetToolBag(bag ToolBagProvider) {
 	if rt == nil {
 		return

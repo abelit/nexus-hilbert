@@ -5,8 +5,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/cmdb/model"
-	"github.com/ongridio/ongrid/internal/cmdb/model/value"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 )
 
 // Why a changed attribute cannot take part in a rollback. The console maps

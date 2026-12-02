@@ -10,15 +10,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/externalmcp"
-	monitorbiz "github.com/ongridio/ongrid/internal/manager/biz/monitor"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	monitormodel "github.com/ongridio/ongrid/internal/manager/model/monitor"
-	alertsvc "github.com/ongridio/ongrid/internal/manager/service/alert"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/integrationauth"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
+	monitorbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/monitor"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	monitormodel "github.com/abelit/nexus-hilbert/internal/manager/model/monitor"
+	alertsvc "github.com/abelit/nexus-hilbert/internal/manager/service/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
 )
 
 type Resources struct {

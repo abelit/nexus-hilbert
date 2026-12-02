@@ -12,9 +12,9 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	knowledgebiz "github.com/ongridio/ongrid/internal/manager/biz/knowledge"
-	"github.com/ongridio/ongrid/internal/pkg/textutil"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	knowledgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/knowledge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/textutil"
 )
 
 // ToolNameQueryKnowledge is the wire name.

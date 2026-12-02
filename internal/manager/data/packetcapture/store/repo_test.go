@@ -12,9 +12,9 @@ import (
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 
-	bizpacketcapture "github.com/ongridio/ongrid/internal/manager/biz/packetcapture"
-	model "github.com/ongridio/ongrid/internal/manager/model/packetcapture"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	bizpacketcapture "github.com/abelit/nexus-hilbert/internal/manager/biz/packetcapture"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/packetcapture"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func TestRepo_CreateTransitionAndList(t *testing.T) {

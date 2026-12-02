@@ -7,12 +7,12 @@ import (
 	"errors"
 	"time"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/externalmcp"
-	operation "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	model "github.com/ongridio/ongrid/internal/manager/model/externalmcp"
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/integrationauth"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
+	operation "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/externalmcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )

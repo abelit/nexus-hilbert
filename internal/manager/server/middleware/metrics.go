@@ -12,7 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"github.com/ongridio/ongrid/internal/pkg/prom"
+	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
 )
 
 // MetricsMiddleware wraps a chi.Router request and records duration +

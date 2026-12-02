@@ -19,15 +19,15 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	devicestore "github.com/ongridio/ongrid/internal/manager/data/device/store"
-	edgestore "github.com/ongridio/ongrid/internal/manager/data/edge/store"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/config"
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	devicestore "github.com/abelit/nexus-hilbert/internal/manager/data/device/store"
+	edgestore "github.com/abelit/nexus-hilbert/internal/manager/data/edge/store"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/config"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // Opt-in: starts and removes its own MySQL, never uses an existing database.

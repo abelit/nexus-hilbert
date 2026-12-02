@@ -42,7 +42,7 @@ OBI 保持 `exclude_otel_instrumented_services=true`；其 OTel 导出检测不�
 
 验收时使用带 Prometheus 抓取注解的测试工作负载，分别验证 Namespace、工作负载和空选择的采集范围，并单独检查原生指标与 OBI 指标；仓库不再维护演示应用。
 设置 `ONGRID_TEST_OTELCOL_BINARY` 为随 Edge 分发的 Collector 路径后，运行
-`go test -race ./cmd/ongrid-edge -run TestPodMetricsPreservesTargetInfo`，
+`go test -race ./cmd/nexus-hilbert-edge -run TestPodMetricsPreservesTargetInfo`，
 可验证真实抓取和 remote_write 转发后的元数据与关联标签。
 官方参考：[Prometheus Receiver](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/prometheusreceiver)、
 [Scraper 分片](https://opentelemetry.io/docs/collector/scaling/#scaling-the-scrapers)、
@@ -140,7 +140,7 @@ Linux amd64/arm64，要求内核 BTF 和相应 eBPF 能力。原生服务通常�
 
 已在 ARM64 Linux 6.19 上通过原生 HTTP/gRPC 验收。最低 Linux 5.15 的实际 BPF 加载、x86 内核运行、多语言应用以及 Kubernetes 现场能力仍需发布前环境验收；编译通过不代替这些验证。
 
-全仓 macOS race 测试除两项既有平台问题外通过：`internal/manager/biz/aiops/tools` 的测试引用 Linux-only cmdpolicy；`internal/edgeagent/upgrademachine` 的路径大小写测试在 macOS /var→/private/var 路径上失败。这两处未修改。`cmd/ongrid-edge` 在 Linux 单独通过全部测试。Manager 所需 ONNX 依赖需要 CGO，不能用 CGO_ENABLED=0 进行整仓交叉构建；本次 Edge 双架构交叉构建与其余包原生构建分别验证。
+全仓 macOS race 测试除两项既有平台问题外通过：`internal/manager/biz/aiops/tools` 的测试引用 Linux-only cmdpolicy；`internal/edgeagent/upgrademachine` 的路径大小写测试在 macOS /var→/private/var 路径上失败。这两处未修改。`cmd/nexus-hilbert-edge` 在 Linux 单独通过全部测试。Manager 所需 ONNX 依赖需要 CGO，不能用 CGO_ENABLED=0 进行整仓交叉构建；本次 Edge 双架构交叉构建与其余包原生构建分别验证。
 
 
 ## 全局发现入口（2026-09-14 修订）

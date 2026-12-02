@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/golang/snappy"
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 	"google.golang.org/protobuf/encoding/protowire"
 )
 

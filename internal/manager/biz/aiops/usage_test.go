@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 )
 
 // fakeRepo only implements SumTokensSince meaningfully; the rest are stubs

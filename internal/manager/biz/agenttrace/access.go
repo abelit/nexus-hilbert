@@ -9,11 +9,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
-	"github.com/ongridio/ongrid/internal/pkg/tracequery"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracequery"
 )
 
 // SessionReader resolves authoritative ownership, including worker transcripts.
@@ -189,7 +189,7 @@ func (q *ScopedQuerier) authorize(ctx context.Context, body []byte) error {
 }
 
 func internalAgentScope(name string) bool {
-	return strings.HasPrefix(name, "github.com/ongridio/ongrid/internal/manager/biz/aiops/") || name == "github.com/ongridio/ongrid/internal/pkg/llm"
+	return strings.HasPrefix(name, "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/") || name == "github.com/abelit/nexus-hilbert/internal/pkg/llm"
 }
 
 func (q *ScopedQuerier) SearchTraces(ctx context.Context, opts tracequery.SearchOptions) (*tracequery.SearchResult, error) {

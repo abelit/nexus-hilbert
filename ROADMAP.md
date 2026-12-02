@@ -113,7 +113,7 @@ across sections.
   - doubles tokens — gate at `severity ≥ critical`
 - **D.3** `□` Eval / replay framework
   - 5–10 golden incidents annotated with expected tool set + answer keywords
-  - `cmd/ongrid-eval` CLI
+  - `cmd/nexus-hilbert-eval` CLI
   - CI hook on prompt / persona / tool-description changes
 - **D.4** `□` Proposal and confirmation mediation
   - **Purpose**: any agent-initiated mutating action — whether from chat,

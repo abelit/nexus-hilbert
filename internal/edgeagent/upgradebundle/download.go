@@ -27,7 +27,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/upgrademachine"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/upgrademachine"
 )
 
 // maxBundleBytes 限制接受的最大 bundle 大小（解压后）。
@@ -82,7 +82,7 @@ func DownloadBundle(ctx context.Context, client *http.Client, downloadURL, expec
 
 	// 2. 清理旧残留（幂等）。含 rollback.done sentinel：
 	// 上次 rollback 残留的 sentinel 必须在新升级下载前清掉，否则 superviseWorker
-	//（cmd/ongrid-edge-supervisor/worker.go:80）检测到 sentinel → watchUpgrade=false
+	//（cmd/nexus-hilbert-edge-supervisor/worker.go:80）检测到 sentinel → watchUpgrade=false
 	// → 跳过新升级的 health watch → 坏 bundle 不触发 rollback → brick。
 	// edge 自治清理（而非 manager RPC），因为 manager 是远程进程不持有 edge 本地文件系统。
 	_ = os.Remove(tarballPath)

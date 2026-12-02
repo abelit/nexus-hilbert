@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	discoverymodel "github.com/ongridio/ongrid/internal/cmdb/model/discovery"
+	discoverymodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/discovery"
 )
 
 // Which fields a target can collect, from the embedded catalogues.

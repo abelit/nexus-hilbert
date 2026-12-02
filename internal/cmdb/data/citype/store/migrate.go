@@ -9,7 +9,7 @@ import (
 
 	"gorm.io/gorm"
 
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 )
 
 var errNilDB = errors.New("cmdb citype store: nil db")

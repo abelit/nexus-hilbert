@@ -31,10 +31,10 @@ import (
 	"sync"
 	"time"
 
-	settingbiz "github.com/ongridio/ongrid/internal/manager/biz/setting"
-	monitormodel "github.com/ongridio/ongrid/internal/manager/model/monitor"
-	settingmodel "github.com/ongridio/ongrid/internal/manager/model/setting"
-	pkggrafana "github.com/ongridio/ongrid/internal/pkg/grafana"
+	settingbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/setting"
+	monitormodel "github.com/abelit/nexus-hilbert/internal/manager/model/monitor"
+	settingmodel "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
+	pkggrafana "github.com/abelit/nexus-hilbert/internal/pkg/grafana"
 )
 
 // Identifiers we hand to the user's Grafana. Keep these stable; they're

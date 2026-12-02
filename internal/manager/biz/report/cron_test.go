@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/report"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/report"
 )
 
 func TestCronNext_WeeklyMonday9am(t *testing.T) {

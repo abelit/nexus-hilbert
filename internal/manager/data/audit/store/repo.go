@@ -6,10 +6,10 @@ import (
 	"context"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 	"gorm.io/gorm"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/audit"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
 )
 
 // Repo wraps *gorm.DB with the audit_logs operations the biz layer

@@ -15,13 +15,13 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	bizaudit "github.com/ongridio/ongrid/internal/manager/biz/audit"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/ciobs"
-	auditmodel "github.com/ongridio/ongrid/internal/manager/model/audit"
-	auditmw "github.com/ongridio/ongrid/internal/manager/server/middleware"
-	svc "github.com/ongridio/ongrid/internal/manager/service/ciobs"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	bizaudit "github.com/abelit/nexus-hilbert/internal/manager/biz/audit"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/ciobs"
+	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
+	auditmw "github.com/abelit/nexus-hilbert/internal/manager/server/middleware"
+	svc "github.com/abelit/nexus-hilbert/internal/manager/service/ciobs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 const maxBodyBytes = 1 << 20

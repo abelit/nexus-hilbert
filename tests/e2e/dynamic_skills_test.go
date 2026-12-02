@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/tests/e2e/testenv"
+	"github.com/abelit/nexus-hilbert/tests/e2e/testenv"
 )
 
 func TestDynamicSkills_InstallLoadAndUninstall(t *testing.T) {

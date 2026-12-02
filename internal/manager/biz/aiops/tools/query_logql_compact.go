@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
 )
 
 // queryLogQLToolSearchResult keeps only the fields the model needs to locate

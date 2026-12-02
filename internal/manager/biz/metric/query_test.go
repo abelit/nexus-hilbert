@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/metric"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/metric"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // fakeReader records the last call and returns configurable fixtures.

@@ -16,7 +16,7 @@
 
 | 位置 | 职责与依赖 |
 | --- | --- |
-| `cmd/ongrid`、`cmd/ongrid-edge` | 配置、依赖装配、启动和退出；Manager 装配 iam/manager，Edge 装配 edgeagent |
+| `cmd/nexus-hilbert`、`cmd/nexus-hilbert-edge` | 配置、依赖装配、启动和退出；Manager 装配 iam/manager，Edge 装配 edgeagent |
 | `internal/<domain>/server` | HTTP 服务、路由、中间件、请求解析和响应 |
 | `internal/<domain>/service` | 服务入口、校验与用例调用；不得直接依赖 data |
 | `internal/<domain>/biz` | 业务用例和消费方 Repo 接口；不依赖 data 的具体实现 |

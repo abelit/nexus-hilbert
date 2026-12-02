@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
 func TestReplicaScopeAcrossQueries(t *testing.T) {

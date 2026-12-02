@@ -9,12 +9,12 @@ import (
 	"time"
 
 	"github.com/glebarez/sqlite"
-	biz "github.com/ongridio/ongrid/internal/iam/biz/integrationtoken"
-	store "github.com/ongridio/ongrid/internal/iam/data/integrationtoken"
-	users "github.com/ongridio/ongrid/internal/iam/data/user/sqlite"
-	"github.com/ongridio/ongrid/internal/iam/model"
-	"github.com/ongridio/ongrid/internal/pkg/auditctx"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	biz "github.com/abelit/nexus-hilbert/internal/iam/biz/integrationtoken"
+	store "github.com/abelit/nexus-hilbert/internal/iam/data/integrationtoken"
+	users "github.com/abelit/nexus-hilbert/internal/iam/data/user/sqlite"
+	"github.com/abelit/nexus-hilbert/internal/iam/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/auditctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 )

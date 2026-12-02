@@ -12,9 +12,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/cmdpolicy"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/cmdpolicy"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 type policyBashCaller func(context.Context, uint64, tunnel.BashExecRequest) ([]byte, error)

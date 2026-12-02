@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"sort"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	"github.com/ongridio/ongrid/internal/cmdb/model/value"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 )
 
 // Reserved keys in the denormalized CI document. They are namespaced with an

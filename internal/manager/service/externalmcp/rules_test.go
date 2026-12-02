@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/externalmcp"
-	alertsvc "github.com/ongridio/ongrid/internal/manager/service/alert"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
+	alertsvc "github.com/abelit/nexus-hilbert/internal/manager/service/alert"
 	"github.com/stretchr/testify/require"
 )
 

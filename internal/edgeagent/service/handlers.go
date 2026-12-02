@@ -12,8 +12,8 @@ import (
 	"encoding/json"
 	"log/slog"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/biz"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/biz"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // Register installs the cloud->edge handler set on the given tunnel

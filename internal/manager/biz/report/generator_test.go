@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	chatruntime "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	model "github.com/ongridio/ongrid/internal/manager/model/report"
+	chatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/report"
 )
 
 // fakeFacts returns a canned ReportFacts.

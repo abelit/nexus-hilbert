@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	pcapbiz "github.com/ongridio/ongrid/internal/manager/biz/packetcapture"
-	pcapmodel "github.com/ongridio/ongrid/internal/manager/model/packetcapture"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	pcapbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/packetcapture"
+	pcapmodel "github.com/abelit/nexus-hilbert/internal/manager/model/packetcapture"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 type fakePacketCaptureCreator struct {

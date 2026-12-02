@@ -27,7 +27,7 @@ import (
 	"sync"
 
 	fastembed "github.com/anush008/fastembed-go"
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 )
 
 // localEmbedder wraps a *fastembed.FlagEmbedding behind our Embedder

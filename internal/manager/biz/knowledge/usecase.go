@@ -35,11 +35,11 @@ import (
 	markdownsplitter "github.com/cloudwego/eino-ext/components/document/transformer/splitter/markdown"
 	"github.com/cloudwego/eino-ext/components/document/transformer/splitter/recursive"
 	"github.com/cloudwego/eino/schema"
-	model "github.com/ongridio/ongrid/internal/manager/model/knowledge"
-	"github.com/ongridio/ongrid/internal/pkg/embedding"
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/qdrantx"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/knowledge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/embedding"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/qdrantx"
 )
 
 // RepoStore is the narrow relational-data surface. *store.Repo

@@ -6,10 +6,10 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/ongridio/ongrid/internal/manager/biz/toolresult"
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	resultmodel "github.com/ongridio/ongrid/internal/manager/model/toolresult"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	resultmodel "github.com/abelit/nexus-hilbert/internal/manager/model/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 type authorizedResultRepo struct {

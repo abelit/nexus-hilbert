@@ -12,14 +12,14 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/alert/investigator"
-	bizaudit "github.com/ongridio/ongrid/internal/manager/biz/audit"
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
-	auditmodel "github.com/ongridio/ongrid/internal/manager/model/audit"
-	auditmw "github.com/ongridio/ongrid/internal/manager/server/middleware"
-	svc "github.com/ongridio/ongrid/internal/manager/service/alert"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/alert/investigator"
+	bizaudit "github.com/abelit/nexus-hilbert/internal/manager/biz/audit"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
+	auditmw "github.com/abelit/nexus-hilbert/internal/manager/server/middleware"
+	svc "github.com/abelit/nexus-hilbert/internal/manager/service/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 type IncidentService interface {

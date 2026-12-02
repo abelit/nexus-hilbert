@@ -31,9 +31,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/cmdpolicy"
-	"github.com/ongridio/ongrid/internal/edgeagent/host_files"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/cmdpolicy"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/host_files"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // DefaultPolicyOverridePath is the fixed location an operator may drop

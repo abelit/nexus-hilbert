@@ -15,7 +15,7 @@
 package citype
 
 import (
-	cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
+	cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // RelationType is the relation-type dictionary (c_relation_types) — the

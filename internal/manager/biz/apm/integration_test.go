@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
-	"github.com/ongridio/ongrid/internal/pkg/tracequery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracequery"
 )
 
 // Run through scripts/apm-test/run.sh. Real OTLP -> Tempo 2.10 -> Prometheus

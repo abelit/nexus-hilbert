@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/cloudwego/eino/compose"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 )
 
 // ErrHumanApprovalUnavailable fails closed when a tool requires confirmation

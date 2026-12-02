@@ -3,12 +3,12 @@ package store
 import (
 	"gorm.io/gorm"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 )
 
 // Migrate registers the manager/edge model with gorm's AutoMigrate. It is
-// dialect-agnostic and suitable for both MySQL and SQLite; cmd/ongrid wires
+// dialect-agnostic and suitable for both MySQL and SQLite; cmd/nexus-hilbert wires
 // it through dbx.RunMigrations at startup.
 func Migrate(db *gorm.DB) error {
 	if dbx.NeedsDeleteMarkerMigration(db, model.Edge{}.TableName()) {

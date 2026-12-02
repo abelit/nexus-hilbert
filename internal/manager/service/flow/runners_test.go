@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	bizflow "github.com/ongridio/ongrid/internal/manager/biz/flow"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	bizflow "github.com/abelit/nexus-hilbert/internal/manager/biz/flow"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 type llmClientFunc func(context.Context, llm.ChatReq) (*llm.ChatResp, error)

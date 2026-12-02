@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
-	"github.com/ongridio/ongrid/internal/pkg/tracequery"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracequery"
 )
 
 type accessSessions struct {
@@ -135,11 +135,11 @@ func TestRawTraceOwnershipBoundaries(t *testing.T) {
 
 func TestBuiltInTraceScopesAndMissingRoots(t *testing.T) {
 	for _, scope := range []string{
-		"github.com/ongridio/ongrid/internal/manager/biz/aiops/chatruntime",
-		"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v2/chatruntime",
-		"github.com/ongridio/ongrid/internal/manager/biz/aiops/agent",
-		"github.com/ongridio/ongrid/internal/manager/biz/aiops/graph",
-		"github.com/ongridio/ongrid/internal/pkg/llm",
+		"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/chatruntime",
+		"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v2/chatruntime",
+		"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/agent",
+		"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/graph",
+		"github.com/abelit/nexus-hilbert/internal/pkg/llm",
 	} {
 		t.Run(scope, func(t *testing.T) {
 			for _, session := range []string{"owned", "foreign", ""} {

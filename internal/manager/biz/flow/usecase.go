@@ -16,9 +16,9 @@ import (
 
 	"github.com/google/uuid"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/flow"
-	"github.com/ongridio/ongrid/internal/pkg/envcompat"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/flow"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Repo is the flow-definition persistence contract.

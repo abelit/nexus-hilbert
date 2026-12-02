@@ -13,9 +13,9 @@ import (
 
 	"github.com/glebarez/sqlite"
 	"github.com/google/uuid"
-	model "github.com/ongridio/ongrid/internal/manager/model/toolresult"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/resultfile"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultfile"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )

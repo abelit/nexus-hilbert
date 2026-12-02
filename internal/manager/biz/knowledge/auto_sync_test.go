@@ -13,9 +13,9 @@ import (
 	"time"
 
 	"github.com/glebarez/sqlite"
-	store "github.com/ongridio/ongrid/internal/manager/data/knowledge/store"
-	model "github.com/ongridio/ongrid/internal/manager/model/knowledge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	store "github.com/abelit/nexus-hilbert/internal/manager/data/knowledge/store"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/knowledge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"gorm.io/gorm"
 )
 

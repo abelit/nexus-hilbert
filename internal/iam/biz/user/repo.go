@@ -3,7 +3,7 @@ package user
 import (
 	"context"
 
-	"github.com/ongridio/ongrid/internal/iam/model"
+	"github.com/abelit/nexus-hilbert/internal/iam/model"
 )
 
 // Repo is the iam/user persistence contract. Implemented in

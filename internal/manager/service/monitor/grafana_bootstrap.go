@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"time"
 
-	managerbizgrafana "github.com/ongridio/ongrid/internal/manager/biz/grafana"
-	managerbizmonitor "github.com/ongridio/ongrid/internal/manager/biz/monitor"
+	managerbizgrafana "github.com/abelit/nexus-hilbert/internal/manager/biz/grafana"
+	managerbizmonitor "github.com/abelit/nexus-hilbert/internal/manager/biz/monitor"
 )
 
 // BootstrapGrafana creates the embedded service account and seeds its dashboard.

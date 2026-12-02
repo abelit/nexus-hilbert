@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/prom"
+	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
 )
 
 // RunWorkerMetrics samples active worker sessions until shutdown.
