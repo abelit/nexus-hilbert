@@ -9,6 +9,26 @@ func TestShellSubprotocolsPreferNew(t *testing.T) {
 	}
 }
 
+func TestAgentSupportsTargetPreface(t *testing.T) {
+	cases := map[string]bool{
+		"v0.22.5":      false,
+		"0.22.5":       false,
+		"v0.23.0":      true,
+		"v0.23.0-rc.1": true,
+		"0.23.1":       true,
+		"v0.24.0":      true,
+		"v1.0.0":       true,
+		"":             false,
+		"dev":          false,
+		"v0.22":        false,
+	}
+	for version, want := range cases {
+		if got := AgentSupportsTargetPreface(version); got != want {
+			t.Fatalf("AgentSupportsTargetPreface(%q) = %v, want %v", version, got, want)
+		}
+	}
+}
+
 func TestParseTargetPreface(t *testing.T) {
 	cases := []struct {
 		line   string

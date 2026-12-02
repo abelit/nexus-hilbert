@@ -268,7 +268,7 @@ func (h *Handler) openVNC(w http.ResponseWriter, r *http.Request) {
 		_ = conn.WriteMessage(websocket.TextMessage, []byte("open VNC stream: "+err.Error()))
 		return
 	}
-	if _, err := stream.Write([]byte(protocol.TargetPrefaceLegacy + "127.0.0.1:5900\n")); err != nil {
+	if _, err := stream.Write([]byte(h.targetPreface(r.Context(), ticket.EdgeID) + "127.0.0.1:5900\n")); err != nil {
 		_ = stream.Close()
 		_ = conn.WriteMessage(websocket.TextMessage, []byte("write VNC preface: "+err.Error()))
 		return

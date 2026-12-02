@@ -34,11 +34,11 @@ func newFMTestServer(t *testing.T, writableRoot string) *httptest.Server {
 	sandbox := t.TempDir()
 	t.Setenv("ONGRID_EDGE_TRANSFER_DIR", sandbox)
 	h := &Handler{
-		tickets:    map[string]shellTicket{},
-		failures:   map[string]authFailures{},
-		streamer:   fmStreamer{},
-		devices:    fileFakeDevices{},
-		edges:      fileFakeEdges{},
+		tickets:          map[string]shellTicket{},
+		failures:         map[string]authFailures{},
+		streamer:         fmStreamer{},
+		devices:          fileFakeDevices{},
+		edges:            fileFakeEdges{},
 		log:              slog.Default(),
 		writeRoots:       func(context.Context) []string { return []string{writableRoot} },
 		maxUploadBytesFn: func(context.Context) int64 { return 8 << 30 },

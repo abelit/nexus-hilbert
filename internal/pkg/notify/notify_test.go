@@ -92,6 +92,18 @@ func TestFeishuSenderSignsPayload(t *testing.T) {
 	}
 }
 
+func TestGenericWebhookSignsWithBothHeaders(t *testing.T) {
+	_, headers, err := signGenericWebhook("https://example.test", "secret", []byte(`{"a":1}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	newSig := headers["X-Nexus-Hilbert-Signature"]
+	legacySig := headers["X-Ongrid-Signature"]
+	if !strings.HasPrefix(newSig, "sha256=") || newSig != legacySig {
+		t.Fatalf("signature headers = %#v", headers)
+	}
+}
+
 func TestDingTalkSenderSignsURL(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("timestamp") == "" {

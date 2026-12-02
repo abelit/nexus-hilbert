@@ -20,7 +20,7 @@ export type OpenShellParams = {
   baseUrl?: string;
 };
 
-const SUBPROTOCOL = 'ongrid.shell.v1';
+const SUBPROTOCOL = 'nexus-hilbert.shell.v1';
 
 export function openShellSocket(
   deviceId: number | string,

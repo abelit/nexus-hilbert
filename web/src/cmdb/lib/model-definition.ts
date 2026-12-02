@@ -20,7 +20,8 @@ import type {
 // two admin-only sections are null with an explicit omission reason for other
 // roles.
 
-export const MODEL_DEFINITION_FORMAT = 'ongrid.cmdb.model' as const;
+export const MODEL_DEFINITION_FORMAT = 'nexus_hilbert.cmdb.model' as const;
+export const LEGACY_MODEL_DEFINITION_FORMATS = ['ongrid.cmdb.model'] as const;
 export const MODEL_DEFINITION_VERSION = 1 as const;
 
 export type DefinitionAttributeRef = {
