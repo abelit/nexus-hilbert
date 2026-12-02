@@ -5,6 +5,7 @@
 ^TRADEMARK\.md$
 ^NOTICE\.md$
 ^docs/superpowers/
+^docs/guides/fork-sync-workflow\.md$
 ^internal/pkg/envcompat/
 ^internal/pkg/protocol/
 ^scripts/check-brand\.sh$

@@ -35,6 +35,20 @@ if grep -q 'legacy.txt' <<<"$out"; then
   exit 1
 fi
 
+set +e
+report_out=$("$CHECK" --root "$tmp" --report 2>&1)
+report_status=$?
+set -e
+if [[ $report_status -ne 0 ]]; then
+  echo "check-brand test: --report must exit 0" >&2
+  printf '%s\n' "$report_out" >&2
+  exit 1
+fi
+if ! grep -q 'bad.txt' <<<"$report_out"; then
+  echo "check-brand test: --report did not list the forbidden file" >&2
+  exit 1
+fi
+
 clean="$tmp/clean"
 mkdir -p "$clean"
 printf 'Upstream: https://github.com/ongridio/ongrid\nONGRID_DATA_DIR=/var/lib/ongrid\n' >"$clean/ok.md"

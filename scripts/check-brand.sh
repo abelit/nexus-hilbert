@@ -2,7 +2,7 @@
 # Fail on ongrid references outside the reviewed allowlist.
 #
 # Usage:
-#   scripts/check-brand.sh [--root DIR] [--strict]
+#   scripts/check-brand.sh [--root DIR] [--strict] [--report]
 #
 # --strict is reserved for the P4 cleanup; it currently uses the same
 # allowlist. The script is intentionally not wired into CI until P2/P4.
@@ -11,6 +11,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ALLOWLIST="$SCRIPT_DIR/brand-allowlist.txt"
 ROOT=""
+REPORT=0
 
 while (( $# > 0 )); do
   case "$1" in
@@ -21,8 +22,12 @@ while (( $# > 0 )); do
     --strict)
       shift
       ;;
+    --report)
+      REPORT=1
+      shift
+      ;;
     *)
-      echo "usage: check-brand.sh [--root DIR] [--strict]" >&2
+      echo "usage: check-brand.sh [--root DIR] [--strict] [--report]" >&2
       exit 2
       ;;
   esac
@@ -58,6 +63,10 @@ done < <(grep -RIni \
   -I 'ongrid' . || true)
 
 if (( fail != 0 )); then
+  if (( REPORT )); then
+    echo "check-brand: report mode: forbidden references found (not failing)" >&2
+    exit 0
+  fi
   echo "check-brand: forbidden ongrid references found (see above)" >&2
   exit 1
 fi

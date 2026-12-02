@@ -27,7 +27,7 @@ jobs:
 
           const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
           const body = event.pull_request?.body || '';
-          const required = 'I have read and agree to the project contribution guide. Guide: https://github.com/ongridio/ongrid/blob/main/CONTRIBUTING.md';
+          const required = 'I have read and agree to the project contribution guide. Guide: https://github.com/abelit/nexus-hilbert/blob/main/CONTRIBUTING.md';
           const accepted = [
             required,
             'I have read and agree to the project contribution guide in [CONTRIBUTING.md](CONTRIBUTING.md).',
