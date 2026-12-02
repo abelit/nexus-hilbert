@@ -4,7 +4,7 @@
 
 ## 选择与范围
 
-保留已有结果存储、压缩、会话鉴权及读取界面，增加 `analyze_tool_results(inputs, expression)`。模型使用纯 Go 的 gojq 编写数据表达式；Manager 按需启动同一个 Ongrid 程序的短子进程，用完退出。无需 V8、Node、Python 分析运行时、独立 broker、分析容器或 Docker socket。
+保留已有结果存储、压缩、会话鉴权及读取界面，增加 `analyze_tool_results(inputs, expression)`。模型使用纯 Go 的 gojq 编写数据表达式；Manager 按需启动同一个 Nexus Hilbert 程序的短子进程，用完退出。无需 V8、Node、Python 分析运行时、独立 broker、分析容器或 Docker socket。
 
 表达式可以组合筛选、统计、分组、排序和关联。它不提供完整 Python/JavaScript 环境，也不执行其他工具。文本语义归纳仍需模型读取相关内容；本次未实现全量语义分批分析。
 
@@ -14,7 +14,7 @@
 flowchart LR
   M[模型：来源选择与 jq 表达式] --> A[Manager：会话鉴权和完整性检查]
   S[(现有结果存储)] -->|校验后的数据块| A
-  A -->|stdin 字节流| C[Ongrid 短子进程]
+  A -->|stdin 字节流| C[Nexus Hilbert 短子进程]
   C -->|逐条输入| J[gojq 表达式]
   J --> O[有界输出与读取覆盖范围]
   O --> S

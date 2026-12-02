@@ -1,6 +1,6 @@
 # Windows Edge 安装指南
 
-本文说明如何在 Windows Server 上安装、验证、升级和卸载 Ongrid Edge。Windows 制品由 Manager 以只读静态目录 `/edge/windows/` 提供，安装器负责下载校验、enrollment、ACL、服务安装和自检。
+本文说明如何在 Windows Server 上安装、验证、升级和卸载 Nexus Hilbert Edge。Windows 制品由 Manager 以只读静态目录 `/edge/windows/` 提供，安装器负责下载校验、enrollment、ACL、服务安装和自检。
 
 构建矩阵、组件获取、发布附件与两平台安装布局的完整对照见 [Edge 构建、组件分发与安装布局](../design/edge-build-and-distribution.md)。
 

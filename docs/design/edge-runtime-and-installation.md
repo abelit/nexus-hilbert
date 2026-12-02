@@ -1,6 +1,6 @@
 # Edge Agent 运行时、命令策略与安装
 
-本文汇总 Ongrid Edge 侧的运行机制与安装方式，覆盖四个问题：
+本文汇总 Nexus Hilbert Edge 侧的运行机制与安装方式，覆盖四个问题：
 
 - Frontier 在 Edge 接入中承担什么角色；
 - `ongrid-edge` 做什么、如何接收 Manager 指令；

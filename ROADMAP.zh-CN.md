@@ -1,8 +1,8 @@
-# Ongrid 路线图
+# Nexus Hilbert 路线图
 
 _最近更新：2026-06-06 · English version: [`ROADMAP.md`](ROADMAP.md)_
 
-开源仓 Ongrid 的工作路线图。把 2026-06-06 规划讨论的新方向与散落在
+开源仓 Nexus Hilbert 的工作路线图。把 2026-06-06 规划讨论的新方向与散落在
 ADR / HLD / PRD / 历史规划备忘录里的 backlog 合到一起。
 
 ## 图例
@@ -14,7 +14,7 @@ ADR / HLD / PRD / 历史规划备忘录里的 backlog 合到一起。
 
 ## 指导原则
 
-Ongrid 的护城河是 `geminio` 双向通道 + AI agent 能在客户机器上**真动手**。
+Nexus Hilbert 的护城河是 `geminio` 双向通道 + AI agent 能在客户机器上**真动手**。
 三件套（指标 / 日志 / 链路）是入场券，不是差异化。每一条 roadmap 项都
 回答一个问题：**这事是不是让 agent 多一种动手能力、或者让 incident 时
 间线多一个动作？** 纯展示型功能让位。
@@ -32,7 +32,7 @@ Ongrid 的护城河是 `geminio` 双向通道 + AI agent 能在客户机器上**
   - 读 HLD-010 audit log 作为 "0 号病人" 候选
   - 经 `Registry.SetAuditLister` 连入
 - **A.3** `□` 边端变更事件源
-  - 当前 audit log 只看得到走 Ongrid 的变更
+  - 当前 audit log 只看得到走 Nexus Hilbert 的变更
   - 订阅 `journald` + `dockerd events` + `apt` / `dnf` history
   - 让外部 SSH、带外部署、容器 churn 也能进 RCA 候选集
 - **A.4** `□` 有向依赖边 + 基线
@@ -187,7 +187,7 @@ Ongrid 的护城河是 `geminio` 双向通道 + AI agent 能在客户机器上**
   - `kube_logs`（streaming）/ `kube_events` / `kube_top`
   - `kube_exec` 走 dangerous 等级
 - **F.1.3** `□` Operator / CRD 部署
-  - `OngridEdge` CRD
+  - `Nexus HilbertEdge` CRD
   - DaemonSet 模式
   - 跟 ADR-024 bundle upgrade 对齐
 - **F.1.4** `□` K8s 拓扑

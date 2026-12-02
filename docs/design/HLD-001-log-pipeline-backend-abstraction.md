@@ -102,7 +102,7 @@ assignment 仅保存检查所需的 desired/applied generation、probe 状态、
 - 旧告警迁移失败不改变当前后端；如果迁移已完成而后端验证/选择随后失败，规范化的 `log_search` 仍可在原后端继续执行。
 - Edge 配置校验失败时保留本机上一份可运行配置并上报错误。
 - 旧后端数据继续保留，但产品只查询当前选中的后端，不迁移、不联邦查询。
-- Promtail 不再属于当前制品；紧急回退使用上一 Ongrid 发布版本。
+- Promtail 不再属于当前制品；紧急回退使用上一 Nexus Hilbert 发布版本。
 
 ## 验证
 

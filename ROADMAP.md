@@ -1,8 +1,8 @@
-# Ongrid Roadmap
+# Nexus Hilbert Roadmap
 
 _Last updated: 2026-06-06 · Chinese version: [`ROADMAP.zh-CN.md`](ROADMAP.zh-CN.md)_
 
-Working roadmap for the open-core Ongrid project. Merges user-driven
+Working roadmap for the open-core Nexus Hilbert project. Merges user-driven
 ideas from the 2026-06-06 planning session with the historical backlog
 scattered across ADRs, HLDs, PRDs, and prior planning memos.
 
@@ -15,7 +15,7 @@ scattered across ADRs, HLDs, PRDs, and prior planning memos.
 
 ## Guiding principle
 
-Ongrid's moat is the `geminio` two-way tunnel plus an AI agent that can
+Nexus Hilbert's moat is the `geminio` two-way tunnel plus an AI agent that can
 take action on customer hosts. The three pillars (metrics / logs /
 traces) are the entry ticket, not the differentiator. Every roadmap
 item answers one question: **does this let the agent act, or surface a
@@ -35,7 +35,7 @@ across sections.
   - reads HLD-010 audit log as patient-zero candidates
   - wired through `Registry.SetAuditLister`
 - **A.3** `□` Edge-side change watcher
-  - today's audit log only sees Ongrid-mediated changes
+  - today's audit log only sees Nexus Hilbert-mediated changes
   - subscribe to `journald` + `dockerd events` + `apt` / `dnf` history
   - surfaces external SSH, out-of-band deploys, container churn
 - **A.4** `□` Directed dependency edges + baselines
@@ -191,7 +191,7 @@ across sections.
   - `kube_logs` (streaming), `kube_events`, `kube_top`
   - `kube_exec` gated as dangerous
 - **F.1.3** `□` Operator / CRD deployment
-  - `OngridEdge` CRD
+  - `Nexus HilbertEdge` CRD
   - DaemonSet mode
   - aligned with ADR-024 bundle upgrade
 - **F.1.4** `□` K8s topology

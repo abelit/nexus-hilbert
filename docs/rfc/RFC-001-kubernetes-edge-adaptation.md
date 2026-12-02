@@ -9,7 +9,7 @@
 
 ## 背景
 
-Ongrid 现有 edge 以主机为中心运行：edge 主动外连 manager/frontier tunnel，首次连接后通过 `register_edge` 同步主机信息，manager 创建或更新 `Device`，后续指标、日志、trace、告警和 AI 工具统一围绕 `device_id` 关联。
+Nexus Hilbert 现有 edge 以主机为中心运行：edge 主动外连 manager/frontier tunnel，首次连接后通过 `register_edge` 同步主机信息，manager 创建或更新 `Device`，后续指标、日志、trace、告警和 AI 工具统一围绕 `device_id` 关联。
 
 Kubernetes 接入不能让所有 Pod 复用同一组 edge 凭证。一个 edge identity 对应一个 tunnel session 和一个 host device，如果 DaemonSet Pod 复用身份，多节点会互相覆盖在线状态、心跳、插件健康和 `device_id` 标签。
 
@@ -19,7 +19,7 @@ Kubernetes 接入不能让所有 Pod 复用同一组 edge 凭证。一个 edge i
 
 ## 目标
 
-- 一个标准 Kubernetes 集群可以通过 Helm 一次接入 Ongrid。
+- 一个标准 Kubernetes 集群可以通过 Helm 一次接入 Nexus Hilbert。
 - 每个 Kubernetes Node 都能作为一个 `Device` 出现在现有 Devices / Monitor / Alerts / AI 工具链路里。
 - controller 负责 Kubernetes API watch、资源快照、事件采集和 K8s 写动作。
 - node agent 复用现有 edge 主机能力，负责节点主机指标、日志、trace、插件健康和受控诊断。
@@ -69,7 +69,7 @@ flowchart LR
 ## 接入流程
 
 1. 用户在 `/kubernetes` 创建集群，manager 生成集群记录和 bootstrap token。
-2. UI 生成远程 Helm 命令，固定从 CNB OCI 制品库 `oci://helm.cnb.cool/ongridio/ongrid-edge` 拉取与当前 Ongrid 版本一致的 chart；manager 不再分发本地 chart。
+2. UI 生成远程 Helm 命令，固定从 CNB OCI 制品库 `oci://helm.cnb.cool/ongridio/ongrid-edge` 拉取与当前 Nexus Hilbert 版本一致的 chart；manager 不再分发本地 chart。
 3. Chart 默认从 `docker.cnb.cool/ongridio/ongrid-edge:<appVersion>` 拉取 amd64/arm64 多架构镜像，也允许通过 `image.repository` 和 `image.tag` 覆盖。
 4. 用户在目标集群执行 Helm 命令，传入：
    - `manager.publicURL`

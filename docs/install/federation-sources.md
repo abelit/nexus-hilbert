@@ -1,6 +1,6 @@
 # 外部告警 / 工单源与 CI 监控链接
 
-本说明对应 [ADR-038](../adr/ADR-038-external-observability-sources.md)。Ongrid 只读查询外部
+本说明对应 [ADR-038](../adr/ADR-038-external-observability-sources.md)。Nexus Hilbert 只读查询外部
 告警库（nexus-morse）与钉钉 ITSM，不落库、不做写回；CI 监控链接复用全局 Grafana / Prometheus。
 
 ## 前置条件

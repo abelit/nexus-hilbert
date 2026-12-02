@@ -143,7 +143,7 @@ flowchart LR
 | Controller | enroll、controller tunnel、inventory list/watch、只读查询、审批后的 K8s 写动作、数据面配置发布 | OTLP receiver、KSM scrape、logs/traces/metrics 数据转发 |
 | Telemetry Gateway | OTLP gRPC/HTTP receiver、K8s metadata enrichment、batch、queue、retry、向观测后端导出 | KSM scrape、inventory、K8s 写动作、controller tunnel、主机能力 |
 | Metrics Scraper | 单活抓取 KSM、标签规范化、限流、batch、直接 remote_write | OTLP receiver、inventory、K8s 写动作、controller tunnel |
-| kube-state-metrics | 只读 list/watch Kubernetes 资源并暴露状态指标 | remote_write、Controller inventory、Ongrid action |
+| kube-state-metrics | 只读 list/watch Kubernetes 资源并暴露状态指标 | remote_write、Controller inventory、Nexus Hilbert action |
 | Node Edge | 现有节点主机采集与诊断 | 不承担集群集中式 Gateway 的控制职责 |
 
 Controller 保持 `replicas: 1`，但遥测吞吐和 KSM scrape 大小不再影响它。控制面 HA 作为后续独立阶段，通过 Kubernetes Lease leader election 实现，不与数据面扩容绑定。
@@ -506,7 +506,7 @@ Hook 会先停止 Metrics Scraper，最终 manifest 再恢复 Controller 的 emb
 
 ### 方案 D：要求客户安装 OpenTelemetry Operator
 
-完全使用客户自有 Gateway/Collector，Ongrid 只提供 exporter 配置。
+完全使用客户自有 Gateway/Collector，Nexus Hilbert 只提供 exporter 配置。
 
 保留为高级接入方式，但不能作为默认方案。它把版本、RBAC、升级和故障排查责任转嫁给用户，也不解决开箱即用安装的单 Controller OOM。
 

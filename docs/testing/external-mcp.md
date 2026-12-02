@@ -33,7 +33,7 @@
 
 ## 客户端确认策略（历史，已替换）
 
-按用户要求取消所有新外部 MCP 写请求的 Ongrid 二次审批，人工确认由 WorkBuddy 等客户端负责。专用资源工具、主机/Kubernetes 动作、通知/页面工具和平台 API 均经同一个操作入口按 PAT 权限执行。服务端不证明客户端是否弹出确认窗口；预检查、版本校验、幂等、加密和审计保持有效。
+按用户要求取消所有新外部 MCP 写请求的 Nexus Hilbert 二次审批，人工确认由 WorkBuddy 等客户端负责。专用资源工具、主机/Kubernetes 动作、通知/页面工具和平台 API 均经同一个操作入口按 PAT 权限执行。服务端不证明客户端是否弹出确认窗口；预检查、版本校验、幂等、加密和审计保持有效。
 
 - 本机 Manager 更新至 `dev-external-mcp-20261029.2`，Web 更新至 `dev-external-mcp-20261029.4`。仅更新两个镜像引用，保存配置和回滚快照；环境变量、挂载及 WorkBuddy 配置未改。
 - biz/service/server 三个 externalmcp 包及 `cmd/ongrid` 的 race 测试通过。回归确认 API 写入直接入队、不创建 Approval、请求仍加密、幂等重试不重复执行；旧审批的恢复和取消仍有效。
@@ -47,8 +47,8 @@
 
 - WorkBuddy 5.9.3 日志显示首次发现工具失败：`list_monitor_panels` 和 `query_alert_rules` 的 `inputSchema.required` 为 `null`，客户端要求数组；紧随其后的连接尝试返回 HTTP 429，遮蔽了最初的 schema 错误。
 - 在共用 `objectSchema` 入口将无必填项编码为 `[]`；回归覆盖所有资源工具的公开 schema。修改前两个分页工具的测试失败，修改后 service/biz/server 三个 externalmcp 包的完整 race 测试通过。
-- 只更新 Ongrid Manager 镜像，保留原有 IP/PAT/owner 限流、并发与写入限制。未修改 WorkBuddy 的地址、Token 或任何配置。
-- 使用 WorkBuddy 已保存配置手动重连后，管理窗口显示 Ongrid `51/51 个工具已启用`；健康与就绪检查均返回 200。此结果只证明连接和发现，未通过 WorkBuddy 执行真实资源动作。
+- 只更新 Nexus Hilbert Manager 镜像，保留原有 IP/PAT/owner 限流、并发与写入限制。未修改 WorkBuddy 的地址、Token 或任何配置。
+- 使用 WorkBuddy 已保存配置手动重连后，管理窗口显示 Nexus Hilbert `51/51 个工具已启用`；健康与就绪检查均返回 200。此结果只证明连接和发现，未通过 WorkBuddy 执行真实资源动作。
 - 原有连续突发请求仍可能返回 429，应遵守 `Retry-After`；本次未提高限额，也不把单次重连成功当作任意重连压力验收。
 
 ## 平台能力扩展验收

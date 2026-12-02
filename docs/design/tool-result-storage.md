@@ -1,4 +1,4 @@
-# Ongrid 工具结果压缩存储与按需读取方案
+# Nexus Hilbert 工具结果压缩存储与按需读取方案
 
 - 状态：首期核心代码已实现，新结果捕获由管理员在「设置 → 实验室 → 大结果存储」开启，默认关闭。首期存储流程此前已在本机测试环境完成三组模拟对话验收。
 - 日期：2026-11-16。
@@ -136,7 +136,7 @@ tool-results/<date>/<shard>/<result-id>/
 
 - 独立本地盘不能让请求随意漂移到其他 Manager。多副本上线必须先完成共享后端验收，不能依赖粘性会话掩盖故障转移问题。
 - 对象存储写入成功、校验完成后才将 metadata 置为 ready。数据库不长期保存预签名 URL。
-- 下载经过 Ongrid 鉴权；需要临时直链时，在读取时短期签发。
+- 下载经过 Nexus Hilbert 鉴权；需要临时直链时，在读取时短期签发。
 - 第一期无需引入一个全平台文件服务，也无需为了单机部署新建 MinIO 集群。
 
 ### 5.4 压缩与随机读取
@@ -500,11 +500,11 @@ cursor 绑定 result_id、内容版本、part、查询指纹、偏移和有效�
 
 ### 不同 MCP 的大结果如何进入模型上下文
 
-MCP 定义工具响应可以携带的内容。服务可以提供结构化结果、文本、资源或链接，也可以声明输出 schema。标准游标分页适用于工具目录、资源目录等列表操作。单个业务工具返回的记录字段、分页参数和总数由该工具定义。Ongrid 的 `result_id`、行筛选和完整性检查属于客户端能力。[工具结果规范](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#tool-result) · [分页适用范围](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination#operations-supporting-pagination)
+MCP 定义工具响应可以携带的内容。服务可以提供结构化结果、文本、资源或链接，也可以声明输出 schema。标准游标分页适用于工具目录、资源目录等列表操作。单个业务工具返回的记录字段、分页参数和总数由该工具定义。Nexus Hilbert 的 `result_id`、行筛选和完整性检查属于客户端能力。[工具结果规范](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#tool-result) · [分页适用范围](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination#operations-supporting-pagination)
 
 Claude Code 将超过阈值的成功非图片结果保存到会话文件，给模型路径供后续读取。Codex 的公开实现对写入模型历史的 MCP 结果施加输出预算，Code Mode 可处理原始结果。Anthropic 的工程示例进一步展示了在执行环境过滤一万行数据后，只返回计数和少量样本的做法。[Claude Code 文档](https://code.claude.com/docs/en/mcp#mcp-output-limits-and-warnings) · [Codex 的 MCP 输出实现](https://github.com/openai/codex/blob/afe555b9d3e95b4f58b247212565070f1555bc5d/codex-rs/core/src/tools/context.rs#L216-L282) · [Anthropic 的筛选示例](https://www.anthropic.com/engineering/code-execution-with-mcp)
 
-Ongrid 复用会话内的结果引用。模型看到有界预览后，可在同一份保存结果上查看字段、定位文本、筛选行或执行流式计算。一个明确的记录数组可直接查询。发现多个候选时返回路径，请模型依据任务选择。收据、查询、跨页收集和 HTML 导出共用行发现规则。模型选择“哪些字段表达用户条件”，Manager 执行筛选并返回计数。查询只覆盖一页或源数据已截断时，需要在回答里说明范围。[调用示例与容量边界](../install/tool-results.md#finding-data-in-an-unfamiliar-result)
+Nexus Hilbert 复用会话内的结果引用。模型看到有界预览后，可在同一份保存结果上查看字段、定位文本、筛选行或执行流式计算。一个明确的记录数组可直接查询。发现多个候选时返回路径，请模型依据任务选择。收据、查询、跨页收集和 HTML 导出共用行发现规则。模型选择“哪些字段表达用户条件”，Manager 执行筛选并返回计数。查询只覆盖一页或源数据已截断时，需要在回答里说明范围。[调用示例与容量边界](../install/tool-results.md#finding-data-in-an-unfamiliar-result)
 
 ### 其他存储与上下文处理参考
 
@@ -516,7 +516,7 @@ Ongrid 复用会话内的结果引用。模型看到有界预览后，可在同�
 - [Anthropic：通过代码处理 MCP 大结果](https://www.anthropic.com/engineering/code-execution-with-mcp)：在执行环境中筛选和聚合，避免把全部数据送入上下文。
 - [Claim Check 模式](https://learn.microsoft.com/en-us/azure/architecture/patterns/claim-check)：主记录保存引用，外部存储保存大载荷，同时处理发布一致性与生命周期。
 
-以上参考支持架构方向，不构成各家云端内部存储实现的证据。本文所有阈值、数据模型和实施分期均为针对 Ongrid 的设计建议。
+以上参考支持架构方向，不构成各家云端内部存储实现的证据。本文所有阈值、数据模型和实施分期均为针对 Nexus Hilbert 的设计建议。
 
 
 ## 18. 首期统一契约与实现边界
@@ -604,13 +604,13 @@ Cursor 使用签名，绑定结果 ID、内容校验和、查询参数、继续�
 
 ### 18.7 流式数据表达式分析（2026-11-17）
 
-保留现有存储、鉴权和有界读取，新增 `analyze_tool_results(inputs, expression)`。输入指定结果 ID、格式和 JSON Pointer；模型用 jq `inputs` 迭代器逐条处理记录。Manager 通过已有块校验读取器向 Ongrid 自身的短子进程传输数据，不整体读取或 Base64 编码。原生 JSON、MCP 文本内嵌 JSON、CSV 和文本行都支持逐条解析。
+保留现有存储、鉴权和有界读取，新增 `analyze_tool_results(inputs, expression)`。输入指定结果 ID、格式和 JSON Pointer；模型用 jq `inputs` 迭代器逐条处理记录。Manager 通过已有块校验读取器向 Nexus Hilbert 自身的短子进程传输数据，不整体读取或 Base64 编码。原生 JSON、MCP 文本内嵌 JSON、CSV 和文本行都支持逐条解析。
 
 ```mermaid
 flowchart LR
   M[模型：来源选择与 jq 表达式] --> A[Manager：鉴权及完整性检查]
   S[(现有结果存储)] -->|有界块读取| A
-  A -->|stdin 字节流| C[同一 Ongrid 程序的短子进程]
+  A -->|stdin 字节流| C[同一 Nexus Hilbert 程序的短子进程]
   C -->|逐条输入和受限计算| O[输出与实际读取覆盖范围]
   O --> S
   S -->|小结果或结果引用| M

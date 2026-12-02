@@ -1,6 +1,6 @@
 # 应用性能：接入、验收与告警排障
 
-适用版本：本分支使用 Tempo 2.10.0、Prometheus 2.54.0、Collector Contrib 0.157.0，复用当前日志后端和 Pyroscope。入口为「监控告警 → 应用性能」。不需要安装 Ongrid 自研语言探针。
+适用版本：本分支使用 Tempo 2.10.0、Prometheus 2.54.0、Collector Contrib 0.157.0，复用当前日志后端和 Pyroscope。入口为「监控告警 → 应用性能」。不需要安装 Nexus Hilbert 自研语言探针。
 
 ## 内置 Manager 标识
 
@@ -47,7 +47,7 @@ service:
       exporters: [otlphttp/existing, otlphttp/ongrid]
 ```
 
-这是合并到已有配置的片段，需保留 receivers/processors 及原鉴权。各 exporter 使用独立队列/重试；迁移完成删除旧出口。另外为 Metrics pipeline 配置 Ongrid OTLP 出口，携带相同资源属性。主 RED 来自应用 Metrics，Trace 分支可独立采样；依赖图和 Trace 样本视图仍受采样影响。不要将重复出口或新旧两套指标相加。
+这是合并到已有配置的片段，需保留 receivers/processors 及原鉴权。各 exporter 使用独立队列/重试；迁移完成删除旧出口。另外为 Metrics pipeline 配置 Nexus Hilbert OTLP 出口，携带相同资源属性。主 RED 来自应用 Metrics，Trace 分支可独立采样；依赖图和 Trace 样本视图仍受采样影响。不要将重复出口或新旧两套指标相加。
 
 ## 3. 日志关联
 
@@ -126,7 +126,7 @@ cd web && npm test -- src/api/apm.test.ts src/pages/Apm.test.tsx src/pages/Logs.
 
 ## 5. 运行时与按需 Profile
 
-运行时页面复用已有官方采集组件，不要求安装 Ongrid SDK。指标需带 `service_name`（或 `service`）、`service_namespace`、`deployment_environment_name`，并建议带 `service_instance_id` 与 `service_version`；所有图表沿用设备、集群、版本、实例筛选。未收到支持的指标时提示检查运行时采集与资源标识，不按服务同名猜测主机指标归属。
+运行时页面复用已有官方采集组件，不要求安装 Nexus Hilbert SDK。指标需带 `service_name`（或 `service`）、`service_namespace`、`deployment_environment_name`，并建议带 `service_instance_id` 与 `service_version`；所有图表沿用设备、集群、版本、实例筛选。未收到支持的指标时提示检查运行时采集与资源标识，不按服务同名猜测主机指标归属。
 
 | 图表 | 采集来源与口径 |
 | --- | --- |

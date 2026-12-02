@@ -8,7 +8,7 @@
 
 ## 背景
 
-Ongrid 当前把外部 Loki/Tempo endpoint 解析后直接下发给 Edge，内置后端才通过 Manager Nginx 鉴权反向代理。若新增 Elasticsearch 后把日志正文先转发给 Manager，会引入额外带宽、CPU、单点和背压故障域，并与 ADR-029 的遥测数据面分离原则相冲突。
+Nexus Hilbert 当前把外部 Loki/Tempo endpoint 解析后直接下发给 Edge，内置后端才通过 Manager Nginx 鉴权反向代理。若新增 Elasticsearch 后把日志正文先转发给 Manager，会引入额外带宽、CPU、单点和背压故障域，并与 ADR-029 的遥测数据面分离原则相冲突。
 
 同时，外部 Elasticsearch 需要独立写凭证，而普通插件快照有意不携带第三方密钥；写入链路和查询链路也可能使用不同网络地址与权限。
 

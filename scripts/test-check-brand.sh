@@ -41,3 +41,12 @@ printf 'Upstream: https://github.com/ongridio/ongrid\nONGRID_DATA_DIR=/var/lib/o
 
 "$CHECK" --root "$clean"
 echo "check-brand tests passed"
+
+# Repo-level notice check
+repo_root="$(cd "$SCRIPT_DIR/.." && pwd)"
+for needle in "based on" "AGPLv3" "ongridio/ongrid"; do
+  if ! grep -qi "$needle" "$repo_root/NOTICE.md" 2>/dev/null; then
+    echo "check-brand test: NOTICE.md is missing $needle" >&2
+    exit 1
+  fi
+done

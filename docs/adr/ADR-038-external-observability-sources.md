@@ -9,17 +9,17 @@ Prometheus 设置，以及两套「历史设置」。迁移评估发现：
 
 - Cantor 的告警/事件数据不在本地：告警实时查询 **nexus-morse**，事件查询
   **nexus-laplace-dingtalk**；Cantor 只保存连接、CI 映射、中心过滤器和展示列。
-- Cantor 用 `incident` 指代 ITSM 工单，而 Ongrid 的 `incident` 是原生告警实例，两者同名不同义。
-- Ongrid 已有成熟的原生告警子系统（规则、incident 生命周期、静默、通知、AI 根因分析），
+- Cantor 用 `incident` 指代 ITSM 工单，而 Nexus Hilbert 的 `incident` 是原生告警实例，两者同名不同义。
+- Nexus Hilbert 已有成熟的原生告警子系统（规则、incident 生命周期、静默、通知、AI 根因分析），
   以及全局 Prometheus / Grafana 集成、原生 panel 渲染、dashboard JSON 代理和深链。
 - Cantor 的 Grafana 反向代理会把 service-account token 注入浏览器可达路径；多连接设置与
-  Ongrid 的全局集成重复。
+  Nexus Hilbert 的全局集成重复。
 - CMDB 是独立 BC / 进程（ADR-035），manager 不得 import `internal/cmdb`，只能通过调用方
   JWT 的 HTTP 客户端访问（ADR-037）；后台上下文没有调用者时 fail-closed。
 
 ## 决策
 
-1. **只读联邦，不落库**。外部告警与工单始终由 upstream 拥有；Ongrid 不写入本地 incident 表、
+1. **只读联邦，不落库**。外部告警与工单始终由 upstream 拥有；Nexus Hilbert 不写入本地 incident 表、
    不做定时同步、不提供 ack/resolve 回写。列表/统计都是实时查询。
 2. **一个通用 `federation` 模块**。`kind` 区分 `external_alert`（morse）与 `itsm_ticket`
    （钉钉 ITSM）；连接、CI 映射、过滤器、展示列共享。ITSM 在代码、表、路由中一律称 `ticket`，

@@ -137,7 +137,7 @@ Controller active-active、高可用 KSM scrape 和超大集群 KSM 分片不包
 
 **优点：**
 
-- Ongrid 不必维护默认 Gateway 和 Scraper 生命周期；
+- Nexus Hilbert 不必维护默认 Gateway 和 Scraper 生命周期；
 - 已有成熟观测平台的客户可以复用其能力。
 
 **缺点：**

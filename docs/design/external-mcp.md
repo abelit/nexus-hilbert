@@ -44,7 +44,7 @@ flowchart LR
 | `host_restart_service` | `host:execute` + `devices:read` | 现有服务白名单，操作页确认后执行 |
 | `execute_k8s_action` | `k8s:write/delete/execute` | 持久预检查、资源版本及操作页确认 |
 
-K8s scale 使用 write，delete_pod 使用 delete，其余动作使用 execute。所有 K8s 真实写入先返回直达链接，用户在 Ongrid 操作确认页确认一次后执行；打开链接本身不执行。force/disable_eviction/delete_emptydir_data 另需 delete。dry-run 必须由真实 controller 成功响应，5 分钟凭据绑定账号、PAT、参数和 resourceVersion，数据库 CAS 消费一次。
+K8s scale 使用 write，delete_pod 使用 delete，其余动作使用 execute。所有 K8s 真实写入先返回直达链接，用户在 Nexus Hilbert 操作确认页确认一次后执行；打开链接本身不执行。force/disable_eviction/delete_emptydir_data 另需 delete。dry-run 必须由真实 controller 成功响应，5 分钟凭据绑定账号、PAT、参数和 resourceVersion，数据库 CAS 消费一次。
 
 ### 确认范围
 
