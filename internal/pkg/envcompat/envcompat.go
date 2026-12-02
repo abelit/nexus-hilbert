@@ -155,6 +155,19 @@ func Int64(suffix string, def int64) int64 {
 	return parsed
 }
 
+// Float parses a base-10 float and returns def on error.
+func Float(suffix string, def float64) float64 {
+	raw, ok, _ := Lookup(suffix)
+	if !ok {
+		return def
+	}
+	parsed, err := strconv.ParseFloat(strings.TrimSpace(raw), 64)
+	if err != nil {
+		return def
+	}
+	return parsed
+}
+
 // Duration accepts a Go duration or an integer number of seconds.
 func Duration(suffix string, def time.Duration) time.Duration {
 	raw, ok, _ := Lookup(suffix)

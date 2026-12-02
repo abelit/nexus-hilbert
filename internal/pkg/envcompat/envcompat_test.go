@@ -105,6 +105,15 @@ func TestIntAndPositiveInt(t *testing.T) {
 	}
 }
 
+func TestFloat(t *testing.T) {
+	resetWarningsForTest()
+	t.Setenv("NEXUS_HILBERT_FLOAT", "1.25")
+
+	if got := Float("FLOAT", 0); got != 1.25 {
+		t.Fatalf("Float = %v, want 1.25", got)
+	}
+}
+
 func TestDurationAndPositiveDuration(t *testing.T) {
 	resetWarningsForTest()
 	t.Setenv("NEXUS_HILBERT_DUR", "30")

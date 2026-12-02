@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/ongridio/ongrid/internal/pkg/envcompat"
 )
 
 // Config is the top-level runtime configuration shared by ongrid and
@@ -710,33 +712,23 @@ func Load() (*Config, error) {
 // getEnvBool parses a boolean env var. Accepts the usual strconv.ParseBool
 // values (1/0, t/f, true/false, TRUE/FALSE …); any other value returns def.
 func getEnvBool(key string, def bool) bool {
-	v, ok := os.LookupEnv(key)
-	if !ok || v == "" {
-		return def
-	}
-	if b, err := strconv.ParseBool(v); err == nil {
-		return b
-	}
-	return def
+	return envcompat.Bool(envcompat.Suffix(key), def)
 }
 
 func getEnv(key, def string) string {
-	if v, ok := os.LookupEnv(key); ok && v != "" {
-		return v
-	}
-	return def
+	return envcompat.Or(envcompat.Suffix(key), def)
 }
 
 func getOptionalURL(key, def string) string {
-	v, ok := os.LookupEnv(key)
-	if !ok || strings.TrimSpace(v) == "" {
+	value, ok, _ := envcompat.Lookup(envcompat.Suffix(key))
+	if !ok || strings.TrimSpace(value) == "" {
 		return def
 	}
-	switch strings.ToLower(strings.TrimSpace(v)) {
+	switch strings.ToLower(strings.TrimSpace(value)) {
 	case "off", "disabled", "disable", "none", "null":
 		return ""
 	default:
-		return strings.TrimSpace(v)
+		return strings.TrimSpace(value)
 	}
 }
 
@@ -767,20 +759,7 @@ func splitProviderModels(raw string) []string {
 }
 
 func getEnvCSV(key string, def []string) []string {
-	v, ok := os.LookupEnv(key)
-	if !ok || v == "" {
-		return def
-	}
-	parts := strings.FieldsFunc(v, func(r rune) bool {
-		return r == ',' || r == ';'
-	})
-	out := make([]string, 0, len(parts))
-	for _, part := range parts {
-		part = strings.TrimSpace(part)
-		if part != "" {
-			out = append(out, part)
-		}
-	}
+	out := envcompat.CSV(envcompat.Suffix(key), def)
 	if len(out) == 0 {
 		return def
 	}
@@ -788,38 +767,13 @@ func getEnvCSV(key string, def []string) []string {
 }
 
 func getEnvInt(key string, def int) int {
-	v, ok := os.LookupEnv(key)
-	if !ok || v == "" {
-		return def
-	}
-	if n, err := strconv.Atoi(v); err == nil {
-		return n
-	}
-	return def
+	return envcompat.Int(envcompat.Suffix(key), def)
 }
 
 func getEnvFloat(key string, def float64) float64 {
-	v, ok := os.LookupEnv(key)
-	if !ok || v == "" {
-		return def
-	}
-	if f, err := strconv.ParseFloat(v, 64); err == nil {
-		return f
-	}
-	return def
+	return envcompat.Float(envcompat.Suffix(key), def)
 }
 
 func getEnvDuration(key string, def time.Duration) time.Duration {
-	v, ok := os.LookupEnv(key)
-	if !ok || v == "" {
-		return def
-	}
-	if d, err := time.ParseDuration(v); err == nil {
-		return d
-	}
-	// Fall back to integer seconds for convenience.
-	if n, err := strconv.Atoi(v); err == nil {
-		return time.Duration(n) * time.Second
-	}
-	return def
+	return envcompat.Duration(envcompat.Suffix(key), def)
 }

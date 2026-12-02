@@ -415,3 +415,46 @@ func TestLoadCMDBAPIURL(t *testing.T) {
 		t.Fatalf("CMDB.APIURL = %q, want empty", cfg.CMDB.APIURL)
 	}
 }
+
+func TestEnvHelpersReadNewAndLegacyPrefixes(t *testing.T) {
+	t.Setenv("NEXUS_HILBERT_CONFIG_STR", "new")
+	t.Setenv("ONGRID_CONFIG_STR", "old")
+	if got := getEnv("ONGRID_CONFIG_STR", "def"); got != "new" {
+		t.Fatalf("getEnv = %q, want new", got)
+	}
+
+	t.Setenv("ONGRID_CONFIG_BOOL", "true")
+	if !getEnvBool("ONGRID_CONFIG_BOOL", false) {
+		t.Fatal("getEnvBool did not read the legacy prefix")
+	}
+
+	t.Setenv("NEXUS_HILBERT_CONFIG_CSV", " a, b; c ")
+	if got := strings.Join(getEnvCSV("ONGRID_CONFIG_CSV", nil), "|"); got != "a|b|c" {
+		t.Fatalf("getEnvCSV = %q, want a|b|c", got)
+	}
+
+	t.Setenv("NEXUS_HILBERT_CONFIG_INT", "-3")
+	if got := getEnvInt("ONGRID_CONFIG_INT", 7); got != -3 {
+		t.Fatalf("getEnvInt = %d, want -3", got)
+	}
+
+	t.Setenv("NEXUS_HILBERT_CONFIG_FLOAT", "1.5")
+	if got := getEnvFloat("ONGRID_CONFIG_FLOAT", 0); got != 1.5 {
+		t.Fatalf("getEnvFloat = %v, want 1.5", got)
+	}
+
+	t.Setenv("NEXUS_HILBERT_CONFIG_DUR", "30")
+	if got := getEnvDuration("ONGRID_CONFIG_DUR", time.Second); got != 30*time.Second {
+		t.Fatalf("getEnvDuration = %v, want 30s", got)
+	}
+
+	t.Setenv("NEXUS_HILBERT_CONFIG_URL", "off")
+	if got := getOptionalURL("ONGRID_CONFIG_URL", "http://def"); got != "" {
+		t.Fatalf("getOptionalURL = %q, want empty for off", got)
+	}
+
+	t.Setenv("ONGRID_CONFIG_LEGACY", "legacy")
+	if got := getEnv("ONGRID_CONFIG_LEGACY", "def"); got != "legacy" {
+		t.Fatalf("getEnv legacy fallback = %q, want legacy", got)
+	}
+}

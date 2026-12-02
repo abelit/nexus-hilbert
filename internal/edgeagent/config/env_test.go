@@ -48,3 +48,25 @@ func TestEdgeEnvironmentParsing(t *testing.T) {
 		t.Fatal("missing string fallback")
 	}
 }
+
+func TestEdgeEnvHelpersReadNewPrefix(t *testing.T) {
+	t.Setenv("NEXUS_HILBERT_TEST_ENV_NOTIFY", "enabled")
+	if !EnvBool("ONGRID_TEST_ENV_NOTIFY", false) {
+		t.Fatal("EnvBool did not read the new prefix")
+	}
+
+	t.Setenv("NEXUS_HILBERT_TEST_ENV_COUNT", "0")
+	if EnvInt("ONGRID_TEST_ENV_COUNT", 7) != 7 {
+		t.Fatal("EnvInt lost positive fallback for the new prefix")
+	}
+
+	t.Setenv("NEXUS_HILBERT_TEST_ENV_WAIT", "-1s")
+	if EnvDuration("ONGRID_TEST_ENV_WAIT", time.Minute) != time.Minute {
+		t.Fatal("EnvDuration lost positive fallback for the new prefix")
+	}
+
+	t.Setenv("NEXUS_HILBERT_TEST_ENV_STR", "new")
+	if EnvOr("ONGRID_TEST_ENV_STR", "default") != "new" {
+		t.Fatal("EnvOr did not read the new prefix")
+	}
+}
