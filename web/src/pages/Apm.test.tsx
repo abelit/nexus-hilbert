@@ -889,7 +889,7 @@ describe('Service resource scope', () => {
     fireEvent.click(screen.getByRole('tab', {name: '概览'}));
     await waitFor(() => expect(requests.some((url) => url.pathname.endsWith('/overview') && url.searchParams.get('service_version') === '1.1.0-demo' && url.searchParams.get('instance_id') === 'pod-2')).toBe(true));
     expect(screen.queryByRole('heading', {name: '实例资源与运行时'})).not.toBeInTheDocument();
-    const traces = new URL(screen.getByRole('link', {name: '查看链路'}).getAttribute('href')!, 'https://ongrid.test');
+    const traces = new URL(screen.getByRole('link', {name: '查看链路'}).getAttribute('href')!, 'https://nexus-hilbert.test');
     expect(traces.searchParams.get('q')).toContain('resource.service.version = "1.1.0-demo"');
     expect(traces.searchParams.get('q')).toContain('resource.service.instance.id = "pod-2"');
   });

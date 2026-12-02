@@ -179,8 +179,8 @@ describe('EdgeDetailPage network device layout', () => {
       http.get('/api/v1/devices/140', () =>
         HttpResponse.json({
           id: 140,
-          name: 'ongrid-netdev-b',
-          hostname: 'ongrid-netdev-b',
+          name: 'nexus-hilbert-netdev-b',
+          hostname: 'nexus-hilbert-netdev-b',
           os: 'network',
           arch: 'network',
           ip_address: '10.20.0.3',
@@ -194,7 +194,7 @@ describe('EdgeDetailPage network device layout', () => {
           device_id: 140,
           device_kind: 'network',
           management_address: '10.20.0.3',
-          sys_name: 'ongrid-netdev-b',
+          sys_name: 'nexus-hilbert-netdev-b',
           vendor: 'Nexus Hilbert Lab',
           model: 'Virtual Switch',
           reachability_status: 'reachable',
@@ -241,7 +241,7 @@ describe('EdgeDetailPage network device layout', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByText('ongrid-netdev-b');
+    await screen.findByText('nexus-hilbert-netdev-b');
     expect(screen.getByRole('tab', { name: '拓扑' })).toHaveAttribute('aria-selected', 'true');
   });
 });

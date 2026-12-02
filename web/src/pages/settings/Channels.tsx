@@ -745,7 +745,7 @@ function DeleteConfirm({
     >
       <div className="space-y-2 text-xs text-zinc-300">
         {err && <div className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-red-300">{err}</div>}
-        <p>{tr('删除后，关联的群 / DM 会话将不再可达。已有的 ongrid chat session 不会清除，仅断开映射。', 'After deletion, associated chats / DMs become unreachable. Existing ongrid chat sessions are kept, just unlinked.')}</p>
+        <p>{tr('删除后，关联的群 / DM 会话将不再可达。已有的 Nexus Hilbert chat session 不会清除，仅断开映射。', 'After deletion, associated chats / DMs become unreachable. Existing Nexus Hilbert chat sessions are kept, just unlinked.')}</p>
         <p className="text-zinc-500">app_id: <code className="font-mono">{target.app_id}</code></p>
       </div>
     </Modal>

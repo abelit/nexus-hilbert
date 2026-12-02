@@ -569,15 +569,15 @@ function InstallCard({
           <Field
             label={tr('绝对路径', 'Absolute path')}
             hint={tr(
-              'manager 主机上 admin 已 scp / 解压好的目录，例如 /var/lib/ongrid/uploads/etcd-tools',
-              'Directory on the manager host that an admin has already scp\'d / extracted, e.g. /var/lib/ongrid/uploads/etcd-tools',
+              'manager 主机上 admin 已 scp / 解压好的目录，例如 /var/lib/nexus-hilbert/uploads/etcd-tools',
+              'Directory on the manager host that an admin has already scp\'d / extracted, e.g. /var/lib/nexus-hilbert/uploads/etcd-tools',
             )}
           >
             <Input
               type="text"
               value={path}
               onChange={(e) => setPath(e.target.value)}
-              placeholder="/var/lib/ongrid/uploads/..."
+              placeholder="/var/lib/nexus-hilbert/uploads/..."
               disabled={!isAdmin || installing}
               className={inputClass}
             />

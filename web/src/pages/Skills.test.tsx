@@ -19,7 +19,7 @@ vi.mock('@/store/auth', () => ({
 }));
 
 const longDesc =
-  'Analyze database health and performance from ongrid database metrics sources. ' +
+  'Analyze database health and performance from Nexus Hilbert database metrics sources. ' +
   'Use this as the first tool for any MySQL question that exporter metrics can cover.';
 
 const skills = [

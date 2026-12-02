@@ -16,7 +16,7 @@ vi.mock('@/cmdb/api/files', () => ({
 
 const localConfig = {
   storage_backend: 'local' as const,
-  local_path: '/var/lib/ongrid/cmdb-files',
+  local_path: '/var/lib/nexus-hilbert/cmdb-files',
   s3_endpoint_url: '',
   s3_access_key: '',
   s3_secret_key: '',
@@ -41,10 +41,10 @@ describe('file storage settings', () => {
     render(<SettingsFileStorage />);
     const input = await screen.findByLabelText('本地目录');
     await user.clear(input);
-    await user.type(input, '/srv/ongrid/files');
+    await user.type(input, '/srv/nexus-hilbert/files');
     await user.click(screen.getByRole('button', { name: '保存' }));
     await waitFor(() =>
-      expect(saveMock).toHaveBeenCalledWith(expect.objectContaining({ local_path: '/srv/ongrid/files' })),
+      expect(saveMock).toHaveBeenCalledWith(expect.objectContaining({ local_path: '/srv/nexus-hilbert/files' })),
     );
     expect(await screen.findByText('文件存储设置已保存。')).toBeInTheDocument();
   });

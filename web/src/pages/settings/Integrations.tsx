@@ -628,7 +628,7 @@ function GrafanaCard() {
           '填 Grafana 根地址 + Service Account Token，「测试」验通，「同步」自动把托管数据源和默认 dashboard 推到 Grafana 的 ',
           'Fill in the Grafana root URL + Service Account Token. "Test" verifies the connection; "Sync" pushes managed datasources and default dashboards into the Grafana ',
         )}
-        <code className="mx-1 font-mono text-zinc-400">ongrid</code>
+        <code className="mx-1 font-mono text-zinc-400">nexus-hilbert</code>
         {tr(' 文件夹。跳转过去仍然由用户在 Grafana 那边登录（Nexus Hilbert 不代登录）。', ' folder. Jumping to Grafana still requires the user to sign in there (Nexus Hilbert does not impersonate).')}
       </p>
 
@@ -880,7 +880,7 @@ function useGrafanaExploreLink(datasource: string, expr: string): string | null 
   }, []);
   if (!root) return null;
   // datasource string is the managed uid (nexus-hilbert-loki / nexus-hilbert-tempo /
-  // nexus-hilbert-prometheus / ongrid-elasticsearch); derive the engine type for the v11
+  // nexus-hilbert-prometheus / nexus-hilbert-elasticsearch); derive the engine type for the v11
   // panes schema.
   const dsType = datasource.includes('tempo')
     ? 'tempo'
@@ -1002,7 +1002,7 @@ function LogsIntegrationCard() {
   const [error, setError] = useState<string | null>(null);
   const current = currentLogBackend(backend);
   const exploreUrl = useGrafanaExploreLink(
-    selected === 'elasticsearch' ? 'ongrid-elasticsearch' : 'nexus-hilbert-loki',
+    selected === 'elasticsearch' ? 'nexus-hilbert-elasticsearch' : 'nexus-hilbert-loki',
     selected === 'elasticsearch' ? '*' : '{nexus_hilbert_source=~".+"}',
   );
 
@@ -1397,8 +1397,8 @@ function ElasticsearchLogsCard({ current, exploreUrl, onBackendChange }: { curre
               </Select>
             </div>
             {form.authType === 'basic' ? <>
-              <PromField label={tr('ES 写入用户名', 'ES write username')} hint={tr('仅授予目标 data stream 的 auto_configure、create_doc 权限。', 'Grant auto_configure and create_doc on the target data stream only.')} value={form.writeUsername} onChange={(value) => update('writeUsername', value)} placeholder={form.writeCredentialRef ? tr('已保存；与密码一起留空可保留', 'Stored; leave both username and password blank to keep') : 'ongrid-writer'} />
-              <PromField label={tr('ES 查询用户名', 'ES query username')} hint={tr('需要 monitor、read 和 view_index_metadata 权限；可与写入账号相同。', 'Requires monitor, read, and view_index_metadata privileges; the write account can also be used.')} value={form.queryUsername} onChange={(value) => update('queryUsername', value)} placeholder={form.queryCredentialRef ? tr('已保存；与密码一起留空可保留', 'Stored; leave both username and password blank to keep') : 'ongrid-reader'} />
+              <PromField label={tr('ES 写入用户名', 'ES write username')} hint={tr('仅授予目标 data stream 的 auto_configure、create_doc 权限。', 'Grant auto_configure and create_doc on the target data stream only.')} value={form.writeUsername} onChange={(value) => update('writeUsername', value)} placeholder={form.writeCredentialRef ? tr('已保存；与密码一起留空可保留', 'Stored; leave both username and password blank to keep') : 'nexus-hilbert-writer'} />
+              <PromField label={tr('ES 查询用户名', 'ES query username')} hint={tr('需要 monitor、read 和 view_index_metadata 权限；可与写入账号相同。', 'Requires monitor, read, and view_index_metadata privileges; the write account can also be used.')} value={form.queryUsername} onChange={(value) => update('queryUsername', value)} placeholder={form.queryCredentialRef ? tr('已保存；与密码一起留空可保留', 'Stored; leave both username and password blank to keep') : 'nexus-hilbert-reader'} />
               <PromField label={tr('ES 写入密码', 'ES write password')} value={form.writePassword} onChange={(value) => update('writePassword', value)} sensitive revealed={revealedKeys.write} onToggleReveal={() => setRevealedKeys((current) => ({ ...current, write: !current.write }))} />
               <PromField label={tr('ES 查询密码', 'ES query password')} value={form.queryPassword} onChange={(value) => update('queryPassword', value)} sensitive revealed={revealedKeys.query} onToggleReveal={() => setRevealedKeys((current) => ({ ...current, query: !current.query }))} />
             </> : <>

@@ -543,8 +543,8 @@ describe('SettingsIntegrations log backend presentation', () => {
     await waitFor(() => expect(openObservabilityUrl).toHaveBeenCalledOnce());
     const target = new URL(vi.mocked(openObservabilityUrl).mock.calls[0][0]);
     const panes = JSON.parse(target.searchParams.get('panes') ?? '{}');
-    expect(panes.og.datasource).toBe('ongrid-elasticsearch');
-    expect(panes.og.queries[0].datasource).toEqual({ type: 'elasticsearch', uid: 'ongrid-elasticsearch' });
+    expect(panes.og.datasource).toBe('nexus-hilbert-elasticsearch');
+    expect(panes.og.queries[0].datasource).toEqual({ type: 'elasticsearch', uid: 'nexus-hilbert-elasticsearch' });
   });
 
   it('opens all Loki log sources in Grafana Explore', async () => {

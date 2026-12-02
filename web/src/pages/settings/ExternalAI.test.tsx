@@ -157,7 +157,7 @@ it.each(['https://example.test/api/v1/integrations/mcp', '/api/v1/integrations/m
   await user.click(screen.getByRole('button', { name: 'Connection guide' }));
   expect(screen.getByRole('dialog', { name: 'Connection guide' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Copy WorkBuddy configuration' }));
-  expect(JSON.parse(writeText.mock.calls[0][0])).toEqual({ mcpServers: { ongrid: { type: 'streamableHttp', url: new URL(endpoint, window.location.origin).href, headers: { Authorization: 'Bearer <Token>' } } } });
+  expect(JSON.parse(writeText.mock.calls[0][0])).toEqual({ mcpServers: { "nexus-hilbert": { type: 'streamableHttp', url: new URL(endpoint, window.location.origin).href, headers: { Authorization: 'Bearer <Token>' } } } });
   expect(screen.getByRole('status')).toHaveTextContent('Copied');
   expect(screen.getByRole('heading', { name: 'WorkBuddy' })).toBeInTheDocument();
   expect(screen.getByRole('dialog', { name: 'Connection guide' })).not.toHaveTextContent(/豆包|Doubao/);

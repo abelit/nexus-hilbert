@@ -32,7 +32,7 @@ export const etcdPack: InstalledPack = {
   display_name: 'etcd troubleshoot',
   version: '0.1.0',
   source: 'local',
-  source_url: '/var/lib/ongrid/uploads/etcd-troubleshoot',
+  source_url: '/var/lib/nexus-hilbert/uploads/etcd-troubleshoot',
   install_path: '/var/lib/ongrid/packs/etcd-troubleshoot',
   manifest_sha256: 'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789',
   signature_state: 'unsigned',

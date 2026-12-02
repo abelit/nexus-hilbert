@@ -50,7 +50,7 @@ describe('SettingsMarketplace', () => {
 
   const selectLocalPath = async () => {
     await userEvent.click(screen.getByRole('tab', { name: '本地路径' }));
-    return screen.getByPlaceholderText(/var\/lib\/ongrid\/uploads/);
+    return screen.getByPlaceholderText(/var\/lib\/nexus-hilbert\/uploads/);
   };
 
   beforeEach(() => {
@@ -117,7 +117,7 @@ describe('SettingsMarketplace', () => {
     await screen.findByText(/还没有安装任何包/);
 
     const pathInput = await selectLocalPath();
-    await userEvent.type(pathInput, '/var/lib/ongrid/uploads/etcd-troubleshoot');
+    await userEvent.type(pathInput, '/var/lib/nexus-hilbert/uploads/etcd-troubleshoot');
 
     const installBtn = screen.getByRole('button', { name: /^安装$/ });
     await userEvent.click(installBtn);
@@ -165,7 +165,7 @@ describe('SettingsMarketplace', () => {
 
     await userEvent.type(
       await selectLocalPath(),
-      '/var/lib/ongrid/uploads/etcd-troubleshoot',
+      '/var/lib/nexus-hilbert/uploads/etcd-troubleshoot',
     );
     await userEvent.click(screen.getByRole('button', { name: /^安装$/ }));
 
@@ -201,7 +201,7 @@ describe('SettingsMarketplace', () => {
     await screen.findByText(/还没有安装任何包/);
     await userEvent.type(
       await selectLocalPath(),
-      '/var/lib/ongrid/uploads/etcd-troubleshoot',
+      '/var/lib/nexus-hilbert/uploads/etcd-troubleshoot',
     );
     await userEvent.click(screen.getByRole('button', { name: /^安装$/ }));
 

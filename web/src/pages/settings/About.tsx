@@ -8,9 +8,9 @@ import { useI18n } from '@/i18n/locale';
 import { getManagerVersion } from '@/api/version';
 import { NexusHilbertLogo } from '@/components/NexusHilbertLogo';
 
-const GITHUB_URL = 'https://github.com/ongridio/ongrid';
+const GITHUB_URL = 'https://github.com/abelit/nexus-hilbert';
 const LICENSE = 'AGPL-3.0-only';
-const LICENSE_URL = 'https://github.com/ongridio/ongrid/blob/main/LICENSE';
+const LICENSE_URL = 'https://github.com/abelit/nexus-hilbert/blob/main/LICENSE';
 
 export default function About() {
   const { tr } = useI18n();

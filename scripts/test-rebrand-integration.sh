@@ -66,6 +66,22 @@ check "install prometheus scrapes the new CMDB container name" \
   contains deploy/install/prometheus.yml -- 'nexus-hilbert-cmdb:9102'
 check "dev prometheus scrapes the new manager container name" \
   contains deploy/prometheus/prometheus.yml -- "targets: ['nexus-hilbert-manager:9100']"
+check "Integrations uses the new Elasticsearch UID" \
+  contains web/src/pages/settings/Integrations.tsx -- 'nexus-hilbert-elasticsearch'
+check "Integrations no longer uses the old Elasticsearch UID" \
+  lacks web/src/pages/settings/Integrations.tsx -- 'ongrid-elasticsearch'
+check "File preview hint uses the new CMDB container name" \
+  contains web/src/pages/settings/FilePreview.tsx -- 'http://nexus-hilbert-cmdb:8082'
+check "Monitor deep links target the renamed dashboard" \
+  contains web/src/pages/Monitor.tsx -- "dashboardUid = 'nexus-hilbert-monitor'"
+check "Monitor no longer targets the old dashboard UID" \
+  lacks web/src/pages/Monitor.tsx -- 'ongrid-monitor'
+check "Kubernetes default namespace uses nexus-hilbert" \
+  contains web/src/pages/kubernetes/model.ts -- "'nexus-hilbert-system'"
+check "Windows install command points at the new installer" \
+  contains web/src/lib/installAddresses.ts -- 'nexus-hilbert-edge-installer.exe'
+check "Windows install command no longer points at the old installer" \
+  lacks web/src/lib/installAddresses.ts -- 'ongrid-edge-installer.exe'
 
 # --- dev Compose build contexts --------------------------------------------
 for dockerfile in deploy/Dockerfile.nexus-hilbert deploy/Dockerfile.nexus-hilbert-cmdb; do

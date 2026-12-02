@@ -105,7 +105,7 @@ export default function ExternalAIPage() {
   const availableScopes = resources.flatMap(([resource]) => actions.map(([action]) => `${resource}:${action}`)).filter((scope) => data?.scopes.includes(scope));
   const allScopesSelected = availableScopes.length > 0 && availableScopes.every((scope) => scopes.includes(scope));
   const endpoint = data?.endpoint.startsWith('/') ? `${window.location.origin}${data.endpoint}` : data?.endpoint ?? '';
-  const workbuddyConfig = JSON.stringify({ mcpServers: { ongrid: { type: 'streamableHttp', url: endpoint, headers: { Authorization: 'Bearer <Token>' } } } }, null, 2);
+  const workbuddyConfig = JSON.stringify({ mcpServers: { "nexus-hilbert": { type: 'streamableHttp', url: endpoint, headers: { Authorization: 'Bearer <Token>' } } } }, null, 2);
 
   useAssistantPage('外部 AI 接入', 'External AI', {
     token_count: data?.total,
@@ -164,7 +164,7 @@ export default function ExternalAIPage() {
         <h3 className="font-medium">WorkBuddy</h3>
         <ol className="list-decimal space-y-2 pl-5 leading-relaxed">
           <li>{tr('打开 WorkBuddy「专家·技能·连接器 → 连接器 → 自定义连接器」。部分版本入口为「插件 → MCP 服务器 → 配置 MCP」。', 'In WorkBuddy, open Experts · Skills · Connectors → Connectors → Custom connector. Some versions use Plugins → MCP servers → Configure MCP.')}</li>
-          <li>{tr('在 MCP JSON 配置中加入下方 ongrid 项，保留已有的其他服务；将 <Token> 替换为刚创建的 Token。', 'Add the ongrid entry below to your MCP JSON configuration and keep your existing servers. Replace <Token> with the token you just created.')}</li>
+          <li>{tr('在 MCP JSON 配置中加入下方 ongrid 项，保留已有的其他服务；将 <Token> 替换为刚创建的 Token。', 'Add the nexus-hilbert entry below to your MCP JSON configuration and keep your existing servers. Replace <Token> with the token you just created.')}</li>
           <li>{tr('保存并启用 Nexus Hilbert。在任务输入框的「+ → 连接器」中选中 Nexus Hilbert。', 'Save and enable Nexus Hilbert. Select it from + → Connectors in the task input.')}</li>
         </ol>
         <div className="min-w-0 space-y-2">

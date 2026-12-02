@@ -9,7 +9,7 @@ const SYNC_STALE_AFTER_MS = 5 * 60 * 1000;
 const WATCH_LAG_WARN_SECONDS = 60;
 const SYNC_DURATION_WARN_MS = 30_000;
 const K8S_EDGE_RELEASE_NAME = 'ongrid-edge';
-const K8S_EDGE_NAMESPACE = 'ongrid-system';
+const K8S_EDGE_NAMESPACE = 'nexus-hilbert-system';
 
 export type ResourceCountTab = 'nodes' | 'workloads' | 'pods' | 'events';
 export type DetailTab = ResourceCountTab | 'namespaces' | 'actions';
