@@ -1,9 +1,9 @@
-{{- $mode := include "ongrid-edge.kubernetesMetricsMode" . -}}
-{{- $enabled := eq (include "ongrid-edge.kubernetesMetricsEnabled" .) "true" -}}
+{{- $mode := include "nexus-hilbert-edge.kubernetesMetricsMode" . -}}
+{{- $enabled := eq (include "nexus-hilbert-edge.kubernetesMetricsEnabled" .) "true" -}}
 {{- if and $enabled (eq $mode "scraper") }}
 {{- $metrics := default dict .Values.kubernetesMetrics -}}
-{{- $endpoint := include "ongrid-edge.kubernetesMetricsEndpoint" . -}}
-{{- $appDiscoveryEnabled := eq (include "ongrid-edge.kubernetesAppMetricsDiscoveryEnabled" .) "true" -}}
+{{- $endpoint := include "nexus-hilbert-edge.kubernetesMetricsEndpoint" . -}}
+{{- $appDiscoveryEnabled := eq (include "nexus-hilbert-edge.kubernetesAppMetricsDiscoveryEnabled" .) "true" -}}
 {{- if ne (int (default 1 $metrics.replicas)) 1 -}}
 {{- fail "kubernetesMetrics.replicas must be 1 until scraper leader election or target sharding is implemented" -}}
 {{- end -}}
@@ -16,10 +16,10 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "ongrid-edge.fullname" . }}-metrics-scraper
+  name: {{ include "nexus-hilbert-edge.fullname" . }}-metrics-scraper
   namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "ongrid-edge.labels" . | nindent 4 }}
+    {{- include "nexus-hilbert-edge.labels" . | nindent 4 }}
     app.kubernetes.io/component: metrics-scraper
 spec:
   replicas: 1
@@ -27,7 +27,7 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      app.kubernetes.io/name: {{ include "ongrid-edge.name" . }}
+      app.kubernetes.io/name: {{ include "nexus-hilbert-edge.name" . }}
       app.kubernetes.io/instance: {{ .Release.Name }}
       app.kubernetes.io/component: metrics-scraper
   template:
@@ -35,10 +35,10 @@ spec:
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
       labels:
-        {{- include "ongrid-edge.labels" . | nindent 8 }}
+        {{- include "nexus-hilbert-edge.labels" . | nindent 8 }}
         app.kubernetes.io/component: metrics-scraper
     spec:
-      serviceAccountName: {{ include "ongrid-edge.metricsScraperServiceAccount" . }}
+      serviceAccountName: {{ include "nexus-hilbert-edge.metricsScraperServiceAccount" . }}
       automountServiceAccountToken: {{ $appDiscoveryEnabled }}
       terminationGracePeriodSeconds: 30
       {{- with .Values.image.architecture }}
@@ -52,7 +52,7 @@ spec:
         fsGroup: {{ .Values.podSecurity.fsGroup }}
       containers:
         - name: metrics-scraper
-          image: {{ include "ongrid-edge.image" . | quote }}
+          image: {{ include "nexus-hilbert-edge.image" . | quote }}
           imagePullPolicy: {{ default "IfNotPresent" .Values.image.pullPolicy }}
           workingDir: /
           ports:
@@ -63,56 +63,56 @@ spec:
             - name: ONGRID_EDGE_MODE
               value: k8s-metrics-scraper
             - name: ONGRID_K8S_TELEMETRY_SECRET_DIR
-              value: /var/run/ongrid-telemetry
+              value: /var/run/nexus-hilbert-telemetry
             - name: ONGRID_K8S_METRICS_ENDPOINT
               valueFrom:
                 configMapKeyRef:
-                  name: {{ include "ongrid-edge.fullname" . }}-config
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
                   key: k8s-metrics-endpoint
             - name: ONGRID_K8S_METRICS_INTERVAL
               valueFrom:
                 configMapKeyRef:
-                  name: {{ include "ongrid-edge.fullname" . }}-config
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
                   key: k8s-metrics-interval
             - name: ONGRID_K8S_METRICS_TIMEOUT
               valueFrom:
                 configMapKeyRef:
-                  name: {{ include "ongrid-edge.fullname" . }}-config
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
                   key: k8s-metrics-timeout
             - name: ONGRID_K8S_METRICS_PUSH_TIMEOUT
               valueFrom:
                 configMapKeyRef:
-                  name: {{ include "ongrid-edge.fullname" . }}-config
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
                   key: k8s-metrics-push-timeout
             - name: ONGRID_K8S_METRICS_SAMPLE_LIMIT
               valueFrom:
                 configMapKeyRef:
-                  name: {{ include "ongrid-edge.fullname" . }}-config
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
                   key: k8s-metrics-sample-limit
             - name: ONGRID_K8S_METRICS_BATCH_SAMPLE_LIMIT
               valueFrom:
                 configMapKeyRef:
-                  name: {{ include "ongrid-edge.fullname" . }}-config
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
                   key: k8s-metrics-batch-sample-limit
             - name: ONGRID_K8S_METRICS_BATCH_BYTE_LIMIT
               valueFrom:
                 configMapKeyRef:
-                  name: {{ include "ongrid-edge.fullname" . }}-config
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
                   key: k8s-metrics-batch-byte-limit
             - name: ONGRID_K8S_METRICS_MAX_RETRIES
               valueFrom:
                 configMapKeyRef:
-                  name: {{ include "ongrid-edge.fullname" . }}-config
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
                   key: k8s-metrics-max-retries
             - name: ONGRID_K8S_METRICS_RETRY_BACKOFF
               valueFrom:
                 configMapKeyRef:
-                  name: {{ include "ongrid-edge.fullname" . }}-config
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
                   key: k8s-metrics-retry-backoff
             - name: ONGRID_K8S_APP_METRICS_DISCOVERY
               valueFrom:
                 configMapKeyRef:
-                  name: {{ include "ongrid-edge.fullname" . }}-config
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
                   key: k8s-app-metrics-discovery
           readinessProbe:
             httpGet:
@@ -145,10 +145,10 @@ spec:
           volumeMounts:
             {{- if $appDiscoveryEnabled }}
             - name: pod-metrics-work
-              mountPath: /var/lib/ongrid-edge/plugins
+              mountPath: /var/lib/nexus-hilbert-edge/plugins
             {{- end }}
             - name: telemetry-credentials
-              mountPath: /var/run/ongrid-telemetry
+              mountPath: /var/run/nexus-hilbert-telemetry
               readOnly: true
       volumes:
         {{- if $appDiscoveryEnabled }}
@@ -157,7 +157,7 @@ spec:
         {{- end }}
         - name: telemetry-credentials
           secret:
-            secretName: {{ include "ongrid-edge.telemetryCredentialSecretName" . }}
+            secretName: {{ include "nexus-hilbert-edge.telemetryCredentialSecretName" . }}
             # Old controllers have no scope yet. Missing data must not block KSM.
             optional: true
             items:

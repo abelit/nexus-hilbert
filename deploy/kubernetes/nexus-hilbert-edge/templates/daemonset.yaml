@@ -2,10 +2,10 @@
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
-  name: {{ include "ongrid-edge.fullname" . }}-node
+  name: {{ include "nexus-hilbert-edge.fullname" . }}-node
   namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "ongrid-edge.labels" . | nindent 4 }}
+    {{- include "nexus-hilbert-edge.labels" . | nindent 4 }}
     app.kubernetes.io/component: node
 spec:
   updateStrategy:
@@ -15,7 +15,7 @@ spec:
       maxUnavailable: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: {{ include "ongrid-edge.name" . }}
+      app.kubernetes.io/name: {{ include "nexus-hilbert-edge.name" . }}
       app.kubernetes.io/instance: {{ .Release.Name }}
       app.kubernetes.io/component: node
   template:
@@ -27,10 +27,10 @@ spec:
         container.apparmor.security.beta.kubernetes.io/edge-node: unconfined
         {{- end }}
       labels:
-        {{- include "ongrid-edge.labels" . | nindent 8 }}
+        {{- include "nexus-hilbert-edge.labels" . | nindent 8 }}
         app.kubernetes.io/component: node
     spec:
-      serviceAccountName: {{ include "ongrid-edge.nodeServiceAccount" . }}
+      serviceAccountName: {{ include "nexus-hilbert-edge.nodeServiceAccount" . }}
       # The node Agent chroots into /host/root before it starts the Collector.
       # Disable the implicit mount and project the same rotating credentials
       # explicitly below so they can also be mounted inside that chroot.
@@ -46,7 +46,7 @@ spec:
         {{- toYaml .Values.node.tolerations | nindent 8 }}
       initContainers:
         - name: install-host-runtime
-          image: {{ include "ongrid-edge.image" . | quote }}
+          image: {{ include "nexus-hilbert-edge.image" . | quote }}
           imagePullPolicy: {{ default "IfNotPresent" .Values.image.pullPolicy }}
           args:
             - install-k8s-host-runtime
@@ -81,7 +81,7 @@ spec:
               readOnly: true
       containers:
         - name: edge-node
-          image: {{ include "ongrid-edge.image" . | quote }}
+          image: {{ include "nexus-hilbert-edge.image" . | quote }}
           imagePullPolicy: {{ default "IfNotPresent" .Values.image.pullPolicy }}
           workingDir: /
           args:
@@ -97,39 +97,39 @@ spec:
             - name: ONGRID_K8S_MODE
               valueFrom:
                 configMapKeyRef:
-                  name: {{ include "ongrid-edge.fullname" . }}-config
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
                   key: mode
             - name: ONGRID_K8S_CLUSTER_ID
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "ongrid-edge.fullname" . }}-node-bootstrap
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-node-bootstrap
                   key: cluster-id
             - name: ONGRID_K8S_BOOTSTRAP_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "ongrid-edge.fullname" . }}-node-bootstrap
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-node-bootstrap
                   key: bootstrap-token
             - name: ONGRID_K8S_CREDENTIAL_FILE
-              value: {{ printf "/var/lib/ongrid-edge/k8s-state/credentials/ongrid-edge-cluster-%v.json" .Values.enrollment.clusterID | quote }}
+              value: {{ printf "/var/lib/nexus-hilbert-edge/k8s-state/credentials/nexus-hilbert-edge-cluster-%v.json" .Values.enrollment.clusterID | quote }}
             - name: ONGRID_K8S_SERVICE_ACCOUNT_DIR
-              value: /var/lib/ongrid-edge/k8s-runtime/serviceaccount
+              value: /var/lib/nexus-hilbert-edge/k8s-runtime/serviceaccount
             - name: ONGRID_EDGE_PLUGIN_BIN_DIR
-              value: /var/lib/ongrid-edge/k8s-runtime/plugins
+              value: /var/lib/nexus-hilbert-edge/k8s-runtime/plugins
             - name: ONGRID_EDGE_PLUGIN_WORK_DIR
-              value: /var/lib/ongrid-edge/k8s-state/plugins
+              value: /var/lib/nexus-hilbert-edge/k8s-state/plugins
             - name: ONGRID_EDGE_SECRET_DIR
-              value: /var/lib/ongrid-edge/k8s-state/secrets
+              value: /var/lib/nexus-hilbert-edge/k8s-state/secrets
             - name: ONGRID_EDGE_UPGRADE_STAGE_DIR
-              value: /var/lib/ongrid-edge/k8s-state/.upgrade
+              value: /var/lib/nexus-hilbert-edge/k8s-state/.upgrade
             - name: ONGRID_MANAGER_PUBLIC_URL
               valueFrom:
                 configMapKeyRef:
-                  name: {{ include "ongrid-edge.fullname" . }}-config
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
                   key: manager-public-url
             - name: ONGRID_EDGE_CLOUD_ADDR
               valueFrom:
                 configMapKeyRef:
-                  name: {{ include "ongrid-edge.fullname" . }}-config
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
                   key: manager-tunnel-addr
             - name: ONGRID_K8S_ENROLL_TLS_INSECURE
               value: {{ .Values.manager.tlsInsecure | quote }}
@@ -184,7 +184,7 @@ spec:
             # can use them while following kubelet token rotation. The
             # node-local logs Collector does not access the Kubernetes API.
             - name: node-service-account
-              mountPath: /host/root/var/lib/ongrid-edge/k8s-runtime/serviceaccount
+              mountPath: /host/root/var/lib/nexus-hilbert-edge/k8s-runtime/serviceaccount
               readOnly: true
       volumes:
         - name: host-root

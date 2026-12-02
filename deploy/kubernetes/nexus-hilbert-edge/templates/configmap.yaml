@@ -1,14 +1,14 @@
 {{- $controllerMetrics := default dict .Values.controller.metrics -}}
 {{- $standaloneMetrics := default dict .Values.kubernetesMetrics -}}
-{{- $metricsEndpoint := include "ongrid-edge.k8sMetricsEndpoint" . -}}
+{{- $metricsEndpoint := include "nexus-hilbert-edge.k8sMetricsEndpoint" . -}}
 {{- $metricsInterval := default "30s" $controllerMetrics.interval -}}
 {{- $metricsTimeout := default "15s" $controllerMetrics.timeout -}}
 {{- $metricsPushTimeout := default "30s" $controllerMetrics.pushTimeout -}}
 {{- $metricsSampleLimit := default 250000 $controllerMetrics.sampleLimit -}}
 {{- $metricsBatchSampleLimit := default 10000 $controllerMetrics.batchSampleLimit -}}
 {{- $metricsBatchByteLimit := default 4194304 $controllerMetrics.batchByteLimit -}}
-{{- if eq (include "ongrid-edge.kubernetesMetricsMode" .) "scraper" -}}
-{{- $metricsEndpoint = include "ongrid-edge.kubernetesMetricsEndpoint" . -}}
+{{- if eq (include "nexus-hilbert-edge.kubernetesMetricsMode" .) "scraper" -}}
+{{- $metricsEndpoint = include "nexus-hilbert-edge.kubernetesMetricsEndpoint" . -}}
 {{- $metricsInterval = default $metricsInterval $standaloneMetrics.interval -}}
 {{- $metricsTimeout = default $metricsTimeout $standaloneMetrics.timeout -}}
 {{- $metricsPushTimeout = default $metricsPushTimeout $standaloneMetrics.pushTimeout -}}
@@ -16,7 +16,7 @@
 {{- $metricsBatchSampleLimit = default $metricsBatchSampleLimit $standaloneMetrics.batchSampleLimit -}}
 {{- $metricsBatchByteLimit = default $metricsBatchByteLimit $standaloneMetrics.batchByteLimit -}}
 {{- end -}}
-{{- $appMetricsDiscoveryEnabled := include "ongrid-edge.kubernetesAppMetricsDiscoveryEnabled" . -}}
+{{- $appMetricsDiscoveryEnabled := include "nexus-hilbert-edge.kubernetesAppMetricsDiscoveryEnabled" . -}}
 {{- $controllerInventory := default dict .Values.controller.inventory -}}
 {{- if ne .Values.mode "full-node" -}}
 {{- fail (printf "unsupported mode %q; supported mode is full-node" .Values.mode) -}}
@@ -24,10 +24,10 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "ongrid-edge.fullname" . }}-config
+  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
   namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "ongrid-edge.labels" . | nindent 4 }}
+    {{- include "nexus-hilbert-edge.labels" . | nindent 4 }}
 data:
   mode: {{ .Values.mode | quote }}
   manager-public-url: {{ required "manager.publicURL is required" .Values.manager.publicURL | quote }}

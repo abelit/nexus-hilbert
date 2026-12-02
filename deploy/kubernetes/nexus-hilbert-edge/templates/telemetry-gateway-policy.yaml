@@ -1,5 +1,5 @@
-{{- $enabled := eq (include "ongrid-edge.telemetryGatewayEnabled" .) "true" -}}
-{{- $mode := include "ongrid-edge.telemetryGatewayMode" . -}}
+{{- $enabled := eq (include "nexus-hilbert-edge.telemetryGatewayEnabled" .) "true" -}}
+{{- $mode := include "nexus-hilbert-edge.telemetryGatewayMode" . -}}
 {{- if and $enabled (eq $mode "deployment") }}
 {{- $gw := default dict .Values.telemetryGateway -}}
 {{- $pdb := default dict $gw.podDisruptionBudget -}}
@@ -8,16 +8,16 @@
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: {{ include "ongrid-edge.telemetryGatewayName" . }}
+  name: {{ include "nexus-hilbert-edge.telemetryGatewayName" . }}
   namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "ongrid-edge.labels" . | nindent 4 }}
+    {{- include "nexus-hilbert-edge.labels" . | nindent 4 }}
     app.kubernetes.io/component: telemetry-gateway
 spec:
   minAvailable: {{ default 1 $pdb.minAvailable }}
   selector:
     matchLabels:
-      app.kubernetes.io/name: {{ include "ongrid-edge.name" . }}
+      app.kubernetes.io/name: {{ include "nexus-hilbert-edge.name" . }}
       app.kubernetes.io/instance: {{ .Release.Name }}
       app.kubernetes.io/component: telemetry-gateway
 {{- end }}
@@ -29,9 +29,9 @@ spec:
 {{- $targetCPU = int $autoscaling.targetCPUUtilizationPercentage -}}
 {{- end -}}
 {{- $containerMemory := required "telemetryGateway.resources.limits.memory is required" $gw.resources.limits.memory -}}
-{{- $containerLimitMiB := int (include "ongrid-edge.memoryQuantityMiB" $containerMemory) -}}
+{{- $containerLimitMiB := int (include "nexus-hilbert-edge.memoryQuantityMiB" $containerMemory) -}}
 {{- $targetMemory := default (printf "%dMi" (div $containerLimitMiB 2)) $autoscaling.targetMemoryAverageValue -}}
-{{- $targetMemoryMiB := int (include "ongrid-edge.memoryQuantityMiB" $targetMemory) -}}
+{{- $targetMemoryMiB := int (include "nexus-hilbert-edge.memoryQuantityMiB" $targetMemory) -}}
 {{- $maxTargetMemoryMiB := div (mul $containerLimitMiB 80) 100 -}}
 {{- $scaleDownWindow := 300 -}}
 {{- if hasKey $autoscaling "scaleDownStabilizationWindowSeconds" -}}
@@ -70,16 +70,16 @@ spec:
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: {{ include "ongrid-edge.telemetryGatewayName" . }}
+  name: {{ include "nexus-hilbert-edge.telemetryGatewayName" . }}
   namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "ongrid-edge.labels" . | nindent 4 }}
+    {{- include "nexus-hilbert-edge.labels" . | nindent 4 }}
     app.kubernetes.io/component: telemetry-gateway
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: {{ include "ongrid-edge.telemetryGatewayName" . }}
+    name: {{ include "nexus-hilbert-edge.telemetryGatewayName" . }}
   minReplicas: {{ $minReplicas }}
   maxReplicas: {{ $maxReplicas }}
   behavior:

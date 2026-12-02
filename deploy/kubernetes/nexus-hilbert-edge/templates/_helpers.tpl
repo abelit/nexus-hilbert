@@ -1,4 +1,4 @@
-{{- define "ongrid-edge.name" -}}
+{{- define "nexus-hilbert-edge.name" -}}
 {{- $architecture := default "" .Values.image.architecture -}}
 {{- if and $architecture (ne $architecture "amd64") (ne $architecture "arm64") -}}
 {{- fail "image.architecture must be empty, amd64, or arm64" -}}
@@ -6,62 +6,62 @@
 {{- .Chart.Name | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 
-{{- define "ongrid-edge.fullname" -}}
-{{- printf "%s" (include "ongrid-edge.name" .) -}}
+{{- define "nexus-hilbert-edge.fullname" -}}
+{{- printf "%s" (include "nexus-hilbert-edge.name" .) -}}
 {{- end -}}
 
-{{- define "ongrid-edge.labels" -}}
-app.kubernetes.io/name: {{ include "ongrid-edge.name" . }}
+{{- define "nexus-hilbert-edge.labels" -}}
+app.kubernetes.io/name: {{ include "nexus-hilbert-edge.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
-ongrid.io/k8s-mode: {{ .Values.mode | quote }}
-ongrid.io/cluster-id: {{ .Values.enrollment.clusterID | quote }}
+nexus-hilbert.io/k8s-mode: {{ .Values.mode | quote }}
+nexus-hilbert.io/cluster-id: {{ .Values.enrollment.clusterID | quote }}
 {{- end -}}
 
-{{- define "ongrid-edge.nodeServiceAccount" -}}
-{{- default (printf "%s-node" (include "ongrid-edge.fullname" .)) .Values.node.serviceAccountName -}}
+{{- define "nexus-hilbert-edge.nodeServiceAccount" -}}
+{{- default (printf "%s-node" (include "nexus-hilbert-edge.fullname" .)) .Values.node.serviceAccountName -}}
 {{- end -}}
 
-{{- define "ongrid-edge.controllerServiceAccount" -}}
-{{- default (printf "%s-controller" (include "ongrid-edge.fullname" .)) .Values.controller.serviceAccountName -}}
+{{- define "nexus-hilbert-edge.controllerServiceAccount" -}}
+{{- default (printf "%s-controller" (include "nexus-hilbert-edge.fullname" .)) .Values.controller.serviceAccountName -}}
 {{- end -}}
 
-{{- define "ongrid-edge.telemetryGatewayServiceAccount" -}}
+{{- define "nexus-hilbert-edge.telemetryGatewayServiceAccount" -}}
 {{- $gw := default dict .Values.telemetryGateway -}}
-{{- default (printf "%s-telemetry-gateway" (include "ongrid-edge.fullname" .)) $gw.serviceAccountName -}}
+{{- default (printf "%s-telemetry-gateway" (include "nexus-hilbert-edge.fullname" .)) $gw.serviceAccountName -}}
 {{- end -}}
 
-{{- define "ongrid-edge.metricsScraperServiceAccount" -}}
+{{- define "nexus-hilbert-edge.metricsScraperServiceAccount" -}}
 {{- $metrics := default dict .Values.kubernetesMetrics -}}
-{{- default (printf "%s-metrics-scraper" (include "ongrid-edge.fullname" .)) $metrics.serviceAccountName -}}
+{{- default (printf "%s-metrics-scraper" (include "nexus-hilbert-edge.fullname" .)) $metrics.serviceAccountName -}}
 {{- end -}}
 
-{{- define "ongrid-edge.kubeStateMetricsName" -}}
-{{- printf "%s-kube-state-metrics" (include "ongrid-edge.fullname" .) -}}
+{{- define "nexus-hilbert-edge.kubeStateMetricsName" -}}
+{{- printf "%s-kube-state-metrics" (include "nexus-hilbert-edge.fullname" .) -}}
 {{- end -}}
 
-{{- define "ongrid-edge.telemetryGatewayName" -}}
-{{- printf "%s-telemetry-gateway" (include "ongrid-edge.fullname" .) -}}
+{{- define "nexus-hilbert-edge.telemetryGatewayName" -}}
+{{- printf "%s-telemetry-gateway" (include "nexus-hilbert-edge.fullname" .) -}}
 {{- end -}}
 
-{{- define "ongrid-edge.telemetryBackendLabel" -}}
-ongrid.io/telemetry-backend
+{{- define "nexus-hilbert-edge.telemetryBackendLabel" -}}
+nexus-hilbert.io/telemetry-backend
 {{- end -}}
 
-{{- define "ongrid-edge.upgradeHookServiceAccount" -}}
-{{- printf "%s-upgrade-preflight" (include "ongrid-edge.fullname" .) -}}
+{{- define "nexus-hilbert-edge.upgradeHookServiceAccount" -}}
+{{- printf "%s-upgrade-preflight" (include "nexus-hilbert-edge.fullname" .) -}}
 {{- end -}}
 
-{{- define "ongrid-edge.controllerCredentialSecretName" -}}
-{{- printf "%s-controller-credentials" (include "ongrid-edge.fullname" .) -}}
+{{- define "nexus-hilbert-edge.controllerCredentialSecretName" -}}
+{{- printf "%s-controller-credentials" (include "nexus-hilbert-edge.fullname" .) -}}
 {{- end -}}
 
-{{- define "ongrid-edge.telemetryCredentialSecretName" -}}
-{{- printf "%s-telemetry-credentials" (include "ongrid-edge.fullname" .) -}}
+{{- define "nexus-hilbert-edge.telemetryCredentialSecretName" -}}
+{{- printf "%s-telemetry-credentials" (include "nexus-hilbert-edge.fullname" .) -}}
 {{- end -}}
 
-{{- define "ongrid-edge.telemetryGatewayMode" -}}
+{{- define "nexus-hilbert-edge.telemetryGatewayMode" -}}
 {{- $gw := default dict .Values.telemetryGateway -}}
 {{- $mode := default "deployment" $gw.mode -}}
 {{- if and (ne $mode "embedded") (ne $mode "deployment") -}}
@@ -70,7 +70,7 @@ ongrid.io/telemetry-backend
 {{- $mode -}}
 {{- end -}}
 
-{{- define "ongrid-edge.kubernetesMetricsMode" -}}
+{{- define "nexus-hilbert-edge.kubernetesMetricsMode" -}}
 {{- $metrics := default dict .Values.kubernetesMetrics -}}
 {{- $mode := default "scraper" $metrics.mode -}}
 {{- if and (ne $mode "controller") (ne $mode "scraper") -}}
@@ -79,19 +79,19 @@ ongrid.io/telemetry-backend
 {{- $mode -}}
 {{- end -}}
 
-{{- define "ongrid-edge.kubernetesMetricsEnabled" -}}
+{{- define "nexus-hilbert-edge.kubernetesMetricsEnabled" -}}
 {{- $metrics := default dict .Values.kubernetesMetrics -}}
 {{- $controllerMetrics := default dict .Values.controller.metrics -}}
 {{- if kindIs "bool" $metrics.enabled -}}
 {{- if $metrics.enabled -}}true{{- else -}}false{{- end -}}
-{{- else if or $metrics.endpoint (default false $controllerMetrics.enabled) (eq (include "ongrid-edge.kubeStateMetricsEnabled" .) "true") (eq (include "ongrid-edge.kubernetesAppMetricsDiscoveryEnabled" .) "true") -}}
+{{- else if or $metrics.endpoint (default false $controllerMetrics.enabled) (eq (include "nexus-hilbert-edge.kubeStateMetricsEnabled" .) "true") (eq (include "nexus-hilbert-edge.kubernetesAppMetricsDiscoveryEnabled" .) "true") -}}
 true
 {{- else -}}
 false
 {{- end -}}
 {{- end -}}
 
-{{- define "ongrid-edge.kubernetesAppMetricsDiscoveryEnabled" -}}
+{{- define "nexus-hilbert-edge.kubernetesAppMetricsDiscoveryEnabled" -}}
 {{- $metrics := default dict .Values.kubernetesMetrics -}}
 {{- $app := default dict $metrics.appDiscovery -}}
 {{- $controllerMetrics := default dict .Values.controller.metrics -}}
@@ -105,7 +105,7 @@ true
 {{- end -}}
 {{- end -}}
 
-{{- define "ongrid-edge.memoryQuantityMiB" -}}
+{{- define "nexus-hilbert-edge.memoryQuantityMiB" -}}
 {{- $raw := toString . -}}
 {{- if regexMatch "^[1-9][0-9]*Mi$" $raw -}}
 {{- trimSuffix "Mi" $raw -}}
@@ -116,7 +116,7 @@ true
 {{- end -}}
 {{- end -}}
 
-{{- define "ongrid-edge.durationSeconds" -}}
+{{- define "nexus-hilbert-edge.durationSeconds" -}}
 {{- $raw := toString . -}}
 {{- if regexMatch "^[1-9][0-9]*s$" $raw -}}
 {{- trimSuffix "s" $raw -}}
@@ -129,7 +129,7 @@ true
 {{- end -}}
 {{- end -}}
 
-{{- define "ongrid-edge.telemetryGatewayEnabled" -}}
+{{- define "nexus-hilbert-edge.telemetryGatewayEnabled" -}}
 {{- $gw := default dict .Values.telemetryGateway -}}
 {{- if kindIs "bool" $gw.enabled -}}
 {{- if $gw.enabled -}}true{{- else -}}false{{- end -}}
@@ -138,7 +138,7 @@ true
 {{- end -}}
 {{- end -}}
 
-{{- define "ongrid-edge.upgradeMigrationHookEnabled" -}}
+{{- define "nexus-hilbert-edge.upgradeMigrationHookEnabled" -}}
 {{- $upgrade := default dict .Values.upgrade -}}
 {{- $hook := default dict $upgrade.migrationHook -}}
 {{- if kindIs "bool" $hook.enabled -}}
@@ -148,7 +148,7 @@ true
 {{- end -}}
 {{- end -}}
 
-{{- define "ongrid-edge.kubeStateMetricsEnabled" -}}
+{{- define "nexus-hilbert-edge.kubeStateMetricsEnabled" -}}
 {{- $ksm := default dict .Values.kubeStateMetrics -}}
 {{- if kindIs "bool" $ksm.enabled -}}
 {{- if $ksm.enabled -}}true{{- else -}}false{{- end -}}
@@ -157,44 +157,44 @@ true
 {{- end -}}
 {{- end -}}
 
-{{- define "ongrid-edge.kubeStateMetricsServiceAccount" -}}
+{{- define "nexus-hilbert-edge.kubeStateMetricsServiceAccount" -}}
 {{- $ksm := default dict .Values.kubeStateMetrics -}}
-{{- default (include "ongrid-edge.kubeStateMetricsName" .) $ksm.serviceAccountName -}}
+{{- default (include "nexus-hilbert-edge.kubeStateMetricsName" .) $ksm.serviceAccountName -}}
 {{- end -}}
 
-{{- define "ongrid-edge.kubeStateMetricsEndpoint" -}}
+{{- define "nexus-hilbert-edge.kubeStateMetricsEndpoint" -}}
 {{- $ksm := default dict .Values.kubeStateMetrics -}}
 {{- $port := default 8080 $ksm.port -}}
-{{- printf "http://%s.%s.svc:%v/metrics" (include "ongrid-edge.kubeStateMetricsName" .) .Release.Namespace $port -}}
+{{- printf "http://%s.%s.svc:%v/metrics" (include "nexus-hilbert-edge.kubeStateMetricsName" .) .Release.Namespace $port -}}
 {{- end -}}
 
-{{- define "ongrid-edge.k8sMetricsEndpoint" -}}
+{{- define "nexus-hilbert-edge.k8sMetricsEndpoint" -}}
 {{- $controllerMetrics := default dict .Values.controller.metrics -}}
 {{- if $controllerMetrics.endpoint -}}
 {{- $controllerMetrics.endpoint -}}
-{{- else if eq (include "ongrid-edge.kubeStateMetricsEnabled" .) "true" -}}
-{{- include "ongrid-edge.kubeStateMetricsEndpoint" . -}}
+{{- else if eq (include "nexus-hilbert-edge.kubeStateMetricsEnabled" .) "true" -}}
+{{- include "nexus-hilbert-edge.kubeStateMetricsEndpoint" . -}}
 {{- end -}}
 {{- end -}}
 
-{{- define "ongrid-edge.kubernetesMetricsEndpoint" -}}
+{{- define "nexus-hilbert-edge.kubernetesMetricsEndpoint" -}}
 {{- $metrics := default dict .Values.kubernetesMetrics -}}
 {{- $controllerMetrics := default dict .Values.controller.metrics -}}
 {{- if $metrics.endpoint -}}
 {{- $metrics.endpoint -}}
 {{- else if $controllerMetrics.endpoint -}}
 {{- $controllerMetrics.endpoint -}}
-{{- else if eq (include "ongrid-edge.kubeStateMetricsEnabled" .) "true" -}}
-{{- include "ongrid-edge.kubeStateMetricsEndpoint" . -}}
+{{- else if eq (include "nexus-hilbert-edge.kubeStateMetricsEnabled" .) "true" -}}
+{{- include "nexus-hilbert-edge.kubeStateMetricsEndpoint" . -}}
 {{- end -}}
 {{- end -}}
 
-{{- define "ongrid-edge.k8sMetricsEnabled" -}}
+{{- define "nexus-hilbert-edge.k8sMetricsEnabled" -}}
 {{- $controllerMetrics := default dict .Values.controller.metrics -}}
-{{- if and (eq (include "ongrid-edge.kubernetesMetricsEnabled" .) "true") (eq (include "ongrid-edge.kubernetesMetricsMode" .) "controller") (or (default false $controllerMetrics.enabled) (eq (include "ongrid-edge.kubeStateMetricsEnabled" .) "true") (eq (include "ongrid-edge.kubernetesAppMetricsDiscoveryEnabled" .) "true")) -}}true{{- else -}}false{{- end -}}
+{{- if and (eq (include "nexus-hilbert-edge.kubernetesMetricsEnabled" .) "true") (eq (include "nexus-hilbert-edge.kubernetesMetricsMode" .) "controller") (or (default false $controllerMetrics.enabled) (eq (include "nexus-hilbert-edge.kubeStateMetricsEnabled" .) "true") (eq (include "nexus-hilbert-edge.kubernetesAppMetricsDiscoveryEnabled" .) "true")) -}}true{{- else -}}false{{- end -}}
 {{- end -}}
 
-{{- define "ongrid-edge.kubeStateMetricsResources" -}}
+{{- define "nexus-hilbert-edge.kubeStateMetricsResources" -}}
 {{- $ksm := default dict .Values.kubeStateMetrics -}}
 {{- if $ksm.collectors -}}
 {{- join "," $ksm.collectors -}}
@@ -203,7 +203,7 @@ true
 {{- end -}}
 {{- end -}}
 
-{{- define "ongrid-edge.image" -}}
-{{- $repo := default "docker.cnb.cool/ongridio/ongrid-edge" .Values.image.repository -}}
+{{- define "nexus-hilbert-edge.image" -}}
+{{- $repo := default "docker.cnb.cool/nexus-hilbertio/nexus-hilbert-edge" .Values.image.repository -}}
 {{- printf "%s:%s" $repo (default .Chart.AppVersion .Values.image.tag) -}}
 {{- end -}}

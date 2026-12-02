@@ -1,5 +1,5 @@
-{{- $enabled := eq (include "ongrid-edge.telemetryGatewayEnabled" .) "true" -}}
-{{- $mode := include "ongrid-edge.telemetryGatewayMode" . -}}
+{{- $enabled := eq (include "nexus-hilbert-edge.telemetryGatewayEnabled" .) "true" -}}
+{{- $mode := include "nexus-hilbert-edge.telemetryGatewayMode" . -}}
 {{- if and $enabled (eq $mode "deployment") }}
 {{- $gw := default dict .Values.telemetryGateway -}}
 {{- $autoscaling := default dict $gw.autoscaling -}}
@@ -9,7 +9,7 @@
 {{- $maxSize := int (default 4096 $batch.maxSize) -}}
 {{- $queueSize := int (default 512 $gw.queueSize) -}}
 {{- $containerMemory := required "telemetryGateway.resources.limits.memory is required" $gw.resources.limits.memory -}}
-{{- $containerLimitMiB := int (include "ongrid-edge.memoryQuantityMiB" $containerMemory) -}}
+{{- $containerLimitMiB := int (include "nexus-hilbert-edge.memoryQuantityMiB" $containerMemory) -}}
 {{- if and (not (default false $autoscaling.enabled)) (lt $replicas 2) -}}
 {{- fail "telemetryGateway.replicas must be at least 2 when autoscaling is disabled" -}}
 {{- end -}}
@@ -25,10 +25,10 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "ongrid-edge.telemetryGatewayName" . }}
+  name: {{ include "nexus-hilbert-edge.telemetryGatewayName" . }}
   namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "ongrid-edge.labels" . | nindent 4 }}
+    {{- include "nexus-hilbert-edge.labels" . | nindent 4 }}
     app.kubernetes.io/component: telemetry-gateway
 spec:
   {{- if not (default false $autoscaling.enabled) }}
@@ -41,17 +41,17 @@ spec:
       maxSurge: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: {{ include "ongrid-edge.name" . }}
+      app.kubernetes.io/name: {{ include "nexus-hilbert-edge.name" . }}
       app.kubernetes.io/instance: {{ .Release.Name }}
       app.kubernetes.io/component: telemetry-gateway
   template:
     metadata:
       labels:
-        {{- include "ongrid-edge.labels" . | nindent 8 }}
+        {{- include "nexus-hilbert-edge.labels" . | nindent 8 }}
         app.kubernetes.io/component: telemetry-gateway
-        {{ include "ongrid-edge.telemetryBackendLabel" . }}: "true"
+        {{ include "nexus-hilbert-edge.telemetryBackendLabel" . }}: "true"
     spec:
-      serviceAccountName: {{ include "ongrid-edge.telemetryGatewayServiceAccount" . }}
+      serviceAccountName: {{ include "nexus-hilbert-edge.telemetryGatewayServiceAccount" . }}
       terminationGracePeriodSeconds: 30
       {{- with .Values.image.architecture }}
       nodeSelector:
@@ -63,7 +63,7 @@ spec:
           whenUnsatisfiable: ScheduleAnyway
           labelSelector:
             matchLabels:
-              app.kubernetes.io/name: {{ include "ongrid-edge.name" . }}
+              app.kubernetes.io/name: {{ include "nexus-hilbert-edge.name" . }}
               app.kubernetes.io/instance: {{ .Release.Name }}
               app.kubernetes.io/component: telemetry-gateway
         - maxSkew: 1
@@ -71,7 +71,7 @@ spec:
           whenUnsatisfiable: ScheduleAnyway
           labelSelector:
             matchLabels:
-              app.kubernetes.io/name: {{ include "ongrid-edge.name" . }}
+              app.kubernetes.io/name: {{ include "nexus-hilbert-edge.name" . }}
               app.kubernetes.io/instance: {{ .Release.Name }}
               app.kubernetes.io/component: telemetry-gateway
       securityContext:
@@ -81,7 +81,7 @@ spec:
         fsGroup: {{ .Values.podSecurity.fsGroup }}
       containers:
         - name: telemetry-gateway
-          image: {{ include "ongrid-edge.image" . | quote }}
+          image: {{ include "nexus-hilbert-edge.image" . | quote }}
           imagePullPolicy: {{ default "IfNotPresent" .Values.image.pullPolicy }}
           workingDir: /
           ports:
@@ -101,7 +101,7 @@ spec:
             - name: ONGRID_EDGE_MODE
               value: k8s-telemetry-gateway
             - name: ONGRID_K8S_TELEMETRY_SECRET_DIR
-              value: /var/run/ongrid-telemetry
+              value: /var/run/nexus-hilbert-telemetry
             - name: ONGRID_K8S_TELEMETRY_RELOAD_INTERVAL
               value: {{ default "10s" $gw.reloadInterval | quote }}
             - name: ONGRID_K8S_ENROLL_TLS_INSECURE
@@ -140,14 +140,14 @@ spec:
               drop: ["ALL"]
           volumeMounts:
             - name: edge-state
-              mountPath: /var/lib/ongrid-edge
+              mountPath: /var/lib/nexus-hilbert-edge
             - name: telemetry-credentials
-              mountPath: /var/run/ongrid-telemetry
+              mountPath: /var/run/nexus-hilbert-telemetry
               readOnly: true
       volumes:
         - name: edge-state
           emptyDir: {}
         - name: telemetry-credentials
           secret:
-            secretName: {{ include "ongrid-edge.telemetryCredentialSecretName" . }}
+            secretName: {{ include "nexus-hilbert-edge.telemetryCredentialSecretName" . }}
 {{- end }}
