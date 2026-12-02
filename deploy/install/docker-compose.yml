@@ -50,7 +50,7 @@ services:
         max-file: "5"
 
   ongrid:
-    image: docker.cnb.cool/ongridio/ongrid:${ONGRID_VERSION}
+    image: harbor.aiops.cgzair.com/nexus-hilbert:${ONGRID_VERSION}
     container_name: ongrid
     restart: unless-stopped
     depends_on:
@@ -287,7 +287,7 @@ services:
   # /api/v1/cmdb/* here. Shares the manager's database and JWT secret, and
   # owns the CMDB AutoMigrate run (with an advisory lock).
   ongrid-cmdb:
-    image: docker.cnb.cool/ongridio/ongrid/ongrid-cmdb:${ONGRID_VERSION}
+    image: harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-cmdb:${ONGRID_VERSION}
     container_name: ongrid-cmdb
     restart: unless-stopped
     depends_on:
@@ -460,7 +460,7 @@ services:
   # Image bakes web/dist/ in; nginx.conf and certs/ are bind-mounted so
   # operators can edit them without rebuilding the image.
   nginx:
-    image: docker.cnb.cool/ongridio/ongrid/ongrid-web:${ONGRID_VERSION}
+    image: harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-web:${ONGRID_VERSION}
     container_name: ongrid-nginx
     restart: unless-stopped
     depends_on:

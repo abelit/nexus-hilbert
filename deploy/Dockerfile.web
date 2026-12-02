@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# ongrid-web image — multi-stage. Stage 1 builds the SPA from web/, stage 2
+# nexus-hilbert-web image — multi-stage. Stage 1 builds the SPA from web/, stage 2
 # bakes the built assets into nginx. nginx.conf and TLS certs are bind-mounted
 # at runtime by docker-compose, so operators can edit them without rebuilding.
 # Build context MUST be the repo root (Dockerfile lives in deploy/, but it

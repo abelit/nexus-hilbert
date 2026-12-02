@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
-# ongrid-cmdb — standalone CMDB API service. Multi-stage, pure Go, distroless.
-# Build context MUST be the repo root (see Makefile target `docker-ongrid-cmdb`).
+# nexus-hilbert-cmdb — standalone CMDB API service. Multi-stage, pure Go, distroless.
+# Build context MUST be the repo root (see Makefile target `docker-nexus-hilbert-cmdb`).
 
 ARG VERSION=dev
 
@@ -15,7 +15,7 @@ ARG VERSION
 ARG TARGETARCH
 
 # Module proxy. Keep a reachable mirror first for CN build hosts; see the
-# same block in deploy/Dockerfile.ongrid for why the order matters.
+# same block in deploy/Dockerfile.nexus-hilbert for why the order matters.
 ARG GOPROXY=https://goproxy.cn,https://proxy.golang.org,direct
 ENV GOPROXY=${GOPROXY}
 
@@ -32,13 +32,13 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     CGO_ENABLED=0 GOOS=linux GOARCH="${TARGETARCH:-$(go env GOARCH)}" \
     go build -trimpath \
     -ldflags="-s -w -X main.version=${VERSION}" \
-    -o /out/ongrid-cmdb ./cmd/nexus-hilbert-cmdb
+    -o /out/nexus-hilbert-cmdb ./cmd/nexus-hilbert-cmdb
 
 # ---------- Stage 2: runtime ----------
 # Pure Go: no ONNX, no embedded model files, no skills/agents bundles.
 FROM ${RUNTIME_IMAGE}
 
-COPY --from=builder /out/ongrid-cmdb /ongrid-cmdb
+COPY --from=builder /out/nexus-hilbert-cmdb /nexus-hilbert-cmdb
 
 # 8082 = HTTP API, 9102 = Prometheus /metrics. The binary applies these as
 # its own defaults before config.Load, so a bare `docker run` is consistent
@@ -46,4 +46,4 @@ COPY --from=builder /out/ongrid-cmdb /ongrid-cmdb
 EXPOSE 8082 9102
 
 USER nonroot
-ENTRYPOINT ["/ongrid-cmdb"]
+ENTRYPOINT ["/nexus-hilbert-cmdb"]

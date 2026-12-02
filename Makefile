@@ -1,4 +1,4 @@
-# ongrid Makefile — 唯一构建/测试/部署入口（gospec 红线）
+# nexus-hilbert Makefile — 唯一构建/测试/部署入口（gospec 红线）
 # 所有 CI / Dockerfile / README 都应只调 make target，禁裸 go build / docker build。
 
 MODULE      := github.com/abelit/nexus-hilbert
@@ -24,23 +24,25 @@ PACKAGE_TARGET := $(TARGET_OS)-$(TARGET_ARCH)
 # be upgraded; device dispatch still selects the matching architecture.
 PACKAGE_EDGE_TARGETS ?= linux-amd64 linux-arm64
 EDGE_PLUGIN_ARCHES ?= linux-amd64
-STAGE       := dist/stage/ongrid-$(VERSION)-$(PACKAGE_TARGET)
+STAGE       := dist/stage/nexus-hilbert-$(VERSION)-$(PACKAGE_TARGET)
 OUT         := dist/out
 PACKAGE_CLEAN ?= 1
 # Local builds default to amd64. Release publishing produces one multi-arch
 # manifest independently of the manager package architecture.
 CLOUD_IMAGE_PLATFORMS ?= linux/amd64,linux/arm64
-CLOUD_IMAGE_REPO ?= docker.cnb.cool/ongridio/ongrid
+IMAGE_REGISTRY ?= harbor.aiops.cgzair.com
+IMAGE_NAMESPACE ?= nexus-hilbert
+CLOUD_IMAGE_REPO ?= $(IMAGE_REGISTRY)/$(IMAGE_NAMESPACE)
 CLOUD_MANAGER_IMAGE_REF ?= $(CLOUD_IMAGE_REPO):$(VERSION)
-CLOUD_CMDB_IMAGE_REF ?= $(CLOUD_IMAGE_REPO)/ongrid-cmdb:$(VERSION)
-CLOUD_WEB_IMAGE_REF ?= $(CLOUD_IMAGE_REPO)/ongrid-web:$(VERSION)
+CLOUD_CMDB_IMAGE_REF ?= $(CLOUD_IMAGE_REPO)/nexus-hilbert-cmdb:$(VERSION)
+CLOUD_WEB_IMAGE_REF ?= $(CLOUD_IMAGE_REPO)/nexus-hilbert-web:$(VERSION)
 FRONTIER_VERSION ?= 1.2.6
 FRONTIER_SOURCE_IMAGES ?= docker.io/singchia/frontier:$(FRONTIER_VERSION)
 FRONTIER_MIRROR_IMAGE ?= $(CLOUD_IMAGE_REPO)/frontier:$(FRONTIER_VERSION)
 K8S_EDGE_IMAGE_PLATFORM ?= linux/amd64
 K8S_EDGE_IMAGE_PLATFORMS ?= linux/amd64,linux/arm64
 K8S_EDGE_IMAGE_TAG ?= $(VERSION)
-K8S_EDGE_IMAGE_REPO ?= docker.cnb.cool/ongridio/ongrid-edge
+K8S_EDGE_IMAGE_REPO ?= $(IMAGE_REGISTRY)/$(IMAGE_NAMESPACE)/nexus-hilbert-edge
 K8S_EDGE_IMAGE_REF ?= $(K8S_EDGE_IMAGE_REPO):$(K8S_EDGE_IMAGE_TAG)
 # Edge installer payloads are direct CNB Release attachments. Public
 # dependencies use an immutable tag derived from every upstream version and
@@ -59,9 +61,9 @@ WINDOWS_LEGACY_PAYLOAD_SUFFIXES := supervisor.exe worker.exe
 # publish-edge-version-attachments both expand this list, so the immutable
 # release contract cannot drift from the attachment builder.
 EDGE_VERSION_ATTACHMENT_NAMES := \
-	$(foreach t,$(filter-out windows-amd64 legacy-windows-amd64,$(EDGE_VERSION_ATTACHMENT_TARGETS)),ongrid-edge-$(t)-$(VERSION)) \
-	$(if $(filter windows-amd64,$(EDGE_VERSION_ATTACHMENT_TARGETS)),$(foreach s,$(WINDOWS_MODERN_PAYLOAD_SUFFIXES),ongrid-edge-windows-amd64-$(VERSION)-$(s))) \
-	$(if $(filter legacy-windows-amd64,$(EDGE_VERSION_ATTACHMENT_TARGETS)),$(foreach s,$(WINDOWS_LEGACY_PAYLOAD_SUFFIXES),ongrid-edge-legacy-windows-amd64-$(VERSION)-$(s)))
+	$(foreach t,$(filter-out windows-amd64 legacy-windows-amd64,$(EDGE_VERSION_ATTACHMENT_TARGETS)),nexus-hilbert-edge-$(t)-$(VERSION)) \
+	$(if $(filter windows-amd64,$(EDGE_VERSION_ATTACHMENT_TARGETS)),$(foreach s,$(WINDOWS_MODERN_PAYLOAD_SUFFIXES),nexus-hilbert-edge-windows-amd64-$(VERSION)-$(s))) \
+	$(if $(filter legacy-windows-amd64,$(EDGE_VERSION_ATTACHMENT_TARGETS)),$(foreach s,$(WINDOWS_LEGACY_PAYLOAD_SUFFIXES),nexus-hilbert-edge-legacy-windows-amd64-$(VERSION)-$(s)))
 OBI_VERSION ?= 0.14.0-ongrid.5
 EDGE_DEPS_TAG ?= edge-deps-layout2-obi$(OBI_VERSION)-o$(OTELCOL_VERSION)-n$(NODE_EXPORTER_VERSION)-pr$(PROCESS_EXPORTER_VERSION)-my$(MYSQLD_EXPORTER_VERSION)-pg$(POSTGRES_EXPORTER_VERSION)-r$(REDIS_EXPORTER_VERSION)-m$(MONGODB_EXPORTER_VERSION)
 EDGE_ATTACHMENTS_OUT ?= $(OUT)/edge-attachments
@@ -71,7 +73,7 @@ CNB_ATTACHMENTS_IMAGE ?= cnbcool/attachments@sha256:37c2d53fed9accee6ea0a509a05a
 CNB_API_ENDPOINT ?= https://api.cnb.cool
 CNB_RELEASE_TARGET_COMMITISH ?= main
 K8S_CHART_VERSION ?= $(patsubst v%,%,$(VERSION))
-K8S_CHART_PACKAGE ?= $(BIN_DIR)/k8s/ongrid-edge.tgz
+K8S_CHART_PACKAGE ?= $(BIN_DIR)/k8s/nexus-hilbert-edge.tgz
 K8S_CHART_REF ?= oci://helm.cnb.cool/ongridio/ongrid-edge
 K8S_CHART_PUSH_TARGET ?= oci://helm.cnb.cool/ongridio
 CNB_HELM_REGISTRY ?= helm.cnb.cool
@@ -102,20 +104,20 @@ help: ## 列出全部 target
 # build
 # ----------------------------------------------------------------------------
 
-.PHONY: build build-ongrid build-ongrid-cmdb build-ongrid-edge
-build: build-ongrid build-ongrid-cmdb build-ongrid-edge ## 构建 ongrid、CMDB 与 ongrid-edge
+.PHONY: build build-nexus-hilbert build-nexus-hilbert-cmdb build-nexus-hilbert-edge
+build: build-nexus-hilbert build-nexus-hilbert-cmdb build-nexus-hilbert-edge ## 构建 Nexus Hilbert、CMDB 与 Edge
 
-build-ongrid: ## 构建云端 ongrid
+build-nexus-hilbert: ## 构建云端 Nexus Hilbert
 	@mkdir -p $(BIN_DIR)
-	$(GO_BUILD) -o $(BIN_DIR)/ongrid ./cmd/nexus-hilbert
+	$(GO_BUILD) -o $(BIN_DIR)/nexus-hilbert ./cmd/nexus-hilbert
 
-build-ongrid-cmdb: ## 构建 CMDB 独立服务
+build-nexus-hilbert-cmdb: ## 构建 CMDB 独立服务
 	@mkdir -p $(BIN_DIR)
-	$(GO_BUILD) -o $(BIN_DIR)/ongrid-cmdb ./cmd/nexus-hilbert-cmdb
+	$(GO_BUILD) -o $(BIN_DIR)/nexus-hilbert-cmdb ./cmd/nexus-hilbert-cmdb
 
-build-ongrid-edge: ## 构建边端 ongrid-edge
+build-nexus-hilbert-edge: ## 构建边端 Nexus Hilbert Edge
 	@mkdir -p $(BIN_DIR)
-	$(GO_BUILD) -o $(BIN_DIR)/ongrid-edge ./cmd/nexus-hilbert-edge
+	$(GO_BUILD) -o $(BIN_DIR)/nexus-hilbert-edge ./cmd/nexus-hilbert-edge
 
 # ----------------------------------------------------------------------------
 # test
@@ -227,32 +229,32 @@ proto: ## [api] 重新生成 proto（优先 buf，回退 protoc + protoc-gen-go/
 # docker
 # ----------------------------------------------------------------------------
 
-ONGRID_DOCKERFILE ?= deploy/Dockerfile.ongrid
-ONGRID_BUILD_CONTEXT ?= .
-# Optional ONNX Runtime tarball URL for the ongrid image build. Empty keeps
-# the Dockerfile's source order (GitHub release, then nuget.org); set it to
-# a mirror or a local artifact when github.com is unreachable.
+NEXUS_HILBERT_DOCKERFILE ?= deploy/Dockerfile.nexus-hilbert
+NEXUS_HILBERT_BUILD_CONTEXT ?= .
+# Optional ONNX Runtime tarball URL for the Nexus Hilbert image build. Empty
+# keeps the Dockerfile's source order (GitHub release, then nuget.org); set it
+# to a mirror or a local artifact when github.com is unreachable.
 ONNXRUNTIME_TARBALL_URL ?=
 # Override on build hosts without gcr.io access:
-#   make docker-ongrid-cmdb ONGRID_CMDB_RUNTIME_IMAGE=gcr.m.daocloud.io/distroless/base-debian12:nonroot
-ONGRID_CMDB_RUNTIME_IMAGE ?= gcr.io/distroless/base-debian12:nonroot
+#   make docker-nexus-hilbert-cmdb NEXUS_HILBERT_CMDB_RUNTIME_IMAGE=gcr.m.daocloud.io/distroless/base-debian12:nonroot
+NEXUS_HILBERT_CMDB_RUNTIME_IMAGE ?= gcr.io/distroless/base-debian12:nonroot
 
-.PHONY: docker docker-ongrid docker-ongrid-cmdb docker-ongrid-edge
-docker: docker-ongrid docker-ongrid-cmdb docker-ongrid-edge ## 构建全部镜像
+.PHONY: docker docker-nexus-hilbert docker-nexus-hilbert-cmdb docker-nexus-hilbert-edge
+docker: docker-nexus-hilbert docker-nexus-hilbert-cmdb docker-nexus-hilbert-edge ## 构建全部镜像
 
-docker-ongrid: ## 构建 ongrid 镜像
+docker-nexus-hilbert: ## 构建 Nexus Hilbert 镜像
 	docker build --build-arg VERSION=$(VERSION) \
 		--build-arg ONNXRUNTIME_TARBALL_URL="$(ONNXRUNTIME_TARBALL_URL)" \
-		-t ongrid:$(VERSION) -f "$(ONGRID_DOCKERFILE)" "$(ONGRID_BUILD_CONTEXT)"
+		-t nexus-hilbert:$(VERSION) -f "$(NEXUS_HILBERT_DOCKERFILE)" "$(NEXUS_HILBERT_BUILD_CONTEXT)"
 
-docker-ongrid-cmdb: ## 构建 CMDB 独立服务镜像
+docker-nexus-hilbert-cmdb: ## 构建 CMDB 独立服务镜像
 	docker build \
 		--build-arg VERSION=$(VERSION) \
-		--build-arg RUNTIME_IMAGE=$(ONGRID_CMDB_RUNTIME_IMAGE) \
-		-t ongrid-cmdb:$(VERSION) \
-		-f deploy/Dockerfile.ongrid-cmdb "$(ONGRID_BUILD_CONTEXT)"
+		--build-arg RUNTIME_IMAGE=$(NEXUS_HILBERT_CMDB_RUNTIME_IMAGE) \
+		-t nexus-hilbert-cmdb:$(VERSION) \
+		-f deploy/Dockerfile.nexus-hilbert-cmdb "$(NEXUS_HILBERT_BUILD_CONTEXT)"
 
-docker-ongrid-edge: ## 构建 ongrid-edge 镜像
+docker-nexus-hilbert-edge: ## 构建 Nexus Hilbert Edge 镜像
 	docker build \
 		--build-arg VERSION=$(VERSION) \
 		--build-arg NODE_EXPORTER_VERSION=$(NODE_EXPORTER_VERSION) \
@@ -260,8 +262,8 @@ docker-ongrid-edge: ## 构建 ongrid-edge 镜像
 		--build-arg OBI_VERSION=$(OBI_VERSION) \
 		--build-arg EDGE_DEPS_TAG=$(EDGE_DEPS_TAG) \
 		--build-arg OTELCOL_VERSION=$(OTELCOL_VERSION) \
-		-t ongrid-edge:$(VERSION) \
-		-f deploy/Dockerfile.ongrid-edge .
+		-t nexus-hilbert-edge:$(VERSION) \
+		-f deploy/Dockerfile.nexus-hilbert-edge .
 
 # ----------------------------------------------------------------------------
 # compose
@@ -282,16 +284,16 @@ compose-down: ## 本地 docker compose 停止
 # run
 # ----------------------------------------------------------------------------
 
-.PHONY: run-ongrid run-ongrid-cmdb run-ongrid-edge
-run-ongrid: ## 本地直接跑 ongrid
+.PHONY: run-nexus-hilbert run-nexus-hilbert-cmdb run-nexus-hilbert-edge
+run-nexus-hilbert: ## 本地直接跑 nexus-hilbert
 	go run ./cmd/nexus-hilbert
 
-run-ongrid-cmdb: ## 本地直接跑 CMDB 独立服务
+run-nexus-hilbert-cmdb: ## 本地直接跑 CMDB 独立服务
 	ONGRID_HTTP_ADDR=$${ONGRID_CMDB_HTTP_ADDR:-:8082} \
 	ONGRID_METRICS_ADDR=$${ONGRID_CMDB_METRICS_ADDR:-:9102} \
 	go run ./cmd/nexus-hilbert-cmdb
 
-run-ongrid-edge: ## 本地直接跑 ongrid-edge
+run-nexus-hilbert-edge: ## 本地直接跑 nexus-hilbert-edge
 	go run ./cmd/nexus-hilbert-edge
 
 # ----------------------------------------------------------------------------
@@ -300,63 +302,63 @@ run-ongrid-edge: ## 本地直接跑 ongrid-edge
 # Produces a release tarball ready to scp to any Linux box with docker +
 # docker compose installed. Compose runtime images are pulled from CNB:
 #
-#     dist/out/ongrid-$(VERSION)-linux-amd64.tar.xz
-#     dist/out/ongrid-$(VERSION)-linux-arm64.tar.xz
+#     dist/out/nexus-hilbert-$(VERSION)-linux-amd64.tar.xz
+#     dist/out/nexus-hilbert-$(VERSION)-linux-arm64.tar.xz
 #
 # Pipeline:
 #   1. build-edge-attachments — build public dependency archives plus the
-#      release-versioned ongrid-edge binaries for direct CNB downloads.
+#      release-versioned nexus-hilbert-edge binaries for direct CNB downloads.
 #   2. package — stage the thin Compose installer without those binaries.
 
 .PHONY: build-linux
-build-linux: ## [release] 交叉编译 ongrid linux/amd64
+build-linux: ## [release] 交叉编译 nexus-hilbert linux/amd64
 	@mkdir -p $(BIN_DIR)/linux-amd64
 	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w $(LDFLAGS)" \
-		-o $(BIN_DIR)/linux-amd64/ongrid ./cmd/nexus-hilbert
-	@echo "built $(BIN_DIR)/linux-amd64/ongrid"
+		-o $(BIN_DIR)/linux-amd64/nexus-hilbert ./cmd/nexus-hilbert
+	@echo "built $(BIN_DIR)/linux-amd64/nexus-hilbert"
 
 .PHONY: build-edge-all
-build-edge-all: build-edge-linux-amd64 build-edge-linux-arm64 build-edge-darwin-amd64 build-edge-darwin-arm64 ## [release] 交叉编译 ongrid-edge 全部 4 个目标
-	@echo "built all edge binaries in $(BIN_DIR)/<os>-<arch>/ongrid-edge"
+build-edge-all: build-edge-linux-amd64 build-edge-linux-arm64 build-edge-darwin-amd64 build-edge-darwin-arm64 ## [release] 交叉编译 nexus-hilbert-edge 全部 4 个目标
+	@echo "built all edge binaries in $(BIN_DIR)/<os>-<arch>/nexus-hilbert-edge"
 
 .PHONY: build-edge-linux-amd64
 build-edge-linux-amd64: ## [release] edge linux/amd64
 	@mkdir -p $(BIN_DIR)/linux-amd64
 	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w $(LDFLAGS)" \
-		-o $(BIN_DIR)/linux-amd64/ongrid-edge ./cmd/nexus-hilbert-edge
+		-o $(BIN_DIR)/linux-amd64/nexus-hilbert-edge ./cmd/nexus-hilbert-edge
 
 .PHONY: build-edge-linux-arm64
 build-edge-linux-arm64: ## [release] edge linux/arm64
 	@mkdir -p $(BIN_DIR)/linux-arm64
 	GOOS=linux GOARCH=arm64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w $(LDFLAGS)" \
-		-o $(BIN_DIR)/linux-arm64/ongrid-edge ./cmd/nexus-hilbert-edge
+		-o $(BIN_DIR)/linux-arm64/nexus-hilbert-edge ./cmd/nexus-hilbert-edge
 
 .PHONY: build-edge-darwin-amd64
 build-edge-darwin-amd64: ## [release] edge darwin/amd64
 	@mkdir -p $(BIN_DIR)/darwin-amd64
 	GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w $(LDFLAGS)" \
-		-o $(BIN_DIR)/darwin-amd64/ongrid-edge ./cmd/nexus-hilbert-edge
+		-o $(BIN_DIR)/darwin-amd64/nexus-hilbert-edge ./cmd/nexus-hilbert-edge
 
 .PHONY: build-edge-darwin-arm64
 build-edge-darwin-arm64: ## [release] edge darwin/arm64
 	@mkdir -p $(BIN_DIR)/darwin-arm64
 	GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w $(LDFLAGS)" \
-		-o $(BIN_DIR)/darwin-arm64/ongrid-edge ./cmd/nexus-hilbert-edge
+		-o $(BIN_DIR)/darwin-arm64/nexus-hilbert-edge ./cmd/nexus-hilbert-edge
 
 .PHONY: build-edge-windows-amd64
 build-edge-windows-amd64: ## [release] edge windows/amd64 supervisor and worker
 	@mkdir -p $(BIN_DIR)/windows-amd64
 	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w $(LDFLAGS)" \
-		-o $(BIN_DIR)/windows-amd64/ongrid-edge-supervisor.exe ./cmd/nexus-hilbert-edge-supervisor
+		-o $(BIN_DIR)/windows-amd64/nexus-hilbert-edge-supervisor.exe ./cmd/nexus-hilbert-edge-supervisor
 	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w $(LDFLAGS)" \
-		-o $(BIN_DIR)/windows-amd64/ongrid-edge-worker.exe ./cmd/nexus-hilbert-edge
+		-o $(BIN_DIR)/windows-amd64/nexus-hilbert-edge-worker.exe ./cmd/nexus-hilbert-edge
 
 # The legacy target must be built with a real Go 1.20 toolchain; the harness
 # pins go1.20.14 internally because Go 1.21+ binaries do not load on 2008 R2.
@@ -365,8 +367,8 @@ build-edge-windows-legacy-amd64: ## [release] edge windows/amd64 legacy supervis
 	bash tools/build-legacy-windows.sh $(BIN_DIR)/legacy-windows-amd64
 
 # The installer is a separate Go 1.20 module so it can run on 2008 R2. Release
-# it as ongrid-edge-windows-amd64-<version>-installer.exe and stage it at the
-# fixed UI URL windows/ongrid-edge-installer.exe.
+# it as nexus-hilbert-edge-windows-amd64-<version>-installer.exe and stage it at the
+# fixed UI URL windows/nexus-hilbert-edge-installer.exe.
 .PHONY: build-edge-windows-bundles
 build-edge-windows-bundles: build-edge-windows-amd64 build-edge-windows-legacy-amd64 ## [release] 生成 Windows modern/legacy 整包升级 bundle 到 bin/
 	bash dist/build-edge-bundle-windows.sh bin $(VERSION) windows-amd64
@@ -377,16 +379,16 @@ build-edge-windows-installer: ## [release] edge windows/amd64 installer bootstra
 	@mkdir -p $(BIN_DIR)/windows-amd64
 	cd tools/windows-installer && GOTOOLCHAIN=go1.20.14 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w $(LDFLAGS)" \
-		-o "$(CURDIR)/$(BIN_DIR)/windows-amd64/ongrid-edge-installer.exe" .
+		-o "$(CURDIR)/$(BIN_DIR)/windows-amd64/nexus-hilbert-edge-installer.exe" .
 
 .PHONY: docker-build
-docker-build: ## [release] 构建 ongrid:$(VERSION) 镜像（默认 linux/amd64，可用 PLATFORM 覆盖）
+docker-build: ## [release] 构建 nexus-hilbert:$(VERSION) 镜像（默认 linux/amd64，可用 PLATFORM 覆盖）
 	docker buildx build \
 		--platform $(PLATFORM) \
 		--build-arg VERSION=$(VERSION) \
 		--build-arg ONNXRUNTIME_TARBALL_URL="$(ONNXRUNTIME_TARBALL_URL)" \
-		-t ongrid:$(VERSION) \
-		-f deploy/Dockerfile.ongrid \
+		-t nexus-hilbert:$(VERSION) \
+		-f deploy/Dockerfile.nexus-hilbert \
 		$(DOCKER_BUILD_CACHE_ARGS) \
 		--load .
 
@@ -399,11 +401,11 @@ build-web: ## [release] 编译前端 SPA 到 web/dist/
 .PHONY: docker-build-web
 WEB_DOCKERFILE ?= deploy/Dockerfile.web
 WEB_BUILD_CONTEXT ?= .
-docker-build-web: ## [release] 构建 ongrid-web:$(VERSION) 镜像（前端 SPA + nginx）
+docker-build-web: ## [release] 构建 nexus-hilbert-web:$(VERSION) 镜像（前端 SPA + nginx）
 	docker buildx build \
 		--platform $(PLATFORM) \
 		--build-arg VERSION=$(VERSION) \
-		-t ongrid-web:$(VERSION) \
+		-t nexus-hilbert-web:$(VERSION) \
 		-f "$(WEB_DOCKERFILE)" \
 		$(DOCKER_BUILD_WEB_CACHE_ARGS) \
 		--load "$(WEB_BUILD_CONTEXT)"
@@ -417,7 +419,7 @@ docker-push-cloud-manager: ## [release] 发布 manager 多架构镜像到 CNB（
 		--platform $(CLOUD_IMAGE_PLATFORMS) \
 		--build-arg VERSION=$(VERSION) \
 		-t $(CLOUD_MANAGER_IMAGE_REF) \
-		-f deploy/Dockerfile.ongrid \
+		-f deploy/Dockerfile.nexus-hilbert \
 		$(DOCKER_BUILD_CACHE_ARGS) \
 		--push .
 
@@ -433,7 +435,7 @@ docker-push-cloud-manager-platform: ## [release] 发布一个原生 manager 平�
 		--provenance=false \
 		--metadata-file "$(RELEASE_IMAGE_METADATA_FILE)" \
 		--output "type=image,name=$(CLOUD_IMAGE_REPO),push-by-digest=true,name-canonical=true,push=true" \
-		-f deploy/Dockerfile.ongrid \
+		-f deploy/Dockerfile.nexus-hilbert \
 		$(DOCKER_BUILD_CACHE_ARGS) \
 		.
 
@@ -453,7 +455,7 @@ docker-push-cloud-cmdb: ## [release] 发布 CMDB 多架构镜像到 CNB
 		--platform $(CLOUD_IMAGE_PLATFORMS) \
 		--build-arg VERSION=$(VERSION) \
 		-t $(CLOUD_CMDB_IMAGE_REF) \
-		-f deploy/Dockerfile.ongrid-cmdb \
+		-f deploy/Dockerfile.nexus-hilbert-cmdb \
 		$(DOCKER_BUILD_CACHE_ARGS) \
 		--push .
 
@@ -472,7 +474,7 @@ docker-push-cloud-web: ## [release] 发布 Web 多架构镜像到 CNB
 docker-push-cloud-images: docker-push-cloud-manager docker-push-cloud-cmdb docker-push-cloud-web ## [release] 发布 manager + CMDB + Web 多架构镜像到 CNB
 
 .PHONY: docker-build-k8s-edge docker-push-k8s-edge k8s-edge-image-ref
-docker-build-k8s-edge: ## [dev] 构建本地 Kubernetes ongrid-edge 镜像（默认 linux/amd64）
+docker-build-k8s-edge: ## [dev] 构建本地 Kubernetes nexus-hilbert-edge 镜像（默认 linux/amd64）
 	docker buildx build \
 		--platform $(K8S_EDGE_IMAGE_PLATFORM) \
 		--build-arg VERSION=$(VERSION) \
@@ -481,12 +483,12 @@ docker-build-k8s-edge: ## [dev] 构建本地 Kubernetes ongrid-edge 镜像（默
 		--build-arg OBI_VERSION=$(OBI_VERSION) \
 		--build-arg EDGE_DEPS_TAG=$(EDGE_DEPS_TAG) \
 		--build-arg OTELCOL_VERSION=$(OTELCOL_VERSION) \
-		-t ongrid-edge:$(VERSION) \
+		-t nexus-hilbert-edge:$(VERSION) \
 		-t $(K8S_EDGE_IMAGE_REF) \
-		-f deploy/Dockerfile.ongrid-edge \
+		-f deploy/Dockerfile.nexus-hilbert-edge \
 		--load .
 
-docker-push-k8s-edge: ## [release] 发布 Kubernetes ongrid-edge 多架构镜像到 CNB
+docker-push-k8s-edge: ## [release] 发布 Kubernetes nexus-hilbert-edge 多架构镜像到 CNB
 	bash "$(RELEASE_IMAGE_PUBLISHER)" \
 		"$(K8S_EDGE_IMAGE_REF)" \
 		"$(RELEASE_MANIFEST_PLATFORM_FILTER)" \
@@ -499,7 +501,7 @@ docker-push-k8s-edge: ## [release] 发布 Kubernetes ongrid-edge 多架构镜像
 		--build-arg EDGE_DEPS_TAG=$(EDGE_DEPS_TAG) \
 		--build-arg OTELCOL_VERSION=$(OTELCOL_VERSION) \
 		-t $(K8S_EDGE_IMAGE_REF) \
-		-f deploy/Dockerfile.ongrid-edge \
+		-f deploy/Dockerfile.nexus-hilbert-edge \
 		--push .
 
 k8s-edge-image-ref:
@@ -627,7 +629,7 @@ fetch-otelcol: ## [release] 下载 otelcol-contrib 到 bin/<os>-<arch>/otelcol-c
 		rm -rf $$tmpdir; \
 		echo "[otelcol] staged $$dest"; \
 	done
-	@echo "[otelcol] note: contrib distro is ~200MB per platform; operators wanting smaller agent can build a custom OCB collector and drop it under /usr/local/lib/ongrid-edge/otelcol-contrib"
+	@echo "[otelcol] note: contrib distro is ~200MB per platform; operators wanting smaller agent can build a custom OCB collector and drop it under /usr/local/lib/nexus-hilbert-edge/otelcol-contrib"
 
 .PHONY: fetch-otelcol-windows
 fetch-otelcol-windows: ## [release] 下载 otelcol-contrib Windows 版到 bin/windows-amd64/otelcol-contrib.exe
@@ -904,7 +906,7 @@ fetch-edge-plugins-linux: fetch-obi fetch-otelcol fetch-node-exporter fetch-proc
 #     build` inside the builder stage. Removing the host-side npm pass
 #     saves another ~2-5 min per run.
 # Run those targets manually if you need the host-side artefacts
-# (e.g. for `make run-ongrid` debugging).
+# (e.g. for `make run-nexus-hilbert` debugging).
 .PHONY: build-edge-bundle
 build-edge-bundle: ## [release] 打 ADR-024 edge upgrade bundle 到 dist/out/edge-bundles/
 	@mkdir -p $(OUT)/edge-bundles
@@ -913,10 +915,10 @@ build-edge-bundle: ## [release] 打 ADR-024 edge upgrade bundle 到 dist/out/edg
 	done
 
 .PHONY: package-k8s-chart publish-k8s-chart test-k8s-chart test-publish-k8s-chart
-package-k8s-chart: ## [dev/release] 打 Kubernetes Helm chart 到 bin/k8s/ongrid-edge.tgz
+package-k8s-chart: ## [dev/release] 打 Kubernetes Helm chart 到 bin/k8s/nexus-hilbert-edge.tgz
 	@mkdir -p bin/k8s
 	@rm -f bin/k8s/registry-setup.sh
-	bash dist/package-k8s-chart.sh deploy/kubernetes/ongrid-edge $(K8S_CHART_PACKAGE) $(VERSION) $(K8S_EDGE_IMAGE_TAG)
+	bash dist/package-k8s-chart.sh deploy/kubernetes/nexus-hilbert-edge $(K8S_CHART_PACKAGE) $(VERSION) $(K8S_EDGE_IMAGE_TAG)
 
 publish-k8s-chart: package-k8s-chart ## [release] 发布 Kubernetes Helm chart 到 CNB OCI 制品库
 	bash scripts/publish-helm-chart.sh \
@@ -928,7 +930,7 @@ publish-k8s-chart: package-k8s-chart ## [release] 发布 Kubernetes Helm chart �
 		"$(CNB_HELM_USERNAME)"
 
 test-k8s-chart: package-k8s-chart ## [test] 校验 Kubernetes Helm Chart 的兼容、拆分、暂停与非法配置
-	bash scripts/test-k8s-chart.sh deploy/kubernetes/ongrid-edge $(K8S_CHART_PACKAGE) $(K8S_EDGE_IMAGE_REF)
+	bash scripts/test-k8s-chart.sh deploy/kubernetes/nexus-hilbert-edge $(K8S_CHART_PACKAGE) $(K8S_EDGE_IMAGE_REF)
 
 test-publish-k8s-chart: ## [test] 校验 Helm Chart 幂等发布
 	bash scripts/test-publish-helm-chart.sh
@@ -995,7 +997,7 @@ build-edge-deps-attachments: fetch-obi fetch-otelcol fetch-node-exporter fetch-p
 	MONGODB_EXPORTER_VERSION="$(MONGODB_EXPORTER_VERSION)" \
 		bash dist/build-edge-attachments.sh deps "$(EDGE_DEPS_TAG)" "$(EDGE_ATTACHMENTS_OUT)" $(EDGE_ATTACHMENT_TARGETS)
 
-build-edge-version-attachments: build-edge-linux-amd64 build-edge-linux-arm64 build-edge-windows-amd64 build-edge-windows-legacy-amd64 build-edge-windows-installer fetch-edge-plugins-windows ## [release] 构建随 VERSION 变化的 ongrid-edge 附件
+build-edge-version-attachments: build-edge-linux-amd64 build-edge-linux-arm64 build-edge-windows-amd64 build-edge-windows-legacy-amd64 build-edge-windows-installer fetch-edge-plugins-windows ## [release] 构建随 VERSION 变化的 nexus-hilbert-edge 附件
 	bash dist/build-edge-attachments.sh edge "$(VERSION)" "$(EDGE_ATTACHMENTS_OUT)" $(EDGE_VERSION_ATTACHMENT_TARGETS)
 
 build-edge-attachments: build-edge-deps-attachments build-edge-version-attachments ## [release] 构建全部 CNB Edge 直链附件
@@ -1018,7 +1020,7 @@ publish-edge-deps-attachments: ## [release] 幂等创建并上传一次性公共
 	CNB_API_ENDPOINT="$(CNB_API_ENDPOINT)" \
 		bash scripts/publish-cnb-release-attachments.sh "$(EDGE_DEPS_TAG)" "$(CNB_REPO_SLUG)" "$(CNB_RELEASE_BASE_URL)" "$(CNB_ATTACHMENTS_IMAGE)" $$files
 
-publish-edge-version-attachments: ## [release] 自动创建并上传当前 VERSION 的 ongrid-edge Release
+publish-edge-version-attachments: ## [release] 自动创建并上传当前 VERSION 的 nexus-hilbert-edge Release
 	@set -e; \
 	$(MAKE) --no-print-directory verify-edge-deps-release; \
 	$(MAKE) --no-print-directory build-edge-version-attachments; \
@@ -1081,9 +1083,9 @@ package: check-release-target ## [release] 打兼容命名的单架构安装包�
 		bash dist/package.sh "$(VERSION)" "$(STAGE)" "$(OUT)"
 	@echo ""
 	@echo "=== release artefact ==="
-	@ls -lh $(OUT)/ongrid-$(VERSION)-$(PACKAGE_TARGET).tar.xz
-	@if [ -f $(OUT)/ongrid-$(VERSION)-$(PACKAGE_TARGET).tar.xz.sha256 ]; then \
-		cat $(OUT)/ongrid-$(VERSION)-$(PACKAGE_TARGET).tar.xz.sha256; \
+	@ls -lh $(OUT)/nexus-hilbert-$(VERSION)-$(PACKAGE_TARGET).tar.xz
+	@if [ -f $(OUT)/nexus-hilbert-$(VERSION)-$(PACKAGE_TARGET).tar.xz.sha256 ]; then \
+		cat $(OUT)/nexus-hilbert-$(VERSION)-$(PACKAGE_TARGET).tar.xz.sha256; \
 	fi
 
 package-all: ## [release] 打 amd64 + arm64 两个生产安装包到 dist/out/
@@ -1093,8 +1095,8 @@ package-all: ## [release] 打 amd64 + arm64 两个生产安装包到 dist/out/
 	@$(MAKE) --no-print-directory package TARGET_OS=linux TARGET_ARCH=arm64 PLATFORM=linux/arm64 PACKAGE_CLEAN=0
 	@echo ""
 	@echo "=== release artefacts ==="
-	@ls -lh $(OUT)/ongrid-$(VERSION)-linux-amd64.tar.xz $(OUT)/ongrid-$(VERSION)-linux-arm64.tar.xz
-	@for f in $(OUT)/ongrid-$(VERSION)-linux-amd64.tar.xz.sha256 $(OUT)/ongrid-$(VERSION)-linux-arm64.tar.xz.sha256; do \
+	@ls -lh $(OUT)/nexus-hilbert-$(VERSION)-linux-amd64.tar.xz $(OUT)/nexus-hilbert-$(VERSION)-linux-arm64.tar.xz
+	@for f in $(OUT)/nexus-hilbert-$(VERSION)-linux-amd64.tar.xz.sha256 $(OUT)/nexus-hilbert-$(VERSION)-linux-arm64.tar.xz.sha256; do \
 		[ -f "$$f" ] && cat "$$f"; \
 	done
 
