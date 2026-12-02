@@ -69,6 +69,7 @@ const SettingsGeneral = lazy(() => import('@/pages/settings/General'));
 const SettingsFileStorage = lazy(() => import('@/pages/settings/FileStorage'));
 const SettingsFilePreview = lazy(() => import('@/pages/settings/FilePreview'));
 const SettingsPreferences = lazy(() => import('@/pages/settings/Preferences'));
+const SettingsLabs = lazy(() => import('@/pages/settings/Labs'));
 const SettingsAgent = lazy(() => import('@/pages/settings/Agent'));
 const SettingsAbout = lazy(() => import('@/pages/settings/About'));
 const SettingsExternalAI = lazy(() => import('@/pages/settings/ExternalAI'));
@@ -232,6 +233,7 @@ export default function App() {
               Redirect kept for any operator-bookmarked old URL. */}
           <Route path="marketplace" element={<Navigate to="/skills?tab=install" replace />} />
           <Route path="agent" element={<SettingsAgent />} />
+          <Route path="labs" element={<SettingsLabs />} />
           <Route path="preferences" element={<SettingsPreferences />} />
           <Route path="about" element={<SettingsAbout />} />
         </Route>
