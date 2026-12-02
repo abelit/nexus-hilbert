@@ -6,7 +6,7 @@ import (
 	monitormodel "github.com/abelit/nexus-hilbert/internal/manager/model/monitor"
 )
 
-// TestBuildMonitorDashboardJSON verifies the renderer maps each ongrid
+// TestBuildMonitorDashboardJSON verifies the renderer maps each Nexus Hilbert
 // panel onto the Grafana wire shape and lays out the grid 2-wide. This
 // is the only logic that runs without a live Grafana, so the test
 // focuses there; SyncMonitorPanels itself is exercised by integration

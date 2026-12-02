@@ -569,7 +569,7 @@
   "refresh": "30s",
   "schemaVersion": 39,
   "tags": [
-    "ongrid",
+    "nexus-hilbert",
     "cluster"
   ],
   "templating": {
@@ -582,7 +582,7 @@
   "timepicker": {},
   "timezone": "browser",
   "title": "集群总览",
-  "uid": "ongrid-cluster-overview",
+  "uid": "nexus-hilbert-cluster-overview",
   "version": 1,
   "weekStart": ""
 }

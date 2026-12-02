@@ -723,7 +723,7 @@
   "refresh": "30s",
   "schemaVersion": 39,
   "tags": [
-    "ongrid",
+    "nexus-hilbert",
     "server"
   ],
   "templating": {
@@ -765,7 +765,7 @@
   "timepicker": {},
   "timezone": "browser",
   "title": "服务器详情",
-  "uid": "ongrid-server-detail",
+  "uid": "nexus-hilbert-server-detail",
   "version": 1,
   "weekStart": ""
 }

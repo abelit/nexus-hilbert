@@ -73,7 +73,7 @@ Grafana is provisioned with one default datasource:
 The install/local packages also provision one default dashboard template:
 
 - title: `服务器详情`
-- uid: `ongrid-server-detail`
+- uid: `nexus-hilbert-server-detail`
 - variable: `edge_id`
 
 ## First login
