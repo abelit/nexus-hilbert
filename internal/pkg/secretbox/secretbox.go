@@ -117,10 +117,20 @@ func Decrypt(enc string) (string, error) {
 		// stronger derived key when a real JWT secret is available.
 		jwtKey, jwtWeak := deriveKey("", envcompat.Get("JWT_SECRET"))
 		legacy := sha256.Sum256([]byte(legacyFallback))
-		for _, candidate := range [][32]byte{jwtKey, legacy} {
-			if (candidate == jwtKey && jwtWeak) || candidate == keyVal {
+		// Only offer the JWT-derived key when the JWT secret is real. When it
+		// is weak, deriveKey returns the legacy key itself; adding it twice and
+		// deduping by "is this the JWT key" would skip the legacy candidate too.
+		candidates := make([][32]byte, 0, 2)
+		if !jwtWeak {
+			candidates = append(candidates, jwtKey)
+		}
+		candidates = append(candidates, legacy)
+		tried := map[[32]byte]bool{keyVal: true}
+		for _, candidate := range candidates {
+			if tried[candidate] {
 				continue
 			}
+			tried[candidate] = true
 			candidateBlock, blockErr := aes.NewCipher(candidate[:])
 			if blockErr != nil {
 				continue
