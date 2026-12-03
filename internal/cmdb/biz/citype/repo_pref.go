@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 )
 
 // PreferenceRepo is the persistence port for the per-user preferences: which

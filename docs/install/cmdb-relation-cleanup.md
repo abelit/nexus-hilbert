@@ -1,15 +1,15 @@
 # CMDB 关系数据清理
 
-`ongrid-cmdb` 提供一个显式的关系清理命令，用于移除审计发现的语义噪声。它不是启动副作用，必须先 dry-run，再在 staging 或经过备份的生产环境执行。
+`nexus-hilbert-cmdb` 提供一个显式的关系清理命令，用于移除审计发现的语义噪声。它不是启动副作用，必须先 dry-run，再在 staging 或经过备份的生产环境执行。
 
 ## 命令
 
 ```bash
 # 只统计关系清理，不软删关系边
-ongrid-cmdb --cleanup-relations --dry-run
+nexus-hilbert-cmdb --cleanup-relations --dry-run
 
 # 真实执行（软删除关系边）
-ongrid-cmdb --cleanup-relations
+nexus-hilbert-cmdb --cleanup-relations
 ```
 
 命令会先执行 `cmdbdata.Migrate`（AutoMigrate、语义回填、复合索引），然后输出 JSON 报告并退出，不启动 HTTP 服务。

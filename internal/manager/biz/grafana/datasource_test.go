@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	settingbiz "github.com/ongridio/ongrid/internal/manager/biz/setting"
-	settingmodel "github.com/ongridio/ongrid/internal/manager/model/setting"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	pkggrafana "github.com/ongridio/ongrid/internal/pkg/grafana"
+	settingbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/setting"
+	settingmodel "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	pkggrafana "github.com/abelit/nexus-hilbert/internal/pkg/grafana"
 )
 
 type fakeSettingRepo struct {
@@ -170,7 +170,7 @@ func TestElasticsearchDatasourceUsesReadOnlyQuerySettings(t *testing.T) {
 	t.Parallel()
 	ds, err := elasticsearchDatasource(pkggrafana.ElasticsearchDatasourceConfig{
 		URL:          "https://es.example.com:9200/",
-		IndexPattern: "logs-ongrid.*.otel-prod",
+		IndexPattern: "logs-nexus_hilbert.*.otel-prod",
 		APIKey:       "query-only-key",
 		CAPEM:        "test-ca",
 		TLSInsecure:  true,
@@ -185,7 +185,7 @@ func TestElasticsearchDatasourceUsesReadOnlyQuerySettings(t *testing.T) {
 		t.Fatalf("endpoint = %q access=%q", ds.URL, ds.Access)
 	}
 	for key, want := range map[string]any{
-		"index":             "logs-ongrid.*.otel-prod",
+		"index":             "logs-nexus_hilbert.*.otel-prod",
 		"timeField":         "@timestamp",
 		"logMessageField":   "body.text",
 		"logLevelField":     "resource.attributes.level",
@@ -209,7 +209,7 @@ func TestElasticsearchDatasourceRejectsIncompleteConfig(t *testing.T) {
 	t.Parallel()
 	valid := pkggrafana.ElasticsearchDatasourceConfig{
 		URL:          "https://es.example.com:9200",
-		IndexPattern: "logs-ongrid.*.otel-prod",
+		IndexPattern: "logs-nexus_hilbert.*.otel-prod",
 		APIKey:       "query-only-key",
 	}
 	tests := []struct {
@@ -263,7 +263,7 @@ func TestSyncLogsDatasourceCreatesActiveElasticsearchDatasource(t *testing.T) {
 	}
 	config := pkggrafana.ElasticsearchDatasourceConfig{
 		URL:          "https://es.example.com:9200",
-		IndexPattern: "logs-ongrid.*.otel-prod",
+		IndexPattern: "logs-nexus_hilbert.*.otel-prod",
 		APIKey:       "query-only-key",
 	}
 	svc := New(settings, false, nil)

@@ -9,15 +9,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"os"
+
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/flow"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/flow"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Repo is the flow-definition persistence contract.
@@ -51,7 +52,7 @@ type RunRepo interface {
 }
 
 // runRetention is how long finished runs are kept before PruneOldRuns
-// reaps them. Overridable via ONGRID_FLOW_RUN_RETENTION_DAYS.
+// reaps them. Overridable via NEXUS_HILBERT_FLOW_RUN_RETENTION_DAYS.
 const defaultRunRetentionDays = 14
 
 // Usecase wires definitions, runs and the engine.
@@ -410,7 +411,7 @@ func (u *Usecase) PruneOldRuns(ctx context.Context) {
 		return
 	}
 	days := defaultRunRetentionDays
-	if v := strings.TrimSpace(os.Getenv("ONGRID_FLOW_RUN_RETENTION_DAYS")); v != "" {
+	if v := strings.TrimSpace(envcompat.Get("FLOW_RUN_RETENTION_DAYS")); v != "" {
 		if d, err := strconv.Atoi(v); err == nil && d > 0 {
 			days = d
 		}

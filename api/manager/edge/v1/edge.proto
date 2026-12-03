@@ -1,11 +1,11 @@
 syntax = "proto3";
 
-package ongrid.manager.edge.v1;
+package nexus.hilbert.manager.edge.v1;
 
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/ongridio/ongrid/api/gen/manager/edge/v1;edgev1";
+option go_package = "github.com/abelit/nexus-hilbert/api/gen/manager/edge/v1;edgev1";
 
 // EdgeService 管理一个 org 下的 edge 设备：注册 / 列表 / 详情 / 删除 / 轮换密钥。
 // org_id 从 URL path（/api/v1/orgs/:org_id/edges/...）与 JWT claims 取，

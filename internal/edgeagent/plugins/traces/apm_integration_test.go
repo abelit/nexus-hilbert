@@ -1,7 +1,7 @@
 package traces
 
 import (
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
 	"os"
 	"testing"
 )

@@ -2,7 +2,7 @@ package imbridge
 
 import "time"
 
-// ApprovalTarget freezes the original conversation for one Ongrid session.
+// ApprovalTarget freezes the original conversation for one Nexus Hilbert session.
 // SecretContext is encrypted; it is only needed for expiring DingTalk webhooks.
 type ApprovalTarget struct {
 	ConnectionIdentity string `gorm:"size:64"`

@@ -5,9 +5,9 @@ import (
 	"errors"
 	"strings"
 
-	managerbizedge "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	managerbizk8s "github.com/ongridio/ongrid/internal/manager/biz/k8s"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	managerbizedge "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	managerbizk8s "github.com/abelit/nexus-hilbert/internal/manager/biz/k8s"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // DataPlaneAuthenticator preserves Edge and Kubernetes credential fallback order.

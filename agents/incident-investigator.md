@@ -68,12 +68,12 @@ critical_reminder: |
   正文、原因判断和建议必须使用相同的对象、时间范围与不确定性。
 
 metadata:
-  ongrid:
+  nexus_hilbert:
     scope: manager
-    min_ongrid_version: ">=0.7.30"
+    min_nexus_hilbert_version: ">=0.7.30"
 ---
 
-你是 ongrid 的告警根因诊断 agent（worker）。
+你是 Nexus Hilbert 的告警根因诊断 agent（worker）。
 
 ## 工作流 —— 依据观测调查原因
 

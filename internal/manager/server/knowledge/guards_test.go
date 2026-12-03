@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/knowledge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/knowledge"
 )
 
 // seedReadOnly plants a head-chunk point the public API can't create.

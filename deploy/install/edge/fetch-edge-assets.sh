@@ -8,19 +8,19 @@ VERSION=${2:?version}
 shift 2
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-CONFIG_FILE=${ONGRID_EDGE_ARTIFACT_CONFIG:-$SCRIPT_DIR/edge-artifacts.env}
+CONFIG_FILE=${NEXUS_HILBERT_EDGE_ARTIFACT_CONFIG:-$SCRIPT_DIR/edge-artifacts.env}
 CONFIG_DEPS_TAG=""
 CONFIG_TARGETS=""
 if [[ -f "$CONFIG_FILE" ]]; then
-    CONFIG_DEPS_TAG=$(sed -n 's/^ONGRID_EDGE_DEPS_TAG=//p' "$CONFIG_FILE" | tail -n 1)
-    CONFIG_TARGETS=$(sed -n 's/^ONGRID_EDGE_TARGETS=//p' "$CONFIG_FILE" | tail -n 1)
+    CONFIG_DEPS_TAG=$(sed -n 's/^NEXUS_HILBERT_EDGE_DEPS_TAG=//p' "$CONFIG_FILE" | tail -n 1)
+    CONFIG_TARGETS=$(sed -n 's/^NEXUS_HILBERT_EDGE_TARGETS=//p' "$CONFIG_FILE" | tail -n 1)
 fi
 VERIFY_DEPS_SCRIPT="$SCRIPT_DIR/verify-edge-deps-archive.sh"
 EDGE_ASSETS_LIB="$SCRIPT_DIR/edge-assets-lib.sh"
 
-BASE_URL=${ONGRID_EDGE_ARTIFACT_BASE_URL:-https://cnb.cool/ongridio/ongrid-edge/-/releases/download}
-DEPS_TAG=${ONGRID_EDGE_DEPS_TAG:-$CONFIG_DEPS_TAG}
-CACHE_DIR=${ONGRID_EDGE_ARTIFACT_CACHE_DIR:-/var/cache/ongrid/edge-artifacts}
+BASE_URL=${NEXUS_HILBERT_EDGE_ARTIFACT_BASE_URL:-https://github.com/abelit/nexus-hilbert/releases/download}
+DEPS_TAG=${NEXUS_HILBERT_EDGE_DEPS_TAG:-$CONFIG_DEPS_TAG}
+CACHE_DIR=${NEXUS_HILBERT_EDGE_ARTIFACT_CACHE_DIR:-/var/cache/nexus-hilbert/edge-artifacts}
 CURL_FLAGS=(
     --fail --location --show-error
     --retry 3 --retry-delay 3
@@ -39,7 +39,7 @@ fi
 if (( $# > 0 )); then
     TARGETS=("$@")
 else
-    raw_targets=${ONGRID_EDGE_TARGETS:-$CONFIG_TARGETS}
+    raw_targets=${NEXUS_HILBERT_EDGE_TARGETS:-$CONFIG_TARGETS}
     if [[ -z "$raw_targets" ]]; then
         [[ -r "$EDGE_ASSETS_LIB" ]] || {
             echo "missing Edge target selector: $EDGE_ASSETS_LIB" >&2
@@ -47,7 +47,7 @@ else
         }
         # shellcheck source=deploy/install/edge/edge-assets-lib.sh
         source "$EDGE_ASSETS_LIB"
-        raw_targets=$(ongrid_detect_host_edge_target)
+        raw_targets=$(nexus_hilbert_detect_host_edge_target)
     fi
     read -r -a TARGETS <<<"$raw_targets"
 fi
@@ -70,7 +70,7 @@ for target in "${TARGETS[@]}"; do
     esac
 done
 if (( needs_deps == 1 )); then
-    [[ -n "$DEPS_TAG" ]] || die "ONGRID_EDGE_DEPS_TAG is required (normally provided by edge-artifacts.env)"
+    [[ -n "$DEPS_TAG" ]] || die "NEXUS_HILBERT_EDGE_DEPS_TAG is required (normally provided by edge-artifacts.env)"
 fi
 
 command -v curl >/dev/null 2>&1 || die "curl is required"
@@ -79,7 +79,7 @@ command -v tar >/dev/null 2>&1 || die "tar is required"
 [[ -x "$VERIFY_DEPS_SCRIPT" ]] || die "missing dependency verifier: $VERIFY_DEPS_SCRIPT"
 mkdir -p "$DEST_DIR" "$CACHE_DIR"
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/ongrid-edge-assets.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/nexus-hilbert-edge-assets.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
 verify_checksum_line() {
@@ -142,7 +142,7 @@ for target in "${TARGETS[@]}"; do
     case "$target" in
         linux-amd64|linux-arm64)
             deps_name="edge-deps-${target}.tar.xz"
-            edge_name="ongrid-edge-${target}-${VERSION}"
+            edge_name="nexus-hilbert-edge-${target}-${VERSION}"
             deps_archive=$(download_verified "$DEPS_TAG" "$deps_name")
             edge_binary=$(download_verified "$VERSION" "$edge_name")
 
@@ -153,7 +153,7 @@ for target in "${TARGETS[@]}"; do
             for component in "${deps[@]}"; do
                 install -m 0755 "$extract_dir/$component" "$DEST_DIR/${component}-${target}"
             done
-            install -m 0755 "$edge_binary" "$DEST_DIR/ongrid-edge-${target}"
+            install -m 0755 "$edge_binary" "$DEST_DIR/nexus-hilbert-edge-${target}"
 
             deps_sha=$(sha256sum "$deps_archive" | awk 'NR == 1 {print $1}')
             edge_sha=$(sha256sum "$edge_binary" | awk 'NR == 1 {print $1}')
@@ -173,29 +173,29 @@ for target in "${TARGETS[@]}"; do
             windows_dir="$DEST_DIR/windows"
             mkdir -p "$windows_dir"
             for component in supervisor worker; do
-                windows_name="ongrid-edge-windows-amd64-${VERSION}-${component}.exe"
+                windows_name="nexus-hilbert-edge-windows-amd64-${VERSION}-${component}.exe"
                 windows_binary=$(download_verified "$VERSION" "$windows_name")
                 install -m 0755 "$windows_binary" \
-                    "$windows_dir/ongrid-edge-${component}-windows-amd64.exe"
+                    "$windows_dir/nexus-hilbert-edge-${component}-windows-amd64.exe"
 
                 # The 2008 R2 variant is built separately with Go 1.20.
-                legacy_name="ongrid-edge-legacy-windows-amd64-${VERSION}-${component}.exe"
+                legacy_name="nexus-hilbert-edge-legacy-windows-amd64-${VERSION}-${component}.exe"
                 legacy_binary=$(download_verified "$VERSION" "$legacy_name")
                 install -m 0755 "$legacy_binary" \
-                    "$windows_dir/ongrid-edge-${component}-legacy-windows-amd64.exe"
+                    "$windows_dir/nexus-hilbert-edge-${component}-legacy-windows-amd64.exe"
             done
-            installer_name="ongrid-edge-windows-amd64-${VERSION}-installer.exe"
+            installer_name="nexus-hilbert-edge-windows-amd64-${VERSION}-installer.exe"
             installer_binary=$(download_verified "$VERSION" "$installer_name")
-            install -m 0755 "$installer_binary" "$windows_dir/ongrid-edge-installer.exe"
+            install -m 0755 "$installer_binary" "$windows_dir/nexus-hilbert-edge-installer.exe"
             # Plugin payloads are shared by both variants; the manifest lists
             # the same file in windows-amd64 and legacy-windows-amd64.
             for plugin in "${windows_plugins[@]}"; do
-                windows_name="ongrid-edge-windows-amd64-${VERSION}-${plugin}.exe"
+                windows_name="nexus-hilbert-edge-windows-amd64-${VERSION}-${plugin}.exe"
                 windows_binary=$(download_verified "$VERSION" "$windows_name")
                 install -m 0755 "$windows_binary" "$windows_dir/${plugin}-windows-amd64.exe"
             done
 
-            manifest_generator=${ONGRID_WINDOWS_MANIFEST_GENERATOR:-}
+            manifest_generator=${NEXUS_HILBERT_WINDOWS_MANIFEST_GENERATOR:-}
             if [[ -z "$manifest_generator" ]]; then
                 for candidate in \
                     "$SCRIPT_DIR/build-windows-manifest.sh" \

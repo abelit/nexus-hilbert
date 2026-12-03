@@ -1,4 +1,4 @@
-# Loki single-node config for ongrid (ADR-012).
+# Loki single-node config for Nexus Hilbert (ADR-012).
 # Filesystem backend; default 30d retention via compactor.
 
 auth_enabled: false
@@ -38,7 +38,7 @@ limits_config:
           attributes:
             - device_id
             - cluster_id
-            - ongrid_source
+            - nexus_hilbert_source
             - namespace
             - service.name
         - action: structured_metadata

@@ -11,15 +11,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	alertbiz "github.com/ongridio/ongrid/internal/manager/biz/alert"
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
-	"github.com/ongridio/ongrid/internal/pkg/tracequery"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	alertbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracequery"
 )
 
 // ToolNameCorrelateIncident is the stable wire name the LLM sees for the

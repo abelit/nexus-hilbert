@@ -67,7 +67,7 @@ func (r *ShellRunner) Run(ctx context.Context, spec Spec) (Result, error) {
 	cmd.Dir = workdir
 
 	// Full env replacement — NEVER inherit the manager process env, so its
-	// secrets (ONGRID_SECRET_KEY, DB DSN, …) can't leak to the child. The
+	// secrets (NEXUS_HILBERT_SECRET_KEY, DB DSN, …) can't leak to the child. The
 	// caller supplies everything, including a PATH.
 	cmd.Env = buildEnv(spec.Env)
 

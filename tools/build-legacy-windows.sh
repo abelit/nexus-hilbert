@@ -50,7 +50,7 @@ trap cleanup EXIT
 #    tool modules, and VCS data are intentionally excluded: importing them from
 #    the temporary module would pull dependencies that require a newer Go.
 mkdir -p "$work/cmd" "$work/internal" "$work/third_party"
-for command in ongrid-edge ongrid-edge-supervisor; do
+for command in nexus-hilbert-edge nexus-hilbert-edge-supervisor; do
 	cp -a -- "$repo_root/cmd/$command" "$work/cmd/"
 done
 for package in edgeagent pkg skill compat; do
@@ -127,10 +127,10 @@ EOF
 #    pinned to the newest schema bundled with otel v1.24.0; only stable
 #    ServiceName/ServiceNamespace helpers are used.
 find "$work" -type f -name '*.go' -print0 | xargs -0 sed -i -E \
-	-e 's#^([[:space:]]*([A-Za-z_][A-Za-z0-9_]*[[:space:]]+)?)"log/slog"#\1"github.com/ongridio/ongrid/internal/compat/slog"#' \
-	-e 's#^([[:space:]]*([A-Za-z_][A-Za-z0-9_]*[[:space:]]+)?)"slices"#\1"github.com/ongridio/ongrid/internal/compat/slices"#' \
-	-e 's#^([[:space:]]*([A-Za-z_][A-Za-z0-9_]*[[:space:]]+)?)"maps"#\1"github.com/ongridio/ongrid/internal/compat/maps"#' \
-	-e 's#^([[:space:]]*([A-Za-z_][A-Za-z0-9_]*[[:space:]]+)?)"math/rand/v2"#\1"github.com/ongridio/ongrid/internal/compat/rand"#' \
+	-e 's#^([[:space:]]*([A-Za-z_][A-Za-z0-9_]*[[:space:]]+)?)"log/slog"#\1"github.com/abelit/nexus-hilbert/internal/compat/slog"#' \
+	-e 's#^([[:space:]]*([A-Za-z_][A-Za-z0-9_]*[[:space:]]+)?)"slices"#\1"github.com/abelit/nexus-hilbert/internal/compat/slices"#' \
+	-e 's#^([[:space:]]*([A-Za-z_][A-Za-z0-9_]*[[:space:]]+)?)"maps"#\1"github.com/abelit/nexus-hilbert/internal/compat/maps"#' \
+	-e 's#^([[:space:]]*([A-Za-z_][A-Za-z0-9_]*[[:space:]]+)?)"math/rand/v2"#\1"github.com/abelit/nexus-hilbert/internal/compat/rand"#' \
 	-e 's#"go\.opentelemetry\.io/otel/semconv/v1\.27\.0"#"go.opentelemetry.io/otel/semconv/v1.24.0"#'
 
 # The Go 1.21 clear builtin is used for two slice call sites. Rewrite those
@@ -138,7 +138,7 @@ find "$work" -type f -name '*.go' -print0 | xargs -0 sed -i -E \
 clear_files=$(grep -rlE --include='*.go' '\bclear\(' "$work/internal" || true)
 if [[ -n "$clear_files" ]]; then
 	while IFS= read -r file; do
-		perl -0pi -e 's/\bclear\(/compatclear.Clear(/g; s/import \(\n/import (\n\tcompatclear "github.com\/ongridio\/ongrid\/internal\/compat\/clear"\n/' "$file"
+		perl -0pi -e 's/\bclear\(/compatclear.Clear(/g; s/import \(\n/import (\n\tcompatclear "github.com\/abelit\/nexus-hilbert\/internal\/compat\/clear"\n/' "$file"
 	done <<<"$clear_files"
 fi
 
@@ -155,14 +155,14 @@ fi
 	cd "$work"
 	GOTOOLCHAIN=$legacy_go GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w -X main.version=$version" \
-		-o "$out_dir/ongrid-edge-supervisor.exe" ./cmd/ongrid-edge-supervisor
+		-o "$out_dir/nexus-hilbert-edge-supervisor.exe" ./cmd/nexus-hilbert-edge-supervisor
 	GOTOOLCHAIN=$legacy_go GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
 		go build -trimpath -ldflags "-s -w -X main.version=$version" \
-		-o "$out_dir/ongrid-edge-worker.exe" ./cmd/ongrid-edge
+		-o "$out_dir/nexus-hilbert-edge-worker.exe" ./cmd/nexus-hilbert-edge
 )
 
 # 6. Fail loudly if an artifact is missing, empty, or built by a newer Go.
-for artifact in ongrid-edge-supervisor.exe ongrid-edge-worker.exe; do
+for artifact in nexus-hilbert-edge-supervisor.exe nexus-hilbert-edge-worker.exe; do
 	path="$out_dir/$artifact"
 	if [[ ! -s "$path" ]]; then
 		echo "error: $path is missing or empty" >&2

@@ -1,6 +1,6 @@
 // Package imbridge wires the IM platforms to the existing chat agent
 // runtime. Inbound webhooks land here after their handler has verified
-// + decrypted them; this layer maps the IM thread to an ongrid
+// + decrypted them; this layer maps the IM thread to an nexus-hilbert
 // chat_session, drives the agent run, and progressively edits the IM
 // message as SSE chunks arrive.
 package imbridge
@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/chatprotocol"
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/chatprotocol"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 )
 
 // Repo is the narrow data-layer surface this bridge needs. Implemented
@@ -53,7 +53,7 @@ type AgentSession interface {
 type Bridge struct {
 	repo  Repo
 	agent AgentSession
-	// ServiceUserID is the ongrid users.id used as owner_user_id for
+	// ServiceUserID is the nexus-hilbert users.id used as owner_user_id for
 	// IM-originated chat sessions until per-IM-user binding (S3)
 	// lands. Configured at boot via NewBridge.
 	serviceUserID    uint64
@@ -112,7 +112,7 @@ type InboundMessage struct {
 	ReceiveIDType      string // platform-specific hint: "chat_id" / "open_id" / "union_id"
 }
 
-// HandleInbound resolves the IM thread → ongrid session and kicks off
+// HandleInbound resolves the IM thread → nexus-hilbert session and kicks off
 // the agent stream. Session rules:
 //
 //   - Map key is (im_app_id, im_chat_id, thread_id). One session per
@@ -120,10 +120,10 @@ type InboundMessage struct {
 //     anyone in the room previously said. Feishu reply threads stay
 //     independent (their own thread_id).
 //   - Sessions are stable: there is NO auto-rotation on idle. The
-//     same mapping row points at the same ongrid session forever
+//     same mapping row points at the same nexus-hilbert session forever
 //     unless a user explicitly resets.
 //   - Reset: any user sends "/new" / "新会话" / "新建会话" / "重新开始"
-//     — the bridge allocates a fresh ongrid session, rotates the
+//     — the bridge allocates a fresh nexus-hilbert session, rotates the
 //     mapping pointer, and acknowledges with a short confirmation.
 //     The current message is NOT fed to the agent (would otherwise
 //     be split across the old + new session boundary).
@@ -165,7 +165,7 @@ func (b *Bridge) HandleInbound(ctx context.Context, sender Sender, msg InboundMe
 	if strings.TrimSpace(msg.Text) == "/whoami" {
 		reply := "请在机器人私聊中查询你的审批身份。"
 		if msg.Private && msg.ConnectionIdentity == ConnectionIdentity(app) && msg.Subject.valid(app.Provider) {
-			reply = fmt.Sprintf("你的平台身份（不会自动授予审批权限）：\nApp ID: %s\nScope: %s\nUser ID: %s\n请交由 Ongrid 管理员核对并预先授权。授权后可直接在卡片中批准或拒绝，无需跳转网页。", app.AppID, msg.Subject.Scope, msg.Subject.User)
+			reply = fmt.Sprintf("你的平台身份（不会自动授予审批权限）：\nApp ID: %s\nScope: %s\nUser ID: %s\n请交由 Nexus Hilbert 管理员核对并预先授权。授权后可直接在卡片中批准或拒绝，无需跳转网页。", app.AppID, msg.Subject.Scope, msg.Subject.User)
 		}
 		_, err := sender.SendText(ctx, msg.ChatID, msg.ReceiveIDType, reply)
 		return err
@@ -176,7 +176,7 @@ func (b *Bridge) HandleInbound(ctx context.Context, sender Sender, msg InboundMe
 		parts := strings.Fields(msg.Text)
 		if b.interaction != nil && msg.ConnectionIdentity == ConnectionIdentity(app) && msg.Private && len(parts) == 2 && parts[0] == "/bind" {
 			if err := b.interaction.ClaimBinding(ctx, app, msg.Subject, parts[1]); err == nil {
-				reply = (ApprovalCard{Locale: app.DefaultLocale}).Label("已收到绑定请求，尚未完成绑定。请回到 Ongrid「设置 → IM → 我的 IM 审批身份」核对并确认；完成后可直接点击有效的审批卡片。", "Binding request received, but not yet confirmed. Return to Ongrid Settings > IM > My IM approval identities to verify and confirm. Then use a valid approval card.")
+				reply = (ApprovalCard{Locale: app.DefaultLocale}).Label("已收到绑定请求，尚未完成绑定。请回到 Nexus Hilbert「设置 → IM → 我的 IM 审批身份」核对并确认；完成后可直接点击有效的审批卡片。", "Binding request received, but not yet confirmed. Return to Nexus Hilbert Settings > IM > My IM approval identities to verify and confirm. Then use a valid approval card.")
 			}
 		}
 		_, err := sender.SendText(ctx, msg.ChatID, msg.ReceiveIDType, reply)
@@ -206,7 +206,7 @@ func (b *Bridge) HandleInbound(ctx context.Context, sender Sender, msg InboundMe
 	switch {
 	case thread == nil:
 		// First-ever message in this chat (+ thread). Allocate a
-		// fresh ongrid session + write the mapping row.
+		// fresh nexus-hilbert session + write the mapping row.
 		sid, err := b.agent.EnsureSession(ctx, b.serviceUserID, b.sessionLabel(msg))
 		if err != nil {
 			return fmt.Errorf("ensure session: %w", err)
@@ -338,7 +338,7 @@ func localizeReply(locale string, key string) string {
 	return ""
 }
 
-// sessionLabel is the chat-history-page title for ongrid-side
+// sessionLabel is the chat-history-page title for nexus-hilbert-side
 // sessions born from an IM thread. Group / DM chat_id is enough
 // to disambiguate; sender isn't on the title since the session is
 // shared across senders.

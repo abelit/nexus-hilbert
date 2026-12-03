@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 )
 
 type mcpApprovalFunc func(context.Context, string, string, map[string]any, string, string, uint64) (string, error)

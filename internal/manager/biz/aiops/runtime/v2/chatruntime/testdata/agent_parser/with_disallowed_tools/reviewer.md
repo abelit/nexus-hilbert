@@ -15,7 +15,7 @@ max_turns: 5
 model: anthropic/claude-opus-4-7
 ---
 
-You are the ongrid high-risk-operation second-review agent.
+You are the Nexus Hilbert high-risk-operation second-review agent.
 
 After receiving a proposal {action, target, reason, blast_radius}:
 1. Verify a relevant SOP exists.

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/packetcapture"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/packetcapture"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 func (a *Agent) startPacketCapture(raw json.RawMessage) ([]byte, error) {

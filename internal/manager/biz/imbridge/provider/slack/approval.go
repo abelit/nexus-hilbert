@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	bridge "github.com/ongridio/ongrid/internal/manager/biz/imbridge"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	bridge "github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge"
 	"strings"
 )
 
@@ -90,7 +90,7 @@ func (c *StreamClient) handleInteraction(ctx context.Context, raw json.RawMessag
 	return err
 }
 
-// Slack 会将 /ongrid-bind 发为 slash_commands（不会产生普通 message 事件）。
+// Slack 会将 /nexus-hilbert-bind 发为 slash_commands（不会产生普通 message 事件）。
 func (c *StreamClient) handleBindingCommand(ctx context.Context, raw json.RawMessage) error {
 	var p struct {
 		Command   string `json:"command"`
@@ -103,7 +103,7 @@ func (c *StreamClient) handleBindingCommand(ctx context.Context, raw json.RawMes
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return err
 	}
-	if p.Command != "/ongrid-bind" {
+	if p.Command != "/nexus-hilbert-bind" {
 		return nil
 	}
 	if _, ok := c.allowed[p.UserID]; !ok {

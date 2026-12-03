@@ -7,7 +7,7 @@ import { Loader2 } from 'lucide-react';
 import { login } from '@/api/auth';
 import { useAuth } from '@/store/auth';
 import { ApiError } from '@/api/client';
-import { OngridLogo } from '@/components/OngridLogo';
+import { NexusHilbertLogo } from '@/components/NexusHilbertLogo';
 import { useI18n } from '@/i18n/locale';
 
 export default function LoginPage() {
@@ -64,9 +64,9 @@ export default function LoginPage() {
       <div className="relative w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-900/80 p-7 shadow-xl backdrop-blur">
         <div className="mb-6 text-center">
           <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center">
-            <OngridLogo size={72} />
+            <NexusHilbertLogo size={72} />
           </div>
-          <h1 className="text-xl font-semibold text-zinc-100">{tr('登录到 Ongrid', 'Sign in to Ongrid')}</h1>
+          <h1 className="text-xl font-semibold text-zinc-100">{tr('登录到 Nexus Hilbert', 'Sign in to Nexus Hilbert')}</h1>
           <p className="mt-1 text-xs text-zinc-500">{tr('AIOps 工作台', 'AIOps Workbench')}</p>
         </div>
 

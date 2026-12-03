@@ -1614,10 +1614,10 @@ function UpgradeModal({
   const { tr } = useI18n();
   const [url, setUrl] = useState(() => {
     // Pre-fill with the same-origin manager's edge artifact path. Operators
-    // typically host edge binaries on `/edge/ongrid-edge-linux-amd64`
+    // typically host edge binaries on `/edge/nexus-hilbert-edge-linux-amd64`
     // alongside the install script (deploy/install/edge/ layout).
     const origin = window.location.origin.replace(/\/+$/, "");
-    return `${origin}/edge/ongrid-edge-linux-amd64`;
+    return `${origin}/edge/nexus-hilbert-edge-linux-amd64`;
   });
   const [sha256, setSha256] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -1687,7 +1687,7 @@ function UpgradeModal({
             type="text"
             value={sha256}
             onChange={(e) => setSha256(e.target.value)}
-            placeholder="e.g. 3a7f...  by `sha256sum ongrid-edge-linux-amd64`"
+            placeholder="e.g. 3a7f...  by `sha256sum nexus-hilbert-edge-linux-amd64`"
             className="w-full font-mono"
           />
         </Label>
@@ -1696,7 +1696,7 @@ function UpgradeModal({
             "edge 会下载、校验 sha256，原子 stage 后干净退出；systemd ExecStartPre 在重启时把新二进制 mv 到 ",
             "edge downloads, verifies sha256, stages atomically and exits cleanly; on restart systemd ExecStartPre mv's the new binary to ",
           )}
-          <code className="font-mono">/usr/local/bin/ongrid-edge</code>
+          <code className="font-mono">/usr/local/bin/nexus-hilbert-edge</code>
           {tr(
             "。失败时旧版本保持不变。",
             ". On failure the old version is left in place.",
@@ -1747,7 +1747,7 @@ function BatchUpgradeModal({
   const { tr } = useI18n();
   const [url, setUrl] = useState(() => {
     const origin = window.location.origin.replace(/\/+$/, "");
-    return `${origin}/edge/ongrid-edge-linux-amd64`;
+    return `${origin}/edge/nexus-hilbert-edge-linux-amd64`;
   });
   const [sha256, setSha256] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -1807,7 +1807,7 @@ function BatchUpgradeModal({
             type="text"
             value={sha256}
             onChange={(e) => setSha256(e.target.value)}
-            placeholder="e.g. 3a7f...  by `sha256sum ongrid-edge-linux-amd64`"
+            placeholder="e.g. 3a7f...  by `sha256sum nexus-hilbert-edge-linux-amd64`"
             className="w-full font-mono"
           />
         </Label>

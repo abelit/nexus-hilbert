@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	topologybiz "github.com/ongridio/ongrid/internal/manager/biz/topology"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	topologymodel "github.com/ongridio/ongrid/internal/manager/model/topology"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	topologybiz "github.com/abelit/nexus-hilbert/internal/manager/biz/topology"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	topologymodel "github.com/abelit/nexus-hilbert/internal/manager/model/topology"
 )
 
 type fakeNetworkDeviceReader struct {

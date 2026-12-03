@@ -5,8 +5,8 @@
 //   POST /api/v1/devices/{device_id}/files?name=…   → upload raw body
 //   GET  /api/v1/devices/{device_id}/files/{name}   → download
 //
-// Files are written to the edge sandbox (C:\ProgramData\ongrid-edge\transfer
-// on Windows, /var/lib/ongrid-edge/transfer on Linux), independent of the RDP
+// Files are written to the edge sandbox (C:\ProgramData\nexus-hilbert\transfer
+// on Windows, /var/lib/nexus-hilbert-edge/transfer on Linux), independent of the RDP
 // clipboard.
 import { ApiError, request } from './client';
 import { getToken } from '@/store/auth';

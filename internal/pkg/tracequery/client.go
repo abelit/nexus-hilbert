@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	oteltracing "github.com/ongridio/ongrid/internal/pkg/tracing"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	oteltracing "github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 // SearchResult is the unmarshalled `data` field from a Tempo /api/search
@@ -70,7 +70,7 @@ func (s staticBase) ResolveBaseURL(_ context.Context) (string, error) {
 
 // New builds a Client with the default http.Client and a derived logger.
 // baseURL is the Tempo HTTP listener root (e.g. "http://tempo:3200" — the
-// default of $ONGRID_TRACE_QUERY_URL); the /api/* suffix is appended on
+// default of $NEXUS_HILBERT_TRACE_QUERY_URL); the /api/* suffix is appended on
 // each call.
 func New(baseURL string, log *slog.Logger) *Client {
 	hc := &http.Client{Timeout: defaultTimeout}
@@ -237,7 +237,7 @@ func (c *Client) do(ctx context.Context, path string, q url.Values) ([]byte, err
 		return nil, fmt.Errorf("tracequery: build request: %w", err)
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "ongrid-tracequery/0.1")
+	req.Header.Set("User-Agent", "nexus-hilbert-tracequery/0.1")
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {

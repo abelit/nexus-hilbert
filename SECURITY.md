@@ -1,6 +1,6 @@
 # Security Policy
 
-Ongrid operates infrastructure on your behalf — it has remote execution,
+Nexus Hilbert operates infrastructure on your behalf — it has remote execution,
 reverse-tunnel shell access, and handles model/API credentials. We take
 security reports seriously and appreciate responsible disclosure.
 
@@ -31,4 +31,4 @@ This opens a private channel visible only to the maintainers. Include:
 - We'll work with you on a fix and a coordinated disclosure timeline.
 - With your consent, we're happy to credit you in the release notes.
 
-Thank you for helping keep Ongrid and its users safe.
+Thank you for helping keep Nexus Hilbert and its users safe.

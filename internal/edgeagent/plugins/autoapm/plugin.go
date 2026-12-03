@@ -15,10 +15,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins/custommetrics"
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins/traces"
-	contract "github.com/ongridio/ongrid/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins/custommetrics"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins/traces"
+	contract "github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 )
 
 const Name = "autoapm"
@@ -297,7 +298,7 @@ func obiEnvironment(_ plugins.PluginConfig) []string {
 // file, preserving Kubernetes token rotation without copying credentials.
 func (p *Plugin) writeKubeconfig() error {
 	host, port := os.Getenv("KUBERNETES_SERVICE_HOST"), os.Getenv("KUBERNETES_SERVICE_PORT")
-	account := os.Getenv("ONGRID_K8S_SERVICE_ACCOUNT_DIR")
+	account := envcompat.Get("K8S_SERVICE_ACCOUNT_DIR")
 	if host == "" || port == "" || account == "" || p.kubeconfigPath == "" {
 		return fmt.Errorf("Kubernetes API and service account configuration required for capture")
 	}
@@ -307,10 +308,10 @@ func (p *Plugin) writeKubeconfig() error {
 		}
 	}
 	config := map[string]interface{}{
-		"apiVersion": "v1", "kind": "Config", "current-context": "ongrid",
-		"clusters": []interface{}{map[string]interface{}{"name": "ongrid", "cluster": map[string]interface{}{"server": "https://" + net.JoinHostPort(host, port), "certificate-authority": filepath.Join(account, "ca.crt")}}},
-		"users":    []interface{}{map[string]interface{}{"name": "ongrid", "user": map[string]interface{}{"tokenFile": filepath.Join(account, "token")}}},
-		"contexts": []interface{}{map[string]interface{}{"name": "ongrid", "context": map[string]interface{}{"cluster": "ongrid", "user": "ongrid"}}},
+		"apiVersion": "v1", "kind": "Config", "current-context": "nexus-hilbert",
+		"clusters": []interface{}{map[string]interface{}{"name": "nexus-hilbert", "cluster": map[string]interface{}{"server": "https://" + net.JoinHostPort(host, port), "certificate-authority": filepath.Join(account, "ca.crt")}}},
+		"users":    []interface{}{map[string]interface{}{"name": "nexus-hilbert", "user": map[string]interface{}{"tokenFile": filepath.Join(account, "token")}}},
+		"contexts": []interface{}{map[string]interface{}{"name": "nexus-hilbert", "context": map[string]interface{}{"cluster": "nexus-hilbert", "user": "nexus-hilbert"}}},
 	}
 	data, err := yaml.Marshal(config)
 	if err != nil {

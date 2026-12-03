@@ -12,11 +12,11 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
-	metamodel "github.com/ongridio/ongrid/internal/cmdb/model/meta"
-	valuemodel "github.com/ongridio/ongrid/internal/cmdb/model/value"
+	cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
+	metamodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/meta"
+	valuemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 )
 
 // everyModel lists each CMDB entity so the checks below cover the whole
@@ -65,7 +65,7 @@ const deleteMarkerColumn = "delete_marker"
 //
 // Every CMDB id and foreign key must be MySQL `int`, exactly matching
 // nexus-cantor's int(11), so that AutoMigrate against an existing cantor
-// database is a no-op. Declaring them as Ongrid's habitual uint64 emits
+// database is a no-op. Declaring them as Nexus Hilbert's habitual uint64 emits
 // `bigint unsigned`, which GORM would then try to MODIFY into place — failing
 // with MySQL error 3780 on foreign-key child columns and rewriting every table
 // elsewhere.

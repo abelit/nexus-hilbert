@@ -7,12 +7,12 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	bizaudit "github.com/ongridio/ongrid/internal/manager/biz/audit"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/federation"
-	auditmodel "github.com/ongridio/ongrid/internal/manager/model/audit"
-	model "github.com/ongridio/ongrid/internal/manager/model/federation"
-	auditmw "github.com/ongridio/ongrid/internal/manager/server/middleware"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	bizaudit "github.com/abelit/nexus-hilbert/internal/manager/biz/audit"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/federation"
+	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/federation"
+	auditmw "github.com/abelit/nexus-hilbert/internal/manager/server/middleware"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // P2 routes: configured center filters, display columns, field discovery,

@@ -14,9 +14,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	filebiz "github.com/ongridio/ongrid/internal/cmdb/biz/file"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	filebiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/file"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 const (

@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/aiops"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/chatprotocol"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/chatruntime"
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/chatprotocol"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/chatruntime"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // fakeRuntime implements RuntimeHandler. The graph kernel path
@@ -191,7 +191,7 @@ func TestService_Graph_DispatchesToRuntime(t *testing.T) {
 }
 
 // TestService_MissingRuntimeFailsExplicitly guards
-// against the misconfig where ONGRID_AGENT_KERNEL=graph but the
+// against the misconfig where NEXUS_HILBERT_AGENT_KERNEL=graph but the
 // runtime fails to build. We must fall back to legacy; the test
 // confirms runtime is never called.
 // 运行时不可用时应返回稳定错误，不能隐式执行另一套循环。

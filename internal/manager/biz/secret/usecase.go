@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/secret"
-	"github.com/ongridio/ongrid/internal/pkg/credinject"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/secretbox"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/secret"
+	"github.com/abelit/nexus-hilbert/internal/pkg/credinject"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/secretbox"
 )
 
 // Repo is the persistence contract (data/secret/store).

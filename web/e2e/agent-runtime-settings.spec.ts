@@ -9,9 +9,9 @@ for (const theme of ['light', 'dark']) {
       let selection = 'release';
       await page.setViewportSize({ width, height: 1000 });
       await page.addInitScript(({ theme, english }) => {
-        localStorage.setItem('ongrid-theme-preference', theme);
-        localStorage.setItem('ongrid-locale', english ? 'en-US' : 'zh-CN');
-        localStorage.setItem('ongrid.auth', JSON.stringify({ state: {
+        localStorage.setItem('nexus-hilbert-theme-preference', theme);
+        localStorage.setItem('nexus-hilbert-locale', english ? 'en-US' : 'zh-CN');
+        localStorage.setItem('nexus-hilbert.auth', JSON.stringify({ state: {
           token: 'e2e-token', role: 'admin', email: 'e2e@example.com', refreshToken: null,
         }, version: 0 }));
       }, { theme, english });
@@ -33,7 +33,7 @@ for (const theme of ['light', 'dark']) {
       await selector.click();
       await expect(page.getByRole('option', { name: /v2/ })).toBeEnabled();
       await expect(page.getByRole('option', { name: english ? 'v1 · No longer supported' : 'v1 · 不再支持' })).toBeDisabled();
-      await page.screenshot({ path: `/tmp/ongrid-runtime-${theme}-${width}.png`, fullPage: true });
+      await page.screenshot({ path: `/tmp/nexus-hilbert-runtime-${theme}-${width}.png`, fullPage: true });
       await page.getByRole('option', { name: english ? 'v2 · Pinned version' : 'v2 · 固定版本', exact: true }).click();
       await page.getByRole('button', { name: english ? 'Save runtime' : '保存版本', exact: true }).click();
       await expect(page.getByRole('status')).toContainText(english ? 'Saved.' : '已保存');

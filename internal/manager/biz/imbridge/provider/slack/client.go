@@ -19,15 +19,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	bridge "github.com/ongridio/ongrid/internal/manager/biz/imbridge"
+	bridge "github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge"
 	"io"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	"github.com/ongridio/ongrid/internal/manager/biz/imbridge/imformat"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge/imformat"
 )
 
 // SecretFields is the parsed shape of ImApp.AppSecret for a slack provider.

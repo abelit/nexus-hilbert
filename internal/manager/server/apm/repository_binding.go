@@ -6,12 +6,12 @@ import (
 	"io"
 	"net/http"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/apm"
-	audit "github.com/ongridio/ongrid/internal/manager/biz/audit"
-	auditmodel "github.com/ongridio/ongrid/internal/manager/model/audit"
-	auditmw "github.com/ongridio/ongrid/internal/manager/server/middleware"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/apm"
+	audit "github.com/abelit/nexus-hilbert/internal/manager/biz/audit"
+	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
+	auditmw "github.com/abelit/nexus-hilbert/internal/manager/server/middleware"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // @Summary Read, save or remove a service's source repository binding

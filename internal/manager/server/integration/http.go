@@ -1,4 +1,4 @@
-// Package integration hosts HTTP routes that bridge ongrid to third-party
+// Package integration hosts HTTP routes that bridge nexus-hilbert to third-party
 // observability stacks (today: Grafana). They delegate to the matching
 // biz/{grafana,...} services; the handlers themselves are thin auth +
 // error-mapping shims.
@@ -13,14 +13,14 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	bizaudit "github.com/ongridio/ongrid/internal/manager/biz/audit"
-	bizgrafana "github.com/ongridio/ongrid/internal/manager/biz/grafana"
-	bizsetting "github.com/ongridio/ongrid/internal/manager/biz/setting"
-	auditmodel "github.com/ongridio/ongrid/internal/manager/model/audit"
-	auditmw "github.com/ongridio/ongrid/internal/manager/server/middleware"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	pkggrafana "github.com/ongridio/ongrid/internal/pkg/grafana"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	bizaudit "github.com/abelit/nexus-hilbert/internal/manager/biz/audit"
+	bizgrafana "github.com/abelit/nexus-hilbert/internal/manager/biz/grafana"
+	bizsetting "github.com/abelit/nexus-hilbert/internal/manager/biz/setting"
+	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
+	auditmw "github.com/abelit/nexus-hilbert/internal/manager/server/middleware"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	pkggrafana "github.com/abelit/nexus-hilbert/internal/pkg/grafana"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // GrafanaService is the narrow surface the handler depends on. *bizgrafana.Service
@@ -86,7 +86,7 @@ type Handler struct {
 	llmProbe  LLMConfigProbe
 }
 
-// NewHandler builds the handler. prom may be nil when ONGRID_PROM_ENABLED=false;
+// NewHandler builds the handler. prom may be nil when NEXUS_HILBERT_PROM_ENABLED=false;
 // the test route then 503s instead of crashing. loki/tempo/webSearch probes
 // are optional — when nil the corresponding /test endpoint 503s.
 func NewHandler(grafana GrafanaService, prom PromConfigProbe, loki URLProbe, tempo URLProbe, webSearch WebSearchProbe) *Handler {
@@ -408,7 +408,7 @@ func (h *Handler) testProm(w http.ResponseWriter, r *http.Request) {
 	}
 	if h.prom == nil {
 		writeJSON(w, http.StatusServiceUnavailable, errorBody{
-			Error: "prom not enabled (set ONGRID_PROM_ENABLED=true)",
+			Error: "prom not enabled (set NEXUS_HILBERT_PROM_ENABLED=true)",
 			Code:  "prom-disabled",
 		})
 		return

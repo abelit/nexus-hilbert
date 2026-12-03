@@ -17,7 +17,7 @@ vi.mock('@/store/me', () => ({ usePermissions: () => ({ isAdmin: true }) }));
 const open = (url: string) => render(<MemoryRouter initialEntries={[url]}><Routes><Route path="/apm/capture/:kind/:id" element={<ApmCapturePage />} /><Route path="/apm" element={<div>Discovery page</div>} /></Routes></MemoryRouter>);
 beforeEach(() => {
   vi.clearAllMocks();
-  localStorage.setItem('ongrid-locale', 'en-US');
+  localStorage.setItem('nexus-hilbert-locale', 'en-US');
   vi.mocked(getDevice).mockResolvedValue({id:650,name:'Ubuntu',current_edge_id:67,online:false});
   vi.mocked(getEdge).mockResolvedValue({ id: 67, device_id:650, name: 'Ubuntu', status: 'offline', roles: [], access_key_id: '', last_seen_at: null });
   vi.mocked(listHostPlugins).mockResolvedValue({ items: [{ plugin_name: 'autoapm', enabled: true, spec: { targets: [{ executable: '/opt/orders', port: 8080, service_name: 'orders' }] } }] });
@@ -32,10 +32,10 @@ it('loads a direct host URL as a page and opens only the editor in a dialog', as
   expect(screen.queryByLabelText('Executable path')).not.toBeInTheDocument();
   await user.clear(screen.getByLabelText('Service name'));
   await user.type(screen.getByLabelText('Service name'), 'orders-draft');
-  await act(async () => { window.dispatchEvent(new CustomEvent('ongrid-locale-change', { detail: 'zh-CN' })); });
+  await act(async () => { window.dispatchEvent(new CustomEvent('nexus-hilbert-locale-change', { detail: 'zh-CN' })); });
   expect(screen.getByLabelText('服务名称')).toHaveValue('orders-draft');
   expect(getEdge).toHaveBeenCalledTimes(1);
-  await act(async () => { window.dispatchEvent(new CustomEvent('ongrid-locale-change', { detail: 'en-US' })); });
+  await act(async () => { window.dispatchEvent(new CustomEvent('nexus-hilbert-locale-change', { detail: 'en-US' })); });
   await user.click(screen.getByRole('button', { name: 'Cancel' }));
   await user.click(screen.getByRole('link', { name: 'Back to service discovery' }));
   expect(screen.getByText('Discovery page')).toBeInTheDocument();

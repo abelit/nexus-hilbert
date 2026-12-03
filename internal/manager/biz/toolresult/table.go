@@ -11,10 +11,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	model "github.com/ongridio/ongrid/internal/manager/model/toolresult"
-	"github.com/ongridio/ongrid/internal/pkg/resultfile"
-	"github.com/ongridio/ongrid/internal/pkg/resultset"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultfile"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultset"
 )
 
 type TableSpec struct {

@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/report"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/report"
 )
 
 // ReportFilter scopes a report list query. Zero value = all reports,

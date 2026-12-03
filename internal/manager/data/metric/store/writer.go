@@ -7,8 +7,8 @@ import (
 
 	"gorm.io/gorm"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/metric"
-	model "github.com/ongridio/ongrid/internal/manager/model/metric"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/metric"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/metric"
 )
 
 // Writer is the GORM-backed biz.Writer implementation.

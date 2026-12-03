@@ -20,7 +20,7 @@ func TestPrepareUpgradeStopsLegacyControllerMetricsBeforeSplit(t *testing.T) {
 	patches := make([]map[string]any, 0, 1)
 	patched := false
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/apis/apps/v1/namespaces/ongrid-system/deployments/ongrid-edge-controller" {
+		if r.URL.Path != "/apis/apps/v1/namespaces/nexus-hilbert-system/deployments/nexus-hilbert-edge-controller" {
 			http.NotFound(w, r)
 			return
 		}
@@ -60,9 +60,9 @@ func TestPrepareUpgradeStopsLegacyControllerMetricsBeforeSplit(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	err := prepareUpgradeWithClient(ctx, &apiClient{baseURL: server.URL, http: server.Client()}, UpgradePreparationConfig{
-		Namespace:                "ongrid-system",
-		ControllerDeployment:     "ongrid-edge-controller",
-		MetricsScraperDeployment: "ongrid-edge-metrics-scraper",
+		Namespace:                "nexus-hilbert-system",
+		ControllerDeployment:     "nexus-hilbert-edge-controller",
+		MetricsScraperDeployment: "nexus-hilbert-edge-metrics-scraper",
 		TargetGatewayMode:        "deployment",
 		TargetMetricsMode:        "scraper",
 		PollInterval:             time.Millisecond,
@@ -81,10 +81,10 @@ func TestPrepareUpgradeStopsLegacyControllerMetricsBeforeSplit(t *testing.T) {
 		t.Fatalf("marshal captured patch: %v", err)
 	}
 	for _, want := range []string{
-		`"ongrid.io/telemetry-backend":"true"`,
-		`"name":"ONGRID_K8S_METRICS_ENDPOINT"`,
+		`"nexus-hilbert.io/telemetry-backend":"true"`,
+		`"name":"NEXUS_HILBERT_K8S_METRICS_ENDPOINT"`,
 		`"$patch":"delete"`,
-		`"name":"ONGRID_K8S_APP_METRICS_DISCOVERY"`,
+		`"name":"NEXUS_HILBERT_K8S_APP_METRICS_DISCOVERY"`,
 		`"value":"false"`,
 		`"valueFrom":null`,
 	} {
@@ -104,7 +104,7 @@ func TestPrepareUpgradeAlreadySplitDoesNotPatch(t *testing.T) {
 			http.Error(w, "image-only upgrade must not patch", http.StatusInternalServerError)
 			return
 		}
-		if r.URL.Path != "/apis/apps/v1/namespaces/ongrid-system/deployments/ongrid-edge-controller" {
+		if r.URL.Path != "/apis/apps/v1/namespaces/nexus-hilbert-system/deployments/nexus-hilbert-edge-controller" {
 			http.NotFound(w, r)
 			return
 		}
@@ -115,9 +115,9 @@ func TestPrepareUpgradeAlreadySplitDoesNotPatch(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	err := prepareUpgradeWithClient(ctx, &apiClient{baseURL: server.URL, http: server.Client()}, UpgradePreparationConfig{
-		Namespace:                "ongrid-system",
-		ControllerDeployment:     "ongrid-edge-controller",
-		MetricsScraperDeployment: "ongrid-edge-metrics-scraper",
+		Namespace:                "nexus-hilbert-system",
+		ControllerDeployment:     "nexus-hilbert-edge-controller",
+		MetricsScraperDeployment: "nexus-hilbert-edge-metrics-scraper",
 		TargetGatewayMode:        "deployment",
 		TargetMetricsMode:        "scraper",
 		PollInterval:             time.Millisecond,
@@ -138,7 +138,7 @@ func TestPrepareUpgradeStopsScraperBeforeControllerRollback(t *testing.T) {
 	patchCount := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/apis/apps/v1/namespaces/ongrid-system/deployments/ongrid-edge-metrics-scraper":
+		case "/apis/apps/v1/namespaces/nexus-hilbert-system/deployments/nexus-hilbert-edge-metrics-scraper":
 			mu.Lock()
 			stopped := scraperStopped
 			mu.Unlock()
@@ -163,7 +163,7 @@ func TestPrepareUpgradeStopsScraperBeforeControllerRollback(t *testing.T) {
 				generation = 2
 			}
 			writeUpgradeDeployment(t, w, upgradeDeploymentObject(generation, nil, []map[string]any{{"name": "metrics-scraper"}}, replicas))
-		case "/apis/apps/v1/namespaces/ongrid-system/deployments/ongrid-edge-controller":
+		case "/apis/apps/v1/namespaces/nexus-hilbert-system/deployments/nexus-hilbert-edge-controller":
 			if r.Method != http.MethodGet {
 				t.Errorf("controller method = %s, want GET", r.Method)
 			}
@@ -177,9 +177,9 @@ func TestPrepareUpgradeStopsScraperBeforeControllerRollback(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	err := prepareUpgradeWithClient(ctx, &apiClient{baseURL: server.URL, http: server.Client()}, UpgradePreparationConfig{
-		Namespace:                "ongrid-system",
-		ControllerDeployment:     "ongrid-edge-controller",
-		MetricsScraperDeployment: "ongrid-edge-metrics-scraper",
+		Namespace:                "nexus-hilbert-system",
+		ControllerDeployment:     "nexus-hilbert-edge-controller",
+		MetricsScraperDeployment: "nexus-hilbert-edge-metrics-scraper",
 		TargetGatewayMode:        "embedded",
 		TargetMetricsMode:        "controller",
 		PollInterval:             time.Millisecond,
@@ -199,22 +199,22 @@ func legacyUpgradeController(patched bool) map[string]any {
 	labels := map[string]string{"app.kubernetes.io/component": "controller"}
 	env := []map[string]any{
 		{
-			"name": "ONGRID_K8S_METRICS_ENDPOINT",
+			"name": "NEXUS_HILBERT_K8S_METRICS_ENDPOINT",
 			"valueFrom": map[string]any{
-				"configMapKeyRef": map[string]string{"name": "ongrid-edge-config", "key": "k8s-metrics-endpoint"},
+				"configMapKeyRef": map[string]string{"name": "nexus-hilbert-edge-config", "key": "k8s-metrics-endpoint"},
 			},
 		},
 		{
-			"name": "ONGRID_K8S_APP_METRICS_DISCOVERY",
+			"name": "NEXUS_HILBERT_K8S_APP_METRICS_DISCOVERY",
 			"valueFrom": map[string]any{
-				"configMapKeyRef": map[string]string{"name": "ongrid-edge-config", "key": "k8s-app-metrics-discovery"},
+				"configMapKeyRef": map[string]string{"name": "nexus-hilbert-edge-config", "key": "k8s-app-metrics-discovery"},
 			},
 		},
 	}
 	if patched {
 		generation = 2
 		labels[telemetryBackendLabel] = "true"
-		env = []map[string]any{{"name": "ONGRID_K8S_APP_METRICS_DISCOVERY", "value": "false"}}
+		env = []map[string]any{{"name": "NEXUS_HILBERT_K8S_APP_METRICS_DISCOVERY", "value": "false"}}
 	}
 	return upgradeDeploymentObject(generation, labels, []map[string]any{{
 		"name":  "edge-controller",
@@ -229,7 +229,7 @@ func splitUpgradeController() map[string]any {
 		telemetryBackendLabel:         "false",
 	}, []map[string]any{{
 		"name": "edge-controller",
-		"env":  []map[string]any{{"name": "ONGRID_K8S_APP_METRICS_DISCOVERY", "value": "false"}},
+		"env":  []map[string]any{{"name": "NEXUS_HILBERT_K8S_APP_METRICS_DISCOVERY", "value": "false"}},
 	}}, 1)
 }
 

@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	deviceStore "github.com/ongridio/ongrid/internal/manager/data/device/store"
-	device "github.com/ongridio/ongrid/internal/manager/model/device"
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	deviceStore "github.com/abelit/nexus-hilbert/internal/manager/data/device/store"
+	device "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func TestHostConfigSurvivesReinstallationAndRejectsOldInstallation(t *testing.T) {

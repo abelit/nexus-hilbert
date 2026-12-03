@@ -7,7 +7,7 @@ import { server } from '@/test/msw-server';
 import { FederatedCITab } from './FederatedCITab';
 
 it('renders the CI alert tab from the federated source', async () => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   server.use(
     http.get('/api/v1/federation/ci/7/alerts', () =>
       HttpResponse.json({

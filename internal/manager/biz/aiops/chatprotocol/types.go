@@ -2,8 +2,8 @@
 package chatprotocol
 
 import (
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 	"time"
 )
 

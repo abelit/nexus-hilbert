@@ -17,9 +17,9 @@ import (
 
 	"github.com/google/uuid"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/packetcapture"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/packetcapture"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 const (
@@ -141,7 +141,7 @@ type LocalRawStore struct {
 func NewLocalRawStore(dir string) (*LocalRawStore, error) {
 	dir = strings.TrimSpace(dir)
 	if dir == "" {
-		dir = "/var/lib/ongrid/packet-captures/raw"
+		dir = "/var/lib/nexus-hilbert/packet-captures/raw"
 	}
 	clean := filepath.Clean(dir)
 	if clean == "." || clean == string(filepath.Separator) {

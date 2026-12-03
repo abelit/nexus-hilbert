@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/pkg/resultfile"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultfile"
 	dom "golang.org/x/net/html"
 )
 
@@ -27,7 +27,7 @@ type tableLayout struct {
 // PageNeedsSource checks actual HTML elements and attributes. A standalone
 // document can mention the binding syntax in prose or CSS.
 func PageNeedsSource(page string, knownCollection bool) bool {
-	if !knownCollection && !strings.Contains(strings.ToLower(page), "data-ongrid-") {
+	if !knownCollection && !strings.Contains(strings.ToLower(page), "data-nexus-hilbert-") {
 		return false
 	}
 	z := dom.NewTokenizer(strings.NewReader(page))
@@ -41,7 +41,7 @@ func PageNeedsSource(page string, knownCollection bool) bool {
 				return true
 			}
 			for _, a := range token.Attr {
-				if strings.HasPrefix(a.Key, "data-ongrid-") {
+				if strings.HasPrefix(a.Key, "data-nexus-hilbert-") {
 					return true
 				}
 			}
@@ -65,10 +65,10 @@ func parseTableLayout(layout string) (*tableLayout, error) {
 		var marker, value string
 		emptyClass := false
 		for _, attr := range n.Attr {
-			if !strings.HasPrefix(attr.Key, "data-ongrid-") {
+			if !strings.HasPrefix(attr.Key, "data-nexus-hilbert-") {
 				continue
 			}
-			if attr.Key == "data-ongrid-class" && attr.Val == "" {
+			if attr.Key == "data-nexus-hilbert-class" && attr.Val == "" {
 				emptyClass = true
 				continue
 			}
@@ -78,12 +78,12 @@ func parseTableLayout(layout string) (*tableLayout, error) {
 			marker, value = attr.Key, attr.Val
 		}
 		if emptyClass {
-			if marker != "data-ongrid-field" {
+			if marker != "data-nexus-hilbert-field" {
 				return nil, errors.New("use the ordinary class attribute for styling")
 			}
 			// Discard an empty styling hint on a bound field. The actual
 			// class and the escaped field value keep their original meanings.
-			n.Attr = slices.DeleteFunc(n.Attr, func(a dom.Attribute) bool { return a.Key == "data-ongrid-class" && a.Val == "" })
+			n.Attr = slices.DeleteFunc(n.Attr, func(a dom.Attribute) bool { return a.Key == "data-nexus-hilbert-class" && a.Val == "" })
 		}
 		if marker == "" {
 			continue
@@ -100,9 +100,9 @@ func parseTableLayout(layout string) (*tableLayout, error) {
 			return nil, errors.New("place data bindings in the HTML body")
 		}
 		switch marker {
-		case "data-ongrid-row":
+		case "data-nexus-hilbert-row":
 			if l.row != nil || !slices.Contains([]string{"tr", "article", "li", "div"}, n.Data) {
-				return nil, errors.New("use one data-ongrid-row on a tr, article, li or div")
+				return nil, errors.New("use one data-nexus-hilbert-row on a tr, article, li or div")
 			}
 			for sibling := range n.Parent.ChildNodes() {
 				if sibling != n && sibling.Type != dom.CommentNode && !(sibling.Type == dom.TextNode && strings.TrimSpace(sibling.Data) == "") {
@@ -120,22 +120,22 @@ func parseTableLayout(layout string) (*tableLayout, error) {
 				}
 			}
 			l.row = n
-		case "data-ongrid-field", "data-ongrid-count":
+		case "data-nexus-hilbert-field", "data-nexus-hilbert-count":
 			// These elements serialize source values only as escaped text.
 			if !slices.Contains([]string{"td", "th", "span", "strong", "code", "b", "em", "small", "p", "div", "dd", "dt", "h1", "h2", "h3", "h4", "h5", "h6"}, n.Data) {
 				return nil, fmt.Errorf("%s requires a text container such as a td or span", marker)
 			}
 			for child := n.FirstChild; child != nil; child = n.FirstChild {
-				if child.Type != dom.TextNode || (marker == "data-ongrid-field" && strings.TrimSpace(child.Data) != "") {
+				if child.Type != dom.TextNode || (marker == "data-nexus-hilbert-field" && strings.TrimSpace(child.Data) != "") {
 					return nil, fmt.Errorf("leave %s empty for the verified source value", marker)
 				}
 				n.RemoveChild(child)
 			}
 			text := &dom.Node{Type: dom.TextNode}
 			n.AppendChild(text)
-			if marker == "data-ongrid-field" {
+			if marker == "data-nexus-hilbert-field" {
 				if !inRow || !resultfile.ValidPointer(value) || len(l.fields) >= 32 {
-					return nil, errors.New("use 1–32 field pointers inside data-ongrid-row")
+					return nil, errors.New("use 1–32 field pointers inside data-nexus-hilbert-row")
 				}
 				l.fields = append(l.fields, layoutField{path: value, text: text})
 			} else {
@@ -149,7 +149,7 @@ func parseTableLayout(layout string) (*tableLayout, error) {
 		}
 	}
 	if l.row == nil || len(l.fields) == 0 {
-		return nil, errors.New("saved-result HTML requires one data-ongrid-row with empty data-ongrid-field elements")
+		return nil, errors.New("saved-result HTML requires one data-nexus-hilbert-row with empty data-nexus-hilbert-field elements")
 	}
 	return l, nil
 }

@@ -49,7 +49,7 @@ const mockUsers = [
 describe('SettingsUsers', () => {
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     server.use(
       http.get('/api/v1/users', () =>
         HttpResponse.json({

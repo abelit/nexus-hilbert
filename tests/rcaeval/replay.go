@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"sync"
 
-	toolkit "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
+	toolkit "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 )
 
 var errBudget = errors.New("evaluation budget exhausted")

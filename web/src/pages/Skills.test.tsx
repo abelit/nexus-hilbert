@@ -19,7 +19,7 @@ vi.mock('@/store/auth', () => ({
 }));
 
 const longDesc =
-  'Analyze database health and performance from ongrid database metrics sources. ' +
+  'Analyze database health and performance from Nexus Hilbert database metrics sources. ' +
   'Use this as the first tool for any MySQL question that exporter metrics can cover.';
 
 const skills = [
@@ -40,7 +40,7 @@ const skills = [
 
 describe('SkillsPage', () => {
   beforeEach(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     server.use(
       http.get('/api/v1/skills', () =>
         HttpResponse.json({ items: skills, total: skills.length }),

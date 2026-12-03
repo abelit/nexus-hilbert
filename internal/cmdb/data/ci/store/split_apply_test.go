@@ -6,9 +6,9 @@ import (
 
 	"gorm.io/gorm"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 )
 
 // The split apply command is an explicit operator migration. Dry-run reports

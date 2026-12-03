@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 
-	device "github.com/ongridio/ongrid/internal/manager/model/device"
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	device "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )

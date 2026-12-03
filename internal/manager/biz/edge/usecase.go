@@ -13,12 +13,12 @@ import (
 	"sync"
 	"time"
 
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/passwd"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/passwd"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // Key lengths (bytes of raw entropy before base64 URL-encoding).

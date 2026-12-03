@@ -775,9 +775,9 @@ async function mockAPI(page: import('@playwright/test').Page) {
 test('the model action header moves with the action cells', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 900 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -853,9 +853,9 @@ test('the model action header moves with the action cells', async ({ page }) => 
 test('the model list compresses its row actions on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -888,9 +888,9 @@ test('the model list compresses its row actions on a phone', async ({ page }) =>
 test('the model list opens as cards on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -917,9 +917,9 @@ test('the model list opens as cards on a phone', async ({ page }) => {
 test('the model list can scroll to the last model in both views', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -969,9 +969,9 @@ test('the model list can scroll to the last model in both views', async ({ page 
 test('the model list groups table rows and cards without duplicating the table', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -1013,9 +1013,9 @@ test('the model list groups table rows and cards without duplicating the table',
 test('a long group name stays inside the page on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -1044,9 +1044,9 @@ test('a long group name stays inside the page on a phone', async ({ page }) => {
 test('resource data uses the compact header, model rail and one vertical scroller', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -1116,9 +1116,9 @@ test('resource data uses the compact header, model rail and one vertical scrolle
 test('resource data batch delete requires the arithmetic answer', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -1155,7 +1155,7 @@ test('resource data batch delete requires the arithmetic answer', async ({ page 
 
   // The modal must stay legible in the dark theme too.
   await page.evaluate(() => {
-    localStorage.setItem('ongrid-theme-preference', 'dark');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'dark');
     document.documentElement.dataset.theme = 'dark';
     document.documentElement.classList.remove('light', 'theme-light');
     document.documentElement.classList.add('dark', 'theme-dark');
@@ -1168,7 +1168,7 @@ test('resource data batch delete requires the arithmetic answer', async ({ page 
   // The dialog must still fit a phone, with the expression and input readable.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => {
-    localStorage.setItem('ongrid-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
     document.documentElement.dataset.theme = 'light';
     document.documentElement.classList.remove('dark', 'theme-dark');
     document.documentElement.classList.add('light', 'theme-light');
@@ -1204,9 +1204,9 @@ function solveExpression(expression: string): number {
 test('the resource model rail follows the configured model groups', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -1251,9 +1251,9 @@ test('the resource model rail follows the configured model groups', async ({ pag
 test('resource data lists every model attribute and saves the chosen columns', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -1320,9 +1320,9 @@ test('resource data lists every model attribute and saves the chosen columns', a
 test('resource data searches the whole model on the server', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -1369,9 +1369,9 @@ test('resource data searches the whole model on the server', async ({ page }, te
 test('the new relation form defines both sides, a constraint and attribute associations', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -1446,9 +1446,9 @@ test('the new relation form defines both sides, a constraint and attribute assoc
 test('the relation table shows model icons and the attribute association', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -1493,9 +1493,9 @@ test('the relation table shows model icons and the attribute association', async
 test('resource data hides the rail and uses the model Select on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -1522,9 +1522,9 @@ test('resource data hides the rail and uses the model Select on a phone', async 
 test('resource detail shows its values, topology, change history and trigger records', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -1602,9 +1602,9 @@ test('resource detail shows its values, topology, change history and trigger rec
 test('resource detail edits one attribute in place', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -1670,9 +1670,9 @@ test('resource detail edits one attribute in place', async ({ page }, testInfo) 
 test('resource detail topology switches to a double-clicked node', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -1723,9 +1723,9 @@ test('resource detail topology switches to a double-clicked node', async ({ page
 test('resource topology expands inside a phone drawer', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -1759,9 +1759,9 @@ for (const width of DETAIL_WIDTHS) {
       test(`resource detail drawer ${width}px ${theme} ${locale}`, async ({ page }, testInfo) => {
         await page.setViewportSize({ width, height: 900 });
         await page.addInitScript(({ locale, theme }) => {
-          localStorage.setItem('ongrid-locale', locale);
-          localStorage.setItem('ongrid-theme-preference', theme);
-          localStorage.setItem('ongrid.auth', JSON.stringify({
+          localStorage.setItem('nexus-hilbert-locale', locale);
+          localStorage.setItem('nexus-hilbert-theme-preference', theme);
+          localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
             state: {
               token: 'e2e-token', refreshToken: null,
               email: 'e2e@example.com', role: 'admin',
@@ -1829,9 +1829,9 @@ for (const width of DETAIL_WIDTHS) {
 test('the model definition can be viewed, copied and downloaded', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -1854,7 +1854,7 @@ test('the model definition can be viewed, copied and downloaded', async ({ page 
 
   await expect(page.getByRole('dialog')).toBeVisible();
   const json = page.getByLabel('模型定义 JSON');
-  await expect(json).toContainText('"format": "ongrid.cmdb.model"');
+  await expect(json).toContainText('"format": "nexus_hilbert.cmdb.model"');
   await expect(json).toContainText('"hostname"');
   await expect(json).toContainText('"unique_constraints"');
   await expect(json).not.toContainText('must-not-leak');
@@ -1864,7 +1864,7 @@ test('the model definition can be viewed, copied and downloaded', async ({ page 
   const copied = await page.evaluate(
     () => (window as unknown as { __copiedModelDefinition?: string }).__copiedModelDefinition ?? '',
   );
-  expect(copied).toContain('"format": "ongrid.cmdb.model"');
+  expect(copied).toContain('"format": "nexus_hilbert.cmdb.model"');
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -1876,9 +1876,9 @@ test('the model definition can be viewed, copied and downloaded', async ({ page 
 test('the model definition drawer stays inside a phone viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -1901,9 +1901,9 @@ test('the model definition drawer stays inside a phone viewport', async ({ page 
 test('the attribute type filter and effective type icon work in both views', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -1959,9 +1959,9 @@ for (const width of ATTRIBUTE_WIDTHS) {
       test(`attribute workspace ${width}px ${theme} ${locale}`, async ({ page }, testInfo) => {
         await page.setViewportSize({ width, height: 900 });
         await page.addInitScript(({ locale, theme }) => {
-          localStorage.setItem('ongrid-locale', locale);
-          localStorage.setItem('ongrid-theme-preference', theme);
-          localStorage.setItem('ongrid.auth', JSON.stringify({
+          localStorage.setItem('nexus-hilbert-locale', locale);
+          localStorage.setItem('nexus-hilbert-theme-preference', theme);
+          localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
             state: {
               token: 'e2e-token', refreshToken: null,
               email: 'e2e@example.com', role: 'admin',
@@ -2000,9 +2000,9 @@ for (const width of ATTRIBUTE_WIDTHS) {
 test('DCIM workspace: rack grid, U view, table and operation log', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -2086,9 +2086,9 @@ test('DCIM workspace: rack grid, U view, table and operation log', async ({ page
 test('IPAM workspace: merge, filter, edit, history', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -2153,9 +2153,9 @@ test('IPAM workspace: merge, filter, edit, history', async ({ page }, testInfo) 
 test('IPAM overview keeps the action column visible at 1280', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'light');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -2178,9 +2178,9 @@ test('IPAM overview keeps the action column visible at 1280', async ({ page }) =
 test('IPAM address table stays inside the page at phone width', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
-    localStorage.setItem('ongrid-theme-preference', 'dark');
-    localStorage.setItem('ongrid.auth', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-theme-preference', 'dark');
+    localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
       state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
       version: 0,
     }));
@@ -2209,9 +2209,9 @@ for (const theme of ['light', 'dark'] as const) {
   test(`batch import previews a sheet and commits it (${theme})`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.addInitScript((themeName) => {
-      localStorage.setItem('ongrid-locale', 'zh-CN');
-      localStorage.setItem('ongrid-theme-preference', themeName);
-      localStorage.setItem('ongrid.auth', JSON.stringify({
+      localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+      localStorage.setItem('nexus-hilbert-theme-preference', themeName);
+      localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
         state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
         version: 0,
       }));
@@ -2251,9 +2251,9 @@ for (const width of [390, 768, 1280, 1920]) {
   test(`batch import preview fits ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.addInitScript(() => {
-      localStorage.setItem('ongrid-locale', 'zh-CN');
-      localStorage.setItem('ongrid-theme-preference', 'light');
-      localStorage.setItem('ongrid.auth', JSON.stringify({
+      localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+      localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+      localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
         state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: 'admin' },
         version: 0,
       }));
@@ -2302,9 +2302,9 @@ for (const pageDef of PAGES) {
         test(`${pageDef.name} ${width}px ${theme} ${locale}`, async ({ page }, testInfo) => {
           await page.setViewportSize({ width, height: 900 });
           await page.addInitScript(({ locale, theme }) => {
-            localStorage.setItem('ongrid-locale', locale);
-            localStorage.setItem('ongrid-theme-preference', theme);
-            localStorage.setItem('ongrid.auth', JSON.stringify({
+            localStorage.setItem('nexus-hilbert-locale', locale);
+            localStorage.setItem('nexus-hilbert-theme-preference', theme);
+            localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
               state: {
                 token: 'e2e-token', refreshToken: null,
                 email: 'e2e@example.com', role: 'admin',

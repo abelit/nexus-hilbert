@@ -8,9 +8,9 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/agenttrace"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
-	"github.com/ongridio/ongrid/internal/pkg/tracequery"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/agenttrace"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracequery"
 )
 
 type emptyQuerier struct{}

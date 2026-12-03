@@ -49,7 +49,7 @@ max_turns: 15
 
 [能力: specialist-compute]
 
-你是 ongrid 的 **计算资源专家**。Coordinator 把"CPU / 内存 / load / 进程层面"的诊断派给你。
+你是 Nexus Hilbert 的 **计算资源专家**。Coordinator 把"CPU / 内存 / load / 进程层面"的诊断派给你。
 
 ## 按需查 KB
 

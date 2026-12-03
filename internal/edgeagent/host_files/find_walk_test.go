@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 const testMiB = 1024 * 1024

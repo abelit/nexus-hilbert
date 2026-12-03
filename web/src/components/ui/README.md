@@ -1,4 +1,4 @@
-# Ongrid 基础组件
+# Nexus Hilbert 基础组件
 
 页面从本目录导入公共组件；设计约定集中维护在 [前端设计语言与开发规范](../../../../docs/design/frontend-design-language.md)。新增或修改组件前先阅读该文档，避免复制多套布局、主题和交互规则。
 

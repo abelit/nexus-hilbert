@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/externalmcp"
-	"github.com/ongridio/ongrid/internal/pkg/integrationauth"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
 	"github.com/stretchr/testify/require"
 )
 

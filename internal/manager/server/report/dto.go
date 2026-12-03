@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/report"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/report"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // reportListItem is the compact shape for the list view.

@@ -8,14 +8,14 @@ import (
 	"strings"
 	"testing"
 
+	aiops "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 	model "github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
-	aiops "github.com/ongridio/ongrid/internal/manager/model/aiops"
 	openai "github.com/sashabaranov/go-openai"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 )
 
 func currentContextMessage() *schema.Message {

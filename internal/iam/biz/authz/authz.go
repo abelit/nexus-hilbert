@@ -34,7 +34,7 @@ import (
 	gormadapter "github.com/casbin/gorm-adapter/v3"
 	"gorm.io/gorm"
 
-	iammodel "github.com/ongridio/ongrid/internal/iam/model"
+	iammodel "github.com/abelit/nexus-hilbert/internal/iam/model"
 )
 
 //go:embed model.conf
@@ -54,7 +54,7 @@ type Enforcer struct {
 // creates table `casbin_rule` automatically; it lives alongside the
 // app's other tables and uses the same connection.
 //
-// Boot order (cmd/ongrid):
+// Boot order (cmd/nexus-hilbert):
 //  1. iam Migrate(db) — creates users, orgs, org_memberships
 //  2. authz.New(db, log) — creates casbin_rule, loads policies
 //  3. authz.Enforcer.SeedRolePolicies() — idempotent inject of the

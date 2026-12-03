@@ -4,7 +4,7 @@
 
 - Linux Docker：相关 biz、device/edge store 使用 `go test -race` 通过。
 - Host 插件 HTTP 路由测试通过：Host 650 使用 Host 接口；普通用户写入返回 403。
-- Manager `go build ./cmd/ongrid` 通过。
+- Manager `go build ./cmd/nexus-hilbert` 通过。
 - TypeScript 检查通过；设备、设备详情、APM 配置相关 40 项测试通过。
 - `make test-web-ci-platform`：10 个文件、105 项全部通过。
 - 回归覆盖：安装 41 → 42，长期目标和禁用意图保留；旧实例拒绝写入；Profile 会话不重放；删除配置不被重新接纳；无安装时允许编辑；已删除 Host 不进入插件统计和 APM 候选项。

@@ -3,9 +3,9 @@ package ci
 import (
 	"context"
 
-	"github.com/ongridio/ongrid/internal/cmdb/biz/search"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/biz/search"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 )
 
 // QueryRepo is the port the search path needs.

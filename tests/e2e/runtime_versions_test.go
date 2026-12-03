@@ -14,12 +14,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/tests/e2e/testenv"
+	"github.com/abelit/nexus-hilbert/tests/e2e/testenv"
 )
 
 func TestRuntimeVersions_SwitchAndDynamicMCP(t *testing.T) {
 	m := newDynamicMCP(t, "get_evidence")
-	env := testenv.Start(t, testenv.WithEnv("ONGRID_TOOLBAG_DEFERRAL_THRESHOLD", "1"))
+	env := testenv.Start(t, testenv.WithEnv("NEXUS_HILBERT_TOOLBAG_DEFERRAL_THRESHOLD", "1"))
 	token := env.LoginAdmin().AccessToken
 	setVersion := func(version string) {
 		dynamicJSON(t, env, token, "PUT", "/api/v1/system-settings/agent/runtime_version", map[string]any{"value": version, "sensitive": false})
@@ -153,7 +153,7 @@ func TestRuntimeVersions_SwitchAndDynamicMCP(t *testing.T) {
 // Registry fanout must preserve the native skill strategy in each runtime and
 // make newly installed personas callable without restarting either engine.
 func TestRuntimeVersions_SkillAndPersonaReload(t *testing.T) {
-	env := testenv.Start(t, testenv.WithEnv("ONGRID_SKILLS_ROOT", t.TempDir()))
+	env := testenv.Start(t, testenv.WithEnv("NEXUS_HILBERT_SKILLS_ROOT", t.TempDir()))
 	token := env.LoginAdmin().AccessToken
 	v3 := createChatSession(t, env, token, "v3 dynamic registry")
 	dynamicJSON(t, env, token, "PUT", "/api/v1/system-settings/agent/runtime_version", map[string]any{"value": "v2", "sensitive": false})

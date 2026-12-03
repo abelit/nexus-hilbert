@@ -1,10 +1,10 @@
 syntax = "proto3";
 
-package ongrid.manager.alert.v1;
+package nexus.hilbert.manager.alert.v1;
 
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/singchia/ongrid/api/gen/manager/alert/v1;alertv1";
+option go_package = "github.com/abelit/nexus-hilbert/api/gen/manager/alert/v1;alertv1";
 
 service AlertService {
     rpc ListIncidents(ListIncidentsRequest) returns (ListIncidentsResponse);

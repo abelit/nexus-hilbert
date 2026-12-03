@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/skill"
+	"github.com/abelit/nexus-hilbert/internal/skill"
 )
 
 func init() { skill.Register(&ReadJournal{}) }
@@ -31,7 +31,7 @@ func (ReadJournal) Metadata() skill.Metadata {
 		Params: skill.ParamSchema{
 			{Name: "unit", Param: skill.Param{
 				Type: "string",
-				Desc: "systemd unit 名（可选），例如 ongrid-edge",
+				Desc: "systemd unit 名（可选），例如 nexus-hilbert-edge",
 			}},
 			{Name: "since", Param: skill.Param{
 				Type: "duration", Default: "10m",

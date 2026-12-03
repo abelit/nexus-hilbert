@@ -9,7 +9,7 @@ package store
 import (
 	"gorm.io/gorm"
 
-	"github.com/ongridio/ongrid/internal/cmdb/model/meta"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/meta"
 )
 
 // Migrate registers the CMDB schema-provenance table.

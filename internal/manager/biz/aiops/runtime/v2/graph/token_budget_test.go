@@ -9,7 +9,7 @@ import (
 	"github.com/cloudwego/eino/compose"
 	"github.com/cloudwego/eino/schema"
 
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 func TestBuildReActGraph_TokenBudgetStopsModelCalls(t *testing.T) {

@@ -10,9 +10,10 @@ import (
 
 	"gorm.io/gorm"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/aiops"
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func isDuplicate(err error) bool {
@@ -28,9 +29,9 @@ type SessionRepo struct {
 
 // NewSessionRepo constructs the repo around an opened *gorm.DB.
 func NewSessionRepo(db *gorm.DB) *SessionRepo {
-	root := strings.TrimSpace(os.Getenv("ONGRID_CHAT_ATTACHMENT_DIR"))
+	root := strings.TrimSpace(envcompat.Get("CHAT_ATTACHMENT_DIR"))
 	if root == "" {
-		root = "/var/lib/ongrid/chat-attachments"
+		root = "/var/lib/nexus-hilbert/chat-attachments"
 	}
 	return &SessionRepo{db: db, attachmentRoot: filepath.Clean(root)}
 }
@@ -41,7 +42,7 @@ func NewSessionRepoWithAttachmentRoot(db *gorm.DB, root string) *SessionRepo {
 	return &SessionRepo{db: db, attachmentRoot: filepath.Clean(root)}
 }
 
-// NewBizRepo is the wire-ready constructor. cmd/ongrid binds this at
+// NewBizRepo is the wire-ready constructor. cmd/nexus-hilbert binds this at
 // assembly time to obtain a biz.SessionRepo without exposing the concrete
 // type to the composition root.
 func NewBizRepo(db *gorm.DB) biz.SessionRepo { return NewSessionRepo(db) }

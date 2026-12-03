@@ -2,8 +2,8 @@ package feishu
 
 import (
 	"fmt"
-	bridge "github.com/ongridio/ongrid/internal/manager/biz/imbridge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	bridge "github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/stretchr/testify/require"
 	"testing"
 )

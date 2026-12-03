@@ -9,15 +9,15 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	bizwebshell "github.com/ongridio/ongrid/internal/manager/biz/webshell"
-	webshellstore "github.com/ongridio/ongrid/internal/manager/data/webshell/store"
-	wsmodel "github.com/ongridio/ongrid/internal/manager/model/webshell"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	bizwebshell "github.com/abelit/nexus-hilbert/internal/manager/biz/webshell"
+	webshellstore "github.com/abelit/nexus-hilbert/internal/manager/data/webshell/store"
+	wsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/webshell"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func TestCredentialIsolationEncryptionAndHostPin(t *testing.T) {
-	t.Setenv("ONGRID_SECRET_KEY", "")
-	t.Setenv("ONGRID_JWT_SECRET", "test-persisted-random-jwt-secret")
+	t.Setenv("NEXUS_HILBERT_SECRET_KEY", "")
+	t.Setenv("NEXUS_HILBERT_JWT_SECRET", "test-persisted-random-jwt-secret")
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {
 		t.Fatal(err)

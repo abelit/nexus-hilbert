@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/chatprotocol"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/chatprotocol"
 )
 
 type oneShotSender struct {

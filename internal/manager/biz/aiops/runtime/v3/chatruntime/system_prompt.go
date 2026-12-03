@@ -6,9 +6,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 )
 
 // ComposeSystemPrompt assembles the SystemPrompt block ChatRuntime feeds
@@ -26,11 +26,11 @@ import (
 // graph.assembleMessages on every turn so the block survives long-
 // session attention drift), not here.
 // coordinatorToolRouting steers the coordinator to the RIGHT tool family so it
-// doesn't (a) rabbit-hole through k8s tools for an ongrid-device question, or
+// doesn't (a) rabbit-hole through k8s tools for a nexus-hilbert-device question, or
 // (b) fall back to an uninstalled `kubectl` for a genuine k8s question instead
 // of the MCP tools. Injected only into the coordinator prompt (agentProfile==nil).
 const coordinatorToolRouting = `## 工具选型补充
-- ongrid device/edge ≠ k8s node。问 ongrid 设备用 ongrid 工具；问 k8s 集群用 ` +
+- nexus-hilbert device/edge ≠ k8s node。问 nexus-hilbert 设备用 nexus-hilbert 工具；问 k8s 集群用 ` +
 	"`mcp__k8s__*`" + `，不要猜 ` + "`kubectl`" + `。
 - 产品行为、交互设计、页面/产物关联、ToolSearch/Operation/AgentLoop 策略解释，默认直接解释；不要为了这类问题发散调用 ` + "`host_bash`" + ` / 拓扑 / 源码工具。若缺少运行时产物索引，直接说明能力缺口。
 - 复杂跨域任务可同轮并行多个 ` + "`AgentTool`" + `；简单 topN / 快照 / 列表仍直接查。错误来源连续 2 次不匹配就换路或说明缺口。`

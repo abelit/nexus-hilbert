@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/knowledge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/knowledge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // fakeRepoStore is a minimal RepoStore: only ListRepos returns data; the

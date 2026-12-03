@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
 )
 
 func TestSetCustomMetricsRejectsDuplicateTargetURL(t *testing.T) {

@@ -28,7 +28,7 @@ flowchart LR
 - `internal/iam/{biz,data}/integrationtoken`：令牌生命周期与当前身份。
 - `internal/manager/{biz,data,server,service}/externalmcp`：目录、协议、资源适配和持久执行。
 - `internal/pkg/integrationauth`：跨域身份契约；`dbx`：显式事务及提交后回调。
-- `cmd/ongrid/bootstrap_external_mcp.go`：跨域接口装配，iam 与 manager 不互相 import。
+- `cmd/nexus-hilbert/bootstrap_external_mcp.go`：跨域接口装配，iam 与 manager 不互相 import。
 
 ## 工具与策略
 
@@ -44,7 +44,7 @@ flowchart LR
 | `host_restart_service` | `host:execute` + `devices:read` | 现有服务白名单，操作页确认后执行 |
 | `execute_k8s_action` | `k8s:write/delete/execute` | 持久预检查、资源版本及操作页确认 |
 
-K8s scale 使用 write，delete_pod 使用 delete，其余动作使用 execute。所有 K8s 真实写入先返回直达链接，用户在 Ongrid 操作确认页确认一次后执行；打开链接本身不执行。force/disable_eviction/delete_emptydir_data 另需 delete。dry-run 必须由真实 controller 成功响应，5 分钟凭据绑定账号、PAT、参数和 resourceVersion，数据库 CAS 消费一次。
+K8s scale 使用 write，delete_pod 使用 delete，其余动作使用 execute。所有 K8s 真实写入先返回直达链接，用户在 Nexus Hilbert 操作确认页确认一次后执行；打开链接本身不执行。force/disable_eviction/delete_emptydir_data 另需 delete。dry-run 必须由真实 controller 成功响应，5 分钟凭据绑定账号、PAT、参数和 resourceVersion，数据库 CAS 消费一次。
 
 ### 确认范围
 
@@ -91,7 +91,7 @@ HTTP 64 KiB，参数 60 KiB，持久写请求 48 KiB；查询 20 秒，HTTP 25 �
 
 拒绝指标分别使用 authentication_rate_limit、identity_concurrency、global_concurrency 和 write_rate_limit，便于区分故障来源。并发拒绝仍返回 429 和 Retry-After；权限、高风险确认、幂等、审计、超时和请求大小限制保持不变。
 
-新增低基数指标：ongrid_external_mcp_calls_total、ongrid_external_mcp_call_duration_seconds、ongrid_external_mcp_rejections_total、ongrid_external_mcp_result_bytes。认证/限流失败不包含请求凭证；数据库整体故障的恢复以持久 Operation 为准。
+新增低基数指标：nexus_hilbert_external_mcp_calls_total、nexus_hilbert_external_mcp_call_duration_seconds、nexus_hilbert_external_mcp_rejections_total、nexus_hilbert_external_mcp_result_bytes。认证/限流失败不包含请求凭证；数据库整体故障的恢复以持久 Operation 为准。
 
 ## 本地验证与发布边界
 

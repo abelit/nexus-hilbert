@@ -10,7 +10,7 @@ import (
 
 	"gorm.io/gorm"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 )
 
 // ReadArchivedChat returns at most three passages from visible conversation text.

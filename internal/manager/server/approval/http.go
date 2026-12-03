@@ -11,14 +11,14 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	bizapproval "github.com/ongridio/ongrid/internal/manager/biz/approval"
-	externalbiz "github.com/ongridio/ongrid/internal/manager/biz/externalmcp"
-	approvalmodel "github.com/ongridio/ongrid/internal/manager/model/approval"
-	externalsvc "github.com/ongridio/ongrid/internal/manager/service/externalmcp"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/integrationauth"
-	"github.com/ongridio/ongrid/internal/pkg/secretbox"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	bizapproval "github.com/abelit/nexus-hilbert/internal/manager/biz/approval"
+	externalbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
+	approvalmodel "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
+	externalsvc "github.com/abelit/nexus-hilbert/internal/manager/service/externalmcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/secretbox"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 type operationReader interface {

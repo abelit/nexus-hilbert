@@ -3,7 +3,7 @@ package setting
 import (
 	"context"
 
-	settingmodel "github.com/ongridio/ongrid/internal/manager/model/setting"
+	settingmodel "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
 )
 
 // LLMResolver resolves legacy OpenAI settings for llm.Resolver.

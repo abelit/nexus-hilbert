@@ -12,16 +12,16 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // Device file manager endpoints.
 //
 // Reads can browse any absolute path on the device; writes are restricted by
 // the edge to the transfer sandbox plus the admin-configured write roots
-// (ONGRID_DEVICE_FILE_ROOTS is the pre-save fallback). The Manager re-checks
+// (NEXUS_HILBERT_DEVICE_FILE_ROOTS is the pre-save fallback). The Manager re-checks
 // permissions but the edge is the enforcement point for paths.
 
 const defaultFileManagerMaxUpload = int64(8 << 30)

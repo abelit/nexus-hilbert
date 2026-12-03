@@ -7,15 +7,15 @@ import (
 
 	"gorm.io/gorm"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 )
 
 // Relation cleanup: the explicit Phase 2 repair of the noise the audit found.
 //
 // IT IS NOT A BOOT MIGRATION. A cleanup that deletes rows must be an operator
 // action with a dry-run and a report, not a side effect of starting the
-// service. `ongrid-cmdb --cleanup-relations [--dry-run]` is the entry point.
+// service. `nexus-hilbert-cmdb --cleanup-relations [--dry-run]` is the entry point.
 //
 // THE CATEGORIES ARE NON-OVERLAPPING: a self-loop is removed from the orphan
 // candidate set, and both are removed from the duplicate set. That is why the

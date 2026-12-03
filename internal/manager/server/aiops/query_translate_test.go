@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 func TestQueryTranslateAcceptsCMDBDialect(t *testing.T) {

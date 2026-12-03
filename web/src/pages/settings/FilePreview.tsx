@@ -283,12 +283,12 @@ export default function SettingsFilePreview() {
                   setStatus(null);
                 }}
                 className="mt-1 w-full font-mono"
-                placeholder="http://ongrid-cmdb:8082"
+                placeholder="http://nexus-hilbert-cmdb:8082"
               />
               <p className="mt-1 text-[11px] text-zinc-500">
                 {tr(
-                  'kkFileView 拉取附件时使用的 CMDB 地址，必须能从 kkFileView 进程访问。内置 docker compose 填 http://ongrid-cmdb:8082；留空使用浏览器当前域名。',
-                  'CMDB address kkFileView uses to fetch attachments; it must be reachable from the kkFileView process. Use http://ongrid-cmdb:8082 for the bundled docker compose stack, or leave empty to use the browser origin.',
+                  'kkFileView 拉取附件时使用的 CMDB 地址，必须能从 kkFileView 进程访问。内置 docker compose 填 http://nexus-hilbert-cmdb:8082；留空使用浏览器当前域名。',
+                  'CMDB address kkFileView uses to fetch attachments; it must be reachable from the kkFileView process. Use http://nexus-hilbert-cmdb:8082 for the bundled docker compose stack, or leave empty to use the browser origin.',
                 )}
               </p>
             </div>

@@ -48,7 +48,7 @@ async function openAIControls() {
 }
 
 beforeEach(() => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
 });
 
 describe('SettingsLLM model discovery and custom TLS', () => {

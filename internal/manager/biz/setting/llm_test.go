@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	settingmodel "github.com/ongridio/ongrid/internal/manager/model/setting"
+	settingmodel "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
 )
 
 func TestDedupeStrings(t *testing.T) {

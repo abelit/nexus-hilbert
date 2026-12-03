@@ -255,7 +255,7 @@ export default function AlertRulesPage() {
     const byKind: Record<string, number> = {};
     for (const r of items) {
       if (r.enabled) enabled++;
-      if (r.source_type === 'ongrid_builtin') builtin++;
+      if (r.source_type === 'nexus_hilbert_builtin') builtin++;
       byKind[r.kind] = (byKind[r.kind] || 0) + 1;
     }
     return { total: items.length, enabled, builtin, byKind };
@@ -293,8 +293,8 @@ export default function AlertRulesPage() {
                 </span>
                 {runtime && runtime.evaluator_interval_seconds > 0 && (
                   <Hint content={tr(
-                      `evaluator 每 ${humanDur(runtime.evaluator_interval_seconds)} 跑一次全量规则;通知 cooldown ${humanDur(runtime.notify_cooldown_seconds)}。出厂默认 5min / 10min,可由 ONGRID_ALERT_EVAL_INTERVAL / ONGRID_ALERT_COOLDOWN 覆盖。`,
-                      `Evaluator runs every ${humanDur(runtime.evaluator_interval_seconds)}; notification cooldown ${humanDur(runtime.notify_cooldown_seconds)}. Factory defaults 5min / 10min, override via ONGRID_ALERT_EVAL_INTERVAL / ONGRID_ALERT_COOLDOWN.`,
+                      `evaluator 每 ${humanDur(runtime.evaluator_interval_seconds)} 跑一次全量规则;通知 cooldown ${humanDur(runtime.notify_cooldown_seconds)}。出厂默认 5min / 10min,可由 NEXUS_HILBERT_ALERT_EVAL_INTERVAL / NEXUS_HILBERT_ALERT_COOLDOWN 覆盖。`,
+                      `Evaluator runs every ${humanDur(runtime.evaluator_interval_seconds)}; notification cooldown ${humanDur(runtime.notify_cooldown_seconds)}. Factory defaults 5min / 10min, override via NEXUS_HILBERT_ALERT_EVAL_INTERVAL / NEXUS_HILBERT_ALERT_COOLDOWN.`,
                     )}><span
                     className="ml-1 inline-flex items-center gap-1 rounded bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-200 ring-1 ring-inset ring-sky-500/30"
 
@@ -484,7 +484,7 @@ function RuleRow({
   viewerTip?: string;
 }) {
   const { tr } = useI18n();
-  const isBuiltin = rule.source_type === 'ongrid_builtin';
+  const isBuiltin = rule.source_type === 'nexus_hilbert_builtin';
   const desc = describeKind(rule.kind);
   const scopeLabel =
     rule.scope_type === 'host' ? tr('按主机', 'Per host')
@@ -700,7 +700,7 @@ function RuleEditorModalInner({
   onSaved(): void;
 }) {
   const { tr } = useI18n();
-  const isBuiltin = rule?.source_type === 'ongrid_builtin';
+  const isBuiltin = rule?.source_type === 'nexus_hilbert_builtin';
 
   const [form, setForm] = useState<RuleInput>(() => {
     const base: RuleInput = {
@@ -1295,8 +1295,8 @@ function KindSpecificFields({
             value={(form.spec?.expr as string) ?? ''}
             onChange={(e) => setSpec({ expr: e.target.value })}
             placeholder={tr(
-              'up{job="ongrid-manager"} == 0\n或\n100 * (1 - avg by (device_id) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 90',
-              'up{job="ongrid-manager"} == 0\nor\n100 * (1 - avg by (device_id) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 90',
+              'up{job="nexus-hilbert-manager"} == 0\n或\n100 * (1 - avg by (device_id) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 90',
+              'up{job="nexus-hilbert-manager"} == 0\nor\n100 * (1 - avg by (device_id) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 90',
             )}
             rows={4}
             className="w-full font-mono"
@@ -1641,9 +1641,9 @@ function KindSpecificFields({
       <div className="space-y-3">
         <Field label="stream_selector（LogQL label match）">
           <Input
-            value={(form.spec?.stream_selector as string) ?? '{ongrid_source=~"journald(:.*)?"}'}
+            value={(form.spec?.stream_selector as string) ?? '{nexus_hilbert_source=~"journald(:.*)?"}'}
             onChange={(e) => setSpec({ stream_selector: e.target.value })}
-            placeholder='{device_id="123",ongrid_source=~"journald(:.*)?"}'
+            placeholder='{device_id="123",nexus_hilbert_source=~"journald(:.*)?"}'
             className="w-full font-mono"
           />
         </Field>
@@ -1697,7 +1697,7 @@ function KindSpecificFields({
       <div className="space-y-3">
         <Field label="stream_selector">
           <Input
-            value={(form.spec?.stream_selector as string) ?? '{ongrid_source=~".+"}'}
+            value={(form.spec?.stream_selector as string) ?? '{nexus_hilbert_source=~".+"}'}
             onChange={(e) => setSpec({ stream_selector: e.target.value })}
             placeholder='{device_id="123"}'
             className="w-full font-mono"

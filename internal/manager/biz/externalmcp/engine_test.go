@@ -9,7 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"os"
+
 	"path/filepath"
 	"strings"
 	"sync"
@@ -21,29 +21,30 @@ import (
 	"github.com/go-chi/chi/v5"
 	mysqldriver "github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
-	tokenbiz "github.com/ongridio/ongrid/internal/iam/biz/integrationtoken"
-	tokendata "github.com/ongridio/ongrid/internal/iam/data/integrationtoken"
-	userdata "github.com/ongridio/ongrid/internal/iam/data/user/sqlite"
-	iammodel "github.com/ongridio/ongrid/internal/iam/model"
-	"github.com/ongridio/ongrid/internal/manager/biz/approval"
-	auditbiz "github.com/ongridio/ongrid/internal/manager/biz/audit"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/externalmcp"
-	monitorbiz "github.com/ongridio/ongrid/internal/manager/biz/monitor"
-	approvaldata "github.com/ongridio/ongrid/internal/manager/data/approval/store"
-	auditdata "github.com/ongridio/ongrid/internal/manager/data/audit/store"
-	store "github.com/ongridio/ongrid/internal/manager/data/externalmcp"
-	monitordata "github.com/ongridio/ongrid/internal/manager/data/monitor/store"
-	operation "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	approvalmodel "github.com/ongridio/ongrid/internal/manager/model/approval"
-	auditmodel "github.com/ongridio/ongrid/internal/manager/model/audit"
-	monitormodel "github.com/ongridio/ongrid/internal/manager/model/monitor"
-	approvalserver "github.com/ongridio/ongrid/internal/manager/server/approval"
-	server "github.com/ongridio/ongrid/internal/manager/server/externalmcp"
-	service "github.com/ongridio/ongrid/internal/manager/service/externalmcp"
-	"github.com/ongridio/ongrid/internal/pkg/auditctx"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/integrationauth"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	tokenbiz "github.com/abelit/nexus-hilbert/internal/iam/biz/integrationtoken"
+	tokendata "github.com/abelit/nexus-hilbert/internal/iam/data/integrationtoken"
+	userdata "github.com/abelit/nexus-hilbert/internal/iam/data/user/sqlite"
+	iammodel "github.com/abelit/nexus-hilbert/internal/iam/model"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/approval"
+	auditbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/audit"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
+	monitorbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/monitor"
+	approvaldata "github.com/abelit/nexus-hilbert/internal/manager/data/approval/store"
+	auditdata "github.com/abelit/nexus-hilbert/internal/manager/data/audit/store"
+	store "github.com/abelit/nexus-hilbert/internal/manager/data/externalmcp"
+	monitordata "github.com/abelit/nexus-hilbert/internal/manager/data/monitor/store"
+	operation "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	approvalmodel "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
+	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
+	monitormodel "github.com/abelit/nexus-hilbert/internal/manager/model/monitor"
+	approvalserver "github.com/abelit/nexus-hilbert/internal/manager/server/approval"
+	server "github.com/abelit/nexus-hilbert/internal/manager/server/externalmcp"
+	service "github.com/abelit/nexus-hilbert/internal/manager/service/externalmcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/auditctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 	"github.com/stretchr/testify/require"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
@@ -76,7 +77,7 @@ func newFixture(t *testing.T, confirmation ...bool) *fixture {
 	t.Helper()
 	config := &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)}
 	var dialect gorm.Dialector = sqlite.Open(filepath.Join(t.TempDir(), "mcp.db"))
-	if dsn := os.Getenv("ONGRID_MCP_TEST_MYSQL_DSN"); dsn != "" {
+	if dsn := envcompat.Get("MCP_TEST_MYSQL_DSN"); dsn != "" {
 		cfg, err := mysqldriver.ParseDSN(dsn)
 		require.NoError(t, err)
 		cfg.DBName = ""
@@ -175,7 +176,7 @@ func panelInput(key string) map[string]any {
 }
 
 func TestAPIMutationWaitsForLinkedConfirmationAndExecutesOnce(t *testing.T) {
-	t.Setenv("ONGRID_SECRET_KEY", "test-only-external-api-encryption-key")
+	t.Setenv("NEXUS_HILBERT_SECRET_KEY", "test-only-external-api-encryption-key")
 	f := newFixture(t)
 	var calls atomic.Int32
 	router := chi.NewRouter()

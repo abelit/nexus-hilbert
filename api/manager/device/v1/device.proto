@@ -1,7 +1,7 @@
 syntax = "proto3";
-package manager.device.v1;
+package nexus.hilbert.manager.device.v1;
 import "google/protobuf/struct.proto";
-option go_package = "github.com/ongridio/ongrid/api/gen/manager/device/v1;devicev1";
+option go_package = "github.com/abelit/nexus-hilbert/api/gen/manager/device/v1;devicev1";
 
 // PUT /v1/devices/{id}/environment (admin). Empty restores cluster inheritance.
 message UpdateDeviceEnvironmentRequest {

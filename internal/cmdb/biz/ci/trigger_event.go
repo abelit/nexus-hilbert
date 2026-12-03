@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	"github.com/ongridio/ongrid/internal/cmdb/model/value"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // LatestTriggerEvent builds a sample event from the model's newest instance.

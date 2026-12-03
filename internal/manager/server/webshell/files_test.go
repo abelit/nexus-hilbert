@@ -14,11 +14,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	edgefile "github.com/ongridio/ongrid/internal/edgeagent/filetransfer"
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
+	edgefile "github.com/abelit/nexus-hilbert/internal/edgeagent/filetransfer"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
 )
 
 type pipeConn struct{ net.Conn }
@@ -51,7 +51,7 @@ func (fileFakeEdges) GetByID(context.Context, uint64) (*edgemodel.Edge, error) {
 func newFileTestServer(t *testing.T) (*httptest.Server, string) {
 	t.Helper()
 	dir := t.TempDir()
-	t.Setenv("ONGRID_EDGE_TRANSFER_DIR", dir)
+	t.Setenv("NEXUS_HILBERT_EDGE_TRANSFER_DIR", dir)
 	h := &Handler{
 		tickets:  map[string]shellTicket{},
 		failures: map[string]authFailures{},

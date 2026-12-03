@@ -10,7 +10,7 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 	fbsvc "github.com/singchia/frontier/api/dataplane/v1/service"
 	"github.com/singchia/geminio"
 	"github.com/singchia/geminio/options"
@@ -124,7 +124,7 @@ var ErrNoTransport = errors.New("frontierbound: no transport for edge")
 
 // NewDisabled returns a Client whose svc is nil. All outbound calls
 // fail with ErrDisabled; all reverse-call Registers are no-ops; Close
-// is a no-op. Used by main.go when ONGRID_FRONTIER_DISABLED=true to
+// is a no-op. Used by main.go when NEXUS_HILBERT_FRONTIER_DISABLED=true to
 // bring the manager up without a real geminio broker (e2e harness,
 // degraded-broker recovery testing).
 func NewDisabled(log *slog.Logger) *Client {
@@ -242,7 +242,7 @@ func (c *Client) RegisterEdgeOffline(ctx context.Context, fn func(edgeID uint64,
 // cfg) to layer SSH over the tunnel, while the edge side just
 // io.Copy's bytes to its local sshd socket.
 //
-// The stream is opaque-typed wrt routing: ongrid sets the stream's
+// The stream is opaque-typed wrt routing: nexus-hilbert sets the stream's
 // Meta blob to a small JSON descriptor (e.g.
 // `{"target":"127.0.0.1:22"}`) that the edge decodes before dialing
 // the local socket. This keeps the tunnel layer generic — adding

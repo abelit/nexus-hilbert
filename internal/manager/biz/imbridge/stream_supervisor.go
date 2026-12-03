@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 )
 
 // StreamClient is the interface every per-provider long-connection

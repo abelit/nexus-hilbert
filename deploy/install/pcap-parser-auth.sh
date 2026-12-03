@@ -3,7 +3,7 @@
 # This file is sourced by install.sh and upgrade.sh; it intentionally never
 # prints private key material.
 
-ongrid_prepare_pcap_parser_auth() (
+nexus_hilbert_prepare_pcap_parser_auth() (
     local data_dir="$1" root manager_dir parser_dir private_key public_key tmp_public
     root="${data_dir}/pcap-parser"
     manager_dir="${root}/manager"
@@ -20,7 +20,7 @@ ongrid_prepare_pcap_parser_auth() (
     if [[ ! -f "$private_key" ]]; then
         openssl genpkey -algorithm ED25519 -out "$private_key" >/dev/null 2>&1 || return 1
     fi
-    tmp_public=$(mktemp "${TMPDIR:-/tmp}/ongrid-pcap-parser-public.XXXXXX") || return 1
+    tmp_public=$(mktemp "${TMPDIR:-/tmp}/nexus-hilbert-pcap-parser-public.XXXXXX") || return 1
     trap 'rm -f "$tmp_public"' EXIT
     openssl pkey -in "$private_key" -pubout -out "$tmp_public" >/dev/null 2>&1 || return 1
     install -m 0644 "$tmp_public" "$public_key"

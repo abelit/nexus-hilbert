@@ -16,14 +16,14 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	approvalmodel "github.com/ongridio/ongrid/internal/manager/model/approval"
+	approvalmodel "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
 	"github.com/shirou/gopsutil/v3/disk"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/toolresult"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/resultfile"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultfile"
 )
 
 const InlineLimit = 50 << 10

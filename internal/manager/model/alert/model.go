@@ -49,7 +49,7 @@ const (
 )
 
 const (
-	RuleSourceBuiltin           = "ongrid_builtin"
+	RuleSourceBuiltin           = "nexus_hilbert_builtin"
 	RuleSourcePrometheus        = "prometheus_external"
 	RuleJoinModeAll             = "all"
 	RuleJoinModeAny             = "any"

@@ -8,7 +8,10 @@ import type {
   TypeAttribute,
   UniqueConstraint,
 } from '../api/citype';
-import { buildModelDefinition } from './model-definition';
+import {
+  MODEL_DEFINITION_FORMAT,
+  buildModelDefinition,
+} from './model-definition';
 
 const model: CIType = {
   id: 1,
@@ -147,7 +150,8 @@ describe('buildModelDefinition', () => {
       exportedAt: '2026-10-27T08:00:00.000Z',
     });
 
-    expect(doc.format).toBe('ongrid.cmdb.model');
+    expect(doc.format).toBe(MODEL_DEFINITION_FORMAT);
+    expect(doc.format).toBe('nexus_hilbert.cmdb.model');
     expect(doc.format_version).toBe(1);
     expect(doc.exported_at).toBe('2026-10-27T08:00:00.000Z');
     expect(doc.sections_omitted).toEqual([]);

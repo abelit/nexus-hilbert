@@ -48,7 +48,7 @@ const fileAttribute = {
 } as TypeAttribute;
 
 beforeEach(() => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
 });
 
 describe('InstanceOverview read-only files', () => {

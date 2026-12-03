@@ -50,7 +50,7 @@ import { tr as trInline, useI18n } from '@/i18n/locale';
 //   A. 已安装列表 (top, default visible) — list + per-row [详情] expand + [卸载]
 //   B. 安装新包 (3-tab card: 本地路径 / Tarball URL / Git URL)
 //
-// 注册表入口（ongrid-official / openclaw-bridge）下架——后端 v1 stub 不
+// 注册表入口（nexus-hilbert-official / openclaw-bridge）下架——后端 v1 stub 不
 // 工作。Source.Type "registry" 仍在 API 类型里保留，未来 backend 真正实现
 // registry proxy 后再把 tab 加回来。
 //
@@ -439,7 +439,7 @@ function Meta({
 // ---------- B. install card ---------------------------------------------------
 
 // 注册表入口暂时下架（运营 / 用户都看不懂；也明确"等首批客户
-// 上规模再启动 ongrid-official"）。后端 SourceTypeRegistry 保留，未来恢复
+// 上规模再启动 nexus-hilbert-official"）。后端 SourceTypeRegistry 保留，未来恢复
 // 只需把 'registry' 加回这个 list 即可。
 const TABS: Array<{ key: SourceType | 'upload'; labelZh: string; labelEn: string; icon: IconType }> = [
   { key: 'upload', labelZh: '上传文件', labelEn: 'Upload', icon: Upload },
@@ -569,15 +569,15 @@ function InstallCard({
           <Field
             label={tr('绝对路径', 'Absolute path')}
             hint={tr(
-              'manager 主机上 admin 已 scp / 解压好的目录，例如 /var/lib/ongrid/uploads/etcd-tools',
-              'Directory on the manager host that an admin has already scp\'d / extracted, e.g. /var/lib/ongrid/uploads/etcd-tools',
+              'manager 主机上 admin 已 scp / 解压好的目录，例如 /var/lib/nexus-hilbert/uploads/etcd-tools',
+              'Directory on the manager host that an admin has already scp\'d / extracted, e.g. /var/lib/nexus-hilbert/uploads/etcd-tools',
             )}
           >
             <Input
               type="text"
               value={path}
               onChange={(e) => setPath(e.target.value)}
-              placeholder="/var/lib/ongrid/uploads/..."
+              placeholder="/var/lib/nexus-hilbert/uploads/..."
               disabled={!isAdmin || installing}
               className={inputClass}
             />
@@ -782,8 +782,8 @@ function errorToast(err: unknown, op: 'install' | 'uninstall'): string {
     case 'invalid':
       if (/allow.*list|allow.list|allowed/i.test(apiMsg)) {
         return tr(
-          '该 source 未在允许列表，开发模式 ONGRID_MARKETPLACE_DEVMODE=true 可放开',
-          'This source is not in the allow-list; set ONGRID_MARKETPLACE_DEVMODE=true for dev mode',
+          '该 source 未在允许列表，开发模式 NEXUS_HILBERT_MARKETPLACE_DEVMODE=true 可放开',
+          'This source is not in the allow-list; set NEXUS_HILBERT_MARKETPLACE_DEVMODE=true for dev mode',
         );
       }
       return apiMsg

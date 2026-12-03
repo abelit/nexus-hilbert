@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	discoverymodel "github.com/ongridio/ongrid/internal/cmdb/model/discovery"
+	discoverymodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/discovery"
 )
 
 func cloudFixture(t *testing.T, collectKey string) (*Usecase, *stubRepo, *stubAgentRepo, *ecdh.PrivateKey) {

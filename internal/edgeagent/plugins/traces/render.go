@@ -12,7 +12,7 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
 )
 
 // otelcolTemplate is the OTel Collector config we render per edge.
@@ -32,7 +32,7 @@ import (
 // device_id) -> batch -> exporter. We deliberately keep tail_sampling out of
 // the edge — it stays a manager-side concern so
 // edges remain stateless about cross-span decisions.
-const otelcolTemplate = `# Rendered by ongrid-edge traces plugin.
+const otelcolTemplate = `# Rendered by nexus-hilbert-edge traces plugin.
 # DO NOT EDIT — regenerated from manager-pushed PluginConfig on every reconcile.
 
 receivers:
@@ -93,7 +93,7 @@ processors:
         value: "{{ .EdgeID }}"
         action: upsert
 {{- end }}
-      - key: ongrid_source
+      - key: nexus_hilbert_source
         value: "otlp"
         action: upsert
 {{- range $k, $v := .ExtraAttrs }}
@@ -150,7 +150,7 @@ processors:
         from_attribute: k8s.node.name
         action: upsert
       - key: loki.resource.labels
-        value: "cluster_id,namespace,pod,node,ongrid_source,telemetry_gateway,gateway_namespace,service.name,service.namespace,deployment.environment.name,k8s.deployment.name,k8s.statefulset.name,k8s.daemonset.name,k8s.job.name,k8s.cronjob.name"
+        value: "cluster_id,namespace,pod,node,nexus_hilbert_source,telemetry_gateway,gateway_namespace,service.name,service.namespace,deployment.environment.name,k8s.deployment.name,k8s.statefulset.name,k8s.daemonset.name,k8s.job.name,k8s.cronjob.name"
         action: upsert
 {{- end }}
 
@@ -333,7 +333,7 @@ func render(cfg plugins.PluginConfig) ([]byte, error) {
 	}
 	omitDeviceID := boolSpec(cfg.Spec, "omit_device_id")
 	if cfg.EdgeID == 0 && !omitDeviceID {
-		return nil, fmt.Errorf("traces plugin: device_id required (set ONGRID_EDGE_ID)")
+		return nil, fmt.Errorf("traces plugin: device_id required (set NEXUS_HILBERT_EDGE_ID)")
 	}
 
 	grpcEP := stringOr(cfg.Spec, "grpc_endpoint", "127.0.0.1:4317")

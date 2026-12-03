@@ -1,9 +1,9 @@
 package skill
 
 import (
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/chatruntime"
-	managerbizskill "github.com/ongridio/ongrid/internal/manager/biz/skill"
-	skillcore "github.com/ongridio/ongrid/internal/skill"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/chatruntime"
+	managerbizskill "github.com/abelit/nexus-hilbert/internal/manager/biz/skill"
+	skillcore "github.com/abelit/nexus-hilbert/internal/skill"
 )
 
 // RuntimeCatalog projects SKILL.md metadata into the Manager skill inventory.
@@ -18,7 +18,7 @@ func RuntimeCatalog(registry *chatruntime.SkillRegistry) func() []managerbizskil
 				continue
 			}
 			scope := skillcore.ScopeManager
-			if sk.Metadata.Ongrid.Scope == string(skillcore.ScopeHost) {
+			if sk.Metadata.NexusHilbert.Scope == string(skillcore.ScopeHost) {
 				scope = skillcore.ScopeHost
 			}
 			source := sk.Provenance.Source

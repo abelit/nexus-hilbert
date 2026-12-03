@@ -12,10 +12,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	bizgrafana "github.com/ongridio/ongrid/internal/manager/biz/grafana"
-	bizsetting "github.com/ongridio/ongrid/internal/manager/biz/setting"
-	pkggrafana "github.com/ongridio/ongrid/internal/pkg/grafana"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	bizgrafana "github.com/abelit/nexus-hilbert/internal/manager/biz/grafana"
+	bizsetting "github.com/abelit/nexus-hilbert/internal/manager/biz/setting"
+	pkggrafana "github.com/abelit/nexus-hilbert/internal/pkg/grafana"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // stubGrafana implements GrafanaService with overridable hooks. Each hook

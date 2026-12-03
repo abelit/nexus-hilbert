@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	cibiz "github.com/ongridio/ongrid/internal/cmdb/biz/ci"
-	cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 )
 
 // twoUpdates seeds a CI and writes cpu_count 8 -> 16 -> 32, returning the

@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"time"
 
-	managerbizk8s "github.com/ongridio/ongrid/internal/manager/biz/k8s"
+	managerbizk8s "github.com/abelit/nexus-hilbert/internal/manager/biz/k8s"
 )
 
 func RunEventRetention(ctx context.Context, uc *managerbizk8s.Usecase, log *slog.Logger) error {

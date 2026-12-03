@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/knowledge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/knowledge"
 )
 
 // A new registration or a changed indexing ref gets one initial sync.

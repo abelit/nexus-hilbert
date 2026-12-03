@@ -13,8 +13,8 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 )
 
 const ToolNameListMetricCatalog = "list_metric_catalog"
@@ -53,7 +53,7 @@ var ListMetricCatalogSchema = json.RawMessage(`{
     "labels": {
       "type": "object",
       "additionalProperties": true,
-      "description": "Optional exact label matchers to combine with selector, e.g. {'device_id': 5, 'ongrid_source': 'custom:api'}."
+      "description": "Optional exact label matchers to combine with selector, e.g. {'device_id': 5, 'nexus_hilbert_source': 'custom:api'}."
     },
     "max_metrics": {
       "type": "integer",
@@ -282,7 +282,7 @@ func metricCatalogGroupLabels() []string {
 		"__name__",
 		"device_id",
 		"edge_id",
-		"ongrid_source",
+		"nexus_hilbert_source",
 		"job",
 		"instance",
 		"service",

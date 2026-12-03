@@ -6,7 +6,17 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
+
+	"github.com/abelit/nexus-hilbert/internal/pkg/protocol"
 )
+
+func TestHandlerAdvertisesShellSubprotocol(t *testing.T) {
+	h := NewHandler(nil, nil, nil, nil, nil, nil, nil, nil)
+	got := h.upgrader.Subprotocols
+	if len(got) != 1 || got[0] != protocol.ShellSubprotocol {
+		t.Fatalf("upgrader subprotocols = %#v", got)
+	}
+}
 
 func TestShellTicketIsOneTimeAndBound(t *testing.T) {
 	h := &Handler{tickets: map[string]shellTicket{}, failures: map[string]authFailures{}}

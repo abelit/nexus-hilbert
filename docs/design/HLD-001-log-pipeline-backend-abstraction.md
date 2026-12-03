@@ -70,7 +70,7 @@ assignment 仅保存检查所需的 desired/applied generation、probe 状态、
 | `cluster_id` | `cluster_id` | `resource.attributes.cluster_id` |
 | `namespace` | `namespace` | `resource.attributes.namespace` |
 | `workload` / `pod` / `container` / `node` | 同名 label 或 metadata | `resource.attributes.*` |
-| `source_id` | `ongrid_source` | `resource.attributes.ongrid_source` |
+| `source_id` | `nexus_hilbert_source` | `resource.attributes.nexus_hilbert_source` |
 | `level` | `level` / OTel severity | `severity_text` |
 | `file` / `unit` | `filename` / `unit` | `resource.attributes.filename` / `unit` |
 | `trace_id` / `span_id` | 同名 metadata | 同名字段 |
@@ -102,7 +102,7 @@ assignment 仅保存检查所需的 desired/applied generation、probe 状态、
 - 旧告警迁移失败不改变当前后端；如果迁移已完成而后端验证/选择随后失败，规范化的 `log_search` 仍可在原后端继续执行。
 - Edge 配置校验失败时保留本机上一份可运行配置并上报错误。
 - 旧后端数据继续保留，但产品只查询当前选中的后端，不迁移、不联邦查询。
-- Promtail 不再属于当前制品；紧急回退使用上一 Ongrid 发布版本。
+- Promtail 不再属于当前制品；紧急回退使用上一 Nexus Hilbert 发布版本。
 
 ## 验证
 

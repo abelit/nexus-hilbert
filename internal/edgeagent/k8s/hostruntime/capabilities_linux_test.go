@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 	"golang.org/x/sys/unix"
 )
 
@@ -19,15 +20,15 @@ import (
 // capabilities. UID changes and bounding-set drops must never affect go test's
 // main process, so both the launcher and simulated OBI run in child processes.
 func TestK8sHostCapabilitiesSurviveJVMAttach(t *testing.T) {
-	if os.Getenv("ONGRID_TEST_K8S_CAPABILITIES") != "1" {
-		t.Skip("requires Linux node capabilities; set ONGRID_TEST_K8S_CAPABILITIES=1")
+	if envcompat.Get("TEST_K8S_CAPABILITIES") != "1" {
+		t.Skip("requires Linux node capabilities; set NEXUS_HILBERT_TEST_K8S_CAPABILITIES=1")
 	}
-	const phaseEnv = "ONGRID_TEST_K8S_CAPABILITIES_PHASE"
-	const uidEnv = "ONGRID_TEST_K8S_CAPABILITIES_UID"
-	const lastCapabilityEnv = "ONGRID_TEST_K8S_LAST_CAPABILITY"
-	const deniedCapabilitiesEnv = "ONGRID_TEST_K8S_DENIED_CAPABILITIES"
-	const deniedSetEnv = "ONGRID_TEST_K8S_DENIED_SET"
-	const permissionErrorEnv = "ONGRID_TEST_K8S_PERMISSION_ERROR"
+	const phaseEnv = "NEXUS_HILBERT_TEST_K8S_CAPABILITIES_PHASE"
+	const uidEnv = "NEXUS_HILBERT_TEST_K8S_CAPABILITIES_UID"
+	const lastCapabilityEnv = "NEXUS_HILBERT_TEST_K8S_LAST_CAPABILITY"
+	const deniedCapabilitiesEnv = "NEXUS_HILBERT_TEST_K8S_DENIED_CAPABILITIES"
+	const deniedSetEnv = "NEXUS_HILBERT_TEST_K8S_DENIED_SET"
+	const permissionErrorEnv = "NEXUS_HILBERT_TEST_K8S_PERMISSION_ERROR"
 	const testArg = "-test.run=^TestK8sHostCapabilitiesSurviveJVMAttach$"
 	switch os.Getenv(phaseEnv) {
 	case "":
@@ -213,14 +214,14 @@ func assertK8sAttachCapabilities(t *testing.T, phase string, lastCapability int,
 // Execute the existing real OBI suite after the launcher's non-root transition.
 // Run in an isolated Linux container with the rendered Chart's capabilities.
 func TestK8sHostAutoAPMIntegration(t *testing.T) {
-	binary := os.Getenv("ONGRID_TEST_K8S_AUTOAPM_BINARY")
+	binary := envcompat.Get("TEST_K8S_AUTOAPM_BINARY")
 	if binary == "" {
 		t.Skip("requires compiled Auto APM integration tests and pinned OBI/Collector binaries")
 	}
-	if os.Getenv("ONGRID_TEST_AUTOAPM_BIN_DIR") == "" {
-		t.Fatal("ONGRID_TEST_AUTOAPM_BIN_DIR is required for real OBI collection")
+	if envcompat.Get("TEST_AUTOAPM_BIN_DIR") == "" {
+		t.Fatal("NEXUS_HILBERT_TEST_AUTOAPM_BIN_DIR is required for real OBI collection")
 	}
-	const phaseEnv = "ONGRID_TEST_K8S_AUTOAPM_LAUNCH"
+	const phaseEnv = "NEXUS_HILBERT_TEST_K8S_AUTOAPM_LAUNCH"
 	if os.Getenv(phaseEnv) != "1" {
 		cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestK8sHostAutoAPMIntegration$")
 		cmd.Env = append(os.Environ(), phaseEnv+"=1")

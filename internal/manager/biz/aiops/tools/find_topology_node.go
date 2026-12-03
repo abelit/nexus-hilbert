@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	topologybiz "github.com/ongridio/ongrid/internal/manager/biz/topology"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	topologybiz "github.com/abelit/nexus-hilbert/internal/manager/biz/topology"
 )
 
 const (

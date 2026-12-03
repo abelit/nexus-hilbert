@@ -7,11 +7,11 @@ package store
 import (
 	"gorm.io/gorm"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/setting"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
 )
 
 // Migrate registers the system_settings table with GORM's AutoMigrate.
-// Composed from cmd/ongrid via dbx.RunMigrations like the other BC
+// Composed from cmd/nexus-hilbert via dbx.RunMigrations like the other BC
 // migrations.
 func Migrate(db *gorm.DB) error {
 	return db.AutoMigrate(&model.Setting{})

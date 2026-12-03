@@ -1,10 +1,10 @@
 syntax = "proto3";
 
-package ongrid.manager.packetcapture.v1;
+package nexus.hilbert.manager.packetcapture.v1;
 
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/ongridio/ongrid/api/gen/manager/packetcapture/v1;packetcapturev1";
+option go_package = "github.com/abelit/nexus-hilbert/api/gen/manager/packetcapture/v1;packetcapturev1";
 
 // PacketCaptureService manages sensitive packet-capture requests and their
 // private parsed artifacts. Raw PCAP content is never returned by this API.

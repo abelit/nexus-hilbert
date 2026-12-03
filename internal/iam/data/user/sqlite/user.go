@@ -5,12 +5,12 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 	"gorm.io/gorm"
 
-	biz "github.com/ongridio/ongrid/internal/iam/biz/user"
-	"github.com/ongridio/ongrid/internal/iam/model"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	biz "github.com/abelit/nexus-hilbert/internal/iam/biz/user"
+	"github.com/abelit/nexus-hilbert/internal/iam/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Repo is the GORM-backed biz/user.Repo. Construct via NewRepo.

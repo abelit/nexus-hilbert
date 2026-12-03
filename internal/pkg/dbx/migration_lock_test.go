@@ -3,7 +3,7 @@ package dbx
 import (
 	"context"
 	"fmt"
-	"os"
+
 	"path/filepath"
 	"strings"
 	"sync"
@@ -16,11 +16,12 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"github.com/ongridio/ongrid/internal/pkg/config"
+	"github.com/abelit/nexus-hilbert/internal/pkg/config"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 )
 
 // The SQLite tests pin the file-lock behavior. The MySQL tests are gated on
-// ONGRID_TEST_MYSQL_DSN because CI injects a real server and local runs
+// NEXUS_HILBERT_TEST_MYSQL_DSN because CI injects a real server and local runs
 // normally do not have one.
 
 // newMySQLTestPair creates a scratch database and returns two independent
@@ -29,13 +30,13 @@ import (
 // created here and dropped by cleanup.
 func newMySQLTestPair(t *testing.T) (*gorm.DB, *gorm.DB) {
 	t.Helper()
-	dsn := strings.TrimSpace(os.Getenv("ONGRID_TEST_MYSQL_DSN"))
+	dsn := strings.TrimSpace(envcompat.Get("TEST_MYSQL_DSN"))
 	if dsn == "" {
-		t.Skip("ONGRID_TEST_MYSQL_DSN not set")
+		t.Skip("NEXUS_HILBERT_TEST_MYSQL_DSN not set")
 	}
 	cfg, err := mysqlDriver.ParseDSN(dsn)
 	if err != nil {
-		t.Fatalf("invalid ONGRID_TEST_MYSQL_DSN: %v", err)
+		t.Fatalf("invalid NEXUS_HILBERT_TEST_MYSQL_DSN: %v", err)
 	}
 	cfg.DBName = ""
 	cfg.ParseTime = true
@@ -80,7 +81,7 @@ func newMySQLTestPair(t *testing.T) (*gorm.DB, *gorm.DB) {
 }
 
 func TestRunMigrationsLocked_SerializesConcurrentSQLiteMigrations(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "ongrid.db")
+	path := filepath.Join(t.TempDir(), "nexus_hilbert.db")
 	db1, err := Open(config.DBConfig{Dialect: "sqlite", Path: path}, nil)
 	if err != nil {
 		t.Fatalf("open db1: %v", err)
@@ -126,7 +127,7 @@ func TestRunMigrationsLocked_SerializesConcurrentSQLiteMigrations(t *testing.T) 
 }
 
 func TestRunMigrationsLocked_TimesOutWhenLockHeld(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "ongrid.db")
+	path := filepath.Join(t.TempDir(), "nexus_hilbert.db")
 	db, err := Open(config.DBConfig{Dialect: "sqlite", Path: path}, nil)
 	if err != nil {
 		t.Fatalf("open db: %v", err)

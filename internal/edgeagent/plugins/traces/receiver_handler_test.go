@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 type receiverHandlerClient struct {

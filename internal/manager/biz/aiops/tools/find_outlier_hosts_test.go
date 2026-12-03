@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
 func TestFindOutlierHostsTool_Info(t *testing.T) {

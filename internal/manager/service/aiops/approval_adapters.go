@@ -4,20 +4,20 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/ongridio/ongrid/internal/pkg/mcpclient"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/pkg/mcpclient"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
-	aiopschatruntime "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	managerbizapproval "github.com/ongridio/ongrid/internal/manager/biz/approval"
-	managerbizmcp "github.com/ongridio/ongrid/internal/manager/biz/mcp"
-	managerbizsecret "github.com/ongridio/ongrid/internal/manager/biz/secret"
-	approvalmodel "github.com/ongridio/ongrid/internal/manager/model/approval"
+	aiopschatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	managerbizapproval "github.com/abelit/nexus-hilbert/internal/manager/biz/approval"
+	managerbizmcp "github.com/abelit/nexus-hilbert/internal/manager/biz/mcp"
+	managerbizsecret "github.com/abelit/nexus-hilbert/internal/manager/biz/secret"
+	approvalmodel "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
 )
 
 // cloudBashPayload is the approval payload for a queued cloud_bash command.
@@ -76,7 +76,7 @@ const cloudBashSystemPATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/
 // the host in docker-compose, so tools survive container recreation and never
 // touch the image. An installed tool's command still routes through the human
 // approval card, which is the security boundary (HLD-017/021).
-const cloudBashToolsDir = "/var/lib/ongrid/tools"
+const cloudBashToolsDir = "/var/lib/nexus-hilbert/tools"
 
 // skillBinPATH returns a PATH that prepends every installed skill's bin dir
 // (skillsRoot/<pack>/bin) to the system default, so a CLI an extension ships

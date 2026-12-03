@@ -40,7 +40,7 @@ import (
 //     a tempdir. Each Start re-uses the cached binary.
 //   - each Start spawns a fresh manager process bound to a random
 //     loopback port, with its own DB schema (every container creates
-//     a fresh "ongrid" schema; we serialize Starts so they don't
+//     a fresh "nexus_hilbert" schema; we serialize Starts so they don't
 //     trample each other — see startMu).
 type Env struct {
 	t   *testing.T
@@ -75,9 +75,9 @@ type envConfig struct {
 // Option mutates envConfig before Start spawns the manager.
 type Option func(*envConfig)
 
-// WithEnv sets an additional ONGRID_* env var on the manager process.
+// WithEnv sets an additional NEXUS_HILBERT_* env var on the manager process.
 // Later WithEnv wins on conflict. Useful for tests that need to flip a
-// behavior flag (e.g. ONGRID_ALERT_EVAL_INTERVAL=5s for fast tick).
+// behavior flag (e.g. NEXUS_HILBERT_ALERT_EVAL_INTERVAL=5s for fast tick).
 func WithEnv(k, v string) Option {
 	return func(c *envConfig) {
 		if c.extraEnv == nil {
@@ -117,7 +117,7 @@ func Start(t *testing.T, opts ...Option) *Env {
 		// tests log in with. Both live inside the ephemeral test MySQL
 		// container so the "known credentials" surface is bounded to
 		// this process.
-		AdminEmail:    "admin@ongrid.local",
+		AdminEmail:    "admin@nexus-hilbert.local",
 		AdminPassword: "E2E!Admin-pass-do-not-reuse",
 	}
 	t.Cleanup(env.Stop)
@@ -139,45 +139,45 @@ func Start(t *testing.T, opts ...Option) *Env {
 	pagesDir := t.TempDir()
 
 	managerEnv := map[string]string{
-		"ONGRID_HTTP_ADDR":           fmt.Sprintf("127.0.0.1:%d", port),
-		"ONGRID_METRICS_ADDR":        fmt.Sprintf("127.0.0.1:%d", metricsPort),
-		"ONGRID_TUNNEL_ADDR":         "127.0.0.1:0", // disabled in practice; never dialed from e2e
-		"ONGRID_DB_DIALECT":          "mysql",
-		"ONGRID_DB_DSN":              dsn,
-		"ONGRID_JWT_SECRET":          "test-jwt-secret-" + randomSuffix(),
-		"ONGRID_ADMIN_EMAIL":         env.AdminEmail,
-		"ONGRID_ADMIN_PASSWORD":      env.AdminPassword,
-		"ONGRID_PUBLIC_URL":          env.httpBase,
-		"ONGRID_PAGES_DIR":           pagesDir,
-		"ONGRID_CHAT_ATTACHMENT_DIR": t.TempDir(),
-		"ONGRID_PROM_ENABLED":        "true",
-		"ONGRID_PROM_URL":            env.prom.URL(),
-		"ONGRID_PROM_QUERY_URL":      env.prom.URL(),
-		"ONGRID_LOG_QUERY_URL":       "off", // disable Loki query tools in default e2e
-		"ONGRID_TRACE_QUERY_URL":     "off",
-		"ONGRID_OPENAI_API_KEY":      "fake-test-key",
-		"ONGRID_OPENAI_BASE_URL":     env.llm.URL() + "/v1",
-		"ONGRID_OPENAI_MODEL":        "fake-gpt",
-		"ONGRID_ANTHROPIC_API_KEY":   "fake-test-key",
-		"ONGRID_ANTHROPIC_BASE_URL":  env.llm.URL(),
-		"ONGRID_ANTHROPIC_MODEL":     "claude-fake",
-		"ONGRID_ZHIPU_API_KEY":       "fake-test-key",
-		"ONGRID_ZHIPU_BASE_URL":      env.llm.URL() + "/v1",
-		"ONGRID_ZHIPU_MODEL":         "glm-fake",
-		"ONGRID_ALERT_EVAL_INTERVAL": "30s",
+		"NEXUS_HILBERT_HTTP_ADDR":           fmt.Sprintf("127.0.0.1:%d", port),
+		"NEXUS_HILBERT_METRICS_ADDR":        fmt.Sprintf("127.0.0.1:%d", metricsPort),
+		"NEXUS_HILBERT_TUNNEL_ADDR":         "127.0.0.1:0", // disabled in practice; never dialed from e2e
+		"NEXUS_HILBERT_DB_DIALECT":          "mysql",
+		"NEXUS_HILBERT_DB_DSN":              dsn,
+		"NEXUS_HILBERT_JWT_SECRET":          "test-jwt-secret-" + randomSuffix(),
+		"NEXUS_HILBERT_ADMIN_EMAIL":         env.AdminEmail,
+		"NEXUS_HILBERT_ADMIN_PASSWORD":      env.AdminPassword,
+		"NEXUS_HILBERT_PUBLIC_URL":          env.httpBase,
+		"NEXUS_HILBERT_PAGES_DIR":           pagesDir,
+		"NEXUS_HILBERT_CHAT_ATTACHMENT_DIR": t.TempDir(),
+		"NEXUS_HILBERT_PROM_ENABLED":        "true",
+		"NEXUS_HILBERT_PROM_URL":            env.prom.URL(),
+		"NEXUS_HILBERT_PROM_QUERY_URL":      env.prom.URL(),
+		"NEXUS_HILBERT_LOG_QUERY_URL":       "off", // disable Loki query tools in default e2e
+		"NEXUS_HILBERT_TRACE_QUERY_URL":     "off",
+		"NEXUS_HILBERT_OPENAI_API_KEY":      "fake-test-key",
+		"NEXUS_HILBERT_OPENAI_BASE_URL":     env.llm.URL() + "/v1",
+		"NEXUS_HILBERT_OPENAI_MODEL":        "fake-gpt",
+		"NEXUS_HILBERT_ANTHROPIC_API_KEY":   "fake-test-key",
+		"NEXUS_HILBERT_ANTHROPIC_BASE_URL":  env.llm.URL(),
+		"NEXUS_HILBERT_ANTHROPIC_MODEL":     "claude-fake",
+		"NEXUS_HILBERT_ZHIPU_API_KEY":       "fake-test-key",
+		"NEXUS_HILBERT_ZHIPU_BASE_URL":      env.llm.URL() + "/v1",
+		"NEXUS_HILBERT_ZHIPU_MODEL":         "glm-fake",
+		"NEXUS_HILBERT_ALERT_EVAL_INTERVAL": "30s",
 		// Tell the chatruntime loader where to find the agent markdown.
 		// The manager binary is spawned in a tempdir so the default
 		// `./agents` path doesn't resolve to the repo. Without this,
 		// "incident-investigator" fails to register and the RCA worker
 		// errors out with "agent ... not found".
-		"ONGRID_BUILTIN_AGENTS_ROOT": filepath.Join(repoRoot(), "agents"),
-		"ONGRID_BUILTIN_SKILLS_ROOT": "",
+		"NEXUS_HILBERT_BUILTIN_AGENTS_ROOT": filepath.Join(repoRoot(), "agents"),
+		"NEXUS_HILBERT_BUILTIN_SKILLS_ROOT": "",
 		// No frontier broker in the harness — disable the geminio dial
 		// so manager comes up without waiting on a non-existent broker.
 		// Edge-tunnel-only features (webssh, edge reverse calls) error
 		// with frontierbound.ErrDisabled at the call site; tests that
 		// need them get marked t.Skip via RequireSecret-style gates.
-		"ONGRID_FRONTIER_DISABLED": "true",
+		"NEXUS_HILBERT_FRONTIER_DISABLED": "true",
 	}
 	for k, v := range cfg.extraEnv {
 		managerEnv[k] = v
@@ -440,7 +440,7 @@ func TerminateSharedMySQL() {
 }
 
 // sharedMySQL brings up one MySQL container per `go test` process and
-// returns a DSN pointing at the `ongrid` schema. Tests share the schema
+// returns a DSN pointing at the `nexus_hilbert` schema. Tests share the schema
 // but each Start truncates the cross-test-leaky tables (system_settings,
 // alert_rules, alert_incidents, alert_events) BEFORE the manager spawns —
 // without that, E1's fake-prom URL (random port) lands in
@@ -463,9 +463,9 @@ func sharedMySQL(t *testing.T) string {
 		defer cancel()
 		container, err := tcmysql.Run(ctx,
 			"mysql:8.0",
-			tcmysql.WithDatabase("ongrid"),
-			tcmysql.WithUsername("ongrid"),
-			tcmysql.WithPassword("ongrid"),
+			tcmysql.WithDatabase("nexus_hilbert"),
+			tcmysql.WithUsername("nexus_hilbert"),
+			tcmysql.WithPassword("nexus_hilbert"),
 		)
 		if err != nil {
 			mysqlErr = fmt.Errorf("mysql container: %w", err)
@@ -488,7 +488,7 @@ func sharedMySQL(t *testing.T) string {
 		t.Fatalf("testenv: %v", mysqlErr)
 	}
 
-	dsn := fmt.Sprintf("ongrid:ongrid@tcp(%s)/ongrid?parseTime=true&charset=utf8mb4&loc=Local&multiStatements=true",
+	dsn := fmt.Sprintf("nexus_hilbert:nexus_hilbert@tcp(%s)/nexus_hilbert?parseTime=true&charset=utf8mb4&loc=Local&multiStatements=true",
 		mysqlHostPort)
 	// Reset cross-test-leaky tables. The first Start in a process finds
 	// no tables (AutoMigrate runs on manager bring-up); IGNORE so we
@@ -528,7 +528,7 @@ func sharedMySQL(t *testing.T) string {
 	return dsn
 }
 
-// managerBinary builds cmd/ongrid once per `go test` and returns the
+// managerBinary builds cmd/nexus-hilbert once per `go test` and returns the
 // path to the resulting binary. Subsequent Starts reuse it.
 func managerBinary(t *testing.T) string {
 	t.Helper()
@@ -538,19 +538,19 @@ func managerBinary(t *testing.T) string {
 			binaryErr = errors.New("cannot locate repo root from testenv source")
 			return
 		}
-		dir, err := os.MkdirTemp("", "ongrid-e2e-bin-")
+		dir, err := os.MkdirTemp("", "nexus-hilbert-e2e-bin-")
 		if err != nil {
 			binaryErr = err
 			return
 		}
-		out := filepath.Join(dir, "ongrid-manager")
-		cmd := exec.Command("go", "build", "-o", out, "./cmd/ongrid")
+		out := filepath.Join(dir, "nexus-hilbert-manager")
+		cmd := exec.Command("go", "build", "-o", out, "./cmd/nexus-hilbert")
 		cmd.Dir = repo
 		var buf bytes.Buffer
 		cmd.Stdout = &buf
 		cmd.Stderr = &buf
 		if err := cmd.Run(); err != nil {
-			binaryErr = fmt.Errorf("go build ./cmd/ongrid: %w\n%s", err, buf.String())
+			binaryErr = fmt.Errorf("go build ./cmd/nexus-hilbert: %w\n%s", err, buf.String())
 			return
 		}
 		binaryPath = out
@@ -606,14 +606,14 @@ func (e *Env) dumpLogs() {
 }
 
 // mergedEnv overlays envMap onto os.Environ() so the child inherits the
-// parent's PATH / HOME / proxy settings, then has its ONGRID_* overridden.
+// parent's PATH / HOME / proxy settings, then has its NEXUS_HILBERT_* overridden.
 func mergedEnv(envMap map[string]string) []string {
 	parent := os.Environ()
-	// Strip any ONGRID_* the test runner happens to have set — we want
+	// Strip any NEXUS_HILBERT_* the test runner happens to have set — we want
 	// a clean slate so the test fully controls config.
 	clean := parent[:0]
 	for _, kv := range parent {
-		if len(kv) >= 7 && kv[:7] == "ONGRID_" {
+		if len(kv) >= 7 && kv[:7] == "NEXUS_HILBERT_" {
 			continue
 		}
 		clean = append(clean, kv)

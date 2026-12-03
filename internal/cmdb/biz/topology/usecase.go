@@ -7,9 +7,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	topologymodel "github.com/ongridio/ongrid/internal/cmdb/model/topology"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	topologymodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/topology"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // The saved topology views: CRUD, ordering, and the graph a view draws.

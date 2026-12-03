@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 )
 
 // WorkerSpawner is the narrow seam AgentTool / SendMessageTool / TaskStopTool
@@ -24,7 +24,7 @@ import (
 //
 // The interface receives + returns a generic shape (WorkerHandle) instead of
 // chatruntime.Worker so the tools package stays unaware of chatruntime types.
-// Adapter glue lives at the wiring site (cmd/ongrid/main.go), where the
+// Adapter glue lives at the wiring site (cmd/nexus-hilbert/main.go), where the
 // concrete Runtime is wrapped in a thin shim implementing this interface.
 type WorkerSpawner interface {
 	// SpawnWorker starts a sub-agent and either blocks until terminal

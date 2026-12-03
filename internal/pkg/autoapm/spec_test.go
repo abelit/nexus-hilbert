@@ -42,7 +42,7 @@ func TestSelectiveContract(t *testing.T) {
 			m["targets"].([]interface{})[0].(map[string]interface{})["port"] = 65536
 		}},
 		{"self instrumentation", func(m map[string]interface{}) {
-			m["targets"].([]interface{})[0].(map[string]interface{})["executable"] = "/usr/bin/ongrid-edge"
+			m["targets"].([]interface{})[0].(map[string]interface{})["executable"] = "/usr/bin/nexus-hilbert-edge"
 		}},
 		{"duplicate", func(m map[string]interface{}) { ts := m["targets"].([]interface{}); m["targets"] = append(ts, ts[0]) }},
 	} {

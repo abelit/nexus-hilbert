@@ -12,12 +12,12 @@ import (
 	einomodel "github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/aiops"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/graph"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/graph/callbacks"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/graph"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/graph/callbacks"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // scriptedChatModel returns one *schema.Message per Generate call,
@@ -594,7 +594,7 @@ func TestLatestConfigDraftApplyArgs_DoesNotCrossPreviousUserTurn(t *testing.T) {
 }
 
 // TestRuntime_ToolCount + ToolNames provides the per-spec visibility.
-// (a) ONGRID_AGENT_KERNEL=graph startup logs how many BaseTools are
+// (a) NEXUS_HILBERT_AGENT_KERNEL=graph startup logs how many BaseTools are
 // bound — this is the seam main.go logs against.
 func TestRuntime_ToolCountAndNames(t *testing.T) {
 	sess := &model.Session{ID: "s1", UserID: 7}

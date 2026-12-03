@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/skill"
+	"github.com/abelit/nexus-hilbert/internal/skill"
 )
 
 func TestReadJournal_Metadata(t *testing.T) {
@@ -29,7 +29,7 @@ func TestReadJournal_Execute_NonLinux(t *testing.T) {
 		t.Skip("non-linux behavior only")
 	}
 	params, _ := json.Marshal(map[string]any{
-		"unit":  "ongrid-edge",
+		"unit":  "nexus-hilbert-edge",
 		"since": "5m",
 		"lines": 50,
 	})

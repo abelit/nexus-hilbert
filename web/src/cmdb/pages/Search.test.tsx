@@ -75,7 +75,7 @@ function handlers(searchBody: object = { numfound: 2, total: 2, page: 1, counter
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   useAuth.setState({ token: null, role: 'admin' });
 });
 

@@ -10,11 +10,11 @@ for installer in install.sh upgrade.sh; do
     echo "$installer does not make the staged Edge directory container-readable" >&2
     exit 1
   }
-  grep -Fq 'ongrid_with_shared_asset_umask' "$repo_root/deploy/install/$installer" || {
+  grep -Fq 'nexus_hilbert_with_shared_asset_umask' "$repo_root/deploy/install/$installer" || {
     echo "$installer stages Edge assets under the caller's umask; bundles land unreadable on a hardened host" >&2
     exit 1
   }
-  grep -Fq 'ongrid_normalize_shared_asset_modes' "$repo_root/deploy/install/$installer" || {
+  grep -Fq 'nexus_hilbert_normalize_shared_asset_modes' "$repo_root/deploy/install/$installer" || {
     echo "$installer does not normalize shared asset modes; an existing install keeps its 0640 configs" >&2
     exit 1
   }
@@ -66,8 +66,8 @@ if bash "$repo_root/deploy/install/uninstall.sh" --mode=systemd >"$tmp_dir/unins
   echo "uninstall unexpectedly accepted --mode=systemd" >&2
   exit 1
 fi
-grep -Fq 'ongrid/ongrid-cmdb:${VERSION_FROM_FILE}' "$repo_root/deploy/install/uninstall.sh" || {
-  echo "uninstall --purge leaves the ongrid-cmdb image on disk" >&2
+grep -Fq 'harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-cmdb:${VERSION_FROM_FILE}' "$repo_root/deploy/install/uninstall.sh" || {
+  echo "uninstall --purge leaves the nexus-hilbert-cmdb image on disk" >&2
   exit 1
 }
 if [[ -d "$repo_root/deploy/install/systemd" ]] \
@@ -79,14 +79,14 @@ fi
 edge_bin_root="$tmp_dir/edge-bin"
 mkdir -p "$edge_bin_root/linux-amd64"
 for binary in \
-  ongrid-edge obi obi.NOTICES otelcol-contrib node_exporter process_exporter \
+  nexus-hilbert-edge obi obi.NOTICES otelcol-contrib node_exporter process_exporter \
   mysqld_exporter postgres_exporter redis_exporter mongodb_exporter; do
   printf '%s test payload\n' "$binary" >"$edge_bin_root/linux-amd64/$binary"
 done
 
 for arch in amd64 arm64; do
   package_target="linux-$arch"
-  package_root="ongrid-vtest-$package_target"
+  package_root="nexus-hilbert-vtest-$package_target"
   stage="$tmp_dir/stage/$package_root"
   out="$tmp_dir/out-$arch"
   package_log="$tmp_dir/package-$arch.log"
@@ -94,8 +94,8 @@ for arch in amd64 arm64; do
   PACKAGE_TARGET="$package_target" \
   EDGE_TARGETS='linux-amd64 linux-arm64' \
   EDGE_BIN_ROOT="$edge_bin_root" \
-  ONGRID_EDGE_DEPS_TAG=edge-deps-test \
-  ONGRID_BUNDLE_EMBEDDING_MODEL=0 \
+  NEXUS_HILBERT_EDGE_DEPS_TAG=edge-deps-test \
+  NEXUS_HILBERT_BUNDLE_EMBEDDING_MODEL=0 \
     bash "$repo_root/dist/package.sh" vtest "$stage" "$out" \
       >"$package_log" 2>&1 || {
         cat "$package_log" >&2
@@ -114,6 +114,7 @@ for arch in amd64 arm64; do
     "$package_root/restore.sh" \
     "$package_root/backup-lib.sh" \
     "$package_root/public-url.sh" \
+    "$package_root/env-compat.sh" \
     "$package_root/data-permissions.sh" \
     "$package_root/pcap-parser-auth.sh" \
     "$package_root/docker-compose.yml" \
@@ -133,14 +134,14 @@ for arch in amd64 arm64; do
   mkdir -p "$extract_dir"
   tar -xf "$archive" -C "$extract_dir"
   grep -Fqx 'vtest' "$extract_dir/$package_root/VERSION"
-  grep -Fqx 'ONGRID_VERSION=vtest' "$extract_dir/$package_root/.env.example"
-  grep -Fqx 'ONGRID_PROM_RETENTION_TIME=2160h' "$extract_dir/$package_root/.env.example"
-  grep -Fqx 'ONGRID_PROM_RETENTION_SIZE=20GB' "$extract_dir/$package_root/.env.example"
-  grep -Fqx 'ONGRID_LOKI_RETENTION_PERIOD=720h' "$extract_dir/$package_root/.env.example"
-  grep -Fqx 'ONGRID_TEMPO_BLOCK_RETENTION=168h' "$extract_dir/$package_root/.env.example"
-  grep -Fq -- '--storage.tsdb.retention.time=${ONGRID_PROM_RETENTION_TIME:-2160h}' \
+  grep -Fqx 'NEXUS_HILBERT_VERSION=vtest' "$extract_dir/$package_root/.env.example"
+  grep -Fqx 'NEXUS_HILBERT_PROM_RETENTION_TIME=2160h' "$extract_dir/$package_root/.env.example"
+  grep -Fqx 'NEXUS_HILBERT_PROM_RETENTION_SIZE=20GB' "$extract_dir/$package_root/.env.example"
+  grep -Fqx 'NEXUS_HILBERT_LOKI_RETENTION_PERIOD=720h' "$extract_dir/$package_root/.env.example"
+  grep -Fqx 'NEXUS_HILBERT_TEMPO_BLOCK_RETENTION=168h' "$extract_dir/$package_root/.env.example"
+  grep -Fq -- '--storage.tsdb.retention.time=${NEXUS_HILBERT_PROM_RETENTION_TIME:-2160h}' \
     "$extract_dir/$package_root/docker-compose.yml"
-  grep -Fq -- '--storage.tsdb.retention.size=${ONGRID_PROM_RETENTION_SIZE:-20GB}' \
+  grep -Fq -- '--storage.tsdb.retention.size=${NEXUS_HILBERT_PROM_RETENTION_SIZE:-20GB}' \
     "$extract_dir/$package_root/docker-compose.yml"
   grep -Fq 'retention_period: "${LOKI_RETENTION_PERIOD:-720h}"' \
     "$extract_dir/$package_root/loki-config.yaml"
@@ -150,31 +151,31 @@ for arch in amd64 arm64; do
     "$extract_dir/$package_root/loki-config.yaml"
   grep -Fq 'block_retention: "${TEMPO_BLOCK_RETENTION:-168h}"' \
     "$extract_dir/$package_root/tempo-config.yaml"
-  grep -Fxq 'ONGRID_EDGE_DEPS_TAG=edge-deps-test' \
+  grep -Fxq 'NEXUS_HILBERT_EDGE_DEPS_TAG=edge-deps-test' \
     "$extract_dir/$package_root/edge/edge-artifacts.env"
-  grep -Fxq 'ONGRID_EDGE_TARGETS=linux-amd64 linux-arm64' \
+  grep -Fxq 'NEXUS_HILBERT_EDGE_TARGETS=linux-amd64 linux-arm64' \
     "$extract_dir/$package_root/edge/edge-artifacts.env"
   bash "$extract_dir/$package_root/install.sh" --help >/dev/null
   bash "$extract_dir/$package_root/upgrade.sh" --help >/dev/null
   grep -Fq 'EDGE_SWAP_COMPLETE=1' "$extract_dir/$package_root/install.sh"
   grep -Fq 'restored the previous Edge directory after install failure' \
     "$extract_dir/$package_root/install.sh"
-  grep -Fq -- '--no-deps --force-recreate ongrid nginx profiles-gateway' \
+  grep -Fq -- '--no-deps --force-recreate nexus-hilbert-manager nginx profiles-gateway' \
     "$extract_dir/$package_root/install.sh"
   cmp "$repo_root/deploy/install/profiles-gateway.yaml" \
     "$extract_dir/$package_root/profiles-gateway.yaml"
-  grep -Fq 'ongrid-cmdb:' "$extract_dir/$package_root/docker-compose.yml"
-  grep -Fq 'image: docker.cnb.cool/ongridio/ongrid/ongrid-cmdb:${ONGRID_VERSION}' \
+  grep -Fq 'nexus-hilbert-cmdb:' "$extract_dir/$package_root/docker-compose.yml"
+  grep -Fq 'image: harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-cmdb:${NEXUS_HILBERT_VERSION}' \
     "$extract_dir/$package_root/docker-compose.yml"
-  grep -Fq 'ONGRID_CMDB_METRICS_PORT' "$extract_dir/$package_root/.env.example"
+  grep -Fq 'NEXUS_HILBERT_CMDB_METRICS_PORT' "$extract_dir/$package_root/.env.example"
   grep -Fq 'pcap-parser:' "$extract_dir/$package_root/docker-compose.yml"
-  grep -Fq 'ONGRID_PACKET_PARSER_URL: http://pcap-parser:8080' \
+  grep -Fq 'NEXUS_HILBERT_PACKET_PARSER_URL: http://pcap-parser:8080' \
     "$extract_dir/$package_root/docker-compose.yml"
   grep -Fq 'PCAP_PARSER_ARTIFACT_HOSTS: nginx' \
     "$extract_dir/$package_root/docker-compose.yml"
   grep -Fq 'PCAP_PARSER_ALLOW_HTTP_ARTIFACTS: "true"' \
     "$extract_dir/$package_root/docker-compose.yml"
-  grep -Fq 'image: ${ONGRID_PCAP_PARSER_IMAGE:-docker.cnb.cool/ongridio/pcap-parser:v0.12.0@sha256:5b117be302e61cfa1a964ac8649580185cb41868369471001c10d372ac4e9b5a}' \
+  grep -Fq 'image: ${NEXUS_HILBERT_PCAP_PARSER_IMAGE:-docker.cnb.cool/ongridio/pcap-parser:v0.12.0@sha256:5b117be302e61cfa1a964ac8649580185cb41868369471001c10d372ac4e9b5a}' \
     "$extract_dir/$package_root/docker-compose.yml"
   grep -Fq 'listen 8081;' "$extract_dir/$package_root/nginx.conf"
   parser_service=$(awk '
@@ -209,37 +210,37 @@ mkdir -p "$tmp_dir/empty-edge-bin/linux-amd64"
 if PACKAGE_TARGET=linux-amd64 \
   EDGE_TARGETS=linux-amd64 \
   EDGE_BIN_ROOT="$tmp_dir/empty-edge-bin" \
-  ONGRID_BUNDLE_EDGE_ASSETS=1 \
-  ONGRID_BUNDLE_EMBEDDING_MODEL=0 \
+  NEXUS_HILBERT_BUNDLE_EDGE_ASSETS=1 \
+  NEXUS_HILBERT_BUNDLE_EMBEDDING_MODEL=0 \
     bash "$repo_root/dist/package.sh" vtest \
-      "$tmp_dir/offline-stage/ongrid-vtest-linux-amd64" "$tmp_dir/offline-out" \
+      "$tmp_dir/offline-stage/nexus-hilbert-vtest-linux-amd64" "$tmp_dir/offline-out" \
       >"$tmp_dir/offline-package.log" 2>&1; then
   echo "offline package unexpectedly accepted an empty Edge binary root" >&2
   exit 1
 fi
 
-offline_stage="$tmp_dir/offline-complete-stage/ongrid-vtest-linux-amd64"
+offline_stage="$tmp_dir/offline-complete-stage/nexus-hilbert-vtest-linux-amd64"
 offline_out="$tmp_dir/offline-complete-out"
 PACKAGE_TARGET=linux-amd64 \
 EDGE_TARGETS=linux-amd64 \
 EDGE_BIN_ROOT="$edge_bin_root" \
-ONGRID_BUNDLE_EDGE_ASSETS=1 \
-ONGRID_BUNDLE_EMBEDDING_MODEL=0 \
+NEXUS_HILBERT_BUNDLE_EDGE_ASSETS=1 \
+NEXUS_HILBERT_BUNDLE_EMBEDDING_MODEL=0 \
   bash "$repo_root/dist/package.sh" vtest "$offline_stage" "$offline_out" \
     >"$tmp_dir/offline-complete.log" 2>&1 || {
       cat "$tmp_dir/offline-complete.log" >&2
       exit 1
     }
-offline_archive="$offline_out/ongrid-vtest-linux-amd64.tar.xz"
+offline_archive="$offline_out/nexus-hilbert-vtest-linux-amd64.tar.xz"
 tar -tf "$offline_archive" > "$tmp_dir/offline-archive.list"
 mkdir -p "$tmp_dir/offline-extracted"
 tar -xf "$offline_archive" -C "$tmp_dir/offline-extracted"
-grep -Fxq 'ONGRID_EDGE_TARGETS=linux-amd64' \
-  "$tmp_dir/offline-extracted/ongrid-vtest-linux-amd64/edge/edge-artifacts.env"
+grep -Fxq 'NEXUS_HILBERT_EDGE_TARGETS=linux-amd64' \
+  "$tmp_dir/offline-extracted/nexus-hilbert-vtest-linux-amd64/edge/edge-artifacts.env"
 for binary in \
-  ongrid-edge obi obi.NOTICES otelcol-contrib node_exporter process_exporter \
+  nexus-hilbert-edge obi obi.NOTICES otelcol-contrib node_exporter process_exporter \
   mysqld_exporter postgres_exporter redis_exporter mongodb_exporter; do
-  grep -Fxq "ongrid-vtest-linux-amd64/edge/${binary}-linux-amd64" \
+  grep -Fxq "nexus-hilbert-vtest-linux-amd64/edge/${binary}-linux-amd64" \
     "$tmp_dir/offline-archive.list" \
     || { echo "complete offline package omitted $binary" >&2; exit 1; }
 done

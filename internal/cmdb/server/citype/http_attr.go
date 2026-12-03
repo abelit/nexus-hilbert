@@ -8,9 +8,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	citypebiz "github.com/ongridio/ongrid/internal/cmdb/biz/citype"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	citypebiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/citype"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // The usecase's attribute views carry their own JSON tags and ARE the wire
@@ -55,7 +55,7 @@ func (h *Handler) registerAttributeRoutes(r chi.Router) {
 	r.With(h.requireAdmin).Post("/v1/cmdb/ci-types/{ref}/attributes/transfer", h.transferAttribute)
 }
 
-// attributeListResponse is the {items,total} shape used throughout Ongrid.
+// attributeListResponse is the {items,total} shape used throughout Nexus Hilbert.
 type attributeListResponse struct {
 	Items []citypebiz.Attribute `json:"items"`
 	Total int64                 `json:"total"`

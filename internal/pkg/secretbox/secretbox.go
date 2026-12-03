@@ -1,6 +1,6 @@
 // Package secretbox is the at-rest encryption used by the credential vault
-// (HLD-017). AES-256-GCM, key derived from ONGRID_SECRET_KEY or, when it
-// is unset, the already-persisted ONGRID_JWT_SECRET. Either source lives
+// (HLD-017). AES-256-GCM, key derived from NEXUS_HILBERT_SECRET_KEY or, when it
+// is unset, the already-persisted NEXUS_HILBERT_JWT_SECRET. Either source lives
 // outside the DB, so a DB dump alone never yields plaintext credentials.
 //
 // Ciphertext wire format: "v1:" + base64(nonce || ciphertext+tag). The
@@ -15,7 +15,8 @@ import (
 	"encoding/base64"
 	"fmt"
 	"io"
-	"os"
+
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 	"strings"
 	"sync"
 )
@@ -28,16 +29,16 @@ var (
 	keyWeak bool // true only when neither configured secret is usable
 )
 
-const legacyFallback = "ongrid-insecure-default-secret-key-set-ONGRID_SECRET_KEY"
+const legacyFallback = "ongrid-insecure-default-secret-key-set-NEXUS_HILBERT_SECRET_KEY"
 
 // loadKey derives the 32-byte AES key from the configured secret source.
 func loadKey() {
 	keyOnce.Do(func() {
-		keyVal, keyWeak = deriveKey(os.Getenv("ONGRID_SECRET_KEY"), os.Getenv("ONGRID_JWT_SECRET"))
+		keyVal, keyWeak = deriveKey(envcompat.Get("SECRET_KEY"), envcompat.Get("JWT_SECRET"))
 	})
 }
 
-// deriveKey keeps ONGRID_SECRET_KEY as the preferred independent key. A normal
+// deriveKey keeps NEXUS_HILBERT_SECRET_KEY as the preferred independent key. A normal
 // install already has a random, persisted JWT secret, so use a domain-separated
 // derivative when no dedicated vault key was configured. The fixed fallback is
 // retained only for local/dev compatibility.
@@ -114,7 +115,7 @@ func Decrypt(enc string) (string, error) {
 		// Rows written before JWT-derived fallback support used the fixed key.
 		// Read them without forcing an operator migration; all new writes use the
 		// stronger derived key when a real JWT secret is available.
-		jwtKey, jwtWeak := deriveKey("", os.Getenv("ONGRID_JWT_SECRET"))
+		jwtKey, jwtWeak := deriveKey("", envcompat.Get("JWT_SECRET"))
 		legacy := sha256.Sum256([]byte(legacyFallback))
 		for _, candidate := range [][32]byte{jwtKey, legacy} {
 			if (candidate == jwtKey && jwtWeak) || candidate == keyVal {

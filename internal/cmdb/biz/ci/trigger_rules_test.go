@@ -3,7 +3,7 @@ package ci
 import (
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 func TestParseTriggerRuleReadsADataWebhook(t *testing.T) {

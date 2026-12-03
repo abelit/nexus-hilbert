@@ -8,8 +8,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	metabiz "github.com/ongridio/ongrid/internal/cmdb/biz/meta"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	metabiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/meta"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Handler exposes the CMDB schema status route.
@@ -23,7 +23,7 @@ func NewHandler(uc *metabiz.Usecase) *Handler { return &Handler{uc: uc} }
 // Register attaches the CMDB status routes on r.
 //
 // The caller is responsible for r already carrying the auth middleware —
-// CMDB is mounted inside cmd/ongrid-cmdb's protected /api group, so identity
+// CMDB is mounted inside cmd/nexus-hilbert-cmdb's protected /api group, so identity
 // and bearer verification are inherited rather than re-implemented here.
 //
 // Routes:

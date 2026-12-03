@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 	logspb "go.opentelemetry.io/proto/otlp/collector/logs/v1"
 	"google.golang.org/protobuf/encoding/protojson"
 	"gopkg.in/yaml.v3"
@@ -41,9 +42,9 @@ func TestJavaStackBoundaries(t *testing.T) {
 }
 
 func TestCollectorRecombinesKubernetesJavaStacks(t *testing.T) {
-	binary := os.Getenv("ONGRID_TEST_OTELCOL_BINARY")
+	binary := envcompat.Get("TEST_OTELCOL_BINARY")
 	if binary == "" {
-		t.Skip("ONGRID_TEST_OTELCOL_BINARY is not set")
+		t.Skip("NEXUS_HILBERT_TEST_OTELCOL_BINARY is not set")
 	}
 	dir := t.TempDir()
 	path := filepath.Join(dir, "demo_checkout_1234", "app", "0.log")

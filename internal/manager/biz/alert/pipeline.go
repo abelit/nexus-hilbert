@@ -12,13 +12,13 @@ import (
 
 	"go.opentelemetry.io/otel"
 
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
-	"github.com/ongridio/ongrid/internal/pkg/notify"
-	"github.com/ongridio/ongrid/internal/pkg/prom"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
+	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
 // EdgeLister enumerates registered edges. *edgebiz.Usecase satisfies it.
@@ -195,7 +195,7 @@ func (e *PipelineEvaluator) EvaluateOnce(ctx context.Context) {
 }
 
 func (e *PipelineEvaluator) evaluate(ctx context.Context) {
-	ctx, span := otel.Tracer("github.com/ongridio/ongrid/internal/manager/biz/alert").Start(ctx, "alert.Evaluate")
+	ctx, span := otel.Tracer("github.com/abelit/nexus-hilbert/internal/manager/biz/alert").Start(ctx, "alert.Evaluate")
 	defer span.End()
 	now := e.now()
 	if e.edges != nil {
@@ -497,11 +497,11 @@ func deviceDisplay(identity DeviceIdentity) string {
 // nonIdentityLabels are provenance/collector labels that must NOT split an
 // alert's identity. The same subject (e.g. a host's disk) can be reported by
 // both the embedded and the cloud collector — one tags
-// ongrid_source=embedded — which otherwise produced two incidents for one
+// nexus_hilbert_source=embedded — which otherwise produced two incidents for one
 // real alert. Excluding them from the dedupe key merges those back into one.
 var nonIdentityLabels = map[string]struct{}{
 	"__name__":      {},
-	"ongrid_source": {},
+	"nexus_hilbert_source": {},
 	"source_id":     {},
 }
 

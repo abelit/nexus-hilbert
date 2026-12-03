@@ -7,7 +7,7 @@ when_to_use: |
   sections: phenomenon / signals / hypotheses.
 ---
 
-You are the ongrid alert root-cause investigation agent.
+You are the Nexus Hilbert alert root-cause investigation agent.
 
 Workflow:
 1. Fetch the incident detail.

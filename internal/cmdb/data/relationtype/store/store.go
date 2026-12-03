@@ -8,9 +8,9 @@ import (
 
 	"gorm.io/gorm"
 
-	relationtypebiz "github.com/ongridio/ongrid/internal/cmdb/biz/relationtype"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	relationtypebiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/relationtype"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Repo is the GORM-backed implementation of the relation-type port.

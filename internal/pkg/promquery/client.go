@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	oteltracing "github.com/ongridio/ongrid/internal/pkg/tracing"
+	oteltracing "github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 // InstantResult is the unmarshalled `data` field from a Prom query response,
@@ -27,7 +27,7 @@ type InstantResult struct {
 }
 
 // BaseURLResolver returns the current Prometheus API root. It's invoked
-// once per Query / QueryRange call. The wiring layer (cmd/ongrid +
+// once per Query / QueryRange call. The wiring layer (cmd/nexus-hilbert +
 // biz/setting) caches with ~5s TTL so admin UI edits propagate without
 // a restart but don't hammer the DB on every PromQL invocation.
 type BaseURLResolver interface {
@@ -120,7 +120,7 @@ func (c *Client) QueryRange(ctx context.Context, expr string, start, end time.Ti
 }
 
 // Alert is one Prometheus active alert. The label/annotation maps stay raw:
-// rules managed outside ongrid may carry any labels.
+// rules managed outside nexus-hilbert may carry any labels.
 type Alert struct {
 	Labels      map[string]string `json:"labels"`
 	Annotations map[string]string `json:"annotations"`
@@ -141,7 +141,7 @@ func (c *Client) Alerts(ctx context.Context) ([]Alert, error) {
 		return nil, fmt.Errorf("promquery: build alerts request: %w", err)
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "ongrid-promquery/0.1")
+	req.Header.Set("User-Agent", "nexus-hilbert-promquery/0.1")
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("promquery: alerts: %w", err)
@@ -201,7 +201,7 @@ func (c *Client) do(ctx context.Context, path string, q url.Values) (*InstantRes
 		return nil, fmt.Errorf("promquery: build request: %w", err)
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "ongrid-promquery/0.1")
+	req.Header.Set("User-Agent", "nexus-hilbert-promquery/0.1")
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {

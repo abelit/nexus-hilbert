@@ -11,8 +11,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	filemodel "github.com/ongridio/ongrid/internal/cmdb/model/file"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	filemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/file"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Migrate registers the file tables with GORM AutoMigrate.

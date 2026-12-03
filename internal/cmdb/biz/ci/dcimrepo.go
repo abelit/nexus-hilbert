@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 )
 
 // DCIMRepo is the persistence the data-centre module needs beyond the generic
@@ -126,7 +126,7 @@ type RackResize struct {
 
 	Audit AuditInfo
 
-	// Actor is the Ongrid user id performing the change; it lands on the edge
+	// Actor is the Nexus Hilbert user id performing the change; it lands on the edge
 	// audit rows and the operation records.
 	Actor model.ID
 }
@@ -160,7 +160,7 @@ type RackDelete struct {
 
 	Audit AuditInfo
 
-	// Actor is the Ongrid user id performing the change; it lands on the edge
+	// Actor is the Nexus Hilbert user id performing the change; it lands on the edge
 	// audit rows and the operation records.
 	Actor model.ID
 }
@@ -247,7 +247,7 @@ type RackChange struct {
 
 	Audit AuditInfo
 
-	// Actor is the Ongrid user id performing the change; it lands on the edge
+	// Actor is the Nexus Hilbert user id performing the change; it lands on the edge
 	// audit rows and the operation records.
 	Actor model.ID
 

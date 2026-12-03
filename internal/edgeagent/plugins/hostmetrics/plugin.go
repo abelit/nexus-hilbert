@@ -38,7 +38,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
 )
 
 // Name is the OTel-aligned plugin name; matches manager's
@@ -47,7 +47,7 @@ const Name = "hostmetrics"
 
 // DefaultListenAddress is what we hand to node_exporter when the spec
 // doesn't override. 9102 (not 9100) avoids collisions with hosts where
-// the ongrid manager container's metrics endpoint already binds 9100
+// the nexus-hilbert manager container's metrics endpoint already binds 9100
 // via docker-proxy.
 const DefaultListenAddress = ":9102"
 
@@ -57,9 +57,9 @@ const DefaultListenAddress = ":9102"
 // metric going stale during a quick incident.
 const supplementaryInterval = 15 * time.Second
 
-// New constructs the hostmetrics plugin. binDir is where ongrid-edge
+// New constructs the hostmetrics plugin. binDir is where nexus-hilbert-edge
 // looks for the bundled node_exporter binary (typically
-// /usr/local/lib/ongrid-edge); workDir is plugin scratch dir.
+// /usr/local/lib/nexus-hilbert-edge); workDir is plugin scratch dir.
 func New(binDir, workDir string, log *slog.Logger) plugins.Plugin {
 	if log == nil {
 		log = slog.Default()

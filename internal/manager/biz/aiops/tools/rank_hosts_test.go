@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
 func TestRankHostsTool_Info(t *testing.T) {

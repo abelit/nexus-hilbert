@@ -3,7 +3,7 @@ package store
 import (
 	"context"
 	"encoding/json"
-	settingbiz "github.com/ongridio/ongrid/internal/manager/biz/setting"
+	settingbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/setting"
 	"log/slog"
 	"reflect"
 	"slices"

@@ -30,13 +30,13 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	bizaudit "github.com/ongridio/ongrid/internal/manager/biz/audit"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/knowledge"
-	auditmodel "github.com/ongridio/ongrid/internal/manager/model/audit"
-	model "github.com/ongridio/ongrid/internal/manager/model/knowledge"
-	auditmw "github.com/ongridio/ongrid/internal/manager/server/middleware"
-	"github.com/ongridio/ongrid/internal/pkg/docextract"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	bizaudit "github.com/abelit/nexus-hilbert/internal/manager/biz/audit"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/knowledge"
+	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/knowledge"
+	auditmw "github.com/abelit/nexus-hilbert/internal/manager/server/middleware"
+	"github.com/abelit/nexus-hilbert/internal/pkg/docextract"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Service is the narrow biz surface the handler depends on.

@@ -3,8 +3,8 @@ package citype
 import (
 	"context"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 )
 
 // RuleRepo is the persistence port for the two per-model rule families: unique

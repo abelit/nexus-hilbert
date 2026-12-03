@@ -1,6 +1,6 @@
 # Windows Edge 安装指南
 
-本文说明如何在 Windows Server 上安装、验证、升级和卸载 Ongrid Edge。Windows 制品由 Manager 以只读静态目录 `/edge/windows/` 提供，安装器负责下载校验、enrollment、ACL、服务安装和自检。
+本文说明如何在 Windows Server 上安装、验证、升级和卸载 Nexus Hilbert Edge。Windows 制品由 Manager 以只读静态目录 `/edge/windows/` 提供，安装器负责下载校验、enrollment、ACL、服务安装和自检。
 
 构建矩阵、组件获取、发布附件与两平台安装布局的完整对照见 [Edge 构建、组件分发与安装布局](../design/edge-build-and-distribution.md)。
 
@@ -23,7 +23,7 @@
 - 以本地管理员身份运行安装器；普通用户会直接失败。
 - 目标主机可访问 Manager 的 HTTPS 端口和 `--server-edge-addr` 指定的 Frontier 地址（通常为 `443` 与 `40012`）。
 - 生产制品应带 Authenticode 签名；安装器只校验每个下载文件的 SHA-256，不校验签名。
-- 安装器不修改 Manager 与 Edge 之间的隧道协议，服务名固定为 `ongrid-edge`。
+- 安装器不修改 Manager 与 Edge 之间的隧道协议，服务名固定为 `nexus-hilbert-edge`。
 
 ### 2.2 Windows Server 2008 R2 SP1
 
@@ -55,32 +55,32 @@
 安装器固定地址：
 
 ```text
-https://<manager-host>/edge/windows/ongrid-edge-installer.exe
+https://<manager-host>/edge/windows/nexus-hilbert-edge-installer.exe
 ```
 
 也可以在 Manager 主机上直接取文件：
 
 ```text
-/opt/ongrid/edge/windows/ongrid-edge-installer.exe
+/opt/nexus-hilbert/edge/windows/nexus-hilbert-edge-installer.exe
 ```
 
 对应的版本化 Release 附件及校验文件：
 
 ```text
-ongrid-edge-windows-amd64-<version>-installer.exe
-ongrid-edge-windows-amd64-<version>-installer.exe.sha256
+nexus-hilbert-edge-windows-amd64-<version>-installer.exe
+nexus-hilbert-edge-windows-amd64-<version>-installer.exe.sha256
 ```
 
 分发方式：
 
-- **GPO**：把安装器放到 `\\<domain>\SYSVOL\<domain>\scripts\ongrid\`，用启动脚本或“计算机配置 → 首选项 → 控制面板设置 → 计划任务”以 SYSTEM/管理员运行安装命令。GPO 启动脚本适合批量 enrollment token 流程。
-- **SCCM / MECM**：将安装器打包为 Application 或 Package，Program 使用完整命令行，检测规则检查 `ongrid-edge` 服务和 `C:\ProgramData\ongrid-edge\health.json`。
+- **GPO**：把安装器放到 `\\<domain>\SYSVOL\<domain>\scripts\nexus-hilbert\`，用启动脚本或“计算机配置 → 首选项 → 控制面板设置 → 计划任务”以 SYSTEM/管理员运行安装命令。GPO 启动脚本适合批量 enrollment token 流程。
+- **SCCM / MECM**：将安装器打包为 Application 或 Package，Program 使用完整命令行，检测规则检查 `nexus-hilbert-edge` 服务和 `C:\ProgramData\nexus-hilbert-edge\health.json`。
 - **网络共享 / U 盘**：复制安装器到目标机 `%TEMP%` 后在本机以管理员身份运行。共享路径只承载安装器，不承载 secret。
 
 在目标机核对文件：
 
 ```powershell
-certutil -hashfile .\ongrid-edge-installer.exe SHA256
+certutil -hashfile .\nexus-hilbert-edge-installer.exe SHA256
 ```
 
 ## 4. 安装命令
@@ -90,8 +90,8 @@ certutil -hashfile .\ongrid-edge-installer.exe SHA256
 从 UI 的 Windows 安装命令复制，或在本机执行：
 
 ```powershell
-$u='https://<host>/edge/windows/ongrid-edge-installer.exe'
-$f="$env:TEMP\ongrid-edge-installer.exe"
+$u='https://<host>/edge/windows/nexus-hilbert-edge-installer.exe'
+$f="$env:TEMP\nexus-hilbert-edge-installer.exe"
 (New-Object Net.WebClient).DownloadFile($u,$f)
 & $f --manager-url https://<host> --access-key <key> --secret-key <secret> --server-edge-addr <host>:40012
 ```
@@ -99,8 +99,8 @@ $f="$env:TEMP\ongrid-edge-installer.exe"
 ### 4.2 批量（enrollment token）
 
 ```powershell
-$u='https://<host>/edge/windows/ongrid-edge-installer.exe'
-$f="$env:TEMP\ongrid-edge-installer.exe"
+$u='https://<host>/edge/windows/nexus-hilbert-edge-installer.exe'
+$f="$env:TEMP\nexus-hilbert-edge-installer.exe"
 (New-Object Net.WebClient).DownloadFile($u,$f)
 & $f --manager-url https://<host> --enrollment-token <token> --server-edge-addr <host>:40012
 ```
@@ -114,18 +114,18 @@ $f="$env:TEMP\ongrid-edge-installer.exe"
 - `--dry-run` 只校验参数，不修改主机。
 - `--log-file <path>` 为预留参数；当前版本尚未写入安装器日志。
 - 单设备命令会把 key 放在命令行上。批量部署优先使用 enrollment token，并限制 GPO/SCCM 任务和命令行的可见范围。
-- 安装器把 secret 写入临时配置文件（受限 ACL），交给 `supervisor.exe --install --config-file` 后立即删除；明文不落长期文件。服务端 secret 使用 DPAPI 机器级加密保存为 `C:\ProgramData\ongrid-edge\secrets.enc`。
+- 安装器把 secret 写入临时配置文件（受限 ACL），交给 `supervisor.exe --install --config-file` 后立即删除；明文不落长期文件。服务端 secret 使用 DPAPI 机器级加密保存为 `C:\ProgramData\nexus-hilbert-edge\secrets.enc`。
 
 ## 5. 服务验证
 
 安装器在服务启动并写出 `health.json` 后才返回成功。手动复核：
 
 ```powershell
-sc.exe query ongrid-edge
-Get-Service ongrid-edge
-Get-Content C:\ProgramData\ongrid-edge\health.json
-Get-Content C:\ProgramData\ongrid-edge\supervisor.log | Select-Object -Last 50
-Get-Content C:\ProgramData\ongrid-edge\worker-stderr.log | Select-Object -Last 50
+sc.exe query nexus-hilbert-edge
+Get-Service nexus-hilbert-edge
+Get-Content C:\ProgramData\nexus-hilbert-edge\health.json
+Get-Content C:\ProgramData\nexus-hilbert-edge\supervisor.log | Select-Object -Last 50
+Get-Content C:\ProgramData\nexus-hilbert-edge\worker-stderr.log | Select-Object -Last 50
 ```
 
 预期：
@@ -138,11 +138,11 @@ Get-Content C:\ProgramData\ongrid-edge\worker-stderr.log | Select-Object -Last 5
 服务安装目录：
 
 ```text
-C:\Program Files\ongrid-edge\
+C:\Program Files\nexus-hilbert-edge\
 ├── bin\              supervisor/worker
 ├── plugins\          插件 .exe
 └── etc\
-C:\ProgramData\ongrid-edge\
+C:\ProgramData\nexus-hilbert-edge\
 ├── health.json
 ├── secrets.enc
 ├── supervisor.log
@@ -157,21 +157,21 @@ C:\ProgramData\ongrid-edge\
 Windows 的 `restart_service.restart` 通过 `sc.exe stop/start` 重启 Windows 服务，服务名不是 systemd unit 名。服务端白名单文件：
 
 ```text
-C:\ProgramData\ongrid-edge\restart-policy.json
+C:\ProgramData\nexus-hilbert-edge\restart-policy.json
 ```
 
 格式：
 
 ```json
 {
-  "allowed_services": ["W3SVC", "MySQL", "Redis", "nginx", "ongrid"],
+  "allowed_services": ["W3SVC", "MySQL", "Redis", "nginx", "nexus-hilbert"],
   "mocked": false
 }
 ```
 
 行为：
 
-- 文件不存在时使用默认白名单：`W3SVC`、`MySQL`、`Redis`、`nginx`、`ongrid`；
+- 文件不存在时使用默认白名单：`W3SVC`、`MySQL`、`Redis`、`nginx`、`nexus-hilbert`；
 - 匹配不区分大小写，允许带 `.exe` / `.service` 后缀；日志中保留配置里的原始拼写；
 - `mocked=true` 只返回成功、不执行 `sc.exe`，仅用于测试；
 - 文件存在但格式错误时直接报错，不会静默回退到默认值（避免重新放开被移除的服务）；
@@ -181,13 +181,13 @@ C:\ProgramData\ongrid-edge\restart-policy.json
 自定义时先以管理员身份编辑该文件并重载服务：
 
 ```powershell
-notepad C:\ProgramData\ongrid-edge\restart-policy.json
-Restart-Service ongrid-edge
+notepad C:\ProgramData\nexus-hilbert-edge\restart-policy.json
+Restart-Service nexus-hilbert-edge
 ```
 
 ## 7. 插件可用性
 
-Windows 注册以下插件，二进制位于 `C:\Program Files\ongrid-edge\plugins\`：
+Windows 注册以下插件，二进制位于 `C:\Program Files\nexus-hilbert-edge\plugins\`：
 
 | 插件 | 二进制 | 版本 |
 | --- | --- | --- |
@@ -211,10 +211,10 @@ Windows 注册以下插件，二进制位于 `C:\Program Files\ongrid-edge\plugi
 
 ### 8.1 升级
 
-- Manager 的 Edge 升级流程把新版本暂存到 `C:\ProgramData\ongrid-edge\upgrade\`，由 supervisor 停止 worker、替换二进制并启动新 worker；应用前校验暂存目录 ACL 和文件完整性。
-- 重新运行同版本或新版本的安装器是幂等的：安装器先停止现有 `ongrid-edge` 服务，替换 supervisor/worker/插件，保留已有凭证并重启服务；重复执行不会破坏服务或凭证。
-- 升级前确认没有其他进程持有 `C:\Program Files\ongrid-edge\bin\*.exe`。安装器和 supervisor 会停止服务，但不会终止无关进程。
-- 版本化附件名形如 `ongrid-edge-windows-amd64-<version>-*.exe`；Manager 的 `windows/manifest.json` 指向当前版本。
+- Manager 的 Edge 升级流程把新版本暂存到 `C:\ProgramData\nexus-hilbert-edge\upgrade\`，由 supervisor 停止 worker、替换二进制并启动新 worker；应用前校验暂存目录 ACL 和文件完整性。
+- 重新运行同版本或新版本的安装器是幂等的：安装器先停止现有 `nexus-hilbert-edge` 服务，替换 supervisor/worker/插件，保留已有凭证并重启服务；重复执行不会破坏服务或凭证。
+- 升级前确认没有其他进程持有 `C:\Program Files\nexus-hilbert-edge\bin\*.exe`。安装器和 supervisor 会停止服务，但不会终止无关进程。
+- 版本化附件名形如 `nexus-hilbert-edge-windows-amd64-<version>-*.exe`；Manager 的 `windows/manifest.json` 指向当前版本。
 
 ### 8.2 回滚
 
@@ -227,23 +227,23 @@ Windows 注册以下插件，二进制位于 `C:\Program Files\ongrid-edge\plugi
 使用安装器：
 
 ```powershell
-& .\ongrid-edge-installer.exe --uninstall
-& .\ongrid-edge-installer.exe --uninstall --purge
+& .\nexus-hilbert-edge-installer.exe --uninstall
+& .\nexus-hilbert-edge-installer.exe --uninstall --purge
 ```
 
-- `--uninstall`：停止并删除 `ongrid-edge` 服务，删除 `secrets.enc`，保留数据、日志和已放置的二进制；
-- `--uninstall --purge`：同时删除安装器放置的 `bin`、`plugins`、`etc` 和 `C:\ProgramData\ongrid-edge` 数据目录。
+- `--uninstall`：停止并删除 `nexus-hilbert-edge` 服务，删除 `secrets.enc`，保留数据、日志和已放置的二进制；
+- `--uninstall --purge`：同时删除安装器放置的 `bin`、`plugins`、`etc` 和 `C:\ProgramData\nexus-hilbert-edge` 数据目录。
 
 安装器不在本机时，可直接调用已安装的 supervisor：
 
 ```powershell
-& 'C:\Program Files\ongrid-edge\bin\ongrid-edge-supervisor.exe' --uninstall
+& 'C:\Program Files\nexus-hilbert-edge\bin\nexus-hilbert-edge-supervisor.exe' --uninstall
 ```
 
 卸载后确认服务已移除：
 
 ```powershell
-sc.exe query ongrid-edge
+sc.exe query nexus-hilbert-edge
 ```
 
 ## 10. 安全声明
@@ -263,5 +263,5 @@ Windows Edge 不提供 WebSSH。可用的远程能力及安全边界见[Windows 
 - **PowerShell**：设备详情“命令”标签页，`device:shell` 权限，只读命令白名单（`get-*`、`test-*` 等），15 秒单命令超时。
 - **VNC**：设备列表/详情中的“远程桌面”入口。需要目标机自行安装 VNC Server 并监听 `127.0.0.1:5900`；Edge 只转发环回端口，禁止把 5900 暴露到网络。
 - **RDP**：设备列表/详情中的“RDP 桌面”入口，基于 IronRDP（WASM）+ Manager 的 RDCleanPath 代理。需要目标机启用远程桌面（`fDenyTSConnections=0`），登录账号加入 `Remote Desktop Users`；密码由浏览器通过 CredSSP/NLA 直接发往设备。
-- **文件传输**：RDP 页面的“文件”面板使用独立设备文件通道，文件写入 `C:\ProgramData\ongrid-edge\transfer`（Linux 为 `/var/lib/ongrid-edge/transfer`），单文件上限 2 GiB；不依赖 RDP 剪贴板，可在远端资源管理器中直接打开该目录。
-- **文件管理**：设备操作中的“文件管理”可浏览任意路径，下载文件和目录（tar.gz），在可写根内上传、新建目录和重命名；可写根可在 Manager 的「设置 → 全局配置 → 设备文件管理」中配置（保存后写入 `system_settings`，优先于环境变量），也可继续使用部署环境变量 `ONGRID_DEVICE_FILE_ROOTS` 作为未保存时的默认值。单文件上传上限可在「设置 → 全局配置 → 上传大小限制」中调整（1 MiB–8 GiB，默认 8 GiB）。详见[设备文件管理](../design/device-file-manager.md)。
+- **文件传输**：RDP 页面的“文件”面板使用独立设备文件通道，文件写入 `C:\ProgramData\nexus-hilbert-edge\transfer`（Linux 为 `/var/lib/nexus-hilbert-edge/transfer`），单文件上限 2 GiB；不依赖 RDP 剪贴板，可在远端资源管理器中直接打开该目录。
+- **文件管理**：设备操作中的“文件管理”可浏览任意路径，下载文件和目录（tar.gz），在可写根内上传、新建目录和重命名；可写根可在 Manager 的「设置 → 全局配置 → 设备文件管理」中配置（保存后写入 `system_settings`，优先于环境变量），也可继续使用部署环境变量 `NEXUS_HILBERT_DEVICE_FILE_ROOTS` 作为未保存时的默认值。单文件上传上限可在「设置 → 全局配置 → 上传大小限制」中调整（1 MiB–8 GiB，默认 8 GiB）。详见[设备文件管理](../design/device-file-manager.md)。

@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // TriggerEvent is one committed instance write, as the trigger engine sees it.

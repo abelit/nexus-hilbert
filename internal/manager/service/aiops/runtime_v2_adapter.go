@@ -2,8 +2,8 @@ package aiops
 
 import (
 	"context"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	v2 "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v2/chatruntime"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	v2 "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v2/chatruntime"
 )
 
 // V2Runtime adapts immutable worker snapshots; execution remains in the v2 Graph.

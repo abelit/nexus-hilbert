@@ -3,7 +3,7 @@ package collector
 import (
 	"context"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/model"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/model"
 )
 
 // CollectNet samples network throughput from /proc/net/dev.

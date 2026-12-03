@@ -17,7 +17,7 @@ vi.mock('@/store/me', () => ({
 describe('Sidebar configurable sections', () => {
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     useAuth.setState({ token: null, refreshToken: null, email: 'user@example.com', role: 'user' });
     useUi.setState({ sidebarCollapsed: false, sessionsCollapsed: false, sessionsPreviewOpen: false, sessionsTriggerHovered: false });
     server.use(
@@ -38,7 +38,7 @@ describe('Sidebar configurable sections', () => {
     useUi.setState({ sessionsPreviewOpen: false, sessionsTriggerHovered: false });
     render(<MemoryRouter initialEntries={['/devices']}><Sidebar /></MemoryRouter>);
     expect(screen.queryByRole('button', { name: '展开会话栏' })).not.toBeInTheDocument();
-    fireEvent.pointerEnter(screen.getByRole('link', { name: 'Ongrid 首页' }).closest('[data-session-reveal]')!, { pointerType: 'mouse' });
+    fireEvent.pointerEnter(screen.getByRole('link', { name: 'Nexus Hilbert 首页' }).closest('[data-session-reveal]')!, { pointerType: 'mouse' });
     expect(useUi.getState().sessionsPreviewOpen).toBe(false);
   });
 

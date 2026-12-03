@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	discoverybiz "github.com/ongridio/ongrid/internal/cmdb/biz/discovery"
+	discoverybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery"
 )
 
 // The shape of c_ad_rules.attributes.

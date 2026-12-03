@@ -8,9 +8,9 @@ import (
 
 	"gorm.io/gorm"
 
-	bizreport "github.com/ongridio/ongrid/internal/manager/biz/report"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
+	bizreport "github.com/abelit/nexus-hilbert/internal/manager/biz/report"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
 // FactsCollector implements bizreport.FactsCollector. It computes the

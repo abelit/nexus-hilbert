@@ -3,7 +3,7 @@ package citype
 import (
 	"context"
 
-	discoverybiz "github.com/ongridio/ongrid/internal/cmdb/biz/discovery"
+	discoverybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery"
 )
 
 // DiscoveryResolver adapts this package's model definitions to the discovery

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/tracequery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracequery"
 )
 
 type detailTraceQuerier struct {

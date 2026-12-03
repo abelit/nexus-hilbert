@@ -64,7 +64,7 @@ export const useTheme = create<ThemeState>()(
       },
     }),
     {
-      name: 'ongrid.theme',
+      name: 'nexus-hilbert.theme',
       storage: createJSONStorage(() => localStorage),
     },
   ),
@@ -87,7 +87,7 @@ export function applyAccent(id: string): void {
 // asynchronously and we don't want a one-frame flash of the default.
 export function applyAccentOnBoot(): void {
   try {
-    const raw = localStorage.getItem('ongrid.theme');
+    const raw = localStorage.getItem('nexus-hilbert.theme');
     if (!raw) return;
     const parsed = JSON.parse(raw) as { state?: { accentId?: string } };
     if (parsed?.state?.accentId) applyAccent(parsed.state.accentId);

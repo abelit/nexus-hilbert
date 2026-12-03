@@ -8,9 +8,9 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/topology"
-	devmodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	model "github.com/ongridio/ongrid/internal/manager/model/topology"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/topology"
+	devmodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/topology"
 )
 
 // TestBackfillDeviceNodes asserts the topology migration creates a

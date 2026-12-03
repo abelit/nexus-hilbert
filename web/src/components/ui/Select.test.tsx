@@ -6,7 +6,7 @@ import { Select } from './Select';
 import { RoleSelect, type RoleFilterValue } from './RoleSelect';
 
 beforeEach(() => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
 });
 
 function Example({ searchable = false }: { searchable?: boolean }) {

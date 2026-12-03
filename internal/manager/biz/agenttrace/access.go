@@ -9,11 +9,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
-	"github.com/ongridio/ongrid/internal/pkg/tracequery"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracequery"
 )
 
 // SessionReader resolves authoritative ownership, including worker transcripts.
@@ -89,7 +89,7 @@ func (q *ScopedQuerier) authorize(ctx context.Context, body []byte) error {
 		manager := false
 		for _, attr := range resource.Resource.Attributes {
 			var name string
-			if attr.Key == "service.name" && json.Unmarshal(attr.Value["stringValue"], &name) == nil && name == "ongrid-manager" {
+			if attr.Key == "service.name" && json.Unmarshal(attr.Value["stringValue"], &name) == nil && name == "nexus-hilbert-manager" {
 				manager = true
 			}
 		}
@@ -105,7 +105,7 @@ func (q *ScopedQuerier) authorize(ctx context.Context, body []byte) error {
 				// Missing root metadata must never make Manager content public.
 				protected := internal
 				for _, attr := range span.Attributes {
-					if attr.Key == "ongrid.agent.session.id" || manager && (strings.HasPrefix(attr.Key, "gen_ai.") || strings.HasPrefix(attr.Key, "langfuse.")) {
+					if attr.Key == "nexus_hilbert.agent.session.id" || manager && (strings.HasPrefix(attr.Key, "gen_ai.") || strings.HasPrefix(attr.Key, "langfuse.")) {
 						protected = true
 					}
 				}
@@ -114,7 +114,7 @@ func (q *ScopedQuerier) authorize(ctx context.Context, body []byte) error {
 				// Inspect every raw span and every duplicate attribute, before
 				// Normalize can discard duplicate IDs or flatten attributes.
 				for _, attr := range span.Attributes {
-					if attr.Key != "ongrid.agent.session.id" && !(protected && attr.Key == "gen_ai.conversation.id") {
+					if attr.Key != "nexus_hilbert.agent.session.id" && !(protected && attr.Key == "gen_ai.conversation.id") {
 						continue
 					}
 					private = true
@@ -189,7 +189,7 @@ func (q *ScopedQuerier) authorize(ctx context.Context, body []byte) error {
 }
 
 func internalAgentScope(name string) bool {
-	return strings.HasPrefix(name, "github.com/ongridio/ongrid/internal/manager/biz/aiops/") || name == "github.com/ongridio/ongrid/internal/pkg/llm"
+	return strings.HasPrefix(name, "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/") || name == "github.com/abelit/nexus-hilbert/internal/pkg/llm"
 }
 
 func (q *ScopedQuerier) SearchTraces(ctx context.Context, opts tracequery.SearchOptions) (*tracequery.SearchResult, error) {
@@ -344,8 +344,8 @@ func (q *ScopedQuerier) TagValues(ctx context.Context, tag string) ([]string, er
 func privateAgentTag(tag string) bool {
 	key := strings.TrimPrefix(strings.TrimPrefix(tag, "span."), "resource.")
 	switch key {
-	case "ongrid.agent.session.id", "ongrid.agent.worker.id", "gen_ai.conversation.id",
-		"input.value", "output.value", "ongrid.skills.active",
+	case "nexus_hilbert.agent.session.id", "nexus_hilbert.agent.worker.id", "gen_ai.conversation.id",
+		"input.value", "output.value", "nexus_hilbert.skills.active",
 		"langfuse.observation.input", "langfuse.observation.output", "langfuse.observation.status_message":
 		return true
 	default:

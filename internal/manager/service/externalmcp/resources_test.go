@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/externalmcp"
-	"github.com/ongridio/ongrid/internal/pkg/integrationauth"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
 	"github.com/stretchr/testify/require"
 )
 

@@ -25,7 +25,7 @@ jobs:
           script: |
             const pr = context.payload.pull_request;
             const repo = context.repo;
-            const marker = '<!-- ongrid-commit-policy -->';
+            const marker = '<!-- nexus-hilbert-commit-policy -->';
             const status = (state, description) => github.rest.repos.createCommitStatus({
               ...repo, sha: pr.head.sha, context: 'commit-policy', state, description,
               target_url: `${context.serverUrl}/${repo.owner}/${repo.repo}/actions/runs/${context.runId}`,

@@ -8,7 +8,7 @@ import (
 	"github.com/cloudwego/eino/callbacks"
 	"github.com/prometheus/client_golang/prometheus"
 
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 func TestNewDefaultHandlers_AllWiredEmitsFive(t *testing.T) {

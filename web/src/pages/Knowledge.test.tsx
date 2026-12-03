@@ -63,7 +63,7 @@ function useBaseHandlers() {
 describe('KnowledgePage', () => {
   beforeEach(() => {
     // 固定语言，断言中文文案不受运行机器时区/浏览器语言影响。
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     useBaseHandlers();
   });
 

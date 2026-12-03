@@ -75,7 +75,7 @@ import BuiltInStorageAdvanced from './Advanced';
 //     for the trace signal
 //
 // Empty Loki/Tempo URL falls back to the docker-internal seed (set on
-// first boot from ONGRID_LOG_URL / ONGRID_TRACE_QUERY_URL); a
+// first boot from NEXUS_HILBERT_LOG_URL / NEXUS_HILBERT_TRACE_QUERY_URL); a
 // hostname with a dot or IP is treated as customer-supplied and
 // edges push directly there.
 export default function SettingsIntegrations() {
@@ -628,8 +628,8 @@ function GrafanaCard() {
           '填 Grafana 根地址 + Service Account Token，「测试」验通，「同步」自动把托管数据源和默认 dashboard 推到 Grafana 的 ',
           'Fill in the Grafana root URL + Service Account Token. "Test" verifies the connection; "Sync" pushes managed datasources and default dashboards into the Grafana ',
         )}
-        <code className="mx-1 font-mono text-zinc-400">ongrid</code>
-        {tr(' 文件夹。跳转过去仍然由用户在 Grafana 那边登录（Ongrid 不代登录）。', ' folder. Jumping to Grafana still requires the user to sign in there (Ongrid does not impersonate).')}
+        <code className="mx-1 font-mono text-zinc-400">nexus-hilbert</code>
+        {tr(' 文件夹。跳转过去仍然由用户在 Grafana 那边登录（Nexus Hilbert 不代登录）。', ' folder. Jumping to Grafana still requires the user to sign in there (Nexus Hilbert does not impersonate).')}
       </p>
 
       {loading ? (
@@ -768,13 +768,13 @@ function GrafanaDrilldownAdvanced() {
         <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
           <PromField
             label={tr('设备详情 Dashboard UID', 'Device detail Dashboard UID')}
-            hint={tr('安装包默认 provision 为 ongrid-server-detail；只有把面板复制到自己文件夹换了 UID 时才需要改', 'The installer provisions this as ongrid-server-detail by default; only change it if you copied the dashboard to your own folder with a new UID')}
+            hint={tr('安装包默认 provision 为 nexus-hilbert-server-detail；只有把面板复制到自己文件夹换了 UID 时才需要改', 'The installer provisions this as nexus-hilbert-server-detail by default; only change it if you copied the dashboard to your own folder with a new UID')}
             value={draft.grafanaDashboardUid}
             onChange={(v) => {
               setSavedFlag(false);
               setDraft((d) => ({ ...d, grafanaDashboardUid: v }));
             }}
-            placeholder="ongrid-server-detail"
+            placeholder="nexus-hilbert-server-detail"
           />
           <PromField
             label="Grafana orgId"
@@ -879,8 +879,8 @@ function useGrafanaExploreLink(datasource: string, expr: string): string | null 
     };
   }, []);
   if (!root) return null;
-  // datasource string is the managed uid (ongrid-loki / ongrid-tempo /
-  // ongrid-prometheus / ongrid-elasticsearch); derive the engine type for the v11
+  // datasource string is the managed uid (nexus-hilbert-loki / nexus-hilbert-tempo /
+  // nexus-hilbert-prometheus / nexus-hilbert-elasticsearch); derive the engine type for the v11
   // panes schema.
   const dsType = datasource.includes('tempo')
     ? 'tempo'
@@ -956,7 +956,7 @@ type ElasticsearchLogsForm = {
   tlsInsecure: boolean;
 };
 
-const defaultElasticsearchDataset = 'ongrid.system';
+const defaultElasticsearchDataset = 'nexus_hilbert.system';
 const defaultElasticsearchNamespace = 'default';
 
 const emptyElasticsearchLogsForm: ElasticsearchLogsForm = {
@@ -1002,8 +1002,8 @@ function LogsIntegrationCard() {
   const [error, setError] = useState<string | null>(null);
   const current = currentLogBackend(backend);
   const exploreUrl = useGrafanaExploreLink(
-    selected === 'elasticsearch' ? 'ongrid-elasticsearch' : 'ongrid-loki',
-    selected === 'elasticsearch' ? '*' : '{ongrid_source=~".+"}',
+    selected === 'elasticsearch' ? 'nexus-hilbert-elasticsearch' : 'nexus-hilbert-loki',
+    selected === 'elasticsearch' ? '*' : '{nexus_hilbert_source=~".+"}',
   );
 
   useAssistantPage('集成设置', 'Integrations', {
@@ -1397,8 +1397,8 @@ function ElasticsearchLogsCard({ current, exploreUrl, onBackendChange }: { curre
               </Select>
             </div>
             {form.authType === 'basic' ? <>
-              <PromField label={tr('ES 写入用户名', 'ES write username')} hint={tr('仅授予目标 data stream 的 auto_configure、create_doc 权限。', 'Grant auto_configure and create_doc on the target data stream only.')} value={form.writeUsername} onChange={(value) => update('writeUsername', value)} placeholder={form.writeCredentialRef ? tr('已保存；与密码一起留空可保留', 'Stored; leave both username and password blank to keep') : 'ongrid-writer'} />
-              <PromField label={tr('ES 查询用户名', 'ES query username')} hint={tr('需要 monitor、read 和 view_index_metadata 权限；可与写入账号相同。', 'Requires monitor, read, and view_index_metadata privileges; the write account can also be used.')} value={form.queryUsername} onChange={(value) => update('queryUsername', value)} placeholder={form.queryCredentialRef ? tr('已保存；与密码一起留空可保留', 'Stored; leave both username and password blank to keep') : 'ongrid-reader'} />
+              <PromField label={tr('ES 写入用户名', 'ES write username')} hint={tr('仅授予目标 data stream 的 auto_configure、create_doc 权限。', 'Grant auto_configure and create_doc on the target data stream only.')} value={form.writeUsername} onChange={(value) => update('writeUsername', value)} placeholder={form.writeCredentialRef ? tr('已保存；与密码一起留空可保留', 'Stored; leave both username and password blank to keep') : 'nexus-hilbert-writer'} />
+              <PromField label={tr('ES 查询用户名', 'ES query username')} hint={tr('需要 monitor、read 和 view_index_metadata 权限；可与写入账号相同。', 'Requires monitor, read, and view_index_metadata privileges; the write account can also be used.')} value={form.queryUsername} onChange={(value) => update('queryUsername', value)} placeholder={form.queryCredentialRef ? tr('已保存；与密码一起留空可保留', 'Stored; leave both username and password blank to keep') : 'nexus-hilbert-reader'} />
               <PromField label={tr('ES 写入密码', 'ES write password')} value={form.writePassword} onChange={(value) => update('writePassword', value)} sensitive revealed={revealedKeys.write} onToggleReveal={() => setRevealedKeys((current) => ({ ...current, write: !current.write }))} />
               <PromField label={tr('ES 查询密码', 'ES query password')} value={form.queryPassword} onChange={(value) => update('queryPassword', value)} sensitive revealed={revealedKeys.query} onToggleReveal={() => setRevealedKeys((current) => ({ ...current, query: !current.query }))} />
             </> : <>
@@ -1464,7 +1464,7 @@ function ElasticsearchLogsCard({ current, exploreUrl, onBackendChange }: { curre
 
 // LokiCard mirrors PrometheusCard. Admin fills in URL + optional basic
 // auth + TLS-skip; the manager seeds the URL on first boot from the
-// ONGRID_LOG_URL env var (default http://loki:3100, the docker-
+// NEXUS_HILBERT_LOG_URL env var (default http://loki:3100, the docker-
 // internal service). A URL whose hostname has no dot is treated as
 // the docker-internal default — edges fall through to manager nginx
 // /loki/api/v1/push instead. Override with a customer URL (e.g.
@@ -1766,7 +1766,7 @@ const emptyTempoForm: TempoForm = { url: '', basic_user: '', basic_password: '',
 function TempoCard() {
   const { tr } = useI18n();
   const count = usePluginCount('traces');
-  const exploreUrl = useGrafanaExploreLink('ongrid-tempo', '{}');
+  const exploreUrl = useGrafanaExploreLink('nexus-hilbert-tempo', '{}');
   const [server, setServer] = useState<TempoForm>(emptyTempoForm);
   const [draft, setDraft] = useState<TempoForm>(emptyTempoForm);
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});

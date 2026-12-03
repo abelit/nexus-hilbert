@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 )
 
 // ToolNameQueryAlertRules is the stable wire name the LLM sees.
@@ -17,7 +17,7 @@ const ToolNameQueryAlertRules = "query_alert_rules"
 
 // QueryAlertRulesDescription pushes the model toward this tool when the
 // question is "which rules exist / who's using rule X".
-const QueryAlertRulesDescription = "List ongrid alert rules filtered by kind, enabled flag, or a name substring. " +
+const QueryAlertRulesDescription = "List Nexus Hilbert alert rules filtered by kind, enabled flag, or a name substring. " +
 	"Use this for questions like '这条规则是谁在用' or 'show all metric_threshold rules'. " +
 	"Returns array of {id, rule_key, kind, name, scope_type, severity, enabled}."
 

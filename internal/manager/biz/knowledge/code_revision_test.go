@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func TestSourceRevisionPinsTagAcrossAllTools(t *testing.T) {

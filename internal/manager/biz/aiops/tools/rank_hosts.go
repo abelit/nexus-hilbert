@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
 )
 
 // ToolNameRankHosts is the stable wire name the LLM sees.

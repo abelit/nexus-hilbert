@@ -99,8 +99,8 @@ const TYPE_CARDS: TypeMeta[] = [
     group: 'generic',
     labelZh: 'Webhook',
     labelEn: 'Webhook',
-    hintZh: '通用 JSON webhook；secret 设置后会附 X-Ongrid-Signature。',
-    hintEn: 'Generic JSON webhook; if a secret is set the request carries X-Ongrid-Signature.',
+    hintZh: '通用 JSON webhook；secret 设置后会附 X-Nexus Hilbert-Signature。',
+    hintEn: 'Generic JSON webhook; if a secret is set the request carries X-Nexus Hilbert-Signature.',
     endpointPlaceholder: 'https://example.com/ingest',
   },
 ];
@@ -216,7 +216,7 @@ export default function SettingsNotifications() {
             <span className="font-medium">{tr('通知渠道', 'Notification channels')}</span>
           </div>
           {tr('告警 / 巡检 / 主动 AIOps 的单向外部落点。env 变量 ', 'One-way external sinks for alerts / inspections / proactive AIOps. The env var ')}
-          <code className="font-mono text-zinc-300">ONGRID_NOTIFY_*</code>
+          <code className="font-mono text-zinc-300">NEXUS_HILBERT_NOTIFY_*</code>
           {tr(' 启动时同步入库；UI 改动持久化到 DB，下次启动 env 不会覆盖。投递记录（成功 / 失败 / 重试）请查 ', ' is synced into the DB at startup; UI edits are persisted and not overwritten by env on next boot. Delivery records (success / failure / retry) live under ')}
           <b>{tr('设置 → 告警事件', 'Settings → Alert events')}</b>
           {tr('。需要双向 bot 会话请看 ', '. For two-way bot sessions, see ')}

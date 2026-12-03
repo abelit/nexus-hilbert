@@ -1,12 +1,12 @@
 // Package monitor holds the persistence entity for user-managed Monitor
 // page panels. Operators create / edit / delete panels through the SPA;
-// the rows are the source of truth and ongrid asynchronously mirrors
+// the rows are the source of truth and nexus-hilbert asynchronously mirrors
 // them into a single Grafana dashboard so deep-links / "在 Grafana 中
 //打开" keep working.
 //
-// One-way sync: ongrid is the source of truth. Edits made in Grafana to
+// One-way sync: nexus-hilbert is the source of truth. Edits made in Grafana to
 // the mirrored dashboard are NOT pulled back — operators wanting to keep
-// changes must round-trip through the ongrid UI.
+// changes must round-trip through the nexus-hilbert UI.
 package monitor
 
 import "time"

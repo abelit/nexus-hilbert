@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/setting"
-	"github.com/ongridio/ongrid/internal/pkg/promauth"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promauth"
 )
 
 func TestPromResolverTLSSettingOverridesFallback(t *testing.T) {

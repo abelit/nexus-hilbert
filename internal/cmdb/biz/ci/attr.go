@@ -5,8 +5,8 @@ package ci
 import (
 	"errors"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	"github.com/ongridio/ongrid/internal/cmdb/model/value"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 )
 
 // Errors surfaced by value planning. The HTTP layer maps these onto

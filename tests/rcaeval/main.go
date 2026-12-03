@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 	"github.com/prometheus/client_golang/prometheus"
 )
 
@@ -50,8 +50,8 @@ func command() error {
 	compare := flag.String("compare", "", "baseline output directory to compare in the report")
 	batchTokens := flag.Int("batch-tokens", 200000, "stop starting cases at this reported-token threshold")
 	cfg := runConfig{}
-	flag.StringVar(&cfg.Model, "model", envFirst("RCA_EVAL_MODEL", "ONGRID_OPENAI_MODEL", "OPENAI_MODEL"), "model ID (required in live mode)")
-	flag.StringVar(&cfg.BaseURL, "base-url", envFirst("RCA_EVAL_BASE_URL", "ONGRID_OPENAI_BASE_URL", "OPENAI_BASE_URL"), "OpenAI-compatible /v1 endpoint (required in live mode)")
+	flag.StringVar(&cfg.Model, "model", envFirst("RCA_EVAL_MODEL", "NEXUS_HILBERT_OPENAI_MODEL", "OPENAI_MODEL"), "model ID (required in live mode)")
+	flag.StringVar(&cfg.BaseURL, "base-url", envFirst("RCA_EVAL_BASE_URL", "NEXUS_HILBERT_OPENAI_BASE_URL", "OPENAI_BASE_URL"), "OpenAI-compatible /v1 endpoint (required in live mode)")
 	flag.IntVar(&cfg.MaxModelCalls, "max-model-calls", 16, "hard model-call limit per case, including extraction and specialists")
 	flag.IntVar(&cfg.MaxToolCalls, "max-tool-calls", 24, "hard tool-execution limit per case, including specialists")
 	flag.IntVar(&cfg.MaxTokens, "max-tokens", 60000, "stop new calls at this reported-token threshold; one reply may overshoot")
@@ -72,9 +72,9 @@ func command() error {
 	}
 	var client llm.Client
 	if *mode == "live" {
-		key := envFirst("RCA_EVAL_API_KEY", "ONGRID_OPENAI_API_KEY", "OPENAI_API_KEY")
+		key := envFirst("RCA_EVAL_API_KEY", "NEXUS_HILBERT_OPENAI_API_KEY", "OPENAI_API_KEY")
 		if cfg.Model == "" || cfg.BaseURL == "" || key == "" {
-			return fmt.Errorf("live mode needs model, base URL and RCA_EVAL_API_KEY (or ONGRID_OPENAI_API_KEY / OPENAI_API_KEY)")
+			return fmt.Errorf("live mode needs model, base URL and RCA_EVAL_API_KEY (or NEXUS_HILBERT_OPENAI_API_KEY / OPENAI_API_KEY)")
 		}
 		u, err := url.Parse(cfg.BaseURL)
 		if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "https" && u.Scheme != "http") {

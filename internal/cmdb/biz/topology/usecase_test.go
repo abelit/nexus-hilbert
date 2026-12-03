@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // The columns are varchar(64)/varchar(32). A longer value reaches MySQL in

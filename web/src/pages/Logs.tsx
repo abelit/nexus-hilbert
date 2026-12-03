@@ -678,7 +678,7 @@ export default function LogsPage() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `ongrid-logs-${new Date().toISOString().replace(/[:.]/g, '-')}.jsonl`;
+    anchor.download = `nexus-hilbert-logs-${new Date().toISOString().replace(/[:.]/g, '-')}.jsonl`;
     anchor.click();
     URL.revokeObjectURL(url);
   };

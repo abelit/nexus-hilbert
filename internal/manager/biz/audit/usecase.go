@@ -11,9 +11,9 @@ import (
 	"log/slog"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/audit"
-	"github.com/ongridio/ongrid/internal/pkg/auditctx"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
+	"github.com/abelit/nexus-hilbert/internal/pkg/auditctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Repo is the persistence seam the usecase consumes. Implemented by

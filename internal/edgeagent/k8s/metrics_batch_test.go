@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 func TestMetricsBatcherHonorsSampleLimitAndContinuesAfterFailure(t *testing.T) {

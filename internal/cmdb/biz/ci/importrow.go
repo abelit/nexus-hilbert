@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // Turning a spreadsheet into instances.

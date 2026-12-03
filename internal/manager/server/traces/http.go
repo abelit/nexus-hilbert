@@ -4,7 +4,7 @@
 // plane /v1/traces ingest route is auth_request-gated for OTLP push
 // only —).
 //
-// Routes mounted under /api/v1 by cmd/ongrid/main.go:
+// Routes mounted under /api/v1 by cmd/nexus-hilbert/main.go:
 //
 //	GET /v1/traces/search — proxy /api/search
 //	GET /v1/traces/{trace_id} — proxy /api/traces/<id>
@@ -22,9 +22,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tracequery"
-	"github.com/ongridio/ongrid/internal/pkg/tracing"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracequery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 // Querier is the narrow surface this handler needs. *tracequery.Client

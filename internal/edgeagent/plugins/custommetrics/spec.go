@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins/metricscommon"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins/metricscommon"
 )
 
 func parseSpec(spec map[string]interface{}) ([]metricscommon.Target, error) {

@@ -14,7 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	wsmodel "github.com/ongridio/ongrid/internal/manager/model/webshell"
+	wsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/webshell"
 )
 
 // Caller is the narrow tunnel surface used to invoke RPCs against
@@ -36,7 +36,7 @@ type Sink interface {
 // without needing a DB hit per request.
 type ActiveSession struct {
 	SessionID    string
-	OngridUserID uint64
+	UserID uint64
 	SSHUser      string
 	SSHPort      uint16
 	DeviceID     uint64
@@ -119,7 +119,7 @@ func (r *Router) CountByUser(userID uint64) int {
 	defer r.mu.RUnlock()
 	n := 0
 	for _, m := range r.meta {
-		if m.OngridUserID == userID {
+		if m.UserID == userID {
 			n++
 		}
 	}
@@ -204,7 +204,7 @@ func (r *Router) StdoutBytes(sid string) uint64 {
 }
 
 // Recorder is the narrow audit surface. *data/webshell/store.Repo
-// satisfies it via the small adapter in cmd/ongrid wiring.
+// satisfies it via the small adapter in cmd/nexus-hilbert wiring.
 type Recorder interface {
 	Open(ctx context.Context, s *wsmodel.Session) error
 	SetHostFingerprint(ctx context.Context, sessionID, fingerprint string) error

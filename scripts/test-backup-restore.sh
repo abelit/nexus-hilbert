@@ -38,9 +38,9 @@ mkdir -p "$install_dir/certs" \
 cp "$repo_root/deploy/install/docker-compose.yml" "$install_dir/docker-compose.yml"
 printf 'v9.9.9\n' >"$install_dir/VERSION"
 cat >"$install_dir/.env" <<EOF
-ONGRID_VERSION=v9.9.9
-ONGRID_DATA_DIR=$data_dir
-ONGRID_LOG_DIR=$tmp_dir/log
+NEXUS_HILBERT_VERSION=v9.9.9
+NEXUS_HILBERT_DATA_DIR=$data_dir
+NEXUS_HILBERT_LOG_DIR=$tmp_dir/log
 MYSQL_ROOT_PASSWORD=test-root
 EOF
 printf 'test-cert\n' >"$install_dir/certs/tls.crt"
@@ -82,7 +82,7 @@ case "$sub" in
         printf 'Docker Compose version v2.24.0\n'
         ;;
     ps)
-        printf '%s\n' ${FAKE_RUNNING_SERVICES:-mysql ongrid ongrid-cmdb rustfs qdrant}
+        printf '%s\n' ${FAKE_RUNNING_SERVICES:-mysql nexus-hilbert-manager nexus-hilbert-cmdb rustfs qdrant}
         ;;
     stop|start|down|up)
         ;;
@@ -100,8 +100,9 @@ case "$sub" in
         if [[ "$command" == *mysqladmin* ]]; then
             exit 0
         elif [[ "$command" == *mysqldump* ]]; then
-            printf 'CREATE DATABASE ongrid;\nUSE ongrid;\nCREATE TABLE demo (id int);\n'
+            printf 'CREATE DATABASE nexus_hilbert;\nUSE nexus_hilbert;\nCREATE TABLE demo (id int);\n'
         elif [[ "$command" == *mysql* ]]; then
+            printf '%s\n' "$command" >>"${FAKE_MYSQL_COMMAND_LOG:?}"
             cat >"${FAKE_MYSQL_IMPORT:?}"
         else
             printf 'fake docker: unexpected exec command: %s\n' "$command" >&2
@@ -119,17 +120,20 @@ chmod +x "$fake_bin/docker"
 export PATH="$fake_bin:$PATH"
 export FAKE_DOCKER_LOG="$tmp_dir/docker.log"
 export FAKE_MYSQL_IMPORT="$tmp_dir/import.sql"
+export FAKE_MYSQL_COMMAND_LOG="$tmp_dir/mysql-command.log"
 : >"$FAKE_DOCKER_LOG"
 : >"$FAKE_MYSQL_IMPORT"
+: >"$FAKE_MYSQL_COMMAND_LOG"
+: >"$FAKE_MYSQL_COMMAND_LOG"
 
 # ---------- backup ----------
-ONGRID_INSTALL_DIR="$install_dir" bash "$backup_script" --output "$backup_dir" \
+NEXUS_HILBERT_INSTALL_DIR="$install_dir" bash "$backup_script" --output "$backup_dir" \
     >"$tmp_dir/backup.log" 2>&1 || {
     cat "$tmp_dir/backup.log" >&2
     fail "backup failed"
 }
 
-archive=$(find "$backup_dir" -maxdepth 1 -type f -name 'ongrid-backup-*.tar.gz' | head -n1)
+archive=$(find "$backup_dir" -maxdepth 1 -type f -name 'nexus-hilbert-backup-*.tar.gz' | head -n1)
 [[ -n "$archive" ]] || fail "backup did not create an archive"
 [[ "$(stat -c %a "$archive")" == "600" ]] || fail "backup archive is not mode 600"
 
@@ -137,7 +141,7 @@ tar -tzf "$archive" >"$tmp_dir/archive.list"
 for required in \
     ./manifest.env \
     ./manifest.sha256 \
-    ./mysql/ongrid.sql.gz \
+    ./mysql/nexus_hilbert.sql.gz \
     ./data/rustfs.tar.gz \
     ./data/cmdb-files.tar.gz \
     ./data/qdrant.tar.gz \
@@ -159,7 +163,7 @@ fi
 
 mkdir -p "$tmp_dir/extract"
 tar -xzf "$archive" -C "$tmp_dir/extract"
-gzip -dc "$tmp_dir/extract/mysql/ongrid.sql.gz" | grep -Fq 'CREATE DATABASE ongrid' \
+gzip -dc "$tmp_dir/extract/mysql/nexus_hilbert.sql.gz" | grep -Fq 'CREATE DATABASE nexus_hilbert' \
     || fail "MySQL dump was not captured"
 tar -tzf "$tmp_dir/extract/data/rustfs.tar.gz" | grep -Fq 'rustfs/object.bin' \
     || fail "rustfs data was not archived"
@@ -178,8 +182,9 @@ rm -f "$data_dir/cmdb-files/a.txt"
 printf '# keep-me\n' >>"$install_dir/.env"
 : >"$FAKE_DOCKER_LOG"
 : >"$FAKE_MYSQL_IMPORT"
+: >"$FAKE_MYSQL_COMMAND_LOG"
 
-ONGRID_INSTALL_DIR="$install_dir" bash "$restore_script" "$archive" --yes --no-start \
+NEXUS_HILBERT_INSTALL_DIR="$install_dir" bash "$restore_script" "$archive" --yes --no-start \
     >"$tmp_dir/restore.log" 2>&1 || {
     cat "$tmp_dir/restore.log" >&2
     fail "restore failed"
@@ -191,7 +196,7 @@ ONGRID_INSTALL_DIR="$install_dir" bash "$restore_script" "$archive" --yes --no-s
     || fail "restore did not restore cmdb-files data"
 [[ "$(cat "$data_dir/workspace/note.txt")" == "workspace-file" ]] \
     || fail "restore did not restore workspace data"
-grep -Fq 'CREATE DATABASE ongrid' "$FAKE_MYSQL_IMPORT" \
+grep -Fq 'CREATE DATABASE nexus_hilbert' "$FAKE_MYSQL_IMPORT" \
     || fail "restore did not import the MySQL dump"
 grep -Fq '# keep-me' "$install_dir/.env" \
     || fail "restore overwrote .env without --with-config"
@@ -207,16 +212,50 @@ if grep -Eq ' up -d$' "$FAKE_DOCKER_LOG"; then
     fail "restore started the full stack despite --no-start"
 fi
 
+# ---------- a pre-rebrand archive imports into the renamed database ----------
+legacy_dir="$tmp_dir/legacy"
+mkdir -p "$legacy_dir"
+tar -xzf "$archive" -C "$legacy_dir"
+gzip -dc "$legacy_dir/mysql/nexus_hilbert.sql.gz" \
+    | sed 's/nexus_hilbert/ongrid/g' \
+    | gzip -c >"$legacy_dir/mysql/ongrid.sql.gz"
+rm -f "$legacy_dir/mysql/nexus_hilbert.sql.gz"
+(
+    cd "$legacy_dir"
+    find . -type f ! -name manifest.sha256 -print0 \
+        | sort -z \
+        | xargs -0 sha256sum >manifest.sha256
+)
+tar -czf "$tmp_dir/legacy.tar.gz" -C "$legacy_dir" .
+: >"$FAKE_DOCKER_LOG"
+: >"$FAKE_MYSQL_IMPORT"
+: >"$FAKE_MYSQL_COMMAND_LOG"
+
+NEXUS_HILBERT_INSTALL_DIR="$install_dir" bash "$restore_script" "$tmp_dir/legacy.tar.gz" \
+    --yes --no-start >"$tmp_dir/legacy-restore.log" 2>&1 || {
+    cat "$tmp_dir/legacy-restore.log" >&2
+    fail "restore rejected a legacy archive"
+}
+grep -Fq 'CREATE TABLE demo' "$FAKE_MYSQL_IMPORT" \
+    || fail "legacy restore lost the dump body"
+if grep -Fq 'CREATE DATABASE ongrid' "$FAKE_MYSQL_IMPORT" \
+    || grep -Fq 'USE ongrid' "$FAKE_MYSQL_IMPORT"; then
+    fail "legacy restore imported into the old database"
+fi
+grep -Fq 'nexus_hilbert' "$FAKE_MYSQL_COMMAND_LOG" \
+    || fail "legacy restore did not target nexus_hilbert"
+
 # ---------- tampered archive is rejected before touching data ----------
 printf 'original\n' >"$data_dir/rustfs/object.bin"
 mkdir -p "$tmp_dir/tamper"
 tar -xzf "$archive" -C "$tmp_dir/tamper"
-printf 'tampered' >>"$tmp_dir/tamper/mysql/ongrid.sql.gz"
+printf 'tampered' >>"$tmp_dir/tamper/mysql/nexus_hilbert.sql.gz"
 tar -czf "$tmp_dir/tampered.tar.gz" -C "$tmp_dir/tamper" .
 : >"$FAKE_DOCKER_LOG"
 : >"$FAKE_MYSQL_IMPORT"
+: >"$FAKE_MYSQL_COMMAND_LOG"
 
-if ONGRID_INSTALL_DIR="$install_dir" bash "$restore_script" "$tmp_dir/tampered.tar.gz" \
+if NEXUS_HILBERT_INSTALL_DIR="$install_dir" bash "$restore_script" "$tmp_dir/tampered.tar.gz" \
     --yes --no-start >"$tmp_dir/tampered.log" 2>&1; then
     fail "restore accepted an archive with a bad checksum"
 fi
@@ -252,7 +291,7 @@ MV
 chmod +x "$tmp_dir/fail-bin/mv"
 : >"$FAKE_DOCKER_LOG"
 
-if PATH="$tmp_dir/fail-bin:$PATH" ONGRID_INSTALL_DIR="$install_dir" \
+if PATH="$tmp_dir/fail-bin:$PATH" NEXUS_HILBERT_INSTALL_DIR="$install_dir" \
     bash "$restore_script" "$archive" --yes --no-start >"$tmp_dir/rollback.log" 2>&1; then
     fail "restore succeeded even though a data directory could not be moved aside"
 fi
@@ -265,7 +304,7 @@ fi
 
 # ---------- --with-config is rolled back together with the data ----------
 printf '# with-config-marker\n' >>"$install_dir/.env"
-if PATH="$tmp_dir/fail-bin:$PATH" ONGRID_INSTALL_DIR="$install_dir" \
+if PATH="$tmp_dir/fail-bin:$PATH" NEXUS_HILBERT_INSTALL_DIR="$install_dir" \
     bash "$restore_script" "$archive" --yes --no-start --with-config \
     >"$tmp_dir/config-rollback.log" 2>&1; then
     fail "restore succeeded even though a data directory could not be moved aside"
@@ -276,7 +315,8 @@ grep -Fq '# with-config-marker' "$install_dir/.env" \
 # ---------- --with-config replaces .env only on success ----------
 : >"$FAKE_DOCKER_LOG"
 : >"$FAKE_MYSQL_IMPORT"
-ONGRID_INSTALL_DIR="$install_dir" bash "$restore_script" "$archive" --yes --no-start \
+: >"$FAKE_MYSQL_COMMAND_LOG"
+NEXUS_HILBERT_INSTALL_DIR="$install_dir" bash "$restore_script" "$archive" --yes --no-start \
     --with-config >"$tmp_dir/config-restore.log" 2>&1 || {
     cat "$tmp_dir/config-restore.log" >&2
     fail "restore --with-config failed"
@@ -284,21 +324,21 @@ ONGRID_INSTALL_DIR="$install_dir" bash "$restore_script" "$archive" --yes --no-s
 if grep -Fq '# with-config-marker' "$install_dir/.env"; then
     fail "restore --with-config did not replace .env"
 fi
-grep -Fq "ONGRID_DATA_DIR=$data_dir" "$install_dir/.env" \
+grep -Fq "NEXUS_HILBERT_DATA_DIR=$data_dir" "$install_dir/.env" \
     || fail "restore --with-config wrote an .env with the wrong data directory"
-grep -Fq 'CREATE DATABASE ongrid' "$FAKE_MYSQL_IMPORT" \
+grep -Fq 'CREATE DATABASE nexus_hilbert' "$FAKE_MYSQL_IMPORT" \
     || fail "restore --with-config did not import the MySQL dump"
 
 # ---------- retention ----------
 mkdir -p "$tmp_dir/retention"
 printf 'old\n' >"$tmp_dir/retention/ongrid-backup-v0.0.0-20000101T000000Z.tar.gz"
 : >"$FAKE_DOCKER_LOG"
-ONGRID_INSTALL_DIR="$install_dir" bash "$backup_script" --output "$tmp_dir/retention" --keep 1 \
+NEXUS_HILBERT_INSTALL_DIR="$install_dir" bash "$backup_script" --output "$tmp_dir/retention" --keep 1 \
     >"$tmp_dir/retention.log" 2>&1 || {
     cat "$tmp_dir/retention.log" >&2
     fail "backup with --keep failed"
 }
-[[ "$(find "$tmp_dir/retention" -maxdepth 1 -type f -name 'ongrid-backup-*.tar.gz' | wc -l)" -eq 1 ]] \
+[[ "$(find "$tmp_dir/retention" -maxdepth 1 -type f -name 'nexus-hilbert-backup-*.tar.gz' -o -name 'ongrid-backup-*.tar.gz' | wc -l)" -eq 1 ]] \
     || fail "--keep 1 did not prune old archives"
 
 printf 'backup/restore tests passed\n'

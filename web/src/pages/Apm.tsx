@@ -413,7 +413,7 @@ export default function ApmPage() {
             conditions: [],
             name: `APM ${params.get('service_name')} ${metric}`,
             spec: { expr: template.expr },
-            runbook_url: 'https://github.com/ongridio/ongrid/blob/main/' + template.runbook_path,
+            runbook_url: 'https://github.com/abelit/nexus-hilbert/blob/main/' + template.runbook_path,
           },
         },
       });

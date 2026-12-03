@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 
-	managerbizdevice "github.com/ongridio/ongrid/internal/manager/biz/device"
-	managerbizedge "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	managerbizdevice "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	managerbizedge "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // AutoAPMEnvironmentProvider resolves the host environment inherited by an Edge.

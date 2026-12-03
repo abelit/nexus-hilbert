@@ -10,13 +10,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	bridge "github.com/ongridio/ongrid/internal/manager/biz/imbridge"
+	bridge "github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge"
 	"io"
 	"net/http"
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/imbridge/imformat"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge/imformat"
 )
 
 // maxCallRetries bounds retries on rate-limit (429) and transient server (5xx)

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/report"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/report"
 )
 
 // Deliverer fans a finished report out to notification channels. It's a

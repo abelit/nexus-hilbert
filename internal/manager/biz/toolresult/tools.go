@@ -9,9 +9,9 @@ import (
 	"sync/atomic"
 
 	"github.com/google/uuid"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/pkg/resultfile"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultfile"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 )
 
 // BindTools selects a single delivery mode after persona filtering. Saved-result

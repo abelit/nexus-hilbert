@@ -5,7 +5,7 @@ tags: [alerting, rules, severities]
 
 # Alerting Model
 
-Ongrid uses a two-dimensional taxonomy for alert rules, plus a small set
+Nexus Hilbert uses a two-dimensional taxonomy for alert rules, plus a small set
 of operational primitives (severity, suppression, runbook). Understanding
 the taxonomy is what stops your alert tree from becoming spaghetti.
 

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
 )
 
 func TestRenderPprofProfileMode(t *testing.T) {
@@ -34,7 +34,7 @@ func TestRenderCPUFromApplicationPprof(t *testing.T) {
 	body, err := renderRuntime(plugins.PluginConfig{
 		EdgeID: 42, Endpoint: "https://manager.example/v1development/profiles",
 		Spec: map[string]any{"runtime_target": map[string]any{
-			"url": "http://127.0.0.1:6060/debug/pprof/profile?seconds=30", "profile_type": "cpu", "service_name": "ongrid-edge",
+			"url": "http://127.0.0.1:6060/debug/pprof/profile?seconds=30", "profile_type": "cpu", "service_name": "nexus-hilbert-edge",
 		}},
 	})
 	if err != nil || !strings.Contains(string(body), "profile.type") || !strings.Contains(string(body), "cpu") {

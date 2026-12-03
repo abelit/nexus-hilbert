@@ -9,10 +9,10 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	pagesbiz "github.com/ongridio/ongrid/internal/manager/biz/pages"
-	pagesdata "github.com/ongridio/ongrid/internal/manager/data/pages"
-	"github.com/ongridio/ongrid/internal/manager/server/pages"
-	"github.com/ongridio/ongrid/internal/pkg/auth"
+	pagesbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/pages"
+	pagesdata "github.com/abelit/nexus-hilbert/internal/manager/data/pages"
+	"github.com/abelit/nexus-hilbert/internal/manager/server/pages"
+	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
 )
 
 func TestPageRoutesAuthenticationSharingAndDeletion(t *testing.T) {

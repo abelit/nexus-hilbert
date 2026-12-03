@@ -10,7 +10,7 @@ package slices
 import (
 	stdslices "slices"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
 )
 
 func Contains[S ~[]E, E comparable](s S, v E) bool { return stdslices.Contains(s, v) }

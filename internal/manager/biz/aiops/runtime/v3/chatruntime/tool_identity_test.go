@@ -2,9 +2,9 @@ package chatruntime
 
 import (
 	"context"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 	"github.com/cloudwego/eino/schema"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
 	"github.com/stretchr/testify/require"
 	"sync/atomic"
 	"testing"

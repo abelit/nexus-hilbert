@@ -5,14 +5,14 @@ package store
 import (
 	"gorm.io/gorm"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/report"
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/report"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 )
 
 // Migrate registers the report tables with gorm AutoMigrate. AutoMigrate
 // adds new columns/indexes but never drops or narrows existing ones, so
 // re-running on every boot is safe. Wired into the manager startup
-// migration list in cmd/ongrid/main.go.
+// migration list in cmd/nexus-hilbert/main.go.
 func Migrate(db *gorm.DB) error {
 	if dbx.NeedsDeleteMarkerMigration(db, model.Report{}.TableName()) {
 		if err := dbx.DropIndexes(

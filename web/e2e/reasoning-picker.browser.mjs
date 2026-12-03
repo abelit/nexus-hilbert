@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 
 export async function checkReasoningPickerLayout(page, screenshots) {
-  const previous = await page.evaluate(() => ({ locale: localStorage.getItem('ongrid-locale'), classes: document.documentElement.className }));
+  const previous = await page.evaluate(() => ({ locale: localStorage.getItem('nexus-hilbert-locale'), classes: document.documentElement.className }));
   const results = [];
   try {
     for (const width of [390, 768, 1280, 1920]) {
@@ -13,8 +13,8 @@ export async function checkReasoningPickerLayout(page, screenshots) {
       for (const locale of ['zh-CN', 'en-US']) {
         for (const theme of ['light', 'dark']) {
           await page.evaluate(({ locale, theme }) => {
-            localStorage.setItem('ongrid-locale', locale);
-            window.dispatchEvent(new CustomEvent('ongrid-locale-change', { detail: locale }));
+            localStorage.setItem('nexus-hilbert-locale', locale);
+            window.dispatchEvent(new CustomEvent('nexus-hilbert-locale-change', { detail: locale }));
             document.documentElement.classList.remove('dark', 'light');
             document.documentElement.classList.add(theme);
           }, { locale, theme });
@@ -54,9 +54,9 @@ export async function checkReasoningPickerLayout(page, screenshots) {
     }
   } finally {
     await page.evaluate(previous => {
-      if (previous.locale === null) localStorage.removeItem('ongrid-locale');
-      else localStorage.setItem('ongrid-locale', previous.locale);
-      window.dispatchEvent(new CustomEvent('ongrid-locale-change', { detail: previous.locale || 'zh-CN' }));
+      if (previous.locale === null) localStorage.removeItem('nexus-hilbert-locale');
+      else localStorage.setItem('nexus-hilbert-locale', previous.locale);
+      window.dispatchEvent(new CustomEvent('nexus-hilbert-locale-change', { detail: previous.locale || 'zh-CN' }));
       document.documentElement.className = previous.classes;
     }, previous);
     await page.cdp('Emulation.clearDeviceMetricsOverride');

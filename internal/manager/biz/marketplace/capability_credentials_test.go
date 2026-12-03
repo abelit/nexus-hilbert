@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/chatruntime"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/chatruntime"
 )
 
 // TestBuildCapabilityDeclaration_BareSkillCredentials guards the terraform-runner

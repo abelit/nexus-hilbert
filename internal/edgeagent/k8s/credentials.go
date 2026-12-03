@@ -22,10 +22,11 @@ import (
 	"strings"
 	"time"
 
-	edgeconfig "github.com/ongridio/ongrid/internal/edgeagent/config"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
-	"github.com/ongridio/ongrid/internal/pkg/config"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	edgeconfig "github.com/abelit/nexus-hilbert/internal/edgeagent/config"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/config"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 const (
@@ -54,7 +55,7 @@ type k8sSecretClient struct {
 }
 
 func loadStoredK8sCredential(ctx context.Context, cfg *config.Config, info *tunnel.KubernetesInfo, log *slog.Logger) (*k8sStoredCredential, error) {
-	if filePath := strings.TrimSpace(os.Getenv("ONGRID_K8S_CREDENTIAL_FILE")); filePath != "" {
+	if filePath := strings.TrimSpace(envcompat.Get("K8S_CREDENTIAL_FILE")); filePath != "" {
 		return loadStoredK8sCredentialFile(cfg, info, filePath, log)
 	}
 	client, err := newK8sSecretClient(info)
@@ -100,7 +101,7 @@ func loadStoredK8sCredential(ctx context.Context, cfg *config.Config, info *tunn
 }
 
 func storeK8sCredential(ctx context.Context, info *tunnel.KubernetesInfo, out k8sEnrollResponse, cfg *config.Config) error {
-	if filePath := strings.TrimSpace(os.Getenv("ONGRID_K8S_CREDENTIAL_FILE")); filePath != "" {
+	if filePath := strings.TrimSpace(envcompat.Get("K8S_CREDENTIAL_FILE")); filePath != "" {
 		return storeK8sCredentialFile(info, out, cfg, filePath)
 	}
 	client, err := newK8sSecretClient(info)
@@ -137,7 +138,7 @@ func storeK8sCredential(ctx context.Context, info *tunnel.KubernetesInfo, out k8
 		telemetry := *out.Telemetry
 		applyManagerTelemetryTLS(&telemetry, out.ManagerPublicURL, telemetry.ManagerPublicURL)
 		telemetryClient := *client
-		if secretName := strings.TrimSpace(os.Getenv("ONGRID_K8S_TELEMETRY_SECRET")); secretName != "" {
+		if secretName := strings.TrimSpace(envcompat.Get("K8S_TELEMETRY_SECRET")); secretName != "" {
 			telemetryClient.secretName = secretName
 		}
 		if err := telemetryClient.patchDataKeys(ctx, telemetrySecretData(telemetry)); err != nil {
@@ -158,7 +159,7 @@ func storeK8sTelemetryConfig(ctx context.Context, info *tunnel.KubernetesInfo, t
 	if client == nil {
 		return fmt.Errorf("kubernetes credential secret client is unavailable")
 	}
-	if secretName := strings.TrimSpace(os.Getenv("ONGRID_K8S_TELEMETRY_SECRET")); secretName != "" {
+	if secretName := strings.TrimSpace(envcompat.Get("K8S_TELEMETRY_SECRET")); secretName != "" {
 		client.secretName = secretName
 	}
 	desired := telemetrySecretData(telemetry)
@@ -183,7 +184,7 @@ func loadK8sTelemetryCredential(ctx context.Context, info *tunnel.KubernetesInfo
 	if client == nil {
 		return "", "", false, fmt.Errorf("kubernetes credential secret client is unavailable")
 	}
-	if secretName := strings.TrimSpace(os.Getenv("ONGRID_K8S_TELEMETRY_SECRET")); secretName != "" {
+	if secretName := strings.TrimSpace(envcompat.Get("K8S_TELEMETRY_SECRET")); secretName != "" {
 		client.secretName = secretName
 	}
 	data, found, err := client.getData(ctx)
@@ -258,7 +259,7 @@ func storeK8sCredentialFile(info *tunnel.KubernetesInfo, out k8sEnrollResponse, 
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return fmt.Errorf("create k8s credential directory: %w", err)
 	}
-	tmp, err := os.CreateTemp(dir, ".ongrid-credential-")
+	tmp, err := os.CreateTemp(dir, ".nexus-hilbert-credential-")
 	if err != nil {
 		return fmt.Errorf("create temporary k8s credential file: %w", err)
 	}
@@ -313,7 +314,7 @@ func k8sCredentialKey(info *tunnel.KubernetesInfo) string {
 }
 
 func newK8sSecretClient(info *tunnel.KubernetesInfo) (*k8sSecretClient, error) {
-	secretName := strings.TrimSpace(os.Getenv("ONGRID_K8S_CREDENTIAL_SECRET"))
+	secretName := strings.TrimSpace(envcompat.Get("K8S_CREDENTIAL_SECRET"))
 	if secretName == "" {
 		return nil, nil
 	}
@@ -491,7 +492,7 @@ func dataContainsValues(current, desired map[string][]byte) bool {
 // Manager-origin signals only. External backends keep the TLS policy resolved
 // by Manager from their integration settings.
 func applyManagerTelemetryTLS(in *k8sTelemetryConfig, managerURLs ...string) {
-	if in == nil || !edgeconfig.EnvBool("ONGRID_K8S_ENROLL_TLS_INSECURE", false) {
+	if in == nil || !edgeconfig.EnvBool("NEXUS_HILBERT_K8S_ENROLL_TLS_INSECURE", false) {
 		return
 	}
 	managerOrigins := make([]*url.URL, 0, len(managerURLs))
@@ -549,7 +550,7 @@ func LoadAppMetricsScope(ctx context.Context, info *tunnel.KubernetesInfo) (auto
 	if client == nil {
 		return autoapm.MetricsScope{}, nil
 	}
-	client.secretName = edgeconfig.EnvOr("ONGRID_K8S_TELEMETRY_SECRET", client.secretName)
+	client.secretName = edgeconfig.EnvOr("NEXUS_HILBERT_K8S_TELEMETRY_SECRET", client.secretName)
 	data, _, err := client.getData(ctx)
 	if err != nil {
 		return autoapm.MetricsScope{}, err

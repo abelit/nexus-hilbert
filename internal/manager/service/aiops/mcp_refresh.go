@@ -5,12 +5,12 @@ import (
 	"log/slog"
 	"time"
 
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	aiopstoolsbase "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	aiopstoolsdec "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/decorators"
-	managerbizmcp "github.com/ongridio/ongrid/internal/manager/biz/mcp"
-	managermodelmcp "github.com/ongridio/ongrid/internal/manager/model/mcp"
-	"github.com/ongridio/ongrid/internal/pkg/mcpclient"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	aiopstoolsbase "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	aiopstoolsdec "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/decorators"
+	managerbizmcp "github.com/abelit/nexus-hilbert/internal/manager/biz/mcp"
+	managermodelmcp "github.com/abelit/nexus-hilbert/internal/manager/model/mcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/mcpclient"
 )
 
 type toolSourceRuntime interface {

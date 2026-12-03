@@ -218,7 +218,7 @@ export function MonitorPanelModal({ open, panel, onClose, onSubmit }: MonitorPan
           </div>
         )}
         <p className="text-[11px] text-zinc-500">
-          {tr('保存后会异步同步到 Grafana 的 ongrid-monitor 仪表盘（单向：ongrid → Grafana）。同步失败不影响本面板渲染。', 'After save, the panel is asynchronously synced to the Grafana ongrid-monitor dashboard (one-way: ongrid → Grafana). A sync failure does not affect rendering here.')}
+          {tr('保存后会异步同步到 Grafana 的 nexus-hilbert-monitor 仪表盘（单向：Nexus Hilbert → Grafana）。同步失败不影响本面板渲染。', 'After save, the panel is asynchronously synced to the Grafana nexus-hilbert-monitor dashboard (one-way: Nexus Hilbert → Grafana). A sync failure does not affect rendering here.')}
         </p>
       </form>
     </Modal>

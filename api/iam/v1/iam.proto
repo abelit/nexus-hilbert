@@ -1,10 +1,10 @@
 syntax = "proto3";
 
-package ongrid.iam.v1;
+package nexus.hilbert.iam.v1;
 
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/singchia/ongrid/api/gen/iam/v1;iamv1";
+option go_package = "github.com/abelit/nexus-hilbert/api/gen/iam/v1;iamv1";
 
 // IamService 负责登录、JWT 签发、Org / User / Membership 管理。
 // 所有 RPC 都不在请求体里带 org_id / user_id — 那些来自 JWT claims 与 URL path，

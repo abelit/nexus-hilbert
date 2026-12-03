@@ -257,10 +257,10 @@ function FloatingAssistant() {
       </Button>
     </div>
     <Dialog open={open} onOpenChange={setOpen} modal={narrow} disablePointerDismissal>
-      <DialogContent ref={placement.setPanel} id="floating-assistant" placement="assistant" data-expanded={expanded || undefined} initialFocus={narrow ? undefined : input} finalFocus={isHome ? undefined : launcher} aria-label={tr('Ongrid AI 助理', 'Ongrid AI assistant')}>
+      <DialogContent ref={placement.setPanel} id="floating-assistant" placement="assistant" data-expanded={expanded || undefined} initialFocus={narrow ? undefined : input} finalFocus={isHome ? undefined : launcher} aria-label={tr('Nexus Hilbert AI 助理', 'Nexus Hilbert AI assistant')}>
         <header className="flex shrink-0 items-center gap-1 border-b border-border px-3 py-2 pl-4 min-[601px]:touch-none min-[601px]:select-none min-[601px]:cursor-grab min-[601px]:active:cursor-grabbing" {...(narrow ? {} : placement.handlers)}>
           <img src="/favicon.svg" draggable={false} alt="" className="mr-1 h-5 w-5" />
-          <DialogTitle tabIndex={narrow ? undefined : 0} title={narrow ? undefined : moveHint} aria-describedby={narrow ? undefined : "assistant-move-hint"} className="min-w-0 flex-1 rounded-sm text-sm font-semibold">{tr('Ongrid AI 助理', 'Ongrid AI assistant')}</DialogTitle>
+          <DialogTitle tabIndex={narrow ? undefined : 0} title={narrow ? undefined : moveHint} aria-describedby={narrow ? undefined : "assistant-move-hint"} className="min-w-0 flex-1 rounded-sm text-sm font-semibold">{tr('Nexus Hilbert AI 助理', 'Nexus Hilbert AI assistant')}</DialogTitle>
           <Button variant="subtle" size="icon" disabled={locked} title={tr('新对话', 'New conversation')} aria-label={tr('新对话', 'New conversation')} onClick={() => void startNew()}><Plus size={17}/></Button>
           <Button variant="subtle" size="icon" disabled={locked} aria-pressed={history} title={tr('会话历史', 'Conversation history')} aria-label={tr('会话历史', 'Conversation history')} onClick={() => setHistory(v => !v)}><History size={17}/></Button>
           <Button variant="subtle" size="icon" aria-pressed={expanded} title={expanded ? tr('还原窗口', 'Restore window') : tr('展开窗口', 'Expand window')} aria-label={expanded ? tr('还原窗口', 'Restore window') : tr('展开窗口', 'Expand window')} onClick={() => setExpanded(v => !v)}>{expanded ? <Minimize2 size={16}/> : <Maximize2 size={16}/>}</Button>
@@ -280,7 +280,7 @@ function FloatingAssistant() {
         <div ref={scroller} className="min-h-0 flex-1 overflow-auto">
           {!messages.length && <div className="og-assistant-welcome">
             <img src="/favicon.svg" alt="" width={43} height={43} className="mb-6" />
-            <h2 className="text-[27px] font-semibold leading-snug tracking-tight">{tr('你好，我是 ', 'Hello, I’m your ')}<span className="text-accent">{tr('Ongrid 助理', 'Ongrid assistant')}</span></h2>
+            <h2 className="text-[27px] font-semibold leading-snug tracking-tight">{tr('你好，我是 ', 'Hello, I’m your ')}<span className="text-accent">{tr('Nexus Hilbert 助理', 'Nexus Hilbert assistant')}</span></h2>
             <p className="mt-1.5 text-[13px] leading-relaxed text-text-muted">{snapshot
               ? tr('可以直接问我关于「' + snapshot.page + '」的问题。', 'Ask me about this view: ' + snapshot.page + '.')
               : tr('可以直接提问，也可以在下方附上页面引用。', 'Ask a question, or attach the current view below.')}</p>
@@ -293,7 +293,7 @@ function FloatingAssistant() {
           </div>}
           <div role="log" aria-live="polite" className="space-y-3 break-words px-4">
             {messages.filter(m => m.role !== 'system' && (m.role !== 'assistant' || m.content || m.tool_calls?.length)).map(m => <div key={m.id} className="first:pt-4">
-              {m.role === 'assistant' && <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold"><img src="/favicon.svg" alt="" width={16} height={16}/>{tr('Ongrid 助理', 'Ongrid assistant')}</div>}
+              {m.role === 'assistant' && <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold"><img src="/favicon.svg" alt="" width={16} height={16}/>{tr('Nexus Hilbert 助理', 'Nexus Hilbert assistant')}</div>}
               <MessageBubble message={m} messages={messages} sessionId={sessionId} hideActiveOperations/>
             </div>)}
           </div>

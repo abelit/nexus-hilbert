@@ -8,10 +8,10 @@ import (
 
 	"gorm.io/gorm"
 
-	cibiz "github.com/ongridio/ongrid/internal/cmdb/biz/ci"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
-	"github.com/ongridio/ongrid/internal/cmdb/model/value"
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 )
 
 // The batch write and the batched identity lookup a sheet needs.

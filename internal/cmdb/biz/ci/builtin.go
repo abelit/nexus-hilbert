@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // The BUILT-IN MODELS: the models a product feature addresses by a fixed name.

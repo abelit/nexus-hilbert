@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func (r *fakePluginConfigRepo) UpdateNodeLogSpec(ctx context.Context, edgeID, _ uint64, patch func(string) (string, error)) (*model.PluginConfig, error) {

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 
-	managerbizsetting "github.com/ongridio/ongrid/internal/manager/biz/setting"
+	managerbizsetting "github.com/abelit/nexus-hilbert/internal/manager/biz/setting"
 	"gorm.io/gorm"
 )
 

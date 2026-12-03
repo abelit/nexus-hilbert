@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"time"
 
-	bizbridge "github.com/ongridio/ongrid/internal/manager/biz/imbridge"
-	"github.com/ongridio/ongrid/internal/manager/biz/imbridge/imformat"
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	bizbridge "github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge/imformat"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 )
 
 // pollTimeoutSec is the server-side long-poll wait; the per-poll context

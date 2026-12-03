@@ -1,6 +1,6 @@
-# ongrid web
+# Nexus Hilbert web
 
-Single-page React + TypeScript app for ongrid AIOps. Production build is a static
+Single-page React + TypeScript app for Nexus Hilbert AIOps. Production build is a static
 `dist/` that nginx serves with SPA fallback to `index.html`.
 
 ## Stack
@@ -19,7 +19,7 @@ Read the [frontend design language and development guide](../docs/design/fronten
 before adding or changing UI. It covers page structure, theme tokens, shared controls,
 form and filter layouts, accessibility, localization, and review checks.
 Shared controls live in [src/components/ui](src/components/ui/); complex interactions
-use Base UI with shadcn-style presentation adapted to Ongrid.
+use Base UI with shadcn-style presentation adapted to Nexus Hilbert.
 
 ## Build
 
@@ -70,7 +70,7 @@ All requests are relative (`/api/v1/...`):
   - `POST /api/v1/chat/sessions/:id/close`
 
 The auth token is sent as `Authorization: Bearer <jwt>` and persisted in
-localStorage under `ongrid.auth`. On any 401, the client clears the session and
+localStorage under `nexus-hilbert.auth`. On any 401, the client clears the session and
 the router redirects to `/login`.
 
 ## Routes

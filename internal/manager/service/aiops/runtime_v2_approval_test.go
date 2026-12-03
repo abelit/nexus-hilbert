@@ -11,14 +11,14 @@ import (
 	einomodel "github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
 	"github.com/glebarez/sqlite"
-	runtime "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v2/chatruntime"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v2/graph"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/manager/biz/approval"
-	chatstore "github.com/ongridio/ongrid/internal/manager/data/aiops/store"
-	approvalstore "github.com/ongridio/ongrid/internal/manager/data/approval/store"
-	chatmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
+	runtime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v2/chatruntime"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v2/graph"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/approval"
+	chatstore "github.com/abelit/nexus-hilbert/internal/manager/data/aiops/store"
+	approvalstore "github.com/abelit/nexus-hilbert/internal/manager/data/approval/store"
+	chatmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 )
@@ -40,7 +40,7 @@ func (m *v2MCPReviewModel) Generate(_ context.Context, input []*schema.Message, 
 		if msg.Role == schema.Tool {
 			var result struct {
 				Clusters []string                              `json:"clusters"`
-				Approval struct{ ID, Decision, Status string } `json:"_ongrid_approval"`
+				Approval struct{ ID, Decision, Status string } `json:"_nexus_hilbert_approval"`
 			}
 			if err := json.Unmarshal([]byte(msg.Content), &result); err == nil {
 				m.sawResult = len(result.Clusters) == 1 && result.Clusters[0] == "test" && result.Approval.ID != "" && result.Approval.Decision == "approved" && result.Approval.Status == "executed"

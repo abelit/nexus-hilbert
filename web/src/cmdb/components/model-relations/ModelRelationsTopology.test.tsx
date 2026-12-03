@@ -194,7 +194,7 @@ function stubCoarsePointer() {
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   window.matchMedia = undefined as unknown as typeof window.matchMedia;
   flow.fitView.mockClear();
   flow.zoomIn.mockClear();

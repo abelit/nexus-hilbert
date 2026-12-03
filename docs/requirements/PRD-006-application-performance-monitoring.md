@@ -4,7 +4,7 @@
 
 - 状态：实现完成，已通过本地定向验证并更新本地测试环境，未部署生产；用户已在 APM 方案讨论中确认架构并授权创建分支实现。
 - 日期：2026-09-07
-- 作者：Ongrid contributors
+- 作者：Nexus Hilbert contributors
 - 关联设计：[HLD-002](../design/HLD-002-application-performance-monitoring.md)、[ADR-033](../adr/ADR-033-application-performance-monitoring.md)
 - 优先级：P1
 - 排期：本功能分支；完成时间以验证结果为准。

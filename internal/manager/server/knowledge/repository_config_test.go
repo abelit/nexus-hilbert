@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/knowledge"
-	model "github.com/ongridio/ongrid/internal/manager/model/knowledge"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/knowledge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/knowledge"
 )
 
 type repoUpdateRecorder struct {

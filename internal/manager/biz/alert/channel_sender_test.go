@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 )
 
 func chWithConfig(name, typ string, cfg map[string]string) *model.Channel {

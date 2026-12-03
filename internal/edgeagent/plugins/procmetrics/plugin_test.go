@@ -3,7 +3,7 @@ package procmetrics
 import (
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
 )
 
 func TestBuildArgsWithProcFS(t *testing.T) {

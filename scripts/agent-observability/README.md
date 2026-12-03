@@ -81,7 +81,7 @@ This command replaces the corresponding checked-in fixture.
 for sdk in langsmith openinference openllmetry langfuse; do
   /tmp/ongrid-agent-sdks/bin/python scripts/agent-observability/capture_sdks.py "$sdk"
 done
-go test -race ./internal/manager/biz/agenttrace ./internal/manager/server/agenttrace ./internal/pkg/tracequery ./cmd/ongrid
+go test -race ./internal/manager/biz/agenttrace ./internal/manager/server/agenttrace ./internal/pkg/tracequery ./cmd/nexus-hilbert
 ```
 
 ## Acceptance record: 2026-10-14
@@ -101,7 +101,7 @@ go test -race ./internal/manager/biz/agenttrace ./internal/manager/server/agentt
   diagnostics and setup configuration checked.
 - Proto generation and lint, including the new path in `make lint-proto`: passed.
 - Full `go test ./...` on macOS: blocked by existing Linux-only packages
-  (`aiops/tools`, `cmd/ongrid-edge`) and the existing upgrade destination case test.
+  (`aiops/tools`, `cmd/nexus-hilbert-edge`) and the existing upgrade destination case test.
 - Full frontend lint: existing errors in `chat.ts`, `packetCaptures.ts`,
   `MessageBubble.tsx`, `SkillRun.tsx`. These files are unchanged.
 - `make arch-lint` with go-arch-lint 1.12.0: existing configuration fails validation

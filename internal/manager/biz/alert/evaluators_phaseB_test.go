@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
 )
 
 func TestCompileLogMatch_Defaults(t *testing.T) {
@@ -183,7 +183,7 @@ func TestCompileLogMatch_Errors(t *testing.T) {
 
 func TestCompileLogVolume_PreservesLineFilter(t *testing.T) {
 	spec, _ := json.Marshal(map[string]any{
-		"stream_selector": `{ongrid_source=~"journald(:.*)?",level!="7"}`,
+		"stream_selector": `{nexus_hilbert_source=~"journald(:.*)?",level!="7"}`,
 		"line_filter":     "(?i)(error|failed)",
 		"window":          "10m",
 		"ratio_op":        ">",
@@ -210,7 +210,7 @@ func TestLogMatchHostScopeUsesDeviceIDLabel(t *testing.T) {
 		Name:           "System log error keywords",
 		Severity:       "warning",
 		ScopeType:      "host",
-		StreamSelector: `{ongrid_source=~"journald(:.*)?"}`,
+		StreamSelector: `{nexus_hilbert_source=~"journald(:.*)?"}`,
 		LineFilter:     "(?i)(error|fatal|panic)",
 		Window:         "5m",
 		Operator:       ">=",
@@ -218,7 +218,7 @@ func TestLogMatchHostScopeUsesDeviceIDLabel(t *testing.T) {
 	}}))
 	logq := &scriptedLogRange{result: lokiMatrixEntry(map[string]string{
 		"device_id":     "2",
-		"ongrid_source": "journald",
+		"nexus_hilbert_source": "journald",
 		"unit":          "sshd.service",
 	}, "3")}
 	now := time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)
@@ -242,7 +242,7 @@ func TestLogMatchHostScopeUsesDeviceIDLabel(t *testing.T) {
 
 func TestCompileTraceLatency_BuildsPromExpr(t *testing.T) {
 	spec, _ := json.Marshal(map[string]any{
-		"service":      "ongrid-edge",
+		"service":      "nexus-hilbert-edge",
 		"operation":    "tunnel.dial",
 		"quantile":     "p99",
 		"window":       "5m",
@@ -255,7 +255,7 @@ func TestCompileTraceLatency_BuildsPromExpr(t *testing.T) {
 	}
 	want := []string{
 		"histogram_quantile(0.99",
-		`service_name="ongrid-edge"`,
+		`service_name="nexus-hilbert-edge"`,
 		`span_name="tunnel.dial"`,
 		"[5m]",
 		"* 1000 > 250",

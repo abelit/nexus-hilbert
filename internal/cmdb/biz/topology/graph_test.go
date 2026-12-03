@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // The graph walk: roots, the declared levels, deduplication and the bounds.

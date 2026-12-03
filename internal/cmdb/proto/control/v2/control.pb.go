@@ -2330,7 +2330,7 @@ const file_control_v2_control_proto_rawDesc = "" +
 	"\x0eReportExecLogs\x12%.nexus.control.v2.ExecLogBatchRequest\x1a&.nexus.control.v2.ExecLogBatchResponse\x12T\n" +
 	"\tHeartbeat\x12\".nexus.control.v2.HeartbeatRequest\x1a#.nexus.control.v2.HeartbeatResponse\x12T\n" +
 	"\tRenewCert\x12\".nexus.control.v2.RenewCertRequest\x1a#.nexus.control.v2.RenewCertResponse\x12c\n" +
-	"\x0eGetRevocations\x12'.nexus.control.v2.GetRevocationsRequest\x1a(.nexus.control.v2.GetRevocationsResponseBEZCgithub.com/ongridio/ongrid/internal/cmdb/proto/control/v2;controlv2b\x06proto3"
+	"\x0eGetRevocations\x12'.nexus.control.v2.GetRevocationsRequest\x1a(.nexus.control.v2.GetRevocationsResponseBEZCgithub.com/abelit/nexus-hilbert/internal/cmdb/proto/control/v2;controlv2b\x06proto3"
 
 var (
 	file_control_v2_control_proto_rawDescOnce sync.Once

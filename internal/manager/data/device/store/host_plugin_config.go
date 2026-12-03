@@ -1,7 +1,7 @@
 package store
 
 import (
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )

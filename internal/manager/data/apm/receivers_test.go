@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/apm"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	k8smodel "github.com/ongridio/ongrid/internal/manager/model/k8s"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/apm"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	k8smodel "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 type receiverClusters struct{ got uint64 }
@@ -42,13 +42,13 @@ func TestAPMReceiverReadsActualClusterServicePort(t *testing.T) {
 		if err := json.Unmarshal(body, &req); err != nil {
 			t.Fatal(err)
 		}
-		if id != 63 || method != tunnel.MethodDescribeK8sResource || req.ClusterID != 50 || req.Namespace != "actual-namespace" || req.Name != "ongrid-edge-telemetry-gateway" || req.IncludeEvents {
+		if id != 63 || method != tunnel.MethodDescribeK8sResource || req.ClusterID != 50 || req.Namespace != "actual-namespace" || req.Name != "nexus-hilbert-edge-telemetry-gateway" || req.IncludeEvents {
 			t.Fatalf("unexpected read: %d %s %+v", id, method, req)
 		}
-		return json.Marshal(tunnel.KubernetesDescribeResourceResponse{ClusterID: 50, Object: json.RawMessage(`{"metadata":{"name":"ongrid-edge-telemetry-gateway","namespace":"actual-namespace","labels":{"app.kubernetes.io/component":"telemetry-gateway"}},"spec":{"type":"ClusterIP","ports":[{"name":"otlp-http","port":18418,"protocol":"TCP"}]}}`)})
+		return json.Marshal(tunnel.KubernetesDescribeResourceResponse{ClusterID: 50, Object: json.RawMessage(`{"metadata":{"name":"nexus-hilbert-edge-telemetry-gateway","namespace":"actual-namespace","labels":{"app.kubernetes.io/component":"telemetry-gateway"}},"spec":{"type":"ClusterIP","ports":[{"name":"otlp-http","port":18418,"protocol":"TCP"}]}}`)})
 	})}
 	out, err := resolver.ResolveReceiver(t.Context(), apm.Identity{ServiceName: "orders", ServiceNamespace: "shop", Environment: "test"}, apm.Instance{ClusterID: "132", K8sClusterID: "50", DeviceID: "42"})
-	if err != nil || clusters.got != 50 || out.Endpoint != "http://ongrid-edge-telemetry-gateway.actual-namespace.svc:18418" || !out.Metrics {
+	if err != nil || clusters.got != 50 || out.Endpoint != "http://nexus-hilbert-edge-telemetry-gateway.actual-namespace.svc:18418" || !out.Metrics {
 		t.Fatalf("out=%+v cluster=%d err=%v", out, clusters.got, err)
 	}
 }

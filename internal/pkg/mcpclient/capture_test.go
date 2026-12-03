@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 )
 
 type captureTransport func(*http.Request) (*http.Response, error)

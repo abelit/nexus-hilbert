@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/auth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
 )
 
 func TestBuildLaunchAndVerifyTicket(t *testing.T) {

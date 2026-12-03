@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Project service log selection without rewriting the user's device log settings.
@@ -43,7 +43,7 @@ func (uc *PluginConfigUC) hostLogsConfig(ctx context.Context, edgeID uint64, cfg
 		cfg.Spec["enable_journald"] = false
 		delete(cfg.Spec, "sources")
 		// Also fail closed with older Edges which cannot read service_capture yet.
-		cfg.Spec["file_paths"] = []string{"/var/log/.ongrid-unselected/*.log"}
+		cfg.Spec["file_paths"] = []string{"/var/log/.nexus-hilbert-unselected/*.log"}
 	}
 	cfg.Enabled = true
 	return cfg, nil

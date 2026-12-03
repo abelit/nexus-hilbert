@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // AdminRepo is the surface UC needs from the data layer. The webhook

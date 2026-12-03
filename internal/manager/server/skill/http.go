@@ -17,9 +17,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	svc "github.com/ongridio/ongrid/internal/manager/biz/skill"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	svc "github.com/abelit/nexus-hilbert/internal/manager/biz/skill"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // Service is the narrow contract the handler depends on. Production

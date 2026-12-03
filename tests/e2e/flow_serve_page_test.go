@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/tests/e2e/testenv"
+	"github.com/abelit/nexus-hilbert/tests/e2e/testenv"
 )
 
 func TestFlow_ServePageArtifact_T4(t *testing.T) {

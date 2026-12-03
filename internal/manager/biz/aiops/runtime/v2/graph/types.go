@@ -32,7 +32,7 @@ import (
 
 	"github.com/cloudwego/eino/schema"
 
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 // Input is the structured request for one ReAct-loop run. It mirrors the

@@ -10,12 +10,12 @@ import (
 )
 
 const (
-	k8sHostRuntimeDir               = "/var/lib/ongrid-edge/k8s-runtime"
-	k8sHostEdgeBinary               = k8sHostRuntimeDir + "/ongrid-edge"
+	k8sHostRuntimeDir               = "/var/lib/nexus-hilbert-edge/k8s-runtime"
+	k8sHostEdgeBinary               = k8sHostRuntimeDir + "/nexus-hilbert-edge"
 	k8sHostPluginDir                = k8sHostRuntimeDir + "/plugins"
 	k8sHostServiceAccountDir        = k8sHostRuntimeDir + "/serviceaccount"
 	legacyK8sHostServiceAccountLink = "/run/secrets/kubernetes.io/serviceaccount"
-	k8sHostStateDir                 = "/var/lib/ongrid-edge/k8s-state"
+	k8sHostStateDir                 = "/var/lib/nexus-hilbert-edge/k8s-state"
 	k8sHostSecretDir                = k8sHostStateDir + "/secrets"
 )
 
@@ -165,7 +165,7 @@ func copyFileAtomic(ctx context.Context, source, destination string, mode os.Fil
 	if err := os.MkdirAll(filepath.Dir(destination), 0755); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(destination), ".ongrid-edge-*")
+	tmp, err := os.CreateTemp(filepath.Dir(destination), ".nexus-hilbert-edge-*")
 	if err != nil {
 		return err
 	}

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // newRT builds a relation-type fixture. The ID lives on the embedded Base, and

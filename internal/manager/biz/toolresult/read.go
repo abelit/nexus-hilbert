@@ -16,10 +16,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/toolresult"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/resultfile"
-	"github.com/ongridio/ongrid/internal/pkg/resultset"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultfile"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultset"
 )
 
 type Request struct {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Re-vendor the built-in knowledge vault into the ongrid binary.
+# Re-vendor the built-in knowledge vault into the Nexus Hilbert binary.
 #
 # The vault content lives upstream in github.com/ongridio/vault. It is
 # embedded (go:embed) into the manager binary so a fresh install populates
@@ -18,7 +18,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DST="$REPO_ROOT/internal/manager/biz/knowledge/builtin_vault"
+DST="${BUILTIN_VAULT_DST:-$REPO_ROOT/internal/manager/biz/knowledge/builtin_vault}"
 UPSTREAM="git@github.com:ongridio/vault.git"
 
 cleanup_tmp=""
@@ -55,6 +55,12 @@ mkdir -p "$DST"
   mkdir -p "$DST/$(dirname "$f")"
   cp "$SRC/$f" "$DST/$f"
 done
+
+# Upstream still ships the legacy agent metadata keys. Map them after cloning
+# so the vendored content matches the rebranded parser while the source repo
+# URL stays as attribution.
+find "$DST" -type f -name '*.md' -print0 | xargs -0 -r perl -pi -e \
+  's/\bmin_ongrid_version\b/min_nexus_hilbert_version/g; s/\bmetadata\.ongrid\b/metadata.nexus_hilbert/g; s/^(\s+)ongrid:/$1nexus_hilbert:/'
 
 count="$(find "$DST" -type f -name '*.md' | wc -l | tr -d ' ')"
 echo "[sync-builtin-vault] done — $count markdown files vendored."

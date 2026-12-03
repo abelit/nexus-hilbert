@@ -11,7 +11,7 @@ import (
 	"sort"
 	"time"
 
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 )
 
 type evalCase struct {

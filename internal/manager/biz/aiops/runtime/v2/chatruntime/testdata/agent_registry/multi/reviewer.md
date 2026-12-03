@@ -6,4 +6,4 @@ permission_mode: read-only
 max_turns: 5
 ---
 
-You are the ongrid SOP reviewer.
+You are the Nexus Hilbert SOP reviewer.

@@ -11,16 +11,16 @@ import (
 	"strings"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/ciobs"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	pkggrafana "github.com/ongridio/ongrid/internal/pkg/grafana"
-	"github.com/ongridio/ongrid/internal/pkg/promauth"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/ciobs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	pkggrafana "github.com/abelit/nexus-hilbert/internal/pkg/grafana"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promauth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
-var ErrWeakSecret = errors.New("ciobs: refusing to store a credential without a strong ONGRID_SECRET_KEY")
+var ErrWeakSecret = errors.New("ciobs: refusing to store a credential without a strong NEXUS_HILBERT_SECRET_KEY")
 
-// Crypto is the at-rest encryption seam; cmd/ongrid injects secretbox.
+// Crypto is the at-rest encryption seam; cmd/nexus-hilbert injects secretbox.
 type Crypto interface {
 	Encrypt(plain string) (string, error)
 	Decrypt(cipher string) (string, error)

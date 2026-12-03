@@ -5,14 +5,14 @@ import (
 	"testing"
 	"time"
 
-	alertbiz "github.com/ongridio/ongrid/internal/manager/biz/alert"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/externalmcp"
-	alertdata "github.com/ongridio/ongrid/internal/manager/data/alert/store"
-	operation "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
-	alertservice "github.com/ongridio/ongrid/internal/manager/service/alert"
-	service "github.com/ongridio/ongrid/internal/manager/service/externalmcp"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	alertbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
+	alertdata "github.com/abelit/nexus-hilbert/internal/manager/data/alert/store"
+	operation "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	alertservice "github.com/abelit/nexus-hilbert/internal/manager/service/alert"
+	service "github.com/abelit/nexus-hilbert/internal/manager/service/externalmcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/stretchr/testify/require"
 )
 

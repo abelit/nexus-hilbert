@@ -3,8 +3,8 @@ package ci
 import (
 	"context"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 )
 
 // Repo is the whole consumer-side persistence port for CI instances: the
@@ -27,7 +27,7 @@ type Repo interface {
 // ValueRepo is the value-table write path: writing a CI's attributes, and
 // removing the CI itself.
 //
-// Every method that mutates is a COMPLETE transaction. Ongrid has no
+// Every method that mutates is a COMPLETE transaction. Nexus Hilbert has no
 // UnitOfWork abstraction — its data packages own GORM and its biz packages
 // never see a *gorm.DB — so atomicity is expressed by making the repo method
 // the unit of work rather than by threading a transaction handle through the
@@ -63,7 +63,7 @@ type ValueRepo interface {
 
 	// DeleteCI removes a CI together with its value rows and the relations it
 	// participates in, in one transaction. Deletion is soft for the CI itself
-	// (Ongrid's delete_marker convention); value rows are removed outright
+	// (Nexus Hilbert's delete_marker convention); value rows are removed outright
 	// because they carry no identity of their own.
 	DeleteCI(ctx context.Context, ciID model.ID) error
 }
@@ -80,7 +80,7 @@ type CreateInput struct {
 	Values map[model.ID]any
 
 	// Audit describes the operation record written alongside the CI. Actor is
-	// an Ongrid user id — cantor's user table is not migrated, so its own uid
+	// an Nexus Hilbert user id — cantor's user table is not migrated, so its own uid
 	// space is never reused.
 	Audit AuditInfo
 }
@@ -117,7 +117,7 @@ type UpdateInput struct {
 
 // AuditInfo describes the operation record for a write.
 type AuditInfo struct {
-	// Actor is the Ongrid user id performing the write.
+	// Actor is the Nexus Hilbert user id performing the write.
 	Actor model.ID
 	// ActorEmail labels the CI's own updated_by column. The CMDB service does
 	// not read the IAM database, so the JWT's email is the only stable label

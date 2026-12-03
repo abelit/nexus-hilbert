@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/manager/biz/toolresult"
-	"github.com/ongridio/ongrid/internal/manager/data/pages"
-	"github.com/ongridio/ongrid/internal/pkg/resultset"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/manager/data/pages"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultset"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 )
 
 func TestExclusionOnlyChatExportReviewsRemainingCategories(t *testing.T) {
@@ -21,7 +21,7 @@ func TestExclusionOnlyChatExportReviewsRemainingCategories(t *testing.T) {
 	source := capture(t, u, scope, `[{"id":1,"kind":"issue","state":"open"},{"id":2,"kind":"issue","state":"new"},{"id":3,"kind":"alert","state":"new"},{"id":4,"kind":"issue","state":"closed"}]`)
 	spec := toolresult.TableSpec{ResultID: source, Filters: []toolresult.TableFilter{{Pointer: "/state", Op: "not_equals", Value: "closed"}}}
 	ctx := basetool.WithArtifactSource(context.Background(), basetool.ArtifactSourceChat)
-	const layout = `<ul><li data-ongrid-row><span data-ongrid-field="/id"></span></li></ul>`
+	const layout = `<ul><li data-nexus-hilbert-row><span data-nexus-hilbert-field="/id"></span></li></ul>`
 	page, _, err := u.RenderTablePage(ctx, scope, layout, spec)
 	if err == nil || page != "" || !strings.Contains(err.Error(), "issue") || !strings.Contains(err.Error(), "alert") || strings.Contains(err.Error(), `"/state"`) {
 		t.Fatalf("expected evidence from unfiltered fields before publication, got %q, %v", page, err)
@@ -54,12 +54,12 @@ func TestFieldBindingWithEmptyClassHint(t *testing.T) {
 	u, _, _, scope := fixture(t)
 	source := capture(t, u, scope, `[{"name":"<North & West>"}]`)
 	for _, attrs := range []string{
-		`data-ongrid-class="" class="tag" data-ongrid-field="/name"`,
-		`data-ongrid-field="/name" class="tag" data-ongrid-class`,
+		`data-nexus-hilbert-class="" class="tag" data-nexus-hilbert-field="/name"`,
+		`data-nexus-hilbert-field="/name" class="tag" data-nexus-hilbert-class`,
 	} {
-		layout := `<ul><li data-ongrid-row><span ` + attrs + `></span></li></ul>`
+		layout := `<ul><li data-nexus-hilbert-row><span ` + attrs + `></span></li></ul>`
 		page, _, err := u.RenderTablePage(context.Background(), scope, layout, toolresult.TableSpec{ResultID: source})
-		if err != nil || strings.Contains(page, "data-ongrid-class") || !strings.Contains(page, `class="tag"`) || !strings.Contains(page, `>&lt;North &amp; West&gt;</span>`) {
+		if err != nil || strings.Contains(page, "data-nexus-hilbert-class") || !strings.Contains(page, `class="tag"`) || !strings.Contains(page, `>&lt;North &amp; West&gt;</span>`) {
 			t.Fatal(page, err)
 		}
 	}
@@ -69,8 +69,8 @@ func TestNumberColumnUsesAnUnboundCell(t *testing.T) {
 	u, _, _, scope := fixture(t)
 	id := capture(t, u, scope, `[{"name":"first","status":"open"},{"name":"second","status":"closed"}]`)
 	spec := toolresult.TableSpec{ResultID: id, Columns: []toolresult.TableColumn{{Label: "Name", Pointer: "/name"}, {Label: "Status", Pointer: "/status"}}}
-	const layout = `<style>tbody{counter-reset:record}tr{counter-increment:record}.ordinal:before{content:counter(record)}</style><table><thead><tr><th>#</th><th>Name</th><th>Status</th></tr></thead><tbody><tr data-ongrid-row><td class="ordinal"></td><td data-ongrid-field="/name"></td><td data-ongrid-field="/status"></td></tr></tbody></table>`
-	wrong := strings.Replace(layout, `class="ordinal"`, `data-ongrid-field="/name"`, 1)
+	const layout = `<style>tbody{counter-reset:record}tr{counter-increment:record}.ordinal:before{content:counter(record)}</style><table><thead><tr><th>#</th><th>Name</th><th>Status</th></tr></thead><tbody><tr data-nexus-hilbert-row><td class="ordinal"></td><td data-nexus-hilbert-field="/name"></td><td data-nexus-hilbert-field="/status"></td></tr></tbody></table>`
+	wrong := strings.Replace(layout, `class="ordinal"`, `data-nexus-hilbert-field="/name"`, 1)
 	if page, _, err := u.RenderTablePage(context.Background(), scope, wrong, spec); page != "" || err == nil || !strings.Contains(err.Error(), `binding 2 is "/name" but table.columns declares "/status"`) {
 		t.Fatalf("expected the first mismatched field: %v", err)
 	}
@@ -94,7 +94,7 @@ func TestModelAuthoredPagePublication(t *testing.T) {
 		}
 		return serve.InvokableRun(ctx, string(args), basetool.WithUserID(scope.UserID))
 	}
-	const row = `<li data-ongrid-row><b data-ongrid-field="/id"></b><span data-ongrid-field="/name"></span><em data-ongrid-field="/optional"> </em></li>`
+	const row = `<li data-nexus-hilbert-row><b data-nexus-hilbert-field="/id"></b><span data-nexus-hilbert-field="/name"></span><em data-nexus-hilbert-field="/optional"> </em></li>`
 	for _, tc := range []struct {
 		name, html string
 		spec       *toolresult.TableSpec
@@ -104,17 +104,17 @@ func TestModelAuthoredPagePublication(t *testing.T) {
 		{"manual samples", `<table><tr><td>copied row</td></tr></table>`, &spec},
 		{"duplicate prototype", "<ul>" + row + row + "</ul>", &spec},
 		{"extra sample", "<ul>" + row + "<li>extra</li></ul>", &spec},
-		{"extra tbody", `<table><tbody><tr data-ongrid-row><td data-ongrid-field="/id"></td></tr></tbody><tbody><tr><td>extra</td></tr></tbody></table>`, &spec},
-		{"conflicting field and count", strings.Replace(row, `data-ongrid-field="/name"`, `data-ongrid-field="/name" data-ongrid-count="source_rows"`, 1), &spec},
-		{"dynamic class binding", strings.Replace(row, `data-ongrid-field="/name"`, `data-ongrid-field="/name" data-ongrid-class="/id"`, 1), &spec},
-		{"unknown empty binding", strings.Replace(row, `data-ongrid-field="/name"`, `data-ongrid-field="/name" data-ongrid-fild`, 1), &spec},
+		{"extra tbody", `<table><tbody><tr data-nexus-hilbert-row><td data-nexus-hilbert-field="/id"></td></tr></tbody><tbody><tr><td>extra</td></tr></tbody></table>`, &spec},
+		{"conflicting field and count", strings.Replace(row, `data-nexus-hilbert-field="/name"`, `data-nexus-hilbert-field="/name" data-nexus-hilbert-count="source_rows"`, 1), &spec},
+		{"dynamic class binding", strings.Replace(row, `data-nexus-hilbert-field="/name"`, `data-nexus-hilbert-field="/name" data-nexus-hilbert-class="/id"`, 1), &spec},
+		{"unknown empty binding", strings.Replace(row, `data-nexus-hilbert-field="/name"`, `data-nexus-hilbert-field="/name" data-nexus-hilbert-fild`, 1), &spec},
 		{"guessed cell", strings.Replace(row, `/name"></span>`, `/name">guess</span>`, 1), &spec},
 		{"typo field", strings.Replace(row, "/name", "/typo", 1), &spec},
-		{"nested count markup", "<p data-ongrid-count='source_rows'><b>999</b></p><ul>" + row + "</ul>", &spec},
-		{"invalid metric", "<p data-ongrid-count='number'></p><ul>" + row + "</ul>", &spec},
-		{"field outside row", "<p data-ongrid-field='/name'></p><ul>" + row + "</ul>", &spec},
+		{"nested count markup", "<p data-nexus-hilbert-count='source_rows'><b>999</b></p><ul>" + row + "</ul>", &spec},
+		{"invalid metric", "<p data-nexus-hilbert-count='number'></p><ul>" + row + "</ul>", &spec},
+		{"field outside row", "<p data-nexus-hilbert-field='/name'></p><ul>" + row + "</ul>", &spec},
 		{"inert prototype", "<template><ul>" + row + "</ul></template>", &spec},
-		{"unsafe slot", `<ul><li data-ongrid-row><style data-ongrid-field="/name"></style></li></ul>`, &spec},
+		{"unsafe slot", `<ul><li data-nexus-hilbert-row><style data-nexus-hilbert-field="/name"></style></li></ul>`, &spec},
 		{"different declared column", "<ul>" + row + "</ul>", &toolresult.TableSpec{ResultID: source, Selection: spec.Selection, Columns: []toolresult.TableColumn{{Label: "Name", Pointer: "/other"}}}},
 		{"mismatched total", "<ul>" + row + "</ul>", &toolresult.TableSpec{ResultID: capture(t, u, scope, `{"total":4,"items":[{"id":1}]}`), Selection: spec.Selection}},
 	} {
@@ -140,7 +140,7 @@ func TestModelAuthoredPagePublication(t *testing.T) {
 	})
 	t.Run("repeated markup exceeds output limit", func(t *testing.T) {
 		long := strings.Repeat("x", 1<<20)
-		largeLayout := `<section><article data-ongrid-row><p>` + long + `</p><span data-ongrid-field="/id"></span></article></section>`
+		largeLayout := `<section><article data-nexus-hilbert-row><p>` + long + `</p><span data-nexus-hilbert-field="/id"></span></article></section>`
 		many := spec
 		many.ResultID = capture(t, u, scope, `{"items":[`+strings.Repeat(`{"id":1},`, 16)+`{"id":2}]}`)
 		if _, err := invoke(largeLayout, &many); err == nil || !strings.Contains(err.Error(), "16 MiB") {
@@ -150,7 +150,7 @@ func TestModelAuthoredPagePublication(t *testing.T) {
 	if existing, err := store.List(ctx); err != nil || len(existing) != 0 {
 		t.Fatalf("invalid pages persisted: %v %v", existing, err)
 	}
-	layout := `<!doctype html><main><h1>Inventory</h1><p><span data-ongrid-count="source_rows">999</span>/<span data-ongrid-count="excluded_rows"></span>/<span data-ongrid-count="exported_rows"></span></p><ul>` + row + `</ul></main>`
+	layout := `<!doctype html><main><h1>Inventory</h1><p><span data-nexus-hilbert-count="source_rows">999</span>/<span data-nexus-hilbert-count="excluded_rows"></span>/<span data-nexus-hilbert-count="exported_rows"></span></p><ul>` + row + `</ul></main>`
 	for _, empty := range []bool{false, true} {
 		selection := spec
 		if empty {
@@ -178,14 +178,14 @@ func TestModelAuthoredPagePublication(t *testing.T) {
 			excluded = 2
 			byFilter = []int{2}
 		}
-		if !reflect.DeepEqual(receipt.Counts, toolresult.TableCounts{Source: 2, Excluded: excluded, Exported: 2 - excluded, ExcludedByFilter: byFilter}) || !strings.Contains(body, fmt.Sprintf(`<span data-ongrid-count="source_rows">2</span>/<span data-ongrid-count="excluded_rows">%d</span>/<span data-ongrid-count="exported_rows">%d</span>`, excluded, 2-excluded)) || strings.Count(body, "<li data-ongrid-row=") != 2-excluded {
+		if !reflect.DeepEqual(receipt.Counts, toolresult.TableCounts{Source: 2, Excluded: excluded, Exported: 2 - excluded, ExcludedByFilter: byFilter}) || !strings.Contains(body, fmt.Sprintf(`<span data-nexus-hilbert-count="source_rows">2</span>/<span data-nexus-hilbert-count="excluded_rows">%d</span>/<span data-nexus-hilbert-count="exported_rows">%d</span>`, excluded, 2-excluded)) || strings.Count(body, "<li data-nexus-hilbert-row=") != 2-excluded {
 			t.Fatalf("wrong page or counts: %s %s", out, body)
 		}
-		if !empty && (strings.Count(body, `<b data-ongrid-field="/id">9007199254740993</b>`) != 2 || !strings.Contains(body, "&lt;ops &amp; team&gt;") || !strings.Contains(body, `<em data-ongrid-field="/optional"></em>`)) {
+		if !empty && (strings.Count(body, `<b data-nexus-hilbert-field="/id">9007199254740993</b>`) != 2 || !strings.Contains(body, "&lt;ops &amp; team&gt;") || !strings.Contains(body, `<em data-nexus-hilbert-field="/optional"></em>`)) {
 			t.Fatal(body)
 		}
 	}
-	const plain = "<h1>Custom</h1><p>data-ongrid-field</p>"
+	const plain = "<h1>Custom</h1><p>data-nexus-hilbert-field</p>"
 	out, err := invoke(plain, nil)
 	var receipt struct{ ID string }
 	if err != nil || json.Unmarshal([]byte(out), &receipt) != nil {

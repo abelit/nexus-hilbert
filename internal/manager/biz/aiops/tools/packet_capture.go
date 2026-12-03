@@ -9,9 +9,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	pcapbiz "github.com/ongridio/ongrid/internal/manager/biz/packetcapture"
-	pcapmodel "github.com/ongridio/ongrid/internal/manager/model/packetcapture"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	pcapbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/packetcapture"
+	pcapmodel "github.com/abelit/nexus-hilbert/internal/manager/model/packetcapture"
 )
 
 const (

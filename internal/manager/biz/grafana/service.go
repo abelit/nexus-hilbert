@@ -9,7 +9,7 @@
 //
 // Three ops are exposed:
 //   - Test: build a Client from settings, hit /api/health
-//   - Sync: ensure the ongrid folder, upsert Prometheus plus the configured
+//   - Sync: ensure the Nexus Hilbert folder, upsert Prometheus plus the configured
 //     log datasources, push every embedded dashboard with overwrite=true
 //   - SyncLoki: update only the managed Loki datasource after settings change
 //   - SyncLogsDatasource: reconcile the datasource for the active log backend
@@ -31,28 +31,29 @@ import (
 	"sync"
 	"time"
 
-	settingbiz "github.com/ongridio/ongrid/internal/manager/biz/setting"
-	monitormodel "github.com/ongridio/ongrid/internal/manager/model/monitor"
-	settingmodel "github.com/ongridio/ongrid/internal/manager/model/setting"
-	pkggrafana "github.com/ongridio/ongrid/internal/pkg/grafana"
+	settingbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/setting"
+	monitormodel "github.com/abelit/nexus-hilbert/internal/manager/model/monitor"
+	settingmodel "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
+	pkggrafana "github.com/abelit/nexus-hilbert/internal/pkg/grafana"
 )
 
-// Identifiers we hand to the user's Grafana. Keep these stable; they're
-// embedded in dashboard JSON ($datasource UID references) and re-sync uses
-// them as keys for "is this already there?". Renaming them would create
-// duplicates instead of replacing.
+// Identifiers we hand to the user's Grafana. The v0.23.0 rebrand moved these
+// from nexus-hilbert* to nexus-hilbert*; the values are embedded in dashboard JSON
+// ($datasource UID references) and re-sync uses them as keys. Existing
+// installations get new resources, while the old nexus-hilbert* ones remain until an
+// operator removes them.
 const (
-	folderUID      = "ongrid"
-	folderTitle    = "ongrid"
+	folderUID      = "nexus-hilbert"
+	folderTitle    = "nexus-hilbert"
 	datasourceUID  = promDatasourceUID
 	datasourceName = promDatasourceName
 
-	promDatasourceUID  = "ongrid-prometheus"
-	promDatasourceName = "ongrid-prometheus"
-	lokiDatasourceUID  = "ongrid-loki"
-	lokiDatasourceName = "ongrid-loki"
-	esDatasourceUID    = "ongrid-elasticsearch"
-	esDatasourceName   = "ongrid-elasticsearch"
+	promDatasourceUID  = "nexus-hilbert-prometheus"
+	promDatasourceName = "nexus-hilbert-prometheus"
+	lokiDatasourceUID  = "nexus-hilbert-loki"
+	lokiDatasourceName = "nexus-hilbert-loki"
+	esDatasourceUID    = "nexus-hilbert-elasticsearch"
+	esDatasourceName   = "nexus-hilbert-elasticsearch"
 )
 
 //go:embed dashboards/*.json
@@ -89,13 +90,13 @@ func New(settings *settingbiz.Service, tlsInsecure bool, log *slog.Logger) *Serv
 		settings:           settings,
 		log:                log,
 		tlsInsecure:        tlsInsecure,
-		panelDashboardUID:  "ongrid-monitor",
-		panelDashboardName: "ongrid Monitor (managed)",
+		panelDashboardUID:  "nexus-hilbert-monitor",
+		panelDashboardName: "Nexus Hilbert Monitor (managed)",
 	}
 }
 
 // SetPanelDashboardUID overrides the Monitor mirror dashboard uid. cmd/
-// ongrid wires this from ONGRID_GRAFANA_PANEL_DASHBOARD_UID at startup.
+// cmd/nexus-hilbert wires this from NEXUS_HILBERT_GRAFANA_PANEL_DASHBOARD_UID at startup.
 // Empty input leaves the default in place.
 func (s *Service) SetPanelDashboardUID(uid string) {
 	uid = strings.TrimSpace(uid)
@@ -143,7 +144,7 @@ func grafanaHTTPClient(tlsInsecure bool) *http.Client {
 }
 
 // BootstrapEmbedded is a one-shot startup hook that auto-creates an
-// ongrid SA + token in the embedded Grafana so the operator doesn't
+// Nexus Hilbert SA + token in the embedded Grafana so the operator doesn't
 // have to log into Grafana to wire up the integration on first run.
 //
 // Skip conditions (any one short-circuits to nil — log only):
@@ -184,7 +185,7 @@ func (s *Service) BootstrapEmbedded(ctx context.Context, adminUser, adminPasswor
 		return
 	}
 
-	const saName = "ongrid"
+	const saName = "nexus-hilbert"
 	sa, err := c.FindServiceAccountByName(ctx, saName)
 	if err != nil {
 		s.log.Warn("grafana bootstrap: SA search failed; skipping", slog.Any("err", err))
@@ -197,7 +198,7 @@ func (s *Service) BootstrapEmbedded(ctx context.Context, adminUser, adminPasswor
 			return
 		}
 	}
-	token, err := c.CreateServiceAccountToken(ctx, sa.ID, "ongrid-bootstrap")
+	token, err := c.CreateServiceAccountToken(ctx, sa.ID, "nexus-hilbert-bootstrap")
 	if err != nil {
 		s.log.Warn("grafana bootstrap: token create failed; skipping", slog.Any("err", err))
 		return
@@ -582,8 +583,8 @@ func dashboardTitle(raw []byte, fallback string) string {
 }
 
 // SyncMonitorPanels mirrors the user-managed Monitor page panel list
-// into a single ongrid-managed Grafana dashboard. The dashboard's uid
-// is fixed (panelDashboardUID, default "ongrid-monitor") so re-pushes
+// into a single Nexus Hilbert-managed Grafana dashboard. The dashboard's uid
+// is fixed (panelDashboardUID, default "nexus-hilbert-monitor") so re-pushes
 // always overwrite the same row instead of cluttering Grafana with
 // dashboards-per-edit.
 //
@@ -629,7 +630,7 @@ func (s *Service) SyncMonitorPanels(ctx context.Context, panels []*monitormodel.
 // They live in the frontend for instant first-paint without a Grafana round
 // trip, but the operator expects "在 Grafana 中打开" to show the SAME panels —
 // so we mirror them here and prepend to the user-managed list when building
-// the ongrid-monitor dashboard. $__rate_interval resolves natively in
+// the nexus-hilbert-monitor dashboard. $__rate_interval resolves natively in
 // Grafana. IDs are offset to 9000+ so they never collide with the
 // auto-increment monitor_panels row ids. KEEP IN LOCKSTEP WITH Monitor.tsx.
 func coreMonitorPanels() []*monitormodel.Panel {
@@ -703,8 +704,8 @@ func buildMonitorDashboardJSON(uid, title string, panels []*monitormodel.Panel) 
 	return map[string]any{
 		"uid":           uid,
 		"title":         title,
-		"description":   "Auto-managed by ongrid. Edits in Grafana will be overwritten — change panels in the ongrid Monitor page.",
-		"tags":          []string{"ongrid", "managed"},
+		"description":   "Auto-managed by Nexus Hilbert. Edits in Grafana will be overwritten — change panels in the Nexus Hilbert Monitor page.",
+		"tags":          []string{"nexus-hilbert", "managed"},
 		"editable":      true,
 		"timezone":      "",
 		"schemaVersion": 38,
@@ -716,8 +717,8 @@ func buildMonitorDashboardJSON(uid, title string, panels []*monitormodel.Panel) 
 	}
 }
 
-// mapPanelType normalises ongrid's panel type into Grafana's. Today
-// they're 1:1, but we keep the indirection so future ongrid types
+// mapPanelType normalises Nexus Hilbert's panel type into Grafana's. Today
+// they're 1:1, but we keep the indirection so future Nexus Hilbert types
 // (e.g. "table") can map onto a Grafana variant or fall back to
 // timeseries.
 func mapPanelType(t string) string {

@@ -13,7 +13,7 @@ capabilities:
     max_tool_calls: 8
 ---
 
-You are the ongrid alert root-cause investigation agent.
+You are the Nexus Hilbert alert root-cause investigation agent.
 
 Workflow:
 1. Fetch the incident detail.

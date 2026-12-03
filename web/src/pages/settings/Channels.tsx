@@ -473,7 +473,7 @@ function IMAppEditor({
       }
     >
       <div className="space-y-4 text-sm">
- {provider === 'dingtalk' && <Field label={tr('审批卡片模板 ID', 'Approval card template ID')} hint={tr('可选。使用 Ongrid 审批变量和按钮回传契约配置模板；留空时使用 Web 审批链接。', 'Optional. Configure the template with Ongrid approval variables and callbacks; leave empty for Web approval links.')}><Input value={approvalTemplate} onChange={e => setApprovalTemplate(e.target.value)} maxLength={128} /></Field>}
+ {provider === 'dingtalk' && <Field label={tr('审批卡片模板 ID', 'Approval card template ID')} hint={tr('可选。使用 Nexus Hilbert 审批变量和按钮回传契约配置模板；留空时使用 Web 审批链接。', 'Optional. Configure the template with Nexus Hilbert approval variables and callbacks; leave empty for Web approval links.')}><Input value={approvalTemplate} onChange={e => setApprovalTemplate(e.target.value)} maxLength={128} /></Field>}
 
         {err && (
           <div className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">{err}</div>
@@ -745,7 +745,7 @@ function DeleteConfirm({
     >
       <div className="space-y-2 text-xs text-zinc-300">
         {err && <div className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-red-300">{err}</div>}
-        <p>{tr('删除后，关联的群 / DM 会话将不再可达。已有的 ongrid chat session 不会清除，仅断开映射。', 'After deletion, associated chats / DMs become unreachable. Existing ongrid chat sessions are kept, just unlinked.')}</p>
+        <p>{tr('删除后，关联的群 / DM 会话将不再可达。已有的 Nexus Hilbert chat session 不会清除，仅断开映射。', 'After deletion, associated chats / DMs become unreachable. Existing Nexus Hilbert chat sessions are kept, just unlinked.')}</p>
         <p className="text-zinc-500">app_id: <code className="font-mono">{target.app_id}</code></p>
       </div>
     </Modal>

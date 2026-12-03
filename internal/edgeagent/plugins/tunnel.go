@@ -3,7 +3,7 @@ package plugins
 import (
 	"context"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // HealthWire projects plugin status for the agent heartbeat.

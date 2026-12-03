@@ -15,7 +15,7 @@ def main():
     if not binary:
         parser.error('go-arch-lint not found; run make tools-arch')
     source = pathlib.Path(__file__).resolve().parents[1]
-    with tempfile.TemporaryDirectory(prefix='ongrid-arch-policy-') as directory:
+    with tempfile.TemporaryDirectory(prefix='nexus-hilbert-arch-policy-') as directory:
         root = pathlib.Path(directory)
         for filename in ('go.mod', '.go-arch-lint.yml'):
             shutil.copy2(source / filename, root / filename)
@@ -51,8 +51,8 @@ def main():
             ('internal/skill', 'internal/manager/model/audit', False),
             ('internal/manager/service', 'internal/manager/data/audit/store', False),
             ('internal/manager/biz', 'internal/manager/data/audit/store', False),
-            ('cmd/ongrid-edge', 'internal/iam/model', False),
-            ('cmd/ongrid', 'internal/edgeagent/edgedirs', False),
+            ('cmd/nexus-hilbert-edge', 'internal/iam/model', False),
+            ('cmd/nexus-hilbert', 'internal/edgeagent/edgedirs', False),
             ('internal/manager/biz', 'internal/manager/model/audit', True),
             ('internal/manager/biz', 'internal/skill', True),
         ]
@@ -60,7 +60,7 @@ def main():
             fixture = root / area / 'arch_policy_fixture' / 'policy.go'
             fixture.parent.mkdir(parents=True, exist_ok=True)
             fixture.write_text(
-                'package arch_policy_fixture\nimport _ "github.com/ongridio/ongrid/'
+                'package arch_policy_fixture\nimport _ "github.com/abelit/nexus-hilbert/'
                 + dependency + '"\n', encoding='utf-8',
             )
             try:

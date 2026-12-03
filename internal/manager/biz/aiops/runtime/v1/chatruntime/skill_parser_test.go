@@ -88,22 +88,22 @@ func TestParseSkillMd_WithOngridExt(t *testing.T) {
 	if len(warns) != 0 {
 		t.Fatalf("expected no warnings, got %+v", warns)
 	}
-	if sk.Metadata.Ongrid.Scope != "edge" {
-		t.Errorf("Ongrid.Scope = %q, want edge", sk.Metadata.Ongrid.Scope)
+	if sk.Metadata.Extension().Scope != "edge" {
+		t.Errorf("Ongrid.Scope = %q, want edge", sk.Metadata.Extension().Scope)
 	}
-	if sk.Metadata.Ongrid.EdgeRuntime != "subprocess" {
-		t.Errorf("Ongrid.EdgeRuntime = %q", sk.Metadata.Ongrid.EdgeRuntime)
+	if sk.Metadata.Extension().EdgeRuntime != "subprocess" {
+		t.Errorf("Ongrid.EdgeRuntime = %q", sk.Metadata.Extension().EdgeRuntime)
 	}
-	if len(sk.Metadata.Ongrid.EdgeCapabilities) != 2 {
-		t.Errorf("EdgeCapabilities len = %d, want 2", len(sk.Metadata.Ongrid.EdgeCapabilities))
+	if len(sk.Metadata.Extension().EdgeCapabilities) != 2 {
+		t.Errorf("EdgeCapabilities len = %d, want 2", len(sk.Metadata.Extension().EdgeCapabilities))
 	}
-	if sk.Metadata.Ongrid.MinOngridVersion != ">=0.7.30" {
-		t.Errorf("MinOngridVersion = %q", sk.Metadata.Ongrid.MinOngridVersion)
+	if sk.Metadata.Extension().MinimumVersion() != ">=0.7.30" {
+		t.Errorf("MinimumVersion = %q", sk.Metadata.Extension().MinimumVersion())
 	}
-	// metadata.ongrid.activation should win and be reflected in
+	// metadata.nexus_hilbert.activation should win and be reflected in
 	// top-level Activation per the parser's reconciliation rule.
 	if sk.Activation.Mode != "keyword" {
-		t.Errorf("Activation.Mode = %q, want keyword (from ongrid ext)", sk.Activation.Mode)
+		t.Errorf("Activation.Mode = %q, want keyword (from Nexus Hilbert ext)", sk.Activation.Mode)
 	}
 	if !strSliceEq(sk.Activation.Keywords, []string{"disk", "磁盘", "du"}) {
 		t.Errorf("Activation.Keywords = %v", sk.Activation.Keywords)

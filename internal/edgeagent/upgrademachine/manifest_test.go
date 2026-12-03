@@ -63,7 +63,7 @@ func TestParseManifest_MultipleEntriesWithComments(t *testing.T) {
 	dir := t.TempDir()
 	manPath := filepath.Join(dir, "MANIFEST.txt")
 	writeManifest(t, manPath, []string{
-		"# ongrid-edge bundle v0.7.50",
+		"# nexus-hilbert-edge bundle v0.7.50",
 		"",
 		"aaaa1111bbbb2222cccc3333dddd4444eeee5555ffff6666aaaa1111bbbb2222 0755 worker.exe C:\\bin\\worker.exe",
 		"# plugin section",
@@ -123,8 +123,8 @@ func TestParseManifest_DestWithSpaces(t *testing.T) {
 	dir := t.TempDir()
 	manPath := filepath.Join(dir, "MANIFEST.txt")
 	writeManifest(t, manPath, []string{
-		"aaaa1111bbbb2222cccc3333dddd4444eeee5555ffff6666aaaa1111bbbb2222 0755 worker.exe C:\\Program Files\\ongrid-edge\\bin\\worker.exe",
-		"bbbb3333cccc4444dddd5555eeee6666ffff7777aaaa8888bbbb3333cccc4444 0755 exporter.exe C:\\Program Files\\ongrid-edge\\bin\\exporter.exe",
+		"aaaa1111bbbb2222cccc3333dddd4444eeee5555ffff6666aaaa1111bbbb2222 0755 worker.exe C:\\Program Files\\nexus-hilbert-edge\\bin\\worker.exe",
+		"bbbb3333cccc4444dddd5555eeee6666ffff7777aaaa8888bbbb3333cccc4444 0755 exporter.exe C:\\Program Files\\nexus-hilbert-edge\\bin\\exporter.exe",
 	})
 
 	entries, err := ParseManifest(manPath)
@@ -134,11 +134,11 @@ func TestParseManifest_DestWithSpaces(t *testing.T) {
 	if len(entries) != 2 {
 		t.Fatalf("expected 2 entries, got %d", len(entries))
 	}
-	want0 := `C:\Program Files\ongrid-edge\bin\worker.exe`
+	want0 := `C:\Program Files\nexus-hilbert-edge\bin\worker.exe`
 	if entries[0].Dest != want0 {
 		t.Errorf("entries[0].Dest = %q, want %q", entries[0].Dest, want0)
 	}
-	want1 := `C:\Program Files\ongrid-edge\bin\exporter.exe`
+	want1 := `C:\Program Files\nexus-hilbert-edge\bin\exporter.exe`
 	if entries[1].Dest != want1 {
 		t.Errorf("entries[1].Dest = %q, want %q", entries[1].Dest, want1)
 	}

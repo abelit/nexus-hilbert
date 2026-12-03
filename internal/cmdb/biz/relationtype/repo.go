@@ -10,7 +10,7 @@ package relationtype
 import (
 	"context"
 
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 )
 
 // Repo is the consumer-side persistence port for relation types.

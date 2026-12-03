@@ -14,7 +14,7 @@ const service: ApmSummary = {
 const params = serviceParams(new URLSearchParams('start=2026-10-10T00:00:00Z&end=2026-10-10T01:00:00Z&device_id=42'), service.identity, 'http');
 const target: ApmIngestion['targets'][number] = {
   instance: { instance_id: 'billing-worker-3', device_id: '42', cluster_id: '7', k8s_cluster_id: '3', pod: 'billing-worker-3', namespace: 'business', version: '2026.10.10' },
-  endpoint: 'http://ongrid-edge-telemetry-gateway.observability.svc:18418', location: 'kubernetes', metrics: true,
+  endpoint: 'http://nexus-hilbert-edge-telemetry-gateway.observability.svc:18418', location: 'kubernetes', metrics: true,
   version_field_path: "metadata.labels['app.kubernetes.io/version']",
   target_id: 'cfd72932-deb4-4550-86e0-59c036e37d4a',
 };
@@ -25,7 +25,7 @@ const respond = (targets: ApmIngestion['targets']) => server.use(http.get('/api/
 }));
 
 describe('Service ingestion configuration', () => {
-  beforeEach(() => { localStorage.setItem('ongrid-locale', 'zh-CN'); respond([target]); });
+  beforeEach(() => { localStorage.setItem('nexus-hilbert-locale', 'zh-CN'); respond([target]); });
 
   it('automatically generates complete variables with the resolved receiver and exact resource scope', async () => {
     respond([{ ...target, location: 'host', endpoint: 'http://127.0.0.1:4318' }]);
@@ -35,16 +35,16 @@ describe('Service ingestion configuration', () => {
     const config = (await screen.findByLabelText('生成的接入配置')).textContent!;
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: '配置格式' })).not.toBeInTheDocument();
-    expect(config).not.toMatch(/env:|fieldRef:|ONGRID_POD_UID/);
+    expect(config).not.toMatch(/env:|fieldRef:|NEXUS_HILBERT_POD_UID/);
     expect(latest.get('service_name')).toBe('billing-api');
     expect(latest.get('service_namespace')).toBe('payments');
     expect(latest.get('environment')).toBe('staging');
     expect(latest.get('device_id')).toBe('42');
     expect(latest.get('start')).toBe('2026-10-10T00:00:00Z');
     expect(config).toContain("export OTEL_SERVICE_NAME='billing-api'");
-    expect(config).toContain('service.namespace=payments,deployment.environment.name=staging,ongrid.target.id=' + target.target_id);
+    expect(config).toContain('service.namespace=payments,deployment.environment.name=staging,nexus_hilbert.target.id=' + target.target_id);
     expect(config).toContain('cat /proc/sys/kernel/random/uuid');
-    expect(config).toContain(`service.instance.id='"$ONGRID_SERVICE_INSTANCE_ID"`);
+    expect(config).toContain(`service.instance.id='"$NEXUS_HILBERT_SERVICE_INSTANCE_ID"`);
     expect(config).not.toContain('billing-worker-3');
     expect(config).not.toContain('service.version=');
     expect(config).toContain("export OTEL_EXPORTER_OTLP_ENDPOINT='http://127.0.0.1:4318'");
@@ -58,25 +58,25 @@ describe('Service ingestion configuration', () => {
   });
 
   it('injects each Pod version from metadata without pinning either observed version', async () => {
-    respond([target, { ...target, instance: { ...target.instance, instance_id: 'worker-4', pod: 'worker-4', version: '2026.10.11' }, endpoint: 'http://ongrid-edge-telemetry-gateway.ops.svc:24318', metrics: false }]);
+    respond([target, { ...target, instance: { ...target.instance, instance_id: 'worker-4', pod: 'worker-4', version: '2026.10.11' }, endpoint: 'http://nexus-hilbert-edge-telemetry-gateway.ops.svc:24318', metrics: false }]);
     render(<ServiceSetup service={{ ...service, identity: { ...service.identity, service_name: 'billing-$(REGION)' } }} params={params} onClose={vi.fn()} />);
     await screen.findByLabelText('生成的接入配置');
     expect(screen.queryByRole('combobox', { name: '配置格式' })).not.toBeInTheDocument();
     let config = screen.getByLabelText('生成的接入配置').textContent!;
     expect(config).toContain('fieldPath: metadata.uid');
-    expect(config).toContain('service.instance.id=$(ONGRID_POD_UID)');
+    expect(config).toContain('service.instance.id=$(NEXUS_HILBERT_POD_UID)');
     expect(config).toContain('value: "billing-$$(REGION)"');
     expect(config).toContain("fieldPath: metadata.labels['app.kubernetes.io/version']");
-    expect(config).toContain('service.version=$(ONGRID_SERVICE_VERSION)');
+    expect(config).toContain('service.version=$(NEXUS_HILBERT_SERVICE_VERSION)');
     expect(config).not.toMatch(/2026\.10\.10|2026\.10\.11/);
     expect(config).not.toMatch(/OTEL_(TRACES_EXPORTER|METRICS_EXPORTER|LOGS_EXPORTER|PROPAGATORS|SEMCONV_STABILITY_OPT_IN)/);
     expect(config).not.toMatch(/TEMPORALITY_PREFERENCE|DEFAULT_HISTOGRAM_AGGREGATION/);
     expect(config).toContain('name: OTEL_EXPORTER_OTLP_PROTOCOL\n    value: "http/protobuf"');
     await selectOption(screen.getByRole('combobox', { name: '接入实例' }), 'worker-4 · #3');
     config = screen.getByLabelText('生成的接入配置').textContent!;
-    expect(config).toContain('http://ongrid-edge-telemetry-gateway.ops.svc:24318');
+    expect(config).toContain('http://nexus-hilbert-edge-telemetry-gateway.ops.svc:24318');
     expect(config).not.toContain('OTEL_METRICS_EXPORTER');
-    expect(config).toContain('service.version=$(ONGRID_SERVICE_VERSION)');
+    expect(config).toContain('service.version=$(NEXUS_HILBERT_SERVICE_VERSION)');
   });
 
   it('keeps Docker metadata and generates a fresh opaque identity on each start', async () => {
@@ -95,7 +95,7 @@ describe('Service ingestion configuration', () => {
     render(<ServiceSetup service={service} params={params} onClose={vi.fn()} />);
     const config = (await screen.findByLabelText('生成的接入配置')).textContent!;
     expect(config).toContain('fieldPath: metadata.uid');
-    expect(config).not.toMatch(/service.version=|ONGRID_SERVICE_VERSION|2026\.10\.10/);
+    expect(config).not.toMatch(/service.version=|NEXUS_HILBERT_SERVICE_VERSION|2026\.10\.10/);
     expect(screen.getByText(/当前 Pod 未提供可读取的/)).toBeInTheDocument();
   });
 

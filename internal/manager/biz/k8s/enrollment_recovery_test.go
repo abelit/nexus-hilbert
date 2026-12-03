@@ -4,9 +4,9 @@ import (
 	"errors"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/k8s"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 func TestNodeCredentialRecoveryAfterInventoryReplacement(t *testing.T) {

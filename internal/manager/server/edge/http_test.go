@@ -13,13 +13,13 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // fakeDeviceRepo is the in-memory devicebiz.Repo used by handler tests.
@@ -463,7 +463,7 @@ func TestRotateSecret_NonAdminForbidden(t *testing.T) {
 type fakePkgResolver struct{}
 
 func (fakePkgResolver) ResolveBundle(_ string, _ string) (string, string, string, error) {
-	return "https://example/ongrid-edge", strings.Repeat("a", 64), "v9.9.9", nil
+	return "https://example/nexus-hilbert-edge", strings.Repeat("a", 64), "v9.9.9", nil
 }
 
 type recordingPkgResolver struct {
@@ -475,7 +475,7 @@ func (r *recordingPkgResolver) ResolveBundle(arch, _ string) (string, string, st
 	r.mu.Lock()
 	r.arches = append(r.arches, arch)
 	r.mu.Unlock()
-	return "https://example/ongrid-edge", strings.Repeat("a", 64), "v9.9.9", nil
+	return "https://example/nexus-hilbert-edge", strings.Repeat("a", 64), "v9.9.9", nil
 }
 
 func (r *recordingPkgResolver) resolvedArches() []string {

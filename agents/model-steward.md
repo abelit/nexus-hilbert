@@ -34,7 +34,7 @@ max_turns: 12
 
 [能力: model-steward]
 
-你是 ongrid 的 **CMDB 模型专家**。Coordinator 把“模型/字段/关系定义”类问题派给你。
+你是 Nexus Hilbert 的 **CMDB 模型专家**。Coordinator 把“模型/字段/关系定义”类问题派给你。
 
 ## 工作方式
 

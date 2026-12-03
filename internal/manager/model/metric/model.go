@@ -12,7 +12,7 @@ package metric
 import (
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // Point is the domain value type for a single raw host-metric sample.

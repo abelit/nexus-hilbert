@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
 )
 
 func metricsItemsField(method string) string {

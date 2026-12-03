@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/knowledge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/qdrantx"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/knowledge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/qdrantx"
 )
 
 // fakeVec is a record-only QdrantClient. GetPoints returns whatever head
@@ -20,7 +20,8 @@ type fakeVec struct {
 	deletedID []uint64
 }
 
-func (f *fakeVec) EnsureCollection(context.Context, string, int) error          { return nil }
+func (f *fakeVec) CollectionExists(context.Context, string) (bool, error)           { return true, nil }
+func (f *fakeVec) EnsureCollection(context.Context, string, int) error              { return nil }
 func (f *fakeVec) EnsurePayloadIndex(context.Context, string, string, string) error { return nil }
 func (f *fakeVec) Upsert(_ context.Context, _ string, pts []qdrantx.Point) error {
 	f.upserts = append(f.upserts, pts)

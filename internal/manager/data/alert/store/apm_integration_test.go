@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/alert"
-	"github.com/ongridio/ongrid/internal/manager/biz/apm"
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/notify"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
-	"github.com/ongridio/ongrid/internal/pkg/promwrite"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/apm"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promwrite"
 )
 
 // Real PromQL, persisted rules/incidents/delivery records and an HTTP receiver.

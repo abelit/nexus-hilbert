@@ -6,11 +6,11 @@ import (
 
 	"gorm.io/gorm"
 
-	cibiz "github.com/ongridio/ongrid/internal/cmdb/biz/ci"
-	cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
-	"github.com/ongridio/ongrid/internal/cmdb/model/value"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Repo is the GORM implementation of the cmdb/biz/ci persistence port.

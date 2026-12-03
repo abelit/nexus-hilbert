@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	wsmodel "github.com/ongridio/ongrid/internal/manager/model/webshell"
+	wsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/webshell"
 )
 
 // Recorder wraps the GORM repo behind the narrow

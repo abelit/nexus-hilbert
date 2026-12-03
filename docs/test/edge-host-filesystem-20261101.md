@@ -54,7 +54,7 @@ Linux/amd64 交叉编译的 `-race` 测试二进制已在测试机执行通过�
   - 17:37:30 Manager 完成任务，未在中间启动误报成功。
 - 任务 #3：同版本 force_reinstall，succeeded，17:38:08 正常启动、17:38:10 完成任务。日志没有配置修改和 reload；三个属性均 no，NoNewPrivileges=yes。
 - `scripts/test-apply-pending-upgrade.sh`：旧 hook 自举、正常迁移、配置不变不 reload、恢复原 unit 之外的用户配置、失败回滚、reload 及恢复 reload 失败重试全部通过。
-- `cmd/ongrid-edge/systemd_upgrade_linux_test.go`：Linux amd64 `-race` 测试通过，覆盖自举请求、ready 放行、配置未生效拒绝注册。
+- `cmd/nexus-hilbert-edge/systemd_upgrade_linux_test.go`：Linux amd64 `-race` 测试通过，覆盖自举请求、ready 放行、配置未生效拒绝注册。
 
 ### 回滚
 

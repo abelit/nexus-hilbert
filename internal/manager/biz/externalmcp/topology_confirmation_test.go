@@ -6,19 +6,19 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/externalmcp"
-	topologybiz "github.com/ongridio/ongrid/internal/manager/biz/topology"
-	topologydata "github.com/ongridio/ongrid/internal/manager/data/topology/store"
-	operation "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	approvalmodel "github.com/ongridio/ongrid/internal/manager/model/approval"
-	topologymodel "github.com/ongridio/ongrid/internal/manager/model/topology"
-	server "github.com/ongridio/ongrid/internal/manager/server/externalmcp"
-	topologyserver "github.com/ongridio/ongrid/internal/manager/server/topology"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
+	topologybiz "github.com/abelit/nexus-hilbert/internal/manager/biz/topology"
+	topologydata "github.com/abelit/nexus-hilbert/internal/manager/data/topology/store"
+	operation "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	approvalmodel "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
+	topologymodel "github.com/abelit/nexus-hilbert/internal/manager/model/topology"
+	server "github.com/abelit/nexus-hilbert/internal/manager/server/externalmcp"
+	topologyserver "github.com/abelit/nexus-hilbert/internal/manager/server/topology"
 	"github.com/stretchr/testify/require"
 )
 
 func TestExistingTopologyTypeRequiresConfirmation(t *testing.T) {
-	t.Setenv("ONGRID_SECRET_KEY", "isolated-review-only-encryption-key")
+	t.Setenv("NEXUS_HILBERT_SECRET_KEY", "isolated-review-only-encryption-key")
 	f := newFixture(t)
 	require.NoError(t, f.db.AutoMigrate(&topologymodel.RelationType{}, &topologymodel.NodeType{}))
 	existing := topologymodel.RelationType{Name: "custom-dependency", Direction: "src_to_dst", SemanticsTag: "hard_dep", PropagatesFailure: true}

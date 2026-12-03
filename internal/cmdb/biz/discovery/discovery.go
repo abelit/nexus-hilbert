@@ -4,14 +4,14 @@ import (
 	"crypto/ed25519"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // Actor is the caller, as the ownership rules need them.
 //
-// THE USER ID IS AN ONGRID ID. cantor compared its own `current_user.uid`
-// against a rule's `owner`; the port compares the caller's Ongrid id against
-// the same column, which holds Ongrid ids — cantor's user table is not migrated
+// THE USER ID IS AN NEXUS_HILBERT ID. cantor compared its own `current_user.uid`
+// against a rule's `owner`; the port compares the caller's Nexus Hilbert id against
+// the same column, which holds Nexus Hilbert ids — cantor's user table is not migrated
 // and its uid space is never reused.
 type Actor struct {
 	UserID model.ID

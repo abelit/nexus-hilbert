@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/ongridio/ongrid/internal/iam/model"
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/iam/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"gorm.io/gorm"
 )
 

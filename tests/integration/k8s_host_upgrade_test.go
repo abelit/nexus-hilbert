@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
+
 	"path/filepath"
 	"testing"
 	"time"
@@ -18,17 +18,18 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	k8sbiz "github.com/ongridio/ongrid/internal/manager/biz/k8s"
-	devicestore "github.com/ongridio/ongrid/internal/manager/data/device/store"
-	edgestore "github.com/ongridio/ongrid/internal/manager/data/edge/store"
-	k8sstore "github.com/ongridio/ongrid/internal/manager/data/k8s/store"
-	topologystore "github.com/ongridio/ongrid/internal/manager/data/topology/store"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
-	k8smodel "github.com/ongridio/ongrid/internal/manager/model/k8s"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	k8sbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/k8s"
+	devicestore "github.com/abelit/nexus-hilbert/internal/manager/data/device/store"
+	edgestore "github.com/abelit/nexus-hilbert/internal/manager/data/edge/store"
+	k8sstore "github.com/abelit/nexus-hilbert/internal/manager/data/k8s/store"
+	topologystore "github.com/abelit/nexus-hilbert/internal/manager/data/topology/store"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	k8smodel "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 func TestKubernetesHostRollingUpgrade(t *testing.T) {
@@ -40,13 +41,13 @@ func TestKubernetesHostRollingUpgrade(t *testing.T) {
 }
 
 func TestKubernetesHostRollingUpgradeMySQL(t *testing.T) {
-	dsn := os.Getenv("ONGRID_TEST_MYSQL_DSN")
+	dsn := envcompat.Get("TEST_MYSQL_DSN")
 	if dsn == "" {
-		t.Skip("set ONGRID_TEST_MYSQL_DSN to run MySQL upgrade regression")
+		t.Skip("set NEXUS_HILBERT_TEST_MYSQL_DSN to run MySQL upgrade regression")
 	}
 	cfg, err := driver.ParseDSN(dsn)
 	if err != nil {
-		t.Fatal("invalid ONGRID_TEST_MYSQL_DSN")
+		t.Fatal("invalid NEXUS_HILBERT_TEST_MYSQL_DSN")
 	}
 	cfg.DBName, cfg.ParseTime = "", true
 	quiet := &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)}

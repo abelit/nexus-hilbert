@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
-	managerbizsetting "github.com/ongridio/ongrid/internal/manager/biz/setting"
-	managerlogs "github.com/ongridio/ongrid/internal/manager/service/logs"
-	"github.com/ongridio/ongrid/internal/pkg/config"
-	"github.com/ongridio/ongrid/internal/pkg/promauth"
+	managerbizsetting "github.com/abelit/nexus-hilbert/internal/manager/biz/setting"
+	managerlogs "github.com/abelit/nexus-hilbert/internal/manager/service/logs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/config"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promauth"
 )
 
 type staticTelemetryBackendResolver struct {

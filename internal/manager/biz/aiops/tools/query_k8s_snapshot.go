@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	k8sbiz "github.com/ongridio/ongrid/internal/manager/biz/k8s"
-	k8smodel "github.com/ongridio/ongrid/internal/manager/model/k8s"
-	"github.com/ongridio/ongrid/internal/pkg/k8sredact"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	k8sbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/k8s"
+	k8smodel "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
+	"github.com/abelit/nexus-hilbert/internal/pkg/k8sredact"
 )
 
 const ToolNameQueryK8sSnapshot = "query_k8s_snapshot"

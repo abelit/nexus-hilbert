@@ -7,7 +7,7 @@ import (
 
 	"gorm.io/gorm"
 
-	skillcore "github.com/ongridio/ongrid/internal/skill"
+	skillcore "github.com/abelit/nexus-hilbert/internal/skill"
 )
 
 // SkillExecution is the audit row written for every Execute call.
@@ -40,7 +40,7 @@ type GormAuditSink struct{ db *gorm.DB }
 func NewGormAuditSink(db *gorm.DB) *GormAuditSink { return &GormAuditSink{db: db} }
 
 // Migrate runs gorm AutoMigrate on the skill_executions table. Called
-// from cmd/ongrid main alongside the other manager BC migrations.
+// from cmd/nexus-hilbert main alongside the other manager BC migrations.
 func Migrate(db *gorm.DB) error {
 	return db.AutoMigrate(&SkillExecution{})
 }

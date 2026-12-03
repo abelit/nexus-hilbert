@@ -272,9 +272,9 @@ function specFor(kind: string): Record<string, unknown> {
         burns: [{ window: '1h', multiplier: 14.4 }],
       };
     case 'log_match':
-      return { stream_selector: '{ongrid_source=~"journald:.+"}', line_filter: '(?i)error|panic' };
+      return { stream_selector: '{nexus_hilbert_source=~"journald:.+"}', line_filter: '(?i)error|panic' };
     case 'log_volume':
-      return { stream_selector: '{ongrid_source=~".+"}', ratio_op: '>=', ratio_threshold: 2 };
+      return { stream_selector: '{nexus_hilbert_source=~".+"}', ratio_op: '>=', ratio_threshold: 2 };
     case 'trace_latency':
       return { service: 'checkout', quantile: 'p95', threshold_ms: 500 };
     case 'trace_error_rate':

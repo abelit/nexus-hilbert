@@ -12,12 +12,12 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	approval "github.com/ongridio/ongrid/internal/manager/biz/approval"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/toolresult"
-	approvalstore "github.com/ongridio/ongrid/internal/manager/data/approval/store"
-	session "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	approval "github.com/abelit/nexus-hilbert/internal/manager/biz/approval"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
+	approvalstore "github.com/abelit/nexus-hilbert/internal/manager/data/approval/store"
+	session "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 	"gorm.io/gorm"
 )
 

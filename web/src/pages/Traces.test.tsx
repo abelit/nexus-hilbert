@@ -15,7 +15,7 @@ vi.mock('@/api/traces', () => ({
 vi.mock('@/components/traces/TraceWaterfall', () => ({ TraceWaterfall: () => null }));
 
 it('快捷筛选叠加现有条件，切换服务后仍生效，重置清空所有条件', async () => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   render(<MemoryRouter><AssistantRoute.Provider value="traces"><TracesPage /></AssistantRoute.Provider></MemoryRouter>);
   await selectOption(screen.getByRole('combobox', { name: 'service.name' }), 'zp-cms');
   await selectOption(screen.getByRole('combobox', { name: 'operation' }), 'GET /orders');
@@ -73,7 +73,7 @@ it('快捷筛选叠加现有条件，切换服务后仍生效，重置清空所�
 });
 
 it('搜索服务并用键盘选择只提交一次查询，选择全部清除服务过滤', async () => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   vi.mocked(searchTraces).mockClear();
   vi.mocked(listTraceTagValues).mockImplementation(async () => ({ values: ['orders', 'billing'] }));
   const user = userEvent.setup();
@@ -100,7 +100,7 @@ function Location() { const location = useLocation(); return <output data-testid
 it('APM 链路详情保留查询时间与服务范围，日志使用完整 Trace ID，返回列表保留上下文', async () => {
   vi.mocked(getTrace).mockResolvedValue({ batches: [] });
   vi.mocked(searchTraces).mockResolvedValue({ from: '2026-09-07T00:00:00Z', to: '2026-09-07T01:00:00Z', traces: [{ traceID: '3', rootServiceName: 'orders', rootTraceName: 'GET /orders', durationMs: 20, startTimeUnixNano: '1788739260000000000' }] });
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   const p = new URLSearchParams({ start: '2026-09-07T00:00:00Z', end: '2026-09-07T01:00:00Z', service_name: 'orders', service_namespace: 'trade', environment: 'production', q: '{ resource.service.name = "orders" }' });
   render(<MemoryRouter initialEntries={[`/traces/3?${p}`]}><Location /><Routes><Route path="/traces/:traceId" element={<TracesPage />} /><Route path="/traces" element={<TracesPage />} /></Routes></MemoryRouter>);
   const link = await screen.findByRole('link', { name: '查看同请求日志' });
@@ -114,7 +114,7 @@ it('APM 链路详情保留查询时间与服务范围，日志使用完整 Trace
 });
 
 it('自定义时间仅在应用后查询，并保留到 Trace 搜索的起止时间', async () => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   vi.mocked(searchTraces).mockClear();
   render(<MemoryRouter initialEntries={['/traces']}><TracesPage /></MemoryRouter>);
   await waitFor(() => expect(searchTraces).toHaveBeenCalled());

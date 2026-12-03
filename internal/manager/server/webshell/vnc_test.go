@@ -23,7 +23,7 @@ func (f streamerFunc) OpenStream(ctx context.Context, edgeID uint64) (io.ReadWri
 }
 
 // TestOpenVNCBridgesWebSocketToLoopbackPreface locks the bytes-on-the-wire
-// contract: the manager writes the ONGRID-TARGET preface first, then relays
+// contract: the manager writes the NEXUS-HILBERT-TARGET preface first, then relays
 // WebSocket binary frames to the tunnel stream in both directions.
 func TestOpenVNCBridgesWebSocketToLoopbackPreface(t *testing.T) {
 	edgeSide, targetSide := net.Pipe()
@@ -83,7 +83,7 @@ func TestOpenVNCBridgesWebSocketToLoopbackPreface(t *testing.T) {
 		}
 	}
 
-	if got, want := string(readTarget()), "ONGRID-TARGET 127.0.0.1:5900\n"; got != want {
+	if got, want := string(readTarget()), "NEXUS-HILBERT-TARGET 127.0.0.1:5900\n"; got != want {
 		t.Fatalf("preface = %q, want %q", got, want)
 	}
 

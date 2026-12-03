@@ -109,7 +109,7 @@ func SlackSections(markdown string) []string {
 	flush()
 	if len(sections) == slackMaxSections {
 		// 达到平台块数上限时明确提示，避免静默丢失尾部内容。
-		sections[len(sections)-1] = "…（内容过长，请在 Ongrid 会话中查看完整回复 / View the full reply in Ongrid）"
+		sections[len(sections)-1] = "…（内容过长，请在 Nexus Hilbert 会话中查看完整回复 / View the full reply in Nexus Hilbert）"
 	}
 	return sections
 }

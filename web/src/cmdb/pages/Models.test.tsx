@@ -69,7 +69,7 @@ function renderPage() {
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   useAuth.setState({ token: null, role: 'admin' });
   // THE SHELL ALSO LOADS GROUPS, and MSW treats an unhandled request as an
   // error. A default empty answer keeps the flat-list cases honest; grouped

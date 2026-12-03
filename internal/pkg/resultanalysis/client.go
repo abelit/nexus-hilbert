@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/runner"
+	"github.com/abelit/nexus-hilbert/internal/pkg/runner"
 )
 
 const WorkerArg = "--internal-result-analysis"

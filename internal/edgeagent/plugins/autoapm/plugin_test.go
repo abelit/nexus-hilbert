@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
-	contract "github.com/ongridio/ongrid/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
+	contract "github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
 	"gopkg.in/yaml.v3"
 )
 
@@ -22,9 +22,9 @@ type fakeChild struct {
 }
 
 func TestNodeCaptureIgnoresLegacySwitch(t *testing.T) {
-	t.Setenv("ONGRID_K8S_ROLE", "node")
+	t.Setenv("NEXUS_HILBERT_K8S_ROLE", "node")
 	for _, value := range []string{"", "false"} {
-		t.Setenv("ONGRID_AUTO_APM_ALLOW_BPF", value)
+		t.Setenv("NEXUS_HILBERT_AUTO_APM_ALLOW_BPF", value)
 		p := &Plugin{obi: &fakeChild{}, collector: &fakeChild{}, scraper: &fakeChild{}}
 		err := p.Configure(plugins.PluginConfig{Spec: map[string]interface{}{
 			"targets": []interface{}{map[string]interface{}{"executable": "/opt/orders", "port": 8080, "service_name": "orders"}},
@@ -256,7 +256,7 @@ func TestKubernetesRulesUseMetadataAndSkipHostDiscovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	rules := config["discovery"].(map[string]interface{})["services"].([]interface{})
-	if config["ebpf"].(map[string]interface{})["bpf_fs_path"] != "/sys/fs/bpf/ongrid" {
+	if config["ebpf"].(map[string]interface{})["bpf_fs_path"] != "/sys/fs/bpf/nexus-hilbert" {
 		t.Fatal("Kubernetes OBI must use its owned bpffs directory")
 	}
 	first := rules[0].(map[string]interface{})
@@ -295,7 +295,7 @@ func TestKubernetesMetadataHandlesDifferentNodeNames(t *testing.T) {
 		{"missing node name", "", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("ONGRID_K8S_NODE_NAME", tc.nodeName)
+			t.Setenv("NEXUS_HILBERT_K8S_NODE_NAME", tc.nodeName)
 			spec := contract.Spec{ClusterID: 132, K8sClusterID: 50, Kubernetes: &contract.Kubernetes{Rules: []contract.KubernetesRule{
 				{Namespace: "default", WorkloadKind: "Deployment", WorkloadName: "orders"},
 			}}}
@@ -321,7 +321,7 @@ func TestKubernetesMetadataHandlesDifferentNodeNames(t *testing.T) {
 }
 
 func TestCollectorUsesMappedIdentityInsteadOfBootstrap(t *testing.T) {
-	t.Setenv("ONGRID_K8S_CLUSTER_ID", "50")
+	t.Setenv("NEXUS_HILBERT_K8S_CLUSTER_ID", "50")
 	spec := contract.Spec{ClusterID: 132, K8sClusterID: 50, Kubernetes: &contract.Kubernetes{Rules: []contract.KubernetesRule{{Namespace: "shop"}}}}
 	attrs := collectorConfig(plugins.PluginConfig{}, spec).Spec["extra_attrs"].(map[string]interface{})
 	if attrs["cluster_id"] != "132" || attrs["k8s_cluster_id"] != "50" {
@@ -339,7 +339,7 @@ func TestCollectorUsesMappedIdentityInsteadOfBootstrap(t *testing.T) {
 	if attrs["cluster_id"] != nil {
 		t.Fatal("host inherited stale bootstrap environment")
 	}
-	t.Setenv("ONGRID_K8S_CLUSTER_ID", "")
+	t.Setenv("NEXUS_HILBERT_K8S_CLUSTER_ID", "")
 	if _, err := render(plugins.PluginConfig{Spec: spec.Map()}); err == nil {
 		t.Fatal("capture accepted missing cluster identity")
 	}

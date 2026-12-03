@@ -14,7 +14,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/edgedirs"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/edgedirs"
 )
 
 // RunWriter periodically writes health.json. It returns nil

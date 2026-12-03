@@ -23,11 +23,11 @@ import (
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 
-	bizapproval "github.com/ongridio/ongrid/internal/manager/biz/approval"
-	bizsecret "github.com/ongridio/ongrid/internal/manager/biz/secret"
-	approvalstore "github.com/ongridio/ongrid/internal/manager/data/approval/store"
-	secretstore "github.com/ongridio/ongrid/internal/manager/data/secret/store"
-	"github.com/ongridio/ongrid/internal/pkg/runner"
+	bizapproval "github.com/abelit/nexus-hilbert/internal/manager/biz/approval"
+	bizsecret "github.com/abelit/nexus-hilbert/internal/manager/biz/secret"
+	approvalstore "github.com/abelit/nexus-hilbert/internal/manager/data/approval/store"
+	secretstore "github.com/abelit/nexus-hilbert/internal/manager/data/secret/store"
+	"github.com/abelit/nexus-hilbert/internal/pkg/runner"
 )
 
 func openDB(t *testing.T) *gorm.DB {
@@ -46,7 +46,7 @@ func openDB(t *testing.T) *gorm.DB {
 }
 
 func TestCloudBashChain_CredentialInjectedOnApprove(t *testing.T) {
-	t.Setenv("ONGRID_SECRET_KEY", "integration-test-key-please-rotate")
+	t.Setenv("NEXUS_HILBERT_SECRET_KEY", "integration-test-key-please-rotate")
 	ctx := context.Background()
 	db := openDB(t)
 
@@ -124,7 +124,7 @@ func TestCloudBashChain_CredentialInjectedOnApprove(t *testing.T) {
 }
 
 func TestCloudBashChain_RejectDoesNotRun(t *testing.T) {
-	t.Setenv("ONGRID_SECRET_KEY", "integration-test-key")
+	t.Setenv("NEXUS_HILBERT_SECRET_KEY", "integration-test-key")
 	ctx := context.Background()
 	db := openDB(t)
 	approvalUC := bizapproval.NewUsecase(approvalstore.NewRepo(db), nil)

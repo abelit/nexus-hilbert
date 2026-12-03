@@ -13,10 +13,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	bizaudit "github.com/ongridio/ongrid/internal/manager/biz/audit"
-	auditmodel "github.com/ongridio/ongrid/internal/manager/model/audit"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	bizaudit "github.com/abelit/nexus-hilbert/internal/manager/biz/audit"
+	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // Handler exposes the admin-facing audit endpoints.

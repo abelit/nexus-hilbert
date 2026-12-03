@@ -4,7 +4,7 @@ package meta
 import (
 	"context"
 
-	"github.com/ongridio/ongrid/internal/cmdb/model/meta"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/meta"
 )
 
 // Repo is the consumer-side persistence port for schema provenance.

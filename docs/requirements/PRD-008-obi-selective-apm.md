@@ -66,7 +66,7 @@
 
 ## OBI 运行时指标（2026-09-20）
 
-发布约束：正式产物仅使用固定版本、通过官方 SHA256 校验的 OBI 原版二进制，不携带 OBI 源码补丁或自维护版本。OrbStack 兼容补丁仅限本地测试，其验证结果不等同于官方原版验收；基础资源采集仍由 Ongrid Edge 实现。
+发布约束：正式产物仅使用固定版本、通过官方 SHA256 校验的 OBI 原版二进制，不携带 OBI 源码补丁或自维护版本。OrbStack 兼容补丁仅限本地测试，其验证结果不等同于官方原版验收；基础资源采集仍由 Nexus Hilbert Edge 实现。
 
 已选目标同时启用 `application` 与 `application_runtime`，沿用现有指标管线和实例筛选。实例页兼容已有 SDK 指标，并展示 OBI 可提供的 Go 内存、分配、GC、调度、Goroutines、运行时 CPU 估算，HotSpot JVM 内存池，以及 Node.js 事件循环指标。Go 运行时 CPU 不等同于进程 CPU，直方图均值标明估算；缺失指标不补零，JVM 内存不标为 RSS。具体支持取决于 OBI 版本、运行时和权限，Python 暂无 OBI 运行时指标，Go / JVM 可能需等 GC 后上报。
 

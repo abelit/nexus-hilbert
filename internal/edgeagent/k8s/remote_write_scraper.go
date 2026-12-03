@@ -13,10 +13,10 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins/metricscommon"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
-	pkgpromwrite "github.com/ongridio/ongrid/internal/pkg/promwrite"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins/metricscommon"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	pkgpromwrite "github.com/abelit/nexus-hilbert/internal/pkg/promwrite"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 const (
@@ -365,7 +365,7 @@ var reservedKubernetesRemoteWriteLabels = map[string]struct{}{
 	"cluster_id":    {},
 	"device_id":     {},
 	"edge_id":       {},
-	"ongrid_source": {},
+	"nexus_hilbert_source": {},
 }
 
 func buildKubernetesRemoteWriteSamples(clusterID uint64, source string, samples []tunnel.PromSample) []pkgpromwrite.Sample {
@@ -377,7 +377,7 @@ func buildKubernetesRemoteWriteSamples(clusterID uint64, source string, samples 
 			pkgpromwrite.Label{Name: "cluster_id", Value: strconv.FormatUint(clusterID, 10)},
 		)
 		if source != "" {
-			labels = append(labels, pkgpromwrite.Label{Name: "ongrid_source", Value: source})
+			labels = append(labels, pkgpromwrite.Label{Name: "nexus_hilbert_source", Value: source})
 		}
 		for name, value := range sample.Labels {
 			if _, reserved := reservedKubernetesRemoteWriteLabels[name]; reserved {

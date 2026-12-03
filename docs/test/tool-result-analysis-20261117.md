@@ -56,7 +56,7 @@
 
 ## 检查与边界
 
-- Linux 受影响包 `go test -race` 通过：`internal/pkg/resultanalysis`、`internal/pkg/runner`、`internal/manager/biz/toolresult`、`cmd/ongrid`；macOS 对新增核心逻辑也通过 race 测试。
+- Linux 受影响包 `go test -race` 通过：`internal/pkg/resultanalysis`、`internal/pkg/runner`、`internal/manager/biz/toolresult`、`cmd/nexus-hilbert`；macOS 对新增核心逻辑也通过 race 测试。
 - 实际 Linux 二进制通过六类手写表达式与 SQLite 对照，以及前缀读取不完整覆盖、环境不可见、文件模块禁用、64 KiB 输出上限、超大内存申请失败、递归超时检查。
 - 单元测试覆盖流式读取不预载集合、精确大整数、CSV 多行和记录大小边界、格式错误、跨会话拒绝、partial 拒绝、来源信息保存、每轮调用和并发限制、取消及错误类型。
 - Linux `go test ./...` 已运行，首次有两项环境相关失败：容器内工作树 Git 路径缺失，以及 root 用户绕过文件权限测试。补齐 Git 挂载并以非 root 执行相应测试二进制后，两项单独复跑通过；未把初次全量记录改写为通过。

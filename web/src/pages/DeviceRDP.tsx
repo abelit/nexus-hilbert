@@ -654,8 +654,8 @@ export function RDPWorkspace() {
         <div className="flex flex-col gap-3">
           <p className="text-xs text-zinc-500">
             {tr(
-              '文件通过 Edge 文件通道写入设备沙箱目录。Windows：C:/ProgramData/ongrid-edge/transfer；Linux：/var/lib/ongrid-edge/transfer。单个文件上限 2 GB。',
-              'Files are written to the edge sandbox over the device file channel. Windows: C:/ProgramData/ongrid-edge/transfer; Linux: /var/lib/ongrid-edge/transfer. Limit: 2 GB per file.',
+              '文件通过 Edge 文件通道写入设备沙箱目录。Windows：C:/ProgramData/nexus-hilbert/transfer；Linux：/var/lib/nexus-hilbert-edge/transfer。单个文件上限 2 GB。',
+              'Files are written to the edge sandbox over the device file channel. Windows: C:/ProgramData/nexus-hilbert/transfer; Linux: /var/lib/nexus-hilbert-edge/transfer. Limit: 2 GB per file.',
             )}
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -752,8 +752,8 @@ function CredentialsModal({
       <div className="flex flex-col gap-3">
         <p className="text-xs text-zinc-500">
           {tr(
-            '密码通过 CredSSP/NLA 直接发送给设备，不会保存在 OnGrid。',
-            'The password goes to the device through CredSSP/NLA and is never stored by OnGrid.',
+            '密码通过 CredSSP/NLA 直接发送给设备，不会保存在 Nexus Hilbert。',
+            'The password goes to the device through CredSSP/NLA and is never stored by Nexus Hilbert.',
           )}
         </p>
         <div className="flex flex-col gap-1">

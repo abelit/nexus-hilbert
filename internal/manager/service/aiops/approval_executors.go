@@ -5,24 +5,25 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"os"
+
 	"path/filepath"
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	managerbizapproval "github.com/ongridio/ongrid/internal/manager/biz/approval"
-	managerbizdevice "github.com/ongridio/ongrid/internal/manager/biz/device"
-	managerbizedge "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	managerbizmarketplace "github.com/ongridio/ongrid/internal/manager/biz/marketplace"
-	managerbizmcp "github.com/ongridio/ongrid/internal/manager/biz/mcp"
-	managerbizsecret "github.com/ongridio/ongrid/internal/manager/biz/secret"
-	managersvcfb "github.com/ongridio/ongrid/internal/manager/service/frontierbound"
-	"github.com/ongridio/ongrid/internal/pkg/runner"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
-	"github.com/ongridio/ongrid/internal/pkg/workspace"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	managerbizapproval "github.com/abelit/nexus-hilbert/internal/manager/biz/approval"
+	managerbizdevice "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	managerbizedge "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	managerbizmarketplace "github.com/abelit/nexus-hilbert/internal/manager/biz/marketplace"
+	managerbizmcp "github.com/abelit/nexus-hilbert/internal/manager/biz/mcp"
+	managerbizsecret "github.com/abelit/nexus-hilbert/internal/manager/biz/secret"
+	managersvcfb "github.com/abelit/nexus-hilbert/internal/manager/service/frontierbound"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/runner"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/pkg/workspace"
 )
 
 // SkillAssetLeaser validates runtime-owned package snapshots at execution time.
@@ -149,7 +150,7 @@ func (e ApprovalExecutors) Register(approvalUC *managerbizapproval.Usecase) {
 		// Optional pip index mirror — tccli + deps from pypi.org can take many
 		// minutes from a China-based host; a mirror cuts it to seconds. Generic
 		// (empty default = pypi); the test env sets it to a Tsinghua mirror.
-		if idx := strings.TrimSpace(os.Getenv("ONGRID_PIP_INDEX_URL")); idx != "" {
+		if idx := strings.TrimSpace(envcompat.Get("PIP_INDEX_URL")); idx != "" {
 			env["PIP_INDEX_URL"] = idx
 		}
 		// Resolve the session's persistent workspace as cwd (HLD-019). Empty

@@ -1,12 +1,12 @@
 # ongridio vault
 
-The platform-vendor knowledge base shipped with Ongrid. The manager
+The platform-vendor knowledge base shipped with Nexus Hilbert. The manager
 auto-registers this tree at boot under the `ongridio` org so its contents
 are available to RAG retrieval, agent skills (`query_knowledge`), and the
 Knowledge UI out of the box.
 
 This repo will live at **`github.com/ongridio/vault`** (private). The
-ongrid manager clones it on first run and re-syncs periodically. Operators
+Nexus Hilbert manager clones it on first run and re-syncs periodically. Operators
 can override the source URL via the standard `knowledge_repos` mechanism.
 
 ## Layout

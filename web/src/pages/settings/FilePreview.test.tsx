@@ -17,13 +17,13 @@ vi.mock('@/cmdb/api/files', () => ({
 const config = {
   preview_service: 'custom',
   preview_server_url: 'http://kk:8012/onlinePreview',
-  file_fetch_base_url: 'http://ongrid-cmdb:8082',
+  file_fetch_base_url: 'http://nexus-hilbert-cmdb:8082',
   force_updated_cache_types: ['txt', 'md'],
 };
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   fetchMock.mockReset().mockResolvedValue(config);
   saveMock.mockReset().mockImplementation((patch) => Promise.resolve({ ...config, ...(patch as object) }));
   testMock.mockReset().mockResolvedValue({ ok: true, error: '' });
@@ -38,7 +38,7 @@ describe('file preview settings', () => {
     await user.type(input, 'http://kk.local/onlinePreview');
     const fetchBase = screen.getByLabelText('文件访问地址');
     await user.clear(fetchBase);
-    await user.type(fetchBase, 'http://ongrid-cmdb:8082/');
+    await user.type(fetchBase, 'http://nexus-hilbert-cmdb:8082/');
     await user.click(screen.getByRole('button', { name: '测试连接' }));
     await waitFor(() => expect(testMock).toHaveBeenCalledWith('http://kk.local/onlinePreview'));
     expect(await screen.findByText('预览服务可访问。')).toBeInTheDocument();
@@ -47,7 +47,7 @@ describe('file preview settings', () => {
       expect(saveMock).toHaveBeenCalledWith(
         expect.objectContaining({
           preview_server_url: 'http://kk.local/onlinePreview',
-          file_fetch_base_url: 'http://ongrid-cmdb:8082/',
+          file_fetch_base_url: 'http://nexus-hilbert-cmdb:8082/',
         }),
       ),
     );

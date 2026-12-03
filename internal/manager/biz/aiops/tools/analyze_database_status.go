@@ -11,16 +11,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
 const ToolNameAnalyzeDatabaseStatus = "analyze_database_status"
 const ToolNameListDatabaseSources = "list_database_sources"
 
-const AnalyzeDatabaseStatusDescription = "Analyze database health and performance from ongrid database metrics sources. " +
+const AnalyzeDatabaseStatusDescription = "Analyze database health and performance from Nexus Hilbert database metrics sources. " +
 	"Use this as the first tool for any MySQL, PostgreSQL, Redis, or MongoDB question that exporter metrics can cover, before raw query_promql, query_knowledge, or AgentTool. " +
 	"This includes health, performance, logical database/schema/table/collection/key counts from metrics, cluster/replication, advanced/optional exporter collectors, and metric coverage. " +
 	"For database alert-rule creation, list_metric_catalog must discover the current metric names first; use this afterwards only if source, device, or capability context is still needed before drafting. " +
@@ -717,7 +717,7 @@ func (r databaseStatusRunner) analyzeSource(ctx context.Context, src databaseMet
 
 	selector := labelSelector(map[string]string{
 		"device_id":     strconv.FormatUint(src.DeviceID, 10),
-		"ongrid_source": src.SourceLabel,
+		"nexus_hilbert_source": src.SourceLabel,
 	})
 	activeSeriesExpr := fmt.Sprintf("sum(count by (__name__) ({%s}))", selector)
 	activeSeriesQueried := false

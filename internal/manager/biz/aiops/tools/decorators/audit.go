@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 )
 
 // AuditSink is the interface-only seam that the audit decorator writes

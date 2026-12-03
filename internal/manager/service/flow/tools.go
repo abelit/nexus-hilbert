@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"strings"
 
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	aiopstoolsbase "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	aiopstoolsdec "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/decorators"
-	managerbizflow "github.com/ongridio/ongrid/internal/manager/biz/flow"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	aiopstoolsbase "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	aiopstoolsdec "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/decorators"
+	managerbizflow "github.com/abelit/nexus-hilbert/internal/manager/biz/flow"
 	"github.com/prometheus/client_golang/prometheus"
 )
 

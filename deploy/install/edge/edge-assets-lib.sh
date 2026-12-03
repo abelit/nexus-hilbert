@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # Shared target-selection and embedded-asset validation for Manager installers.
 
-ongrid_edge_config_value() {
+nexus_hilbert_edge_config_value() {
     local file=$1 key=$2
     [[ -f "$file" ]] || return 1
     sed -n "s/^${key}=//p" "$file" | tail -n 1
 }
 
 # Distinguish a deliberately blank setting (disabled) from an absent key.
-ongrid_edge_config_has_key() {
+nexus_hilbert_edge_config_has_key() {
     local file=$1 key=$2
     [[ -f "$file" ]] && grep -q "^${key}=" "$file"
 }
 
-ongrid_detect_host_edge_target() {
+nexus_hilbert_detect_host_edge_target() {
     local arch=${1:-}
     [[ -n "$arch" ]] || arch=$(uname -m)
     case "$arch" in
@@ -26,7 +26,7 @@ ongrid_detect_host_edge_target() {
     esac
 }
 
-ongrid_normalize_edge_targets() {
+nexus_hilbert_normalize_edge_targets() {
     local raw=${1:-linux-amd64} target normalized=""
     local targets=()
     read -r -a targets <<<"$raw"
@@ -44,12 +44,12 @@ ongrid_normalize_edge_targets() {
     printf '%s\n' "$normalized"
 }
 
-ongrid_edge_targets_from_directory() {
+nexus_hilbert_edge_targets_from_directory() {
     local edge_dir=$1 file target targets=""
     [[ -d "$edge_dir" ]] || return 1
-    for file in "$edge_dir"/ongrid-edge-linux-*; do
+    for file in "$edge_dir"/nexus-hilbert-edge-linux-*; do
         [[ -f "$file" ]] || continue
-        target=${file##*/ongrid-edge-}
+        target=${file##*/nexus-hilbert-edge-}
         case "$target" in
             linux-amd64|linux-arm64)
                 targets="${targets:+$targets }$target"
@@ -57,10 +57,10 @@ ongrid_edge_targets_from_directory() {
         esac
     done
     [[ -n "$targets" ]] || return 1
-    ongrid_normalize_edge_targets "$targets"
+    nexus_hilbert_normalize_edge_targets "$targets"
 }
 
-ongrid_resolve_edge_targets() {
+nexus_hilbert_resolve_edge_targets() {
     local explicit=$1 package_config=$2 installed_config=$3 existing_edge_dir=$4 raw=""
     if [[ -n "$explicit" ]]; then
         raw=$explicit
@@ -68,23 +68,23 @@ ongrid_resolve_edge_targets() {
         # The current package declares the artifacts required by its manager
         # version and must supersede an older generated selection. Operators
         # can still deliberately narrow it with the explicit environment var.
-        raw=$(ongrid_edge_config_value "$package_config" ONGRID_EDGE_TARGETS 2>/dev/null || true)
+        raw=$(nexus_hilbert_edge_config_value "$package_config" NEXUS_HILBERT_EDGE_TARGETS 2>/dev/null || true)
         if [[ -z "$raw" ]]; then
-            raw=$(ongrid_edge_config_value "$installed_config" ONGRID_EDGE_TARGETS 2>/dev/null || true)
+            raw=$(nexus_hilbert_edge_config_value "$installed_config" NEXUS_HILBERT_EDGE_TARGETS 2>/dev/null || true)
         fi
         if [[ -z "$raw" ]]; then
-            raw=$(ongrid_edge_targets_from_directory "$existing_edge_dir" 2>/dev/null || true)
+            raw=$(nexus_hilbert_edge_targets_from_directory "$existing_edge_dir" 2>/dev/null || true)
         fi
     fi
     if [[ -z "$raw" ]]; then
-        raw=$(ongrid_detect_host_edge_target) || return 1
+        raw=$(nexus_hilbert_detect_host_edge_target) || return 1
     fi
-    ongrid_normalize_edge_targets "$raw"
+    nexus_hilbert_normalize_edge_targets "$raw"
 }
 
 # Windows artifacts are staged separately and never enter a Linux Edge bundle.
 # Only windows-amd64 is supported; an empty selection disables Windows staging.
-ongrid_normalize_windows_edge_targets() {
+nexus_hilbert_normalize_windows_edge_targets() {
     local raw=${1:-} target normalized=""
     local targets=()
     [[ -n "$raw" ]] || { printf '\n'; return 0; }
@@ -107,33 +107,33 @@ ongrid_normalize_windows_edge_targets() {
 # Windows staging instead of falling back to the default. When no argument is
 # set, the first config file that declares the key wins, including an empty
 # value; otherwise the selection defaults to windows-amd64.
-ongrid_resolve_windows_edge_targets() {
+nexus_hilbert_resolve_windows_edge_targets() {
     local explicit_is_set=$1 explicit=$2 raw="" found=0 file
     shift 2
     if (( explicit_is_set )); then
         raw=$explicit
     else
         for file in "$@"; do
-            if ongrid_edge_config_has_key "$file" ONGRID_WINDOWS_EDGE_TARGETS; then
-                raw=$(ongrid_edge_config_value "$file" ONGRID_WINDOWS_EDGE_TARGETS)
+            if nexus_hilbert_edge_config_has_key "$file" NEXUS_HILBERT_WINDOWS_EDGE_TARGETS; then
+                raw=$(nexus_hilbert_edge_config_value "$file" NEXUS_HILBERT_WINDOWS_EDGE_TARGETS)
                 found=1
                 break
             fi
         done
         (( found )) || raw=windows-amd64
     fi
-    ongrid_normalize_windows_edge_targets "$raw"
+    nexus_hilbert_normalize_windows_edge_targets "$raw"
 }
 
-ongrid_write_edge_artifact_config() {
+nexus_hilbert_write_edge_artifact_config() {
     local file=$1 deps_tag=$2 targets=$3 windows_targets=${4-} tmp
     tmp=$(mktemp "${file}.XXXXXX") || return 1
     {
-        [[ -z "$deps_tag" ]] || printf 'ONGRID_EDGE_DEPS_TAG=%s\n' "$deps_tag"
-        printf 'ONGRID_EDGE_TARGETS=%s\n' "$targets"
+        [[ -z "$deps_tag" ]] || printf 'NEXUS_HILBERT_EDGE_DEPS_TAG=%s\n' "$deps_tag"
+        printf 'NEXUS_HILBERT_EDGE_TARGETS=%s\n' "$targets"
         # Persist the Windows selection (including "disabled") so the next
         # upgrade inherits the operator's choice.
-        printf 'ONGRID_WINDOWS_EDGE_TARGETS=%s\n' "$windows_targets"
+        printf 'NEXUS_HILBERT_WINDOWS_EDGE_TARGETS=%s\n' "$windows_targets"
     } > "$tmp"
     chmod 0644 "$tmp"
     mv "$tmp" "$file"
@@ -142,7 +142,7 @@ ongrid_write_edge_artifact_config() {
 # Carry the last served Windows tree into a new staging directory when the new
 # package/fetch did not produce one. This keeps a Linux-only upgrade from
 # deleting installers that the Manager still serves under /edge/windows/.
-ongrid_preserve_windows_edge_assets() {
+nexus_hilbert_preserve_windows_edge_assets() {
     local stage_dir=$1 installed_edge_dir=$2
     [[ -d "$installed_edge_dir/windows" ]] || return 0
     if [[ -d "$stage_dir/windows" ]]; then
@@ -152,17 +152,17 @@ ongrid_preserve_windows_edge_assets() {
     cp -a "$installed_edge_dir/windows/." "$stage_dir/windows/"
 }
 
-ongrid_validate_embedded_edge_assets() {
+nexus_hilbert_validate_embedded_edge_assets() {
     local edge_dir=$1 raw_targets=$2 target component
     local targets=() components=(
-        ongrid-edge node_exporter process_exporter mysqld_exporter postgres_exporter
+        nexus-hilbert-edge node_exporter process_exporter mysqld_exporter postgres_exporter
         redis_exporter mongodb_exporter otelcol-contrib obi obi.NOTICES
     )
     local windows_files=(
-        ongrid-edge-supervisor-windows-amd64.exe
-        ongrid-edge-worker-windows-amd64.exe
-        ongrid-edge-supervisor-legacy-windows-amd64.exe
-        ongrid-edge-worker-legacy-windows-amd64.exe
+        nexus-hilbert-edge-supervisor-windows-amd64.exe
+        nexus-hilbert-edge-worker-windows-amd64.exe
+        nexus-hilbert-edge-supervisor-legacy-windows-amd64.exe
+        nexus-hilbert-edge-worker-legacy-windows-amd64.exe
         windows_exporter-windows-amd64.exe
         otelcol-contrib-windows-amd64.exe
         mysqld_exporter-windows-amd64.exe

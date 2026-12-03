@@ -38,11 +38,11 @@ client = Client(tracing_mode="otel", otel_tracer_provider=provider)
 
 @traceable(client=client, run_type="chain")
 def support_agent(question):
-    return {"answer": "Hello from Ongrid"}
+    return {"answer": "Hello from Nexus Hilbert"}
 
 with tracing_context(enabled=True, client=client,
-                     metadata={"thread_id": "ongrid-smoke"}):
-    support_agent("Hello Ongrid")
+                     metadata={"thread_id": "nexus-hilbert-smoke"}):
+    support_agent("Hello Nexus Hilbert")
 
 client.flush()
 provider.force_flush()
@@ -55,9 +55,9 @@ from openinference.instrumentation import using_attributes
 LangChainInstrumentor().instrument(tracer_provider=provider)
 
 from langchain_core.runnables import RunnableLambda
-agent = RunnableLambda(lambda value: {"answer": "Hello from Ongrid"})
-with using_attributes(session_id="ongrid-smoke"):
-    agent.invoke({"question": "Hello Ongrid"})
+agent = RunnableLambda(lambda value: {"answer": "Hello from Nexus Hilbert"})
+with using_attributes(session_id="nexus-hilbert-smoke"):
+    agent.invoke({"question": "Hello Nexus Hilbert"})
 
 provider.force_flush()
 `;
@@ -69,13 +69,13 @@ from opentelemetry import trace
 
 Traceloop.init(app_name=os.environ["OTEL_SERVICE_NAME"],
               exporter=exporter, telemetry_enabled=False)
-Traceloop.set_association_properties({"session_id": "ongrid-smoke"})
+Traceloop.set_association_properties({"session_id": "nexus-hilbert-smoke"})
 
 @workflow(name="support-agent")
 def support_agent(question):
-    return {"answer": "Hello from Ongrid"}
+    return {"answer": "Hello from Nexus Hilbert"}
 
-support_agent("Hello Ongrid")
+support_agent("Hello Nexus Hilbert")
 trace.get_tracer_provider().force_flush()
 `;
     case 'langfuse':
@@ -85,16 +85,16 @@ from langfuse import Langfuse, propagate_attributes
 # Local placeholders are only for this trace-export smoke test.
 # Keep your existing Langfuse credentials for other Langfuse APIs.
 client = Langfuse(
-    public_key="pk-lf-ongrid-smoke", secret_key="sk-lf-local-unused",
+    public_key="pk-lf-nexus-hilbert-smoke", secret_key="sk-lf-local-unused",
     base_url="http://127.0.0.1:1",
     tracer_provider=provider, span_exporter=exporter,
     should_export_span=lambda span: True,
 )
-with propagate_attributes(session_id="ongrid-smoke"):
+with propagate_attributes(session_id="nexus-hilbert-smoke"):
     with client.start_as_current_observation(
-        name="support-agent", as_type="agent", input="Hello Ongrid"
+        name="support-agent", as_type="agent", input="Hello Nexus Hilbert"
     ) as run:
-        run.update(output="Hello from Ongrid")
+        run.update(output="Hello from Nexus Hilbert")
 
 client.flush()
 client.shutdown()

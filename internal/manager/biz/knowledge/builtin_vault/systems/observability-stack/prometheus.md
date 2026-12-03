@@ -120,7 +120,7 @@ Two scaling patterns:
   (Cortex, Mimir, Thanos receive, VictoriaMetrics). Cleaner for
   multi-cluster + long retention.
 
-Ongrid's reference architecture: edge Prometheus scrapes locally,
+Nexus Hilbert's reference architecture: edge Prometheus scrapes locally,
 remote-writes to a central Prometheus on the manager. See ADR-009.
 
 ## High-leverage operational metrics

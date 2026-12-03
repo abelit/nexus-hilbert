@@ -19,7 +19,7 @@ function Harness({ initial = '' }: { initial?: string }) {
 }
 
 beforeEach(() => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
 });
 
 describe('the builder', () => {

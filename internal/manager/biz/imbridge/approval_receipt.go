@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // ApprovalReceipt 仅给出可操作的提示，不回显内部错误或身份信息。
@@ -17,9 +17,9 @@ func ApprovalReceipt(err error, locale, provider string) string {
 	case errors.Is(err, ErrIdentityUnbound):
 		command := "/bind"
 		if provider == "slack" {
-			command = "/ongrid-bind"
+			command = "/nexus-hilbert-bind"
 		}
-		return strings.ReplaceAll(c.Label("尚未绑定账号。在 Ongrid 设置 → IM → 我的 IM 审批身份生成绑定码，私聊机器人发送 COMMAND 绑定码，再回到页面确认并重试卡片。", "Not bound. In Ongrid Settings > IM > My IM approval identities, generate a code. DM this bot: COMMAND CODE. Return to confirm the binding, then retry."), "COMMAND", command)
+		return strings.ReplaceAll(c.Label("尚未绑定账号。在 Nexus Hilbert 设置 → IM → 我的 IM 审批身份生成绑定码，私聊机器人发送 COMMAND 绑定码，再回到页面确认并重试卡片。", "Not bound. In Nexus Hilbert Settings > IM > My IM approval identities, generate a code. DM this bot: COMMAND CODE. Return to confirm the binding, then retry."), "COMMAND", command)
 	case errors.Is(err, errs.ErrNotFound):
 		return c.Label("卡片已失效，请使用最新审批卡片；没有有效卡片时请重新发起操作。", "This card has expired. Use the latest approval card or request the operation again.")
 	case errors.Is(err, errs.ErrConflict):

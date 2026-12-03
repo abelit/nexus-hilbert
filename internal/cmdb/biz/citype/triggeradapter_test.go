@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
-	"github.com/ongridio/ongrid/internal/pkg/secretbox"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
+	"github.com/abelit/nexus-hilbert/internal/pkg/secretbox"
 )
 
 func sealedTrigger(t *testing.T, id model.ID, typeID model.ID) citypemodel.CITypeTrigger {

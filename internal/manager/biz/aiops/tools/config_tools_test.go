@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 type fakeConfigManager struct {
@@ -115,7 +115,7 @@ func TestConfigDraftToolInfoDescribesDraftValidationContract(t *testing.T) {
 			t.Fatalf("Parameters should describe alert draft contract, missing %q: %s", want, params)
 		}
 	}
-	for _, overSpecified := range []string{`conn_type=\"current\"`, `clamp_min`, `ongrid_source=\"db:...\"`} {
+	for _, overSpecified := range []string{`conn_type=\"current\"`, `clamp_min`, `nexus_hilbert_source=\"db:...\"`} {
 		if strings.Contains(params, overSpecified) {
 			t.Fatalf("Parameters should not hard-code database PromQL policy %q: %s", overSpecified, params)
 		}

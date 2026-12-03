@@ -6,8 +6,8 @@ import (
 	"context"
 	"time"
 
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 // Mention 是运行时的 mention 输入；Service 从 chatprotocol 转换。

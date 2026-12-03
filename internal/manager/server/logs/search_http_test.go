@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
 )
 
 type idleStructuredSearcher struct{}

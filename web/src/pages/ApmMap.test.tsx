@@ -11,7 +11,7 @@ beforeEach(() => server.use(
 ));
 vi.mock('@/components/apm/ServiceMap', () => ({ ServiceMap: () => <div>map canvas</div> }));
 const period = 'start=2026-09-10T00:00:00Z&end=2026-09-10T01:00:00Z';
-beforeEach(() => { localStorage.setItem('ongrid-locale', 'zh-CN'); server.use(http.get('/api/v1/devices', () => HttpResponse.json({ items: [] })), http.get('/api/v1/topology/nodes', () => HttpResponse.json({ items: [] }))); });
+beforeEach(() => { localStorage.setItem('nexus-hilbert-locale', 'zh-CN'); server.use(http.get('/api/v1/devices', () => HttpResponse.json({ items: [] })), http.get('/api/v1/topology/nodes', () => HttpResponse.json({ items: [] }))); });
 it('loads one bounded global relationship query and full service metrics', async () => {
   const requests: URL[] = [];
   server.use(http.get('/api/v1/apm/services', ({ request }) => { requests.push(new URL(request.url)); return HttpResponse.json({ data: { items: [], total: 0, environments: ['production'], service_namespaces: ['trade'] } }); }), http.get('/api/v1/apm/dependencies', ({ request }) => { requests.push(new URL(request.url)); return HttpResponse.json({ data: { items: [], truncated: false } }); }));

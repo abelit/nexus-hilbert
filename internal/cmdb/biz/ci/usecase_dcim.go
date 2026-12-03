@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/ongridio/ongrid/internal/cmdb/biz/search"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/biz/search"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // The data centre: regions, data centres, rooms and racks.

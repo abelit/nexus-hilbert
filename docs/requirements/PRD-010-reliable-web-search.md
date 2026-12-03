@@ -36,4 +36,4 @@
 
 2026-10-17：测试环境仅更新 SearXNG 配置并重启该容器，真实模型新会话两次搜索成功且返回官方链接；临时会话已关闭。新的策略与设置页仍在本地分支，未推送、未合并、未部署 Manager/前端。该环境尚未配置 Tavily/Brave API key，因此未声称完成真实第三方主备验收。
 
-相关 Go 包（builtin、setting、integration、cmd/ongrid）race 测试、前端 14 项设置回归、8 项 Chrome 深浅主题与四宽度交互检查通过；proto 生成、源码快照架构检查通过。新增 Go 测试覆盖管理员保存权限、主备整组校验和失败不写入。
+相关 Go 包（builtin、setting、integration、cmd/nexus-hilbert）race 测试、前端 14 项设置回归、8 项 Chrome 深浅主题与四宽度交互检查通过；proto 生成、源码快照架构检查通过。新增 Go 测试覆盖管理员保存权限、主备整组校验和失败不写入。

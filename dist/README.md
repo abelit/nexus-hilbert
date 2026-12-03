@@ -1,6 +1,6 @@
-# dist/ — ongrid release pipeline
+# dist/ — nexus-hilbert release pipeline
 
-This directory owns the **release/packaging** pipeline for ongrid. One command
+This directory owns the **release/packaging** pipeline for nexus-hilbert. One command
 produces one installation artefact; Compose runtime images are published and
 pulled separately from the project CNB registry.
 
@@ -9,14 +9,14 @@ pulled separately from the project CNB registry.
 A single tarball:
 
 ```
-dist/out/ongrid-v<VERSION>-linux.tar.xz
-dist/out/ongrid-v<VERSION>-linux.tar.xz.sha256
+dist/out/nexus-hilbert-v<VERSION>-linux.tar.xz
+dist/out/nexus-hilbert-v<VERSION>-linux.tar.xz.sha256
 ```
 
 Unpacked layout:
 
 ```
-ongrid-v<VERSION>-linux/
+nexus-hilbert-v<VERSION>-linux/
   VERSION
   README.md              (from deploy/install/README.md)
   install.sh             (from deploy/install/install.sh)
@@ -33,8 +33,8 @@ ongrid-v<VERSION>-linux/
     edge-artifacts.env   (immutable public dependency Release tag)
     build-edge-bundle.sh
     install-edge.sh
-    ongrid-edge.env.example
-    ongrid-edge.service
+    nexus-hilbert-edge.env.example
+    nexus-hilbert-edge.service
 ```
 
 The package supports Compose installation only and does not embed image
@@ -42,8 +42,8 @@ tarballs or Manager systemd binaries. `install.sh` renders the production
 Compose model, pulls every exact image from `docker.cnb.cool/ongridio/ongrid`,
 then runs `docker compose up -d`. Before changing the served `/edge` tree, the
 installer downloads checksum-verified third-party dependencies and the current
-`ongrid-edge` binary directly from CNB Release attachments. Set
-`ONGRID_BUNDLE_EDGE_ASSETS=1` only for an intentionally offline package.
+`nexus-hilbert-edge` binary directly from CNB Release attachments. Set
+`NEXUS_HILBERT_BUNDLE_EDGE_ASSETS=1` only for an intentionally offline package.
 
 ## Release flow
 
@@ -62,12 +62,12 @@ installer downloads checksum-verified third-party dependencies and the current
    - `verify-release-images` — verify both architectures exist on all three image manifests
    - `publish-k8s-chart` — package and publish the version-matched Helm chart
    - `package` — stage the thin Compose install assets without Edge binaries
-   - stage everything under `dist/stage/ongrid-<VERSION>-linux/`
+   - stage everything under `dist/stage/nexus-hilbert-<VERSION>-linux/`
    - emit one architecture-neutral tarball plus its sha256 file under `dist/out/`
 3. The `edge-release` job verifies that the immutable shared dependency
    Release is complete, creates the version-matched CNB Release in the
    lightweight `ongridio/ongrid-edge` repository, and uploads only the two
-   self-developed `ongrid-edge` binaries plus their checksums. The final
+   self-developed `nexus-hilbert-edge` binaries plus their checksums. The final
    GitHub Release waits for this job, so it cannot publish with missing Edge
    downloads. Configure the GitHub Actions `CNB_TOKEN` secret with registry
    and Helm access plus CNB `repo-release:rw` and `repo-contents:rw` scopes.
@@ -80,22 +80,22 @@ installer downloads checksum-verified third-party dependencies and the current
    CNB_TOKEN=... make publish-edge-deps-attachments
    ```
 
-   The dependency Release contains two archives and is reused across Ongrid
-   versions. The version Release contains only two `ongrid-edge` binaries and
+   The dependency Release contains two archives and is reused across Nexus Hilbert
+   versions. The version Release contains only two `nexus-hilbert-edge` binaries and
    their checksums. Both publishers are idempotent: complete Releases are
    reused and partially populated immutable Releases fail closed.
 4. Ship the universal package, for example:
-   `scp dist/out/ongrid-v<VERSION>-linux.tar.xz user@host:~/`.
+   `scp dist/out/nexus-hilbert-v<VERSION>-linux.tar.xz user@host:~/`.
 5. On the target: untar, `sudo ./install.sh`.
 
 On a fresh install, `install.sh` maps `x86_64/amd64` to `linux-amd64` and
 `aarch64/arm64` to `linux-arm64`, then downloads only the matching Edge
 attachments. Upgrades preserve the already installed Edge target set unless
-`ONGRID_EDGE_TARGETS` explicitly overrides it.
+`NEXUS_HILBERT_EDGE_TARGETS` explicitly overrides it.
 
 ## Checksum
 
-`dist/out/ongrid-v<VERSION>-linux.tar.xz.sha256` sits next to the
+`dist/out/nexus-hilbert-v<VERSION>-linux.tar.xz.sha256` sits next to the
 tarball. The install script can verify integrity with `sha256sum -c` on
 Linux or `shasum -a 256 -c` on macOS.
 
@@ -105,8 +105,8 @@ Test the tarball without shipping:
 
 ```
 make package
-mkdir -p /tmp/ongrid-test && tar -xf dist/out/ongrid-v*.tar.xz -C /tmp/ongrid-test
-cd /tmp/ongrid-test/ongrid-v*
+mkdir -p /tmp/nexus-hilbert-test && tar -xf dist/out/nexus-hilbert-v*.tar.xz -C /tmp/nexus-hilbert-test
+cd /tmp/nexus-hilbert-test/nexus-hilbert-v*
 ls -R
 # Inside a disposable Ubuntu container with docker socket mounted:
 #   docker run --rm -it -v $PWD:/pkg -v /var/run/docker.sock:/var/run/docker.sock \

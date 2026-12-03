@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -14,8 +14,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/k8s"
-	model "github.com/ongridio/ongrid/internal/manager/model/k8s"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/k8s"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
 )
 
 type telemetryRefreshService struct {

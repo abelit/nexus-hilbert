@@ -11,13 +11,13 @@ import (
 
 	"gorm.io/gorm"
 
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	devicestore "github.com/ongridio/ongrid/internal/manager/data/device/store"
-	edgestore "github.com/ongridio/ongrid/internal/manager/data/edge/store"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/config"
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	devicestore "github.com/abelit/nexus-hilbert/internal/manager/data/device/store"
+	edgestore "github.com/abelit/nexus-hilbert/internal/manager/data/edge/store"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/config"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 func TestSQLiteRegistrationDuringHeartbeat(t *testing.T) {

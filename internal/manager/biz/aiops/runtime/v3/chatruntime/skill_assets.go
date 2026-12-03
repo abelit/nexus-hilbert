@@ -12,8 +12,8 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 	"github.com/google/uuid"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
 )
 
 type skillAssetLease struct {
@@ -42,7 +42,7 @@ func (r *SkillRegistry) snapshotSkill(ctx context.Context, sk *Skill) (basetool.
 			break
 		}
 	}
-	dst, err := os.MkdirTemp("", "ongrid-skill-")
+	dst, err := os.MkdirTemp("", "nexus-hilbert-skill-")
 	if err != nil {
 		return basetool.SkillAssetRef{}, fmt.Errorf("create skill snapshot: %w", err)
 	}

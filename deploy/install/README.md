@@ -1,6 +1,6 @@
-# ongrid 部署手册
+# nexus-hilbert 部署手册
 
-本目录随 `ongrid-<ver>.tar.xz` 发布包一同提供，供运维同学在目标主机（VPS / 裸金属服务器）上完成 ongrid 云端的安装、升级和卸载。
+本目录随 `nexus-hilbert-<ver>.tar.xz` 发布包一同提供，供运维同学在目标主机（VPS / 裸金属服务器）上完成 nexus-hilbert 云端的安装、升级和卸载。
 
 ## 要求
 
@@ -29,12 +29,12 @@ Manager 仅支持 Docker Compose 部署。`install.sh` 拉取版本锁定的容�
 
 ```bash
 # 1. 把发布包上传到目标主机
-scp ongrid-v0.1.0-linux.tar.xz user@vps:~/
+scp nexus-hilbert-v0.1.0-linux.tar.xz user@vps:~/
 
 # 2. 登录目标主机并解压
 ssh user@vps
-tar xf ongrid-v0.1.0-linux.tar.xz
-cd ongrid-v0.1.0-linux
+tar xf nexus-hilbert-v0.1.0-linux.tar.xz
+cd nexus-hilbert-v0.1.0-linux
 
 # 3. （可选）先编辑 .env.example，自定义端口或 OpenAI key
 #    不编辑也行，install.sh 会把 .env.example 复制成 .env 并为空密码自动生成随机值。
@@ -46,14 +46,14 @@ sudo ./install.sh
 `install.sh` 的执行过程：
 
 1. 自检 Docker 环境；非 root 自动 `sudo` 重入。
-2. 创建 `/opt/ongrid/`（可通过 `ONGRID_INSTALL_DIR` 覆盖）。
-3. 从 CNB Release 直链下载一次性公共依赖压缩包和当前版本 `ongrid-edge` 裸二进制，校验附件 SHA-256、压缩包内部 manifest 和架构，在 staging 目录重建原有 `edge/` 单文件及一键升级 bundle；全部成功后再原子安装到 `/opt/ongrid/edge`。
+2. 创建 `/opt/nexus-hilbert/`（可通过 `NEXUS_HILBERT_INSTALL_DIR` 覆盖）。
+3. 从 CNB Release 直链下载一次性公共依赖压缩包和当前版本 `nexus-hilbert-edge` 裸二进制，校验附件 SHA-256、压缩包内部 manifest 和架构，在 staging 目录重建原有 `edge/` 单文件及一键升级 bundle；全部成功后再原子安装到 `/opt/nexus-hilbert/edge`。
 4. 拷贝 `docker-compose.yml`、`nginx.conf`、`prometheus.yml`、`grafana/`、`edge/`、`VERSION` 到安装目录。
-5. **生成自签 TLS 证书**（首次安装且 `certs/tls.crt` 不存在时）：通过临时 OpenSSL 配置生成 CN=ongrid、SAN 包含 `ongrid` / `localhost` / `127.0.0.1` 的 365 天证书，落到 `${INSTALL_DIR}/certs/`，私钥 `chmod 600`。脚本不交互，直接生成；末尾 banner 提示替换真证书。
-6. 若 `/opt/ongrid/.env` 不存在则从 `.env.example` 创建，并对空字段（`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`ONGRID_JWT_SECRET`、`ONGRID_ADMIN_PASSWORD`）生成随机值，文件权限置 `600`。
-7. 先渲染 Compose 配置并从 `docker.cnb.cool/ongridio/ongrid` 拉取全部精确镜像；任一镜像不可用即停止，不启动半套服务。
-8. `docker compose up -d` 启动 MySQL + ongrid + frontier + nginx + prometheus（ADR-009）。
-9. 轮询 `https://localhost:${ONGRID_HTTP_PORT}/healthz`（nginx 透传到 manager，`-k` 跳过自签校验）最多 60 秒。
+5. **生成自签 TLS 证书**（首次安装且 `certs/tls.crt` 不存在时）：通过临时 OpenSSL 配置生成 CN=nexus-hilbert、SAN 包含 `nexus-hilbert` / `localhost` / `127.0.0.1` 的 365 天证书，落到 `${INSTALL_DIR}/certs/`，私钥 `chmod 600`。脚本不交互，直接生成；末尾 banner 提示替换真证书。
+6. 若 `/opt/nexus-hilbert/.env` 不存在则从 `.env.example` 创建，并对空字段（`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`NEXUS_HILBERT_JWT_SECRET`、`NEXUS_HILBERT_ADMIN_PASSWORD`）生成随机值，文件权限置 `600`。
+7. 先渲染 Compose 配置并从 `docker.cnb.cool/ongridio/nexus-hilbert-manager` 拉取全部精确镜像；任一镜像不可用即停止，不启动半套服务。
+8. `docker compose up -d` 启动 MySQL + nexus-hilbert + frontier + nginx + prometheus（ADR-009）。
+9. 轮询 `https://localhost:${NEXUS_HILBERT_HTTP_PORT}/healthz`（nginx 透传到 manager，`-k` 跳过自签校验）最多 60 秒。
 10. 打印安装摘要，包括 **Web URL**、**API URL** 与 **管理员初始密码**（只显示一次，务必立即记录）。
 
 ### 可选参数
@@ -69,10 +69,10 @@ sudo ./install.sh
 新版本发布包同样包含 `upgrade.sh`：
 
 ```bash
-scp ongrid-v0.2.0-linux.tar.xz user@vps:~/
+scp nexus-hilbert-v0.2.0-linux.tar.xz user@vps:~/
 ssh user@vps
-tar xf ongrid-v0.2.0-linux.tar.xz
-cd ongrid-v0.2.0-linux
+tar xf nexus-hilbert-v0.2.0-linux.tar.xz
+cd nexus-hilbert-v0.2.0-linux
 sudo ./upgrade.sh
 ```
 
@@ -81,26 +81,26 @@ sudo ./upgrade.sh
 1. 从 CNB 预取并校验新版本 Edge 制品，再使用新版本号渲染 Compose 并拉取全部运行镜像；任一镜像或 Edge 制品失败时旧栈与旧 `/edge` 目录保持不变。
 2. 检查 legacy volume 迁移参数，并创建/修正各 bind-mount 的顶层目录；普通升级不会递归扫描已有数据。
 3. `docker compose down`（保留数据），随后覆盖 `docker-compose.yml`、`nginx.conf`、`prometheus.yml`、`grafana/`、`edge/`、`VERSION`。
-4. **不覆盖 `.env` 和 `certs/`**；只把 `.env` 中的 `ONGRID_VERSION` 更新为新版本，并补齐新版本必需的缺省项。
+4. **不覆盖 `.env` 和 `certs/`**；只把 `.env` 中的 `NEXUS_HILBERT_VERSION` 更新为新版本，并补齐新版本必需的缺省项。
 5. `docker compose up -d` 启动新版。
-6. 轮询 `https://localhost:${ONGRID_HTTP_PORT}/healthz`（`-k` 跳过自签校验）最多 90 秒（库迁移可能稍慢）；超时会保留旧 Edge 备份、输出人工回滚命令并以非零状态退出，不会误报升级成功。
+6. 轮询 `https://localhost:${NEXUS_HILBERT_HTTP_PORT}/healthz`（`-k` 跳过自签校验）最多 90 秒（库迁移可能稍慢）；超时会保留旧 Edge 备份、输出人工回滚命令并以非零状态退出，不会误报升级成功。
 
-数据库 schema 由 gorm AutoMigrate 在 ongrid 启动时自动处理。
+数据库 schema 由 gorm AutoMigrate 在 nexus-hilbert 启动时自动处理。
 
 ### Edge 制品来源
 
-默认安装直接访问 `https://cnb.cool/ongridio/ongrid-edge/-/releases/download/`。公共组件位于安装包锁定的不可变 `edge-deps-*` Release，只有组件版本或布局变化才重新上传；自研 `ongrid-edge` 位于当前 Ongrid 版本（例如 `v0.11.1`）Release。新安装根据宿主机架构只准备 `linux-amd64` 或 `linux-arm64` 中匹配的一种：
+默认安装直接访问 `https://cnb.cool/ongridio/nexus-hilbert-edge/-/releases/download/`。公共组件位于安装包锁定的不可变 `edge-deps-*` Release，只有组件版本或布局变化才重新上传；自研 `nexus-hilbert-edge` 位于当前 Nexus Hilbert 版本（例如 `v0.11.1`）Release。新安装根据宿主机架构只准备 `linux-amd64` 或 `linux-arm64` 中匹配的一种：
 
 | 变量 | 说明 |
 |------|------|
-| `ONGRID_EDGE_TARGETS` | 需要在 Manager `/edge/` 服务的架构列表；未设置时新安装自动匹配宿主机，双架构可设为 `linux-amd64 linux-arm64`。选择会写入 `/opt/ongrid/edge/edge-artifacts.env`，后续升级默认继承 |
-| `ONGRID_EDGE_ARTIFACT_BASE_URL` | 覆盖 Release 下载根地址，适合 CNB 私有镜像仓库或内网代理 |
-| `ONGRID_EDGE_DEPS_TAG` | 覆盖公共依赖 Release tag；标准包已在 `edge/edge-artifacts.env` 固定，不建议安装时修改 |
-| `ONGRID_EDGE_ARTIFACT_CACHE_DIR` | 校验通过后的本地下载缓存；默认 `/var/cache/ongrid/edge-artifacts` |
+| `NEXUS_HILBERT_EDGE_TARGETS` | 需要在 Manager `/edge/` 服务的架构列表；未设置时新安装自动匹配宿主机，双架构可设为 `linux-amd64 linux-arm64`。选择会写入 `/opt/nexus-hilbert/edge/edge-artifacts.env`，后续升级默认继承 |
+| `NEXUS_HILBERT_EDGE_ARTIFACT_BASE_URL` | 覆盖 Release 下载根地址，适合 CNB 私有镜像仓库或内网代理 |
+| `NEXUS_HILBERT_EDGE_DEPS_TAG` | 覆盖公共依赖 Release tag；标准包已在 `edge/edge-artifacts.env` 固定，不建议安装时修改 |
+| `NEXUS_HILBERT_EDGE_ARTIFACT_CACHE_DIR` | 校验通过后的本地下载缓存；默认 `/var/cache/nexus-hilbert/edge-artifacts` |
 
-完全离线的自定义安装包可在构建时执行 `ONGRID_BUNDLE_EDGE_ASSETS=1 make package ...`，恢复旧版内嵌二进制方式；该命令会先构建自研 Edge、获取所选架构的全部公共组件，任何文件缺失都会终止打包，避免生成不可安装的离线包。标准 Release 不启用该选项。
+完全离线的自定义安装包可在构建时执行 `NEXUS_HILBERT_BUNDLE_EDGE_ASSETS=1 make package ...`，恢复旧版内嵌二进制方式；该命令会先构建自研 Edge、获取所选架构的全部公共组件，任何文件缺失都会终止打包，避免生成不可安装的离线包。标准 Release 不启用该选项。
 
-Windows Edge 制品暂存到 `/opt/ongrid/edge/windows/`，文件采用与 Linux 一致的扁平 `<component>-windows-amd64[-legacy]` 命名：安装器位于 `ongrid-edge-installer.exe`，`ongrid-edge-supervisor-windows-amd64.exe` 与 `...-legacy-windows-amd64.exe` 分别对应现代与 2008 R2 变体，插件（`windows_exporter-windows-amd64.exe` 等）由两个变体共用，`manifest.json` 通过 `install_as` 指定落盘规范名；nginx 以 `/edge/windows/` 只读路由提供下载。Windows 的支持矩阵、2008 R2 前置条件（TLS 1.2、SHA-2/KB3033929）、GPO/SCCM/共享分发、安装命令、服务验证、`restart_service` 策略、插件可用性以及升级/回滚/卸载步骤见 [Windows Edge 安装指南](../../docs/install/windows.md)。
+Windows Edge 制品暂存到 `/opt/nexus-hilbert/edge/windows/`，文件采用与 Linux 一致的扁平 `<component>-windows-amd64[-legacy]` 命名：安装器位于 `nexus-hilbert-edge-installer.exe`，`nexus-hilbert-edge-supervisor-windows-amd64.exe` 与 `...-legacy-windows-amd64.exe` 分别对应现代与 2008 R2 变体，插件（`windows_exporter-windows-amd64.exe` 等）由两个变体共用，`manifest.json` 通过 `install_as` 指定落盘规范名；nginx 以 `/edge/windows/` 只读路由提供下载。Windows 的支持矩阵、2008 R2 前置条件（TLS 1.2、SHA-2/KB3033929）、GPO/SCCM/共享分发、安装命令、服务验证、`restart_service` 策略、插件可用性以及升级/回滚/卸载步骤见 [Windows Edge 安装指南](../../docs/install/windows.md)。
 
 仅当数据目录被人工改乱、从不保留属主的备份恢复，或升级说明明确指出容器 UID 发生变化时，才执行显式权限修复。该操作会遍历历史数据，大目录可能耗时较长：
 
@@ -113,10 +113,10 @@ sudo ./upgrade.sh --repair-permissions
 ## 卸载
 
 ```bash
-# 只停止容器，保留数据卷和 /opt/ongrid
+# 只停止容器，保留数据卷和 /opt/nexus-hilbert
 sudo ./uninstall.sh
 
-# 彻底清除：删除 MySQL 数据卷、/opt/ongrid 和 ongrid 镜像
+# 彻底清除：删除 MySQL 数据卷、/opt/nexus-hilbert 和 nexus-hilbert 镜像
 sudo ./uninstall.sh --purge --yes
 ```
 
@@ -124,40 +124,40 @@ sudo ./uninstall.sh --purge --yes
 
 ## 配置项说明
 
-所有配置集中在 `/opt/ongrid/.env`（权限 `600`，仅 root 可读）：
+所有配置集中在 `/opt/nexus-hilbert/.env`（权限 `600`，仅 root 可读）：
 
 | 变量 | 说明 | 空值处理 |
 |------|------|----------|
-| `ONGRID_VERSION` | 镜像 tag，升级时由脚本自动改写 | 不允许空 |
-| `ONGRID_HTTP_PORT` | nginx HTTPS 对外端口（默认 443，ADR-008） | 默认 443 |
-| `ONGRID_HTTP_REDIRECT_PORT` | nginx HTTP→HTTPS 跳转端口（默认 80），置 `0` 可禁用 | 默认 80 |
-| `ONGRID_TUNNEL_PORT` | Edge 连接端口（默认 40012） | 默认 40012 |
-| `ONGRID_METRICS_PORT` | Prometheus 抓取端口（默认 9100） | 默认 9100 |
-| `ONGRID_CMDB_METRICS_PORT` | CMDB 服务 metrics 宿主机端口 | 默认 9102 |
-| `ONGRID_CMDB_DB_MAX_OPEN_CONNS` / `ONGRID_CMDB_DB_MAX_IDLE_CONNS` | CMDB 数据库连接预算；与 manager 的 50/10 一起计入 MySQL `max_connections` | 默认 20 / 5 |
+| `NEXUS_HILBERT_VERSION` | 镜像 tag，升级时由脚本自动改写 | 不允许空 |
+| `NEXUS_HILBERT_HTTP_PORT` | nginx HTTPS 对外端口（默认 443，ADR-008） | 默认 443 |
+| `NEXUS_HILBERT_HTTP_REDIRECT_PORT` | nginx HTTP→HTTPS 跳转端口（默认 80），置 `0` 可禁用 | 默认 80 |
+| `NEXUS_HILBERT_TUNNEL_PORT` | Edge 连接端口（默认 40012） | 默认 40012 |
+| `NEXUS_HILBERT_METRICS_PORT` | Prometheus 抓取端口（默认 9100） | 默认 9100 |
+| `NEXUS_HILBERT_CMDB_METRICS_PORT` | CMDB 服务 metrics 宿主机端口 | 默认 9102 |
+| `NEXUS_HILBERT_CMDB_DB_MAX_OPEN_CONNS` / `NEXUS_HILBERT_CMDB_DB_MAX_IDLE_CONNS` | CMDB 数据库连接预算；与 manager 的 50/10 一起计入 MySQL `max_connections` | 默认 20 / 5 |
 | `PROM_PORT` | 留作历史兼容（ADR-009 后 Prometheus 默认不发布到 host） | 默认 9090（不发布） |
-| `ONGRID_PROM_ENABLED` | manager 是否将 push_prom_samples 转发给 cloud Prometheus + 注册 query_promql AI 工具（ADR-009） | 默认 `true` |
-| `ONGRID_PROM_URL` | manager 访问 cloud Prometheus 的 URL，默认走 docker 内网 | 默认 `http://prometheus:9090` |
-| `ONGRID_PROM_REMOTE_WRITE_URL` | 精确 remote_write endpoint；用于 VictoriaMetrics / Mimir / Cortex 等兼容 TSDB。为空时使用 `ONGRID_PROM_URL + /api/v1/write` | 默认空 |
-| `ONGRID_PROM_QUERY_URL` | `query_promql` 使用的 Prometheus-compatible 查询 API root；为空时使用 `ONGRID_PROM_URL` | 默认空 |
-| `ONGRID_ALERT_ENABLED` | 是否启用内置主机阈值告警（基于 `push_host_metrics` fast path） | 默认 `true` |
-| `ONGRID_ALERT_COOLDOWN` | 同一 edge + rule 的重复通知静默时间 | 默认 `10m` |
-| `ONGRID_ALERT_CPU_PERCENT` / `_MEM_PERCENT` / `_DISK_USED_PERCENT` | CPU / 内存 / 磁盘使用率阈值，`0` 表示关闭该规则 | 默认 `90` |
-| `ONGRID_ALERT_LOAD1` | 1 分钟 load average 绝对阈值，`0` 表示关闭该规则 | 默认 `0` |
-| `ONGRID_NOTIFY_ENABLED` | 是否启用对外通知发送（告警 / 定时任务 / 主动 AIOps） | 默认 `false` |
-| `ONGRID_NOTIFY_DEFAULT_CHANNELS` | 默认通知通道名，逗号分隔，如 `slack,feishu` | 默认 `log` |
-| `ONGRID_NOTIFY_TIMEOUT` | 单通道发送超时 | 默认 `10s` |
-| `ONGRID_NOTIFY_LOG_ENABLED` / `_NAME` | 本地日志 dry-run 通道 | 默认启用，名为 `log` |
-| `ONGRID_NOTIFY_WEBHOOK_*` | 通用 JSON webhook 通道，支持 `URL` 和 `SECRET` HMAC 签名 | 默认关闭 |
-| `ONGRID_NOTIFY_SLACK_*` | Slack incoming webhook 通道 | 默认关闭 |
-| `ONGRID_NOTIFY_FEISHU_*` | 飞书 / Lark 自定义机器人 webhook 通道，支持 `SECRET` 签名 | 默认关闭 |
-| `ONGRID_NOTIFY_DINGTALK_*` | 钉钉自定义机器人 webhook 通道，支持 `SECRET` 签名 | 默认关闭 |
+| `NEXUS_HILBERT_PROM_ENABLED` | manager 是否将 push_prom_samples 转发给 cloud Prometheus + 注册 query_promql AI 工具（ADR-009） | 默认 `true` |
+| `NEXUS_HILBERT_PROM_URL` | manager 访问 cloud Prometheus 的 URL，默认走 docker 内网 | 默认 `http://prometheus:9090` |
+| `NEXUS_HILBERT_PROM_REMOTE_WRITE_URL` | 精确 remote_write endpoint；用于 VictoriaMetrics / Mimir / Cortex 等兼容 TSDB。为空时使用 `NEXUS_HILBERT_PROM_URL + /api/v1/write` | 默认空 |
+| `NEXUS_HILBERT_PROM_QUERY_URL` | `query_promql` 使用的 Prometheus-compatible 查询 API root；为空时使用 `NEXUS_HILBERT_PROM_URL` | 默认空 |
+| `NEXUS_HILBERT_ALERT_ENABLED` | 是否启用内置主机阈值告警（基于 `push_host_metrics` fast path） | 默认 `true` |
+| `NEXUS_HILBERT_ALERT_COOLDOWN` | 同一 edge + rule 的重复通知静默时间 | 默认 `10m` |
+| `NEXUS_HILBERT_ALERT_CPU_PERCENT` / `_MEM_PERCENT` / `_DISK_USED_PERCENT` | CPU / 内存 / 磁盘使用率阈值，`0` 表示关闭该规则 | 默认 `90` |
+| `NEXUS_HILBERT_ALERT_LOAD1` | 1 分钟 load average 绝对阈值，`0` 表示关闭该规则 | 默认 `0` |
+| `NEXUS_HILBERT_NOTIFY_ENABLED` | 是否启用对外通知发送（告警 / 定时任务 / 主动 AIOps） | 默认 `false` |
+| `NEXUS_HILBERT_NOTIFY_DEFAULT_CHANNELS` | 默认通知通道名，逗号分隔，如 `slack,feishu` | 默认 `log` |
+| `NEXUS_HILBERT_NOTIFY_TIMEOUT` | 单通道发送超时 | 默认 `10s` |
+| `NEXUS_HILBERT_NOTIFY_LOG_ENABLED` / `_NAME` | 本地日志 dry-run 通道 | 默认启用，名为 `log` |
+| `NEXUS_HILBERT_NOTIFY_WEBHOOK_*` | 通用 JSON webhook 通道，支持 `URL` 和 `SECRET` HMAC 签名 | 默认关闭 |
+| `NEXUS_HILBERT_NOTIFY_SLACK_*` | Slack incoming webhook 通道 | 默认关闭 |
+| `NEXUS_HILBERT_NOTIFY_FEISHU_*` | 飞书 / Lark 自定义机器人 webhook 通道，支持 `SECRET` 签名 | 默认关闭 |
+| `NEXUS_HILBERT_NOTIFY_DINGTALK_*` | 钉钉自定义机器人 webhook 通道，支持 `SECRET` 签名 | 默认关闭 |
 | `MYSQL_ROOT_PASSWORD` | MySQL root 密码（容器内使用） | 空则自动生成 24 位随机 |
-| `MYSQL_PASSWORD` | `ongrid` 应用库密码 | 空则自动生成 24 位随机 |
-| `ONGRID_JWT_SECRET` | JWT 签名密钥 | 空则自动生成 64 位随机 |
-| `ONGRID_JWT_ACCESS_TTL` / `_REFRESH_TTL` | Token 有效期 | 默认 `15m` / `720h` |
-| `ONGRID_ADMIN_EMAIL` | 首次启动时自动建立的管理员邮箱 | 默认 `admin@ongrid.local` |
-| `ONGRID_ADMIN_PASSWORD` | 首次启动时的管理员密码 | 空则自动生成 20 位随机，安装末尾打印一次 |
+| `MYSQL_PASSWORD` | `nexus-hilbert` 应用库密码 | 空则自动生成 24 位随机 |
+| `NEXUS_HILBERT_JWT_SECRET` | JWT 签名密钥 | 空则自动生成 64 位随机 |
+| `NEXUS_HILBERT_JWT_ACCESS_TTL` / `_REFRESH_TTL` | Token 有效期 | 默认 `15m` / `720h` |
+| `NEXUS_HILBERT_ADMIN_EMAIL` | 首次启动时自动建立的管理员邮箱 | 默认 `admin@nexus-hilbert-manager.local` |
+| `NEXUS_HILBERT_ADMIN_PASSWORD` | 首次启动时的管理员密码 | 空则自动生成 20 位随机，安装末尾打印一次 |
 | `OPENAI_API_KEY` | OpenAI 密钥（留空则 AI Chat 接口返回 500） | 可为空 |
 | `OPENAI_MODEL` / `OPENAI_BASE_URL` | OpenAI 模型与自定义 endpoint | 默认 `gpt-4o` |
 
@@ -165,10 +165,10 @@ sudo ./uninstall.sh --purge --yes
 
 ## 数据存储
 
-v0.7.45 起所有有状态服务（MySQL / Prometheus / Loki / Tempo / qdrant / Grafana）的数据卷**直接 bind-mount 到宿主机**，默认根路径 `/var/lib/ongrid`，可通过 `ONGRID_DATA_DIR` 覆盖：
+v0.7.45 起所有有状态服务（MySQL / Prometheus / Loki / Tempo / qdrant / Grafana）的数据卷**直接 bind-mount 到宿主机**，默认根路径 `/var/lib/nexus-hilbert`，可通过 `NEXUS_HILBERT_DATA_DIR` 覆盖：
 
 ```text
-/var/lib/ongrid/
+/var/lib/nexus-hilbert/
 ├── mysql/        # MySQL 数据 (uid 999)
 ├── prometheus/   # Prom TSDB (uid 65534)
 ├── loki/         # Loki chunks (uid 10001)
@@ -180,12 +180,12 @@ v0.7.45 起所有有状态服务（MySQL / Prometheus / Loki / Tempo / qdrant / 
 ├── pages/        # AI 生成页面 (uid 65532)
 └── chat-attachments/ # 会话图片附件 (uid 65532)
 
-/var/log/ongrid/  # manager slog 输出，可被宿主机 Collector / Vector / Fluent Bit 直接抓取
+/var/log/nexus-hilbert/  # manager slog 输出，可被宿主机 Collector / Vector / Fluent Bit 直接抓取
 ```
 
 `install.sh` 会在首次安装时初始化目录权限；`upgrade.sh` 只修正挂载点目录本身，不递归扫描已有 MySQL、Prometheus、Loki、Tempo 或 Grafana 数据。生产环境推荐：
 
-- 把 `ONGRID_DATA_DIR` 指向独立 SSD / NVMe / NFS 挂载点；
+- 把 `NEXUS_HILBERT_DATA_DIR` 指向独立 SSD / NVMe / NFS 挂载点；
 - 关键卷（`mysql`、`prometheus`）单独走快速本地盘，`loki` / `tempo` 走容量盘。
 
 ### 数据备份与恢复
@@ -195,28 +195,28 @@ v0.7.45 起所有有状态服务（MySQL / Prometheus / Loki / Tempo / qdrant / 
 备份会先停止 Compose 栈，只启动 MySQL 完成逻辑导出，文件目录在容器停止后打包，结束后恢复原先运行的服务，因此存在一段停机窗口。归档带有各文件 SHA-256 并包含密钥，默认权限 `600`，请存放到受控位置或同步到异地。
 
 ```bash
-# 备份到默认目录 /var/backups/ongrid/
+# 备份到默认目录 /var/backups/nexus-hilbert/
 sudo ./backup.sh
 
 # 指定目录、只保留最近 7 份、并包含监控数据
-sudo ./backup.sh --output /backup/ongrid --keep 7 --include-monitoring
+sudo ./backup.sh --output /backup/nexus-hilbert --keep 7 --include-monitoring
 
 # 交互式恢复（需要输入 restore 确认）
-sudo ./restore.sh /backup/ongrid/ongrid-backup-v0.7.113-20261105T120000Z.tar.gz
+sudo ./restore.sh /backup/nexus-hilbert/nexus-hilbert-backup-v0.7.113-20261105T120000Z.tar.gz
 
 # 非交互恢复，完成后保持栈停止
-sudo ./restore.sh --yes --no-start /backup/ongrid/ongrid-backup-v0.7.113-20261105T120000Z.tar.gz
+sudo ./restore.sh --yes --no-start /backup/nexus-hilbert/nexus-hilbert-backup-v0.7.113-20261105T120000Z.tar.gz
 ```
 
 `restore.sh` 会先校验归档完整性和路径安全，再停止栈、把现有数据目录改名为 `<name>.pre-restore-<时间戳>`、重新初始化 MySQL 并导入 dump、解包文件数据，最后启动服务。恢复过程中任何一步失败都会把旧目录移回并尝试重启原栈；恢复成功后确认业务正常，再删除 `.pre-restore-*` 目录。
 
-默认保留目标机现有的 `.env` 和 `certs/`，避免把归档里的 `ONGRID_DATA_DIR` 覆盖到不同路径；只有显式传入 `--with-config` 才会替换，且归档与当前 `ONGRID_DATA_DIR` 不一致时脚本会拒绝执行。归档中的 `docker-compose.yml` 和 `VERSION` 仅作参考，恢复时不会覆盖目标机文件。非默认安装目录通过 `ONGRID_INSTALL_DIR` 指定。
+默认保留目标机现有的 `.env` 和 `certs/`，避免把归档里的 `NEXUS_HILBERT_DATA_DIR` 覆盖到不同路径；只有显式传入 `--with-config` 才会替换，且归档与当前 `NEXUS_HILBERT_DATA_DIR` 不一致时脚本会拒绝执行。归档中的 `docker-compose.yml` 和 `VERSION` 仅作参考，恢复时不会覆盖目标机文件。非默认安装目录通过 `NEXUS_HILBERT_INSTALL_DIR` 指定。
 
 跨版本恢复会给出告警，数据库 schema 兼容性不做保证；建议在相同版本或升级前恢复。
 
 ### 数据卷迁移（v0.7.45 前的安装升级到 v0.7.45+ 必读）
 
-老版本（≤ v0.7.44）使用 docker named volumes（`ongrid_mysql_data` / `prometheus_data` / …）。新版本 compose 改成 bind-mount 后，**named volume 里的旧数据不会自动出现在 bind path**，直接 `docker compose up` 会启动到一个看似干净的空环境（设备列表空、告警历史空、Grafana dashboard 还在但 datasource 数据空）。
+老版本（≤ v0.7.44）使用 docker named volumes（`nexus-hilbert_mysql_data` / `prometheus_data` / …）。新版本 compose 改成 bind-mount 后，**named volume 里的旧数据不会自动出现在 bind path**，直接 `docker compose up` 会启动到一个看似干净的空环境（设备列表空、告警历史空、Grafana dashboard 还在但 datasource 数据空）。
 
 升级前选一条路：
 
@@ -233,38 +233,38 @@ sudo ./upgrade.sh --migrate-volumes
 3. `cp -a` 保留原有数值 uid，并修正目标挂载点目录本身；
 4. `docker compose up -d` 起新栈。
 
-迁移结束后旧 named volume 仍然保留（不会被自动删），人工 review 完用 `docker volume rm ongrid_mysql_data prometheus_data loki_data tempo_data qdrant_data grafana_data ongrid_logs` 清理。
+迁移结束后旧 named volume 仍然保留（不会被自动删），人工 review 完用 `docker volume rm nexus-hilbert_mysql_data prometheus_data loki_data tempo_data qdrant_data grafana_data nexus-hilbert_logs` 清理。
 
 **手动迁移（大数据量、TSDB 几十 GB 建议）**：
 
 ```bash
 sudo ./upgrade.sh --no-migrate-volumes      # 升级脚本会跳过自动 copy
 # 然后人工 rsync：
-sudo docker compose -f /opt/ongrid/docker-compose.yml down
-for v in ongrid_mysql_data:mysql prometheus_data:prometheus loki_data:loki tempo_data:tempo qdrant_data:qdrant grafana_data:grafana ongrid_logs:ongrid; do
+sudo docker compose -f /opt/nexus-hilbert/docker-compose.yml down
+for v in nexus-hilbert_mysql_data:mysql prometheus_data:prometheus loki_data:loki tempo_data:tempo qdrant_data:qdrant grafana_data:grafana nexus-hilbert_logs:nexus-hilbert; do
     SRC="${v%%:*}"
     DST="${v##*:}"
-    if [[ "$DST" == "ongrid" ]]; then DSTDIR=/var/log/ongrid; else DSTDIR=/var/lib/ongrid/$DST; fi
-    MANAGER_IMAGE="docker.cnb.cool/ongridio/ongrid:$(grep '^ONGRID_VERSION=' /opt/ongrid/.env | cut -d= -f2-)"
+    if [[ "$DST" == "nexus-hilbert" ]]; then DSTDIR=/var/log/nexus-hilbert; else DSTDIR=/var/lib/nexus-hilbert/$DST; fi
+    MANAGER_IMAGE="docker.cnb.cool/ongridio/nexus-hilbert-manager:$(grep '^NEXUS_HILBERT_VERSION=' /opt/nexus-hilbert/.env | cut -d= -f2-)"
     sudo docker run --rm --user 0 --entrypoint sh \
         -v "$SRC":/src:ro -v "$DSTDIR":/dst "$MANAGER_IMAGE" -c 'cp -a /src/. /dst/'
 done
-sudo docker compose -f /opt/ongrid/docker-compose.yml up -d
+sudo docker compose -f /opt/nexus-hilbert/docker-compose.yml up -d
 ```
 
 ## 生产环境推荐：外接观测栈
 
-当客户已经有 **Prometheus / Loki / Tempo / Grafana / qdrant** 中的任意一套或全部，强烈建议把 ongrid 指过去，不要再起一份内部栈——少一份运维负担、统一查询面、共享告警。
+当客户已经有 **Prometheus / Loki / Tempo / Grafana / qdrant** 中的任意一套或全部，强烈建议把 nexus-hilbert 指过去，不要再起一份内部栈——少一份运维负担、统一查询面、共享告警。
 
 | 子系统 | 切到外部的姿势 | 关停内部容器 |
 |--------|----------------|--------------|
-| **Prometheus** | `.env` 设 `ONGRID_PROM_URL=https://prom.example.com`，需要单独的 remote_write endpoint 再设 `ONGRID_PROM_REMOTE_WRITE_URL=https://prom.example.com/api/v1/write`；如需自签证书绕过设 `ONGRID_PROM_TLS_INSECURE=true` | `docker compose stop prometheus && docker compose rm -f prometheus` |
-| **Loki** | `.env` 设 `ONGRID_LOG_URL=https://loki.example.com`；edge 侧 logs plugin 推送路径在 manager 颁发的 endpoint 上配置 | `docker compose stop loki` |
-| **Tempo** | `.env` 设 `ONGRID_TRACE_QUERY_URL=https://tempo.example.com:3200`、`ONGRID_OTEL_ENDPOINT=tempo.example.com:4318`（manager → Tempo 的 OTLP HTTP） | `docker compose stop tempo` |
-| **Grafana** | `.env` 设 `ONGRID_GRAFANA_INTERNAL_URL=https://grafana.example.com`；ongrid 调 Grafana API 自动创建 ongrid SA，需要管理员账号一次性 bootstrap：`GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` | `docker compose stop grafana` |
-| **qdrant** | `.env` 设 `ONGRID_QDRANT_URL=https://qdrant.example.com:6333`；如需 API key 再设 `ONGRID_QDRANT_API_KEY` | `docker compose stop qdrant` |
+| **Prometheus** | `.env` 设 `NEXUS_HILBERT_PROM_URL=https://prom.example.com`，需要单独的 remote_write endpoint 再设 `NEXUS_HILBERT_PROM_REMOTE_WRITE_URL=https://prom.example.com/api/v1/write`；如需自签证书绕过设 `NEXUS_HILBERT_PROM_TLS_INSECURE=true` | `docker compose stop prometheus && docker compose rm -f prometheus` |
+| **Loki** | `.env` 设 `NEXUS_HILBERT_LOG_URL=https://loki.example.com`；edge 侧 logs plugin 推送路径在 manager 颁发的 endpoint 上配置 | `docker compose stop loki` |
+| **Tempo** | `.env` 设 `NEXUS_HILBERT_TRACE_QUERY_URL=https://tempo.example.com:3200`、`NEXUS_HILBERT_OTEL_ENDPOINT=tempo.example.com:4318`（manager → Tempo 的 OTLP HTTP） | `docker compose stop tempo` |
+| **Grafana** | `.env` 设 `NEXUS_HILBERT_GRAFANA_INTERNAL_URL=https://grafana.example.com`；nexus-hilbert-manager 调 Grafana API 自动创建 nexus-hilbert-manager SA，需要管理员账号一次性 bootstrap：`GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` | `docker compose stop grafana` |
+| **qdrant** | `.env` 设 `NEXUS_HILBERT_QDRANT_URL=https://qdrant.example.com:6333`；如需 API key 再设 `NEXUS_HILBERT_QDRANT_API_KEY` | `docker compose stop qdrant` |
 
-切完之后内部容器关掉，`/var/lib/ongrid/<service>` 的数据可以归档备份后删除。
+切完之后内部容器关掉，`/var/lib/nexus-hilbert/<service>` 的数据可以归档备份后删除。
 
 外部栈版本最低兼容线：
 
@@ -278,26 +278,26 @@ sudo docker compose -f /opt/ongrid/docker-compose.yml up -d
 
 ## 访问
 
-- **Web UI**：浏览器打开 `https://<host>/`（默认 443；自定义端口则 `https://<host>:${ONGRID_HTTP_PORT}/`）。首次访问由于自签证书，浏览器会提示"此连接不安全 / 证书无效"，点"高级 → 继续访问"即可，或参考下文替换真证书。
+- **Web UI**：浏览器打开 `https://<host>/`（默认 443；自定义端口则 `https://<host>:${NEXUS_HILBERT_HTTP_PORT}/`）。首次访问由于自签证书，浏览器会提示"此连接不安全 / 证书无效"，点"高级 → 继续访问"即可，或参考下文替换真证书。
 - **Grafana**：`https://<host>/grafana/`。
-- **HTTP→HTTPS 跳转**：`http://<host>/` 由 nginx 自动 `301` 到 `https://<host>/`（除非将 `ONGRID_HTTP_REDIRECT_PORT` 设为 `0`）。
+- **HTTP→HTTPS 跳转**：`http://<host>/` 由 nginx 自动 `301` 到 `https://<host>/`（除非将 `NEXUS_HILBERT_HTTP_REDIRECT_PORT` 设为 `0`）。
 - **API**：所有 API 都在 `https://<host>/api/v1/...`，前端与 API 同源。
-- **Edge tunnel**：默认 `<host>:40012`，edge 安装时 `ONGRID_CLOUD_ADDR` 指向该地址。
+- **Edge tunnel**：默认 `<host>:40012`，edge 安装时 `NEXUS_HILBERT_CLOUD_ADDR` 指向该地址。
 
 ## 自签证书 / 真证书替换
 
-`install.sh` 首跑时会自动在 `${INSTALL_DIR}/certs/` 生成自签 `tls.crt` + `tls.key`（CN=ongrid，SAN 包含 `localhost`、`127.0.0.1`），有效期 365 天。`upgrade.sh` 和 `--force install.sh` 都不会覆盖已有证书。
+`install.sh` 首跑时会自动在 `${INSTALL_DIR}/certs/` 生成自签 `tls.crt` + `tls.key`（CN=nexus-hilbert，SAN 包含 `localhost`、`127.0.0.1`），有效期 365 天。`upgrade.sh` 和 `--force install.sh` 都不会覆盖已有证书。
 
 替换为正式证书（如 Let's Encrypt 拿到的 `fullchain.pem` + `privkey.pem`）：
 
 ```bash
-sudo cp fullchain.pem /opt/ongrid/certs/tls.crt
-sudo cp privkey.pem   /opt/ongrid/certs/tls.key
-sudo chmod 600 /opt/ongrid/certs/tls.key
-sudo docker compose -f /opt/ongrid/docker-compose.yml restart nginx
+sudo cp fullchain.pem /opt/nexus-hilbert/certs/tls.crt
+sudo cp privkey.pem   /opt/nexus-hilbert/certs/tls.key
+sudo chmod 600 /opt/nexus-hilbert/certs/tls.key
+sudo docker compose -f /opt/nexus-hilbert/docker-compose.yml restart nginx
 ```
 
-`nginx.conf` 也是 bind-mount 的，运维要改路由 / 调超时直接编辑 `/opt/ongrid/nginx.conf` 后 `restart nginx` 即可。
+`nginx.conf` 也是 bind-mount 的，运维要改路由 / 调超时直接编辑 `/opt/nexus-hilbert/nginx.conf` 后 `restart nginx` 即可。
 
 ## Grafana
 
@@ -307,32 +307,32 @@ Grafana 现在和 Prometheus 一起随 compose 启动，但默认不直接暴露
 
 部署约定：
 
-- nginx 对 `/grafana/` 走和 `/prometheus/` 相同的 ongrid 会话校验；
+- nginx 对 `/grafana/` 走和 `/prometheus/` 相同的 nexus-hilbert 会话校验；
 - Grafana 以 anonymous viewer 模式运行，只接受 nginx 反代后的内部访问；
 - 默认自动 provision 一个 Prometheus datasource：
-  - name: `ongrid-prometheus`
-  - uid: `ongrid-prometheus`
+  - name: `nexus-hilbert-prometheus`
+  - uid: `nexus-hilbert-prometheus`
   - url: `http://prometheus:9090/prometheus`
 - 默认自动 provision 一个 `服务器详情` dashboard：
-  - uid: `ongrid-server-detail`
+  - uid: `nexus-hilbert-server-detail`
   - 变量：`edge_id`
   - 面板：CPU、内存、Load 1m、网络接收速率
 
 验证：
 
 ```bash
-ssh root@<host> 'docker exec ongrid-grafana wget -qO- http://localhost:3000/api/health'
+ssh root@<host> 'docker exec nexus-hilbert-grafana wget -qO- http://localhost:3000/api/health'
 curl -k -I https://<host>:8443/grafana/
 ```
 
 ## 登录验证
 
-安装脚本末尾打印的 `password` 是管理员初始密码，**只显示一次**（也保存在 `/opt/ongrid/.env`）。首次登录（注意 `-k` 跳过自签证书校验，换成真证书后可以去掉）：
+安装脚本末尾打印的 `password` 是管理员初始密码，**只显示一次**（也保存在 `/opt/nexus-hilbert/.env`）。首次登录（注意 `-k` 跳过自签证书校验，换成真证书后可以去掉）：
 
 ```bash
 curl -sk -X POST https://<host>/api/v1/auth/login \
      -H 'Content-Type: application/json' \
-     -d '{"email":"admin@ongrid.local","password":"<上面生成的密码>"}' \
+     -d '{"email":"admin@nexus-hilbert.local","password":"<上面生成的密码>"}' \
      | jq -r '.data.access_token'
 ```
 
@@ -349,12 +349,12 @@ curl -sk https://<host>/api/v1/orgs -H "Authorization: Bearer $TOKEN" | jq
 
 ```bash
 # 1. 从云端主机拷贝 edge 目录过去
-scp -r /opt/ongrid/edge user@target:~/ongrid-edge
+scp -r /opt/nexus-hilbert/edge user@target:~/nexus-hilbert-edge
 
 # 2. 在 target 上安装
 ssh user@target
-cd ~/ongrid-edge
-sudo ONGRID_CLOUD_ADDR=ongrid.example.com:40012 \
+cd ~/nexus-hilbert-edge
+sudo NEXUS_HILBERT_CLOUD_ADDR=nexus-hilbert-manager.example.com:40012 \
      EDGE_ACCESS_KEY=<ak> \
      EDGE_SECRET_KEY=<sk> \
      ./install-edge.sh
@@ -362,62 +362,62 @@ sudo ONGRID_CLOUD_ADDR=ongrid.example.com:40012 \
 
 脚本会：
 
-- 根据 `uname -s/-m` 挑选 `ongrid-edge-<os>-<arch>` 二进制，拷贝到 `/usr/local/bin/ongrid-edge`。
+- 根据 `uname -s/-m` 挑选 `nexus-hilbert-edge-<os>-<arch>` 二进制，拷贝到 `/usr/local/bin/nexus-hilbert-edge`。
 - 准备 `root:root` 所有的配置、状态和日志目录，不再创建专用系统用户；已有账户保持不变。
-- 渲染 `/etc/ongrid-edge/ongrid-edge.env` 并安装 systemd unit。
-- 执行 `systemctl enable ongrid-edge` 和 `systemctl restart ongrid-edge`，以 root 身份运行服务，并打印状态与最近 20 行日志。
+- 渲染 `/etc/nexus-hilbert/nexus-hilbert-edge.env` 并安装 systemd unit。
+- 执行 `systemctl enable nexus-hilbert-edge` 和 `systemctl restart nexus-hilbert-edge`，以 root 身份运行服务，并打印状态与最近 20 行日志。
 
 卸载：`sudo /path/to/install-edge.sh --uninstall`。
 
-> 注：edge 二进制当前通过环境变量读取配置（`ONGRID_EDGE_CLOUD_ADDR` / `_ACCESS_KEY` / `_SECRET_KEY`），因此发布包中使用 `ongrid-edge.env.example` 模板（而非 yaml），systemd unit 通过 `EnvironmentFile=` 注入。
+> 注：edge 二进制当前通过环境变量读取配置（`NEXUS_HILBERT_EDGE_CLOUD_ADDR` / `_ACCESS_KEY` / `_SECRET_KEY`），因此发布包中使用 `nexus-hilbert-edge.env.example` 模板（而非 yaml），systemd unit 通过 `EnvironmentFile=` 注入。
 
 ## Troubleshooting
 
 - **部署状态确认**（在目标主机上）：
   ```bash
-  ssh root@<host> 'cd /opt/ongrid && docker compose --env-file .env ps'
+  ssh root@<host> 'cd /opt/nexus-hilbert && docker compose --env-file .env ps'
   ssh root@<host> 'curl -kfsS https://localhost:8443/healthz'
-  ssh root@<host> 'docker exec ongrid-prometheus wget -qO- http://localhost:9090/-/ready'
+  ssh root@<host> 'docker exec nexus-hilbert-prometheus wget -qO- http://localhost:9090/-/ready'
   ```
-- **端口被占用**（`docker compose up` 报 `bind: address already in use`）：编辑 `.env` 里的 `ONGRID_HTTP_PORT`（默认 443）/ `ONGRID_HTTP_REDIRECT_PORT`（默认 80）/ `ONGRID_TUNNEL_PORT` / `ONGRID_METRICS_PORT`，重跑 `docker compose -f /opt/ongrid/docker-compose.yml --env-file /opt/ongrid/.env up -d`。把 `ONGRID_HTTP_REDIRECT_PORT=0` 可以彻底关掉 80→443 跳转监听。
-- **`invalid IP address in add-host: "host-gateway"`**：目标机 Docker daemon 太旧，不支持 Docker 20.10 引入的 `host-gateway` 特殊值。新版 `install.sh` / `upgrade.sh` 会自动把 `.env` 里的 `ONGRID_HOST_GATEWAY` 写成 Docker bridge 网关 IP；已经遇到该错误的机器可直接重跑 `sudo ./install.sh`。如仍失败，手动执行 `ip -4 addr show docker0` 查网关（通常是 `172.17.0.1`），写入 `/opt/ongrid/.env`：`ONGRID_HOST_GATEWAY=<网关IP>` 后再 `cd /opt/ongrid && sudo docker compose --env-file .env up -d`。
-- **MySQL healthcheck 超时**：首次拉起冷启动慢，observe `docker logs ongrid-mysql`。安装脚本最多等 60 秒，ongrid 容器会一直等到 mysql healthy；如 60s 内没进入 healthy，手动看 MySQL 日志。
-- **`/healthz` 不通**：`docker logs ongrid -n 200`，常见是 `.env` 里 `ONGRID_JWT_SECRET` 为空或 `ONGRID_DB_DSN` 错误。
-- **MySQL `too many connections`**：检查[连接池预算、心跳退避与验证步骤](https://github.com/ongridio/ongrid/blob/main/docs/install/mysql-connection-pool.md)，不要仅提高数据库连接上限。
+- **端口被占用**（`docker compose up` 报 `bind: address already in use`）：编辑 `.env` 里的 `NEXUS_HILBERT_HTTP_PORT`（默认 443）/ `NEXUS_HILBERT_HTTP_REDIRECT_PORT`（默认 80）/ `NEXUS_HILBERT_TUNNEL_PORT` / `NEXUS_HILBERT_METRICS_PORT`，重跑 `docker compose -f /opt/nexus-hilbert/docker-compose.yml --env-file /opt/nexus-hilbert/.env up -d`。把 `NEXUS_HILBERT_HTTP_REDIRECT_PORT=0` 可以彻底关掉 80→443 跳转监听。
+- **`invalid IP address in add-host: "host-gateway"`**：目标机 Docker daemon 太旧，不支持 Docker 20.10 引入的 `host-gateway` 特殊值。新版 `install.sh` / `upgrade.sh` 会自动把 `.env` 里的 `NEXUS_HILBERT_HOST_GATEWAY` 写成 Docker bridge 网关 IP；已经遇到该错误的机器可直接重跑 `sudo ./install.sh`。如仍失败，手动执行 `ip -4 addr show docker0` 查网关（通常是 `172.17.0.1`），写入 `/opt/nexus-hilbert/.env`：`NEXUS_HILBERT_HOST_GATEWAY=<网关IP>` 后再 `cd /opt/nexus-hilbert && sudo docker compose --env-file .env up -d`。
+- **MySQL healthcheck 超时**：首次拉起冷启动慢，observe `docker logs nexus-hilbert-mysql`。安装脚本最多等 60 秒，nexus-hilbert 容器会一直等到 mysql healthy；如 60s 内没进入 healthy，手动看 MySQL 日志。
+- **`/healthz` 不通**：`docker logs nexus-hilbert-manager -n 200`，常见是 `.env` 里 `NEXUS_HILBERT_JWT_SECRET` 为空或 `NEXUS_HILBERT_DB_DSN` 错误。
+- **MySQL `too many connections`**：检查[连接池预算、心跳退避与验证步骤](https://github.com/ongridio/nexus-hilbert-manager/blob/main/docs/install/mysql-connection-pool.md)，不要仅提高数据库连接上限。
 - **AI Chat 接口 500**：`OPENAI_API_KEY` 没填。要么填 key，要么不调用 chat 接口。
-- **Edge 连不上**：检查云端 `ONGRID_TUNNEL_PORT`（默认 40012）防火墙；edge 侧 `journalctl -u ongrid-edge -n 100` 看 `dial tcp ... i/o timeout` 是否路径不通。
+- **Edge 连不上**：检查云端 `NEXUS_HILBERT_TUNNEL_PORT`（默认 40012）防火墙；edge 侧 `journalctl -u nexus-hilbert-edge -n 100` 看 `dial tcp ... i/o timeout` 是否路径不通。
 
 ## Prometheus + AI PromQL（ADR-009）
 
 ADR-009 之后 Prometheus 升级为**核心服务**。默认随 `install.sh` / `upgrade.sh` 一起拉起，**不发布**到 host（仅 docker 内网 `http://prometheus:9090`）。它承担两件事：
 
-1. **被动接收 manager remote_write**：edge 通过 `push_prom_samples` 把开集 series 推到 manager，manager 自动加 `edge_id` + `ongrid_source` label 后转发到 prometheus 的 remote_write 接收口（CLI flag `--web.enable-remote-write-receiver` 已开）。
+1. **被动接收 manager remote_write**：edge 通过 `push_prom_samples` 把开集 series 推到 manager，manager 自动加 `edge_id` + `nexus-hilbert_source` label 后转发到 prometheus 的 remote_write 接收口（CLI flag `--web.enable-remote-write-receiver` 已开）。
 2. **服务 AI agent 的 `query_promql` 工具**：aiops tool registry 在 `cfg.Prom.Enabled=true` 时注册该工具，让 LLM 通过 `/api/v1/query_range` 跑任意 PromQL（30s 超时硬约束）。
 
-数据保留：Prometheus 默认 90 天 / 20GB，Loki 默认 30 天，Tempo 默认 7 天。在显式启用受控 Compose applicator 的测试环境中，可在「设置 → 集成」展开对应组件的「高级配置：内置存储限制」，点击一次「保存并应用」；接口只允许更新这四个保留参数并重建选中的内置组件，不接受任意命令。启用时需给宿主机上的 Manager 设置 `ONGRID_OBSERVABILITY_COMPOSE_DIR`、`ONGRID_OBSERVABILITY_ENV_FILE`、`ONGRID_OBSERVABILITY_COMPOSE_FILES`（逗号分隔）以及可选的 `ONGRID_OBSERVABILITY_COMPOSE_PROJECT`。默认生产部署不授予 Manager Docker 控制权，仍由运维侧管理 `/opt/ongrid/.env` 中的 `ONGRID_PROM_RETENTION_TIME`、`ONGRID_PROM_RETENTION_SIZE`、`ONGRID_LOKI_RETENTION_PERIOD`、`ONGRID_TEMPO_BLOCK_RETENTION`。这些限制不影响外部数据源。
+数据保留：Prometheus 默认 90 天 / 20GB，Loki 默认 30 天，Tempo 默认 7 天。在显式启用受控 Compose applicator 的测试环境中，可在「设置 → 集成」展开对应组件的「高级配置：内置存储限制」，点击一次「保存并应用」；接口只允许更新这四个保留参数并重建选中的内置组件，不接受任意命令。启用时需给宿主机上的 Manager 设置 `NEXUS_HILBERT_OBSERVABILITY_COMPOSE_DIR`、`NEXUS_HILBERT_OBSERVABILITY_ENV_FILE`、`NEXUS_HILBERT_OBSERVABILITY_COMPOSE_FILES`（逗号分隔）以及可选的 `NEXUS_HILBERT_OBSERVABILITY_COMPOSE_PROJECT`。默认生产部署不授予 Manager Docker 控制权，仍由运维侧管理 `/opt/nexus-hilbert/.env` 中的 `NEXUS_HILBERT_PROM_RETENTION_TIME`、`NEXUS_HILBERT_PROM_RETENTION_SIZE`、`NEXUS_HILBERT_LOKI_RETENTION_PERIOD`、`NEXUS_HILBERT_TEMPO_BLOCK_RETENTION`。这些限制不影响外部数据源。
 
 **关闭** AI PromQL 链路（保留容器但 manager 不转发）：
 
 ```bash
-# 编辑 .env 把 ONGRID_PROM_ENABLED=false，然后：
-sudo docker compose -f /opt/ongrid/docker-compose.yml --env-file /opt/ongrid/.env restart ongrid
+# 编辑 .env 把 NEXUS_HILBERT_PROM_ENABLED=false，然后：
+sudo docker compose -f /opt/nexus-hilbert/docker-compose.yml --env-file /opt/nexus-hilbert/.env restart nexus-hilbert
 # 容器仍跑；如果连容器都不想要：
-sudo docker compose -f /opt/ongrid/docker-compose.yml --env-file /opt/ongrid/.env stop prometheus
+sudo docker compose -f /opt/nexus-hilbert/docker-compose.yml --env-file /opt/nexus-hilbert/.env stop prometheus
 ```
 
 **直接查 PromQL**（无需 host 端口，从云端 box 内访问）：
 
 ```bash
-sudo docker exec ongrid-prometheus wget -qO- \
+sudo docker exec nexus-hilbert-prometheus wget -qO- \
     'http://localhost:9090/api/v1/query?query=up' | jq
 ```
 
-`/opt/ongrid/prometheus.yml` 是 bind-mounted scrape config，改完跑 `docker compose restart prometheus` 或 `curl -XPOST http://prometheus:9090/-/reload`（`--web.enable-lifecycle` 已开）。
+`/opt/nexus-hilbert/prometheus.yml` 是 bind-mounted scrape config，改完跑 `docker compose restart prometheus` 或 `curl -XPOST http://prometheus:9090/-/reload`（`--web.enable-lifecycle` 已开）。
 
 **备份**已迁移到宿主机目录（v0.7.45+），见上文「数据备份与恢复」小节，不再需要 `docker run --rm -v prometheus_data:/data`。
 
 ### Agent runtime 迁移（统一 Graph）
 
-统一运行时版本仅使用 Graph/Eino。删除旧 `.env` 中的 `ONGRID_AGENT_KERNEL`；不再支持切换 legacy。手动设置旧变量的裸二进制部署会记录迁移告警并使用 Graph，Compose 不再向容器传递该变量。
+统一运行时版本仅使用 Graph/Eino。删除旧 `.env` 中的 `NEXUS_HILBERT_AGENT_KERNEL`；不再支持切换 legacy。手动设置旧变量的裸二进制部署会记录迁移告警并使用 Graph，Compose 不再向容器传递该变量。
 
 升级前验证联网搜索、诊断工具、专家任务、IM、审批和历史会话续聊。Graph 初始化失败时聊天返回明确的不可用错误，其他 Manager 功能继续运行；根据启动日志修复配置并重启，不再隐式回退旧循环。首次发布先金丝雀验证，不变更会话表结构。回滚恢复上一版 Manager 镜像和对应 Compose 配置。

@@ -4,9 +4,9 @@ import (
 	"context"
 	"io"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/toolresult"
-	model "github.com/ongridio/ongrid/internal/manager/model/toolresult"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func (s *Service) SetToolResults(results *toolresult.Usecase) { s.results = results }

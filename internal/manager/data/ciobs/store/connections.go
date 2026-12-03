@@ -8,8 +8,8 @@ import (
 
 	"gorm.io/gorm"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/ciobs"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/ciobs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func (r *Repo) ListConnections(ctx context.Context, provider string) ([]model.Connection, error) {

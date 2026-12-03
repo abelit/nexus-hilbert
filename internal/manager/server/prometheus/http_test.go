@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	svc "github.com/ongridio/ongrid/internal/manager/service/prometheus"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	svc "github.com/abelit/nexus-hilbert/internal/manager/service/prometheus"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 type stubService struct {

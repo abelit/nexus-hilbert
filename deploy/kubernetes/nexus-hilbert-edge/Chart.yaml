@@ -1,0 +1,6 @@
+apiVersion: v2
+name: nexus-hilbert-edge
+description: Nexus Hilbert Kubernetes edge node and controller onboarding chart
+type: application
+version: 0.0.0-dev
+appVersion: "dev"

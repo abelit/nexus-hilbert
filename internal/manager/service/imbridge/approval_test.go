@@ -2,7 +2,7 @@ package imbridge
 
 import (
 	"context"
-	model "github.com/ongridio/ongrid/internal/manager/model/approval"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
 	"testing"
 )
 

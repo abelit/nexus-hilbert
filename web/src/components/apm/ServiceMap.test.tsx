@@ -14,7 +14,7 @@ it('keeps fixed traffic decades and distinguishes no data from zero', () => {
   expect([null, 0, 0.01, 9.9, 10, 100, 1000, 1e9].map(trafficLevel)).toEqual([-1, 0, 1, 1, 2, 3, 4, 4]);
 });
 it('separates identities and sampled traffic, and preserves map context in drilldown', () => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   const identity = (name: string, environment = 'production') => ({ service_name: name, service_namespace: 'trade', environment });
   const list = { items: [
     { identity: identity('orders'), rps: 1500, error_rate: 2, p95_ms: 80 },

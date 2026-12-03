@@ -20,7 +20,7 @@ export type OpenShellParams = {
   baseUrl?: string;
 };
 
-const SUBPROTOCOL = 'ongrid.shell.v1';
+const SUBPROTOCOL = 'nexus-hilbert.shell.v1';
 
 export function openShellSocket(
   deviceId: number | string,
@@ -103,7 +103,7 @@ export type WebshellTerminatedBy =
 
 export type ShellSession = {
   id: string;
-  ongrid_user_id: number;
+  user_id: number;
   ssh_user: string;
   ssh_port?: number;
   device_id: number;

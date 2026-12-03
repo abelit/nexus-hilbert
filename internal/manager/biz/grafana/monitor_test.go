@@ -3,10 +3,10 @@ package grafana
 import (
 	"testing"
 
-	monitormodel "github.com/ongridio/ongrid/internal/manager/model/monitor"
+	monitormodel "github.com/abelit/nexus-hilbert/internal/manager/model/monitor"
 )
 
-// TestBuildMonitorDashboardJSON verifies the renderer maps each ongrid
+// TestBuildMonitorDashboardJSON verifies the renderer maps each Nexus Hilbert
 // panel onto the Grafana wire shape and lays out the grid 2-wide. This
 // is the only logic that runs without a live Grafana, so the test
 // focuses there; SyncMonitorPanels itself is exercised by integration
@@ -18,9 +18,9 @@ func TestBuildMonitorDashboardJSON(t *testing.T) {
 		{ID: 2, Title: "Mem", Type: monitormodel.PanelTypeStat, PromQL: "mem_pct", Unit: "percent"},
 		{ID: 3, Title: "Disk", Type: monitormodel.PanelTypeGauge, PromQL: "disk_pct", Unit: "percent"},
 	}
-	out := buildMonitorDashboardJSON("ongrid-monitor", "Title", panels)
+	out := buildMonitorDashboardJSON("nexus-hilbert-monitor", "Title", panels)
 
-	if got := out["uid"]; got != "ongrid-monitor" {
+	if got := out["uid"]; got != "nexus-hilbert-monitor" {
 		t.Fatalf("uid = %v", got)
 	}
 	gp, ok := out["panels"].([]map[string]any)

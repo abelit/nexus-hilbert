@@ -3,7 +3,7 @@ package tools
 import (
 	"context"
 	"encoding/json"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/decorators"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/decorators"
 	"github.com/prometheus/client_golang/prometheus"
 	"go/ast"
 	"go/parser"
@@ -16,8 +16,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 type schemaContractProbe struct{ raw json.RawMessage }

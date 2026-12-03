@@ -13,12 +13,12 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	store "github.com/ongridio/ongrid/internal/manager/data/edge/store"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	store "github.com/abelit/nexus-hilbert/internal/manager/data/edge/store"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 type upgradeDeviceReader struct {
@@ -553,4 +553,38 @@ func TestUpgradeJobRunWaitsForCurrentBatchBeforeDispatchingNext(t *testing.T) {
 		time.Sleep(5 * time.Millisecond)
 	}
 	t.Fatalf("upgrade job did not complete: applied=%v", dispatcher.appliedIDs())
+}
+
+func TestUpgradeJobRejectsRenamedBundleForLegacyEdge(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open("file:upgrade-job-reinstall?mode=memory&cache=shared"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	if err != nil {
+		t.Fatalf("gorm.Open() error = %v", err)
+	}
+	if err := store.Migrate(db); err != nil {
+		t.Fatalf("store.Migrate() error = %v", err)
+	}
+	repo := store.NewRepo(db)
+	deviceID := uint64(601)
+	registeredAt := time.Now().Add(-time.Minute)
+	edge := &edgemodel.Edge{
+		Name: "edge-legacy", AccessKeyID: "upgrade-job-edge-legacy", SecretKeyHash: "hash",
+		Status: edgemodel.StatusOnline, DeviceID: &deviceID,
+		AgentVersion: "v0.22.5", LastRegisteredAt: &registeredAt,
+	}
+	if err := repo.Create(context.Background(), edge); err != nil {
+		t.Fatalf("repo.Create() error = %v", err)
+	}
+	devices := upgradeDeviceReader{rows: map[uint64]*devicemodel.Device{
+		deviceID: {ID: deviceID, Name: "device-legacy", OS: "linux", Arch: "amd64", Online: true},
+	}}
+	uc := biz.NewUpgradeJobUsecase(
+		repo, repo, devices, nil, upgradeDispatcher{repo: repo}, upgradeResolver{},
+		biz.UpgradeJobConfig{Concurrency: 1, VerifyInterval: time.Millisecond, VerifyTimeout: time.Second}, nil,
+	)
+	_, err = uc.Create(context.Background(), biz.CreateUpgradeJobInput{
+		EdgeIDs: []uint64{edge.ID}, TargetVersion: "v0.23.0",
+	})
+	if err == nil || !strings.Contains(err.Error(), "reinstall required") {
+		t.Fatalf("Create() error = %v, want reinstall required", err)
+	}
 }

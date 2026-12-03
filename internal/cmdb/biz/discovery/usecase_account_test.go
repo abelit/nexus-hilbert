@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	discoverymodel "github.com/ongridio/ongrid/internal/cmdb/model/discovery"
-	"github.com/ongridio/ongrid/internal/pkg/secretbox"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	discoverymodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/discovery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/secretbox"
 )
 
 // The credential posture: sealed on the way in, never returned, and only the

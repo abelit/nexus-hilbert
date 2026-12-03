@@ -17,13 +17,14 @@ import (
 	"syscall"
 	"testing"
 
-	contract "github.com/ongridio/ongrid/internal/pkg/autoapm"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	contract "github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 	"golang.org/x/sys/unix"
 )
 
 func TestDiscoveryListenerChild(t *testing.T) {
-	port := os.Getenv("ONGRID_TEST_LISTEN_PORT")
+	port := envcompat.Get("TEST_LISTEN_PORT")
 	if port == "" {
 		return
 	}
@@ -67,7 +68,7 @@ func TestDiscoverySameBinarySamePortWorkers(t *testing.T) {
 
 func TestDiscoveryFindsListenerInAnotherNetworkNamespace(t *testing.T) {
 	command := exec.Command("unshare", "--net", os.Args[0], "-test.run=^TestDiscoveryListenerChild$")
-	command.Env = append(os.Environ(), "ONGRID_TEST_LISTEN_PORT=0")
+	command.Env = append(os.Environ(), "NEXUS_HILBERT_TEST_LISTEN_PORT=0")
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
 	in, err := command.StdinPipe()
@@ -146,7 +147,7 @@ func testListeningWorkers(t *testing.T, shared bool) {
 			c.ExtraFiles = []*os.File{file}
 			value = "inherited"
 		}
-		c.Env = append(os.Environ(), "ONGRID_TEST_LISTEN_PORT="+value)
+		c.Env = append(os.Environ(), "NEXUS_HILBERT_TEST_LISTEN_PORT="+value)
 		c.Stderr = os.Stderr
 		in, err := c.StdinPipe()
 		if err != nil {
@@ -200,7 +201,7 @@ func testListeningWorkers(t *testing.T, shared bool) {
 	identities := []tunnel.PromSample{}
 	for _, pid := range []int{first, second} {
 		identities = append(identities, tunnel.PromSample{Name: "target_info", Value: 1, Labels: map[string]string{
-			"ongrid_instrumentation_source": "obi", "host_name": "host", "service_name": "workers", "service_namespace": "shop", "deployment_environment_name": "test", "service_instance_id": fmt.Sprintf("host:%d", pid), "instance": fmt.Sprintf("host:%d", pid),
+			"nexus_hilbert_instrumentation_source": "obi", "host_name": "host", "service_name": "workers", "service_namespace": "shop", "deployment_environment_name": "test", "service_instance_id": fmt.Sprintf("host:%d", pid), "instance": fmt.Sprintf("host:%d", pid),
 		}})
 	}
 	p := Plugin{discover: discover}
@@ -245,7 +246,7 @@ func TestDiscoveryDisplayLimitDoesNotDropResources(t *testing.T) {
 		t.Fatalf("heartbeat should remain bounded with a warning: %+v", p.health)
 	}
 	spec := contract.Spec{Environment: "test", Targets: []contract.Target{{Executable: chosen.Executable, Port: chosen.Port, ServiceName: "orders", ServiceNamespace: "shop"}}}
-	labels := map[string]string{"ongrid_instrumentation_source": "obi", "host_name": "host", "service_name": "orders", "service_namespace": "shop", "deployment_environment_name": "test", "service_instance_id": fmt.Sprintf("host:%d", os.Getpid()), "instance": fmt.Sprintf("host:%d", os.Getpid())}
+	labels := map[string]string{"nexus_hilbert_instrumentation_source": "obi", "host_name": "host", "service_name": "orders", "service_namespace": "shop", "deployment_environment_name": "test", "service_instance_id": fmt.Sprintf("host:%d", os.Getpid()), "instance": fmt.Sprintf("host:%d", os.Getpid())}
 	samples, err := p.collectResources(t.Context(), spec, []tunnel.PromSample{{Name: "target_info", Value: 1, Labels: labels}})
 	if err != nil || len(samples) != 8 {
 		t.Fatalf("selected process beyond display limit lost resources: %d %v", len(samples), err)

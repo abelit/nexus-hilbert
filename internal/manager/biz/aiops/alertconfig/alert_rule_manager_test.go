@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
 )
 
 type fakeAlertRulePort struct {
@@ -214,7 +214,7 @@ func TestDraftAlertRuleConfigReturnsValidationFailedForIgnoredLogQuery(t *testin
 			Name:     "Log query ignored",
 			Severity: "warning",
 			Spec: map[string]interface{}{
-				"query": `sum by (unit) (count_over_time({ongrid_source="journald"} |~ "(?i)error" [5m])) >= 1`,
+				"query": `sum by (unit) (count_over_time({nexus_hilbert_source="journald"} |~ "(?i)error" [5m])) >= 1`,
 			},
 		},
 	})
@@ -329,7 +329,7 @@ func TestDraftAlertRuleConfigIncludesScopeConfirmation(t *testing.T) {
 			Name:     "PostgreSQL connection usage high",
 			Severity: "warning",
 			Spec: map[string]interface{}{
-				"expr": `100 * sum by (device_id, ongrid_source) (pg_stat_database_numbackends) / max by (device_id, ongrid_source) (pg_settings_max_connections) > 85`,
+				"expr": `100 * sum by (device_id, nexus_hilbert_source) (pg_stat_database_numbackends) / max by (device_id, nexus_hilbert_source) (pg_settings_max_connections) > 85`,
 			},
 		},
 	})
@@ -378,12 +378,12 @@ func TestValidateAlertRuleDraftWarnsForGlobalDatabaseRuleWithDeviceID(t *testing
 		ScopeType: "global",
 		Severity:  "warning",
 		Spec: map[string]interface{}{
-			"expr": `100 * sum by (device_id, ongrid_source) (pg_stat_database_numbackends) / max by (device_id, ongrid_source) (pg_settings_max_connections) > 85`,
+			"expr": `100 * sum by (device_id, nexus_hilbert_source) (pg_stat_database_numbackends) / max by (device_id, nexus_hilbert_source) (pg_settings_max_connections) > 85`,
 		},
 	}, "创建 PostgreSQL 连接使用率过高告警", &PreviewResult{
 		FireCount: 1,
 		Samples: []PreviewSample{{
-			Labels: map[string]string{"device_id": "2", "ongrid_source": "db:postgres"},
+			Labels: map[string]string{"device_id": "2", "nexus_hilbert_source": "db:postgres"},
 			Value:  91,
 		}},
 	})

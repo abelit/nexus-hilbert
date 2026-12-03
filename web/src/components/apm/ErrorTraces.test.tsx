@@ -10,7 +10,7 @@ const params = new URLSearchParams({ service_name: 'orders', service_namespace: 
 function ChatContext() { return <pre>{JSON.stringify(useLocation().state)}</pre>; }
 
 describe('APM error traces', () => {
-  beforeEach(() => localStorage.setItem('ongrid-locale', 'zh-CN'));
+  beforeEach(() => localStorage.setItem('nexus-hilbert-locale', 'zh-CN'));
   it('scopes recent errors and starts a trace/log/performance investigation only on click', async () => {
     let query: URLSearchParams | undefined;
     let sessions = 0;

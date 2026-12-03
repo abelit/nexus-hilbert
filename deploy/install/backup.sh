@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ongrid backup.sh - consistent offline backup of Manager business data.
+# nexus-hilbert backup.sh - consistent offline backup of Manager business data.
 #
 # The stack is stopped for the duration of the backup so MySQL, RustFS,
 # Qdrant and the other bind-mounted data directories are copied while
@@ -19,7 +19,7 @@ source "$BACKUP_LIB"
 
 umask 077
 
-OUTPUT_DIR="${ONGRID_BACKUP_DIR:-/var/backups/ongrid}"
+OUTPUT_DIR="${NEXUS_HILBERT_BACKUP_DIR:-/var/backups/nexus-hilbert}"
 KEEP=0
 INCLUDE_MONITORING=0
 STAGING=""
@@ -31,13 +31,13 @@ usage() {
     cat <<EOF
 Usage: sudo ./backup.sh [OPTIONS]
 
-Back up ongrid Manager business data to a single archive. The stack is
+Back up Nexus Hilbert Manager business data to a single archive. The stack is
 stopped while the data directories are copied, then the services that
 were running are started again.
 
 Options:
-  --output DIR           Archive directory (default: \$ONGRID_BACKUP_DIR
-                         or /var/backups/ongrid)
+  --output DIR           Archive directory (default: \$NEXUS_HILBERT_BACKUP_DIR
+                         or /var/backups/nexus-hilbert)
   --keep N               Keep only the newest N archives (0 = keep all).
   --include-monitoring   Also archive prometheus, loki, tempo and grafana
                          data.
@@ -71,11 +71,11 @@ done
     exit 2
 }
 
-ongrid_backup_init
-ongrid_require_runtime
+nexus_hilbert_backup_init
+nexus_hilbert_require_runtime
 
-DATA_DIR=$(ongrid_data_dir) || {
-    log_error "could not resolve ONGRID_DATA_DIR from $ENV_FILE"
+DATA_DIR=$(nexus_hilbert_data_dir) || {
+    log_error "could not resolve NEXUS_HILBERT_DATA_DIR from $ENV_FILE"
     exit 1
 }
 [[ -d "$DATA_DIR" ]] || {
@@ -89,7 +89,7 @@ mkdir -p "$OUTPUT_DIR"
     exit 1
 }
 
-VERSION=$(ongrid_env_value ONGRID_VERSION || true)
+VERSION=$(nexus_hilbert_env_value NEXUS_HILBERT_VERSION || true)
 if [[ -z "$VERSION" && -r "$INSTALL_DIR/VERSION" ]]; then
     VERSION=$(tr -d '[:space:]' <"$INSTALL_DIR/VERSION" || true)
 fi
@@ -102,11 +102,11 @@ select_data_dirs() {
     local dir
 
     SELECTED_DATA_DIRS=()
-    for dir in "${ONGRID_CORE_DATA_DIRS[@]}"; do
+    for dir in "${NEXUS_HILBERT_CORE_DATA_DIRS[@]}"; do
         SELECTED_DATA_DIRS+=("$dir")
     done
     if [[ "$INCLUDE_MONITORING" -eq 1 ]]; then
-        for dir in "${ONGRID_MONITORING_DATA_DIRS[@]}"; do
+        for dir in "${NEXUS_HILBERT_MONITORING_DATA_DIRS[@]}"; do
             SELECTED_DATA_DIRS+=("$dir")
         done
     fi
@@ -114,12 +114,12 @@ select_data_dirs() {
 
 restart_stack() {
     if [[ "${#RESTART_SERVICES[@]}" -gt 0 ]]; then
-        ongrid_compose start "${RESTART_SERVICES[@]}" || return 1
+        nexus_hilbert_compose start "${RESTART_SERVICES[@]}" || return 1
         return 0
     fi
     # The stack was fully stopped before the backup. MySQL was started only
     # for the dump, so put it back into the stopped state.
-    ongrid_compose stop mysql >/dev/null 2>&1 || true
+    nexus_hilbert_compose stop mysql >/dev/null 2>&1 || true
     return 0
 }
 
@@ -142,30 +142,30 @@ trap cleanup EXIT
 
 select_data_dirs
 
-mapfile -t RESTART_SERVICES < <(ongrid_compose ps --status running --services 2>/dev/null || true)
+mapfile -t RESTART_SERVICES < <(nexus_hilbert_compose ps --status running --services 2>/dev/null || true)
 
 if [[ "${#RESTART_SERVICES[@]}" -gt 0 ]]; then
     log_info "stopping running services for a consistent backup"
     STACK_STOPPED=1
-    ongrid_compose stop
+    nexus_hilbert_compose stop
 else
     log_warn "stack is not running; creating a cold backup"
 fi
 
-STAGING=$(mktemp -d "$OUTPUT_DIR/.ongrid-backup.XXXXXX")
+STAGING=$(mktemp -d "$OUTPUT_DIR/.nexus-hilbert-backup.XXXXXX")
 mkdir -p "$STAGING/mysql" "$STAGING/data" "$STAGING/config"
 
 log_info "starting MySQL for the logical dump"
-ongrid_compose up -d mysql
-if ! ongrid_wait_for_mysql; then
+nexus_hilbert_compose up -d mysql
+if ! nexus_hilbert_wait_for_mysql; then
     log_error "MySQL did not become ready for the dump"
     exit 1
 fi
 
-log_info "dumping database ongrid"
-ongrid_compose exec -T mysql sh -c \
-    'exec mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --quick --routines --events --triggers --hex-blob --default-character-set=utf8mb4 --databases ongrid' \
-    | gzip -c >"$STAGING/mysql/ongrid.sql.gz"
+log_info "dumping database nexus_hilbert"
+nexus_hilbert_compose exec -T mysql sh -c \
+    'exec mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --quick --routines --events --triggers --hex-blob --default-character-set=utf8mb4 --databases nexus_hilbert' \
+    | gzip -c >"$STAGING/mysql/nexus_hilbert.sql.gz"
 
 log_info "archiving configuration"
 cp -a "$ENV_FILE" "$STAGING/config/.env"
@@ -189,10 +189,10 @@ for dir in "${SELECTED_DATA_DIRS[@]}"; do
 done
 
 {
-    printf 'ONGRID_BACKUP_FORMAT=1\n'
-    printf 'ONGRID_VERSION=%s\n' "$VERSION"
+    printf 'NEXUS_HILBERT_BACKUP_FORMAT=1\n'
+    printf 'NEXUS_HILBERT_VERSION=%s\n' "$VERSION"
     printf 'CREATED_AT=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-    printf 'ONGRID_DATA_DIR=%s\n' "$DATA_DIR"
+    printf 'NEXUS_HILBERT_DATA_DIR=%s\n' "$DATA_DIR"
     printf 'DATA_DIRS=%s\n' "${INCLUDED_DATA_DIRS[*]:-}"
 } >"$STAGING/manifest.env"
 
@@ -203,14 +203,14 @@ done
         | xargs -0 sha256sum >manifest.sha256
 )
 
-ARCHIVE_BASE="$OUTPUT_DIR/ongrid-backup-${SAFE_VERSION}-${TIMESTAMP}"
+ARCHIVE_BASE="$OUTPUT_DIR/nexus-hilbert-backup-${SAFE_VERSION}-${TIMESTAMP}"
 ARCHIVE="${ARCHIVE_BASE}.tar.gz"
 suffix=0
 while [[ -e "$ARCHIVE" ]]; do
     suffix=$((suffix + 1))
     ARCHIVE="${ARCHIVE_BASE}-${suffix}.tar.gz"
 done
-TMP_ARCHIVE=$(mktemp "$OUTPUT_DIR/.ongrid-backup.XXXXXX.tar.gz")
+TMP_ARCHIVE=$(mktemp "$OUTPUT_DIR/.nexus-hilbert-backup.XXXXXX.tar.gz")
 tar -C "$STAGING" -cpzf "$TMP_ARCHIVE" .
 mv -f "$TMP_ARCHIVE" "$ARCHIVE"
 TMP_ARCHIVE=""
@@ -232,7 +232,7 @@ fi
 
 if [[ "$KEEP" -gt 0 ]]; then
     mapfile -t OLD_ARCHIVES < <(
-        find "$OUTPUT_DIR" -maxdepth 1 -type f -name 'ongrid-backup-*.tar.gz' -printf '%T@ %p\n' \
+        find "$OUTPUT_DIR" -maxdepth 1 -type f \( -name 'nexus-hilbert-backup-*.tar.gz' -o -name 'ongrid-backup-*.tar.gz' \) -printf '%T@ %p\n' \
             | sort -rn \
             | tail -n +$((KEEP + 1)) \
             | cut -d' ' -f2-

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/k8sredact"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/k8sredact"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 func TestRegisterHandlersDescribePod(t *testing.T) {

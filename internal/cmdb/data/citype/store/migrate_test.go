@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 )
 
 func newTestDB(t *testing.T) *gorm.DB {

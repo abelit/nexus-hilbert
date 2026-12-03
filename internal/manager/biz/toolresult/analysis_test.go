@@ -14,13 +14,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/toolresult"
-	session "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/resultanalysis"
-	"github.com/ongridio/ongrid/internal/pkg/runner"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
+	session "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultanalysis"
+	"github.com/abelit/nexus-hilbert/internal/pkg/runner"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 )
 
 type analysisFunc func(context.Context, resultanalysis.Request) (runner.Result, error)
@@ -344,7 +344,7 @@ func TestReadSavedAnalysisRows(t *testing.T) {
 	if err != nil || json.Unmarshal([]byte(sample), &original) != nil || len(original.Rows) != 5 || original.Rows[4]["/id"] != records[90]["id"] {
 		t.Fatalf("original spread sample: %s %v", sample, err)
 	}
-	const layout = `<ul><li data-ongrid-row><b data-ongrid-field="/id"></b></li></ul>`
+	const layout = `<ul><li data-nexus-hilbert-row><b data-nexus-hilbert-field="/id"></b></li></ul>`
 	html, counts, err := u.RenderTablePage(ctx, scope, layout, biz.TableSpec{ResultID: source, Filters: []biz.TableFilter{{Pointer: "/bucket", Op: "equals", Value: "0"}}})
 	if err != nil || counts.Source != 91 || counts.Exported != 46 {
 		t.Fatalf("original HTML export: %+v %v", counts, err)

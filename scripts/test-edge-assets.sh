@@ -23,7 +23,7 @@ mkdir -p "$bin_root/linux-amd64"
 for component in "${components[@]}"; do
     printf '%s payload\n' "$component" > "$bin_root/linux-amd64/$component"
 done
-printf 'ongrid-edge payload\n' > "$bin_root/linux-amd64/ongrid-edge"
+printf 'nexus-hilbert-edge payload\n' > "$bin_root/linux-amd64/nexus-hilbert-edge"
 
 attachments="$tmp_dir/attachments"
 EDGE_BIN_ROOT="$bin_root" \
@@ -39,11 +39,11 @@ EDGE_BIN_ROOT="$bin_root" \
 # worker, and the shared plugin payload. The linux dependency archive stays
 # linux-only.
 mkdir -p "$bin_root/windows-amd64" "$bin_root/legacy-windows-amd64"
-printf 'supervisor payload\n' > "$bin_root/windows-amd64/ongrid-edge-supervisor.exe"
-printf 'worker payload\n' > "$bin_root/windows-amd64/ongrid-edge-worker.exe"
-printf 'installer payload\n' > "$bin_root/windows-amd64/ongrid-edge-installer.exe"
-printf 'legacy supervisor payload\n' > "$bin_root/legacy-windows-amd64/ongrid-edge-supervisor.exe"
-printf 'legacy worker payload\n' > "$bin_root/legacy-windows-amd64/ongrid-edge-worker.exe"
+printf 'supervisor payload\n' > "$bin_root/windows-amd64/nexus-hilbert-edge-supervisor.exe"
+printf 'worker payload\n' > "$bin_root/windows-amd64/nexus-hilbert-edge-worker.exe"
+printf 'installer payload\n' > "$bin_root/windows-amd64/nexus-hilbert-edge-installer.exe"
+printf 'legacy supervisor payload\n' > "$bin_root/legacy-windows-amd64/nexus-hilbert-edge-supervisor.exe"
+printf 'legacy worker payload\n' > "$bin_root/legacy-windows-amd64/nexus-hilbert-edge-worker.exe"
 windows_plugins=(windows_exporter otelcol-contrib mysqld_exporter postgres_exporter redis_exporter)
 for plugin in "${windows_plugins[@]}"; do
     printf '%s payload\n' "$plugin" > "$bin_root/windows-amd64/$plugin.exe"
@@ -67,11 +67,11 @@ cmp -s \
     || fail "identical dependency inputs produced different immutable archives"
 
 (cd "$attachments" && sha256sum -c edge-deps-linux-amd64.tar.xz.sha256)
-(cd "$attachments" && sha256sum -c ongrid-edge-linux-amd64-vtest.sha256)
+(cd "$attachments" && sha256sum -c nexus-hilbert-edge-linux-amd64-vtest.sha256)
 (cd "$attachments" \
-    && sha256sum -c ongrid-edge-windows-amd64-vtest-supervisor.exe.sha256)
+    && sha256sum -c nexus-hilbert-edge-windows-amd64-vtest-supervisor.exe.sha256)
 (cd "$attachments" \
-    && sha256sum -c ongrid-edge-windows-amd64-vtest-worker.exe.sha256)
+    && sha256sum -c nexus-hilbert-edge-windows-amd64-vtest-worker.exe.sha256)
 bash "$repo_root/deploy/install/edge/verify-edge-deps-archive.sh" \
     "$attachments/edge-deps-linux-amd64.tar.xz" linux-amd64 "$deps_tag" >/dev/null
 
@@ -91,9 +91,9 @@ fi
 fixture_root="$tmp_dir/releases"
 mkdir -p "$fixture_root/$deps_tag" "$fixture_root/vtest"
 cp "$attachments/edge-deps-linux-amd64.tar.xz"* "$fixture_root/$deps_tag/"
-cp "$attachments/ongrid-edge-linux-amd64-vtest"* "$fixture_root/vtest/"
-cp "$attachments/ongrid-edge-windows-amd64-vtest-"* "$fixture_root/vtest/"
-cp "$attachments/ongrid-edge-legacy-windows-amd64-vtest-"* "$fixture_root/vtest/"
+cp "$attachments/nexus-hilbert-edge-linux-amd64-vtest"* "$fixture_root/vtest/"
+cp "$attachments/nexus-hilbert-edge-windows-amd64-vtest-"* "$fixture_root/vtest/"
+cp "$attachments/nexus-hilbert-edge-legacy-windows-amd64-vtest-"* "$fixture_root/vtest/"
 
 fake_bin="$tmp_dir/fake-bin"
 mkdir -p "$fake_bin"
@@ -139,22 +139,22 @@ cache="$tmp_dir/cache"
 FAKE_CURL_LOG="$tmp_dir/curl.log" \
 FAKE_RELEASE_ROOT="$fixture_root" \
 PATH="$fake_bin:$PATH" \
-ONGRID_EDGE_DEPS_TAG="$deps_tag" \
-ONGRID_EDGE_ARTIFACT_CACHE_DIR="$cache" \
-ONGRID_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
+NEXUS_HILBERT_EDGE_DEPS_TAG="$deps_tag" \
+NEXUS_HILBERT_EDGE_ARTIFACT_CACHE_DIR="$cache" \
+NEXUS_HILBERT_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
     bash "$fetch_script" "$dest" vtest linux-amd64
 
 grep -Fqx "https://cnb.test/repo/-/releases/download/$deps_tag/edge-deps-linux-amd64.tar.xz" "$tmp_dir/curl.log" \
     || fail "public dependency archive was not downloaded from its immutable release"
-grep -Fqx 'https://cnb.test/repo/-/releases/download/vtest/ongrid-edge-linux-amd64-vtest' "$tmp_dir/curl.log" \
-    || fail "versioned ongrid-edge binary was not downloaded directly"
+grep -Fqx 'https://cnb.test/repo/-/releases/download/vtest/nexus-hilbert-edge-linux-amd64-vtest' "$tmp_dir/curl.log" \
+    || fail "versioned nexus-hilbert-edge binary was not downloaded directly"
 for component in "${components[@]}"; do
     [[ -x "$dest/${component}-linux-amd64" ]] || fail "missing staged $component"
 done
-[[ -x "$dest/ongrid-edge-linux-amd64" ]] || fail "missing staged ongrid-edge"
+[[ -x "$dest/nexus-hilbert-edge-linux-amd64" ]] || fail "missing staged nexus-hilbert-edge"
 grep -Fq "$deps_tag/edge-deps-linux-amd64.tar.xz" "$dest/edge-assets-linux-amd64.ref" \
     || fail "dependency source was not recorded"
-grep -Fq 'vtest/ongrid-edge-linux-amd64-vtest' "$dest/edge-assets-linux-amd64.ref" \
+grep -Fq 'vtest/nexus-hilbert-edge-linux-amd64-vtest' "$dest/edge-assets-linux-amd64.ref" \
     || fail "edge source was not recorded"
 
 # A thin universal package carries no target. The downloader must select the
@@ -163,74 +163,74 @@ auto_dest="$tmp_dir/auto-dest"
 FAKE_CURL_LOG="$tmp_dir/auto-curl.log" \
 FAKE_RELEASE_ROOT="$fixture_root" \
 PATH="$fake_bin:$PATH" \
-ONGRID_EDGE_DEPS_TAG="$deps_tag" \
-ONGRID_EDGE_ARTIFACT_CACHE_DIR="$tmp_dir/auto-cache" \
-ONGRID_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
+NEXUS_HILBERT_EDGE_DEPS_TAG="$deps_tag" \
+NEXUS_HILBERT_EDGE_ARTIFACT_CACHE_DIR="$tmp_dir/auto-cache" \
+NEXUS_HILBERT_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
     bash "$fetch_script" "$auto_dest" vtest
-[[ -x "$auto_dest/ongrid-edge-linux-amd64" ]] \
+[[ -x "$auto_dest/nexus-hilbert-edge-linux-amd64" ]] \
     || fail "host architecture auto-detection did not stage the matching Edge binary"
-grep -Fqx 'https://cnb.test/repo/-/releases/download/vtest/ongrid-edge-linux-amd64-vtest' \
+grep -Fqx 'https://cnb.test/repo/-/releases/download/vtest/nexus-hilbert-edge-linux-amd64-vtest' \
     "$tmp_dir/auto-curl.log" \
     || fail "host architecture auto-detection requested the wrong Edge attachment"
 
 # Windows versioned attachments are staged for the installer manifest under
 # windows/ with the flat <component>-windows-amd64 names. Windows has no dependency archive, so a windows-only
-# invocation must not require ONGRID_EDGE_DEPS_TAG or download edge-deps-*.
+# invocation must not require NEXUS_HILBERT_EDGE_DEPS_TAG or download edge-deps-*.
 windows_dest="$tmp_dir/windows-dest"
 : > "$tmp_dir/windows-curl.log"
 FAKE_CURL_LOG="$tmp_dir/windows-curl.log" \
 FAKE_RELEASE_ROOT="$fixture_root" \
 PATH="$fake_bin:$PATH" \
-ONGRID_EDGE_ARTIFACT_CACHE_DIR="$tmp_dir/windows-cache" \
-ONGRID_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
+NEXUS_HILBERT_EDGE_ARTIFACT_CACHE_DIR="$tmp_dir/windows-cache" \
+NEXUS_HILBERT_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
     bash "$fetch_script" "$windows_dest" vtest windows-amd64
-grep -Fqx 'https://cnb.test/repo/-/releases/download/vtest/ongrid-edge-windows-amd64-vtest-supervisor.exe' \
+grep -Fqx 'https://cnb.test/repo/-/releases/download/vtest/nexus-hilbert-edge-windows-amd64-vtest-supervisor.exe' \
     "$tmp_dir/windows-curl.log" \
     || fail "windows supervisor attachment was not downloaded directly"
-grep -Fqx 'https://cnb.test/repo/-/releases/download/vtest/ongrid-edge-windows-amd64-vtest-worker.exe' \
+grep -Fqx 'https://cnb.test/repo/-/releases/download/vtest/nexus-hilbert-edge-windows-amd64-vtest-worker.exe' \
     "$tmp_dir/windows-curl.log" \
     || fail "windows worker attachment was not downloaded directly"
-grep -Fqx 'https://cnb.test/repo/-/releases/download/vtest/ongrid-edge-windows-amd64-vtest-supervisor.exe.sha256' \
+grep -Fqx 'https://cnb.test/repo/-/releases/download/vtest/nexus-hilbert-edge-windows-amd64-vtest-supervisor.exe.sha256' \
     "$tmp_dir/windows-curl.log" \
     || fail "windows supervisor checksum sidecar was not downloaded"
-grep -Fqx 'https://cnb.test/repo/-/releases/download/vtest/ongrid-edge-windows-amd64-vtest-worker.exe.sha256' \
+grep -Fqx 'https://cnb.test/repo/-/releases/download/vtest/nexus-hilbert-edge-windows-amd64-vtest-worker.exe.sha256' \
     "$tmp_dir/windows-curl.log" \
     || fail "windows worker checksum sidecar was not downloaded"
-[[ -f "$windows_dest/windows/ongrid-edge-supervisor-windows-amd64.exe" ]] \
+[[ -f "$windows_dest/windows/nexus-hilbert-edge-supervisor-windows-amd64.exe" ]] \
     || fail "windows supervisor was not staged with the flat windows-amd64 name"
-[[ -f "$windows_dest/windows/ongrid-edge-worker-windows-amd64.exe" ]] \
+[[ -f "$windows_dest/windows/nexus-hilbert-edge-worker-windows-amd64.exe" ]] \
     || fail "windows worker was not staged with the flat windows-amd64 name"
-cmp -s "$bin_root/windows-amd64/ongrid-edge-supervisor.exe" \
-    "$windows_dest/windows/ongrid-edge-supervisor-windows-amd64.exe" \
+cmp -s "$bin_root/windows-amd64/nexus-hilbert-edge-supervisor.exe" \
+    "$windows_dest/windows/nexus-hilbert-edge-supervisor-windows-amd64.exe" \
     || fail "staged windows supervisor does not match the verified attachment"
-cmp -s "$bin_root/windows-amd64/ongrid-edge-worker.exe" \
-    "$windows_dest/windows/ongrid-edge-worker-windows-amd64.exe" \
+cmp -s "$bin_root/windows-amd64/nexus-hilbert-edge-worker.exe" \
+    "$windows_dest/windows/nexus-hilbert-edge-worker-windows-amd64.exe" \
     || fail "staged windows worker does not match the verified attachment"
 # The legacy variant has its own Go 1.20 supervisor/worker; the installer
 # bootstrap is staged once at the fixed UI URL.
-grep -Fqx 'https://cnb.test/repo/-/releases/download/vtest/ongrid-edge-legacy-windows-amd64-vtest-supervisor.exe' \
+grep -Fqx 'https://cnb.test/repo/-/releases/download/vtest/nexus-hilbert-edge-legacy-windows-amd64-vtest-supervisor.exe' \
     "$tmp_dir/windows-curl.log" \
     || fail "legacy windows supervisor attachment was not downloaded directly"
-grep -Fqx 'https://cnb.test/repo/-/releases/download/vtest/ongrid-edge-legacy-windows-amd64-vtest-worker.exe' \
+grep -Fqx 'https://cnb.test/repo/-/releases/download/vtest/nexus-hilbert-edge-legacy-windows-amd64-vtest-worker.exe' \
     "$tmp_dir/windows-curl.log" \
     || fail "legacy windows worker attachment was not downloaded directly"
-grep -Fqx 'https://cnb.test/repo/-/releases/download/vtest/ongrid-edge-windows-amd64-vtest-installer.exe' \
+grep -Fqx 'https://cnb.test/repo/-/releases/download/vtest/nexus-hilbert-edge-windows-amd64-vtest-installer.exe' \
     "$tmp_dir/windows-curl.log" \
     || fail "windows installer attachment was not downloaded directly"
-[[ -f "$windows_dest/windows/ongrid-edge-supervisor-legacy-windows-amd64.exe" ]] \
+[[ -f "$windows_dest/windows/nexus-hilbert-edge-supervisor-legacy-windows-amd64.exe" ]] \
     || fail "legacy supervisor was not staged with the legacy-windows-amd64 name"
-[[ -f "$windows_dest/windows/ongrid-edge-worker-legacy-windows-amd64.exe" ]] \
+[[ -f "$windows_dest/windows/nexus-hilbert-edge-worker-legacy-windows-amd64.exe" ]] \
     || fail "legacy worker was not staged with the legacy-windows-amd64 name"
-cmp -s "$bin_root/legacy-windows-amd64/ongrid-edge-supervisor.exe" \
-    "$windows_dest/windows/ongrid-edge-supervisor-legacy-windows-amd64.exe" \
+cmp -s "$bin_root/legacy-windows-amd64/nexus-hilbert-edge-supervisor.exe" \
+    "$windows_dest/windows/nexus-hilbert-edge-supervisor-legacy-windows-amd64.exe" \
     || fail "staged legacy supervisor does not match the verified attachment"
-cmp -s "$bin_root/legacy-windows-amd64/ongrid-edge-worker.exe" \
-    "$windows_dest/windows/ongrid-edge-worker-legacy-windows-amd64.exe" \
+cmp -s "$bin_root/legacy-windows-amd64/nexus-hilbert-edge-worker.exe" \
+    "$windows_dest/windows/nexus-hilbert-edge-worker-legacy-windows-amd64.exe" \
     || fail "staged legacy worker does not match the verified attachment"
-[[ -f "$windows_dest/windows/ongrid-edge-installer.exe" ]] \
+[[ -f "$windows_dest/windows/nexus-hilbert-edge-installer.exe" ]] \
     || fail "windows installer was not staged at the fixed UI URL"
-cmp -s "$bin_root/windows-amd64/ongrid-edge-installer.exe" \
-    "$windows_dest/windows/ongrid-edge-installer.exe" \
+cmp -s "$bin_root/windows-amd64/nexus-hilbert-edge-installer.exe" \
+    "$windows_dest/windows/nexus-hilbert-edge-installer.exe" \
     || fail "staged windows installer does not match the verified attachment"
 [[ -s "$windows_dest/windows/manifest.json" ]] \
     || fail "windows manifest.json was not generated after staging"
@@ -239,10 +239,10 @@ for variant in windows-amd64 legacy-windows-amd64; do
         || fail "windows manifest does not list $variant"
 done
 for plugin in "${windows_plugins[@]}"; do
-    grep -Fqx "https://cnb.test/repo/-/releases/download/vtest/ongrid-edge-windows-amd64-vtest-${plugin}.exe" \
+    grep -Fqx "https://cnb.test/repo/-/releases/download/vtest/nexus-hilbert-edge-windows-amd64-vtest-${plugin}.exe" \
         "$tmp_dir/windows-curl.log" \
         || fail "windows ${plugin} attachment was not downloaded directly"
-    grep -Fqx "https://cnb.test/repo/-/releases/download/vtest/ongrid-edge-windows-amd64-vtest-${plugin}.exe.sha256" \
+    grep -Fqx "https://cnb.test/repo/-/releases/download/vtest/nexus-hilbert-edge-windows-amd64-vtest-${plugin}.exe.sha256" \
         "$tmp_dir/windows-curl.log" \
         || fail "windows ${plugin} checksum sidecar was not downloaded"
     staged="$windows_dest/windows/${plugin}-windows-amd64.exe"
@@ -260,19 +260,19 @@ fi
 # binary is staged.
 windows_bad_root="$tmp_dir/windows-bad-releases"
 mkdir -p "$windows_bad_root/vtest"
-cp "$attachments/ongrid-edge-windows-amd64-vtest-supervisor.exe"* "$windows_bad_root/vtest/"
-cp "$attachments/ongrid-edge-windows-amd64-vtest-worker.exe"* "$windows_bad_root/vtest/"
-printf 'tampered\n' >> "$windows_bad_root/vtest/ongrid-edge-windows-amd64-vtest-supervisor.exe"
+cp "$attachments/nexus-hilbert-edge-windows-amd64-vtest-supervisor.exe"* "$windows_bad_root/vtest/"
+cp "$attachments/nexus-hilbert-edge-windows-amd64-vtest-worker.exe"* "$windows_bad_root/vtest/"
+printf 'tampered\n' >> "$windows_bad_root/vtest/nexus-hilbert-edge-windows-amd64-vtest-supervisor.exe"
 if FAKE_CURL_LOG="$tmp_dir/windows-bad-curl.log" \
     FAKE_RELEASE_ROOT="$windows_bad_root" \
     PATH="$fake_bin:$PATH" \
-    ONGRID_EDGE_ARTIFACT_CACHE_DIR="$tmp_dir/windows-bad-cache" \
-    ONGRID_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
+    NEXUS_HILBERT_EDGE_ARTIFACT_CACHE_DIR="$tmp_dir/windows-bad-cache" \
+    NEXUS_HILBERT_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
     bash "$fetch_script" "$tmp_dir/windows-bad-dest" vtest windows-amd64 \
         >/dev/null 2>&1; then
     fail "tampered windows attachment passed checksum verification"
 fi
-[[ ! -e "$tmp_dir/windows-bad-dest/windows/ongrid-edge-supervisor-windows-amd64.exe" ]] \
+[[ ! -e "$tmp_dir/windows-bad-dest/windows/nexus-hilbert-edge-supervisor-windows-amd64.exe" ]] \
     || fail "tampered windows supervisor was staged after checksum failure"
 
 # Dependency archives keep stable filenames across release tags. Reusing one
@@ -295,13 +295,13 @@ cp "$next_attachments/edge-deps-linux-amd64.tar.xz"* "$fixture_root/$next_deps_t
 FAKE_CURL_LOG="$tmp_dir/next-curl.log" \
 FAKE_RELEASE_ROOT="$fixture_root" \
 PATH="$fake_bin:$PATH" \
-ONGRID_EDGE_DEPS_TAG="$next_deps_tag" \
-ONGRID_EDGE_ARTIFACT_CACHE_DIR="$cache" \
-ONGRID_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
+NEXUS_HILBERT_EDGE_DEPS_TAG="$next_deps_tag" \
+NEXUS_HILBERT_EDGE_ARTIFACT_CACHE_DIR="$cache" \
+NEXUS_HILBERT_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
     bash "$fetch_script" "$tmp_dir/next-dest" vtest linux-amd64
 grep -Fqx "https://cnb.test/repo/-/releases/download/$next_deps_tag/edge-deps-linux-amd64.tar.xz" "$tmp_dir/next-curl.log" \
     || fail "a new dependency tag reused the previous tag's cached archive"
-if grep -Fq '/vtest/ongrid-edge-linux-amd64-vtest' "$tmp_dir/next-curl.log"; then
+if grep -Fq '/vtest/nexus-hilbert-edge-linux-amd64-vtest' "$tmp_dir/next-curl.log"; then
     fail "an unchanged versioned Edge binary was not reused from its tag-scoped cache"
 fi
 for component in "${components[@]}"; do
@@ -317,9 +317,9 @@ rm -rf "$fixture_root"
 FAKE_CURL_LOG="$tmp_dir/cache-curl.log" \
 FAKE_RELEASE_ROOT="$fixture_root" \
 PATH="$fake_bin:$PATH" \
-ONGRID_EDGE_DEPS_TAG="$deps_tag" \
-ONGRID_EDGE_ARTIFACT_CACHE_DIR="$cache" \
-ONGRID_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
+NEXUS_HILBERT_EDGE_DEPS_TAG="$deps_tag" \
+NEXUS_HILBERT_EDGE_ARTIFACT_CACHE_DIR="$cache" \
+NEXUS_HILBERT_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
     bash "$fetch_script" "$tmp_dir/cache-dest" vtest linux-amd64
 [[ ! -s "$tmp_dir/cache-curl.log" ]] || fail "verified cache unexpectedly hit the network"
 
@@ -328,13 +328,13 @@ ONGRID_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
 # different tag is not an interchangeable dependency release.
 mkdir -p "$fixture_root/edge-deps-forged" "$fixture_root/vtest"
 cp "$next_attachments/edge-deps-linux-amd64.tar.xz"* "$fixture_root/edge-deps-forged/"
-cp "$attachments/ongrid-edge-linux-amd64-vtest"* "$fixture_root/vtest/"
+cp "$attachments/nexus-hilbert-edge-linux-amd64-vtest"* "$fixture_root/vtest/"
 if FAKE_CURL_LOG="$tmp_dir/forged-tag-curl.log" \
     FAKE_RELEASE_ROOT="$fixture_root" \
     PATH="$fake_bin:$PATH" \
-    ONGRID_EDGE_DEPS_TAG=edge-deps-forged \
-    ONGRID_EDGE_ARTIFACT_CACHE_DIR="$tmp_dir/forged-tag-cache" \
-    ONGRID_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
+    NEXUS_HILBERT_EDGE_DEPS_TAG=edge-deps-forged \
+    NEXUS_HILBERT_EDGE_ARTIFACT_CACHE_DIR="$tmp_dir/forged-tag-cache" \
+    NEXUS_HILBERT_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
     bash "$fetch_script" "$tmp_dir/forged-tag-dest" vtest linux-amd64 \
         >"$tmp_dir/forged-tag.out" 2>"$tmp_dir/forged-tag.log"; then
     fail "dependency archive metadata from another release tag was accepted"
@@ -357,7 +357,7 @@ ln -s process_exporter "$nonregular_stage/node_exporter"
 tar -cJf "$nonregular_release/edge-deps-linux-amd64.tar.xz" \
     -C "$nonregular_stage" TARGET DEPENDENCIES MANIFEST.sha256 "${components[@]}"
 (cd "$nonregular_release" && "$real_sha256sum" edge-deps-linux-amd64.tar.xz > edge-deps-linux-amd64.tar.xz.sha256)
-cp "$attachments/ongrid-edge-linux-amd64-vtest"* "$nonregular_root/vtest/"
+cp "$attachments/nexus-hilbert-edge-linux-amd64-vtest"* "$nonregular_root/vtest/"
 
 guard_bin="$tmp_dir/guard-bin"
 mkdir -p "$guard_bin"
@@ -380,9 +380,9 @@ if FAKE_CURL_LOG="$tmp_dir/nonregular-curl.log" \
     FAKE_SHA_SYMLINK_LOG="$tmp_dir/sha-symlink.log" \
     REAL_SHA256SUM="$real_sha256sum" \
     PATH="$guard_bin:$PATH" \
-    ONGRID_EDGE_DEPS_TAG="$deps_tag" \
-    ONGRID_EDGE_ARTIFACT_CACHE_DIR="$tmp_dir/nonregular-cache" \
-    ONGRID_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
+    NEXUS_HILBERT_EDGE_DEPS_TAG="$deps_tag" \
+    NEXUS_HILBERT_EDGE_ARTIFACT_CACHE_DIR="$tmp_dir/nonregular-cache" \
+    NEXUS_HILBERT_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
     bash "$fetch_script" "$tmp_dir/nonregular-dest" vtest linux-amd64 \
         >"$tmp_dir/nonregular.out" 2>"$tmp_dir/nonregular.log"; then
     fail "dependency archive with a symlink component was accepted"
@@ -393,14 +393,14 @@ fi
 # A mismatched direct binary and sidecar must fail before staging anything.
 mkdir -p "$fixture_root/$deps_tag" "$fixture_root/vtest"
 cp "$attachments/edge-deps-linux-amd64.tar.xz"* "$fixture_root/$deps_tag/"
-cp "$attachments/ongrid-edge-linux-amd64-vtest"* "$fixture_root/vtest/"
-printf 'tampered\n' >> "$fixture_root/vtest/ongrid-edge-linux-amd64-vtest"
+cp "$attachments/nexus-hilbert-edge-linux-amd64-vtest"* "$fixture_root/vtest/"
+printf 'tampered\n' >> "$fixture_root/vtest/nexus-hilbert-edge-linux-amd64-vtest"
 if FAKE_CURL_LOG="$tmp_dir/bad-curl.log" \
     FAKE_RELEASE_ROOT="$fixture_root" \
     PATH="$fake_bin:$PATH" \
-    ONGRID_EDGE_DEPS_TAG="$deps_tag" \
-    ONGRID_EDGE_ARTIFACT_CACHE_DIR="$tmp_dir/bad-cache" \
-    ONGRID_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
+    NEXUS_HILBERT_EDGE_DEPS_TAG="$deps_tag" \
+    NEXUS_HILBERT_EDGE_ARTIFACT_CACHE_DIR="$tmp_dir/bad-cache" \
+    NEXUS_HILBERT_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
     bash "$fetch_script" "$tmp_dir/bad-dest" vtest linux-amd64 >/dev/null 2>&1; then
     fail "tampered direct binary passed checksum verification"
 fi
@@ -409,17 +409,17 @@ fi
 # Edge sidecar at the already downloaded dependency archive must not allow a
 # modified Edge binary to pass.
 cp "$attachments/edge-deps-linux-amd64.tar.xz.sha256" \
-    "$fixture_root/vtest/ongrid-edge-linux-amd64-vtest.sha256"
+    "$fixture_root/vtest/nexus-hilbert-edge-linux-amd64-vtest.sha256"
 if FAKE_CURL_LOG="$tmp_dir/wrong-name-curl.log" \
     FAKE_RELEASE_ROOT="$fixture_root" \
     PATH="$fake_bin:$PATH" \
-    ONGRID_EDGE_DEPS_TAG="$deps_tag" \
-    ONGRID_EDGE_ARTIFACT_CACHE_DIR="$tmp_dir/wrong-name-cache" \
-    ONGRID_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
+    NEXUS_HILBERT_EDGE_DEPS_TAG="$deps_tag" \
+    NEXUS_HILBERT_EDGE_ARTIFACT_CACHE_DIR="$tmp_dir/wrong-name-cache" \
+    NEXUS_HILBERT_EDGE_ARTIFACT_BASE_URL=https://cnb.test/repo/-/releases/download \
     bash "$fetch_script" "$tmp_dir/wrong-name-dest" vtest linux-amd64 >/dev/null 2>&1; then
     fail "checksum sidecar for another attachment verified a tampered Edge binary"
 fi
-[[ ! -e "$tmp_dir/wrong-name-dest/ongrid-edge-linux-amd64" ]] \
+[[ ! -e "$tmp_dir/wrong-name-dest/nexus-hilbert-edge-linux-amd64" ]] \
     || fail "tampered Edge binary was staged after sidecar filename mismatch"
 
 printf 'edge attachment tests passed\n'

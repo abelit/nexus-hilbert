@@ -7,9 +7,9 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/manager/biz/toolresult"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 )
 
 // ToolNameServePage is the wire name.
@@ -42,7 +42,7 @@ func NewServePageTool(s PageStore, results *toolresult.Usecase, log *slog.Logger
 var servePageSchema = json.RawMessage(`{
   "type": "object",
   "properties": {
-    "html": { "type": "string", "description": "Write the complete HTML document and CSS for the requested page. For a saved list, also supply table. Design one repeatable element (tr, li, article or div) marked data-ongrid-row alone in its container. Bind empty cells or spans with data-ongrid-field (a row JSON Pointer). Example: <tbody><tr data-ongrid-row><td data-ongrid-field=\"/name\"></td></tr></tbody>. Put verified totals in empty spans with data-ongrid-count=\"exported_rows\", \"excluded_rows\" or \"source_rows\" outside the row. Bind each data column to the field named by its heading. For an optional row number use a CSS counter on an unbound cell. Each element has one binding. Use ordinary class and CSS for styling." },
+    "html": { "type": "string", "description": "Write the complete HTML document and CSS for the requested page. For a saved list, also supply table. Design one repeatable element (tr, li, article or div) marked data-nexus-hilbert-row alone in its container. Bind empty cells or spans with data-nexus-hilbert-field (a row JSON Pointer). Example: <tbody><tr data-nexus-hilbert-row><td data-nexus-hilbert-field=\"/name\"></td></tr></tbody>. Put verified totals in empty spans with data-nexus-hilbert-count=\"exported_rows\", \"excluded_rows\" or \"source_rows\" outside the row. Bind each data column to the field named by its heading. For an optional row number use a CSS counter on an unbound cell. Each element has one binding. Use ordinary class and CSS for styling." },
     "title": { "type":"string", "description":"Page title" },
     "table": {
       "type":"object","description":"Put result_id, rows_pointer and filters inside this object. filters is a JSON array. Include both html and table for complete lists and inventory exports. A unique business row array is resolved automatically from result_id; supply explicit paths when ambiguous. A previously saved page with the full upstream total can be exported directly. For incomplete upstream pages collect the remaining rows first. For a broad upstream search, include the requested entity type and scope as well as exclusions in filters, unless the upstream query already enforced them. Use saved field values to choose the criteria.",
@@ -119,7 +119,7 @@ func (t *ServePageTool) InvokableRun(ctx context.Context, argsJSON string, opts 
 		if in.HTML != "" {
 			in.HTML, n, err = t.results.RenderTablePage(ctx, scope, in.HTML, *in.Table)
 		} else if basetool.ArtifactSourceFromContext(ctx) == basetool.ArtifactSourceChat {
-			return "", fmt.Errorf("serve_page: write the page in html with a data-ongrid-row and field bindings; pass table alongside it")
+			return "", fmt.Errorf("serve_page: write the page in html with a data-nexus-hilbert-row and field bindings; pass table alongside it")
 		} else {
 			in.HTML, n, err = t.results.RenderTable(ctx, scope, in.Title, *in.Table)
 		}

@@ -18,10 +18,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	bizreport "github.com/ongridio/ongrid/internal/manager/biz/report"
-	model "github.com/ongridio/ongrid/internal/manager/model/report"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	bizreport "github.com/abelit/nexus-hilbert/internal/manager/biz/report"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/report"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 const roleViewer = "viewer"

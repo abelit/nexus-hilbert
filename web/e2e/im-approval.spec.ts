@@ -4,9 +4,9 @@ for (const theme of ['dark','light']) for(const locale of ['zh-CN','en-US']) {
  test(`${theme} ${locale}: responsive approval review and explicit confirmation`, async({page},info) => {
   let decisions=0; let status='pending';
   await page.addInitScript(({theme,locale}) => {
-   localStorage.setItem('ongrid.auth',JSON.stringify({state:{token:'test',role:'admin',email:'test@example.invalid'},version:0}));
-   localStorage.setItem('ongrid-locale',locale);
-   localStorage.setItem('ongrid.theme',JSON.stringify({state:{mode:theme},version:0}));
+   localStorage.setItem('nexus-hilbert.auth',JSON.stringify({state:{token:'test',role:'admin',email:'test@example.invalid'},version:0}));
+   localStorage.setItem('nexus-hilbert-locale',locale);
+   localStorage.setItem('nexus-hilbert.theme',JSON.stringify({state:{mode:theme},version:0}));
   },{theme,locale});
   await page.route('**/api/v1/**',async route=>{
    const path=new URL(route.request().url()).pathname;
@@ -53,9 +53,9 @@ for (const theme of ['dark','light']) test(`IM identity binding ${theme}: explic
  let confirmed=0;let removed=0;
  const bot={id:9,name:'Approval test bot',provider:'telegram',mode:'stream',enabled:true,app_id:'test_bot',has_secret:true};
  await page.addInitScript(theme=>{
-  localStorage.setItem('ongrid.auth',JSON.stringify({state:{token:'test',role:'admin',email:'test@example.invalid'},version:0}));
-  localStorage.setItem('ongrid-locale','zh-CN');
-  localStorage.setItem('ongrid.theme',JSON.stringify({state:{mode:theme},version:0}));
+  localStorage.setItem('nexus-hilbert.auth',JSON.stringify({state:{token:'test',role:'admin',email:'test@example.invalid'},version:0}));
+  localStorage.setItem('nexus-hilbert-locale','zh-CN');
+  localStorage.setItem('nexus-hilbert.theme',JSON.stringify({state:{mode:theme},version:0}));
  },theme);
  await page.route('**/api/v1/**',async route=>{
   const path=new URL(route.request().url()).pathname;const method=route.request().method();

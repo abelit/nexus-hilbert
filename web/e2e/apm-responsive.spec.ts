@@ -8,9 +8,9 @@ for (const width of [390, 768, 1280, 1920]) {
     test(`service table contains its cells and scrolls to both edges at ${width}px in ${locale}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.addInitScript(({ locale }) => {
-        localStorage.setItem('ongrid-locale', locale);
-        localStorage.setItem('ongrid-theme-preference', locale === 'zh-CN' ? 'light' : 'dark');
-        localStorage.setItem('ongrid.auth', JSON.stringify({
+        localStorage.setItem('nexus-hilbert-locale', locale);
+        localStorage.setItem('nexus-hilbert-theme-preference', locale === 'zh-CN' ? 'light' : 'dark');
+        localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
           state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role: locale === 'zh-CN' ? 'admin' : 'viewer' }, version: 0,
         }));
       }, { locale });

@@ -2,9 +2,9 @@
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-hook=/usr/local/lib/ongrid-edge/apply-pending-upgrade.sh
+hook=/usr/local/lib/nexus-hilbert-edge/apply-pending-upgrade.sh
 condition="ConditionFileIsExecutable=${hook}"
-unit="$repo_root/deploy/install/edge/ongrid-edge-upgrade.service"
+unit="$repo_root/deploy/install/edge/nexus-hilbert-edge-upgrade.service"
 sources=(
     "$unit"
     "$repo_root/deploy/install/edge/install.sh"

@@ -5,7 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"os"
+
 	"regexp"
 	"slices"
 	"strconv"
@@ -15,8 +15,9 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	"github.com/ongridio/ongrid/internal/pkg/k8sredact"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/k8sredact"
 )
 
 const AgentContentMaxBytes = 8 * 1024
@@ -26,7 +27,7 @@ var bearerCredential = regexp.MustCompile(`(?i)\bBearer\s+[^\s"',;]+`)
 
 // AgentContentEnabled is opt-in because traces use deployment-wide telemetry access.
 func AgentContentEnabled() bool {
-	enabled, _ := strconv.ParseBool(os.Getenv("ONGRID_AGENT_TRACE_CAPTURE_CONTENT"))
+	enabled, _ := strconv.ParseBool(envcompat.Get("AGENT_TRACE_CAPTURE_CONTENT"))
 	return enabled
 }
 
@@ -37,7 +38,7 @@ func RecordAgentContent(span trace.Span, key string, value any) {
 	}
 	encoded, err := json.Marshal(value)
 	if err != nil {
-		span.SetAttributes(attribute.String("ongrid.agent.content.error", "serialization_failed"))
+		span.SetAttributes(attribute.String("nexus_hilbert.agent.content.error", "serialization_failed"))
 		return
 	}
 	span.SetAttributes(attribute.String(key, MaskAgentContent(string(encoded))))

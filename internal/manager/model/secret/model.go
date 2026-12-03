@@ -4,11 +4,11 @@
 // region}), encrypted at rest. The consuming skill / external MCP server
 // declares in its manifest WHERE each field is injected (env var / file via
 // {{field}} placeholders); a per-skill binding picks WHICH instance fills
-// the slot. ongrid never hard-codes a credential's semantics — the manifest
+// the slot. nexus-hilbert never hard-codes a credential's semantics — the manifest
 // owns the injection mapping, the binding owns the choice.
 //
 // At-rest: the field map is JSON-encoded then sealed by pkg/secretbox
-// (AES-256-GCM, key from optional ONGRID_SECRET_KEY or the persisted JWT
+// (AES-256-GCM, key from optional NEXUS_HILBERT_SECRET_KEY or the persisted JWT
 // secret) before it touches the DB, so a
 // DB dump alone never yields plaintext (cf. n8n's encryption posture).
 package secret

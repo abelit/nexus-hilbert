@@ -20,7 +20,7 @@ export const useModelSelection = create<ModelSelectionState>()(
       setSelected: (selected) => set({ selected }),
     }),
     {
-      name: 'ongrid.model-selection',
+      name: 'nexus-hilbert.model-selection',
       storage: createJSONStorage(() => localStorage),
     }
   )

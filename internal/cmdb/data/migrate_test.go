@@ -2,7 +2,7 @@ package data
 
 import (
 	"context"
-	"os"
+
 	"testing"
 
 	"github.com/glebarez/sqlite"
@@ -12,8 +12,9 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	metastore "github.com/ongridio/ongrid/internal/cmdb/data/meta/store"
-	"github.com/ongridio/ongrid/internal/cmdb/model/meta"
+	metastore "github.com/abelit/nexus-hilbert/internal/cmdb/data/meta/store"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/meta"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 )
 
 func newTestDB(t *testing.T) *gorm.DB {
@@ -50,7 +51,7 @@ func TestMigrateOnEmptyDatabaseRecordsFresh(t *testing.T) {
 }
 
 // A pre-existing cantor table, with no c_schema_meta of our own, is the signal
-// that this database predates the Ongrid port.
+// that this database predates the Nexus Hilbert port.
 func TestMigrateOnExistingCantorSchemaRecordsAdopted(t *testing.T) {
 	db := newTestDB(t)
 	if err := db.Exec("CREATE TABLE c_cis (id integer PRIMARY KEY, type_id integer)").Error; err != nil {
@@ -183,19 +184,19 @@ func TestMigrateRejectsNilDB(t *testing.T) {
 
 // newTestMySQLDB opens a scratch database for the MySQL cases below.
 //
-// Gated on ONGRID_TEST_MYSQL_DSN like the repo's other MySQL regressions (see
+// Gated on NEXUS_HILBERT_TEST_MYSQL_DSN like the repo's other MySQL regressions (see
 // internal/manager/data/device/store/migrate_roles_test.go). The DSN needs
 // rights to CREATE and DROP a database.
 func newTestMySQLDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	dsn := os.Getenv("ONGRID_TEST_MYSQL_DSN")
+	dsn := envcompat.Get("TEST_MYSQL_DSN")
 	if dsn == "" {
-		t.Skip("set ONGRID_TEST_MYSQL_DSN to run the MySQL migration regression")
+		t.Skip("set NEXUS_HILBERT_TEST_MYSQL_DSN to run the MySQL migration regression")
 	}
 	cfg, err := driver.ParseDSN(dsn)
 	if err != nil {
-		t.Fatal("invalid ONGRID_TEST_MYSQL_DSN")
+		t.Fatal("invalid NEXUS_HILBERT_TEST_MYSQL_DSN")
 	}
 	cfg.DBName = ""
 	cfg.ParseTime = true
@@ -209,7 +210,7 @@ func newTestMySQLDB(t *testing.T) *gorm.DB {
 	}
 	t.Cleanup(func() { _ = adminSQL.Close() })
 
-	cfg.DBName = "ongrid_cmdb_test_" + uuid.New().String()
+	cfg.DBName = "nexus_hilbert_cmdb_test_" + uuid.New().String()
 	if err := admin.Exec("CREATE DATABASE `" + cfg.DBName + "`").Error; err != nil {
 		t.Fatal(err)
 	}

@@ -9,7 +9,7 @@ import (
 
 func TestInstallK8sHostRuntime(t *testing.T) {
 	sourceRoot := t.TempDir()
-	edgeSource := writeTestFile(t, filepath.Join(sourceRoot, "ongrid-edge"), "edge")
+	edgeSource := writeTestFile(t, filepath.Join(sourceRoot, "nexus-hilbert-edge"), "edge")
 	pluginDir := filepath.Join(sourceRoot, "plugins")
 	if err := os.MkdirAll(pluginDir, 0755); err != nil {
 		t.Fatalf("mkdir plugins: %v", err)

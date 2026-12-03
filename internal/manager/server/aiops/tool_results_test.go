@@ -9,11 +9,11 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/ongridio/ongrid/internal/manager/biz/toolresult"
-	model "github.com/ongridio/ongrid/internal/manager/model/toolresult"
-	svc "github.com/ongridio/ongrid/internal/manager/service/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/toolresult"
+	svc "github.com/abelit/nexus-hilbert/internal/manager/service/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 type resultHTTPService struct {

@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	managerlogs "github.com/ongridio/ongrid/internal/manager/biz/logs"
-	logsmodel "github.com/ongridio/ongrid/internal/manager/model/logs"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	managerlogs "github.com/abelit/nexus-hilbert/internal/manager/biz/logs"
+	logsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/logs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
 )
 
 type queryLogQLSelectionRepo struct {
@@ -46,8 +46,8 @@ func TestQueryLogQLTool_WhenLokiSelected_PreservesNativeLogQLAndResponse(t *test
 			http.NotFound(w, r)
 			return
 		}
-		if got := r.Header.Get("X-Scope-OrgID"); got != "ongrid" {
-			t.Errorf("X-Scope-OrgID = %q, want ongrid", got)
+		if got := r.Header.Get("X-Scope-OrgID"); got != "nexus-hilbert" {
+			t.Errorf("X-Scope-OrgID = %q, want nexus-hilbert", got)
 		}
 		values := r.URL.Query()
 		if got := values.Get("query"); got != query {
@@ -136,7 +136,7 @@ func TestQueryLogQLTool_WhenElasticsearchSelected_CompilesPortableQueryAndReturn
 						"body":          map[string]any{"text": "panic: upstream timeout"},
 						"severity_text": "ERROR",
 						"resource": map[string]any{"attributes": map[string]any{
-							"device_id": "42", "namespace": "prod", "ongrid_source": "kubernetes:pod",
+							"device_id": "42", "namespace": "prod", "nexus_hilbert_source": "kubernetes:pod",
 						}},
 					},
 					"sort": []any{"2026-08-24T01:30:00Z", 1},
@@ -153,7 +153,7 @@ func TestQueryLogQLTool_WhenElasticsearchSelected_CompilesPortableQueryAndReturn
 	backend := &logsmodel.Backend{
 		ID: 7, Generation: 2, Type: logsmodel.BackendTypeElasticsearch,
 		QueryEndpoint: server.URL, QueryCredentialRef: "query-ref",
-		IndexPattern: "logs-ongrid.*.otel-*", TLSInsecure: true,
+		IndexPattern: "logs-nexus_hilbert.*.otel-*", TLSInsecure: true,
 	}
 	service := managerlogs.NewService(
 		queryLogQLSelectionRepo{selected: backend},

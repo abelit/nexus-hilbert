@@ -9,12 +9,12 @@ import (
 
 	"gorm.io/gorm"
 
-	topologystore "github.com/ongridio/ongrid/internal/manager/data/topology/store"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
-	model "github.com/ongridio/ongrid/internal/manager/model/k8s"
-	topologymodel "github.com/ongridio/ongrid/internal/manager/model/topology"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	topologystore "github.com/abelit/nexus-hilbert/internal/manager/data/topology/store"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
+	topologymodel "github.com/abelit/nexus-hilbert/internal/manager/model/topology"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func legacyNodeHost(t *testing.T) (*gorm.DB, *Repo, model.Node, devicemodel.Device) {

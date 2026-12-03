@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/k8s"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
 )
 
 const ClusterOnlineTTL = 90 * time.Second

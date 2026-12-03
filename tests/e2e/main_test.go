@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/ongridio/ongrid/tests/e2e/testenv"
+	"github.com/abelit/nexus-hilbert/tests/e2e/testenv"
 )
 
 // TestMain owns the package-level lifecycle. The only thing it does is

@@ -12,7 +12,7 @@
 // box AND surface a list of "discovered" devices it scans on the LAN —
 // for v1 we only seed Type=host with one host device per edge.
 //
-// Why split: a future deployment may run multiple ongrid-edge agents on
+// Why split: a future deployment may run multiple nexus-hilbert-edge agents on
 // the same host (separate processes, different scopes), or rotate an
 // agent's access-key without losing the host's metric history. The split
 // also makes it possible to render a "设备" view distinct from "Edge"

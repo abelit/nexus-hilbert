@@ -8,7 +8,7 @@ import { VersionComparison } from './VersionComparison';
 const params = new URLSearchParams({ service_name: 'orders', service_namespace: 'trade', environment: 'prod', protocol: 'all', instance_id: 'old-pod', service_version: 'v1', start: '2026-09-09T00:00:00Z', end: '2026-09-09T01:00:00Z', device_id: '42', baseline_version: 'v1', comparison_version: 'v2' });
 const response = (version: string, sampled = false) => ({ metadata: { metric_source: sampled ? 'tempo_spanmetrics' : 'application_metrics', metric_format: 'otel', sampling: sampled ? 'unknown' : 'not_applicable' }, summary: { requests: 100, rps: 1, error_rate: version === 'v1' ? 2 : 5, p95_ms: version === 'v1' ? 100 : 160, p99_ms: null }, points: [] });
 describe('Version comparison', () => {
-  beforeEach(() => localStorage.setItem('ongrid-locale', 'zh-CN'));
+  beforeEach(() => localStorage.setItem('nexus-hilbert-locale', 'zh-CN'));
   it('compares protocols in the same scope without querying curves or treating missing data as zero', async () => {
     const queries: URLSearchParams[] = [];
     server.use(http.get('/api/v1/apm/summary', ({ request }) => {

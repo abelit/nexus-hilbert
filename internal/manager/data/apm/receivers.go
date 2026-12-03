@@ -9,11 +9,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/apm"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	k8smodel "github.com/ongridio/ongrid/internal/manager/model/k8s"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/apm"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	k8smodel "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 type ReceiverResolver struct {
@@ -102,8 +102,8 @@ func (r ReceiverResolver) ResolveReceiver(ctx context.Context, identity apm.Iden
 		if c.ControllerEdgeID == nil || c.ControllerNamespace == "" {
 			return apm.Receiver{Reason: "controller_unavailable"}, nil
 		}
-		// This is the Service name owned by the supported ongrid-edge Chart.
-		const gateway = "ongrid-edge-telemetry-gateway"
+		// This is the Service name owned by the supported nexus-hilbert-edge Chart.
+		const gateway = "nexus-hilbert-edge-telemetry-gateway"
 		body, err := json.Marshal(tunnel.KubernetesDescribeResourceRequest{ClusterID: id, Kind: "Service", Namespace: c.ControllerNamespace, Name: gateway})
 		if err != nil {
 			return apm.Receiver{}, err

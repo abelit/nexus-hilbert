@@ -549,7 +549,7 @@ func discoverBin(name string) string {
 // YAML override
 // =====================================================================
 
-// yamlPolicy is the wire shape of /etc/ongrid-edge/bash-policy.yaml.
+// yamlPolicy is the wire shape of /etc/nexus-hilbert-edge/bash-policy.yaml.
 // The shape is intentionally narrow — operators express what they want
 // to add / replace; everything else is taken from base.
 type yamlPolicy struct {

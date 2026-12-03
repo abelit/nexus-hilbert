@@ -35,7 +35,7 @@ describe('Chat workspace sessions', () => {
       unobserve() {}
     });
     localStorage.clear();
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     useChatSessions.setState({ sessions: [], loading: false, error: false });
     useUi.setState({ sidebarCollapsed: false, sessionsCollapsed: false, sessionsPreviewOpen: false, sessionsTriggerHovered: false });
     server.use(http.get('/api/v1/chat/sessions', () => HttpResponse.json({ items: [], total: 0 })));
@@ -220,7 +220,7 @@ describe('Chat workspace sessions', () => {
     fireEvent.keyDown(trigger, { key: 'ArrowRight' });
     fireEvent.click(screen.getByRole('button', { name: '显示/隐藏会话栏' }));
     expect(useUi.getState().sessionsCollapsed).toBe(false);
-    expect(JSON.parse(localStorage.getItem('ongrid.ui')!).state).toEqual({ sidebarCollapsed: false, sessionsCollapsed: false });
+    expect(JSON.parse(localStorage.getItem('nexus-hilbert.ui')!).state).toEqual({ sidebarCollapsed: false, sessionsCollapsed: false });
   });
 
   it('dismisses a preview with Escape or an outside click without losing the draft', () => {
@@ -242,7 +242,7 @@ describe('Chat workspace sessions', () => {
   it('remembers desktop collapse across routes and storage hydration without changing mobile disclosure', async () => {
     renderChatLayout();
     fireEvent.click(screen.getByRole('button', { name: '显示/隐藏会话栏' }));
-    const saved = localStorage.getItem('ongrid.ui')!;
+    const saved = localStorage.getItem('nexus-hilbert.ui')!;
     expect(JSON.parse(saved).state).toEqual({ sidebarCollapsed: false, sessionsCollapsed: true });
     fireEvent.click(screen.getByRole('link', { name: 'Devices' }));
     fireEvent.click(screen.getByRole('link', { name: 'Home' }));
@@ -252,7 +252,7 @@ describe('Chat workspace sessions', () => {
     expect(screen.getByRole('button', { name: '会话' })).toHaveAttribute('aria-expanded', 'true');
     expect(useUi.getState().sessionsCollapsed).toBe(true);
     act(() => useUi.setState({ sessionsCollapsed: false }));
-    localStorage.setItem('ongrid.ui', saved);
+    localStorage.setItem('nexus-hilbert.ui', saved);
     await act(() => useUi.persist.rehydrate());
     expect(useUi.getState().sessionsPreviewOpen).toBe(false);
     expect(screen.queryByRole('button', { name: '展开会话栏' })).not.toBeInTheDocument();

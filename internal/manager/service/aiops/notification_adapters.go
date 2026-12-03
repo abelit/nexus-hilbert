@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"time"
 
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	managerbizalert "github.com/ongridio/ongrid/internal/manager/biz/alert"
-	managermodelalert "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/notify"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	managerbizalert "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	managermodelalert "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
 )
 
 type notificationChannels interface {

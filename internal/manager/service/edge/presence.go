@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"time"
 
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
 )
 
 // RunPresenceReconcile repairs stale Edge and device presence at boot and every minute.

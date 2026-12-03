@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/ongridio/ongrid/internal/manager/biz/imbridge/imformat"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge/imformat"
 	"io"
 	"net/http"
 	"sync"

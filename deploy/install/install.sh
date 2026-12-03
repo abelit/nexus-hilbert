@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ongrid install.sh - first-install or re-install on top of existing.
+# nexus-hilbert install.sh - first-install or re-install on top of existing.
 # Runs from inside the extracted tarball on the target VPS.
 
 set -euo pipefail
@@ -59,7 +59,7 @@ generate_self_signed_tls_cert() {
         return 1
     }
 
-    openssl_conf=$(mktemp "${TMPDIR:-/tmp}/ongrid-openssl.XXXXXX.cnf") || {
+    openssl_conf=$(mktemp "${TMPDIR:-/tmp}/nexus-hilbert-openssl.XXXXXX.cnf") || {
         log_error "failed to create temporary OpenSSL config"
         return 1
     }
@@ -70,10 +70,10 @@ prompt = no
 x509_extensions = v3_req
 
 [dn]
-CN = ongrid
+CN = nexus-hilbert
 
 [v3_req]
-subjectAltName = DNS:ongrid,DNS:localhost,IP:127.0.0.1
+subjectAltName = DNS:nexus-hilbert,DNS:localhost,IP:127.0.0.1
 EOF
 
     if ! openssl_output=$(openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
@@ -138,25 +138,25 @@ host_from_url() {
 
 ensure_tunnel_addr_env() {
     local configured public_url tunnel_port host
-    configured=$(grep -E '^ONGRID_TUNNEL_ADDR=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
+    configured=$(grep -E '^NEXUS_HILBERT_TUNNEL_ADDR=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
     if [[ -n "$configured" ]]; then
         return
     fi
-    public_url=$(grep -E '^ONGRID_PUBLIC_URL=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
-    tunnel_port=$(grep -E '^ONGRID_TUNNEL_PORT=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
+    public_url=$(grep -E '^NEXUS_HILBERT_PUBLIC_URL=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
+    tunnel_port=$(grep -E '^NEXUS_HILBERT_TUNNEL_PORT=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
     : "${tunnel_port:=40012}"
     host=$(host_from_url "$public_url")
     if [[ -n "$host" ]]; then
-        set_env_value ONGRID_TUNNEL_ADDR "${host}:${tunnel_port}"
-        log_info "ONGRID_TUNNEL_ADDR=${host}:${tunnel_port}"
+        set_env_value NEXUS_HILBERT_TUNNEL_ADDR "${host}:${tunnel_port}"
+        log_info "NEXUS_HILBERT_TUNNEL_ADDR=${host}:${tunnel_port}"
     fi
 }
 
 ensure_host_gateway_env() {
     local configured gateway
-    configured=$(grep -E '^ONGRID_HOST_GATEWAY=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
+    configured=$(grep -E '^NEXUS_HILBERT_HOST_GATEWAY=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
     if [[ -n "$configured" && "$configured" != "host-gateway" ]]; then
-        log_info "ONGRID_HOST_GATEWAY=${configured} (from .env)"
+        log_info "NEXUS_HILBERT_HOST_GATEWAY=${configured} (from .env)"
         return
     fi
 
@@ -167,12 +167,12 @@ ensure_host_gateway_env() {
     gateway=$(detect_docker_bridge_gateway)
     if [[ -z "$gateway" ]]; then
         log_error "docker daemon does not support host-gateway and docker bridge gateway could not be detected"
-        log_error "set ONGRID_HOST_GATEWAY=<docker0 gateway IP> in ${ENV_FILE}, then re-run sudo ./install.sh"
+        log_error "set NEXUS_HILBERT_HOST_GATEWAY=<docker0 gateway IP> in ${ENV_FILE}, then re-run sudo ./install.sh"
         return 1
     fi
 
-    set_env_value ONGRID_HOST_GATEWAY "$gateway"
-    log_warn "docker daemon does not support host-gateway; using ONGRID_HOST_GATEWAY=${gateway}"
+    set_env_value NEXUS_HILBERT_HOST_GATEWAY "$gateway"
+    log_warn "docker daemon does not support host-gateway; using NEXUS_HILBERT_HOST_GATEWAY=${gateway}"
 }
 
 on_error() {
@@ -388,7 +388,7 @@ docker info >/dev/null 2>&1 || { log_error "docker daemon not reachable (permiss
 docker compose version >/dev/null 2>&1 || { log_error "docker compose v2 not found (need the 'docker compose' subcommand)"; exit 1; }
 
 # ---------- install dir ----------
-INSTALL_DIR="${ONGRID_INSTALL_DIR:-/opt/ongrid}"
+INSTALL_DIR="${NEXUS_HILBERT_INSTALL_DIR:-/opt/nexus-hilbert}"
 log_info "install dir: $INSTALL_DIR"
 mkdir -p "$INSTALL_DIR"
 # A restrictive root umask makes mkdir produce 0750 or 0700 here. Containers are
@@ -396,11 +396,11 @@ mkdir -p "$INSTALL_DIR"
 # directory), but non-root tooling on the host needs to be able to enter it, and
 # install / upgrade must agree on the mode.
 chmod 755 "$INSTALL_DIR"
-ongrid_prune_stale_edge_staging "$INSTALL_DIR"
+nexus_hilbert_prune_stale_edge_staging "$INSTALL_DIR"
 
 EDGE_ASSET_VERSION=$(tr -d '[:space:]' < "$SCRIPT_DIR/VERSION" 2>/dev/null || true)
 if [[ -z "$EDGE_ASSET_VERSION" ]]; then
-    EDGE_ASSET_VERSION=$(grep -E '^ONGRID_VERSION=' "$SCRIPT_DIR/.env.example" | cut -d= -f2- | tr -d '[:space:]' || true)
+    EDGE_ASSET_VERSION=$(grep -E '^NEXUS_HILBERT_VERSION=' "$SCRIPT_DIR/.env.example" | cut -d= -f2- | tr -d '[:space:]' || true)
 fi
 [[ -n "$EDGE_ASSET_VERSION" ]] || { log_error "cannot determine Edge asset version"; exit 1; }
 
@@ -421,7 +421,7 @@ prepare_edge_assets() {
         log_error "could not make the prepared Edge directory readable by Manager and nginx containers"
         return 1
     fi
-    ongrid_with_shared_asset_umask cp -rf "$source_dir/." "$EDGE_STAGE_DIR/"
+    nexus_hilbert_with_shared_asset_umask cp -rf "$source_dir/." "$EDGE_STAGE_DIR/"
     # This only reaches the *.sh that exist right now. The tarball, its .sha256
     # and the .ref files are written further below by fetch-edge-assets.sh and
     # build-edge-bundle.sh, which is why those need the relaxed umask rather
@@ -433,12 +433,12 @@ prepare_edge_assets() {
     }
     # shellcheck source=deploy/install/edge/edge-assets-lib.sh
     source "$EDGE_STAGE_DIR/edge-assets-lib.sh"
-    if ! resolved_targets=$(ongrid_resolve_edge_targets \
-        "${ONGRID_EDGE_TARGETS:-}" \
+    if ! resolved_targets=$(nexus_hilbert_resolve_edge_targets \
+        "${NEXUS_HILBERT_EDGE_TARGETS:-}" \
         "$EDGE_STAGE_DIR/edge-artifacts.env" \
         "$INSTALL_DIR/edge/edge-artifacts.env" \
         "$INSTALL_DIR/edge"); then
-        log_error "cannot resolve Edge target; supported hosts are x86_64/amd64 and aarch64/arm64, and ONGRID_EDGE_TARGETS accepts linux-amd64 linux-arm64; ONGRID_WINDOWS_EDGE_TARGETS accepts windows-amd64"
+        log_error "cannot resolve Edge target; supported hosts are x86_64/amd64 and aarch64/arm64, and NEXUS_HILBERT_EDGE_TARGETS accepts linux-amd64 linux-arm64; NEXUS_HILBERT_WINDOWS_EDGE_TARGETS accepts windows-amd64"
         return 1
     fi
     read -r -a edge_targets <<<"$resolved_targets"
@@ -446,21 +446,21 @@ prepare_edge_assets() {
     # Windows artifacts live under edge/windows/ and are never part of the
     # Linux upgrade bundle. Resolve the selection separately so an explicit
     # empty value can keep older installs Linux-only.
-    if ! resolved_windows_targets=$(ongrid_resolve_windows_edge_targets \
-        "${ONGRID_WINDOWS_EDGE_TARGETS+1}" \
-        "${ONGRID_WINDOWS_EDGE_TARGETS:-}" \
+    if ! resolved_windows_targets=$(nexus_hilbert_resolve_windows_edge_targets \
+        "${NEXUS_HILBERT_WINDOWS_EDGE_TARGETS+1}" \
+        "${NEXUS_HILBERT_WINDOWS_EDGE_TARGETS:-}" \
         "$INSTALL_DIR/.env" \
         "$EDGE_STAGE_DIR/edge-artifacts.env" \
         "$INSTALL_DIR/edge/edge-artifacts.env" \
         "$SCRIPT_DIR/.env.example"); then
-        log_error "cannot resolve Windows Edge target; ONGRID_WINDOWS_EDGE_TARGETS accepts windows-amd64"
+        log_error "cannot resolve Windows Edge target; NEXUS_HILBERT_WINDOWS_EDGE_TARGETS accepts windows-amd64"
         return 1
     fi
     windows_targets=()
     if [[ -n "$resolved_windows_targets" ]]; then
         read -r -a windows_targets <<<"$resolved_windows_targets"
     fi
-    # A legacy ONGRID_EDGE_TARGETS may still list windows-amd64; route it away
+    # A legacy NEXUS_HILBERT_EDGE_TARGETS may still list windows-amd64; route it away
     # from the bundle loop instead of failing the Linux build.
     for target in "${edge_targets[@]}"; do
         case "$target" in
@@ -475,36 +475,39 @@ prepare_edge_assets() {
     done
 
     local embedded=0
-    compgen -G "$EDGE_STAGE_DIR/ongrid-edge-linux-*" >/dev/null && embedded=1
+    if compgen -G "$EDGE_STAGE_DIR/nexus-hilbert-edge-linux-*" >/dev/null \
+        || compgen -G "$EDGE_STAGE_DIR/ongrid-edge-linux-*" >/dev/null; then
+        embedded=1
+    fi
     if (( embedded == 0 )); then
         [[ -x "$EDGE_STAGE_DIR/fetch-edge-assets.sh" ]] || {
             log_error "thin package is missing edge/fetch-edge-assets.sh"
             return 1
         }
         log_info "prefetching checksum-verified Edge assets from CNB for $resolved_targets"
-        ongrid_with_shared_asset_umask "$EDGE_STAGE_DIR/fetch-edge-assets.sh" \
+        nexus_hilbert_with_shared_asset_umask "$EDGE_STAGE_DIR/fetch-edge-assets.sh" \
             "$EDGE_STAGE_DIR" "$EDGE_ASSET_VERSION" \
             ${linux_targets[@]+"${linux_targets[@]}"} \
             ${windows_targets[@]+"${windows_targets[@]}"}
     else
         log_info "using complete Edge binaries embedded for $resolved_targets"
-        ongrid_validate_embedded_edge_assets "$EDGE_STAGE_DIR" "${linux_targets[*]}" || return 1
+        nexus_hilbert_validate_embedded_edge_assets "$EDGE_STAGE_DIR" "${linux_targets[*]}" || return 1
         if (( ${#windows_targets[@]} > 0 )) && [[ -d "$EDGE_STAGE_DIR/windows" ]]; then
-            ongrid_validate_embedded_edge_assets "$EDGE_STAGE_DIR" "${windows_targets[*]}" || return 1
+            nexus_hilbert_validate_embedded_edge_assets "$EDGE_STAGE_DIR" "${windows_targets[*]}" || return 1
         fi
     fi
 
-    deps_tag=$(ongrid_edge_config_value "$EDGE_STAGE_DIR/edge-artifacts.env" \
-        ONGRID_EDGE_DEPS_TAG 2>/dev/null || true)
-    ongrid_write_edge_artifact_config "$EDGE_STAGE_DIR/edge-artifacts.env" \
+    deps_tag=$(nexus_hilbert_edge_config_value "$EDGE_STAGE_DIR/edge-artifacts.env" \
+        NEXUS_HILBERT_EDGE_DEPS_TAG 2>/dev/null || true)
+    nexus_hilbert_write_edge_artifact_config "$EDGE_STAGE_DIR/edge-artifacts.env" \
         "$deps_tag" "${linux_targets[*]}" "${windows_targets[*]}"
     for target in ${linux_targets[@]+"${linux_targets[@]}"}; do
-        ongrid_with_shared_asset_umask "$EDGE_STAGE_DIR/build-edge-bundle.sh" \
+        nexus_hilbert_with_shared_asset_umask "$EDGE_STAGE_DIR/build-edge-bundle.sh" \
             "$EDGE_STAGE_DIR" "$EDGE_ASSET_VERSION" "$target"
     done
     # A Linux-only install/re-install must not delete Windows installers that
     # the Manager already serves.
-    ongrid_preserve_windows_edge_assets "$EDGE_STAGE_DIR" "$INSTALL_DIR/edge" || return 1
+    nexus_hilbert_preserve_windows_edge_assets "$EDGE_STAGE_DIR" "$INSTALL_DIR/edge" || return 1
 }
 
 prepare_edge_assets
@@ -581,14 +584,14 @@ fi
 # All stateful services bind-mount to host paths instead of docker named
 # volumes. Operators can back up / inspect / replace files without docker
 # gymnastics, and the storage can be redirected at a customer filesystem
-# (NFS / iSCSI / NVMe) by overriding ONGRID_DATA_DIR and ONGRID_LOG_DIR.
+# (NFS / iSCSI / NVMe) by overriding NEXUS_HILBERT_DATA_DIR and NEXUS_HILBERT_LOG_DIR.
 # We chown each subdir to the uid the container image runs as — missing
 # this on first boot makes prom/loki/tempo/grafana crash with "permission
 # denied on /<datadir>".
-ONGRID_DATA_DIR="${ONGRID_DATA_DIR:-/var/lib/ongrid}"
-ONGRID_LOG_DIR="${ONGRID_LOG_DIR:-/var/log/ongrid}"
-log_info "data dir: $ONGRID_DATA_DIR  (override via ONGRID_DATA_DIR)"
-log_info "log dir:  $ONGRID_LOG_DIR  (override via ONGRID_LOG_DIR)"
+NEXUS_HILBERT_DATA_DIR="${NEXUS_HILBERT_DATA_DIR:-/var/lib/nexus-hilbert}"
+NEXUS_HILBERT_LOG_DIR="${NEXUS_HILBERT_LOG_DIR:-/var/log/nexus-hilbert}"
+log_info "data dir: $NEXUS_HILBERT_DATA_DIR  (override via NEXUS_HILBERT_DATA_DIR)"
+log_info "log dir:  $NEXUS_HILBERT_LOG_DIR  (override via NEXUS_HILBERT_LOG_DIR)"
 
 # Warn the operator if legacy docker named volumes from pre-bind-mount
 # installs are still around — they're orphaned now and contain the live
@@ -597,29 +600,29 @@ LEGACY_VOLS=()
 # Cover both the bare names AND the docker-compose project-prefixed
 # variants — see comment in upgrade.sh.
 for v in \
-    ongrid_ongrid_mysql_data ongrid_mysql_data mysql_data \
-    ongrid_ongrid_logs ongrid_logs \
-    ongrid_prometheus_data prometheus_data \
-    ongrid_grafana_data grafana_data \
-    ongrid_loki_data loki_data \
-    ongrid_tempo_data tempo_data \
-    ongrid_qdrant_data qdrant_data; do
+    nexus_hilbert_ongrid_mysql_data nexus_hilbert_mysql_data mysql_data \
+    nexus_hilbert_ongrid_logs nexus_hilbert_logs \
+    nexus_hilbert_prometheus_data prometheus_data \
+    nexus_hilbert_grafana_data grafana_data \
+    nexus_hilbert_loki_data loki_data \
+    nexus_hilbert_tempo_data tempo_data \
+    nexus_hilbert_qdrant_data qdrant_data; do
     if docker volume inspect "$v" >/dev/null 2>&1; then
         LEGACY_VOLS+=("$v")
     fi
 done
 if (( ${#LEGACY_VOLS[@]} > 0 )); then
     log_warn "legacy docker volumes detected (data NOT auto-migrated): ${LEGACY_VOLS[*]}"
-    log_warn "see README.md '数据卷迁移' to copy data into $ONGRID_DATA_DIR before bringing the stack up"
+    log_warn "see README.md '数据卷迁移' to copy data into $NEXUS_HILBERT_DATA_DIR before bringing the stack up"
 fi
 
 # Keep first-install and upgrade mount-point ownership in one shared list.
-ongrid_prepare_data_directories "$ONGRID_DATA_DIR" "$ONGRID_LOG_DIR"
+nexus_hilbert_prepare_data_directories "$NEXUS_HILBERT_DATA_DIR" "$NEXUS_HILBERT_LOG_DIR"
 
 # Stage the bundled fastembed model (ADR-027 Phase-2 offline RAG).
 # Skip if operator already has files in there (e.g. a custom model).
 if [[ -d "$SCRIPT_DIR/embeddings/fast-bge-small-zh-v1.5" ]]; then
-    target="$ONGRID_DATA_DIR/embeddings/fast-bge-small-zh-v1.5"
+    target="$NEXUS_HILBERT_DATA_DIR/embeddings/fast-bge-small-zh-v1.5"
     if [[ -f "$target/model_optimized.onnx" ]]; then
         log_info "embedding model already staged ($target)"
     else
@@ -629,19 +632,19 @@ if [[ -d "$SCRIPT_DIR/embeddings/fast-bge-small-zh-v1.5" ]]; then
     fi
 fi
 # Re-install still repairs existing files, including the model just staged.
-ongrid_repair_data_permissions "$ONGRID_DATA_DIR"
+nexus_hilbert_repair_data_permissions "$NEXUS_HILBERT_DATA_DIR"
 
 # pcap-parser is a separate, private image. Bootstrap only the Manager request
 # signer; its Docker-only HTTP path is protected by this signature and the
 # single-use artifact capability, not by an unnecessary internal client cert.
-ongrid_prepare_pcap_parser_auth "$ONGRID_DATA_DIR" || {
+nexus_hilbert_prepare_pcap_parser_auth "$NEXUS_HILBERT_DATA_DIR" || {
     log_error "could not prepare pcap-parser request signing material"
     exit 1
 }
 
 # Export so the docker compose subprocess inherits — compose substitutes
-# ${ONGRID_DATA_DIR:-...} into the bind paths at up time.
-export ONGRID_DATA_DIR ONGRID_LOG_DIR
+# ${NEXUS_HILBERT_DATA_DIR:-...} into the bind paths at up time.
+export NEXUS_HILBERT_DATA_DIR NEXUS_HILBERT_LOG_DIR
 
 # ---------- nginx config + TLS certs (ADR-008) ----------
 # nginx.conf is bind-mounted into the nginx container; certs/ holds the
@@ -654,7 +657,7 @@ fi
 mkdir -p "$INSTALL_DIR/certs"
 chmod 700 "$INSTALL_DIR/certs"
 if [[ ! -f "$INSTALL_DIR/certs/tls.crt" || ! -f "$INSTALL_DIR/certs/tls.key" ]]; then
-    log_info "generating self-signed TLS cert (valid 365d, CN=ongrid)"
+    log_info "generating self-signed TLS cert (valid 365d, CN=nexus-hilbert)"
     generate_self_signed_tls_cert "$INSTALL_DIR/certs"
     log_warn "self-signed cert: browsers will warn — replace with a real cert in $INSTALL_DIR/certs/ later"
 fi
@@ -665,9 +668,9 @@ if [[ -f "$INSTALL_DIR/VERSION" ]]; then
     VERSION_FROM_FILE=$(tr -d '[:space:]' < "$INSTALL_DIR/VERSION" || true)
 fi
 if [[ -z "$VERSION_FROM_FILE" ]]; then
-    VERSION_FROM_FILE=$(grep -E '^ONGRID_VERSION=' "$SCRIPT_DIR/.env.example" | cut -d= -f2- | tr -d '[:space:]' || true)
+    VERSION_FROM_FILE=$(grep -E '^NEXUS_HILBERT_VERSION=' "$SCRIPT_DIR/.env.example" | cut -d= -f2- | tr -d '[:space:]' || true)
 fi
-[[ -n "$VERSION_FROM_FILE" ]] || { log_error "cannot determine ongrid version"; exit 1; }
+[[ -n "$VERSION_FROM_FILE" ]] || { log_error "cannot determine Nexus Hilbert version"; exit 1; }
 
 # ---------- secret generator ----------
 gen_secret() {
@@ -699,6 +702,9 @@ else
 fi
 
 ENV_FILE="$INSTALL_DIR/.env"
+# shellcheck source=env-compat.sh
+source "$SCRIPT_DIR/env-compat.sh"
+migrate_legacy_env_keys "$ENV_FILE"
 chmod 600 "$ENV_FILE"
 
 # Fill blanks in-place (portable sed: use .bak suffix then rm).
@@ -728,23 +734,23 @@ if is_blank MYSQL_PASSWORD; then
     log_info "generated MYSQL_PASSWORD"
 fi
 
-# ONGRID_JWT_SECRET (64 chars)
-if is_blank ONGRID_JWT_SECRET; then
-    fill_blank ONGRID_JWT_SECRET "$(gen_secret 64)"
-    log_info "generated ONGRID_JWT_SECRET"
+# NEXUS_HILBERT_JWT_SECRET (64 chars)
+if is_blank NEXUS_HILBERT_JWT_SECRET; then
+    fill_blank NEXUS_HILBERT_JWT_SECRET "$(gen_secret 64)"
+    log_info "generated NEXUS_HILBERT_JWT_SECRET"
 fi
 
-if is_blank ONGRID_PACKET_PARSER_TOKEN_SECRET; then
-    fill_blank ONGRID_PACKET_PARSER_TOKEN_SECRET "$(gen_secret 64)"
-    log_info "generated ONGRID_PACKET_PARSER_TOKEN_SECRET"
+if is_blank NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET; then
+    fill_blank NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET "$(gen_secret 64)"
+    log_info "generated NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET"
 fi
 
-# ONGRID_ADMIN_PASSWORD (record it for the final banner)
-if is_blank ONGRID_ADMIN_PASSWORD; then
+# NEXUS_HILBERT_ADMIN_PASSWORD (record it for the final banner)
+if is_blank NEXUS_HILBERT_ADMIN_PASSWORD; then
     GENERATED_ADMIN_PASSWORD=$(gen_secret 20)
-    fill_blank ONGRID_ADMIN_PASSWORD "$GENERATED_ADMIN_PASSWORD"
+    fill_blank NEXUS_HILBERT_ADMIN_PASSWORD "$GENERATED_ADMIN_PASSWORD"
     ADMIN_PASSWORD_NEWLY_GENERATED=1
-    log_info "generated ONGRID_ADMIN_PASSWORD (printed once in final banner)"
+    log_info "generated NEXUS_HILBERT_ADMIN_PASSWORD (printed once in final banner)"
 fi
 
 # GRAFANA_ADMIN_PASSWORD (manager bootstraps SA token with this)
@@ -763,13 +769,13 @@ elif is_blank RUSTFS_SECRET_KEY; then
     log_info "generated RUSTFS_SECRET_KEY"
 fi
 
-# ONGRID_PUBLIC_URL — the address EDGES use to reach this manager's data
+# NEXUS_HILBERT_PUBLIC_URL — the address EDGES use to reach this manager's data
 # plane (logs→Loki, traces→OTLP push). A wrong value here is the #1 cause
 # of "only the manager-host edge ships logs": auto-detection picks an
 # INTERNAL IP that remote edges can't route to, and the failure is silent.
 # So we make the operator confirm it. Resolution order:
 #   1. Already set in .env (re-install / operator pre-seeded)   → keep
-#   2. Exported env var ONGRID_PUBLIC_URL                        → use (non-interactive automation)
+#   2. Exported env var NEXUS_HILBERT_PUBLIC_URL                        → use (non-interactive automation)
 #   3. Interactive terminal: 30s countdown prompt (default=detected)
 #   4. No terminal & nothing supplied: detected host + loud warning
 # Cloud-metadata-first public-IP detector. The legacy `ip route get` /
@@ -777,19 +783,19 @@ fi
 # (10.0.4.17 et al), which remote edges cannot route to. We try each big
 # cloud's metadata service in turn (they NAT the public/EIP onto the host),
 # then a couple of public probes, then fall back to the internal-IP guess.
-if is_blank ONGRID_PUBLIC_URL; then
+if is_blank NEXUS_HILBERT_PUBLIC_URL; then
     # ---- best-guess default host: cloud metadata → public probe → internal NIC ----
-    HOST_FOR_URL="$(ongrid_detect_public_ipv4 || true)"
+    HOST_FOR_URL="$(nexus_hilbert_detect_public_ipv4 || true)"
     if [[ -z "$HOST_FOR_URL" ]]; then
         route_ip=$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}' || true)
         route_ip=$(printf '%s' "$route_ip" | tr -d '[:space:]')
-        if ongrid_is_valid_ipv4 "$route_ip"; then
+        if nexus_hilbert_is_valid_ipv4 "$route_ip"; then
             HOST_FOR_URL="$route_ip"
         fi
     fi
     if [[ -z "$HOST_FOR_URL" ]]; then
         if h=$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -v '^127\.' | grep -v '^$' | head -1); then
-            if ongrid_is_valid_ipv4 "$h"; then
+            if nexus_hilbert_is_valid_ipv4 "$h"; then
                 HOST_FOR_URL="$h"
             fi
         fi
@@ -802,7 +808,7 @@ if is_blank ONGRID_PUBLIC_URL; then
     fi
     [[ -z "$HOST_FOR_URL" ]] && HOST_FOR_URL=localhost
 
-    PORT_FOR_URL=$(grep -E '^ONGRID_HTTP_PORT=' "$ENV_FILE" | cut -d= -f2- || echo 443)
+    PORT_FOR_URL=$(grep -E '^NEXUS_HILBERT_HTTP_PORT=' "$ENV_FILE" | cut -d= -f2- || echo 443)
     : "${PORT_FOR_URL:=443}"
     if [[ "$PORT_FOR_URL" == "443" ]]; then
         DEFAULT_PUBLIC_URL="https://${HOST_FOR_URL}"
@@ -812,9 +818,9 @@ if is_blank ONGRID_PUBLIC_URL; then
 
     # ---- resolve the value to write ----
     RESOLVED_PUBLIC_URL=""
-    if [[ -n "${ONGRID_PUBLIC_URL:-}" ]]; then
-        RESOLVED_PUBLIC_URL="${ONGRID_PUBLIC_URL}"
-        log_info "ONGRID_PUBLIC_URL taken from environment: ${RESOLVED_PUBLIC_URL}"
+    if [[ -n "${NEXUS_HILBERT_PUBLIC_URL:-}" ]]; then
+        RESOLVED_PUBLIC_URL="${NEXUS_HILBERT_PUBLIC_URL}"
+        log_info "NEXUS_HILBERT_PUBLIC_URL taken from environment: ${RESOLVED_PUBLIC_URL}"
     elif [[ -e /dev/tty ]] && ( : </dev/tty ) 2>/dev/null; then
         RESOLVED_PUBLIC_URL=$(read_with_countdown \
 "Set the URL your EDGE agents use to reach THIS manager (logs/traces data plane).
@@ -824,56 +830,56 @@ the detected default, or type the correct address." \
             "$DEFAULT_PUBLIC_URL")
     else
         RESOLVED_PUBLIC_URL="$DEFAULT_PUBLIC_URL"
-        log_warn "no interactive terminal and ONGRID_PUBLIC_URL unset; auto-set to ${RESOLVED_PUBLIC_URL}"
+        log_warn "no interactive terminal and NEXUS_HILBERT_PUBLIC_URL unset; auto-set to ${RESOLVED_PUBLIC_URL}"
         log_warn "if that is an INTERNAL address your remote edges can't reach, edit ${ENV_FILE} and restart"
     fi
-    if ! ongrid_is_valid_public_url "$RESOLVED_PUBLIC_URL"; then
-        log_error "invalid ONGRID_PUBLIC_URL; expected http(s)://host[:port]"
+    if ! nexus_hilbert_is_valid_public_url "$RESOLVED_PUBLIC_URL"; then
+        log_error "invalid NEXUS_HILBERT_PUBLIC_URL; expected http(s)://host[:port]"
         log_error "set a URL reachable from edge nodes and re-run sudo ./install.sh"
         exit 1
     fi
-    fill_blank ONGRID_PUBLIC_URL "$RESOLVED_PUBLIC_URL"
-    log_info "ONGRID_PUBLIC_URL=${RESOLVED_PUBLIC_URL} (edit .env to change)"
+    fill_blank NEXUS_HILBERT_PUBLIC_URL "$RESOLVED_PUBLIC_URL"
+    log_info "NEXUS_HILBERT_PUBLIC_URL=${RESOLVED_PUBLIC_URL} (edit .env to change)"
 fi
 
-CONFIGURED_PUBLIC_URL=$(grep -E '^ONGRID_PUBLIC_URL=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
-if ! ongrid_is_valid_public_url "$CONFIGURED_PUBLIC_URL"; then
-    log_error "invalid ONGRID_PUBLIC_URL in ${ENV_FILE}; expected http(s)://host[:port]"
+CONFIGURED_PUBLIC_URL=$(grep -E '^NEXUS_HILBERT_PUBLIC_URL=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
+if ! nexus_hilbert_is_valid_public_url "$CONFIGURED_PUBLIC_URL"; then
+    log_error "invalid NEXUS_HILBERT_PUBLIC_URL in ${ENV_FILE}; expected http(s)://host[:port]"
     log_error "set a URL reachable from edge nodes and re-run sudo ./install.sh"
     exit 1
 fi
 ensure_tunnel_addr_env
 
-# Bump ONGRID_VERSION to match VERSION file.
-sed -i.bak -E "s|^ONGRID_VERSION=.*|ONGRID_VERSION=${VERSION_FROM_FILE}|" "$ENV_FILE"
+# Bump NEXUS_HILBERT_VERSION to match VERSION file.
+sed -i.bak -E "s|^NEXUS_HILBERT_VERSION=.*|NEXUS_HILBERT_VERSION=${VERSION_FROM_FILE}|" "$ENV_FILE"
 rm -f "${ENV_FILE}.bak"
 chmod 600 "$ENV_FILE"
 
 ensure_host_gateway_env
 
 # Load env for later banner use (read-only subset; don't export secrets).
-ONGRID_HTTP_PORT=$(grep -E '^ONGRID_HTTP_PORT=' "$ENV_FILE" | cut -d= -f2- || true)
-ONGRID_HTTP_REDIRECT_PORT=$(grep -E '^ONGRID_HTTP_REDIRECT_PORT=' "$ENV_FILE" | cut -d= -f2- || true)
-ONGRID_TUNNEL_PORT=$(grep -E '^ONGRID_TUNNEL_PORT=' "$ENV_FILE" | cut -d= -f2- || true)
+NEXUS_HILBERT_HTTP_PORT=$(grep -E '^NEXUS_HILBERT_HTTP_PORT=' "$ENV_FILE" | cut -d= -f2- || true)
+NEXUS_HILBERT_HTTP_REDIRECT_PORT=$(grep -E '^NEXUS_HILBERT_HTTP_REDIRECT_PORT=' "$ENV_FILE" | cut -d= -f2- || true)
+NEXUS_HILBERT_TUNNEL_PORT=$(grep -E '^NEXUS_HILBERT_TUNNEL_PORT=' "$ENV_FILE" | cut -d= -f2- || true)
 PROM_PORT=$(grep -E '^PROM_PORT=' "$ENV_FILE" | cut -d= -f2- || true)
-ADMIN_EMAIL=$(grep -E '^ONGRID_ADMIN_EMAIL=' "$ENV_FILE" | cut -d= -f2- || true)
-: "${ONGRID_HTTP_PORT:=443}"
-: "${ONGRID_HTTP_REDIRECT_PORT:=80}"
-: "${ONGRID_TUNNEL_PORT:=40012}"
+ADMIN_EMAIL=$(grep -E '^NEXUS_HILBERT_ADMIN_EMAIL=' "$ENV_FILE" | cut -d= -f2- || true)
+: "${NEXUS_HILBERT_HTTP_PORT:=443}"
+: "${NEXUS_HILBERT_HTTP_REDIRECT_PORT:=80}"
+: "${NEXUS_HILBERT_TUNNEL_PORT:=40012}"
 : "${PROM_PORT:=9090}"
 
 # ---------- compose up ----------
 # No explicit -f so docker-compose.override.yml (if present) auto-loads.
 # Naming -f docker-compose.yml disables compose's default override
 # discovery; the 2026-05-19 regression silently dropped operator env
-# overrides (ONGRID_INVESTIGATOR_ENABLED, custom feature flags).
+# overrides (NEXUS_HILBERT_INVESTIGATOR_ENABLED, custom feature flags).
 COMPOSE_ARGS=(--env-file "$ENV_FILE")
 if [[ $PROFILE_MONITORING -eq 1 ]]; then
     COMPOSE_ARGS+=(--profile monitoring)
 fi
 
 # Pull every rendered image before starting anything. All production Compose
-# images live under docker.cnb.cool/ongridio/ongrid; rendering first also
+# manager/CMDB/web images live under Harbor; rendering first also
 # validates the generated .env and any operator-provided override file.
 log_info "validating and pulling runtime images from CNB"
 if ! RUNTIME_IMAGES=$(
@@ -897,7 +903,7 @@ done <<<"$RUNTIME_IMAGES"
 # searxng/, grafana/, nginx.conf). Normalize before the containers start: the
 # consumers run as non-root with a non-zero gid, so they read these files
 # through the other-permission bits.
-ongrid_normalize_shared_asset_modes "$INSTALL_DIR"
+nexus_hilbert_normalize_shared_asset_modes "$INSTALL_DIR"
 
 log_info "starting stack: docker compose ${COMPOSE_ARGS[*]} up -d"
 (
@@ -912,20 +918,20 @@ if [[ $EDGE_RECREATE_REQUIRED -eq 1 ]]; then
     log_info "recreating Manager, nginx and Collector to activate replaced assets"
     (
         cd "$INSTALL_DIR"
-        docker compose "${COMPOSE_ARGS[@]}" up -d --no-deps --force-recreate ongrid nginx profiles-gateway
+        docker compose "${COMPOSE_ARGS[@]}" up -d --no-deps --force-recreate nexus-hilbert-manager nginx profiles-gateway
     )
 fi
 
 # ---------- wait for /healthz ----------
-# nginx terminates TLS on host port ${ONGRID_HTTP_PORT} (443 by default) and
+# nginx terminates TLS on host port ${NEXUS_HILBERT_HTTP_PORT} (443 by default) and
 # proxies /healthz to the manager. -k tolerates the self-signed cert.
-log_info "waiting for /healthz and /cmdb-readyz on https://localhost:${ONGRID_HTTP_PORT} (up to 60s)"
+log_info "waiting for /healthz and /cmdb-readyz on https://localhost:${NEXUS_HILBERT_HTTP_PORT} (up to 60s)"
 HEALTH_OK=0
 for i in $(seq 1 30); do
-    if curl -fsSk "https://localhost:${ONGRID_HTTP_PORT}/healthz" >/dev/null 2>&1 \
-        && curl -fsSk "https://localhost:${ONGRID_HTTP_PORT}/cmdb-readyz" >/dev/null 2>&1; then
+    if curl -fsSk "https://localhost:${NEXUS_HILBERT_HTTP_PORT}/healthz" >/dev/null 2>&1 \
+        && curl -fsSk "https://localhost:${NEXUS_HILBERT_HTTP_PORT}/cmdb-readyz" >/dev/null 2>&1; then
         HEALTH_OK=1
-        log_info "ongrid and CMDB are healthy (took ~$((i*2))s)"
+        log_info "Nexus Hilbert manager and CMDB are healthy (took ~$((i*2))s)"
         break
     fi
     printf '.'
@@ -933,9 +939,9 @@ for i in $(seq 1 30); do
 done
 printf '\n'
 if [[ $HEALTH_OK -eq 0 ]]; then
-    log_warn "ongrid or CMDB did not become healthy within 60s"
-    log_warn "check logs: docker compose -f $INSTALL_DIR/docker-compose.yml logs ongrid"
-    log_warn "             docker compose -f $INSTALL_DIR/docker-compose.yml logs ongrid-cmdb"
+    log_warn "Nexus Hilbert manager or CMDB did not become healthy within 60s"
+    log_warn "check logs: docker compose -f $INSTALL_DIR/docker-compose.yml logs nexus-hilbert-manager"
+    log_warn "             docker compose -f $INSTALL_DIR/docker-compose.yml logs nexus-hilbert-cmdb"
     log_warn "             docker compose -f $INSTALL_DIR/docker-compose.yml logs nginx"
 fi
 
@@ -949,10 +955,10 @@ EDGE_SWAP_COMPLETE=0
 # Source of truth is $ENV_FILE: that's the value the manager and the edges
 # actually use (whether typed at the prompt, taken from an exported env, or
 # auto-detected from cloud metadata). The earlier `fill_blank` writes it to
-# .env but does NOT export to the current shell, so reading `$ONGRID_PUBLIC_URL`
+# .env but does NOT export to the current shell, so reading `$NEXUS_HILBERT_PUBLIC_URL`
 # would come back empty. Read the file. Fall back to hostname / route only
 # when .env genuinely has no value.
-HOST_FROM_ENV="$(grep -E '^ONGRID_PUBLIC_URL=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- | sed -E 's#^[a-zA-Z]+://##; s#[:/].*$##')"
+HOST_FROM_ENV="$(grep -E '^NEXUS_HILBERT_PUBLIC_URL=' "$ENV_FILE" 2>/dev/null | cut -d= -f2- | sed -E 's#^[a-zA-Z]+://##; s#[:/].*$##')"
 HOST_HINT="$HOST_FROM_ENV"
 if [[ -z "$HOST_HINT" || "$HOST_HINT" == localhost* ]]; then
     HOST_HINT="$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -Ev '^(127\.|$)' | head -1 || true)"
@@ -965,17 +971,17 @@ fi
 # ---------- banner ----------
 echo ""
 echo "${C_BOLD}${C_CYAN}===============================================================${C_RESET}"
-echo "${C_BOLD}${C_GREEN}  ongrid installation complete${C_RESET}"
+echo "${C_BOLD}${C_GREEN}  Nexus Hilbert installation complete${C_RESET}"
 echo "${C_BOLD}${C_CYAN}===============================================================${C_RESET}"
 echo ""
 # Compose URLs. Default https:443 case prints clean https://host/; otherwise
 # include the explicit :port. Same logic for the optional :80 redirect.
-if [[ "$ONGRID_HTTP_PORT" == "443" ]]; then
+if [[ "$NEXUS_HILBERT_HTTP_PORT" == "443" ]]; then
     WEB_URL="https://${HOST_HINT}/"
     API_URL="https://${HOST_HINT}/api/v1"
 else
-    WEB_URL="https://${HOST_HINT}:${ONGRID_HTTP_PORT}/"
-    API_URL="https://${HOST_HINT}:${ONGRID_HTTP_PORT}/api/v1"
+    WEB_URL="https://${HOST_HINT}:${NEXUS_HILBERT_HTTP_PORT}/"
+    API_URL="https://${HOST_HINT}:${NEXUS_HILBERT_HTTP_PORT}/api/v1"
 fi
 
 echo "${C_BOLD}Install dir:${C_RESET}     $INSTALL_DIR"
@@ -983,7 +989,7 @@ echo "${C_BOLD}Version:${C_RESET}         ${VERSION_FROM_FILE}"
 echo ""
 echo "${C_BOLD}Web UI:${C_RESET}          ${WEB_URL}"
 echo "${C_BOLD}API URL:${C_RESET}         ${API_URL}"
-echo "${C_BOLD}Tunnel endpoint:${C_RESET} ${HOST_HINT}:${ONGRID_TUNNEL_PORT}   (for edges)"
+echo "${C_BOLD}Tunnel endpoint:${C_RESET} ${HOST_HINT}:${NEXUS_HILBERT_TUNNEL_PORT}   (for edges)"
 if [[ $PROFILE_MONITORING -eq 1 ]]; then
     echo "${C_BOLD}Prometheus:${C_RESET}      http://${HOST_HINT}:${PROM_PORT}"
 fi
@@ -1010,7 +1016,7 @@ fi
 
 echo "${C_BOLD}Next steps:${C_RESET}"
 echo "  1. Service management:"
-echo "       sudo docker compose -f $INSTALL_DIR/docker-compose.yml logs -f ongrid"
-echo "       sudo docker compose -f $INSTALL_DIR/docker-compose.yml restart ongrid"
+echo "       sudo docker compose -f $INSTALL_DIR/docker-compose.yml logs -f nexus-hilbert-manager"
+echo "       sudo docker compose -f $INSTALL_DIR/docker-compose.yml restart nexus-hilbert-manager"
 echo ""
 echo "${C_BOLD}${C_CYAN}===============================================================${C_RESET}"

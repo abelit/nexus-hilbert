@@ -1,30 +1,22 @@
-# <img src="web/public/ongrid-logo.svg" alt="" width="40" align="absmiddle" style="vertical-align: middle;" /> Ongrid
+# <img src="web/public/nexus-hilbert-logo.svg" alt="" width="40" align="absmiddle" style="vertical-align: middle;" /> Nexus Hilbert
 
 > **懂你的系统和基础设施、查得出根因、还能动手修复的 AI Agent，直接在飞书和钉钉里指挥。**
 
 *指标 · 日志 · 链路 · 拓扑影响面 · 根因关联 · 远程执行 · 告警自动排查 · 知识库与代码 RAG 检索 · 专家 Agent 与技能。*
 
-[![Go Report Card](https://goreportcard.com/badge/github.com/ongridio/ongrid)](https://goreportcard.com/report/github.com/ongridio/ongrid)
-[![Release](https://img.shields.io/github/v/release/ongridio/ongrid?logo=github&label=release&color=2563eb)](https://github.com/ongridio/ongrid/releases/latest)
-[![Go](https://img.shields.io/github/go-mod/go-version/ongridio/ongrid?logo=go&logoColor=white&color=00ADD8)](go.mod)
+[![Go Report Card](https://goreportcard.com/badge/github.com/abelit/nexus-hilbert)](https://goreportcard.com/report/github.com/abelit/nexus-hilbert)
+[![Release](https://img.shields.io/github/v/release/abelit/nexus-hilbert?logo=github&label=release&color=2563eb)](https://github.com/abelit/nexus-hilbert/releases/latest)
+[![Go](https://img.shields.io/github/go-mod/go-version/abelit/nexus-hilbert?logo=go&logoColor=white&color=00ADD8)](go.mod)
 [![License](https://img.shields.io/badge/License-AGPLv3-blue.svg?logo=gnu)](https://www.gnu.org/licenses/agpl-3.0.html)
 [![Stack](https://img.shields.io/badge/stack-Go%20%7C%20TypeScript%20%7C%20React-1e40af?logo=react&logoColor=white)](#features)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-22c55e.svg?logo=git&logoColor=white)](CONTRIBUTING.md)
-[![Telegram](https://img.shields.io/badge/Telegram-Join-26A5E4?logo=telegram&logoColor=white)](https://t.me/ongridai)
-[![Slack](https://img.shields.io/badge/Slack-Join-4A154B?logo=slack&logoColor=white)](https://join.slack.com/t/ongrid-co/shared_invite/zt-400skx7hz-WU1nmF1XVYH4S3Q1NfWrbw)
-
-<p>
-  <a href="https://trendshift.io/repositories/48061?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-48061" target="_blank" rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/repositories/48061" alt="Ongrid on Trendshift" width="250" height="55" />
-  </a>
-</p>
 
 [English](./README.md) | 简体中文 | [日本語](./README_JA.md) | [한국어](./README_KO.md) | [Español](./README_ES.md) | [Français](./README_FR.md) | [Deutsch](./README_DE.md) | [Português](./README_PT.md) | [Русский](./README_RU.md)
 
 ---
 
 <p align="center">
-  <img src="docs/assets/demo.gif" alt="Ongrid demo" width="100%" />
+  <img src="docs/assets/demo.gif" alt="Nexus Hilbert demo" width="100%" />
 </p>
 
 <p align="center">
@@ -63,26 +55,16 @@
 
 **AMD64**
 ```bash
-wget https://github.com/ongridio/ongrid/releases/download/v0.22.5/ongrid-v0.22.5-linux-amd64.tar.xz
-tar -xf ongrid-v0.22.5-linux-amd64.tar.xz && cd ongrid-v0.22.5-linux-amd64
+wget https://github.com/abelit/nexus-hilbert/releases/download/v0.23.0/nexus-hilbert-v0.23.0-linux-amd64.tar.xz
+tar -xf nexus-hilbert-v0.23.0-linux-amd64.tar.xz && cd nexus-hilbert-v0.23.0-linux-amd64
 sudo ./install.sh
 ```
 
 **ARM64**
 ```bash
-wget https://github.com/ongridio/ongrid/releases/download/v0.22.5/ongrid-v0.22.5-linux-arm64.tar.xz
-tar -xf ongrid-v0.22.5-linux-arm64.tar.xz && cd ongrid-v0.22.5-linux-arm64
+wget https://github.com/abelit/nexus-hilbert/releases/download/v0.23.0/nexus-hilbert-v0.23.0-linux-arm64.tar.xz
+tar -xf nexus-hilbert-v0.23.0-linux-arm64.tar.xz && cd nexus-hilbert-v0.23.0-linux-arm64
 sudo ./install.sh
-```
-
-**🇨🇳 中国大陆用户** — GitHub 较慢时，选择对应架构的 CDN 镜像地址下载：
-
-```bash
-# AMD64
-wget https://ongrid.cloud/dl/ongrid-v0.22.5-linux-amd64.tar.xz
-
-# ARM64
-wget https://ongrid.cloud/dl/ongrid-v0.22.5-linux-arm64.tar.xz
 ```
 
 ## 产品导览
@@ -188,14 +170,18 @@ wget https://ongrid.cloud/dl/ongrid-v0.22.5-linux-arm64.tar.xz
 
 AGPLv3 — 见 [LICENSE](LICENSE)。
 
-Ongrid 名称、Logo、域名和相关品牌资产不随 AGPLv3 授权，见
+Nexus Hilbert 名称、Logo、域名和相关品牌资产不随 AGPLv3 授权，见
 [TRADEMARK.md](TRADEMARK.md)。
 
 ## 加入群组
 
 <p align="center">
-  <img src="docs/assets/community/wechat-group-qr.jpg" alt="Ongrid 微信群二维码" width="200" />
+  <img src="docs/assets/community/wechat-group-qr.jpg" alt="Nexus Hilbert 微信群二维码" width="200" />
 </p>
 
 
-扫码加入 Ongrid 开发者社区，交流部署、AIOps 场景、工作流和插件扩展。
+扫码加入 Nexus Hilbert 开发者社区，交流部署、AIOps 场景、工作流和插件扩展。
+
+---
+
+Nexus Hilbert is an independent fork based on [Ongrid](https://github.com/ongridio/ongrid) (AGPLv3). See [NOTICE.md](NOTICE.md).

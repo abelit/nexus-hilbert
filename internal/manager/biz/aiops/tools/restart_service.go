@@ -9,15 +9,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // restart_service.go is the manager-side BaseTool that pairs
 // with internal/edgeagent/restart_service/handlers.go. It is the FIRST
-// mutating-class BaseTool in ongrid (Class="write" —
+// mutating-class BaseTool in Nexus Hilbert (Class="write" —
 // blast-radius taxonomy and SOP double-sign), and the proof
 // that the ReviewGate decorator (decorators/review_gate.go) intercepts
 // mutating tool calls correctly: the LLM emits a restart_service call
@@ -76,7 +76,7 @@ const RestartServiceDescription = "Restart an allow-listed systemd service or th
 // ask first. The reviewer is the second line of defense — explicit
 // guidance here is the first.
 const restartServiceWhenToUse = "Use ONLY when the user explicitly asks to restart one of the allow-listed " +
-	"services (nginx / redis / prometheus / loki / tempo / grafana / mysql / ongrid, " +
+	"services (nginx / redis / prometheus / loki / tempo / grafana / mysql / nexus-hilbert, " +
 	"or the Windows service w3svc / W3SVC). " +
 	"DO NOT proactively suggest restart — diagnose first with query_logql / get_host_summary. " +
 	"This tool is MUTATING: the call spawns a reviewer worker (SOP gating); " +
@@ -133,7 +133,7 @@ var RestartServiceSchema = json.RawMessage(fmt.Sprintf(`{
 // as W3SVC come in with mixed case), and the edge remains the second
 // gate for names it does not support on its platform.
 var AllowedRestartServices = []string{
-	"nginx", "redis", "prometheus", "loki", "tempo", "grafana", "mysql", "ongrid", "w3svc",
+	"nginx", "redis", "prometheus", "loki", "tempo", "grafana", "mysql", "nexus-hilbert", "w3svc",
 }
 
 // allowedRestartServicesSet is the lookup form, computed once at

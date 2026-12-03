@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	knowledge "github.com/ongridio/ongrid/internal/manager/model/knowledge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	knowledge "github.com/abelit/nexus-hilbert/internal/manager/model/knowledge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 type bindingMemory map[string]string

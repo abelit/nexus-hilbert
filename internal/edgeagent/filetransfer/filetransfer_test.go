@@ -47,7 +47,7 @@ func run(t *testing.T, req Request, body []byte) (Response, []byte) {
 }
 
 func TestPutListGet(t *testing.T) {
-	t.Setenv("ONGRID_EDGE_TRANSFER_DIR", t.TempDir())
+	t.Setenv("NEXUS_HILBERT_EDGE_TRANSFER_DIR", t.TempDir())
 	payload := []byte("hello transfer")
 
 	putResp, _ := run(t, Request{Op: "put", Name: "note.txt", Size: int64(len(payload))}, payload)
@@ -70,7 +70,7 @@ func TestPutListGet(t *testing.T) {
 }
 
 func TestPutOverwritesAtomically(t *testing.T) {
-	t.Setenv("ONGRID_EDGE_TRANSFER_DIR", t.TempDir())
+	t.Setenv("NEXUS_HILBERT_EDGE_TRANSFER_DIR", t.TempDir())
 	if resp, _ := run(t, Request{Op: "put", Name: "a.txt", Size: 3}, []byte("old")); !resp.OK {
 		t.Fatal(resp.Error)
 	}
@@ -84,7 +84,7 @@ func TestPutOverwritesAtomically(t *testing.T) {
 }
 
 func TestRejectsTraversalAndOversize(t *testing.T) {
-	t.Setenv("ONGRID_EDGE_TRANSFER_DIR", t.TempDir())
+	t.Setenv("NEXUS_HILBERT_EDGE_TRANSFER_DIR", t.TempDir())
 	for _, name := range []string{"../escape.txt", `..\escape.txt`, "sub/dir.txt", ".", "..", ""} {
 		resp, _ := run(t, Request{Op: "put", Name: name, Size: 1}, []byte("x"))
 		if resp.OK {
@@ -102,7 +102,7 @@ func TestRejectsTraversalAndOversize(t *testing.T) {
 }
 
 func TestBadPreface(t *testing.T) {
-	t.Setenv("ONGRID_EDGE_TRANSFER_DIR", t.TempDir())
+	t.Setenv("NEXUS_HILBERT_EDGE_TRANSFER_DIR", t.TempDir())
 	stream := &memStream{r: strings.NewReader("NOPE\n")}
 	HandleStream(stream, nil)
 	if !strings.Contains(stream.w.String(), ResponsePrefix) {

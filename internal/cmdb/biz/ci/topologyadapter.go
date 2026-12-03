@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	topologybiz "github.com/ongridio/ongrid/internal/cmdb/biz/topology"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
+	topologybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/topology"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // TopologyGraph adapts the instance side to the topology walk's ports.

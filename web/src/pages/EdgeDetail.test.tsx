@@ -51,7 +51,7 @@ vi.stubGlobal(
 );
 
 it('在 K8s 节点只保存 journald_units，移除最后一项即恢复全部单元', async () => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   const row = {
     plugin_name: 'logs', enabled: true, cluster_managed: true,
     spec: { mode: 'kubernetes', enable_journald: true, pod_log_paths: ['/var/log/pods/shop_*_*/*/*.log'] },
@@ -90,7 +90,7 @@ it('在 K8s 节点只保存 journald_units，移除最后一项即恢复全部�
 
 describe('EdgeDetailPage high-cardinality metrics', () => {
   beforeEach(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     server.use(
       http.get('/api/v1/devices/586', () =>
         HttpResponse.json({
@@ -174,13 +174,13 @@ describe('EdgeDetailPage high-cardinality metrics', () => {
 
 describe('EdgeDetailPage network device layout', () => {
   beforeEach(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     server.use(
       http.get('/api/v1/devices/140', () =>
         HttpResponse.json({
           id: 140,
-          name: 'ongrid-netdev-b',
-          hostname: 'ongrid-netdev-b',
+          name: 'nexus-hilbert-netdev-b',
+          hostname: 'nexus-hilbert-netdev-b',
           os: 'network',
           arch: 'network',
           ip_address: '10.20.0.3',
@@ -194,8 +194,8 @@ describe('EdgeDetailPage network device layout', () => {
           device_id: 140,
           device_kind: 'network',
           management_address: '10.20.0.3',
-          sys_name: 'ongrid-netdev-b',
-          vendor: 'Ongrid Lab',
+          sys_name: 'nexus-hilbert-netdev-b',
+          vendor: 'Nexus Hilbert Lab',
           model: 'Virtual Switch',
           reachability_status: 'reachable',
           discovery_source: 'snmp',
@@ -219,7 +219,7 @@ describe('EdgeDetailPage network device layout', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText('Ongrid Lab')).toBeInTheDocument();
+    expect(await screen.findByText('Nexus Hilbert Lab')).toBeInTheDocument();
     expect(screen.getByText('可达')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: '概览' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: '接口' })).toBeInTheDocument();
@@ -241,7 +241,7 @@ describe('EdgeDetailPage network device layout', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByText('ongrid-netdev-b');
+    await screen.findByText('nexus-hilbert-netdev-b');
     expect(screen.getByRole('tab', { name: '拓扑' })).toHaveAttribute('aria-selected', 'true');
   });
 });

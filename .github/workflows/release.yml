@@ -21,6 +21,9 @@ concurrency:
 env:
   RELEASE_TAG_PATTERN: '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
   RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+  EDGE_RELEASE_BASE_URL: ${{ vars.EDGE_RELEASE_BASE_URL || 'https://artifacts.aiops.cgzair.com/nexus-hilbert-edge/releases/download' }}
+  IMAGE_REGISTRY: ${{ vars.IMAGE_REGISTRY || 'harbor.aiops.cgzair.com' }}
+  IMAGE_NAMESPACE: ${{ vars.IMAGE_NAMESPACE || 'nexus-hilbert' }}
 
 jobs:
   manager-image:
@@ -62,9 +65,9 @@ jobs:
       - name: Log in to CNB registry
         uses: docker/login-action@v3
         with:
-          registry: docker.cnb.cool
-          username: cnb
-          password: ${{ secrets.CNB_TOKEN }}
+          registry: ${{ env.IMAGE_REGISTRY }}
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
 
       - name: Publish native manager platform digest
         shell: bash
@@ -112,9 +115,9 @@ jobs:
       - name: Log in to CNB registry
         uses: docker/login-action@v3
         with:
-          registry: docker.cnb.cool
-          username: cnb
-          password: ${{ secrets.CNB_TOKEN }}
+          registry: ${{ env.IMAGE_REGISTRY }}
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
 
       - name: Publish Web image
         shell: bash
@@ -151,9 +154,9 @@ jobs:
       - name: Log in to CNB registry
         uses: docker/login-action@v3
         with:
-          registry: docker.cnb.cool
-          username: cnb
-          password: ${{ secrets.CNB_TOKEN }}
+          registry: ${{ env.IMAGE_REGISTRY }}
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
 
       - name: Publish CMDB image
         shell: bash
@@ -190,9 +193,9 @@ jobs:
       - name: Log in to CNB registry
         uses: docker/login-action@v3
         with:
-          registry: docker.cnb.cool
-          username: cnb
-          password: ${{ secrets.CNB_TOKEN }}
+          registry: ${{ env.IMAGE_REGISTRY }}
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
 
       - name: Publish Kubernetes Edge image
         shell: bash
@@ -240,9 +243,9 @@ jobs:
       - name: Log in to CNB registry
         uses: docker/login-action@v3
         with:
-          registry: docker.cnb.cool
-          username: cnb
-          password: ${{ secrets.CNB_TOKEN }}
+          registry: ${{ env.IMAGE_REGISTRY }}
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
 
       - name: Download manager platform digests
         if: github.event_name != 'workflow_dispatch'
@@ -267,7 +270,11 @@ jobs:
 
       - name: Publish Helm chart
         env:
-          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+          CNB_TOKEN: ${{ secrets.REGISTRY_PASSWORD }}
+          CNB_HELM_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          CNB_HELM_REGISTRY: ${{ env.IMAGE_REGISTRY }}
+          K8S_CHART_REF: oci://${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAMESPACE }}/charts/nexus-hilbert-edge
+          K8S_CHART_PUSH_TARGET: oci://${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAMESPACE }}/charts
         shell: bash
         run: |
           set -euo pipefail
@@ -348,22 +355,22 @@ jobs:
           set -euo pipefail
           tag="${{ steps.tag.outputs.tag }}"
           arch="${{ matrix.arch }}"
-          test -s "dist/out/ongrid-${tag}-linux-${arch}.tar.xz"
-          test -s "dist/out/ongrid-${tag}-linux-${arch}.tar.xz.sha256"
-          (cd dist/out && sha256sum -c "ongrid-${tag}-linux-${arch}.tar.xz.sha256")
+          test -s "dist/out/nexus-hilbert-${tag}-linux-${arch}.tar.xz"
+          test -s "dist/out/nexus-hilbert-${tag}-linux-${arch}.tar.xz.sha256"
+          (cd dist/out && sha256sum -c "nexus-hilbert-${tag}-linux-${arch}.tar.xz.sha256")
 
       - name: Upload package artifact
         uses: actions/upload-artifact@v4
         with:
           name: release-assets-${{ matrix.arch }}
           path: |
-            dist/out/ongrid-${{ steps.tag.outputs.tag }}-linux-${{ matrix.arch }}.tar.xz
-            dist/out/ongrid-${{ steps.tag.outputs.tag }}-linux-${{ matrix.arch }}.tar.xz.sha256
+            dist/out/nexus-hilbert-${{ steps.tag.outputs.tag }}-linux-${{ matrix.arch }}.tar.xz
+            dist/out/nexus-hilbert-${{ steps.tag.outputs.tag }}-linux-${{ matrix.arch }}.tar.xz.sha256
           if-no-files-found: error
           retention-days: 7
 
   edge-release:
-    name: Publish versioned Edge release to CNB
+    name: Publish Edge assets to GitHub
     if: ${{ !cancelled() && needs.image.result == 'success' }}
     runs-on: ubuntu-24.04
     needs: image
@@ -393,13 +400,25 @@ jobs:
           go-version: '1.25.11'
           cache: true
 
-      - name: Publish versioned Edge release to CNB
+      - name: Publish Edge assets to GitHub Releases
         env:
-          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
-          make publish-edge-version-attachments
+          tag="${RELEASE_TAG}"
+          make build-edge-attachments
+          mkdir -p dist/out/edge-attachments
+          for f in dist/out/edge-attachments/*; do
+            [[ -f "$f" ]] || continue
+            case "$f" in
+              *.sha256|*/release-manifest.json) continue ;;
+            esac
+            [[ -f "$f.sha256" ]] || sha256sum "$f" >"$f.sha256"
+          done
+          bash scripts/build-release-manifest.sh dist/out/edge-attachments "$tag"
+          bash scripts/publish-release-assets.sh --target github --tag "$tag" dist/out/edge-attachments/*
 
   release:
     name: Publish release
@@ -447,9 +466,9 @@ jobs:
           set -euo pipefail
           tag="${{ steps.tag.outputs.tag }}"
           for arch in amd64 arm64; do
-            test -s "dist/out/ongrid-${tag}-linux-${arch}.tar.xz"
-            test -s "dist/out/ongrid-${tag}-linux-${arch}.tar.xz.sha256"
-            (cd dist/out && sha256sum -c "ongrid-${tag}-linux-${arch}.tar.xz.sha256")
+            test -s "dist/out/nexus-hilbert-${tag}-linux-${arch}.tar.xz"
+            test -s "dist/out/nexus-hilbert-${tag}-linux-${arch}.tar.xz.sha256"
+            (cd dist/out && sha256sum -c "nexus-hilbert-${tag}-linux-${arch}.tar.xz.sha256")
           done
 
       - name: Write release metadata
@@ -462,17 +481,17 @@ jobs:
           {
             "version": "${tag}",
             "tag_name": "${tag}",
-            "release_url": "https://github.com/ongridio/ongrid/releases/tag/${tag}",
+            "release_url": "https://github.com/abelit/nexus-hilbert/releases/tag/${tag}",
             "published_at": "${published_at}",
-            "download_base": "https://ongrid.cloud/dl",
+            "download_base": "${EDGE_RELEASE_BASE_URL}",
             "assets": {
               "linux-amd64": {
-                "package": "ongrid-${tag}-linux-amd64.tar.xz",
-                "sha256": "ongrid-${tag}-linux-amd64.tar.xz.sha256"
+                "package": "nexus-hilbert-${tag}-linux-amd64.tar.xz",
+                "sha256": "nexus-hilbert-${tag}-linux-amd64.tar.xz.sha256"
               },
               "linux-arm64": {
-                "package": "ongrid-${tag}-linux-arm64.tar.xz",
-                "sha256": "ongrid-${tag}-linux-arm64.tar.xz.sha256"
+                "package": "nexus-hilbert-${tag}-linux-arm64.tar.xz",
+                "sha256": "nexus-hilbert-${tag}-linux-arm64.tar.xz.sha256"
               }
             }
           }
@@ -491,17 +510,17 @@ jobs:
 
           ### AMD64
           \`\`\`bash
-          wget https://github.com/ongridio/ongrid/releases/download/${tag}/ongrid-${tag}-linux-amd64.tar.xz
-          tar -xf ongrid-${tag}-linux-amd64.tar.xz && cd ongrid-${tag}-linux-amd64 && sudo ./install.sh
+          wget https://github.com/abelit/nexus-hilbert/releases/download/${tag}/nexus-hilbert-${tag}-linux-amd64.tar.xz
+          tar -xf nexus-hilbert-${tag}-linux-amd64.tar.xz && cd nexus-hilbert-${tag}-linux-amd64 && sudo ./install.sh
           \`\`\`
 
           ### ARM64
           \`\`\`bash
-          wget https://github.com/ongridio/ongrid/releases/download/${tag}/ongrid-${tag}-linux-arm64.tar.xz
-          tar -xf ongrid-${tag}-linux-arm64.tar.xz && cd ongrid-${tag}-linux-arm64 && sudo ./install.sh
+          wget https://github.com/abelit/nexus-hilbert/releases/download/${tag}/nexus-hilbert-${tag}-linux-arm64.tar.xz
+          tar -xf nexus-hilbert-${tag}-linux-arm64.tar.xz && cd nexus-hilbert-${tag}-linux-arm64 && sudo ./install.sh
           \`\`\`
 
-          Both installers cache checksum-verified AMD64 and ARM64 Edge assets from CNB; fleet upgrades select the device architecture automatically.
+          Both installers cache checksum-verified AMD64 and ARM64 Edge assets from GitHub Releases or the configured artifact host; fleet upgrades select the device architecture automatically.
           EOF
 
       - name: Publish GitHub Release
@@ -514,14 +533,21 @@ jobs:
           release_notes="$(cat "$RUNNER_TEMP/release-notes.md")"
           release_flags=()
           [[ "$tag" == *-* ]] && release_flags+=(--prerelease)
-          gh release create "$tag" \
-            "dist/out/ongrid-${tag}-linux-amd64.tar.xz" \
-            "dist/out/ongrid-${tag}-linux-amd64.tar.xz.sha256" \
-            "dist/out/ongrid-${tag}-linux-arm64.tar.xz" \
-            "dist/out/ongrid-${tag}-linux-arm64.tar.xz.sha256" \
-            "dist/out/latest.json" \
-            --verify-tag \
-            --title "Ongrid ${tag}" \
-            --generate-notes \
-            --notes "$release_notes" \
-            "${release_flags[@]}"
+          assets=(
+            "dist/out/nexus-hilbert-${tag}-linux-amd64.tar.xz"
+            "dist/out/nexus-hilbert-${tag}-linux-amd64.tar.xz.sha256"
+            "dist/out/nexus-hilbert-${tag}-linux-arm64.tar.xz"
+            "dist/out/nexus-hilbert-${tag}-linux-arm64.tar.xz.sha256"
+            "dist/out/latest.json"
+          )
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "${assets[@]}" --clobber
+            gh release edit "$tag" --title "Nexus Hilbert ${tag}" --notes "$release_notes" || true
+          else
+            gh release create "$tag" "${assets[@]}" \
+              --verify-tag \
+              --title "Nexus Hilbert ${tag}" \
+              --generate-notes \
+              --notes "$release_notes" \
+              "${release_flags[@]}"
+          fi

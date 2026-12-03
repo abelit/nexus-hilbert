@@ -114,7 +114,7 @@ export default function BuiltInStorageAdvanced({ service }: { service: Service }
       {open && (
         <div className="mt-3 border-l border-zinc-800 pl-4">
           <p className="mb-4 text-[11px] leading-relaxed text-zinc-500">
-            <b className="font-medium text-amber-400">{tr(`仅对 Ongrid 内置 ${config.title} 生效。`, `Only affects Ongrid's built-in ${config.title}.`)}</b>{' '}
+            <b className="font-medium text-amber-400">{tr(`仅对 Nexus Hilbert 内置 ${config.title} 生效。`, `Only affects Nexus Hilbert's built-in ${config.title}.`)}</b>{' '}
             {tr(`${config.externalZh} 不受这里的配置影响。`, `${config.externalEn} are unaffected.`)}
           </p>
 

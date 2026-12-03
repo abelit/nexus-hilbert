@@ -239,7 +239,7 @@ func TestChatServer429(t *testing.T) {
 	if err == nil {
 		t.Fatalf("expected error, got nil")
 	}
-	if got := counterValue(t, reg, "ongrid_llm_requests_total", "gpt-4o", "error"); got < 1 {
+	if got := counterValue(t, reg, "nexus_hilbert_llm_requests_total", "gpt-4o", "error"); got < 1 {
 		t.Errorf("error counter = %v, want >= 1", got)
 	}
 	if budget.recordCalls != 0 {
@@ -276,7 +276,7 @@ func TestChatBudgetShortCircuits(t *testing.T) {
 	if budget.recordCalls != 0 {
 		t.Errorf("budget.Record called %d times; want 0 on budget reject", budget.recordCalls)
 	}
-	if got := counterValue(t, reg, "ongrid_llm_requests_total", "gpt-4o", "budget_exceeded"); got != 1 {
+	if got := counterValue(t, reg, "nexus_hilbert_llm_requests_total", "gpt-4o", "budget_exceeded"); got != 1 {
 		t.Errorf("budget_exceeded counter = %v, want 1", got)
 	}
 }
@@ -595,7 +595,7 @@ func TestNormalizeOpenAIBaseURL(t *testing.T) {
 }
 
 // TestOllamaBareBaseURLReproduction reproduces the field bug
-// (https://github.com/ongridio/ongrid/pull/54): an operator points the
+// (https://github.com/abelit/nexus-hilbert/pull/54): an operator points the
 // Custom provider at a bare Ollama address "http://host:11434" (no /v1).
 //
 // The fake mimics Ollama exactly: it is a Go mux, so any unregistered

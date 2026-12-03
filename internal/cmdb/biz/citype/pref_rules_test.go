@@ -3,7 +3,7 @@ package citype
 import (
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 func ids(ns ...int) []model.ID {

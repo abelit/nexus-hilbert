@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
 )
 
 func TestQueryLogQLTool_Info(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	auditmodel "github.com/ongridio/ongrid/internal/manager/model/audit"
+	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
 )
 
 type fakeAuditLister struct {

@@ -3,7 +3,7 @@ package imbridge
 import (
 	"context"
 	"errors"
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 	"io"
 	"log/slog"
 	"strings"

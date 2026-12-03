@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/federation"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/federation"
 )
 
 // Aliases keep the package's public vocabulary stable while the persistence

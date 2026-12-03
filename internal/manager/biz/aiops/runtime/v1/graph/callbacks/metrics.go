@@ -56,30 +56,30 @@ func getMetricsCollectors(reg prometheus.Registerer) *metricsCollectors {
 	// (dual-observation contract), so they MUST share desc.
 	tinv := prometheus.NewCounterVec(
 		prometheus.CounterOpts{
-			Name: "ongrid_tool_invocations_total",
-			Help: "Total ongrid tool invocations, split by name and result.",
+			Name: "nexus_hilbert_tool_invocations_total",
+			Help: "Total Nexus Hilbert tool invocations, split by name and result.",
 		},
 		[]string{"name", "result"},
 	)
 	tdur := prometheus.NewHistogramVec(
 		prometheus.HistogramOpts{
-			Name:    "ongrid_tool_duration_seconds",
-			Help:    "ongrid tool invocation duration in seconds.",
+			Name:    "nexus_hilbert_tool_duration_seconds",
+			Help:    "Nexus Hilbert tool invocation duration in seconds.",
 			Buckets: prometheus.ExponentialBuckets(0.05, 2, 10),
 		},
 		[]string{"name"},
 	)
 	gi := prometheus.NewCounterVec(
 		prometheus.CounterOpts{
-			Name: "ongrid_graph_iterations_total",
-			Help: "Total ongrid agent graph terminations, split by result (success | max_iterations | error).",
+			Name: "nexus_hilbert_graph_iterations_total",
+			Help: "Total Nexus Hilbert agent graph terminations, split by result (success | max_iterations | error).",
 		},
 		[]string{"result"},
 	)
 	ct := prometheus.NewCounterVec(
 		prometheus.CounterOpts{
-			Name: "ongrid_graph_chat_turns_total",
-			Help: "Total ChatModel turns observed during ongrid agent graph runs.",
+			Name: "nexus_hilbert_graph_chat_turns_total",
+			Help: "Total ChatModel turns observed during Nexus Hilbert agent graph runs.",
 		},
 		[]string{"result"},
 	)
@@ -110,7 +110,7 @@ func regOrExist(reg prometheus.Registerer, c prometheus.Collector) prometheus.Co
 
 // MetricsHandler observes tool + chat-model invocations from the
 // graph's perspective. Note: the PR-3 decorator chain already records
-// ongrid_tool_invocations_total at the per-call seam — this handler
+// nexus_hilbert_tool_invocations_total at the per-call seam — this handler
 // re-uses the SAME collector via the registry-keyed cache so we never
 // double-register, and the counter increments are best-effort
 // duplicates (acceptable : "callback 视角 + 装饰器视

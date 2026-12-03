@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 const ToolNameDescribeK8sResource = "describe_k8s_resource"
@@ -24,7 +24,7 @@ var DescribeK8sResourceSchema = json.RawMessage(`{
     "cluster_id": {
       "type": "integer",
       "minimum": 1,
-      "description": "Kubernetes cluster id in ongrid."
+      "description": "Kubernetes cluster id in Nexus Hilbert."
     },
     "kind": {
       "type": "string",

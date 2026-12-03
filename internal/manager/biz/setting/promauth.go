@@ -6,8 +6,8 @@ import (
 	"net/url"
 	"strings"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/setting"
-	"github.com/ongridio/ongrid/internal/pkg/promauth"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promauth"
 )
 
 // PromResolver implements four resolver interfaces against the

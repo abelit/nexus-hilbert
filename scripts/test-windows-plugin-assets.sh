@@ -50,9 +50,9 @@ version=vtest
 bin_root="$tmp_dir/bin"
 mkdir -p "$bin_root/windows-amd64"
 plugins=(windows_exporter otelcol-contrib mysqld_exporter postgres_exporter redis_exporter)
-printf 'supervisor payload\n' > "$bin_root/windows-amd64/ongrid-edge-supervisor.exe"
-printf 'worker payload\n' > "$bin_root/windows-amd64/ongrid-edge-worker.exe"
-printf 'installer payload\n' > "$bin_root/windows-amd64/ongrid-edge-installer.exe"
+printf 'supervisor payload\n' > "$bin_root/windows-amd64/nexus-hilbert-edge-supervisor.exe"
+printf 'worker payload\n' > "$bin_root/windows-amd64/nexus-hilbert-edge-worker.exe"
+printf 'installer payload\n' > "$bin_root/windows-amd64/nexus-hilbert-edge-installer.exe"
 for plugin in "${plugins[@]}"; do
     printf '%s fixture\n' "$plugin" > "$bin_root/windows-amd64/$plugin.exe"
 done
@@ -62,7 +62,7 @@ EDGE_BIN_ROOT="$bin_root" \
     bash "$build_script" edge "$version" "$out" windows-amd64 >/dev/null
 
 for artifact in supervisor worker installer "${plugins[@]}"; do
-    file="$out/ongrid-edge-windows-amd64-$version-$artifact.exe"
+    file="$out/nexus-hilbert-edge-windows-amd64-$version-$artifact.exe"
     [[ -s "$file" ]] || fail "missing attachment $(basename "$file")"
     [[ -s "$file.sha256" ]] || fail "missing sidecar $(basename "$file").sha256"
     (cd "$out" && sha256sum -c "$(basename "$file").sha256" >/dev/null) \
@@ -70,10 +70,10 @@ for artifact in supervisor worker installer "${plugins[@]}"; do
 done
 for plugin in "${plugins[@]}"; do
     cmp -s "$bin_root/windows-amd64/$plugin.exe" \
-        "$out/ongrid-edge-windows-amd64-$version-$plugin.exe" \
+        "$out/nexus-hilbert-edge-windows-amd64-$version-$plugin.exe" \
         || fail "$plugin attachment does not match its fixture"
 done
-[[ ! -e "$out/ongrid-edge-windows-amd64-$version-mongodb_exporter.exe" ]] \
+[[ ! -e "$out/nexus-hilbert-edge-windows-amd64-$version-mongodb_exporter.exe" ]] \
     || fail "mongodb_exporter must not be packaged for Windows"
 
 # 4. A missing plugin binary must fail loudly.

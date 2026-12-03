@@ -3,7 +3,7 @@ package discovery
 import (
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/cmdb/biz/discovery/catalog"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery/catalog"
 )
 
 // The catalogue: the reference data, and the lookups the console drives.

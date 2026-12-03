@@ -878,7 +878,7 @@ export function ConnectModal({
         )}
         {!loading && selected !== 'new' && (
           <p className="text-[11px] leading-4 text-zinc-600">
-            {tr('保存的密码由 Manager 加密，仅对你的 Ongrid 账号和当前设备可用。', 'Saved passwords are encrypted by Manager and available only to your Ongrid account on this device.')}
+            {tr('保存的密码由 Manager 加密，仅对你的 Nexus Hilbert 账号和当前设备可用。', 'Saved passwords are encrypted by Manager and available only to your Nexus Hilbert account on this device.')}
           </p>
         )}
       </div>

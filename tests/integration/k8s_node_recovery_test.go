@@ -24,22 +24,22 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	edgek8s "github.com/ongridio/ongrid/internal/edgeagent/k8s"
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	k8sbiz "github.com/ongridio/ongrid/internal/manager/biz/k8s"
-	devicestore "github.com/ongridio/ongrid/internal/manager/data/device/store"
-	edgestore "github.com/ongridio/ongrid/internal/manager/data/edge/store"
-	k8sstore "github.com/ongridio/ongrid/internal/manager/data/k8s/store"
-	topologystore "github.com/ongridio/ongrid/internal/manager/data/topology/store"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	k8smodel "github.com/ongridio/ongrid/internal/manager/model/k8s"
-	topologymodel "github.com/ongridio/ongrid/internal/manager/model/topology"
-	k8shttp "github.com/ongridio/ongrid/internal/manager/server/k8s"
-	edgesvc "github.com/ongridio/ongrid/internal/manager/service/edge"
-	k8ssvc "github.com/ongridio/ongrid/internal/manager/service/k8s"
-	"github.com/ongridio/ongrid/internal/pkg/config"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	edgek8s "github.com/abelit/nexus-hilbert/internal/edgeagent/k8s"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	k8sbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/k8s"
+	devicestore "github.com/abelit/nexus-hilbert/internal/manager/data/device/store"
+	edgestore "github.com/abelit/nexus-hilbert/internal/manager/data/edge/store"
+	k8sstore "github.com/abelit/nexus-hilbert/internal/manager/data/k8s/store"
+	topologystore "github.com/abelit/nexus-hilbert/internal/manager/data/topology/store"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	k8smodel "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
+	topologymodel "github.com/abelit/nexus-hilbert/internal/manager/model/topology"
+	k8shttp "github.com/abelit/nexus-hilbert/internal/manager/server/k8s"
+	edgesvc "github.com/abelit/nexus-hilbert/internal/manager/service/edge"
+	k8ssvc "github.com/abelit/nexus-hilbert/internal/manager/service/k8s"
+	"github.com/abelit/nexus-hilbert/internal/pkg/config"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 func TestKubernetesNodeCredentialRecoveryChain(t *testing.T) {
@@ -168,9 +168,9 @@ func TestKubernetesNodeCredentialRecoveryChain(t *testing.T) {
 				}
 			}
 			for key, value := range map[string]string{
-				"ONGRID_EDGE_MODE": "k8s-node", "ONGRID_K8S_ROLE": "node", "ONGRID_K8S_MODE": "full-node", "ONGRID_K8S_NODE_UID": "",
-				"ONGRID_K8S_CLUSTER_ID": strconv.FormatUint(reg.Cluster.ID, 10), "ONGRID_K8S_BOOTSTRAP_TOKEN": reg.NodeBootstrapToken,
-				"ONGRID_MANAGER_PUBLIC_URL": manager.URL, "ONGRID_K8S_SERVICE_ACCOUNT_DIR": accountDir, "ONGRID_K8S_CREDENTIAL_SECRET": "",
+				"NEXUS_HILBERT_EDGE_MODE": "k8s-node", "NEXUS_HILBERT_K8S_ROLE": "node", "NEXUS_HILBERT_K8S_MODE": "full-node", "NEXUS_HILBERT_K8S_NODE_UID": "",
+				"NEXUS_HILBERT_K8S_CLUSTER_ID": strconv.FormatUint(reg.Cluster.ID, 10), "NEXUS_HILBERT_K8S_BOOTSTRAP_TOKEN": reg.NodeBootstrapToken,
+				"NEXUS_HILBERT_MANAGER_PUBLIC_URL": manager.URL, "NEXUS_HILBERT_K8S_SERVICE_ACCOUNT_DIR": accountDir, "NEXUS_HILBERT_K8S_CREDENTIAL_SECRET": "",
 				"KUBERNETES_SERVICE_HOST": host, "KUBERNETES_SERVICE_PORT": port,
 			} {
 				t.Setenv(key, value)
@@ -192,8 +192,8 @@ func TestKubernetesNodeCredentialRecoveryChain(t *testing.T) {
 					if err := os.WriteFile(file, legacy, 0600); err != nil {
 						t.Fatal(err)
 					}
-					t.Setenv("ONGRID_K8S_NODE_NAME", tc.name)
-					t.Setenv("ONGRID_K8S_CREDENTIAL_FILE", file)
+					t.Setenv("NEXUS_HILBERT_K8S_NODE_NAME", tc.name)
+					t.Setenv("NEXUS_HILBERT_K8S_CREDENTIAL_FILE", file)
 					cfg := &config.Config{}
 					info, pending, err := edgek8s.EnsureEnrollment(ctx, cfg, "test", log)
 					if err != nil {

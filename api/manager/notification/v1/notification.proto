@@ -1,11 +1,11 @@
 syntax = "proto3";
 
-package ongrid.manager.notification.v1;
+package nexus.hilbert.manager.notification.v1;
 
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/singchia/ongrid/api/gen/manager/notification/v1;notificationv1";
+option go_package = "github.com/abelit/nexus-hilbert/api/gen/manager/notification/v1;notificationv1";
 
 service NotificationService {
     rpc ListChannels(ListChannelsRequest) returns (ListChannelsResponse);

@@ -3,14 +3,14 @@ package tools
 import (
 	"context"
 	"encoding/json"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 	"log/slog"
 	"strings"
 	"testing"
 
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	knowledgebiz "github.com/ongridio/ongrid/internal/manager/biz/knowledge"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	knowledgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/knowledge"
 )
 
 // codeKnowledge satisfies BOTH KnowledgeSearcher and CodeBrowser — i.e. the
@@ -41,7 +41,7 @@ func (searchOnlyKnowledge) Search(context.Context, string, knowledgebiz.SearchOp
 // TestBuildBaseTools_CodeToolsGatedOnCodeBrowser — HLD-012. When the knowledge
 // service implements CodeBrowser, the three read-code tools register; when it's
 // search-only, they don't (no half-wired state). Guards the "registered in the
-// bag" half of the regression (the coordinator-roster half is in cmd/ongrid).
+// bag" half of the regression (the coordinator-roster half is in cmd/nexus-hilbert).
 func TestBuildBaseTools_CodeToolsGatedOnCodeBrowser(t *testing.T) {
 	codeTools := []string{"list_repo_sources", "read_source", "grep_source"}
 

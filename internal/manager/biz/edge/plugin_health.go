@@ -3,7 +3,7 @@ package edge
 import (
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
 )
 
 // PluginHealth is one plugin's last-reported runtime health, shipped by the

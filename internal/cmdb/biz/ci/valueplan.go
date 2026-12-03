@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/cmdb/model"
-	"github.com/ongridio/ongrid/internal/cmdb/model/value"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 )
 
 // ValueRow is one existing row already stored in a value table. RowID is the

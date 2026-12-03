@@ -4,16 +4,16 @@ package tools
 import (
 	"context"
 	"encoding/json"
-	"github.com/ongridio/ongrid/internal/manager/biz/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
 	"log/slog"
 	"os"
 	"strconv"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/cmdb"
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	topologybiz "github.com/ongridio/ongrid/internal/manager/biz/topology"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/cmdb"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	topologybiz "github.com/abelit/nexus-hilbert/internal/manager/biz/topology"
 )
 
 // Caller is the narrow seam this package needs from the frontierbound SDK
@@ -245,14 +245,14 @@ func envIntDefault(name string, def int) int {
 // deferral kicks in. 30 was chosen because the May 2026
 // roster (14 core + 4 alert/host-files + 1 mutating ≈ 19) sits well
 // below it; the threshold only trips once one or two marketplace packs
-// land. Operators can override via ONGRID_TOOLBAG_DEFERRAL_THRESHOLD.
+// land. Operators can override via NEXUS_HILBERT_TOOLBAG_DEFERRAL_THRESHOLD.
 const defaultDeferralThreshold = 30
 
 // BuildBaseTools constructs every BaseTool implementation paired with
 // the dependencies the Registry was given, then wraps the slice in a
 // *ToolBag — the deferred-loading layer
 //
-// Wiring contract for callers (cmd/ongrid/main.go):
+// Wiring contract for callers (cmd/nexus-hilbert/main.go):
 //
 //   - Use bag.SchemasForLLM() when feeding the graph (this is what the
 //     ChatModel sees; deferral may be active).
@@ -449,7 +449,7 @@ func (r *Registry) BuildBaseTools() *ToolBag {
 	out = append(out, cmdb.Tools(r.cmdb)...)
 	out = r.appendSafeSkillTools(out)
 
-	threshold := envIntDefault("ONGRID_TOOLBAG_DEFERRAL_THRESHOLD", defaultDeferralThreshold)
+	threshold := envIntDefault("NEXUS_HILBERT_TOOLBAG_DEFERRAL_THRESHOLD", defaultDeferralThreshold)
 	bag := NewToolBag(out, threshold)
 
 	// ToolSearch is always registered. When deferral is off it's a

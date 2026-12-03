@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/tracing"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
@@ -56,7 +56,7 @@ func TestReasoningEffortRecordedOnModelSpan(t *testing.T) {
 				}
 				var got string
 				for _, attr := range spans[0].Attributes() {
-					if attr.Key == "ongrid.llm.reasoning_effort" {
+					if attr.Key == "nexus_hilbert.llm.reasoning_effort" {
 						got = attr.Value.AsString()
 					}
 				}

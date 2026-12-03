@@ -15,13 +15,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	oteltracing "github.com/ongridio/ongrid/internal/pkg/tracing"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	oteltracing "github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 const (
 	elasticsearchBackendName     = "elasticsearch"
-	defaultESIndexPattern        = "logs-ongrid.*.otel-*"
+	defaultESIndexPattern        = "logs-nexus_hilbert.*.otel-*"
 	defaultESKeepAlive           = 5 * time.Minute
 	maxESResponseBytes           = 16 * 1024 * 1024
 	maxESSearchResponseHardBytes = 32 * 1024 * 1024
@@ -815,7 +815,7 @@ func (c *ElasticsearchClient) doJSONWithLimit(ctx context.Context, method, path 
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Authorization", c.authorization)
-	req.Header.Set("User-Agent", "ongrid-logquery/0.2")
+	req.Header.Set("User-Agent", "nexus-hilbert-logquery/0.2")
 	if input != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -862,8 +862,9 @@ func validateElasticsearchEndpoint(raw string, allowHTTP bool) (string, error) {
 }
 
 func validateElasticsearchIndexPattern(pattern string) error {
-	if !strings.HasPrefix(pattern, "logs-ongrid.") || !strings.Contains(pattern, ".otel-") {
-		return errors.New("logquery: Elasticsearch index pattern must stay under logs-ongrid.*.otel-*")
+	if !(strings.HasPrefix(pattern, "logs-nexus_hilbert.") || strings.HasPrefix(pattern, "logs-nexus_hilbert.")) ||
+		!strings.Contains(pattern, ".otel-") {
+		return errors.New("logquery: Elasticsearch index pattern must stay under logs-nexus_hilbert.*.otel-* or logs-nexus_hilbert.*.otel-*")
 	}
 	if strings.ContainsAny(pattern, " ,\\/#?") || strings.Contains(pattern, "..") {
 		return errors.New("logquery: invalid Elasticsearch index pattern")

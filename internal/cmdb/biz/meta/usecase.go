@@ -4,8 +4,8 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/ongridio/ongrid/internal/cmdb/model/meta"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/meta"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Usecase answers questions about the CMDB schema lineage. It is

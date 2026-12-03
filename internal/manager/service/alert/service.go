@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	bizalert "github.com/ongridio/ongrid/internal/manager/biz/alert"
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/notify"
+	bizalert "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
 )
 
 type Caller struct {
@@ -395,7 +395,7 @@ func (s *Service) SilenceIncident(ctx context.Context, caller Caller, id uint64,
 }
 
 // ListChannels returns the configured notification channels. PR-A seeds rows
-// from ONGRID_NOTIFY_* env vars; PR-D unlocks UI-side CRUD.
+// from NEXUS_HILBERT_NOTIFY_* env vars; PR-D unlocks UI-side CRUD.
 func (s *Service) ListChannels(ctx context.Context, _ Caller, page, pageSize int) ([]*Channel, error) {
 	if s.repo == nil {
 		return nil, errs.ErrNotWiredYet
@@ -526,8 +526,8 @@ func (s *Service) TestChannel(ctx context.Context, _ Caller, id uint64) (*Channe
 		return nil, err
 	}
 	msg := notify.Message{
-		Subject:    fmt.Sprintf("[ongrid] 测试投递 — %s", channel.Name),
-		Body:       "这是一条来自 ongrid 通知渠道测试的消息，收到即视为渠道投递链路正常。",
+		Subject:    fmt.Sprintf("[Nexus Hilbert] 测试投递 — %s", channel.Name),
+		Body:       "这是一条来自 Nexus Hilbert 通知渠道测试的消息，收到即视为渠道投递链路正常。",
 		Severity:   notify.SeverityInfo,
 		Source:     "channel_test",
 		DedupeKey:  fmt.Sprintf("channel-test-%d", channel.ID),
@@ -535,7 +535,7 @@ func (s *Service) TestChannel(ctx context.Context, _ Caller, id uint64) (*Channe
 	}
 	// Build the typed sender from the channel's ChannelType + ConfigJSON and
 	// send DIRECTLY — a manual test must attempt real delivery regardless of
-	// the global ONGRID_NOTIFY_ENABLED master switch (an operator testing a
+	// the global NEXUS_HILBERT_NOTIFY_ENABLED master switch (an operator testing a
 	// channel wants to know it works, not get a silent no-op). This also
 	// fixes the prior by-name path, which only matched env-config channel
 	// names and returned "channel not configured" for UI-created channels.

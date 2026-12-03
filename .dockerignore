@@ -24,7 +24,7 @@ web/tsconfig.tsbuildinfo
 *.png
 .tmp-*
 
-!packet-capture-ongrid
+!packet-capture-nexus-hilbert
 !packet-capture-web-dist/
 !packet-capture-web-dist/**
 

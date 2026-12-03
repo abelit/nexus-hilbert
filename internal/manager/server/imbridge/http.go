@@ -10,7 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/ongridio/ongrid/internal/manager/biz/imbridge/imformat"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge/imformat"
 	"io"
 	"log/slog"
 	"net/http"
@@ -18,14 +18,14 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	bizbridge "github.com/ongridio/ongrid/internal/manager/biz/imbridge"
-	"github.com/ongridio/ongrid/internal/manager/biz/imbridge/provider/dingtalk"
-	"github.com/ongridio/ongrid/internal/manager/biz/imbridge/provider/feishu"
-	"github.com/ongridio/ongrid/internal/manager/biz/imbridge/provider/slack"
-	"github.com/ongridio/ongrid/internal/manager/biz/imbridge/provider/telegram"
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	bizbridge "github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge/provider/dingtalk"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge/provider/feishu"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge/provider/slack"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge/provider/telegram"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // requireAdmin gates all /v1/im/apps routes — IM app config is

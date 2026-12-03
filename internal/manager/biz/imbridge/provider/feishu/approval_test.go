@@ -3,7 +3,7 @@ package feishu
 import (
 	"context"
 	"encoding/json"
-	bridge "github.com/ongridio/ongrid/internal/manager/biz/imbridge"
+	bridge "github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge"
 	"github.com/stretchr/testify/require"
 	"net/http"
 	"net/http/httptest"

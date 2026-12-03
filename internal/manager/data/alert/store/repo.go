@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 	"gorm.io/gorm"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/alert"
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Repo is the GORM-backed biz/alert.Repo.

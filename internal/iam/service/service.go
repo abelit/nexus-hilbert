@@ -7,11 +7,11 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/ongridio/ongrid/internal/iam/biz/authz"
-	"github.com/ongridio/ongrid/internal/iam/biz/membership"
-	"github.com/ongridio/ongrid/internal/iam/biz/org"
-	biz "github.com/ongridio/ongrid/internal/iam/biz/user"
-	"github.com/ongridio/ongrid/internal/iam/model"
+	"github.com/abelit/nexus-hilbert/internal/iam/biz/authz"
+	"github.com/abelit/nexus-hilbert/internal/iam/biz/membership"
+	"github.com/abelit/nexus-hilbert/internal/iam/biz/org"
+	biz "github.com/abelit/nexus-hilbert/internal/iam/biz/user"
+	"github.com/abelit/nexus-hilbert/internal/iam/model"
 )
 
 // Service wraps the iam/user biz usecase plus (Phase-1 additions) the

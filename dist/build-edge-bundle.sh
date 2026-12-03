@@ -7,7 +7,7 @@
 # (per-file sha256 + dest path).
 #
 # Inputs (must already exist; this script does NOT cross-compile):
-#   bin/<arch>/ongrid-edge
+#   bin/<arch>/nexus-hilbert-edge
 #   bin/<arch>/node_exporter
 #   bin/<arch>/process_exporter
 #   bin/<arch>/mysqld_exporter
@@ -37,17 +37,17 @@ APPLY_SCRIPT=$REPO_ROOT/deploy/install/apply-pending-upgrade.sh
 
 # (src_in_bundle, mode, dest, source_file_on_disk)
 ENTRIES=(
-  "ongrid-edge            0755 /usr/local/bin/ongrid-edge                            $BIN_DIR/ongrid-edge"
-  "node_exporter          0755 /usr/local/lib/ongrid-edge/node_exporter              $BIN_DIR/node_exporter"
-  "process_exporter       0755 /usr/local/lib/ongrid-edge/process_exporter           $BIN_DIR/process_exporter"
-  "mysqld_exporter        0755 /usr/local/lib/ongrid-edge/mysqld_exporter            $BIN_DIR/mysqld_exporter"
-  "postgres_exporter      0755 /usr/local/lib/ongrid-edge/postgres_exporter          $BIN_DIR/postgres_exporter"
-  "redis_exporter         0755 /usr/local/lib/ongrid-edge/redis_exporter             $BIN_DIR/redis_exporter"
-  "mongodb_exporter       0755 /usr/local/lib/ongrid-edge/mongodb_exporter           $BIN_DIR/mongodb_exporter"
-  "obi.NOTICES            0644 /usr/local/lib/ongrid-edge/obi.NOTICES               $BIN_DIR/obi.NOTICES"
-  "obi                    0755 /usr/local/lib/ongrid-edge/obi                       $BIN_DIR/obi"
-  "otelcol-contrib        0755 /usr/local/lib/ongrid-edge/otelcol-contrib            $BIN_DIR/otelcol-contrib"
-  "apply-pending-upgrade.sh 0755 /usr/local/lib/ongrid-edge/apply-pending-upgrade.sh $APPLY_SCRIPT"
+  "nexus-hilbert-edge            0755 /usr/local/bin/nexus-hilbert-edge                            $BIN_DIR/nexus-hilbert-edge"
+  "node_exporter          0755 /usr/local/lib/nexus-hilbert-edge/node_exporter              $BIN_DIR/node_exporter"
+  "process_exporter       0755 /usr/local/lib/nexus-hilbert-edge/process_exporter           $BIN_DIR/process_exporter"
+  "mysqld_exporter        0755 /usr/local/lib/nexus-hilbert-edge/mysqld_exporter            $BIN_DIR/mysqld_exporter"
+  "postgres_exporter      0755 /usr/local/lib/nexus-hilbert-edge/postgres_exporter          $BIN_DIR/postgres_exporter"
+  "redis_exporter         0755 /usr/local/lib/nexus-hilbert-edge/redis_exporter             $BIN_DIR/redis_exporter"
+  "mongodb_exporter       0755 /usr/local/lib/nexus-hilbert-edge/mongodb_exporter           $BIN_DIR/mongodb_exporter"
+  "obi.NOTICES            0644 /usr/local/lib/nexus-hilbert-edge/obi.NOTICES               $BIN_DIR/obi.NOTICES"
+  "obi                    0755 /usr/local/lib/nexus-hilbert-edge/obi                       $BIN_DIR/obi"
+  "otelcol-contrib        0755 /usr/local/lib/nexus-hilbert-edge/otelcol-contrib            $BIN_DIR/otelcol-contrib"
+  "apply-pending-upgrade.sh 0755 /usr/local/lib/nexus-hilbert-edge/apply-pending-upgrade.sh $APPLY_SCRIPT"
 )
 
 work=$(mktemp -d)

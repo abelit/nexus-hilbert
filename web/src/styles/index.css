@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* shadcn/ui selection controls, adapted to Ongrid's RGB theme tokens. */
+/* shadcn/ui selection controls, adapted to Nexus Hilbert's RGB theme tokens. */
 @layer components {
   /* Resource inventories and capture pickers share density and selection states. */
   .og-resource-table { @apply relative w-full text-left text-sm; }
@@ -80,7 +80,7 @@
   --chart-grid: 39 39 42;
   /* Background palette tinted ~3% toward the brand purple (#8C6DF0)
      so the canvas feels related to the logo without going purple-loud.
-     Pure zinc-950 read as "anonymous black"; this reads as "Ongrid". */
+     Pure zinc-950 read as "anonymous black"; this reads as "Nexus Hilbert". */
   --bg: 11 11 17;           /* near-zinc-950 + tiny purple cast */
   --card: 23 23 32;         /* near-zinc-900 + tiny purple cast */
   --card-soft: 23 23 32 / 0.4;

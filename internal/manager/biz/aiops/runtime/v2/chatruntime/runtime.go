@@ -2,7 +2,7 @@
 // agent path goes through. PR-9 of — the cutover layer that
 // pre-PR-9 callers (legacy agent.go) bypass entirely. After this PR
 // the manager's HTTP service can pick which path runs based on the
-// ONGRID_AGENT_KERNEL feature flag (default = legacy).
+// NEXUS_HILBERT_AGENT_KERNEL feature flag (default = legacy).
 //
 // Responsibilities:
 //
@@ -41,7 +41,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/ongridio/ongrid/internal/manager/biz/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
 	"log/slog"
 	"strconv"
 	"strings"
@@ -53,16 +53,16 @@ import (
 	"github.com/cloudwego/eino/schema"
 	"go.opentelemetry.io/otel/attribute"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/aiops"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v2/graph"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v2/graph/callbacks"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/toolreplay"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
-	"github.com/ongridio/ongrid/internal/pkg/tracing"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v2/graph"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v2/graph/callbacks"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/toolreplay"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 // Public protocol aliases preserve existing callers while ownership moves to contract.
@@ -107,7 +107,7 @@ type Config struct {
 	ChatModel model.ToolCallingChatModel
 
 	// ToolBag is the pre-decorated BaseTool list the graph exposes
-	// to the LLM. cmd/ongrid/main.go assembles this once via
+	// to the LLM. cmd/nexus-hilbert/main.go assembles this once via
 	// Registry.BuildBaseTools + AppendHostFilesTools + Wrap.
 	ToolBag []basetool.BaseTool
 
@@ -263,7 +263,7 @@ func (rt *Runtime) SetCredentialBinder(b CredentialBinder) {
 // SetAgentWriteEnabledProvider wires the live write-action gate (an admin
 // system_settings toggle). fn is consulted per request; returning false forces
 // a read-only toolbag. nil clears the gate (always enabled). Post-construction
-// setter so cmd/ongrid can hand in a closure over the setting service after the
+// setter so cmd/nexus-hilbert can hand in a closure over the setting service after the
 // runtime is built.
 func (rt *Runtime) SetAgentWriteEnabledProvider(fn func(ctx context.Context) bool) {
 	if rt == nil {
@@ -281,7 +281,7 @@ func (rt *Runtime) SetAgentWriteEnabledProvider(fn func(ctx context.Context) boo
 // Note: the bag is INFORMATIONAL only. The graph still feeds the
 // LLM via cfg.ToolBag, which the caller assembles from
 // bag.SchemasForLLM() before calling NewRuntime — see
-// cmd/ongrid/main.go's buildAIOpsRuntime for the wiring.
+// cmd/nexus-hilbert/main.go's buildAIOpsRuntime for the wiring.
 func (rt *Runtime) SetToolBag(bag ToolBagProvider) {
 	if rt == nil {
 		return
@@ -348,7 +348,7 @@ func (rt *Runtime) SkillRegistry() *SkillRegistry {
 
 // ToolCount returns how many tools are bound into the toolBag. Used
 // at boot time + tests for visibility (the spec asks us to log this
-// when ONGRID_AGENT_KERNEL=graph).
+// when NEXUS_HILBERT_AGENT_KERNEL=graph).
 func (rt *Runtime) ToolCount() int {
 	if rt == nil {
 		return 0
@@ -429,7 +429,7 @@ func (rt *Runtime) Handle(ctx context.Context, req *Request) (result *Reply, ret
 		}
 		tracing.EndSpan(span, runErr)
 	}()
-	span.SetAttributes(attribute.String("ongrid.agent.kernel", "graph"))
+	span.SetAttributes(attribute.String("nexus_hilbert.agent.kernel", "graph"))
 
 	// 2. Render @-mention bullets.
 	mentionsRendered := ""
@@ -1294,7 +1294,7 @@ func (rt *Runtime) calcDynamicHints(history []*aiopsmodel.Message) []string {
 	if alertDraftGuardNeedsDraftRetry(history) {
 		hints = append(hints, "上一轮告警草案被安全闸门拦截：当前用户消息仍在继续创建告警时，直接调用 draft_config_change 生成 config_draft/draft_hash；metric 类规则需要先用 list_metric_catalog 获取当前指标。不要要求用户重新发送，不要输出文字草案，不要仅解释流程")
 	}
-	// "Promise-without-execution" detection — see ongridBasePrompt()
+	// "Promise-without-execution" detection — see BasePrompt
 	// 中等档位的 LLM (e.g. glm-4-plus) 偶尔写 "让我..." / "我先..." 这种
 	// 计划句但没真发出 tool_call，导致 graph 提前 END，用户体验是消息
 	// 戛然而止。这条 hint 在下一轮把 LLM 重新拽回来 — 但只在用户给了
@@ -1539,7 +1539,7 @@ func looksLikeToolFailure(content string) bool {
 // plan句 ("let me...") but did not actually emit a tool_call. Detected
 // in the most recent assistant message; if matched + no tool message
 // follows before the next user, calcDynamicHints injects a nudge for
-// the next turn (see ongridBasePrompt).
+// the next turn (see BasePrompt).
 var promiseMarkers = []string{
 	"让我", "我先", "我来", "我会", "我将", "接下来", "首先", "先让我", "让我先",
 }

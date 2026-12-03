@@ -16,8 +16,8 @@ import { useCallback, useEffect, useState } from 'react';
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
 
-const KEY = 'ongrid-theme-preference';
-const EVENT = 'ongrid-theme-change';
+const KEY = 'nexus-hilbert-theme-preference';
+const EVENT = 'nexus-hilbert-theme-change';
 
 export function getThemePreference(): ThemePreference {
   if (typeof localStorage === 'undefined') return 'system';

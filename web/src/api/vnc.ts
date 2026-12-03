@@ -5,8 +5,8 @@
 //   WS   /api/v1/devices/{device_id}/vnc?ticket=…  → raw RFB byte stream
 //
 // The Manager bridges the WebSocket to an edge tunnel stream and writes the
-// `ONGRID-TARGET 127.0.0.1:5900` preface; the edge consumes it and forwards
-// the loopback VNC traffic. No VNC password ever reaches OnGrid — the RFB
+// `NEXUS-HILBERT-TARGET 127.0.0.1:5900` preface; the edge consumes it and forwards
+// the loopback VNC traffic. No VNC password ever reaches Nexus Hilbert — the RFB
 // server authenticates the browser directly.
 import { request } from './client';
 

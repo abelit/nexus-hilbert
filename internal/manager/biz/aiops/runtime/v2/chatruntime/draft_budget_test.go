@@ -9,9 +9,9 @@ import (
 
 	"github.com/cloudwego/eino/schema"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v2/graph"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v2/graph"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 )
 
 type pendingDraftTool struct{ captureApplyTool }

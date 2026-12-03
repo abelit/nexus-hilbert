@@ -76,7 +76,7 @@
 ## 新增写操作的边界
 
 1. 使用 `idempotency_key` 和 `reason`。`dry_run=true` 只检查请求形状并预览，不运行原 handler，也不证明业务校验或远端动作会成功。
-2. 写请求进入持久 Operation；普通新建和改名直接执行，高风险操作同时创建 Approval，返回直达确认链接，确认后才执行。执行请求使用现有 secretbox 加密保存，生产必须具备有效的 ONGRID_SECRET_KEY 或持久 JWT secret；禁止使用弱默认密钥。加密请求明文最多 44 KiB，为 MySQL TEXT 中的 GCM/base64 留出空间。
+2. 写请求进入持久 Operation；普通新建和改名直接执行，高风险操作同时创建 Approval，返回直达确认链接，确认后才执行。执行请求使用现有 secretbox 加密保存，生产必须具备有效的 NEXUS_HILBERT_SECRET_KEY 或持久 JWT secret；禁止使用弱默认密钥。加密请求明文最多 44 KiB，为 MySQL TEXT 中的 GCM/base64 留出空间。
 3. 操作数据库保存加密请求；dry_run 返回脱敏的参数预览。确认页只向登录的管理员展示脱敏参数，PAT 不能获取解密内容、批准或拒绝审批。Opaque `fields`、`value`、`config` 和命名凭证字段均隐藏。业务自由文本无法保证识别任意秘密，调用方仍需控制要提交的内容。
 4. 执行前重新检查 Token、账号和 scopes。编辑权限、删除 Token 或禁用账号会阻止尚未执行的操作。
 5. API handler 可能调用其他服务，不能与 Operation 共用一个原子事务。成功返回 `accepted_by_api`，不是读回验证；异步任务继续通过资源专用查询接口查看。执行后出错或失联标为 `unknown`，不能推断回滚，也不能换键重放。

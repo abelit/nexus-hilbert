@@ -2,7 +2,7 @@ package setting
 
 import (
 	"fmt"
-	model "github.com/ongridio/ongrid/internal/manager/model/setting"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
 	"net/http"
 	"net/http/httptest"
 	"strings"

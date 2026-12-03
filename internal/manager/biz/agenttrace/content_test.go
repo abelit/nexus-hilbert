@@ -6,15 +6,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/tracing"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 func TestCapturedContentIsDecodedOnlyFromTrace(t *testing.T) {
-	t.Setenv("ONGRID_AGENT_TRACE_CAPTURE_CONTENT", "true")
+	t.Setenv("NEXUS_HILBERT_AGENT_TRACE_CAPTURE_CONTENT", "true")
 	raw, _ := json.Marshal(strings.Repeat("执行快照😀", 10000))
 	snapshot := tracing.MaskAgentContent(string(raw))
-	body := testBody(t, testSpan(1, 0, map[string]any{"gen_ai.operation.name": "invoke_agent", "input.value": `"本轮问题"`, "output.value": snapshot, "ongrid.agent.session.id": "deleted-chat", "ongrid.agent.content.capture": true}))
-	body = bytes.ReplaceAll(body, []byte(`"name":"fixture"`), []byte(`"name":"github.com/ongridio/ongrid/internal/manager/biz/aiops/chatruntime"`))
+	body := testBody(t, testSpan(1, 0, map[string]any{"gen_ai.operation.name": "invoke_agent", "input.value": `"本轮问题"`, "output.value": snapshot, "nexus_hilbert.agent.session.id": "deleted-chat", "nexus_hilbert.agent.content.capture": true}))
+	body = bytes.ReplaceAll(body, []byte(`"name":"fixture"`), []byte(`"name":"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/chatruntime"`))
 	trace, err := Normalize(fixtureTraceID, body)
 	if err != nil {
 		t.Fatal(err)
@@ -30,7 +30,7 @@ func TestCapturedContentIsDecodedOnlyFromTrace(t *testing.T) {
 
 func TestDisabledCaptureIsInheritedWithoutFabricatingContent(t *testing.T) {
 	body := testBody(t,
-		testSpan(1, 0, map[string]any{"gen_ai.operation.name": "invoke_agent", "ongrid.agent.content.capture": false}),
+		testSpan(1, 0, map[string]any{"gen_ai.operation.name": "invoke_agent", "nexus_hilbert.agent.content.capture": false}),
 		testSpan(2, 1, map[string]any{"gen_ai.operation.name": "chat"}),
 		testSpan(3, 1, map[string]any{"gen_ai.operation.name": "execute_tool", "input.value": `"explicit"`}),
 	)

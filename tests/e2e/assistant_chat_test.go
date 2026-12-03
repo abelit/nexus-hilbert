@@ -21,16 +21,16 @@ import (
 	"testing"
 	"time"
 
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	"github.com/ongridio/ongrid/tests/e2e/testenv"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	"github.com/abelit/nexus-hilbert/tests/e2e/testenv"
 )
 
 func TestAssistantChat_UserVisibleLoop(t *testing.T) {
 	// Keep deferred schemas enabled even in the intentionally small E2E tool
 	// registry. Production reaches this state once marketplace tools load; the
 	// low threshold makes ToolSearch behaviour deterministic here.
-	env := testenv.Start(t, testenv.WithEnv("ONGRID_TOOLBAG_DEFERRAL_THRESHOLD", "1"))
+	env := testenv.Start(t, testenv.WithEnv("NEXUS_HILBERT_TOOLBAG_DEFERRAL_THRESHOLD", "1"))
 	admin := env.LoginAdmin()
 
 	t.Run("direct answer persists root conversation and hides it from another user", func(t *testing.T) {
@@ -56,7 +56,7 @@ func TestAssistantChat_UserVisibleLoop(t *testing.T) {
 		}
 
 		const (
-			email    = "assistant-chat-other@ongrid.local"
+			email    = "assistant-chat-other@nexus-hilbert.local"
 			password = "E2E!assistant-chat-other"
 		)
 		mustCreateUser(t, env, admin.AccessToken, email, password, "user")
@@ -381,7 +381,7 @@ func TestAssistantChat_UserVisibleLoop(t *testing.T) {
 }
 
 func TestAssistantChat_OpsScenarioCoverage(t *testing.T) {
-	env := testenv.Start(t, testenv.WithEnv("ONGRID_TOOLBAG_DEFERRAL_THRESHOLD", "1"))
+	env := testenv.Start(t, testenv.WithEnv("NEXUS_HILBERT_TOOLBAG_DEFERRAL_THRESHOLD", "1"))
 	admin := env.LoginAdmin()
 	env.SeedDevice(testenv.DeviceFixture{
 		Name:      "db-001",
@@ -525,7 +525,7 @@ func TestAssistantChat_OpsScenarioCoverage(t *testing.T) {
 }
 
 func TestAssistantChat_HostAndInventoryScenarioCoverage(t *testing.T) {
-	env := testenv.Start(t, testenv.WithEnv("ONGRID_TOOLBAG_DEFERRAL_THRESHOLD", "1"))
+	env := testenv.Start(t, testenv.WithEnv("NEXUS_HILBERT_TOOLBAG_DEFERRAL_THRESHOLD", "1"))
 	admin := env.LoginAdmin()
 	stale := time.Now().UTC().Add(-6 * time.Hour)
 	opsID := env.SeedDevice(testenv.DeviceFixture{Name: "ops-001", Hostname: "ops-001", Online: true, Roles: devicemodel.RoleBitServer})
@@ -720,7 +720,7 @@ func TestAssistantChat_HostAndInventoryScenarioCoverage(t *testing.T) {
 }
 
 func TestAssistantChat_ConfigProposalScenarioCoverage(t *testing.T) {
-	env := testenv.Start(t, testenv.WithEnv("ONGRID_TOOLBAG_DEFERRAL_THRESHOLD", "1"))
+	env := testenv.Start(t, testenv.WithEnv("NEXUS_HILBERT_TOOLBAG_DEFERRAL_THRESHOLD", "1"))
 	admin := env.LoginAdmin()
 	deviceID := env.SeedDevice(testenv.DeviceFixture{Name: "config-ops-001", Hostname: "config-ops-001", Online: true, Roles: devicemodel.RoleBitServer})
 	ruleKey := fmt.Sprintf("e2e_cpu_high_%d", time.Now().UnixNano())
@@ -839,7 +839,7 @@ func TestAssistantChat_ConfigProposalScenarioCoverage(t *testing.T) {
 }
 
 func TestAssistantChat_RemainingScenarioCoverage(t *testing.T) {
-	env := testenv.Start(t, testenv.WithEnv("ONGRID_TOOLBAG_DEFERRAL_THRESHOLD", "1"))
+	env := testenv.Start(t, testenv.WithEnv("NEXUS_HILBERT_TOOLBAG_DEFERRAL_THRESHOLD", "1"))
 	admin := env.LoginAdmin()
 	deviceID := env.SeedDevice(testenv.DeviceFixture{Name: "capture-001", Hostname: "capture-001", Online: true, Roles: devicemodel.RoleBitServer})
 	status, setting, err := env.DoJSON("PUT", "/api/v1/system-settings/agent/write_enabled", map[string]any{
@@ -1164,7 +1164,7 @@ func containsString(values []string, want string) bool {
 // O32 exercises the public approval path; merely mentioning a device must not
 // authorize sensitive packet capture. Rejecting the proposal must unblock chat.
 func TestAssistantChat_CaptureRequiresHumanApproval(t *testing.T) {
-	env := testenv.Start(t, testenv.WithEnv("ONGRID_TOOLBAG_DEFERRAL_THRESHOLD", "1"))
+	env := testenv.Start(t, testenv.WithEnv("NEXUS_HILBERT_TOOLBAG_DEFERRAL_THRESHOLD", "1"))
 	admin := env.LoginAdmin()
 	status, setting, err := env.DoJSON("PUT", "/api/v1/system-settings/agent/write_enabled", map[string]any{"value": "true", "sensitive": false}, admin.AccessToken)
 	if err != nil || status != http.StatusOK {

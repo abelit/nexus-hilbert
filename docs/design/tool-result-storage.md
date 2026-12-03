@@ -1,8 +1,8 @@
-# Ongrid 工具结果压缩存储与按需读取方案
+# Nexus Hilbert 工具结果压缩存储与按需读取方案
 
 - 状态：首期核心代码已实现，新结果捕获由管理员在「设置 → 实验室 → 大结果存储」开启，默认关闭。首期存储流程此前已在本机测试环境完成三组模拟对话验收。
 - 日期：2026-11-16。
-- 关联：[Issue #590](https://github.com/ongridio/ongrid/issues/590)、[Issue #591](https://github.com/ongridio/ongrid/issues/591)。
+- 关联：[Issue #590](https://github.com/ongridio/nexus-hilbert/issues/590)、[Issue #591](https://github.com/ongridio/nexus-hilbert/issues/591)。
 - 核对基线：主分支 `5d22f5d75c31d5489e39251044fa7942501b52c1`。本地只读导出基于其父提交 `028d38c5`；已核对两者差异，新增提交仅修改 v2/v3 告警草案预算保护及测试，不改变本文引用的存储、MCP、Edge 和工作流实现。
 - 交付范围：阶段 A/B 的单 Manager、v2/v3 聊天及聊天审批闭环。第 18 节区分已实现契约与后续目标；前文的全平台验收清单不代表均已通过。启用和回滚见 [运维说明](../install/tool-results.md)。
 
@@ -27,18 +27,18 @@
 
 | 位置 | 已确认行为 | 设计影响 |
 | --- | --- | --- |
-| [审批模型](https://github.com/ongridio/ongrid/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/manager/model/approval/model.go#L55) | `approvals.result_json` 为 TEXT | #590 的直接容量瓶颈 |
-| [审批执行](https://github.com/ongridio/ongrid/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/manager/biz/approval/usecase.go#L132) | 先执行工具，再保存结果；保存失败返回错误 | 执行状态和结果保存状态必须分开，不能因保存失败自动重跑 |
-| [会话模型](https://github.com/ongridio/ongrid/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/manager/model/aiops/model.go#L180) | 工具结果和消息正文都存在 TEXT 字段 | 只改审批表会把问题转移到聊天表 |
-| [工具持久化](https://github.com/ongridio/ongrid/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/manager/biz/aiops/runtime/v3/graph/callbacks/persistence.go#L794) | 同一结果写入工具调用记录和 role=tool 消息 | 原文去重；两处保留同一结果引用和小视图 |
-| [MCP 模型](https://github.com/ongridio/ongrid/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/manager/model/mcp/model.go#L51) | 整个工具目录 JSON 保存到一个 TEXT 字段 | #591 单独扩容，不能截断执行 Schema |
-| [MCP 客户端](https://github.com/ongridio/ongrid/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/pkg/mcpclient/client.go#L58) | 结果只建模 `content.type/text`、`isError`，随后拼成文本 | 需要在此之前保留完整业务载荷，包括 structuredContent 和资源信息 |
-| [MCP HTTP 接收](https://github.com/ongridio/ongrid/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/pkg/mcpclient/client.go#L245) | 普通响应通过 8 MiB LimitReader 读取；SSE 使用 Scanner 上限 | 大响应可能在解析前被截短；需要明确的超限检测，SSE 应限制整个事件而非仅单行 |
-| [Edge 命令策略](https://github.com/ongridio/ongrid/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/edgeagent/cmdpolicy/policy.go#L29) | 默认 stdout 64 KiB、stderr 16 KiB；超出部分被丢弃 | Manager 事后落盘无法恢复这些字节，需改采集端 |
-| [Manager Shell Runner](https://github.com/ongridio/ongrid/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/pkg/runner/runner.go#L95) | stdout / stderr 各有默认 1 MiB 上限 | 保留内存预览上限，另加有容量限制的流式结果写入 |
-| [工作流调用](https://github.com/ongridio/ongrid/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/manager/biz/flow/noderegistry.go#L278) | 下游节点直接使用工具完整 JSON；节点输入输出也写数据库 | 模型预览不能替换工作流业务值 |
-| [私有附件存储](https://github.com/ongridio/ongrid/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/manager/data/aiops/store/attachment.go#L20) | 已有私有目录、临时文件、rename、归属检查及清理 | 复用这些做法；不复用其整文件 ReadFile 和图片专属数据模型 |
-| [RCA 证据设计](https://github.com/ongridio/ongrid/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/docs/rfc/RFC-010-rca-evidence-provenance.md) | 证据引用校验执行 ID、实际父子会话和用户归属；读取有界 | 新结果引用必须接入既有证据校验，不能绕开权限或丢失可追溯性 |
+| [审批模型](https://github.com/ongridio/nexus-hilbert/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/manager/model/approval/model.go#L55) | `approvals.result_json` 为 TEXT | #590 的直接容量瓶颈 |
+| [审批执行](https://github.com/ongridio/nexus-hilbert/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/manager/biz/approval/usecase.go#L132) | 先执行工具，再保存结果；保存失败返回错误 | 执行状态和结果保存状态必须分开，不能因保存失败自动重跑 |
+| [会话模型](https://github.com/ongridio/nexus-hilbert/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/manager/model/aiops/model.go#L180) | 工具结果和消息正文都存在 TEXT 字段 | 只改审批表会把问题转移到聊天表 |
+| [工具持久化](https://github.com/ongridio/nexus-hilbert/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/manager/biz/aiops/runtime/v3/graph/callbacks/persistence.go#L794) | 同一结果写入工具调用记录和 role=tool 消息 | 原文去重；两处保留同一结果引用和小视图 |
+| [MCP 模型](https://github.com/ongridio/nexus-hilbert/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/manager/model/mcp/model.go#L51) | 整个工具目录 JSON 保存到一个 TEXT 字段 | #591 单独扩容，不能截断执行 Schema |
+| [MCP 客户端](https://github.com/ongridio/nexus-hilbert/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/pkg/mcpclient/client.go#L58) | 结果只建模 `content.type/text`、`isError`，随后拼成文本 | 需要在此之前保留完整业务载荷，包括 structuredContent 和资源信息 |
+| [MCP HTTP 接收](https://github.com/ongridio/nexus-hilbert/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/pkg/mcpclient/client.go#L245) | 普通响应通过 8 MiB LimitReader 读取；SSE 使用 Scanner 上限 | 大响应可能在解析前被截短；需要明确的超限检测，SSE 应限制整个事件而非仅单行 |
+| [Edge 命令策略](https://github.com/ongridio/nexus-hilbert/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/edgeagent/cmdpolicy/policy.go#L29) | 默认 stdout 64 KiB、stderr 16 KiB；超出部分被丢弃 | Manager 事后落盘无法恢复这些字节，需改采集端 |
+| [Manager Shell Runner](https://github.com/ongridio/nexus-hilbert/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/pkg/runner/runner.go#L95) | stdout / stderr 各有默认 1 MiB 上限 | 保留内存预览上限，另加有容量限制的流式结果写入 |
+| [工作流调用](https://github.com/ongridio/nexus-hilbert/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/manager/biz/flow/noderegistry.go#L278) | 下游节点直接使用工具完整 JSON；节点输入输出也写数据库 | 模型预览不能替换工作流业务值 |
+| [私有附件存储](https://github.com/ongridio/nexus-hilbert/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/internal/manager/data/aiops/store/attachment.go#L20) | 已有私有目录、临时文件、rename、归属检查及清理 | 复用这些做法；不复用其整文件 ReadFile 和图片专属数据模型 |
+| [RCA 证据设计](https://github.com/ongridio/nexus-hilbert/blob/5d22f5d75c31d5489e39251044fa7942501b52c1/docs/rfc/RFC-010-rca-evidence-provenance.md) | 证据引用校验执行 ID、实际父子会话和用户归属；读取有界 | 新结果引用必须接入既有证据校验，不能绕开权限或丢失可追溯性 |
 
 另外，图适配器会缩短长错误；调查输入、关联分析和追踪导出也存在有损视图。应逐项区分展示优化和原文采集，不能全局删除所有限制。
 
@@ -115,7 +115,7 @@ flowchart TD
 
 ### 5.2 大结果文件
 
-首期使用独立私有持久目录，例如 `/var/lib/ongrid/tool-results`。新增 Compose 挂载、安装/升级目录权限和备份说明；不能放容器可写层或临时目录。
+首期使用独立私有持久目录，例如 `/var/lib/nexus-hilbert/tool-results`。新增 Compose 挂载、安装/升级目录权限和备份说明；不能放容器可写层或临时目录。
 
 逻辑布局：
 
@@ -136,7 +136,7 @@ tool-results/<date>/<shard>/<result-id>/
 
 - 独立本地盘不能让请求随意漂移到其他 Manager。多副本上线必须先完成共享后端验收，不能依赖粘性会话掩盖故障转移问题。
 - 对象存储写入成功、校验完成后才将 metadata 置为 ready。数据库不长期保存预签名 URL。
-- 下载经过 Ongrid 鉴权；需要临时直链时，在读取时短期签发。
+- 下载经过 Nexus Hilbert 鉴权；需要临时直链时，在读取时短期签发。
 - 第一期无需引入一个全平台文件服务，也无需为了单机部署新建 MinIO 集群。
 
 ### 5.4 压缩与随机读取
@@ -390,7 +390,7 @@ cursor 绑定 result_id、内容版本、part、查询指纹、偏移和有效�
 
 | 范围 | 需要接入或检查的位置 |
 | --- | --- |
-| 装配与 schema | cmd/ongrid/bootstrap_storage.go、bootstrap_aiops/runtime、模块 Migrate |
+| 装配与 schema | cmd/nexus-hilbert/bootstrap_storage.go、bootstrap_aiops/runtime、模块 Migrate |
 | 最早采集 | internal/pkg/mcpclient、biz/mcp、internal/pkg/runner、Edge cmdpolicy 与 tunnel 结果契约 |
 | 共用执行入口 | tools/basetool、decorators 的审计边界、v2/v3 graph/tool_adapter、MCP trusted/approval 两条路径 |
 | 持久化与回放 | v2/v3 graph/callbacks/persistence、data/aiops/store/session、历史组装、memo、SSE |
@@ -500,11 +500,11 @@ cursor 绑定 result_id、内容版本、part、查询指纹、偏移和有效�
 
 ### 不同 MCP 的大结果如何进入模型上下文
 
-MCP 定义工具响应可以携带的内容。服务可以提供结构化结果、文本、资源或链接，也可以声明输出 schema。标准游标分页适用于工具目录、资源目录等列表操作。单个业务工具返回的记录字段、分页参数和总数由该工具定义。Ongrid 的 `result_id`、行筛选和完整性检查属于客户端能力。[工具结果规范](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#tool-result) · [分页适用范围](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination#operations-supporting-pagination)
+MCP 定义工具响应可以携带的内容。服务可以提供结构化结果、文本、资源或链接，也可以声明输出 schema。标准游标分页适用于工具目录、资源目录等列表操作。单个业务工具返回的记录字段、分页参数和总数由该工具定义。Nexus Hilbert 的 `result_id`、行筛选和完整性检查属于客户端能力。[工具结果规范](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#tool-result) · [分页适用范围](https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination#operations-supporting-pagination)
 
 Claude Code 将超过阈值的成功非图片结果保存到会话文件，给模型路径供后续读取。Codex 的公开实现对写入模型历史的 MCP 结果施加输出预算，Code Mode 可处理原始结果。Anthropic 的工程示例进一步展示了在执行环境过滤一万行数据后，只返回计数和少量样本的做法。[Claude Code 文档](https://code.claude.com/docs/en/mcp#mcp-output-limits-and-warnings) · [Codex 的 MCP 输出实现](https://github.com/openai/codex/blob/afe555b9d3e95b4f58b247212565070f1555bc5d/codex-rs/core/src/tools/context.rs#L216-L282) · [Anthropic 的筛选示例](https://www.anthropic.com/engineering/code-execution-with-mcp)
 
-Ongrid 复用会话内的结果引用。模型看到有界预览后，可在同一份保存结果上查看字段、定位文本、筛选行或执行流式计算。一个明确的记录数组可直接查询。发现多个候选时返回路径，请模型依据任务选择。收据、查询、跨页收集和 HTML 导出共用行发现规则。模型选择“哪些字段表达用户条件”，Manager 执行筛选并返回计数。查询只覆盖一页或源数据已截断时，需要在回答里说明范围。[调用示例与容量边界](../install/tool-results.md#finding-data-in-an-unfamiliar-result)
+Nexus Hilbert 复用会话内的结果引用。模型看到有界预览后，可在同一份保存结果上查看字段、定位文本、筛选行或执行流式计算。一个明确的记录数组可直接查询。发现多个候选时返回路径，请模型依据任务选择。收据、查询、跨页收集和 HTML 导出共用行发现规则。模型选择“哪些字段表达用户条件”，Manager 执行筛选并返回计数。查询只覆盖一页或源数据已截断时，需要在回答里说明范围。[调用示例与容量边界](../install/tool-results.md#finding-data-in-an-unfamiliar-result)
 
 ### 其他存储与上下文处理参考
 
@@ -516,7 +516,7 @@ Ongrid 复用会话内的结果引用。模型看到有界预览后，可在同�
 - [Anthropic：通过代码处理 MCP 大结果](https://www.anthropic.com/engineering/code-execution-with-mcp)：在执行环境中筛选和聚合，避免把全部数据送入上下文。
 - [Claim Check 模式](https://learn.microsoft.com/en-us/azure/architecture/patterns/claim-check)：主记录保存引用，外部存储保存大载荷，同时处理发布一致性与生命周期。
 
-以上参考支持架构方向，不构成各家云端内部存储实现的证据。本文所有阈值、数据模型和实施分期均为针对 Ongrid 的设计建议。
+以上参考支持架构方向，不构成各家云端内部存储实现的证据。本文所有阈值、数据模型和实施分期均为针对 Nexus Hilbert 的设计建议。
 
 
 ## 18. 首期统一契约与实现边界
@@ -571,7 +571,7 @@ Cursor 使用签名，绑定结果 ID、内容校验和、查询参数、继续�
 
 保存失败与工具执行失败分别记录。写类工具在执行前检查数据库、目录及剩余容量，但这是提前检查，不是磁盘预留；执行后仍可能因并发或硬件故障无法保存，返回状态不得诱导重跑。
 
-目录配额默认 10 GiB，可用 `ONGRID_TOOL_RESULTS_MAX_BYTES` 调整（最少 128 MiB）。配额统计目录内文件字节，不含 SQL 内联数据和文件系统块开销。单 Manager 串行发布文件，MCP 调用并发为 2。旧 string 返回接口和 JSON 索引构建仍会持有有界完整结果，不能宣称端到端恒定内存。恢复每轮最多新登记 100 个结果，后台每五分钟运行，单次维护有 30 秒时限；当前扫描目录，规模扩大前需改为待恢复队列。
+目录配额默认 10 GiB，可用 `NEXUS_HILBERT_TOOL_RESULTS_MAX_BYTES` 调整（最少 128 MiB）。配额统计目录内文件字节，不含 SQL 内联数据和文件系统块开销。单 Manager 串行发布文件，MCP 调用并发为 2。旧 string 返回接口和 JSON 索引构建仍会持有有界完整结果，不能宣称端到端恒定内存。恢复每轮最多新登记 100 个结果，后台每五分钟运行，单次维护有 30 秒时限；当前扫描目录，规模扩大前需改为待恢复队列。
 
 新结果默认直接返回给模型。管理员开启实验后，新轮次捕获工具结果，Linux Manager 同时提供分析工具。已有结果继续按原策略恢复和清理；结果读取继续执行授权校验。普通结果 30 天、聊天审批引用 90 天；过期后即便清理尚未执行也不可读取。RCA/报告的引用尚未接入；当前不提供额外的引用追加接口。
 
@@ -597,20 +597,20 @@ Cursor 使用签名，绑定结果 ID、内容校验和、查询参数、继续�
 - 受影响包 `go test -race` 通过：resultfile、toolresult 存储/业务、approval、mcp、llm、v2/v3 graph/callback/chatruntime、AIOps service/server，以及 external MCP 路由目录检查。
 - 集成测试：v2/v3 生成压缩 MCP 结果后查询尾部记录，原工具只执行一次；大整数 ID 和等值过滤保真；审批在结果元数据与完成记录同时保存失败后恢复，不重复执行；越权、游标篡改、取消、配额和并发读取预算有回归覆盖。
 - 前端相关测试 42 项通过；build 通过；lint 无错误，有 44 个既有 warning。真实浏览器加载实际组件与模拟 API，验证 390/768/1280/1920px、中英文、深浅主题（16 组），并操作搜索和下载；未连接生产后端。
-- `go test ./...` 已运行。新增路由目录失败已修正。剩余三组失败位于本次未修改的 Edge 路径：manager tools 测试依赖 Linux-only cmdpolicy，ongrid-edge 缺少 Darwin 默认项，以及 upgrademachine 的路径大小写断言。不能记为全量通过。
+- `go test ./...` 已运行。新增路由目录失败已修正。剩余三组失败位于本次未修改的 Edge 路径：manager tools 测试依赖 Linux-only cmdpolicy，nexus-hilbert-edge 缺少 Darwin 默认项，以及 upgrademachine 的路径大小写断言。不能记为全量通过。
 - `make proto` 通过（protoc fallback）；安装权限升级脚本通过；两份 Compose 使用非敏感测试占位值执行 `config --quiet` 通过；`git diff --check` 通过。
 - 本机测试环境已验证 MySQL 迁移，并使用真实模型和模拟 MCP 完成项目筛选、长日志搜索、失败结果追问三组对话；源工具均只执行一次，下载 SHA-256 与保存元信息一致。见[测试环境部署记录](../test/tool-results-deploy-20261116.md)。
 - `go-arch-lint` 和 Buf 未安装，相应检查未通过验收。未运行生产 MySQL DDL、真实业务 MCP、物理断电、联合备份恢复或负载压测，未部署生产环境。
 
 ### 18.7 流式数据表达式分析（2026-11-17）
 
-保留现有存储、鉴权和有界读取，新增 `analyze_tool_results(inputs, expression)`。输入指定结果 ID、格式和 JSON Pointer；模型用 jq `inputs` 迭代器逐条处理记录。Manager 通过已有块校验读取器向 Ongrid 自身的短子进程传输数据，不整体读取或 Base64 编码。原生 JSON、MCP 文本内嵌 JSON、CSV 和文本行都支持逐条解析。
+保留现有存储、鉴权和有界读取，新增 `analyze_tool_results(inputs, expression)`。输入指定结果 ID、格式和 JSON Pointer；模型用 jq `inputs` 迭代器逐条处理记录。Manager 通过已有块校验读取器向 Nexus Hilbert 自身的短子进程传输数据，不整体读取或 Base64 编码。原生 JSON、MCP 文本内嵌 JSON、CSV 和文本行都支持逐条解析。
 
 ```mermaid
 flowchart LR
   M[模型：来源选择与 jq 表达式] --> A[Manager：鉴权及完整性检查]
   S[(现有结果存储)] -->|有界块读取| A
-  A -->|stdin 字节流| C[同一 Ongrid 程序的短子进程]
+  A -->|stdin 字节流| C[同一 Nexus Hilbert 程序的短子进程]
   C -->|逐条输入和受限计算| O[输出与实际读取覆盖范围]
   O --> S
   S -->|小结果或结果引用| M

@@ -3,7 +3,7 @@ package discovery
 import (
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/cmdb/biz/discovery/catalog"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery/catalog"
 )
 
 // The provider catalogue: what a provider can be asked for, and what each of

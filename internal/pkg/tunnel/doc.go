@@ -1,7 +1,7 @@
 // Package tunnel is the edge-side cloud channel abstraction.
 //
 // Responsibilities: establish and maintain a multiplexed, mutually-initiated
-// RPC channel from ongrid-edge up to the cloud-side broker (frontier),
+// RPC channel from nexus-hilbert-edge up to the cloud-side broker (frontier),
 // dispatch incoming reverse-call RPCs to registered handlers, and provide
 // the JSON message shapes (messages.go) shared with the manager-side
 // frontierbound handlers.

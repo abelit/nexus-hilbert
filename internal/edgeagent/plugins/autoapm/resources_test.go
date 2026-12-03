@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins/traces"
-	contract "github.com/ongridio/ongrid/internal/pkg/autoapm"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins/traces"
+	contract "github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 	"github.com/prometheus/procfs"
 )
 
@@ -67,7 +67,7 @@ func TestResourcesMatchProcessNotInterpreterOrPort(t *testing.T) {
 		if s.Labels["process_pid"] != "21" || s.Labels["deployment_environment_name"] != "test" || s.Labels["service_instance_id"] != "host:21" {
 			t.Fatalf("identity leak: %+v", s)
 		}
-		if s.Name == "ongrid_apm_process_cpu_seconds_total" && s.Value != 4 {
+		if s.Name == "nexus_hilbert_apm_process_cpu_seconds_total" && s.Value != 4 {
 			t.Fatalf("CPU must be user + system seconds: %v", s.Value)
 		}
 	}
@@ -136,7 +136,7 @@ func TestResourcesResolveLiveDockerContainerWithStableInstanceID(t *testing.T) {
 		t.Fatal(err)
 	}
 	identity := resourceIdentities([]tunnel.PromSample{{Name: "target_info", Value: 1, Labels: map[string]string{
-		"ongrid_instrumentation_source": "obi", "service_name": "orders", "service_namespace": "shop", "deployment_environment_name": "test", "service_instance_id": "shop.orders.app-blue", "host_name": "host", "container_name": "app-blue", "container_id": "old-short-id",
+		"nexus_hilbert_instrumentation_source": "obi", "service_name": "orders", "service_namespace": "shop", "deployment_environment_name": "test", "service_instance_id": "shop.orders.app-blue", "host_name": "host", "container_name": "app-blue", "container_id": "old-short-id",
 	}}})
 	spec := contract.Spec{Environment: "test", Targets: []contract.Target{{Executable: "/usr/bin/python3", Port: 8080, ServiceName: "orders", ServiceNamespace: "shop"}}}
 	// Docker's init PID need not be the selected application listener.
@@ -161,7 +161,7 @@ func TestResourcesResolveLiveDockerContainerWithStableInstanceID(t *testing.T) {
 }
 
 func TestResourceIdentitiesUseOBIResourceMetadata(t *testing.T) {
-	labels := map[string]string{"ongrid_instrumentation_source": "obi", "instance": "host:21", "job": "shop/orders", "cluster_id": "48", "host_name": "host", "http_route": "/private"}
+	labels := map[string]string{"nexus_hilbert_instrumentation_source": "obi", "instance": "host:21", "job": "shop/orders", "cluster_id": "48", "host_name": "host", "http_route": "/private"}
 	got := resourceIdentities([]tunnel.PromSample{{Name: "target_info", Value: 1, Labels: labels}, {Name: "target_info", Value: 1, Labels: labels}, {Name: "http_server_request_duration_seconds_count", Value: 1, Labels: labels}})
 	if len(got) != 1 || got[0]["service_name"] != "orders" || got[0]["service_namespace"] != "shop" || got[0]["service_instance_id"] != "host:21" || got[0]["cluster_id"] != "48" || got[0]["http_route"] != "" {
 		t.Fatalf("wrong resource metadata: %v", got)
@@ -188,7 +188,7 @@ func TestDockerRestartDoesNotAttachRetiredInstanceToNewProcess(t *testing.T) {
 		t.Fatalf("current container resources: %d %v", len(samples), err)
 	}
 	for _, sample := range samples {
-		if sample.Labels["service_instance_id"] != "current-opaque-id" || sample.Labels["ongrid_target_id"] != target.ID() {
+		if sample.Labels["service_instance_id"] != "current-opaque-id" || sample.Labels["nexus_hilbert_target_id"] != target.ID() {
 			t.Fatalf("retired SDK identity associated with live container: %+v", sample)
 		}
 	}
@@ -200,7 +200,7 @@ func TestDockerRestartDoesNotAttachRetiredInstanceToNewProcess(t *testing.T) {
 	current["service_instance_id"], current["instance"], current["container_id"] = "shop.orders.app-blue", "shop.orders.app-blue", fullID[:12]
 	old := maps.Clone(current)
 	old["container_id"] = strings.Repeat("b", 12)
-	old["ongrid_instrumentation_source"], current["ongrid_instrumentation_source"] = "obi", "obi"
+	old["nexus_hilbert_instrumentation_source"], current["nexus_hilbert_instrumentation_source"] = "obi", "obi"
 	identities := resourceIdentities([]tunnel.PromSample{{Name: "target_info", Value: 1, Labels: old}, {Name: "target_info", Value: 1, Labels: current}})
 	samples, err = collectProcessResources(t.Context(), fs, contract.Spec{Environment: "test", Targets: []contract.Target{target}}, identities, []contract.Candidate{{Executable: target.Executable, Port: target.Port, PID: 22}}, nil, map[string]traces.DockerProcess{"app-blue": {ID: fullID, PID: 22}})
 	if err != nil || len(samples) != 8 || samples[0].Labels["container_id"] != fullID {
@@ -210,7 +210,7 @@ func TestDockerRestartDoesNotAttachRetiredInstanceToNewProcess(t *testing.T) {
 
 func TestResourceIdentitiesUseKubernetesNamespace(t *testing.T) {
 	labels := map[string]string{
-		"ongrid_instrumentation_source": "obi", "service_name": "obi-mock-java",
+		"nexus_hilbert_instrumentation_source": "obi", "service_name": "obi-mock-java",
 		"service_namespace": "ongrid-obi-mock", "k8s_namespace_name": "obi-mock",
 		"service_instance_id": "obi-mock.pod.java", "k8s_pod_uid": "pod-uid",
 	}

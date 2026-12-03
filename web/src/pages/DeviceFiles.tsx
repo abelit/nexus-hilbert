@@ -2,7 +2,7 @@
 //
 // Read access can browse any absolute path on the device; write actions
 // (upload, new folder, rename) are restricted by the edge to the transfer
-// sandbox plus ONGRID_DEVICE_FILE_ROOTS. The UI disables write controls when
+// sandbox plus NEXUS_HILBERT_DEVICE_FILE_ROOTS. The UI disables write controls when
 // the current directory is not under a writable root.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';

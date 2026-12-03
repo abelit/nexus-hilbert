@@ -16,7 +16,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 )
 
 // ErrToolTimeout wraps the inner tool's error when the parent context's

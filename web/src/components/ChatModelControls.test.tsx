@@ -22,7 +22,7 @@ const providers: LLMProvider[] = [{
   id: 'xiaomi', label: 'MiMo', models: ['mimo-v2.6-flash'],
   reasoning_efforts: { 'mimo-v2.6-flash': ['none', 'enabled'] },
 }];
-beforeEach(() => localStorage.setItem('ongrid-locale', 'en-US'));
+beforeEach(() => localStorage.setItem('nexus-hilbert-locale', 'en-US'));
 afterEach(cleanup);
 
 it('sends an explicit provider default when switching away and back to a reasoning model', async () => {
@@ -83,7 +83,7 @@ it('shows a legacy off preference as the provider default', async () => {
 
 it('keeps effort labels in English in the Chinese interface', async () => {
   const user = userEvent.setup();
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   render(<MemoryRouter><ModelDropdown providers={providers} selected={{ provider: 'openai', model: 'gpt-6.1-terra', reasoning_effort: 'high' }}/></MemoryRouter>);
   const picker = screen.getByRole('combobox', { name: '推理级别' });
   expect(picker).toHaveTextContent('High');

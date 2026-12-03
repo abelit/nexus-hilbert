@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/toolresult"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 )
 
 func TestRowQueryAndExportSelectSameOriginalRecords(t *testing.T) {
@@ -60,7 +60,7 @@ func TestRowQueryAndExportSelectSameOriginalRecords(t *testing.T) {
 			if err := json.Unmarshal([]byte(`{"result_id":"`+id+`","filters":`+predicates+`}`), &spec); err != nil {
 				t.Fatal(err)
 			}
-			html, counts, err := u.RenderTablePage(ctx, scope, `<ul><li data-ongrid-row><b data-ongrid-field="/key"></b></li></ul>`, spec)
+			html, counts, err := u.RenderTablePage(ctx, scope, `<ul><li data-nexus-hilbert-row><b data-nexus-hilbert-field="/key"></b></li></ul>`, spec)
 			if err != nil || counts.Exported != 1 || counts.Source != 4 || !strings.Contains(html, ">9007199254740993<") {
 				t.Fatal(html, counts, err)
 			}
@@ -163,7 +163,7 @@ func TestGroupedSamplesShowDifferentPartsOfOrderedResults(t *testing.T) {
 	}
 	spec := biz.TableSpec{ResultID: id, Filters: []biz.TableFilter{{Pointer: "/kind", Op: "equals", Value: "service"}}}
 	spec.Rows = "/tickets"
-	layout := `<ul><li data-ongrid-row><span data-ongrid-field="/name"></span></li></ul>`
+	layout := `<ul><li data-nexus-hilbert-row><span data-nexus-hilbert-field="/name"></span></li></ul>`
 	if _, counts, err := u.RenderTablePage(ctx, scope, layout, spec); err != nil || counts.Exported != 9 {
 		t.Fatal(counts, err)
 	}
@@ -279,7 +279,7 @@ func TestMCPRowSourcesAcrossContentBlocks(t *testing.T) {
 				} else if err != nil || !strings.Contains(out, "9007199254740993") {
 					t.Fatal(out, err)
 				}
-				html, counts, err := u.RenderTablePage(ctx, scope, `<ol><li data-ongrid-row><b data-ongrid-field="/id"></b></li></ol>`, spec)
+				html, counts, err := u.RenderTablePage(ctx, scope, `<ol><li data-nexus-hilbert-row><b data-nexus-hilbert-field="/id"></b></li></ol>`, spec)
 				if err != nil || counts.Exported != 1 || !strings.Contains(html, ">9007199254740993<") {
 					t.Fatal(html, counts, err)
 				}

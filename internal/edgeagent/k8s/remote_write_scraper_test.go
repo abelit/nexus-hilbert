@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -15,7 +15,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	pkgpromwrite "github.com/ongridio/ongrid/internal/pkg/promwrite"
+	pkgpromwrite "github.com/abelit/nexus-hilbert/internal/pkg/promwrite"
 )
 
 type recordingRemoteWriteWriter struct {
@@ -73,7 +73,7 @@ func TestRemoteWriteScraperPreservesKubernetesLabels(t *testing.T) {
 		t.Fatal("kube_pod_status_phase was not written")
 	}
 	labels := remoteWriteLabelMap(found.Labels)
-	if labels["cluster_id"] != "7" || labels["ongrid_source"] != k8sMetricsSource {
+	if labels["cluster_id"] != "7" || labels["nexus_hilbert_source"] != k8sMetricsSource {
 		t.Fatalf("system labels = %#v", labels)
 	}
 	if labels["namespace"] != "default" || labels["pod"] != "api" || labels["phase"] != "Running" {
@@ -98,7 +98,7 @@ func TestRemoteWriteScraperPreservesKubernetesLabels(t *testing.T) {
 	}
 	var lastSuccess float64
 	for _, family := range families {
-		if family.GetName() == "ongrid_edge_k8s_metrics_last_success_timestamp_seconds" && len(family.Metric) == 1 {
+		if family.GetName() == "nexus_hilbert_edge_k8s_metrics_last_success_timestamp_seconds" && len(family.Metric) == 1 {
 			lastSuccess = family.Metric[0].GetGauge().GetValue()
 		}
 	}
@@ -148,7 +148,7 @@ func TestRemoteWriteScraperReadyTracksCompleteCycle(t *testing.T) {
 func TestRemoteWriteScraperDiscoversApplicationTargets(t *testing.T) {
 	metricsServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4")
-		_, _ = w.Write([]byte(`app_requests_total{route="/ready",id="one",instance="app",url="/business",cluster_id="spoofed",ongrid_source="spoofed"} 3
+		_, _ = w.Write([]byte(`app_requests_total{route="/ready",id="one",instance="app",url="/business",cluster_id="spoofed",nexus_hilbert_source="spoofed"} 3
 app_requests_total{route="/ready",id="two",instance="app",url="/business"} 4
 `))
 	}))
@@ -207,7 +207,7 @@ app_requests_total{route="/ready",id="two",instance="app",url="/business"} 4
 		for _, sample := range batch {
 			labels := remoteWriteLabelMap(sample.Labels)
 			if labels["__name__"] == "app_requests_total" {
-				if labels["ongrid_source"] != k8sAppMetricsSource || labels["cluster_id"] != "7" || labels["namespace"] != "default" || labels["pod"] != "api" || labels["instance"] != "app" || labels["url"] != "/business" {
+				if labels["nexus_hilbert_source"] != k8sAppMetricsSource || labels["cluster_id"] != "7" || labels["namespace"] != "default" || labels["pod"] != "api" || labels["instance"] != "app" || labels["url"] != "/business" {
 					t.Fatalf("application labels = %#v", labels)
 				}
 				seen[labels["id"]] = sample.Value

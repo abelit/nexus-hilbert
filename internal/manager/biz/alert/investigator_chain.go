@@ -1,7 +1,7 @@
 package alert
 
 import (
-	managermodelalert "github.com/ongridio/ongrid/internal/manager/model/alert"
+	managermodelalert "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 )
 
 // ChainInvestigators fans an incident out to multiple alert.Investigator

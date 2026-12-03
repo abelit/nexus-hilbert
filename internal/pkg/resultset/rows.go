@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/pkg/resultfile"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultfile"
 )
 
 // ErrAmbiguousRows means the caller must explicitly select a row source.

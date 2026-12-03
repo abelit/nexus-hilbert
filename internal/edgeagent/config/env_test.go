@@ -6,7 +6,7 @@ import (
 )
 
 func TestEdgeEnvironmentParsing(t *testing.T) {
-	const key = "ONGRID_TEST_ENV_VALUE"
+	const key = "NEXUS_HILBERT_TEST_ENV_VALUE"
 	for _, raw := range []string{"1", "true", " T ", "yes", "y", "on", "enabled"} {
 		t.Setenv(key, raw)
 		if !EnvBool(key, false) {
@@ -46,5 +46,27 @@ func TestEdgeEnvironmentParsing(t *testing.T) {
 	t.Setenv(key, "")
 	if EnvOr(key, "default") != "default" {
 		t.Fatal("missing string fallback")
+	}
+}
+
+func TestEdgeEnvHelpersReadNewPrefix(t *testing.T) {
+	t.Setenv("NEXUS_HILBERT_TEST_ENV_NOTIFY", "enabled")
+	if !EnvBool("NEXUS_HILBERT_TEST_ENV_NOTIFY", false) {
+		t.Fatal("EnvBool did not read the new prefix")
+	}
+
+	t.Setenv("NEXUS_HILBERT_TEST_ENV_COUNT", "0")
+	if EnvInt("NEXUS_HILBERT_TEST_ENV_COUNT", 7) != 7 {
+		t.Fatal("EnvInt lost positive fallback for the new prefix")
+	}
+
+	t.Setenv("NEXUS_HILBERT_TEST_ENV_WAIT", "-1s")
+	if EnvDuration("NEXUS_HILBERT_TEST_ENV_WAIT", time.Minute) != time.Minute {
+		t.Fatal("EnvDuration lost positive fallback for the new prefix")
+	}
+
+	t.Setenv("NEXUS_HILBERT_TEST_ENV_STR", "new")
+	if EnvOr("NEXUS_HILBERT_TEST_ENV_STR", "default") != "new" {
+		t.Fatal("EnvOr did not read the new prefix")
 	}
 }

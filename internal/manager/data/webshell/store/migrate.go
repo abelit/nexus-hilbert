@@ -8,12 +8,21 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/ongridio/ongrid/internal/manager/model/webshell"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/manager/model/webshell"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
-// Migrate runs AutoMigrate for the webshell_sessions table.
+// Migrate runs AutoMigrate for the webshell tables. Pre-rebrand installs used
+// ongrid_user_id; rename it first so AutoMigrate does not add a second column
+// and silently orphan the existing ownership checks.
 func Migrate(db *gorm.DB) error {
+	for _, model := range []any{&webshell.Session{}, &webshell.Credential{}, &webshell.KnownHost{}} {
+		if db.Migrator().HasColumn(model, "ongrid_user_id") {
+			if err := db.Migrator().RenameColumn(model, "ongrid_user_id", "user_id"); err != nil {
+				return err
+			}
+		}
+	}
 	return db.AutoMigrate(&webshell.Session{}, &webshell.Credential{}, &webshell.KnownHost{})
 }
 
@@ -24,7 +33,7 @@ func (r *Repo) CreateCredential(ctx context.Context, credential *webshell.Creden
 func (r *Repo) ListCredentials(ctx context.Context, userID, deviceID uint64) ([]*webshell.Credential, error) {
 	var out []*webshell.Credential
 	err := r.db.WithContext(ctx).
-		Where("ongrid_user_id = ? AND device_id = ?", userID, deviceID).
+		Where("user_id = ? AND device_id = ?", userID, deviceID).
 		Order("label asc").Find(&out).Error
 	return out, err
 }
@@ -32,7 +41,7 @@ func (r *Repo) ListCredentials(ctx context.Context, userID, deviceID uint64) ([]
 func (r *Repo) GetCredential(ctx context.Context, id, userID, deviceID uint64) (*webshell.Credential, error) {
 	var out webshell.Credential
 	err := r.db.WithContext(ctx).
-		Where("id = ? AND ongrid_user_id = ? AND device_id = ?", id, userID, deviceID).
+		Where("id = ? AND user_id = ? AND device_id = ?", id, userID, deviceID).
 		First(&out).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, errs.ErrNotFound
@@ -42,7 +51,7 @@ func (r *Repo) GetCredential(ctx context.Context, id, userID, deviceID uint64) (
 
 func (r *Repo) DeleteCredential(ctx context.Context, id, userID, deviceID uint64) error {
 	res := r.db.WithContext(ctx).
-		Where("id = ? AND ongrid_user_id = ? AND device_id = ?", id, userID, deviceID).
+		Where("id = ? AND user_id = ? AND device_id = ?", id, userID, deviceID).
 		Delete(&webshell.Credential{})
 	if res.Error != nil {
 		return res.Error
@@ -55,14 +64,14 @@ func (r *Repo) DeleteCredential(ctx context.Context, id, userID, deviceID uint64
 
 func (r *Repo) MarkCredentialUsed(ctx context.Context, id, userID, deviceID uint64, at time.Time) error {
 	return r.db.WithContext(ctx).Model(&webshell.Credential{}).
-		Where("id = ? AND ongrid_user_id = ? AND device_id = ?", id, userID, deviceID).
+		Where("id = ? AND user_id = ? AND device_id = ?", id, userID, deviceID).
 		Update("last_used_at", at).Error
 }
 
 func (r *Repo) GetKnownHost(ctx context.Context, userID, deviceID uint64, port uint16) (*webshell.KnownHost, error) {
 	var out webshell.KnownHost
 	err := r.db.WithContext(ctx).
-		Where("ongrid_user_id = ? AND device_id = ? AND ssh_port = ?", userID, deviceID, port).
+		Where("user_id = ? AND device_id = ? AND ssh_port = ?", userID, deviceID, port).
 		First(&out).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, errs.ErrNotFound
@@ -76,7 +85,7 @@ func (r *Repo) CreateKnownHost(ctx context.Context, host *webshell.KnownHost) er
 
 func (r *Repo) DeleteKnownHost(ctx context.Context, userID, deviceID uint64, port uint16) error {
 	return r.db.WithContext(ctx).
-		Where("ongrid_user_id = ? AND device_id = ? AND ssh_port = ?", userID, deviceID, port).
+		Where("user_id = ? AND device_id = ? AND ssh_port = ?", userID, deviceID, port).
 		Delete(&webshell.KnownHost{}).Error
 }
 

@@ -8,7 +8,7 @@ import { useAuth } from '@/store/auth';
 import { ToastProvider } from '../components/Toast';
 import { ModelForm } from './Models';
 
-beforeEach(() => localStorage.setItem('ongrid-locale', 'zh-CN'));
+beforeEach(() => localStorage.setItem('nexus-hilbert-locale', 'zh-CN'));
 
 const attribute = {
   id: 1,

@@ -4,7 +4,7 @@ Status: implemented.
 
 ## Scope
 
-Keep `cmd/ongrid-edge` responsible for command parsing, configuration, dependency
+Keep `cmd/nexus-hilbert-edge` responsible for command parsing, configuration, dependency
 assembly, process signals and exit status. Move runtime implementations to their
 existing Edge owners or focused subpackages, without changing CLI arguments,
 environment defaults, enrollment payloads, credential formats, permissions,
@@ -19,7 +19,7 @@ plugin registration order or telemetry configuration.
 - `bootstrap_collector.go` and `bootstrap_plugins.go` assemble the existing
   collectors and plugins. The collector type bridge remains beside its wiring.
   Platform paths, capability registration, data-plane mode selection and the
-  already thin Kubernetes upgrade command remain in `cmd/ongrid-edge`.
+  already thin Kubernetes upgrade command remain in `cmd/nexus-hilbert-edge`.
 - `internal/edgeagent/k8s` owns cluster enrollment, persisted credentials,
   telemetry Secret updates and application metrics scope loading. The command
   passes the linker-provided version explicitly. Identity discovery precedes

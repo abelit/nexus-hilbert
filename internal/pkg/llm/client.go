@@ -26,8 +26,8 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/ongridio/ongrid/internal/pkg/tracing"
-	"github.com/ongridio/ongrid/internal/pkg/zhipuauth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
+	"github.com/abelit/nexus-hilbert/internal/pkg/zhipuauth"
 )
 
 // Sentinel errors.
@@ -425,7 +425,7 @@ func (c *openaiClient) Chat(ctx context.Context, req ChatReq) (result *ChatResp,
 	}
 	span, callbackOwned := tracing.ModelCallbackSpan(ctx)
 	if !callbackOwned {
-		ctx, span = otel.Tracer("github.com/ongridio/ongrid/internal/pkg/llm").Start(ctx, "chat "+model, trace.WithSpanKind(trace.SpanKindClient))
+		ctx, span = otel.Tracer("github.com/abelit/nexus-hilbert/internal/pkg/llm").Start(ctx, "chat "+model, trace.WithSpanKind(trace.SpanKindClient))
 		defer func() { tracing.EndSpan(span, retErr) }()
 	}
 	span.SetAttributes(attribute.String("gen_ai.operation.name", "chat"), attribute.String("gen_ai.request.model", model))
@@ -459,7 +459,7 @@ func (c *openaiClient) Chat(ctx context.Context, req ChatReq) (result *ChatResp,
 		effort = "default"
 	}
 	// Record the request choice, not an inferred provider compute budget.
-	span.SetAttributes(attribute.String("ongrid.llm.reasoning_effort", effort))
+	span.SetAttributes(attribute.String("nexus_hilbert.llm.reasoning_effort", effort))
 	if !callbackOwned {
 		tracing.RecordAgentContent(span, "input.value", sdkReq.Messages)
 	}

@@ -63,7 +63,7 @@ test.describe('live frontend interaction', () => {
 
   test('Kubernetes cluster detail switches every resource view', async ({ page }) => {
     await page.goto('/clusters');
-    const token = await page.evaluate(() => JSON.parse(localStorage.getItem('ongrid.auth')!).state.token);
+    const token = await page.evaluate(() => JSON.parse(localStorage.getItem('nexus-hilbert.auth')!).state.token);
     const response = await page.request.get('/api/v1/k8s/clusters', { headers: { Authorization: `Bearer ${token}` } });
     expect(response.ok()).toBe(true);
     const { items } = await response.json();

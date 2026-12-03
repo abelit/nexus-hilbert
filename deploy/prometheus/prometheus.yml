@@ -1,7 +1,7 @@
 # Dev-compose Prometheus config (ADR-009).
 # Bind-mounted into the prometheus container at /etc/prometheus/prometheus.yml.
 # remote_write receiver is enabled via command-line flag in docker-compose.yml,
-# so this file only configures self-scrape + scrape of ongrid manager.
+# so this file only configures self-scrape + scrape of the Nexus Hilbert manager.
 
 global:
   scrape_interval: 30s
@@ -13,17 +13,17 @@ scrape_configs:
     static_configs:
       - targets: ['localhost:9090']
 
-  - job_name: 'ongrid-manager'
+  - job_name: 'nexus-hilbert-manager'
     static_configs:
-      - targets: ['ongrid:9100']
+      - targets: ['nexus-hilbert-manager:9100']
     scrape_interval: 15s
 
-  - job_name: 'ongrid-cmdb'
+  - job_name: 'nexus-hilbert-cmdb'
     static_configs:
-      - targets: ['ongrid-cmdb:9102']
+      - targets: ['nexus-hilbert-cmdb:9102']
     scrape_interval: 15s
 
-  - job_name: 'ongrid-traces-gateway'
+  - job_name: 'nexus-hilbert-traces-gateway'
     static_configs:
       - targets: ['profiles-gateway:8888']
 

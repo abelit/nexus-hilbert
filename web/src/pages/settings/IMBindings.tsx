@@ -65,7 +65,7 @@ export function IMBindings({ apps }: { apps: IMApp[] }) {
  return <Card className="p-4 space-y-3">
   <h3 className="text-sm font-medium text-zinc-100">{tr('我的 IM 审批身份','My IM approval identities')}</h3>
   <p className="text-xs text-zinc-400">{tr('绑定后可在机器人消息中批准或拒绝操作。每次审批仍会检查当前管理员权限。','Bind your account to approve or reject bot requests. Current administrator permissions are checked for every decision.')}</p>
-  {disabled ? <p className="text-xs text-zinc-500">{tr('原生审批尚未启用，仍可通过消息中的链接在 Ongrid 审批。','Native approvals are not enabled. Use the link in bot messages to approve in Ongrid.')}</p> : <>
+  {disabled ? <p className="text-xs text-zinc-500">{tr('原生审批尚未启用，仍可通过消息中的链接在 Nexus Hilbert 审批。','Native approvals are not enabled. Use the link in bot messages to approve in Nexus Hilbert.')}</p> : <>
    <ol className="space-y-1 text-xs text-zinc-400">
     <li>{tr('1. 选择机器人，生成你自己账号的一次性绑定码。','1. Select a bot and generate a one-time code for your account.')}</li>
     <li>{tr('2. 私聊机器人发送绑定命令，本页面会自动检测。','2. Send the binding command privately to the bot. This page checks automatically.')}</li>
@@ -81,8 +81,8 @@ export function IMBindings({ apps }: { apps: IMApp[] }) {
    {challenge && <div className="space-y-3 rounded-md border border-zinc-800 bg-zinc-900 p-3 text-sm text-zinc-300">
     {expired && <p role="status" className="text-amber-500">{tr('绑定码已失效，请点击「开始绑定」重新生成。','The binding code expired. Select Start binding to generate another.')}</p>}
     {!expired && <>{!challenge.claimed && <p>{tr('在所选机器人私聊中发送以下口令，十分钟内有效。不要发送到群聊。','Send the command below in a private chat with the selected bot within ten minutes. Do not post it in a group.')}</p>}
-    {!challenge.claimed && challenge.code && <code className="block select-all break-all text-xs">{apps.find(a=>String(a.id)===appID)?.provider==='slack'?'/ongrid-bind':'/bind'} {challenge.code}</code>}
-    {!challenge.claimed && challenge.code && <Button size="sm" variant="outline" disabled={busy} onClick={()=>void action(async()=>{await navigator.clipboard.writeText(`${apps.find(a=>String(a.id)===appID)?.provider==='slack'?'/ongrid-bind':'/bind'} ${challenge.code}`);setNotice(tr('绑定命令已复制，请只发送给所选机器人。','Command copied. Send it only to the selected bot.'));})}>{tr('复制绑定命令','Copy binding command')}</Button>}
+    {!challenge.claimed && challenge.code && <code className="block select-all break-all text-xs">{apps.find(a=>String(a.id)===appID)?.provider==='slack'?'/nexus-hilbert-bind':'/bind'} {challenge.code}</code>}
+    {!challenge.claimed && challenge.code && <Button size="sm" variant="outline" disabled={busy} onClick={()=>void action(async()=>{await navigator.clipboard.writeText(`${apps.find(a=>String(a.id)===appID)?.provider==='slack'?'/nexus-hilbert-bind':'/bind'} ${challenge.code}`);setNotice(tr('绑定命令已复制，请只发送给所选机器人。','Command copied. Send it only to the selected bot.'));})}>{tr('复制绑定命令','Copy binding command')}</Button>}
     {!challenge.claimed && <Button size="sm" variant="outline" disabled={busy} onClick={()=>void action(async()=>{const r=await request<Envelope<Challenge>>('GET',`/im/bindings/challenges/${challenge.id}`);setChallenge(old=>old?.id===r.data.id?{...old,...r.data}:old);})}>{tr('检查平台确认','Check platform confirmation')}</Button>}
     {challenge.claimed && <><p>{tr('机器人已收到绑定请求。请确认刚才是你本人发送的绑定命令。','The bot received your binding request. Confirm that you personally sent the command.')}</p><p className="break-all">{tr('请核对这是你的平台账号：','Verify this is your platform identity:')} {identityLabel(challenge.subject)}</p><Button variant="primary" size="sm" disabled={busy} onClick={()=>void action(async()=>{await request('POST',`/im/bindings/challenges/${challenge.id}/confirm`);setChallenge(null);await refresh();setNotice(tr('绑定成功，可以返回飞书等 IM 点击有效的审批卡片。绑定不会执行任何操作。','Account bound. You can now use valid approval cards in your IM app. Binding does not execute operations.'));})}>{tr('确认绑定此账号','Confirm this identity')}</Button></>}
     </>}

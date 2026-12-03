@@ -1,7 +1,7 @@
 package feishu
 
 import (
-	"github.com/ongridio/ongrid/internal/manager/biz/imbridge/imformat"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge/imformat"
 	"strings"
 	"testing"
 )

@@ -19,8 +19,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 	collectortrace "go.opentelemetry.io/proto/otlp/collector/trace/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -30,9 +31,9 @@ import (
 )
 
 // Run with host PIDs in isolated Linux network/mount namespaces, BPF capabilities and
-// ONGRID_TEST_AUTOAPM_BIN_DIR pointing to the pinned OBI/Collector binaries.
+// NEXUS_HILBERT_TEST_AUTOAPM_BIN_DIR pointing to the pinned OBI/Collector binaries.
 func TestOBIFixtureProcess(t *testing.T) {
-	port := os.Getenv("ONGRID_TEST_AUTOAPM_APP_PORT")
+	port := envcompat.Get("TEST_AUTOAPM_APP_PORT")
 	if port == "" {
 		t.Skip("subprocess helper")
 	}
@@ -83,7 +84,7 @@ func (p *capturePusher) count(metric string) float64 {
 	defer p.mu.Unlock()
 	var count float64
 	for _, s := range p.samples {
-		if s.Name == metric && s.Labels["service_name"] == "orders" && s.Labels["service_namespace"] == "trade" && s.Labels["deployment_environment_name"] == "acceptance" && s.Labels["ongrid_instrumentation_source"] == "obi" && s.Value > count {
+		if s.Name == metric && s.Labels["service_name"] == "orders" && s.Labels["service_namespace"] == "trade" && s.Labels["deployment_environment_name"] == "acceptance" && s.Labels["nexus_hilbert_instrumentation_source"] == "obi" && s.Value > count {
 			count = s.Value
 		}
 	}
@@ -95,7 +96,7 @@ func (p *capturePusher) hasGoRuntime(instance string) bool {
 	defer p.mu.Unlock()
 	found := map[string]bool{}
 	for _, s := range p.samples {
-		if s.Labels["service_name"] == "orders" && s.Labels["service_namespace"] == "trade" && s.Labels["service_instance_id"] == instance && s.Labels["ongrid_instrumentation_source"] == "obi" {
+		if s.Labels["service_name"] == "orders" && s.Labels["service_namespace"] == "trade" && s.Labels["service_instance_id"] == instance && s.Labels["nexus_hilbert_instrumentation_source"] == "obi" {
 			found[s.Name] = true
 		}
 	}
@@ -108,7 +109,7 @@ func (p *capturePusher) hasGoRuntime(instance string) bool {
 }
 
 func TestOBISelectiveIntegration(t *testing.T) {
-	bin := os.Getenv("ONGRID_TEST_AUTOAPM_BIN_DIR")
+	bin := envcompat.Get("TEST_AUTOAPM_BIN_DIR")
 	if bin == "" {
 		t.Skip("requires isolated Linux and pinned OBI/Collector binaries")
 	}
@@ -121,7 +122,7 @@ func TestOBISelectiveIntegration(t *testing.T) {
 	startFixture := func(port, instance string) *exec.Cmd {
 		t.Helper()
 		cmd := exec.CommandContext(ctx, exe, "-test.run=^TestOBIFixtureProcess$")
-		cmd.Env = append(os.Environ(), "ONGRID_TEST_AUTOAPM_APP_PORT="+port, "OTEL_RESOURCE_ATTRIBUTES=service.instance.id="+instance)
+		cmd.Env = append(os.Environ(), "NEXUS_HILBERT_TEST_AUTOAPM_APP_PORT="+port, "OTEL_RESOURCE_ATTRIBUTES=service.instance.id="+instance)
 		if err := cmd.Start(); err != nil {
 			t.Fatal(err)
 		}

@@ -11,7 +11,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 )
 
 type streamRepoFunc func(context.Context) ([]*model.ImApp, error)

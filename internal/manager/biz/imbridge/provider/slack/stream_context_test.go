@@ -13,7 +13,7 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 )
 
 // A Socket Mode socket is idle most of the time, which parks Run inside

@@ -7,10 +7,10 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	topologybiz "github.com/ongridio/ongrid/internal/manager/biz/topology"
-	topologymodel "github.com/ongridio/ongrid/internal/manager/model/topology"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	topologybiz "github.com/abelit/nexus-hilbert/internal/manager/biz/topology"
+	topologymodel "github.com/abelit/nexus-hilbert/internal/manager/model/topology"
 )
 
 const (

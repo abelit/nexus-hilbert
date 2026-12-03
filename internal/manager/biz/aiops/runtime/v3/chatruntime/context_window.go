@@ -3,9 +3,9 @@ package chatruntime
 import (
 	"context"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/graph"
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/graph"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 type contextStore interface {

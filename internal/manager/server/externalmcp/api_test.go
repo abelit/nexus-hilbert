@@ -16,16 +16,16 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/externalmcp"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/integrationauth"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 	"github.com/stretchr/testify/require"
 )
 
 func apiFixture(t *testing.T, router chi.Router, writes bool) map[string]*biz.Tool {
 	t.Helper()
-	t.Setenv("ONGRID_SECRET_KEY", "test-only-external-api-encryption-key")
+	t.Setenv("NEXUS_HILBERT_SECRET_KEY", "test-only-external-api-encryption-key")
 	tools, err := APITools(router, writes)
 	require.NoError(t, err)
 	catalog, err := biz.NewCatalog(tools)

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 )
 
 func TestQueryIncidentsTool_Info(t *testing.T) {

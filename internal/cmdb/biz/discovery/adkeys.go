@@ -4,9 +4,9 @@ import (
 	"context"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/cmdb/biz/discovery/catalog"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	discoverymodel "github.com/ongridio/ongrid/internal/cmdb/model/discovery"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery/catalog"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	discoverymodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/discovery"
 )
 
 // Which fields a target can collect.

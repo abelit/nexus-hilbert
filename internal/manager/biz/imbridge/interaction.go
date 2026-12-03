@@ -9,17 +9,17 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	approval "github.com/ongridio/ongrid/internal/manager/model/approval"
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/secretbox"
+	approval "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/secretbox"
 	"log/slog"
 	"strings"
 	"sync"
 	"time"
 )
 
-// ErrIdentityUnbound 表示已校验卡片所属消息，但点击者尚未关联 Ongrid 账号。
+// ErrIdentityUnbound 表示已校验卡片所属消息，但点击者尚未关联 Nexus Hilbert 账号。
 // 保留 Forbidden 错误链，供其他渠道沿用原有拒绝处理。
 var ErrIdentityUnbound = fmt.Errorf("IM identity not bound: %w", errs.ErrForbidden)
 
