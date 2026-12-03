@@ -46,7 +46,7 @@ func openDB(t *testing.T) *gorm.DB {
 }
 
 func TestCloudBashChain_CredentialInjectedOnApprove(t *testing.T) {
-	t.Setenv("ONGRID_SECRET_KEY", "integration-test-key-please-rotate")
+	t.Setenv("NEXUS_HILBERT_SECRET_KEY", "integration-test-key-please-rotate")
 	ctx := context.Background()
 	db := openDB(t)
 
@@ -124,7 +124,7 @@ func TestCloudBashChain_CredentialInjectedOnApprove(t *testing.T) {
 }
 
 func TestCloudBashChain_RejectDoesNotRun(t *testing.T) {
-	t.Setenv("ONGRID_SECRET_KEY", "integration-test-key")
+	t.Setenv("NEXUS_HILBERT_SECRET_KEY", "integration-test-key")
 	ctx := context.Background()
 	db := openDB(t)
 	approvalUC := bizapproval.NewUsecase(approvalstore.NewRepo(db), nil)

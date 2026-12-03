@@ -31,7 +31,7 @@ func TestPreauthorizedIMDecisionPersistsRealActorAndExecutesOnce(t *testing.T) {
 }
 func testDecision(t *testing.T, preauthorized bool) {
 	t.Helper()
-	t.Setenv("ONGRID_SECRET_KEY", "local-im-approval-test-key")
+	t.Setenv("NEXUS_HILBERT_SECRET_KEY", "local-im-approval-test-key")
 	var dialector gorm.Dialector = sqlite.Open(filepath.Join(t.TempDir(), "im.db"))
 	if dsn := envcompat.Get("IM_TEST_MYSQL_DSN"); dsn != "" {
 		dialector = mysql.Open(dsn)

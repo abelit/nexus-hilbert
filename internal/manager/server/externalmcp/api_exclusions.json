@@ -112,6 +112,21 @@
   {"method":"GET","path":"/v1/observability/monitoring-connections/health","reason":"Connection health probes disclose external endpoints; console-only."},
   {"method":"POST","path":"/v1/observability/monitoring-connections/test","reason":"Connection probes use administrator-entered credentials; console-only."},
   {"method":"PUT","path":"/v1/observability/monitoring-connections/{id}","reason":"CI monitoring connections carry external Grafana/Prometheus credentials; console-only configuration."},
+  {"method":"PUT","path":"/v1/observability/monitoring-connections/platform","reason":"The platform monitoring connection carries external Grafana/Prometheus credentials; console-only configuration."},
   {"method":"DELETE","path":"/v1/observability/monitoring-connections/{id}","reason":"CI monitoring connections carry external Grafana/Prometheus credentials; console-only configuration."},
-  {"method":"POST","path":"/v1/observability/monitoring-connections/{id}/test","reason":"Connection probes use stored external credentials; console-only."}
+  {"method":"POST","path":"/v1/observability/monitoring-connections/{id}/test","reason":"Connection probes use stored external credentials; console-only."},
+  {"method":"POST","path":"/v1/devices/{device_id}/powershell","reason":"PowerShell exec runs an arbitrary host command and requires the interactive console; not exposed as an external API tool."},
+  {"method":"GET","path":"/v1/devices/{device_id}/vnc","reason":"VNC is an interactive browser console endpoint; not exposed as an external API tool."},
+  {"method":"GET","path":"/v1/devices/{device_id}/rdp","reason":"RDP is an interactive browser console endpoint; not exposed as an external API tool."},
+  {"method":"POST","path":"/v1/devices/{device_id}/vnc/tickets","reason":"VNC tickets are short-lived browser capabilities for the interactive console; not exposed as an external API tool."},
+  {"method":"POST","path":"/v1/devices/{device_id}/rdp/tickets","reason":"RDP tickets are short-lived browser capabilities for the interactive console; not exposed as an external API tool."},
+  {"method":"GET","path":"/v1/devices/{device_id}/files","reason":"Device files are browsed through the interactive file manager; not exposed as an external API tool."},
+  {"method":"POST","path":"/v1/devices/{device_id}/files","reason":"Device file uploads require the interactive file manager."},
+  {"method":"GET","path":"/v1/devices/{device_id}/files/{name}","reason":"Device files are browsed through the interactive file manager; not exposed as an external API tool."},
+  {"method":"GET","path":"/v1/devices/{device_id}/fm/download","reason":"File-manager downloads are interactive console capabilities."},
+  {"method":"GET","path":"/v1/devices/{device_id}/fm/list","reason":"File-manager listings are interactive console capabilities."},
+  {"method":"GET","path":"/v1/devices/{device_id}/fm/roots","reason":"File-manager roots are interactive console capabilities."},
+  {"method":"POST","path":"/v1/devices/{device_id}/fm/mkdir","reason":"File-manager mutations require the interactive console."},
+  {"method":"POST","path":"/v1/devices/{device_id}/fm/rename","reason":"File-manager mutations require the interactive console."},
+  {"method":"POST","path":"/v1/devices/{device_id}/fm/upload","reason":"File-manager uploads require the interactive console."}
 ]

@@ -188,7 +188,7 @@ func dynamicRevoked(t *testing.T, env *testenv.Env, token, session, name string,
 func TestDynamicMCP_HotRegistrationLifecycle(t *testing.T) {
 	first := newDynamicMCP(t, "get_first", "get_second")
 	replacement := newDynamicMCP(t, "get_replacement")
-	env := testenv.Start(t, testenv.WithEnv("ONGRID_TOOLBAG_DEFERRAL_THRESHOLD", "1"))
+	env := testenv.Start(t, testenv.WithEnv("NEXUS_HILBERT_TOOLBAG_DEFERRAL_THRESHOLD", "1"))
 	token := env.LoginAdmin().AccessToken
 	session := createChatSession(t, env, token, "dynamic MCP lifecycle")
 	const name = "e2e_dynamic"
@@ -244,7 +244,7 @@ func TestDynamicMCP_HotRegistrationLifecycle(t *testing.T) {
 
 func TestDynamicMCP_BackgroundDiscoveryNotificationAndPolling(t *testing.T) {
 	m := newDynamicMCP(t, "get_before_notification")
-	env := testenv.Start(t, testenv.WithEnv("ONGRID_TOOLBAG_DEFERRAL_THRESHOLD", "1"))
+	env := testenv.Start(t, testenv.WithEnv("NEXUS_HILBERT_TOOLBAG_DEFERRAL_THRESHOLD", "1"))
 	token := env.LoginAdmin().AccessToken
 	session := createChatSession(t, env, token, "MCP notification refresh")
 	dynamicJSON(t, env, token, "PUT", "/api/v1/system-settings/agent/runtime_version", map[string]any{"value": "v2", "sensitive": false})

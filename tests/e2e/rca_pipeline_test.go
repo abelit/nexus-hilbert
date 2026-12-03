@@ -49,12 +49,12 @@ import (
 
 func TestRCA_InvestigationPipeline_F1(t *testing.T) {
 	env := testenv.Start(t,
-		testenv.WithEnv("ONGRID_ALERT_EVAL_INTERVAL", "2s"),
-		testenv.WithEnv("ONGRID_ALERT_ENABLED", "true"),
+		testenv.WithEnv("NEXUS_HILBERT_ALERT_EVAL_INTERVAL", "2s"),
+		testenv.WithEnv("NEXUS_HILBERT_ALERT_ENABLED", "true"),
 		// Gates the structured-RCA investigator wiring in main.go.
 		// Without this the POST endpoint returns 503 feature_disabled
 		// and no auto-spawn happens.
-		testenv.WithEnv("ONGRID_INVESTIGATOR_ENABLED", "true"),
+		testenv.WithEnv("NEXUS_HILBERT_INVESTIGATOR_ENABLED", "true"),
 	)
 	pair := env.LoginAdmin()
 

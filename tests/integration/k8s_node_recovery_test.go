@@ -168,9 +168,9 @@ func TestKubernetesNodeCredentialRecoveryChain(t *testing.T) {
 				}
 			}
 			for key, value := range map[string]string{
-				"ONGRID_EDGE_MODE": "k8s-node", "ONGRID_K8S_ROLE": "node", "ONGRID_K8S_MODE": "full-node", "ONGRID_K8S_NODE_UID": "",
-				"ONGRID_K8S_CLUSTER_ID": strconv.FormatUint(reg.Cluster.ID, 10), "ONGRID_K8S_BOOTSTRAP_TOKEN": reg.NodeBootstrapToken,
-				"ONGRID_MANAGER_PUBLIC_URL": manager.URL, "ONGRID_K8S_SERVICE_ACCOUNT_DIR": accountDir, "ONGRID_K8S_CREDENTIAL_SECRET": "",
+				"NEXUS_HILBERT_EDGE_MODE": "k8s-node", "NEXUS_HILBERT_K8S_ROLE": "node", "NEXUS_HILBERT_K8S_MODE": "full-node", "NEXUS_HILBERT_K8S_NODE_UID": "",
+				"NEXUS_HILBERT_K8S_CLUSTER_ID": strconv.FormatUint(reg.Cluster.ID, 10), "NEXUS_HILBERT_K8S_BOOTSTRAP_TOKEN": reg.NodeBootstrapToken,
+				"NEXUS_HILBERT_MANAGER_PUBLIC_URL": manager.URL, "NEXUS_HILBERT_K8S_SERVICE_ACCOUNT_DIR": accountDir, "NEXUS_HILBERT_K8S_CREDENTIAL_SECRET": "",
 				"KUBERNETES_SERVICE_HOST": host, "KUBERNETES_SERVICE_PORT": port,
 			} {
 				t.Setenv(key, value)
@@ -192,8 +192,8 @@ func TestKubernetesNodeCredentialRecoveryChain(t *testing.T) {
 					if err := os.WriteFile(file, legacy, 0600); err != nil {
 						t.Fatal(err)
 					}
-					t.Setenv("ONGRID_K8S_NODE_NAME", tc.name)
-					t.Setenv("ONGRID_K8S_CREDENTIAL_FILE", file)
+					t.Setenv("NEXUS_HILBERT_K8S_NODE_NAME", tc.name)
+					t.Setenv("NEXUS_HILBERT_K8S_CREDENTIAL_FILE", file)
 					cfg := &config.Config{}
 					info, pending, err := edgek8s.EnsureEnrollment(ctx, cfg, "test", log)
 					if err != nil {

@@ -139,45 +139,45 @@ func Start(t *testing.T, opts ...Option) *Env {
 	pagesDir := t.TempDir()
 
 	managerEnv := map[string]string{
-		"ONGRID_HTTP_ADDR":           fmt.Sprintf("127.0.0.1:%d", port),
-		"ONGRID_METRICS_ADDR":        fmt.Sprintf("127.0.0.1:%d", metricsPort),
-		"ONGRID_TUNNEL_ADDR":         "127.0.0.1:0", // disabled in practice; never dialed from e2e
-		"ONGRID_DB_DIALECT":          "mysql",
-		"ONGRID_DB_DSN":              dsn,
-		"ONGRID_JWT_SECRET":          "test-jwt-secret-" + randomSuffix(),
-		"ONGRID_ADMIN_EMAIL":         env.AdminEmail,
-		"ONGRID_ADMIN_PASSWORD":      env.AdminPassword,
-		"ONGRID_PUBLIC_URL":          env.httpBase,
-		"ONGRID_PAGES_DIR":           pagesDir,
-		"ONGRID_CHAT_ATTACHMENT_DIR": t.TempDir(),
-		"ONGRID_PROM_ENABLED":        "true",
-		"ONGRID_PROM_URL":            env.prom.URL(),
-		"ONGRID_PROM_QUERY_URL":      env.prom.URL(),
-		"ONGRID_LOG_QUERY_URL":       "off", // disable Loki query tools in default e2e
-		"ONGRID_TRACE_QUERY_URL":     "off",
-		"ONGRID_OPENAI_API_KEY":      "fake-test-key",
-		"ONGRID_OPENAI_BASE_URL":     env.llm.URL() + "/v1",
-		"ONGRID_OPENAI_MODEL":        "fake-gpt",
-		"ONGRID_ANTHROPIC_API_KEY":   "fake-test-key",
-		"ONGRID_ANTHROPIC_BASE_URL":  env.llm.URL(),
-		"ONGRID_ANTHROPIC_MODEL":     "claude-fake",
-		"ONGRID_ZHIPU_API_KEY":       "fake-test-key",
-		"ONGRID_ZHIPU_BASE_URL":      env.llm.URL() + "/v1",
-		"ONGRID_ZHIPU_MODEL":         "glm-fake",
-		"ONGRID_ALERT_EVAL_INTERVAL": "30s",
+		"NEXUS_HILBERT_HTTP_ADDR":           fmt.Sprintf("127.0.0.1:%d", port),
+		"NEXUS_HILBERT_METRICS_ADDR":        fmt.Sprintf("127.0.0.1:%d", metricsPort),
+		"NEXUS_HILBERT_TUNNEL_ADDR":         "127.0.0.1:0", // disabled in practice; never dialed from e2e
+		"NEXUS_HILBERT_DB_DIALECT":          "mysql",
+		"NEXUS_HILBERT_DB_DSN":              dsn,
+		"NEXUS_HILBERT_JWT_SECRET":          "test-jwt-secret-" + randomSuffix(),
+		"NEXUS_HILBERT_ADMIN_EMAIL":         env.AdminEmail,
+		"NEXUS_HILBERT_ADMIN_PASSWORD":      env.AdminPassword,
+		"NEXUS_HILBERT_PUBLIC_URL":          env.httpBase,
+		"NEXUS_HILBERT_PAGES_DIR":           pagesDir,
+		"NEXUS_HILBERT_CHAT_ATTACHMENT_DIR": t.TempDir(),
+		"NEXUS_HILBERT_PROM_ENABLED":        "true",
+		"NEXUS_HILBERT_PROM_URL":            env.prom.URL(),
+		"NEXUS_HILBERT_PROM_QUERY_URL":      env.prom.URL(),
+		"NEXUS_HILBERT_LOG_QUERY_URL":       "off", // disable Loki query tools in default e2e
+		"NEXUS_HILBERT_TRACE_QUERY_URL":     "off",
+		"NEXUS_HILBERT_OPENAI_API_KEY":      "fake-test-key",
+		"NEXUS_HILBERT_OPENAI_BASE_URL":     env.llm.URL() + "/v1",
+		"NEXUS_HILBERT_OPENAI_MODEL":        "fake-gpt",
+		"NEXUS_HILBERT_ANTHROPIC_API_KEY":   "fake-test-key",
+		"NEXUS_HILBERT_ANTHROPIC_BASE_URL":  env.llm.URL(),
+		"NEXUS_HILBERT_ANTHROPIC_MODEL":     "claude-fake",
+		"NEXUS_HILBERT_ZHIPU_API_KEY":       "fake-test-key",
+		"NEXUS_HILBERT_ZHIPU_BASE_URL":      env.llm.URL() + "/v1",
+		"NEXUS_HILBERT_ZHIPU_MODEL":         "glm-fake",
+		"NEXUS_HILBERT_ALERT_EVAL_INTERVAL": "30s",
 		// Tell the chatruntime loader where to find the agent markdown.
 		// The manager binary is spawned in a tempdir so the default
 		// `./agents` path doesn't resolve to the repo. Without this,
 		// "incident-investigator" fails to register and the RCA worker
 		// errors out with "agent ... not found".
-		"ONGRID_BUILTIN_AGENTS_ROOT": filepath.Join(repoRoot(), "agents"),
-		"ONGRID_BUILTIN_SKILLS_ROOT": "",
+		"NEXUS_HILBERT_BUILTIN_AGENTS_ROOT": filepath.Join(repoRoot(), "agents"),
+		"NEXUS_HILBERT_BUILTIN_SKILLS_ROOT": "",
 		// No frontier broker in the harness — disable the geminio dial
 		// so manager comes up without waiting on a non-existent broker.
 		// Edge-tunnel-only features (webssh, edge reverse calls) error
 		// with frontierbound.ErrDisabled at the call site; tests that
 		// need them get marked t.Skip via RequireSecret-style gates.
-		"ONGRID_FRONTIER_DISABLED": "true",
+		"NEXUS_HILBERT_FRONTIER_DISABLED": "true",
 	}
 	for k, v := range cfg.extraEnv {
 		managerEnv[k] = v
@@ -613,7 +613,7 @@ func mergedEnv(envMap map[string]string) []string {
 	// a clean slate so the test fully controls config.
 	clean := parent[:0]
 	for _, kv := range parent {
-		if len(kv) >= 7 && kv[:7] == "ONGRID_" {
+		if len(kv) >= 7 && kv[:7] == "NEXUS_HILBERT_" {
 			continue
 		}
 		clean = append(clean, kv)

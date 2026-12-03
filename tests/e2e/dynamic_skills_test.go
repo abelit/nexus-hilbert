@@ -15,7 +15,7 @@ import (
 )
 
 func TestDynamicSkills_InstallLoadAndUninstall(t *testing.T) {
-	env := testenv.Start(t, testenv.WithEnv("ONGRID_SKILLS_ROOT", t.TempDir()))
+	env := testenv.Start(t, testenv.WithEnv("NEXUS_HILBERT_SKILLS_ROOT", t.TempDir()))
 	token := env.LoginAdmin().AccessToken
 	session := createChatSession(t, env, token, "skill hot registration")
 	const packID = "e2e-dynamic-skill"

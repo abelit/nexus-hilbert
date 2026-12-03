@@ -29,7 +29,7 @@ import (
 )
 
 func TestSkills_RegistryListed_L1(t *testing.T) {
-	env := testenv.Start(t, testenv.WithEnv("ONGRID_SKILLS_ROOT", t.TempDir()))
+	env := testenv.Start(t, testenv.WithEnv("NEXUS_HILBERT_SKILLS_ROOT", t.TempDir()))
 	pair := env.LoginAdmin()
 
 	// ─── unauth: bearer-less GET must 401 ─────────────────────────────────

@@ -18,7 +18,7 @@ import (
 )
 
 func TestAuth_RefreshAfterAccessExpiry_B2(t *testing.T) {
-	env := testenv.Start(t, testenv.WithEnv("ONGRID_JWT_ACCESS_TTL", "2s"))
+	env := testenv.Start(t, testenv.WithEnv("NEXUS_HILBERT_JWT_ACCESS_TTL", "2s"))
 
 	pair := env.LoginAdmin()
 

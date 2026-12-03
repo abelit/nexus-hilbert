@@ -21,8 +21,8 @@ import (
 
 func TestAlert_MetricRawEvaluatorFires_E1(t *testing.T) {
 	env := testenv.Start(t,
-		testenv.WithEnv("ONGRID_ALERT_EVAL_INTERVAL", "2s"),
-		testenv.WithEnv("ONGRID_ALERT_ENABLED", "true"),
+		testenv.WithEnv("NEXUS_HILBERT_ALERT_EVAL_INTERVAL", "2s"),
+		testenv.WithEnv("NEXUS_HILBERT_ALERT_ENABLED", "true"),
 	)
 	pair := env.LoginAdmin()
 
