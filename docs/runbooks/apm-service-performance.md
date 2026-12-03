@@ -1,6 +1,6 @@
 # 应用性能：接入、验收与告警排障
 
-适用版本：本分支使用 Tempo 2.10.0、Prometheus 2.54.0、Collector Contrib 0.157.0，复用当前日志后端和 Pyroscope。入口为「监控告警 → 应用性能」。不需要安装 Nexus Hilbert 自研语言探针。
+适用版本：本分支使用 Tempo 2.10.0、Prometheus 2.54.0、Collector Contrib 0.157.0，复用当前日志后端和 Pyroscope。入口为「可观测 → 应用性能」。不需要安装 Nexus Hilbert 自研语言探针。
 
 ## 内置 Manager 标识
 

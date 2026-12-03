@@ -4,7 +4,7 @@ Status: Accepted — 用户确认方案并授权实现，2026-09-07。
 
 ## 决策
 
-复用应用侧 OpenTelemetry SDK/Agent，经现有 Collector 写入 Tempo、Prometheus 和当前日志后端。APM 以 `(environment, service.namespace, service.name)` 为服务视图身份，实例单独关联。Manager 聚合查询，前端新增「监控告警 → 应用性能」。
+复用应用侧 OpenTelemetry SDK/Agent，经现有 Collector 写入 Tempo、Prometheus 和当前日志后端。APM 以 `(environment, service.namespace, service.name)` 为服务视图身份，实例单独关联。Manager 聚合查询，前端新增「可观测 → 应用性能」。
 
 2026-09-07 修订：用户确认将请求监控与 Trace 采样解耦，并要求支持 RPC。APM 默认查询应用原生 HTTP/RPC 请求指标，服务关系继续使用 Tempo service-graphs。Trace 派生指标保留为明确选择的样本视图，禁止静默回退或与应用指标相加，请求级告警只使用应用指标。
 

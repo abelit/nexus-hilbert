@@ -117,7 +117,7 @@ describe('Sidebar configurable sections', () => {
 
     expect(screen.getByRole('link', { name: '链路' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Agent' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '管理监控告警菜单' }));
+    await user.click(screen.getByRole('button', { name: '管理可观测菜单' }));
     expect(await screen.findByRole('checkbox', { name: '链路' })).toBeChecked();
     expect(screen.queryByRole('checkbox', { name: 'Agent' })).not.toBeInTheDocument();
   });
@@ -132,7 +132,7 @@ describe('Sidebar configurable sections', () => {
     expect(screen.getByRole('button', { name: '管理Agent菜单' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '管理知识库菜单' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '管理基础设施菜单' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '管理监控告警菜单' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '管理可观测菜单' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '管理日常菜单' })).toBeInTheDocument();
   });
 

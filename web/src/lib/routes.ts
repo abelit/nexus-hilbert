@@ -11,7 +11,7 @@
 import { tr as trInline } from '@/i18n/locale';
 import { cmdbPaletteRoutes } from '@/cmdb';
 
-export type AppRouteGroup = '主页' | 'Agent' | '知识库' | '基础设施' | 'CMDB' | '监控告警' | '工单管理' | '日常' | '设置' | '用户管理';
+export type AppRouteGroup = '主页' | 'Agent' | '知识库' | '基础设施' | 'CMDB' | '可观测' | '工单管理' | '日常' | '设置' | '用户管理';
 
 export type AppRoute = {
   path: string;
@@ -38,12 +38,12 @@ const ROUTE_DEFS: RouteDef[] = [
   { path: '/devices?roles=database', zh: '设备 / 数据库', en: 'Devices / Database', keywords: ['database', 'db', 'shujuku'], group: '基础设施' },
   { path: '/devices?roles=network', zh: '设备 / 网络设备', en: 'Devices / Network', keywords: ['network', 'switch', 'router', 'wangluo'], group: '基础设施' },
 
-  { path: '/monitor', zh: '监控', en: 'Monitor', keywords: ['monitor', 'metrics', 'jiankong'], group: '监控告警' },
-  { path: '/logs', zh: '日志', en: 'Logs', keywords: ['logs', 'rizhi'], group: '监控告警' },
-  { path: '/apm', zh: '服务', en: 'Services', keywords: ['apm', 'services', 'performance', '应用性能'], group: '监控告警' },
-  { path: '/traces', zh: '链路', en: 'Traces', keywords: ['traces', 'tracing', 'lianlu'], group: '监控告警' },
-  { path: '/alerts', zh: '告警', en: 'Alerts', keywords: ['alerts', 'incidents', 'gaojing'], group: '监控告警' },
-  { path: '/alerts/rules', zh: '告警规则', en: 'Alert rules', keywords: ['rules', 'guize'], group: '监控告警' },
+  { path: '/monitor', zh: '监控', en: 'Monitor', keywords: ['monitor', 'metrics', 'jiankong'], group: '可观测' },
+  { path: '/logs', zh: '日志', en: 'Logs', keywords: ['logs', 'rizhi'], group: '可观测' },
+  { path: '/apm', zh: '服务', en: 'Services', keywords: ['apm', 'services', 'performance', '应用性能'], group: '可观测' },
+  { path: '/traces', zh: '链路', en: 'Traces', keywords: ['traces', 'tracing', 'lianlu'], group: '可观测' },
+  { path: '/alerts', zh: '告警', en: 'Alerts', keywords: ['alerts', 'incidents', 'gaojing'], group: '可观测' },
+  { path: '/alerts/rules', zh: '告警规则', en: 'Alert rules', keywords: ['rules', 'guize'], group: '可观测' },
   { path: '/tickets', zh: '工单管理 / 事件中心', en: 'Tickets / Event center', keywords: ['tickets', 'itsm', 'dingtalk', 'gongdan', 'shijian'], group: '工单管理' },
 
   { path: '/settings/integrations', zh: '设置 / 集成', en: 'Settings / Integrations', keywords: ['settings', 'integrations', 'shezhi'], group: '设置' },

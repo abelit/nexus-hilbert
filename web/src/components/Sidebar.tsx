@@ -407,7 +407,7 @@ export function Sidebar() {
 
         <CollapsibleSection
           storageKey="observability"
-          title={tr('监控告警', 'Observability')}
+          title={tr('可观测', 'Observability')}
           defaultOpen={false}
           items={[
             { key: 'monitor', to: '/monitor', icon: ChartLine, label: tr('监控', 'Monitor') },
