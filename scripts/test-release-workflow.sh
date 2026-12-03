@@ -108,10 +108,11 @@ raise "missing package upload step" unless upload
 upload_path = upload.fetch("with").fetch("path")
 raise "release package artifact is not architecture-specific" unless upload_path.include?("linux-${{ matrix.arch }}.tar.xz")
 
-publish = edge.fetch("steps").find { |step| step["name"] == "Publish versioned Edge release to CNB" }
+publish = edge.fetch("steps").find { |step| step["name"] == "Publish Edge assets to GitHub Releases" }
 raise "missing Edge publish step" unless publish
-raise "Edge publish step must call the Make target" unless publish.fetch("run").include?("make publish-edge-version-attachments")
-raise "Edge publish step must use the CNB_TOKEN secret" unless publish.fetch("env").fetch("CNB_TOKEN") == "${{ secrets.CNB_TOKEN }}"
+raise "Edge publish step must build attachments" unless publish.fetch("run").include?("make build-edge-attachments")
+raise "Edge publish step must publish to GitHub" unless publish.fetch("run").include?("publish-release-assets.sh --target github")
+raise "Edge publish step must use the GitHub token" unless publish.fetch("env").fetch("GH_TOKEN") == "${{ secrets.GITHUB_TOKEN }}"
 go_setup = edge.fetch("steps").find { |step| step["name"] == "Set up Go" }
 raise "missing Edge Go setup step" unless go_setup
 raise "Edge Go toolchain must be exact for immutable binary comparison" unless go_setup.fetch("with").fetch("go-version") == "1.25.11"
@@ -144,7 +145,7 @@ grep -Eq '^RELEASE_IMAGE_DIGEST_DIR \?= dist/release-digests$' "$makefile" \
     || { echo "Makefile manager digest directory does not match the workflow artifacts" >&2; exit 1; }
 grep -Fq 'FROM --platform=$BUILDPLATFORM node:20-alpine AS builder' "$repo_root/deploy/Dockerfile.web" \
     || { echo "Web builder still runs once per emulated target architecture" >&2; exit 1; }
-[[ $(grep -Fc 'FROM --platform=$BUILDPLATFORM' "$repo_root/deploy/Dockerfile.ongrid-edge") -eq 5 ]] \
+[[ $(grep -Fc 'FROM --platform=$BUILDPLATFORM' "$repo_root/deploy/Dockerfile.nexus-hilbert-edge") -eq 5 ]] \
     || { echo "Edge build/download stages are not all pinned to the native build platform" >&2; exit 1; }
 
 if grep -Fq 'cnbcool/attachments:latest' "$makefile"; then
