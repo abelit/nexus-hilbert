@@ -53,6 +53,10 @@ func bootstrapSystem(cfg *config.Config, storage *storageModule, iam *iamModule,
 	systemHealthHandler := managerserversystemhealth.NewHandler(systemHealthSvc)
 	systemUpgradeSvc := managersvcsystemupgrade.New(managersvcsystemupgrade.Config{
 		CurrentVersion: version,
+		ReleaseAPIURL:  cfg.Upgrade.ReleaseAPIURL,
+		ReleaseAPIURLs: cfg.Upgrade.ReleaseAPIURLs,
+		DownloadBase:   cfg.Upgrade.DownloadBase,
+		Settings:       settings.settingSvc,
 	}, nil)
 	systemUpgradeHandler := managerserversystemupgrade.NewHandler(systemUpgradeSvc)
 

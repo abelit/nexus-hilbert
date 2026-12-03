@@ -91,6 +91,10 @@ cd web && npm test && npm run build && npm run lint
 ## 发版
 
 - 标准发布源：GitHub Releases（CI 从 GitHub-hosted runner 发布）。
+- 设置 → 升级默认从 GitHub Releases 读取版本元数据。GitHub 不可达的环境可用
+  `NEXUS_HILBERT_RELEASE_API_URLS`、`NEXUS_HILBERT_RELEASE_DOWNLOAD_BASE`
+  指向镜像，或由管理员在设置页填写；容器需要走宿主机代理时设置
+  `HTTPS_PROXY=http://host.docker.internal:7890`，并让代理接受 docker 网桥连接。
 - 每套客户环境把对应 tag 同步到自己的 RustFS：
   `scripts/sync-release-assets.sh --from github --tag <tag> --to rustfs`。
 - 镜像与 Helm Chart 发布到 `harbor.aiops.cgzair.com/nexus-hilbert`。

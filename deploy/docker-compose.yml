@@ -174,6 +174,19 @@ services:
       # Comma-separated device paths writable through the file manager.
       # Reads can browse any path; the edge sandbox is always writable.
       NEXUS_HILBERT_DEVICE_FILE_ROOTS: ${NEXUS_HILBERT_DEVICE_FILE_ROOTS:-}
+      # Settings → Upgrade release feed. Defaults to GitHub Releases; point
+      # these at a reachable mirror when the manager cannot egress to GitHub.
+      # The admin UI can override them at runtime without a restart.
+      NEXUS_HILBERT_RELEASE_API_URL: ${NEXUS_HILBERT_RELEASE_API_URL:-}
+      NEXUS_HILBERT_RELEASE_API_URLS: ${NEXUS_HILBERT_RELEASE_API_URLS:-}
+      NEXUS_HILBERT_RELEASE_DOWNLOAD_BASE: ${NEXUS_HILBERT_RELEASE_DOWNLOAD_BASE:-}
+      # Optional outbound proxy for the release check (and other manager HTTP
+      # clients that use the default transport). Use host.docker.internal for a
+      # proxy on the Docker host; the proxy must accept connections from the
+      # docker bridge, not only 127.0.0.1.
+      HTTP_PROXY: ${HTTP_PROXY:-}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,::1,mysql,qdrant,rustfs,grafana,prometheus,loki,tempo,pyroscope,kkfileview,searxng,frontier,nexus-hilbert-cmdb}
     # No ./data bind mount in MySQL mode (data lives in the mysql_data
     # named volume on the mysql service).
     # if switching to sqlite: add bind mount here
@@ -208,6 +221,11 @@ services:
     # 9100 stays exposed for the host's Prometheus.
     ports:
       - "9100:9100"
+    # Lets HTTPS_PROXY point at a proxy running on the Docker host. Modern
+    # engines resolve the special host-gateway value; set
+    # NEXUS_HILBERT_HOST_GATEWAY to the docker bridge IP on older engines.
+    extra_hosts:
+      - "host.docker.internal:${NEXUS_HILBERT_HOST_GATEWAY:-host-gateway}"
     networks:
       nexus_hilbert_net:
         aliases:

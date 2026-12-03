@@ -44,6 +44,20 @@ const (
 	CategoryAgent     = "agent"     // AI agent behaviour toggles (write-action gate, …)
 	CategoryPlatform  = "platform"  // platform-wide infrastructure behaviour toggles
 	CategoryEdge      = "edge"      // Edge install entry points shown in the UI
+	CategoryUpgrade   = "upgrade"   // platform release feed used by the Settings → Upgrade page
+)
+
+// Well-known keys under CategoryUpgrade. The manager reads them on every
+// upgrade check so an admin edit takes effect without a restart. Empty values
+// fall back to the deployment environment and then to the built-in defaults.
+const (
+	// KeyReleaseAPISources is an ordered, newline- or comma-separated list of
+	// release metadata URLs. The first reachable source wins. Only absolute
+	// http(s) URLs without credentials, query, or fragment are accepted.
+	KeyReleaseAPISources = "release_api_urls"
+	// KeyReleaseDownloadBase is the base URL prepended to the versioned
+	// package names in the generated upgrade commands.
+	KeyReleaseDownloadBase = "download_base"
 )
 
 // Well-known keys under CategoryEdge. Both values are base URLs

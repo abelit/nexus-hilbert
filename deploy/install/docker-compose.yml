@@ -231,11 +231,27 @@ services:
       NEXUS_HILBERT_NOTIFY_DINGTALK_NAME: ${NEXUS_HILBERT_NOTIFY_DINGTALK_NAME:-dingtalk}
       NEXUS_HILBERT_NOTIFY_DINGTALK_WEBHOOK_URL: ${NEXUS_HILBERT_NOTIFY_DINGTALK_WEBHOOK_URL:-}
       NEXUS_HILBERT_NOTIFY_DINGTALK_SECRET: ${NEXUS_HILBERT_NOTIFY_DINGTALK_SECRET:-}
+      # Settings → Upgrade release feed. Empty uses the built-in GitHub
+      # sources; point these at the customer's mirror when GitHub is not
+      # reachable. The admin UI can override them at runtime.
+      NEXUS_HILBERT_RELEASE_API_URL: ${NEXUS_HILBERT_RELEASE_API_URL:-}
+      NEXUS_HILBERT_RELEASE_API_URLS: ${NEXUS_HILBERT_RELEASE_API_URLS:-}
+      NEXUS_HILBERT_RELEASE_DOWNLOAD_BASE: ${NEXUS_HILBERT_RELEASE_DOWNLOAD_BASE:-}
+      # Optional outbound proxy for the release check. host.docker.internal is
+      # wired below; the proxy must accept connections from the docker bridge.
+      HTTP_PROXY: ${HTTP_PROXY:-}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,::1,mysql,qdrant,rustfs,grafana,prometheus,loki,tempo,pyroscope,kkfileview,searxng,frontier,nexus-hilbert-cmdb}
     # ADR-008: HTTP API (8080) is no longer published to host — only the
     # nginx service (in this same compose network) talks to it. Metrics
     # port stays exposed so the host's Prometheus can scrape it.
     ports:
       - "${NEXUS_HILBERT_METRICS_PORT:-9100}:9100"
+    # Lets HTTPS_PROXY point at a proxy running on the Docker host. Modern
+    # engines resolve the special host-gateway value; install.sh / upgrade.sh
+    # backfill NEXUS_HILBERT_HOST_GATEWAY on older engines.
+    extra_hosts:
+      - "host.docker.internal:${NEXUS_HILBERT_HOST_GATEWAY:-host-gateway}"
     volumes:
       # Manager process logs (slog json output). Bind-mounted so operators
       # can `tail -f /var/log/nexus-hilbert/*.log` directly without docker exec

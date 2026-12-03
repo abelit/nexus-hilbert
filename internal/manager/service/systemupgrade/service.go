@@ -8,18 +8,35 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
+
+	settingmodel "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
 )
 
 const (
-	defaultReleaseMetadataURL = "https://api.github.com/repos/abelit/nexus-hilbert/releases/latest"
-	defaultGitHubReleaseURL   = defaultReleaseMetadataURL
+	// defaultReleaseMetadataURL is the static metadata asset published with
+	// every GitHub release. It carries download_base and avoids the
+	// unauthenticated API rate limit.
+	defaultReleaseMetadataURL = "https://github.com/abelit/nexus-hilbert/releases/latest/download/latest.json"
+	defaultGitHubReleaseURL   = "https://api.github.com/repos/abelit/nexus-hilbert/releases/latest"
 	defaultDownloadBase       = "https://github.com/abelit/nexus-hilbert/releases/download"
 	maxReleaseMetadataBytes   = 1 << 20
 )
+
+// SettingsReader is the narrow system_settings surface the service needs. The
+// concrete implementation is biz/setting.Service; defining the interface here
+// keeps the service independent of the settings storage layer.
+//
+// GetUncached is intentional: an admin edit saved by one manager replica must
+// apply to a check served by another, so the process-local settings cache is
+// not safe here.
+type SettingsReader interface {
+	GetUncached(ctx context.Context, category, key string) (string, bool, error)
+}
 
 type Config struct {
 	CurrentVersion string
@@ -27,11 +44,16 @@ type Config struct {
 	ReleaseAPIURLs []string
 	DownloadBase   string
 	Timeout        time.Duration
+	// Settings, when non-nil, lets an admin override the release source and
+	// download base from Settings → Upgrade. Values are read on every check so
+	// edits apply without a manager restart.
+	Settings SettingsReader
 }
 
 type Service struct {
 	cfg  Config
 	http *http.Client
+	log  *slog.Logger
 }
 
 type Info struct {
@@ -80,29 +102,88 @@ func New(cfg Config, client *http.Client) *Service {
 	if client == nil {
 		client = &http.Client{Timeout: cfg.Timeout}
 	}
-	return &Service{cfg: cfg, http: client}
+	return &Service{cfg: cfg, http: client, log: slog.Default()}
 }
 
 func (s *Service) Check(ctx context.Context) (*Info, error) {
+	urls, downloadBase := s.resolveReleaseSources(ctx)
 	var fetchErrs []error
-	for _, sourceURL := range s.cfg.ReleaseAPIURLs {
+	for _, sourceURL := range urls {
 		rel, err := s.fetchLatest(ctx, sourceURL)
 		if err != nil {
 			fetchErrs = append(fetchErrs, fmt.Errorf("%s: %w", sourceURL, err))
 			continue
 		}
-		return s.buildInfo(rel), nil
+		return s.buildInfo(rel, downloadBase), nil
 	}
 	return nil, fmt.Errorf("fetch latest release: %w", errors.Join(fetchErrs...))
 }
 
-func (s *Service) buildInfo(rel *releaseInfo) *Info {
+// resolveReleaseSources applies the admin-edited system_settings rows first,
+// then the deployment env/config values, then the built-in defaults. A
+// settings read failure falls back instead of failing the whole upgrade check:
+// the release fetch reports the actionable error, and the log keeps the DB
+// failure visible to operators.
+func (s *Service) resolveReleaseSources(ctx context.Context) ([]string, string) {
+	urls := s.cfg.ReleaseAPIURLs
+	downloadBase := s.cfg.DownloadBase
+
+	if s.cfg.Settings != nil {
+		if raw, ok, err := s.cfg.Settings.GetUncached(ctx, settingmodel.CategoryUpgrade, settingmodel.KeyReleaseAPISources); err != nil {
+			s.log.Warn("read upgrade release sources from settings", slog.Any("err", err))
+		} else if ok {
+			if parsed := splitReleaseURLs(raw); len(parsed) > 0 {
+				urls = parsed
+			}
+		}
+		if raw, ok, err := s.cfg.Settings.GetUncached(ctx, settingmodel.CategoryUpgrade, settingmodel.KeyReleaseDownloadBase); err != nil {
+			s.log.Warn("read upgrade download base from settings", slog.Any("err", err))
+		} else if ok && strings.TrimSpace(raw) != "" {
+			downloadBase = strings.TrimSpace(raw)
+		}
+	}
+
+	if len(urls) == 0 {
+		urls = []string{defaultReleaseMetadataURL, defaultGitHubReleaseURL}
+	}
+	if strings.TrimSpace(downloadBase) == "" {
+		downloadBase = defaultDownloadBase
+	}
+	return urls, strings.TrimSpace(downloadBase)
+}
+
+// splitReleaseURLs accepts the same one-per-line (or comma/semicolon) format
+// as the settings UI and keeps the order while removing duplicates.
+func splitReleaseURLs(raw string) []string {
+	parts := strings.FieldsFunc(raw, func(r rune) bool {
+		return r == ',' || r == ';' || r == '\n' || r == '\r' || r == '\t' || r == ' '
+	})
+	out := make([]string, 0, len(parts))
+	seen := make(map[string]struct{}, len(parts))
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		if _, ok := seen[part]; ok {
+			continue
+		}
+		seen[part] = struct{}{}
+		out = append(out, part)
+	}
+	return out
+}
+
+func (s *Service) buildInfo(rel *releaseInfo, fallbackDownloadBase string) *Info {
 	latest := strings.TrimSpace(rel.latestVersion)
 	cmp, comparable := compareVersions(s.cfg.CurrentVersion, latest)
 	updateAvailable := comparable && cmp < 0
 	downloadBase := strings.TrimSpace(rel.downloadBase)
 	if downloadBase == "" {
-		downloadBase = s.cfg.DownloadBase
+		downloadBase = strings.TrimSpace(fallbackDownloadBase)
+	}
+	if downloadBase == "" {
+		downloadBase = defaultDownloadBase
 	}
 	return &Info{
 		CurrentVersion:      strings.TrimSpace(s.cfg.CurrentVersion),

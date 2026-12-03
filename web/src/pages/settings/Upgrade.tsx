@@ -6,6 +6,7 @@ import {
   Clock3,
   Copy,
   ExternalLink,
+  Link2,
   Loader2,
   RefreshCw,
   ShieldCheck,
@@ -13,7 +14,8 @@ import {
 } from 'lucide-react';
 import { ApiError } from '@/api/client';
 import { checkSystemUpgrade, type UpgradeCommand, type UpgradeInfo } from '@/api/systemUpgrade';
-import { Button, Card } from '@/components/ui';
+import { deleteSetting, listSettings, setSetting } from '@/api/settings';
+import { Button, Card, Input, Label, Textarea } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import type { IconType } from '@/lib/icon';
 import { useI18n } from '@/i18n/locale';
@@ -103,11 +105,25 @@ export default function SettingsUpgrade() {
           </Button>
         </div>
         {err && (
-          <div className="mt-3 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
-            {err}
+          <div className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+            <div className="flex items-start gap-2">
+              <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+              <div className="min-w-0">
+                <div className="font-medium">{tr('无法获取最新版本', 'Could not check for updates')}</div>
+                <div className="mt-1 opacity-80">
+                  {tr(
+                    '无法从发布源获取版本信息。请检查网络，或在下方配置可访问的发布源。',
+                    'Could not read version information from the release source. Check the network, or configure a reachable source below.',
+                  )}
+                </div>
+                <div className="mt-2 break-all font-mono text-[11px] opacity-60">{err}</div>
+              </div>
+            </div>
           </div>
         )}
       </Card>
+
+      <ReleaseSourceCard onSaved={() => void run()} />
 
       {loading && !info ? (
         <Card className="flex h-32 items-center justify-center text-sm text-zinc-500">
@@ -128,6 +144,233 @@ export default function SettingsUpgrade() {
       )}
     </div>
   );
+}
+
+const UPGRADE_CATEGORY = 'upgrade';
+const RELEASE_API_URLS_KEY = 'release_api_urls';
+const RELEASE_DOWNLOAD_BASE_KEY = 'download_base';
+const MAX_RELEASE_SOURCES = 8;
+
+// ReleaseSourceCard lets an admin point the upgrade check at a reachable
+// mirror. Values live in system_settings and override the deployment env, so
+// a GitHub-blocked network can use an internal artifact host without a
+// restart.
+function ReleaseSourceCard({ onSaved }: { onSaved: () => void }) {
+  const { tr } = useI18n();
+  const [urlsText, setUrlsText] = useState('');
+  const [downloadBase, setDownloadBase] = useState('');
+  const [hasRow, setHasRow] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    listSettings(UPGRADE_CATEGORY)
+      .then((response) => {
+        if (cancelled) return;
+        const valueOf = (key: string) => response.items.find((item) => item.key === key)?.value ?? '';
+        setUrlsText(valueOf(RELEASE_API_URLS_KEY));
+        setDownloadBase(valueOf(RELEASE_DOWNLOAD_BASE_KEY));
+        setHasRow(
+          response.items.some(
+            (item) => item.key === RELEASE_API_URLS_KEY || item.key === RELEASE_DOWNLOAD_BASE_KEY,
+          ),
+        );
+        setError(null);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : String(err));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const onSave = useCallback(async () => {
+    const parsed = parseReleaseSources(urlsText, tr);
+    if (parsed.error) {
+      setError(parsed.error);
+      setNotice('');
+      return;
+    }
+    const base = downloadBase.trim();
+    const baseError = base === '' ? null : validateReleaseUrl(base, false, tr);
+    if (baseError) {
+      setError(baseError);
+      setNotice('');
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    setNotice('');
+    try {
+      const value = parsed.urls.join('\n');
+      await setSetting(UPGRADE_CATEGORY, RELEASE_API_URLS_KEY, value, false);
+      await setSetting(UPGRADE_CATEGORY, RELEASE_DOWNLOAD_BASE_KEY, base, false);
+      setUrlsText(value);
+      setHasRow(true);
+      setNotice(tr('已保存', 'Saved'));
+      onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSaving(false);
+    }
+  }, [downloadBase, onSaved, tr, urlsText]);
+
+  const onReset = useCallback(async () => {
+    setSaving(true);
+    setError(null);
+    setNotice('');
+    try {
+      await deleteSetting(UPGRADE_CATEGORY, RELEASE_API_URLS_KEY);
+      await deleteSetting(UPGRADE_CATEGORY, RELEASE_DOWNLOAD_BASE_KEY);
+      setUrlsText('');
+      setDownloadBase('');
+      setHasRow(false);
+      setNotice(tr('已恢复默认源', 'Restored default source'));
+      onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSaving(false);
+    }
+  }, [onSaved, tr]);
+
+  return (
+    <Card className="p-4">
+      <div className="flex items-center gap-2">
+        <Link2 size={14} className="text-zinc-400" />
+        <h2 className="text-sm font-medium text-zinc-100">{tr('发布源', 'Release source')}</h2>
+      </div>
+      <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+        {tr(
+          '升级检测按顺序请求这些地址，第一个成功的结果生效。留空则使用环境变量或默认的 GitHub 发布源。',
+          'Upgrade checks request these sources in order and use the first success. Empty values fall back to the environment or the default GitHub source.',
+        )}
+      </p>
+
+      {loading ? (
+        <div className="mt-4 flex h-10 items-center text-xs text-zinc-500">
+          <Loader2 size={13} className="mr-2 animate-spin" /> {tr('加载中…', 'Loading…')}
+        </div>
+      ) : (
+        <>
+          <div className="mt-4">
+            <Label htmlFor="release-api-urls">{tr('版本元数据地址', 'Release metadata URLs')}</Label>
+            <Textarea
+              id="release-api-urls"
+              rows={3}
+              spellCheck={false}
+              placeholder="https://mirror.example.com/nexus-hilbert/latest.json"
+              value={urlsText}
+              onChange={(event) => {
+                setUrlsText(event.target.value);
+                setNotice('');
+              }}
+            />
+            <p className="mt-1 text-[11px] leading-relaxed text-zinc-600">
+              {tr(
+                `每行一个 http(s) 地址，最多 ${MAX_RELEASE_SOURCES} 个。`,
+                `One http(s) URL per line, up to ${MAX_RELEASE_SOURCES}.`,
+              )}
+            </p>
+          </div>
+
+          <div className="mt-4">
+            <Label htmlFor="release-download-base">{tr('下载基址', 'Download base')}</Label>
+            <Input
+              id="release-download-base"
+              spellCheck={false}
+              placeholder="https://mirror.example.com/nexus-hilbert/releases/download"
+              value={downloadBase}
+              onChange={(event) => {
+                setDownloadBase(event.target.value);
+                setNotice('');
+              }}
+            />
+            <p className="mt-1 text-[11px] leading-relaxed text-zinc-600">
+              {tr(
+                '用于拼接升级命令中的安装包地址；留空使用默认 GitHub Releases。',
+                'Used to build package URLs in the upgrade commands; empty uses GitHub Releases.',
+              )}
+            </p>
+          </div>
+
+          <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">
+            {hasRow
+              ? tr('当前由界面配置，优先于部署环境变量。', 'Configured here; overrides the deployment environment.')
+              : tr('尚未保存，使用环境变量或默认源。', 'Not saved yet; using the environment or default source.')}
+          </p>
+
+          {error && <div className="mt-3 text-xs text-red-400">{error}</div>}
+
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Button type="button" variant="primary" disabled={saving} onClick={() => void onSave()}>
+              {saving ? <Loader2 size={13} className="mr-1.5 animate-spin" /> : null}
+              {tr('保存发布源', 'Save release source')}
+            </Button>
+            <Button type="button" variant="ghost" disabled={saving || !hasRow} onClick={() => void onReset()}>
+              {tr('恢复默认源', 'Restore default source')}
+            </Button>
+            {notice && <span className="text-xs text-emerald-400">{notice}</span>}
+          </div>
+        </>
+      )}
+    </Card>
+  );
+}
+
+function parseReleaseSources(
+  raw: string,
+  tr: (zh: string, en: string) => string,
+): { urls: string[]; error: string | null } {
+  const urls = [...new Set(raw.split(/[,\s;]+/).map((value) => value.trim()).filter(Boolean))];
+  if (urls.length > MAX_RELEASE_SOURCES) {
+    return {
+      urls,
+      error: tr(`最多 ${MAX_RELEASE_SOURCES} 个地址`, `At most ${MAX_RELEASE_SOURCES} URLs`),
+    };
+  }
+  for (const url of urls) {
+    const error = validateReleaseUrl(url, true, tr);
+    if (error) return { urls, error };
+  }
+  return { urls, error: null };
+}
+
+function validateReleaseUrl(
+  raw: string,
+  requirePath: boolean,
+  tr: (zh: string, en: string) => string,
+): string | null {
+  if (raw.length > 512) {
+    return tr('地址不能超过 512 个字符', 'URLs must be at most 512 characters');
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    return tr(
+      '必须是完整的 http(s) 地址，例如 https://mirror.example.com/latest.json',
+      'Must be a full http(s) URL, e.g. https://mirror.example.com/latest.json',
+    );
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return tr('地址必须使用 http 或 https', 'The URL must use http or https');
+  }
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    return tr('地址不能包含账号、查询参数或片段', 'The URL must not contain credentials, query, or fragment');
+  }
+  if (requirePath && (parsed.pathname === '' || parsed.pathname === '/')) {
+    return tr('版本元数据地址必须包含路径', 'The release metadata URL must include a path');
+  }
+  return null;
 }
 
 function VersionSummary({ info, publishedAt }: { info: UpgradeInfo; publishedAt: string | null }) {

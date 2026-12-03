@@ -22,6 +22,10 @@ env:
   RELEASE_TAG_PATTERN: '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
   RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
   EDGE_RELEASE_BASE_URL: ${{ vars.EDGE_RELEASE_BASE_URL || 'https://artifacts.aiops.cgzair.com/nexus-hilbert-edge/releases/download' }}
+  # Base URL for the manager packages published by this workflow. Keep it in
+  # sync with where the release assets actually live; the upgrade page reads it
+  # from latest.json to build its copy-paste commands.
+  MANAGER_RELEASE_BASE_URL: ${{ vars.MANAGER_RELEASE_BASE_URL || 'https://github.com/abelit/nexus-hilbert/releases/download' }}
   IMAGE_REGISTRY: ${{ vars.IMAGE_REGISTRY || 'harbor.aiops.cgzair.com' }}
   IMAGE_NAMESPACE: ${{ vars.IMAGE_NAMESPACE || 'nexus-hilbert' }}
 
@@ -483,7 +487,7 @@ jobs:
             "tag_name": "${tag}",
             "release_url": "https://github.com/abelit/nexus-hilbert/releases/tag/${tag}",
             "published_at": "${published_at}",
-            "download_base": "${EDGE_RELEASE_BASE_URL}",
+            "download_base": "${MANAGER_RELEASE_BASE_URL}",
             "assets": {
               "linux-amd64": {
                 "package": "nexus-hilbert-${tag}-linux-amd64.tar.xz",

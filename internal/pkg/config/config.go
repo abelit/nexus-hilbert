@@ -63,6 +63,7 @@ type Config struct {
 	Logs           LogsConfig
 	Traces         TracesConfig
 	Profiles       ProfilesConfig
+	Upgrade        SystemUpgradeConfig
 	PacketCapture  PacketCaptureConfig
 	Skills         SkillsConfig
 	FileStorage    CMDBFileStorageConfig
@@ -163,6 +164,23 @@ type TracesConfig struct {
 // ProfilesConfig wires the manager-side Pyroscope query proxy.
 type ProfilesConfig struct {
 	URL string
+}
+
+// SystemUpgradeConfig supplies the default release feed for the Settings →
+// Upgrade page. Admins can override both values in the UI; the env values here
+// are the fallback when no system_settings row exists.
+type SystemUpgradeConfig struct {
+	// ReleaseAPIURL is a single release metadata URL.
+	// env: NEXUS_HILBERT_RELEASE_API_URL; default built-in GitHub source.
+	ReleaseAPIURL string
+	// ReleaseAPIURLs is the ordered fallback list, comma/semicolon separated.
+	// It takes precedence over ReleaseAPIURL when set.
+	// env: NEXUS_HILBERT_RELEASE_API_URLS; default built-in GitHub sources.
+	ReleaseAPIURLs []string
+	// DownloadBase is prepended to versioned package names in the generated
+	// upgrade commands.
+	// env: NEXUS_HILBERT_RELEASE_DOWNLOAD_BASE; default GitHub Releases.
+	DownloadBase string
 }
 
 // PacketCaptureConfig wires optional private packet dissection. Manager still
@@ -530,6 +548,11 @@ func Load() (*Config, error) {
 		Logs:                    LogsConfig{URL: getOptionalURL("NEXUS_HILBERT_LOG_QUERY_URL", "http://loki:3100")},
 		Traces:                  TracesConfig{URL: getOptionalURL("NEXUS_HILBERT_TRACE_QUERY_URL", "http://tempo:3200")},
 		Profiles:                ProfilesConfig{URL: getOptionalURL("NEXUS_HILBERT_PROFILE_QUERY_URL", "http://pyroscope:4040")},
+		Upgrade: SystemUpgradeConfig{
+			ReleaseAPIURL:  strings.TrimSpace(getEnv("NEXUS_HILBERT_RELEASE_API_URL", "")),
+			ReleaseAPIURLs: getEnvCSV("NEXUS_HILBERT_RELEASE_API_URLS", nil),
+			DownloadBase:   strings.TrimSpace(getEnv("NEXUS_HILBERT_RELEASE_DOWNLOAD_BASE", "")),
+		},
 		FileStorage: CMDBFileStorageConfig{
 			LocalDir:           getEnv("NEXUS_HILBERT_CMDB_FILE_DIR", "/var/lib/nexus-hilbert/cmdb-files"),
 			Backend:            getEnv("NEXUS_HILBERT_CMDB_FILE_BACKEND", "local"),

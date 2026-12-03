@@ -231,9 +231,87 @@ func validateSetting(category, key, value string) error {
 		return validateObservabilitySetting(key, value)
 	case model.CategoryEdge:
 		return validateEdgeSetting(key, value)
+	case model.CategoryUpgrade:
+		return validateUpgradeSetting(key, value)
 	default:
 		return nil
 	}
+}
+
+// maxUpgradeReleaseSources caps the ordered fallback list so a bad paste cannot
+// turn one upgrade check into an unbounded number of outbound requests.
+const maxUpgradeReleaseSources = 8
+
+// validateUpgradeSetting guards the release feed used by Settings → Upgrade.
+// Empty values clear the row and fall back to the env/default source.
+func validateUpgradeSetting(key, value string) error {
+	switch key {
+	case model.KeyReleaseAPISources:
+		sources := splitUpgradeSources(value)
+		if len(sources) > maxUpgradeReleaseSources {
+			return fmt.Errorf("%w: %s accepts at most %d URLs", errs.ErrInvalid, key, maxUpgradeReleaseSources)
+		}
+		for _, source := range sources {
+			if err := validateReleaseURL(source, true); err != nil {
+				return err
+			}
+		}
+		return nil
+	case model.KeyReleaseDownloadBase:
+		return validateReleaseURL(value, false)
+	default:
+		return fmt.Errorf("%w: unsupported upgrade setting %q", errs.ErrInvalid, key)
+	}
+}
+
+// splitUpgradeSources mirrors the service-layer parser: one URL per line
+// (commas and semicolons also work), whitespace trimmed, duplicates removed.
+func splitUpgradeSources(raw string) []string {
+	parts := strings.FieldsFunc(raw, func(r rune) bool {
+		return r == ',' || r == ';' || r == '\n' || r == '\r' || r == '\t' || r == ' '
+	})
+	out := make([]string, 0, len(parts))
+	seen := make(map[string]struct{}, len(parts))
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		if _, ok := seen[part]; ok {
+			continue
+		}
+		seen[part] = struct{}{}
+		out = append(out, part)
+	}
+	return out
+}
+
+// validateReleaseURL accepts an empty value (clear/fallback) or an absolute
+// http(s) URL. Credentials, query strings, and fragments are rejected so they
+// cannot leak through logs, error messages, or generated commands.
+func validateReleaseURL(value string, requirePath bool) error {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return nil
+	}
+	if len(value) > 512 {
+		return fmt.Errorf("%w: release URL must be at most 512 characters", errs.ErrInvalid)
+	}
+	parsed, err := url.Parse(value)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return fmt.Errorf("%w: release URL must be absolute, e.g. https://mirror.example.com/latest.json", errs.ErrInvalid)
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return fmt.Errorf("%w: release URL must use http or https", errs.ErrInvalid)
+	}
+	if parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return fmt.Errorf("%w: release URL must not contain credentials, query, or fragment", errs.ErrInvalid)
+	}
+	if requirePath && (parsed.Path == "" || parsed.Path == "/") {
+		return fmt.Errorf("%w: release metadata URL must include a path", errs.ErrInvalid)
+	}
+	return nil
 }
 
 // validateEdgeSetting validates the Edge install entry points shown in the

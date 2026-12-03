@@ -374,6 +374,26 @@ func TestLoadOverrides(t *testing.T) {
 	}
 }
 
+func TestLoadUpgradeReleaseOverrides(t *testing.T) {
+	t.Setenv("NEXUS_HILBERT_RELEASE_API_URL", "https://mirror.example.com/latest.json")
+	t.Setenv("NEXUS_HILBERT_RELEASE_API_URLS", "https://a.example.com/latest.json,https://b.example.com/latest.json")
+	t.Setenv("NEXUS_HILBERT_RELEASE_DOWNLOAD_BASE", "https://mirror.example.com/releases/download")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Upgrade.ReleaseAPIURL != "https://mirror.example.com/latest.json" {
+		t.Errorf("Upgrade.ReleaseAPIURL = %q", cfg.Upgrade.ReleaseAPIURL)
+	}
+	if got := strings.Join(cfg.Upgrade.ReleaseAPIURLs, ","); got != "https://a.example.com/latest.json,https://b.example.com/latest.json" {
+		t.Errorf("Upgrade.ReleaseAPIURLs = %q", got)
+	}
+	if cfg.Upgrade.DownloadBase != "https://mirror.example.com/releases/download" {
+		t.Errorf("Upgrade.DownloadBase = %q", cfg.Upgrade.DownloadBase)
+	}
+}
+
 func TestLoadDBPool(t *testing.T) {
 	t.Setenv("NEXUS_HILBERT_DB_MAX_OPEN_CONNS", "20")
 	t.Setenv("NEXUS_HILBERT_DB_MAX_IDLE_CONNS", "5")

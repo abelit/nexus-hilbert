@@ -2,6 +2,7 @@ package systemupgrade
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -68,7 +69,10 @@ func TestCheckDetectsNewerRelease(t *testing.T) {
 func TestDefaultReleaseSourceUsesForkGitHub(t *testing.T) {
 	t.Parallel()
 	got := normalizeReleaseURLs(Config{})
-	want := []string{"https://api.github.com/repos/abelit/nexus-hilbert/releases/latest"}
+	want := []string{
+		"https://github.com/abelit/nexus-hilbert/releases/latest/download/latest.json",
+		"https://api.github.com/repos/abelit/nexus-hilbert/releases/latest",
+	}
 	if strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("default release sources = %v, want %v", got, want)
 	}
@@ -77,7 +81,7 @@ func TestDefaultReleaseSourceUsesForkGitHub(t *testing.T) {
 func TestDefaultDownloadBaseUsesForkReleases(t *testing.T) {
 	t.Parallel()
 	svc := New(Config{CurrentVersion: "v0.8.4"}, nil)
-	info := svc.buildInfo(&releaseInfo{latestVersion: "v0.8.10"})
+	info := svc.buildInfo(&releaseInfo{latestVersion: "v0.8.10"}, "")
 	wantURL := "https://github.com/abelit/nexus-hilbert/releases/download/v0.8.10/nexus-hilbert-v0.8.10-linux-amd64.tar.xz"
 	if !strings.Contains(info.Commands[0].Command, wantURL) {
 		t.Fatalf("default amd64 command = %q, want %q", info.Commands[0].Command, wantURL)
@@ -225,6 +229,89 @@ func TestCheckFallsBackToGitHubMetadata(t *testing.T) {
 	}
 	if !info.UpdateAvailable {
 		t.Fatalf("UpdateAvailable = false, want true")
+	}
+}
+
+type stubSettings map[string]string
+
+func (s stubSettings) GetUncached(_ context.Context, category, key string) (string, bool, error) {
+	value, ok := s[category+"/"+key]
+	return value, ok, nil
+}
+
+type failingSettings struct{}
+
+func (failingSettings) GetUncached(context.Context, string, string) (string, bool, error) {
+	return "", false, errors.New("settings store unavailable")
+}
+
+func TestCheckUsesAdminConfiguredReleaseSource(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/mirror/latest.json":
+			w.Header().Set("Content-Type", "application/json")
+			if _, err := w.Write([]byte(`{"version":"v0.8.10"}`)); err != nil {
+				t.Fatalf("write response: %v", err)
+			}
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	svc := New(Config{
+		CurrentVersion: "v0.8.4",
+		ReleaseAPIURLs: []string{"http://127.0.0.1:1/unreachable"},
+		DownloadBase:   "https://env.example.test/dl",
+		Settings: stubSettings{
+			"upgrade/release_api_urls": srv.URL + "/mirror/latest.json",
+			"upgrade/download_base":    "https://mirror.example.test/dl",
+		},
+	}, srv.Client())
+	info, err := svc.Check(context.Background())
+	if err != nil {
+		t.Fatalf("Check returned error: %v", err)
+	}
+	if info.LatestVersion != "v0.8.10" {
+		t.Fatalf("LatestVersion = %q", info.LatestVersion)
+	}
+	if !strings.Contains(info.Commands[0].Command, "https://mirror.example.test/dl") {
+		t.Fatalf("command does not use the admin-configured download base: %s", info.Commands[0].Command)
+	}
+}
+
+func TestCheckFallsBackToConfigWhenSettingsReadFails(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if _, err := w.Write([]byte(`{"tag_name":"v0.8.10"}`)); err != nil {
+			t.Fatalf("write response: %v", err)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	svc := New(Config{
+		CurrentVersion: "v0.8.4",
+		ReleaseAPIURLs: []string{srv.URL},
+		DownloadBase:   "https://env.example.test/dl",
+		Settings:       failingSettings{},
+	}, srv.Client())
+	info, err := svc.Check(context.Background())
+	if err != nil {
+		t.Fatalf("Check returned error: %v", err)
+	}
+	if !strings.Contains(info.Commands[0].Command, "https://env.example.test/dl") {
+		t.Fatalf("command does not use the env download base: %s", info.Commands[0].Command)
+	}
+}
+
+func TestSplitReleaseURLsKeepsOrderAndDeduplicates(t *testing.T) {
+	t.Parallel()
+	got := splitReleaseURLs("https://a.example/latest.json,\nhttps://b.example/latest.json\nhttps://a.example/latest.json")
+	want := []string{"https://a.example/latest.json", "https://b.example/latest.json"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("splitReleaseURLs = %v, want %v", got, want)
 	}
 }
 
