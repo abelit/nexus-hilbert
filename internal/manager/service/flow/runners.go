@@ -6,11 +6,11 @@ import (
 	"strings"
 	"time"
 
-	aiopschatruntime "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	managerbizalert "github.com/ongridio/ongrid/internal/manager/biz/alert"
-	managermodelalert "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
-	"github.com/ongridio/ongrid/internal/pkg/notify"
+	aiopschatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	managerbizalert "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	managermodelalert "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
 )
 
 type channelGetter interface {

@@ -1,6 +1,6 @@
 # Kubernetes node credential recovery
 
-Issue: [#505](https://github.com/ongridio/ongrid/issues/505)
+Issue: [#505](https://github.com/ongridio/nexus-hilbert/issues/505)
 
 ## Failure
 
@@ -149,7 +149,7 @@ registers the node through the fixed path. It verifies that the original Host
 survives and both the duplicate Host and its generated topology are removed.
 A MySQL regression commits a topology relation while migration is in progress
 and verifies that the referenced Host and node are retained. CI runs it through
-the existing `ONGRID_TEST_MYSQL_DSN` test database configuration.
+the existing `NEXUS_HILBERT_TEST_MYSQL_DSN` test database configuration.
 
 `TestKubernetesHostRollingUpgrade` and
 `TestKubernetesHostRollingUpgradeMySQL` seed the v0.18.0 binding shape, run the

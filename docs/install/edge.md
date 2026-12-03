@@ -1,6 +1,6 @@
 # Edge Agent — Installation Guide
 
-Edge agents connect managed hosts to the ongrid control plane. The agent dials **out** — no inbound ports required on the host.
+Edge agents connect managed hosts to the nexus-hilbert control plane. The agent dials **out** — no inbound ports required on the host.
 
 For the build matrix, plugin acquisition, release attachments, and the `/edge/` distribution tree, see [Edge build, distribution, and installation layout](../design/edge-build-and-distribution.md).
 For step-by-step build and packaging commands, see [Edge build, packaging, and on-disk layout](../guides/edge-build-and-packaging.md). A step-by-step breakdown of the one-line installer (argument parsing, download order, files written, post-start check) is in that guide's `install.sh` section.
@@ -17,7 +17,7 @@ curl -k -sSL https://<server>/install.sh | bash -s -- \
   --server-http-addr=<server>
 ```
 
-The install script detects the host architecture and downloads the matching binary from `https://<server>/edge/ongrid-edge-<os>-<arch>`.
+The install script detects the host architecture and downloads the matching binary from `https://<server>/edge/nexus-hilbert-edge-<os>-<arch>`.
 
 ## Diagnostics port conflicts
 
@@ -29,7 +29,7 @@ The chosen port stays bound until exit and may change after a restart.
 This does not change the cloud tunnel or host/process exporter ports.
 
 If an external scraper, Docker port mapping, or firewall requires a fixed port,
-set `ONGRID_EDGE_METRICS_ADDR=:19101` in `/etc/ongrid-edge/ongrid-edge.env` and
+set `NEXUS_HILBERT_EDGE_METRICS_ADDR=:19101` in `/etc/nexus-hilbert-edge/nexus-hilbert-edge.env` and
 restart the service. You can also export this variable to the installer; both
 Linux installers preserve it on reinstall unless an explicit new value is supplied.
 An empty value restores automatic mode. Fixed addresses must contain a numeric
@@ -58,7 +58,7 @@ Ordinary host Edge and the Kubernetes controller do not use this launcher path.
 For regression checks, run `make test-k8s-chart`. In isolated Linux with the
 node launcher's permissions, run `make test-k8s-capabilities`. To verify actual
 non-root OBI collection with the Chart capability set and host PID visibility, run
-`make test-k8s-autoapm` as root with `ONGRID_TEST_AUTOAPM_BIN_DIR` pointing to the
+`make test-k8s-autoapm` as root with `NEXUS_HILBERT_TEST_AUTOAPM_BIN_DIR` pointing to the
 pinned `obi` and `otelcol-contrib` binaries. The test covers HTTP/gRPC telemetry,
 application restarts, target selection, and trace sampling independent of metrics.
 
@@ -142,7 +142,7 @@ Release tarballs include pre-built binaries. If you are running from source, bui
 ```bash
 # 1. Cross-compile the edge agent for linux/amd64
 make build-edge-linux-amd64
-# Output: bin/linux-amd64/ongrid-edge
+# Output: bin/linux-amd64/nexus-hilbert-edge
 
 # 2. Fetch the exporter/collector bundles the edge plugins rely on.
 #    The edge ships metrics/logs/traces via node_exporter, process_exporter,
@@ -151,8 +151,8 @@ make build-edge-linux-amd64
 #    empty, and there are no logs or traces.
 make fetch-node-exporter fetch-process-exporter fetch-otelcol
 
-# 3. Stage so nginx serves the edge binary at /edge/ongrid-edge-linux-amd64
-cp bin/linux-amd64/ongrid-edge bin/ongrid-edge-linux-amd64
+# 3. Stage so nginx serves the edge binary at /edge/nexus-hilbert-edge-linux-amd64
+cp bin/linux-amd64/nexus-hilbert-edge bin/nexus-hilbert-edge-linux-amd64
 ```
 
 > **Tip:** the cleanest source path is `make package` — it cross-compiles the
@@ -164,8 +164,8 @@ For all architectures (linux amd64/arm64, darwin amd64/arm64):
 
 ```bash
 make build-edge-all
-cp bin/linux-amd64/ongrid-edge  bin/ongrid-edge-linux-amd64
-cp bin/linux-arm64/ongrid-edge  bin/ongrid-edge-linux-arm64
+cp bin/linux-amd64/nexus-hilbert-edge  bin/nexus-hilbert-edge-linux-amd64
+cp bin/linux-arm64/nexus-hilbert-edge  bin/nexus-hilbert-edge-linux-arm64
 ```
 
 ## Register a host
@@ -180,10 +180,10 @@ cp bin/linux-arm64/ongrid-edge  bin/ongrid-edge-linux-arm64
 
 ### Tunnel port
 
-`--server-edge-addr` points to the geminio tunnel endpoint. The default port is **40012**, but `install.sh` increments automatically if the port is already in use. Always check the actual value in `.env` (`ONGRID_TUNNEL_PORT`):
+`--server-edge-addr` points to the geminio tunnel endpoint. The default port is **40012**, but `install.sh` increments automatically if the port is already in use. Always check the actual value in `.env` (`NEXUS_HILBERT_TUNNEL_PORT`):
 
 ```bash
-grep ONGRID_TUNNEL_PORT /opt/ongrid/.env
+grep NEXUS_HILBERT_TUNNEL_PORT /opt/nexus-hilbert/.env
 ```
 
 ### Same-host installs (hairpin NAT)
@@ -203,7 +203,7 @@ The self-signed certificate warning on `curl` is expected. For single-device ins
 ## Verify the connection
 
 ```bash
-journalctl -u ongrid-edge -f
+journalctl -u nexus-hilbert-edge -f
 # Look for: "tunnel: connected" with server_addr and edge_id
 ```
 

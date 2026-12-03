@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	edgecollector "github.com/ongridio/ongrid/internal/edgeagent/collector"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	edgecollector "github.com/abelit/nexus-hilbert/internal/edgeagent/collector"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 type edgeEnrollRequest struct {
@@ -171,7 +171,7 @@ func writeEnrollmentEnvFile(path string, result edgeEnrollResponse) error {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return fmt.Errorf("create enrollment output directory: %w", err)
 	}
-	temporary, err := os.CreateTemp(dir, ".ongrid-edge-env-")
+	temporary, err := os.CreateTemp(dir, ".nexus-hilbert-edge-env-")
 	if err != nil {
 		return fmt.Errorf("create temporary enrollment output: %w", err)
 	}
@@ -186,7 +186,7 @@ func writeEnrollmentEnvFile(path string, result edgeEnrollResponse) error {
 		return errors.Join(fmt.Errorf("chmod temporary enrollment output: %w", err), closeErr)
 	}
 	payload := fmt.Sprintf(
-		"ONGRID_EDGE_CLOUD_ADDR=%s\nONGRID_EDGE_ACCESS_KEY=%s\nONGRID_EDGE_SECRET_KEY=%s\nONGRID_MANAGER_PUBLIC_URL=%s\n",
+		"NEXUS_HILBERT_EDGE_CLOUD_ADDR=%s\nNEXUS_HILBERT_EDGE_ACCESS_KEY=%s\nNEXUS_HILBERT_EDGE_SECRET_KEY=%s\nNEXUS_HILBERT_MANAGER_PUBLIC_URL=%s\n",
 		result.CloudAddr,
 		result.AccessKey,
 		result.SecretKey,

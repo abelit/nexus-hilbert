@@ -81,7 +81,7 @@ export default function SettingsWebshell() {
     try {
       // listUsers requires admin per backend ACL — fall back to []
       // for non-admins so we still surface email for the rows where
-      // the auditor IS the actor (me.email matches own ongrid_user_id).
+      // the auditor IS the actor (me.email matches own user_id).
       const [sess, edgesResp, usersResp] = await Promise.all([
         listShellSessions(),
         listEdges().catch(() => ({ items: [] as Edge[], total: 0 })),
@@ -162,10 +162,10 @@ export default function SettingsWebshell() {
       if (statusFilter === 'active' && !s.is_active) return false;
       if (statusFilter === 'terminated' && s.is_active) return false;
       if (!q) return true;
-      const user = userMap.get(s.ongrid_user_id);
+      const user = userMap.get(s.user_id);
       const userLabel = user
         ? (user.display_name || '') + ' ' + (user.email || '')
-        : tr(`用户 #${s.ongrid_user_id}`, `User #${s.ongrid_user_id}`);
+        : tr(`用户 #${s.user_id}`, `User #${s.user_id}`);
       const edge = edgeMap.get(s.device_id);
       const deviceLabel = edge
         ? (extractHostname(edge.host_info) || edge.name || '') + ` device #${s.device_id}`
@@ -399,10 +399,10 @@ function SessionTable({
         </thead>
         <tbody className="divide-y divide-zinc-800/40">
           {items.map((s) => {
-            const user = userMap.get(s.ongrid_user_id);
+            const user = userMap.get(s.user_id);
             const userLabel = user
               ? user.display_name || user.email
-              : tr(`用户 #${s.ongrid_user_id}`, `User #${s.ongrid_user_id}`);
+              : tr(`用户 #${s.user_id}`, `User #${s.user_id}`);
             const edge = edgeMap.get(s.device_id);
             const deviceLabel = edge
               ? extractHostname(edge.host_info) || edge.name || tr(`设备 #${s.device_id}`, `Device #${s.device_id}`)

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
 )
 
 // queryLogQLToolSearchResult keeps only the fields the model needs to locate
@@ -150,7 +150,7 @@ func compactQueryLogQLLokiDimensions(input map[string]string) map[string]string 
 	out := make(map[string]string)
 	for _, name := range []string{
 		"device_id", "cluster_id", "namespace", "workload", "pod", "container",
-		"node", "ongrid_source", "level", "filename", "unit", "trace_id",
+		"node", "nexus_hilbert_source", "level", "filename", "unit", "trace_id",
 	} {
 		if value := input[name]; value != "" {
 			out[name] = value

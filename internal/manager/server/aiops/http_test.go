@@ -12,13 +12,13 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/aiops"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/chatprotocol"
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	svc "github.com/ongridio/ongrid/internal/manager/service/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/chatprotocol"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	svc "github.com/abelit/nexus-hilbert/internal/manager/service/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // fakeService implements AIOpsService.

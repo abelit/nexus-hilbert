@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	managerbizflow "github.com/ongridio/ongrid/internal/manager/biz/flow"
-	managerbizmcp "github.com/ongridio/ongrid/internal/manager/biz/mcp"
-	"github.com/ongridio/ongrid/internal/pkg/mcpclient"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	managerbizflow "github.com/abelit/nexus-hilbert/internal/manager/biz/flow"
+	managerbizmcp "github.com/abelit/nexus-hilbert/internal/manager/biz/mcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/mcpclient"
 )
 
 // MCPSource live-queries the registered MCP servers (HLD-018) so the flow

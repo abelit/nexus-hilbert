@@ -1,5 +1,5 @@
 // Package restart_service registers the **first mutating skill** in the
-// ongrid skill registry — / SOP double-sign. The
+// nexus-hilbert skill registry — / SOP double-sign. The
 // skill is ScopeHost + ClassMutating, which means:
 //
 //   - The manager-side AI tool wrapper requires an `edge_id` argument
@@ -40,7 +40,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/ongridio/ongrid/internal/skill"
+	"github.com/abelit/nexus-hilbert/internal/skill"
 )
 
 // Key is the skill's stable identifier. Manager-side BaseTool routes by

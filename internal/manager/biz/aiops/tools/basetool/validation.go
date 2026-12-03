@@ -76,7 +76,7 @@ func (t *validatedTool) schema(ctx context.Context) (*ToolInfo, *jsonschema.Sche
 	compiler.LoadURL = func(url string) (io.ReadCloser, error) {
 		return nil, fmt.Errorf("external schema reference is not supported: %s", url)
 	}
-	const location = "https://ongrid.invalid/tool-schema.json"
+	const location = "https://nexus-hilbert.invalid/tool-schema.json"
 	if err := compiler.AddResource(location, bytes.NewReader(raw)); err != nil {
 		return nil, nil, fmt.Errorf("tool %s schema: %w", info.Name, err)
 	}

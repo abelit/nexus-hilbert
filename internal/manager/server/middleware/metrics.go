@@ -1,6 +1,6 @@
 // Package middleware contains cross-cutting HTTP middleware for the
 // manager's chi router. The metrics middleware emits ADR-026 self-obs
-// histograms (ongrid_http_requests_total + ongrid_http_request_duration_seconds)
+// histograms (nexus_hilbert_http_requests_total + nexus_hilbert_http_request_duration_seconds)
 // labelled by chi's compiled RoutePattern so cardinality is bounded by
 // the route table at compile time.
 package middleware
@@ -12,7 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"github.com/ongridio/ongrid/internal/pkg/prom"
+	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
 )
 
 // MetricsMiddleware wraps a chi.Router request and records duration +

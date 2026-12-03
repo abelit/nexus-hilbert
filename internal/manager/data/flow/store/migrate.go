@@ -7,7 +7,7 @@ import (
 
 	"gorm.io/gorm"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/flow"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/flow"
 )
 
 // Migrate registers the flow tables with gorm AutoMigrate. AutoMigrate

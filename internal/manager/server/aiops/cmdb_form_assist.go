@@ -23,10 +23,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/cmdb"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/cmdb"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 const cmdbFormAssistTimeout = 120 * time.Second

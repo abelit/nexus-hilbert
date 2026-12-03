@@ -5,7 +5,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 )
 
 // Deps bundles the cross-cutting dependencies a decorator chain needs.

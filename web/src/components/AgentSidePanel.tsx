@@ -7,6 +7,7 @@ import { Button, EmptyState, Textarea } from '@/components/ui';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/Dialog';
 import { useDialogs } from '@/components/ui/useDialogs';
 import { modelSelectionForCatalog, createSession, deleteSession, getMessages, listModels, listSessions, RejectedChatTurnError, streamMessage, updateSessionModel, type ContextUsage, type ChatMessage, type ChatSession, type ModelCatalog, type ModelSelection } from '@/api/chat';
+import { GenerationStatus, useGenerationPhase } from '@/components/GenerationStatus';
 import { ApiError } from '@/api/client';
 import { useI18n } from '@/i18n/locale';
 import { useAssistantSource, type AssistantPage } from '@/lib/assistantPage';
@@ -51,6 +52,7 @@ function FloatingAssistant() {
   const selectedModel = modelSelectionForCatalog(model ?? (catalog?.default?.provider && catalog.default.model ? catalog.default : null), catalog?.providers ?? []);
   const locked = busy || savingModel;
   const [status, setStatus] = useState('');
+  const [progress, setProgress] = useGenerationPhase();
   const [approval, setApproval] = useState('');
   const [error, setError] = useState('');
   const [unsupported, setUnsupported] = useState(false);
@@ -105,7 +107,7 @@ function FloatingAssistant() {
   }), [location.key]);
   useEffect(() => {
     if (open && scroller.current) scroller.current.scrollTop = messages.length ? scroller.current.scrollHeight : 0;
-  }, [open, history, messages, status]);
+  }, [open, history, messages, status, progress]);
   useEffect(() => {
     if (!open) { setHistory(false); setExpanded(false); }
     else if (!history && !narrow) input.current?.focus();
@@ -149,6 +151,7 @@ function FloatingAssistant() {
   }
   function clear() {
     setModel(null); setWebSearch(false);
+    setProgress(undefined);
     setContextUsage(undefined); setSessionVersion(undefined); setSessionId(''); setAnchor(null); setDraft(''); setMessages([]); setError(''); setStatus(''); setUncertain(false); setApproval('');
   }
   async function startNew() {
@@ -203,12 +206,19 @@ function FloatingAssistant() {
       setMessages(old => [...old, { id: 'user-' + old.length, role: 'user', content: question }, { id: 'reply-' + old.length, role: 'assistant' }]); setDraft(''); posted = true;
       setStatus(tr('助理正在分析…', 'Analyzing…'));
       let completed = false;
+      let partial = '';
       await streamMessage(sid, question, {
         onContextUsage: setContextUsage,
-        onAssistant: e => { if (e.content) updateAnswer(e.content); },
-        onToolStart: tool => setStatus(tr('正在调用 ', 'Using ') + tool.name),
-        onApprovalPending: e => { setApproval(e.approval_id); setStatus(tr('等待审批', 'Waiting for approval')); },
-        onDone: reply => { completed = true; if (reply.assistant_message?.content) updateAnswer(reply.assistant_message.content); },
+        onProgress: event => {
+          if (controller.signal.aborted) return;
+          setStatus('');
+          setProgress(event);
+          if (event.text) { partial += event.text; updateAnswer(partial); }
+        },
+        onAssistant: e => { setProgress(undefined); partial = ''; if (e.content) updateAnswer(e.content); },
+        onToolStart: tool => { setProgress(undefined); setStatus(tr('正在调用 ', 'Using ') + tool.name); },
+        onApprovalPending: e => { setProgress(undefined); setApproval(e.approval_id); setStatus(tr('等待审批', 'Waiting for approval')); },
+        onDone: reply => { setProgress(undefined); completed = true; if (reply.assistant_message?.content) updateAnswer(reply.assistant_message.content); },
         onError: err => { throw err; },
       }, { locale, ...selectedModel, webSearchEnabled: webSearch }, controller.signal);
       if (!completed) throw new Error(tr('连接中断，请在完整会话核对结果。', 'Connection interrupted. Check the full conversation for the result.'));
@@ -228,6 +238,7 @@ function FloatingAssistant() {
       unregisterChatTurnController(sid, controller);
       active.current = null;
       if (transferred.current) { transferred.current = false; clear(); }
+      setProgress(undefined);
       setBusy(false);
       if (!controller.signal.aborted) { setStatus(''); setApproval(''); invalidateChatSessions(); }
     }
@@ -246,10 +257,10 @@ function FloatingAssistant() {
       </Button>
     </div>
     <Dialog open={open} onOpenChange={setOpen} modal={narrow} disablePointerDismissal>
-      <DialogContent ref={placement.setPanel} id="floating-assistant" placement="assistant" data-expanded={expanded || undefined} initialFocus={narrow ? undefined : input} finalFocus={isHome ? undefined : launcher} aria-label={tr('Ongrid AI 助理', 'Ongrid AI assistant')}>
+      <DialogContent ref={placement.setPanel} id="floating-assistant" placement="assistant" data-expanded={expanded || undefined} initialFocus={narrow ? undefined : input} finalFocus={isHome ? undefined : launcher} aria-label={tr('Nexus Hilbert AI 助理', 'Nexus Hilbert AI assistant')}>
         <header className="flex shrink-0 items-center gap-1 border-b border-border px-3 py-2 pl-4 min-[601px]:touch-none min-[601px]:select-none min-[601px]:cursor-grab min-[601px]:active:cursor-grabbing" {...(narrow ? {} : placement.handlers)}>
           <img src="/favicon.svg" draggable={false} alt="" className="mr-1 h-5 w-5" />
-          <DialogTitle tabIndex={narrow ? undefined : 0} title={narrow ? undefined : moveHint} aria-describedby={narrow ? undefined : "assistant-move-hint"} className="min-w-0 flex-1 rounded-sm text-sm font-semibold">{tr('Ongrid AI 助理', 'Ongrid AI assistant')}</DialogTitle>
+          <DialogTitle tabIndex={narrow ? undefined : 0} title={narrow ? undefined : moveHint} aria-describedby={narrow ? undefined : "assistant-move-hint"} className="min-w-0 flex-1 rounded-sm text-sm font-semibold">{tr('Nexus Hilbert AI 助理', 'Nexus Hilbert AI assistant')}</DialogTitle>
           <Button variant="subtle" size="icon" disabled={locked} title={tr('新对话', 'New conversation')} aria-label={tr('新对话', 'New conversation')} onClick={() => void startNew()}><Plus size={17}/></Button>
           <Button variant="subtle" size="icon" disabled={locked} aria-pressed={history} title={tr('会话历史', 'Conversation history')} aria-label={tr('会话历史', 'Conversation history')} onClick={() => setHistory(v => !v)}><History size={17}/></Button>
           <Button variant="subtle" size="icon" aria-pressed={expanded} title={expanded ? tr('还原窗口', 'Restore window') : tr('展开窗口', 'Expand window')} aria-label={expanded ? tr('还原窗口', 'Restore window') : tr('展开窗口', 'Expand window')} onClick={() => setExpanded(v => !v)}>{expanded ? <Minimize2 size={16}/> : <Maximize2 size={16}/>}</Button>
@@ -269,7 +280,7 @@ function FloatingAssistant() {
         <div ref={scroller} className="min-h-0 flex-1 overflow-auto">
           {!messages.length && <div className="og-assistant-welcome">
             <img src="/favicon.svg" alt="" width={43} height={43} className="mb-6" />
-            <h2 className="text-[27px] font-semibold leading-snug tracking-tight">{tr('你好，我是 ', 'Hello, I’m your ')}<span className="text-accent">{tr('Ongrid 助理', 'Ongrid assistant')}</span></h2>
+            <h2 className="text-[27px] font-semibold leading-snug tracking-tight">{tr('你好，我是 ', 'Hello, I’m your ')}<span className="text-accent">{tr('Nexus Hilbert 助理', 'Nexus Hilbert assistant')}</span></h2>
             <p className="mt-1.5 text-[13px] leading-relaxed text-text-muted">{snapshot
               ? tr('可以直接问我关于「' + snapshot.page + '」的问题。', 'Ask me about this view: ' + snapshot.page + '.')
               : tr('可以直接提问，也可以在下方附上页面引用。', 'Ask a question, or attach the current view below.')}</p>
@@ -282,12 +293,12 @@ function FloatingAssistant() {
           </div>}
           <div role="log" aria-live="polite" className="space-y-3 break-words px-4">
             {messages.filter(m => m.role !== 'system' && (m.role !== 'assistant' || m.content || m.tool_calls?.length)).map(m => <div key={m.id} className="first:pt-4">
-              {m.role === 'assistant' && <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold"><img src="/favicon.svg" alt="" width={16} height={16}/>{tr('Ongrid 助理', 'Ongrid assistant')}</div>}
+              {m.role === 'assistant' && <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold"><img src="/favicon.svg" alt="" width={16} height={16}/>{tr('Nexus Hilbert 助理', 'Nexus Hilbert assistant')}</div>}
               <MessageBubble message={m} messages={messages} sessionId={sessionId} hideActiveOperations/>
             </div>)}
           </div>
           <div className="px-4">
-          {status && <div role="status" className="mt-3 flex items-center gap-2 text-xs text-text-muted"><Loader2 size={13} className="animate-spin"/>{status}</div>}
+          {(progress || status) && <div role="status" className="mt-3 flex items-center gap-2 text-xs text-text-muted"><Loader2 size={13} className="animate-spin"/>{progress ? <GenerationStatus progress={progress} /> : status}</div>}
           {approval && <Button variant="link" onClick={() => {navigate('/approvals/' + encodeURIComponent(approval)); setOpen(false);}}>{tr('查看待审批操作', 'Review pending approval')}</Button>}
           {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
           {uncertain && <Button variant="link" onClick={fullChat}>{tr('在完整会话核对结果', 'Check result in full conversation')}</Button>}

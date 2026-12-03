@@ -2,14 +2,14 @@ package alert
 
 import "testing"
 
-// The same alert subject reported with vs without the ongrid_source
+// The same alert subject reported with vs without the nexus_hilbert_source
 // provenance label (embedded vs cloud collector) must dedupe to ONE incident
 // — that's the "duplicate alerts" merge. Identity labels still distinguish.
 func TestLabelSetKey_IgnoresProvenanceLabels(t *testing.T) {
-	withSrc := map[string]string{"device_id": "1", "mountpoint": "/", "ongrid_source": "embedded"}
+	withSrc := map[string]string{"device_id": "1", "mountpoint": "/", "nexus_hilbert_source": "embedded"}
 	without := map[string]string{"device_id": "1", "mountpoint": "/"}
 	if labelSetKey(withSrc) != labelSetKey(without) {
-		t.Errorf("ongrid_source must not split the key: with=%q without=%q", labelSetKey(withSrc), labelSetKey(without))
+		t.Errorf("nexus_hilbert_source must not split the key: with=%q without=%q", labelSetKey(withSrc), labelSetKey(without))
 	}
 	withProductSrc := map[string]string{"device_id": "1", "mountpoint": "/", "source_id": "embedded"}
 	if labelSetKey(withProductSrc) != labelSetKey(without) {

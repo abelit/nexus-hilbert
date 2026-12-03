@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func TestEnrollmentClaimIsBoundedAndRetryable(t *testing.T) {

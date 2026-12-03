@@ -24,27 +24,28 @@ import (
 	"sync"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/logs"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	pkggrafana "github.com/ongridio/ongrid/internal/pkg/grafana"
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/logs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	pkggrafana "github.com/abelit/nexus-hilbert/internal/pkg/grafana"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
 )
 
 const (
-	DefaultBackendName      = "external-elasticsearch"
-	SecretSlotESAPIKey      = "elasticsearch_api_key"
-	SecretSlotESBasicAuth   = "elasticsearch_basic_auth"
-	SecretSlotLokiBasicAuth = "loki_basic_auth"
-	managedLogsSecretPrefix = "ongrid-managed-logs-es-"
-	elasticsearchCredType   = "elasticsearch"
-	maxAPIKeyBytes          = 16 << 10
-	maxCAPEMBytes           = 256 << 10
-	maxBackendEndpoints     = 8
-	managedSecretCleanupTTL = 5 * time.Second
+	DefaultBackendName            = "external-elasticsearch"
+	SecretSlotESAPIKey            = "elasticsearch_api_key"
+	SecretSlotESBasicAuth         = "elasticsearch_basic_auth"
+	SecretSlotLokiBasicAuth       = "loki_basic_auth"
+	managedLogsSecretPrefix       = "nexus-hilbert-managed-logs-es-"
+	legacyManagedLogsSecretPrefix = "ongrid-managed-logs-es-"
+	elasticsearchCredType         = "elasticsearch"
+	maxAPIKeyBytes                = 16 << 10
+	maxCAPEMBytes                 = 256 << 10
+	maxBackendEndpoints           = 8
+	managedSecretCleanupTTL       = 5 * time.Second
 )
 
 var (
-	datasetRE   = regexp.MustCompile(`^ongrid\.[a-z0-9][a-z0-9._-]{0,91}$`)
+	datasetRE   = regexp.MustCompile(`^(?:nexus_hilbert)\.[a-z0-9][a-z0-9._-]{0,83}$`)
 	namespaceRE = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,99}$`)
 )
 
@@ -1411,7 +1412,7 @@ func newProbeID() (string, error) {
 	if _, err := rand.Read(raw); err != nil {
 		return "", fmt.Errorf("generate Edge log probe id: %w", err)
 	}
-	return "ongrid-log-probe-" + base64.RawURLEncoding.EncodeToString(raw), nil
+	return "nexus-hilbert-log-probe-" + base64.RawURLEncoding.EncodeToString(raw), nil
 }
 
 func newConnectionCheckGeneration() (uint64, error) {
@@ -1507,7 +1508,7 @@ func (s *Service) storeManagedCredential(ctx context.Context, role string, crede
 	if err != nil {
 		return "", fmt.Errorf("generate managed Elasticsearch credential name: %w", err)
 	}
-	description := fmt.Sprintf("Managed by Ongrid logs backend (%s credential, generation %d)", role, generation)
+	description := fmt.Sprintf("Managed by Nexus Hilbert logs backend (%s credential, generation %d)", role, generation)
 	if err := store.CreateManaged(ctx, name, elasticsearchCredType, description, credential.fields()); err != nil {
 		return "", fmt.Errorf("store managed Elasticsearch %s credential: %w", role, err)
 	}
@@ -1552,7 +1553,7 @@ func supersededManagedCredentialRefs(previous, current *model.Backend) []string 
 	seen := make(map[string]struct{}, 2)
 	refs := make([]string, 0, 2)
 	for _, ref := range []string{previous.WriteCredentialRef, previous.QueryCredentialRef} {
-		if !strings.HasPrefix(ref, managedLogsSecretPrefix) {
+		if !isManagedLogsSecretRef(ref) {
 			continue
 		}
 		if _, ok := retained[ref]; ok {
@@ -1565,6 +1566,10 @@ func supersededManagedCredentialRefs(previous, current *model.Backend) []string 
 		refs = append(refs, ref)
 	}
 	return refs
+}
+
+func isManagedLogsSecretRef(ref string) bool {
+	return strings.HasPrefix(ref, managedLogsSecretPrefix) || strings.HasPrefix(ref, legacyManagedLogsSecretPrefix)
 }
 
 func newManagedLogsSecretName(role string, generation uint64) (string, error) {
@@ -1673,10 +1678,10 @@ func normalizeSaveInput(input SaveInput) (SaveInput, error) {
 	input.QueryEndpoint = queryEndpoint
 	input.Dataset = strings.ToLower(strings.TrimSpace(input.Dataset))
 	if input.Dataset == "" {
-		input.Dataset = "ongrid.generic"
+		input.Dataset = "nexus_hilbert.generic"
 	}
 	if !datasetRE.MatchString(input.Dataset) {
-		return SaveInput{}, fmt.Errorf("%w: dataset must match ongrid.<safe-slug>", errs.ErrInvalid)
+		return SaveInput{}, fmt.Errorf("%w: dataset must match nexus_hilbert.<safe-slug>", errs.ErrInvalid)
 	}
 	input.Namespace = strings.ToLower(strings.TrimSpace(input.Namespace))
 	if input.Namespace == "" {
@@ -1786,7 +1791,7 @@ func decodeEndpoints(raw string) ([]string, error) {
 	return endpoints, nil
 }
 
-func indexPattern(namespace string) string { return "logs-ongrid.*.otel-" + namespace }
+func indexPattern(namespace string) string { return "logs-nexus_hilbert.*.otel-" + namespace }
 
 func safeProbeError(err error) string {
 	if err == nil {

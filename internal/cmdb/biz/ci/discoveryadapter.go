@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	discoverybiz "github.com/ongridio/ongrid/internal/cmdb/biz/discovery"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	discoverybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // DiscoveryQueries adapts the instance side to the discovery module's

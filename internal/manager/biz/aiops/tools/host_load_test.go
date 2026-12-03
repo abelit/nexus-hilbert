@@ -9,9 +9,9 @@ import (
 
 	"log/slog"
 
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // newHostLoadToolFor builds a GetHostLoadTool with the test-fake

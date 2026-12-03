@@ -20,7 +20,7 @@ const cases = [
 
 beforeEach(() => {
   auth.role = 'admin';
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   server.use(http.get('/api/v1/secrets', () => HttpResponse.json({ items: [] })));
 });
 

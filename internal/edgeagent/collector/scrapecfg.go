@@ -9,7 +9,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// ScrapeConfig is the parsed shape of /etc/ongrid-edge/scrape.yaml.
+// ScrapeConfig is the parsed shape of /etc/nexus-hilbert-edge/scrape.yaml.
 type ScrapeConfig struct {
 	Targets []ScrapeTarget `yaml:"targets"`
 }
@@ -26,7 +26,7 @@ type ScrapeTarget struct {
 	Name string `yaml:"name"`
 	// URL is the absolute /metrics URL (http or https).
 	URL string `yaml:"url"`
-	// Role controls how the target participates in ongrid:
+	// Role controls how the target participates in nexus-hilbert:
 	//   - host: eligible as the host source for fast-path dashboard and
 	//     built-in host alerts; replaces embedded baseline in auto mode.
 	//   - component: rich-path Prom samples only.

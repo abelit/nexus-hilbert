@@ -6,9 +6,9 @@ import (
 
 	"gorm.io/gorm"
 
-	bizreport "github.com/ongridio/ongrid/internal/manager/biz/report"
-	model "github.com/ongridio/ongrid/internal/manager/model/report"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	bizreport "github.com/abelit/nexus-hilbert/internal/manager/biz/report"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/report"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Compile-time check that Repo satisfies the API read surface too.

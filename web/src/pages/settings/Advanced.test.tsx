@@ -11,7 +11,7 @@ vi.mock('@/api/settings', () => ({
 describe('BuiltInStorageAdvanced', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     vi.mocked(listSettings).mockResolvedValue({
       items: [
         { category: 'observability', key: 'prometheus_retention_time', value: '168h', sensitive: false, updated_at: '' },
@@ -28,7 +28,7 @@ describe('BuiltInStorageAdvanced', () => {
     fireEvent.click(screen.getByRole('button', { name: '高级配置：内置存储限制' }));
     const retention = await screen.findByLabelText('Prometheus 保留天数');
     expect(retention).toHaveValue(7);
-    expect(screen.getByText('仅对 Ongrid 内置 Prometheus 生效。')).toBeVisible();
+    expect(screen.getByText('仅对 Nexus Hilbert 内置 Prometheus 生效。')).toBeVisible();
 
     fireEvent.change(retention, { target: { value: '5' } });
     fireEvent.click(screen.getByRole('button', { name: '保存并应用' }));

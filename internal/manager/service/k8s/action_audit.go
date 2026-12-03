@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"sort"
 
-	managerbizaiops "github.com/ongridio/ongrid/internal/manager/biz/aiops"
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	manageraiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	managerapprovalmodel "github.com/ongridio/ongrid/internal/manager/model/approval"
-	k8smodel "github.com/ongridio/ongrid/internal/manager/model/k8s"
-	managersvcaiops "github.com/ongridio/ongrid/internal/manager/service/aiops"
+	managerbizaiops "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	manageraiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	managerapprovalmodel "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
+	k8smodel "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
+	managersvcaiops "github.com/abelit/nexus-hilbert/internal/manager/service/aiops"
 )
 
 const (

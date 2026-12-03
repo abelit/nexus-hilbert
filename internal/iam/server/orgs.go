@@ -12,11 +12,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/ongridio/ongrid/internal/iam/biz/user"
-	"github.com/ongridio/ongrid/internal/iam/biz/org"
-	"github.com/ongridio/ongrid/internal/iam/model"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/iam/biz/user"
+	"github.com/abelit/nexus-hilbert/internal/iam/biz/org"
+	"github.com/abelit/nexus-hilbert/internal/iam/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // ----- DTOs -----

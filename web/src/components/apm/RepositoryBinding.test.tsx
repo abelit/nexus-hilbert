@@ -10,7 +10,7 @@ const identity = { service_name: 'orders', service_namespace: 'trade', environme
 const url = 'ssh://git@example/apm-demo.git';
 
 describe('Service repository binding', () => {
-  beforeEach(() => localStorage.setItem('ongrid-locale', 'zh-CN'));
+  beforeEach(() => localStorage.setItem('nexus-hilbert-locale', 'zh-CN'));
   it('saves the full service scope, reloads persisted values and unbinds', async () => {
     let saved: Record<string, unknown> | null = null;
     server.use(

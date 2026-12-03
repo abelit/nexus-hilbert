@@ -10,10 +10,10 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	topologybiz "github.com/ongridio/ongrid/internal/manager/biz/topology"
-	store "github.com/ongridio/ongrid/internal/manager/data/topology/store"
-	topologymodel "github.com/ongridio/ongrid/internal/manager/model/topology"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	topologybiz "github.com/abelit/nexus-hilbert/internal/manager/biz/topology"
+	store "github.com/abelit/nexus-hilbert/internal/manager/data/topology/store"
+	topologymodel "github.com/abelit/nexus-hilbert/internal/manager/model/topology"
 )
 
 func newTopologyUC(t *testing.T) *topologybiz.Usecase {

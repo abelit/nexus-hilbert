@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/auth"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 func callerCtx() context.Context {

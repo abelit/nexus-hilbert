@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	managerbizflow "github.com/ongridio/ongrid/internal/manager/biz/flow"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	managerbizflow "github.com/abelit/nexus-hilbert/internal/manager/biz/flow"
 )
 
 // ToolCatalog implements bizflow.ToolCatalog over the aiops tool

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 type memStream struct {
@@ -53,7 +53,7 @@ func run(t *testing.T, req tunnel.FileManagerRequest, body []byte) (tunnel.FileM
 
 func TestListDownloadAndArchive(t *testing.T) {
 	sandbox := t.TempDir()
-	t.Setenv("ONGRID_EDGE_TRANSFER_DIR", sandbox)
+	t.Setenv("NEXUS_HILBERT_EDGE_TRANSFER_DIR", sandbox)
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "a.txt"), []byte("alpha"), 0o600); err != nil {
 		t.Fatal(err)
@@ -105,7 +105,7 @@ func TestListDownloadAndArchive(t *testing.T) {
 
 func TestWritesAreRestrictedToRoots(t *testing.T) {
 	sandbox := t.TempDir()
-	t.Setenv("ONGRID_EDGE_TRANSFER_DIR", sandbox)
+	t.Setenv("NEXUS_HILBERT_EDGE_TRANSFER_DIR", sandbox)
 	writable := t.TempDir()
 	outside := t.TempDir()
 
@@ -152,7 +152,7 @@ func TestWritesAreRestrictedToRoots(t *testing.T) {
 
 func TestReadsAnyAbsolutePathButRejectsRelative(t *testing.T) {
 	sandbox := t.TempDir()
-	t.Setenv("ONGRID_EDGE_TRANSFER_DIR", sandbox)
+	t.Setenv("NEXUS_HILBERT_EDGE_TRANSFER_DIR", sandbox)
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "x.txt"), []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
@@ -169,7 +169,7 @@ func TestReadsAnyAbsolutePathButRejectsRelative(t *testing.T) {
 
 func TestRootsIncludeSandbox(t *testing.T) {
 	sandbox := t.TempDir()
-	t.Setenv("ONGRID_EDGE_TRANSFER_DIR", sandbox)
+	t.Setenv("NEXUS_HILBERT_EDGE_TRANSFER_DIR", sandbox)
 	resp, _ := run(t, tunnel.FileManagerRequest{Op: "roots", Roots: []string{"/data"}}, nil)
 	if !resp.OK {
 		t.Fatalf("roots = %+v", resp)

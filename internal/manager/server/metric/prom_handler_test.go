@@ -15,7 +15,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
 // fakePromQuerier captures the last QueryRange call and returns a

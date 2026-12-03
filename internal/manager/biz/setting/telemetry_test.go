@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/setting"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
 )
 
 // TestLokiResolverFallsBackToEnv verifies the resolver returns the

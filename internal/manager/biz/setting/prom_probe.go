@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/promauth"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
-	"github.com/ongridio/ongrid/internal/pkg/promwrite"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promauth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promwrite"
 )
 
 const maxPromProbeURLBytes = 2048

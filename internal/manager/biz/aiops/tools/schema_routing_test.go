@@ -9,11 +9,11 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/decorators"
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
-	skillcore "github.com/ongridio/ongrid/internal/skill"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/decorators"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
+	skillcore "github.com/abelit/nexus-hilbert/internal/skill"
 )
 
 type deferredTenantProbe struct {

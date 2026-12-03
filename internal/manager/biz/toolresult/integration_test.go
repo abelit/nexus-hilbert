@@ -15,11 +15,11 @@ import (
 
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
-	v2 "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v2/graph"
-	v3 "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/graph"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/pkg/mcpclient"
-	"github.com/ongridio/ongrid/internal/pkg/resultanalysis"
+	v2 "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v2/graph"
+	v3 "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/graph"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/pkg/mcpclient"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultanalysis"
 )
 
 // The production client re-execs its own binary. Give its test binary the
@@ -142,7 +142,7 @@ func TestBothGraphsCaptureOnceAndReadCompressedEvidence(t *testing.T) {
 				llm.analyze = true
 				expectedSteps++
 			}
-			tools := u.BindTools(scope, []basetool.BaseTool{tool})
+			tools := u.BindTools(t.Context(), scope, []basetool.BaseTool{tool})
 			if version == "v2" {
 				graph, err := v2.BuildReActGraph(llm, tools, v2.Config{MaxIterations: 5})
 				if err != nil {

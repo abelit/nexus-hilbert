@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"time"
 
-	managerbizgrafana "github.com/ongridio/ongrid/internal/manager/biz/grafana"
-	managerbizmonitor "github.com/ongridio/ongrid/internal/manager/biz/monitor"
+	managerbizgrafana "github.com/abelit/nexus-hilbert/internal/manager/biz/grafana"
+	managerbizmonitor "github.com/abelit/nexus-hilbert/internal/manager/biz/monitor"
 )
 
 // BootstrapGrafana creates the embedded service account and seeds its dashboard.
@@ -21,7 +21,7 @@ func BootstrapGrafana(ctx context.Context, grafanaSvc *managerbizgrafana.Service
 	case <-t.C:
 	}
 	grafanaSvc.BootstrapEmbedded(ctx, user, password)
-	// Now that the SA token exists, push the ongrid-monitor
+	// Now that the SA token exists, push the nexus-hilbert-monitor
 	// dashboard so it has the core fleet panels even on a fresh
 	// install with no user-added panels — otherwise "open in
 	// Grafana" from the Monitor page hit an empty/absent dashboard.
@@ -30,6 +30,6 @@ func BootstrapGrafana(ctx context.Context, grafanaSvc *managerbizgrafana.Service
 	if err := monitorSvc.SyncNow(syncCtx); err != nil {
 		log.Warn("monitor: initial grafana mirror sync failed (retries on next panel edit)", slog.Any("err", err))
 	} else {
-		log.Info("monitor: ongrid-monitor dashboard synced at boot")
+		log.Info("monitor: nexus-hilbert-monitor dashboard synced at boot")
 	}
 }

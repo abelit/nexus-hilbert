@@ -6,8 +6,8 @@ import SettingsUpgrade from './Upgrade';
 import { server } from '@/test/msw-server';
 
 const amd64Command = [
-  'curl -fL -O https://ongrid.cloud/dl/ongrid-v0.11.1-linux-amd64.tar.xz || wget https://ongrid.cloud/dl/ongrid-v0.11.1-linux-amd64.tar.xz',
-  'tar xf ongrid-v0.11.1-linux-amd64.tar.xz && cd ongrid-v0.11.1-linux-amd64',
+  'curl -fL -O https://artifacts.aiops.cgzair.com/dl/nexus-hilbert-v0.11.1-linux-amd64.tar.xz || wget https://artifacts.aiops.cgzair.com/dl/nexus-hilbert-v0.11.1-linux-amd64.tar.xz',
+  'tar xf nexus-hilbert-v0.11.1-linux-amd64.tar.xz && cd nexus-hilbert-v0.11.1-linux-amd64',
   'sudo ./upgrade.sh',
 ].join('\n');
 
@@ -16,7 +16,7 @@ const autoCommand = 'auto-detect command';
 
 describe('SettingsUpgrade', () => {
   beforeEach(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     server.use(
       http.post('/api/v1/system/upgrade/check', () =>
         HttpResponse.json({

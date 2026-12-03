@@ -1,8 +1,8 @@
 // Package edgedirs 定义 edge agent 部署目录约定。
 //
 // 这是跨 binary 共享的路径 source of truth：
-//   - cmd/ongrid-edge（worker.exe / linux edge）的数据目录
-//   - cmd/ongrid-edge-supervisor（supervisor.exe）的 binary / 数据目录
+//   - cmd/nexus-hilbert-edge（worker.exe / linux edge）的数据目录
+//   - cmd/nexus-hilbert-edge-supervisor（supervisor.exe）的 binary / 数据目录
 //
 // 新代码（supervisor / worker 心跳写端）一律用本包。
 package edgedirs

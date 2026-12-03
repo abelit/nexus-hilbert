@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/notify"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
 )
 
 // fakeNotifier is the in-memory notify.Notifier stub used by every alert

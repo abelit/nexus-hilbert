@@ -1,7 +1,7 @@
 // Package metrics is the edge-side `metrics` plugin.
 //
 // Unlike the `logs` and `traces` (otelcol) plugins, this one
-// runs in-process inside ongrid-edge. It periodically scrapes a local
+// runs in-process inside nexus-hilbert-edge. It periodically scrapes a local
 // HTTP /metrics endpoint (default: the host exporter on localhost:9102;
 // Linux also scrapes process_exporter on localhost:9256),
 // parses the Prometheus text format, and pushes the open-set samples to
@@ -45,8 +45,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // Name is the OTel signal name used as plugin identifier and as the

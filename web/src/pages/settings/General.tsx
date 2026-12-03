@@ -258,8 +258,8 @@ export default function SettingsGeneral() {
 
         <p className="mt-4 text-[11px] leading-relaxed text-zinc-600">
           {tr(
-            '新安装的 Edge 默认开启本地采集。若只想停用某一台主机，可将其 /etc/ongrid-edge/ongrid-edge.env 中的 ONGRID_NETWORK_DISCOVERY_ENABLED 设为 false 后重启服务。',
-            'New Edges collect locally by default. To stop one host only, set ONGRID_NETWORK_DISCOVERY_ENABLED=false in /etc/ongrid-edge/ongrid-edge.env and restart its service.',
+            '新安装的 Edge 默认开启本地采集。若只想停用某一台主机，可将其 /etc/nexus-hilbert/nexus-hilbert-edge.env 中的 NEXUS_HILBERT_NETWORK_DISCOVERY_ENABLED 设为 false 后重启服务。',
+            'New Edges collect locally by default. To stop one host only, set NEXUS_HILBERT_NETWORK_DISCOVERY_ENABLED=false in /etc/nexus-hilbert/nexus-hilbert-edge.env and restart its service.',
           )}
         </p>
       </section>
@@ -295,8 +295,8 @@ export default function SettingsGeneral() {
           {rootsHasRow
             ? tr('当前由界面配置；留空表示只允许传输沙箱。', 'Configured here; empty means sandbox-only.')
             : tr(
-                '尚未保存，使用部署环境变量 ONGRID_DEVICE_FILE_ROOTS（如果已设置）。',
-                'Not saved yet; using the deployment env var ONGRID_DEVICE_FILE_ROOTS if set.',
+                '尚未保存，使用部署环境变量 NEXUS_HILBERT_DEVICE_FILE_ROOTS（如果已设置）。',
+                'Not saved yet; using the deployment env var NEXUS_HILBERT_DEVICE_FILE_ROOTS if set.',
               )}
         </p>
 
@@ -416,12 +416,12 @@ function EdgeInstallAddressCard() {
   const onSave = useCallback(async () => {
     const internalValue = internal.trim() === '' ? '' : normalizeBaseUrl(internal);
     if (internalValue === null) {
-      setError(tr('内网地址必须是完整的 http(s) URL，例如 https://ongrid.intra', 'The internal address must be a full http(s) URL, e.g. https://ongrid.intra'));
+      setError(tr('内网地址必须是完整的 http(s) URL，例如 https://nexus-hilbert.intra', 'The internal address must be a full http(s) URL, e.g. https://nexus-hilbert.intra'));
       return;
     }
     const externalValue = external.trim() === '' ? '' : normalizeBaseUrl(external);
     if (externalValue === null) {
-      setError(tr('外网地址必须是完整的 http(s) URL，例如 https://ongrid.example.com', 'The external address must be a full http(s) URL, e.g. https://ongrid.example.com'));
+      setError(tr('外网地址必须是完整的 http(s) URL，例如 https://nexus-hilbert.example.com', 'The external address must be a full http(s) URL, e.g. https://nexus-hilbert.example.com'));
       return;
     }
     setSaving(true);
@@ -467,7 +467,7 @@ function EdgeInstallAddressCard() {
               inputMode="url"
               autoComplete="off"
               spellCheck={false}
-              placeholder="https://ongrid.intra"
+              placeholder="https://nexus-hilbert.intra"
               value={internal}
               onChange={(event) => {
                 setInternal(event.target.value);
@@ -483,7 +483,7 @@ function EdgeInstallAddressCard() {
               inputMode="url"
               autoComplete="off"
               spellCheck={false}
-              placeholder="https://ongrid.example.com"
+              placeholder="https://nexus-hilbert.example.com"
               value={external}
               onChange={(event) => {
                 setExternal(event.target.value);

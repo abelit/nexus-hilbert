@@ -194,7 +194,7 @@ const TOOLS: Array<{ key: ToolKey; category: ToolCategory; zh: string; en: strin
   { key: 'profile', category: 'performance', zh: '应用性能分析', en: 'Application performance' },
 ];
 
-const RUN_HISTORY_STORAGE_KEY = 'ongrid-daily-tools-runs-v1';
+const RUN_HISTORY_STORAGE_KEY = 'nexus-hilbert-daily-tools-runs-v1';
 
 type StoredRunHistory = {
   runs: ToolRun[];
@@ -1306,7 +1306,7 @@ function ProfilingPanel({
             className="w-full"
             disabled={activeSession}
           />
-          <p className="mt-2 text-xs leading-5 text-zinc-500">{value.service_name ? tr('填写该实例真实的 pprof URL；请确认当前 Edge 可以访问该端点。', 'Enter the actual pprof URL for this instance and confirm it is reachable from the selected Edge.') : tr('默认采集当前 Edge 的 ongrid-edge；如需分析其他应用，请填写该应用开放的 pprof URL。', 'By default this profiles ongrid-edge on the selected Edge. To analyze another application, enter its exposed pprof URL.')}</p>
+          <p className="mt-2 text-xs leading-5 text-zinc-500">{value.service_name ? tr('填写该实例真实的 pprof URL；请确认当前 Edge 可以访问该端点。', 'Enter the actual pprof URL for this instance and confirm it is reachable from the selected Edge.') : tr('默认采集当前 Edge 的 nexus-hilbert-edge；如需分析其他应用，请填写该应用开放的 pprof URL。', 'By default this profiles nexus-hilbert-edge on the selected Edge. To analyze another application, enter its exposed pprof URL.')}</p>
         </div>
         <Label className="block space-y-1">
           <span className="text-[11px] text-zinc-400">{tr('采样时长', 'Sampling duration')}</span>
@@ -2108,7 +2108,7 @@ function profileURLForDuration(rawURL: string, duration: string) {
 function profileServiceName(rawURL: string) {
   const parsed = parsedProfileURL(rawURL);
   if (!parsed) return '';
-  if (parsed.hostname === '127.0.0.1' && parsed.port === '16060') return 'ongrid-edge';
+  if (parsed.hostname === '127.0.0.1' && parsed.port === '16060') return 'nexus-hilbert-edge';
   return parsed.host;
 }
 

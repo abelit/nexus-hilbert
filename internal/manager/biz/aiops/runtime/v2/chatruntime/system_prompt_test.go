@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 )
 
 func TestComposeSystemPrompt_Empty(t *testing.T) {
@@ -19,8 +19,8 @@ func TestComposeSystemPrompt_Empty(t *testing.T) {
 }
 
 func TestComposeSystemPrompt_BaseOnly(t *testing.T) {
-	got := ComposeSystemPrompt("you are ongrid.", nil, nil)
-	if got != "you are ongrid.\n\n"+coordinatorToolRouting+"\n\n"+contract.RuntimeIdentityPrompt("v2") {
+	got := ComposeSystemPrompt("you are Nexus Hilbert.", nil, nil)
+	if got != "you are Nexus Hilbert.\n\n"+coordinatorToolRouting+"\n\n"+contract.RuntimeIdentityPrompt("v2") {
 		t.Errorf("got %q", got)
 	}
 }

@@ -3,8 +3,8 @@ package store
 import (
 	"context"
 	"errors"
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	"time"

@@ -147,7 +147,7 @@ function relationHandlers() {
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   useAuth.setState({ token: null, role: 'admin' });
 });
 
@@ -690,7 +690,7 @@ describe('the model definition', () => {
 
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     const json = await screen.findByLabelText('模型定义 JSON');
-    expect(json).toHaveTextContent('"format": "ongrid.cmdb.model"');
+    expect(json).toHaveTextContent('"format": "nexus_hilbert.cmdb.model"');
     expect(json).toHaveTextContent('"hostname"');
     expect(json).toHaveTextContent('"unique_constraints"');
   });

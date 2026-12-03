@@ -1,7 +1,7 @@
 //go:build linux
 
 // Package restart_service registers the edge-side handler for
-// MethodRestartService — the first mutating skill in ongrid (
+// MethodRestartService — the first mutating skill in nexus-hilbert (
 // double-sign / mutating class). The manager-side
 // BaseTool dispatches here AFTER the reviewer worker (agents/reviewer.md)
 // returns "Decision: approve"; this package's job is two-fold:
@@ -38,7 +38,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // restartHandlerTimeout caps a single edge-side restart_service handler
@@ -69,7 +69,7 @@ type SandboxConfig struct {
 
 // DefaultSandboxConfig returns the production-default config. The unit
 // list matches the manager-side BaseTool:
-// nginx / redis / prometheus / loki / tempo / grafana / mysql / ongrid.
+// nginx / redis / prometheus / loki / tempo / grafana / mysql / nexus-hilbert-manager.
 // Mocked = true while the real systemctl path is still TODO (PR-7
 // stub posture). The allow-list is intentionally narrow — the worst
 // blast radius on a single-tenant dev box is restarting one of these
@@ -84,7 +84,7 @@ func DefaultSandboxConfig() *SandboxConfig {
 			"tempo",
 			"grafana",
 			"mysql",
-			"ongrid",
+			"nexus-hilbert-manager",
 		},
 		Mocked: true,
 	}

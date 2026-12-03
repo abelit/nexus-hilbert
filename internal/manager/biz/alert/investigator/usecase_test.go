@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	chatruntime "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	chatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // fakeRepo records every call so the tests can assert state transitions.

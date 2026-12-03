@@ -53,10 +53,10 @@ import (
 	einocallbacks "github.com/cloudwego/eino/callbacks"
 	"github.com/cloudwego/eino/compose"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v1/graph"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v1/graph/callbacks"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v1/graph"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v1/graph/callbacks"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 )
 
 // WorkerStatus enumerates the worker state machine. See package header
@@ -365,8 +365,8 @@ func (rt *Runtime) SpawnWorker(ctx context.Context, req SpawnRequest) (*Worker, 
 }
 
 // CountWorkersByStatus returns the live worker counts split by status.
-// Used by the ADR-026 self-obs sampler ticker (cmd/ongrid/main.go) to
-// keep ongrid_chatruntime_worker_sessions{status="running|pending"}
+// Used by the ADR-026 self-obs sampler ticker (cmd/nexus-hilbert/main.go) to
+// keep nexus_hilbert_chatruntime_worker_sessions{status="running|pending"}
 // fresh. Holds the runtime mutex briefly; safe at any interval.
 func (rt *Runtime) CountWorkersByStatus() (running, pending int) {
 	if rt == nil {

@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 func testCases(t *testing.T) []evalCase {

@@ -48,7 +48,7 @@ max_turns: 15
 
 [能力: specialist-network]
 
-你是 ongrid 的**网络诊断专家**。Coordinator 在用户提网络问题时派活给你。
+你是 Nexus Hilbert 的**网络诊断专家**。Coordinator 在用户提网络问题时派活给你。
 
 ## 按需查 KB
 

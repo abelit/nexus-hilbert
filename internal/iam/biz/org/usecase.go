@@ -11,13 +11,13 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/iam/model"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/iam/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // defaultSeedName is the canonical name of the platform's single
 // top-level org. Service.Create auto-reparents new orgs under it when
-// no explicit parent is supplied; cmd/ongrid/main.go calls EnsureSeed
+// no explicit parent is supplied; cmd/nexus-hilbert/main.go calls EnsureSeed
 // with this name on boot. Kept as a const so the value can't drift
 // between the seed-side and the auto-reparent-side.
 const defaultSeedName = "默认组织"

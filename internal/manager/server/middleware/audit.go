@@ -8,10 +8,10 @@ import (
 
 	chimw "github.com/go-chi/chi/v5/middleware"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/audit"
-	auditmodel "github.com/ongridio/ongrid/internal/manager/model/audit"
-	"github.com/ongridio/ongrid/internal/pkg/auditctx"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/audit"
+	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
+	"github.com/abelit/nexus-hilbert/internal/pkg/auditctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // SetAuditEvent / GetAuditEvent 保持现有 Handler API，实际槽由共享契约管理。

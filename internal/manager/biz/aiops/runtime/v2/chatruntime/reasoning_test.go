@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 )
 
 func TestHistory_ReasoningSurvivesNextUserTurn(t *testing.T) {

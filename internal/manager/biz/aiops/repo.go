@@ -5,7 +5,7 @@ import (
 	"io"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 )
 
 // AttachmentRepo owns chat image metadata and the corresponding private

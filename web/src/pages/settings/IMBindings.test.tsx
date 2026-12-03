@@ -6,7 +6,7 @@ import type { IMApp } from '@/api/imbridge';
 vi.mock('@/api/client', async importOriginal => ({...await importOriginal<typeof import('@/api/client')>(), request: vi.fn()}));
 vi.mock('@/components/ui/Select', () => ({Select: ({onValueChange, ...props}: {onValueChange:(v:string)=>void}) => <select {...props} onChange={e=>onValueChange(e.target.value)} />}));
 const apps = [{id:1,name:'测试机器人',provider:'feishu',enabled:true,mode:'stream'}] as IMApp[];
-beforeEach(()=>{vi.clearAllMocks();localStorage.setItem('ongrid-locale','zh-CN');});
+beforeEach(()=>{vi.clearAllMocks();localStorage.setItem('nexus-hilbert-locale','zh-CN');});
 it('detects a claimed identity but requires explicit confirmation before binding', async()=>{
  let confirmed=false;
  vi.mocked(request).mockImplementation(async(method,path)=>{

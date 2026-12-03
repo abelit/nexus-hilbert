@@ -41,7 +41,7 @@ const mcpListURL = '/api/v1/mcp/servers';
 
 describe('AgentsPage', () => {
   beforeEach(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     server.use(
       http.get('/api/v1/agents', () =>
         HttpResponse.json({ items: [diskAgent, userAgent], total: 2 }),

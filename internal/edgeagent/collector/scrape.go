@@ -22,7 +22,7 @@ import (
 	"github.com/shirou/gopsutil/v3/mem"
 	"golang.org/x/sync/errgroup"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // Scraper drives one HTTP scrape goroutine per target and stores the

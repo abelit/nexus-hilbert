@@ -3,6 +3,7 @@ package plugins
 import (
 	"context"
 	"encoding/json"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 	"os"
 	"strings"
 )
@@ -15,11 +16,11 @@ import (
 //
 // Env layout (per plugin):
 //
-//	ONGRID_EDGE_PLUGIN_<NAME>_ENABLED    = true|false
-//	ONGRID_EDGE_PLUGIN_<NAME>_ENDPOINT   = https://manager.example.com/loki/api/v1/push
-//	ONGRID_EDGE_PLUGIN_<NAME>_AUTH_USER  = <basic-auth user, typically = edge access key>
-//	ONGRID_EDGE_PLUGIN_<NAME>_AUTH_PASS  = <basic-auth pass, typically = edge secret key; bearer token when AUTH_USER empty>
-//	ONGRID_EDGE_PLUGIN_<NAME>_SPEC_JSON  = {"journald_units": ["sshd"], ...}
+//	NEXUS_HILBERT_EDGE_PLUGIN_<NAME>_ENABLED    = true|false
+//	NEXUS_HILBERT_EDGE_PLUGIN_<NAME>_ENDPOINT   = https://manager.example.com/loki/api/v1/push
+//	NEXUS_HILBERT_EDGE_PLUGIN_<NAME>_AUTH_USER  = <basic-auth user, typically = edge access key>
+//	NEXUS_HILBERT_EDGE_PLUGIN_<NAME>_AUTH_PASS  = <basic-auth pass, typically = edge secret key; bearer token when AUTH_USER empty>
+//	NEXUS_HILBERT_EDGE_PLUGIN_<NAME>_SPEC_JSON  = {"journald_units": ["sshd"], ...}
 //
 // Sensible default for AUTH_USER / AUTH_PASS: when unset, fall back to the
 // edge's tunnel ACCESS_KEY / SECRET_KEY env vars (already set by install
@@ -27,10 +28,10 @@ import (
 // the common case of "data plane reuses tunnel credentials".
 //
 // Plus a global host-device identifier (baked into labels). The legacy
-// ONGRID_EDGE_ID fallback is retained for standalone/dev deployments only;
+// NEXUS_HILBERT_EDGE_ID fallback is retained for standalone/dev deployments only;
 // tunnel-managed deployments receive the canonical device_id from Manager.
 //
-//	ONGRID_EDGE_DEVICE_ID = "42"
+//	NEXUS_HILBERT_EDGE_DEVICE_ID = "42"
 type EnvConfigFetcher struct {
 	knownPlugins []string
 }
@@ -47,19 +48,19 @@ func NewEnvConfigFetcher(knownPlugins []string) *EnvConfigFetcher {
 // previously enabled).
 func (e *EnvConfigFetcher) Fetch(_ context.Context) (map[string]PluginConfig, error) {
 	out := make(map[string]PluginConfig, len(e.knownPlugins))
-	deviceID := envUint("ONGRID_EDGE_DEVICE_ID")
+	deviceID := envUint("NEXUS_HILBERT_EDGE_DEVICE_ID")
 	if deviceID == 0 {
-		deviceID = envUint("ONGRID_EDGE_ID")
+		deviceID = envUint("NEXUS_HILBERT_EDGE_ID")
 	}
 
 	for _, name := range e.knownPlugins {
-		prefix := "ONGRID_EDGE_PLUGIN_" + strings.ToUpper(name) + "_"
+		prefix := "NEXUS_HILBERT_EDGE_PLUGIN_" + strings.ToUpper(name) + "_"
 		cfg := PluginConfig{
 			Enabled:  envBool(prefix + "ENABLED"),
 			EdgeID:   deviceID,
 			Endpoint: os.Getenv(prefix + "ENDPOINT"),
-			AuthUser: firstNonEmpty(os.Getenv(prefix+"AUTH_USER"), os.Getenv("ONGRID_EDGE_ACCESS_KEY")),
-			AuthPass: firstNonEmpty(os.Getenv(prefix+"AUTH_PASS"), os.Getenv("ONGRID_EDGE_SECRET_KEY")),
+			AuthUser: firstNonEmpty(os.Getenv(prefix+"AUTH_USER"), envcompat.Get("EDGE_ACCESS_KEY")),
+			AuthPass: firstNonEmpty(os.Getenv(prefix+"AUTH_PASS"), envcompat.Get("EDGE_SECRET_KEY")),
 		}
 		if rawSpec := os.Getenv(prefix + "SPEC_JSON"); rawSpec != "" {
 			spec := map[string]interface{}{}

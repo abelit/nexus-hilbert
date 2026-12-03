@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 )
 
 // TestCachedRulesProviderRefresh verifies the post-Phase-3-collapse path:

@@ -10,8 +10,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
 )
 
 // effectiveScope returns the rule's stored scope_type, defaulting per

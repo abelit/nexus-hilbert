@@ -17,9 +17,9 @@ import (
 	"fmt"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	discoverymodel "github.com/ongridio/ongrid/internal/cmdb/model/discovery"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	discoverymodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/discovery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Repo is the persistence the rule and account layers need.
@@ -237,7 +237,7 @@ type RuleWrite struct {
 	// the console groups separately and no one is allowed to edit.
 	IsInner *bool
 
-	// Owner is the Ongrid user id the rule belongs to. On the template-import
+	// Owner is the Nexus Hilbert user id the rule belongs to. On the template-import
 	// path it is the importing caller's.
 	Owner model.ID
 }

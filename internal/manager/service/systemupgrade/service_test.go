@@ -14,10 +14,13 @@ func TestCheckDetectsNewerRelease(t *testing.T) {
 		if r.URL.Path != "/latest" {
 			t.Fatalf("path = %q, want /latest", r.URL.Path)
 		}
+		if ua := r.Header.Get("User-Agent"); !strings.HasPrefix(ua, "nexus-hilbert/") {
+			t.Fatalf("User-Agent = %q, want nexus-hilbert/ prefix", ua)
+		}
 		w.Header().Set("Content-Type", "application/json")
 		if _, err := w.Write([]byte(`{
 			"tag_name":"v0.8.10",
-			"html_url":"https://github.com/ongridio/ongrid/releases/tag/v0.8.10",
+			"html_url":"https://github.com/abelit/nexus-hilbert/releases/tag/v0.8.10",
 			"published_at":"2026-06-10T00:00:00Z"
 		}`)); err != nil {
 			t.Fatalf("write response: %v", err)
@@ -28,7 +31,7 @@ func TestCheckDetectsNewerRelease(t *testing.T) {
 	svc := New(Config{
 		CurrentVersion: "v0.8.4",
 		ReleaseAPIURL:  srv.URL + "/latest",
-		DownloadBase:   "https://ongrid.cloud/dl",
+		DownloadBase:   "https://mirror.example.test/dl",
 	}, srv.Client())
 	info, err := svc.Check(context.Background())
 	if err != nil {
@@ -50,15 +53,34 @@ func TestCheckDetectsNewerRelease(t *testing.T) {
 		t.Fatalf("commands = %+v, want amd64, arm64, auto-detect", info.Commands)
 	}
 	wantAMD64Command := strings.Join([]string{
-		"curl -fL -O https://ongrid.cloud/dl/ongrid-v0.8.10-linux-amd64.tar.xz || wget https://ongrid.cloud/dl/ongrid-v0.8.10-linux-amd64.tar.xz",
-		"tar xf ongrid-v0.8.10-linux-amd64.tar.xz && cd ongrid-v0.8.10-linux-amd64",
+		"curl -fL -O https://mirror.example.test/dl/v0.8.10/nexus-hilbert-v0.8.10-linux-amd64.tar.xz || wget https://mirror.example.test/dl/v0.8.10/nexus-hilbert-v0.8.10-linux-amd64.tar.xz",
+		"tar xf nexus-hilbert-v0.8.10-linux-amd64.tar.xz && cd nexus-hilbert-v0.8.10-linux-amd64",
 		"sudo ./upgrade.sh",
 	}, "\n")
 	if info.Commands[0].Command != wantAMD64Command {
 		t.Fatalf("amd64 command = %q, want %q", info.Commands[0].Command, wantAMD64Command)
 	}
-	if !strings.Contains(info.Commands[2].Command, `PKG="ongrid-v0.8.10-linux-${ARCH}"`) {
+	if !strings.Contains(info.Commands[2].Command, `PKG="nexus-hilbert-v0.8.10-linux-${ARCH}"`) {
 		t.Fatalf("auto command does not select an architecture-specific package: %s", info.Commands[2].Command)
+	}
+}
+
+func TestDefaultReleaseSourceUsesForkGitHub(t *testing.T) {
+	t.Parallel()
+	got := normalizeReleaseURLs(Config{})
+	want := []string{"https://api.github.com/repos/abelit/nexus-hilbert/releases/latest"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("default release sources = %v, want %v", got, want)
+	}
+}
+
+func TestDefaultDownloadBaseUsesForkReleases(t *testing.T) {
+	t.Parallel()
+	svc := New(Config{CurrentVersion: "v0.8.4"}, nil)
+	info := svc.buildInfo(&releaseInfo{latestVersion: "v0.8.10"})
+	wantURL := "https://github.com/abelit/nexus-hilbert/releases/download/v0.8.10/nexus-hilbert-v0.8.10-linux-amd64.tar.xz"
+	if !strings.Contains(info.Commands[0].Command, wantURL) {
+		t.Fatalf("default amd64 command = %q, want %q", info.Commands[0].Command, wantURL)
 	}
 }
 
@@ -134,7 +156,7 @@ func TestCheckUsesOfficialMetadataBeforeGitHubFallback(t *testing.T) {
 			w.Header().Set("Content-Type", "application/json")
 			if _, err := w.Write([]byte(`{
 				"version":"v0.8.10",
-				"release_url":"https://github.com/ongridio/ongrid/releases/tag/v0.8.10",
+				"release_url":"https://github.com/abelit/nexus-hilbert/releases/tag/v0.8.10",
 				"download_base":"https://mirror.example.test/dl"
 			}`)); err != nil {
 				t.Fatalf("write response: %v", err)

@@ -27,7 +27,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/protocol"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // Acceptor accepts inbound streams. *tunnel.Client satisfies it.
@@ -134,7 +135,7 @@ func resolveTarget(stream tunnel.StreamConn) (string, tunnel.StreamConn, error) 
 
 	// Frontier v1.2.4 does not copy stream Meta across its service-to-edge
 	// bridge. Two preface formats are accepted:
-	//   ONGRID-TARGET 127.0.0.1:<port>  (consumed; used by VNC/RDP)
+	//   NEXUS-HILBERT-TARGET 127.0.0.1:<port>  (consumed; used by VNC/RDP)
 	//   SSH-...                          (replayed unchanged to sshd)
 	reader := bufio.NewReaderSize(stream, 257)
 	line, err := reader.ReadSlice('\n')
@@ -157,18 +158,10 @@ func resolveTarget(stream tunnel.StreamConn) (string, tunnel.StreamConn, error) 
 	return net.JoinHostPort("127.0.0.1", strconv.Itoa(int(port))), replay, nil
 }
 
-// parseTargetPreface parses the "ONGRID-TARGET 127.0.0.1:<port>" control line
+// parseTargetPreface parses the "NEXUS-HILBERT-TARGET 127.0.0.1:<port>" control line
 // used by non-SSH forwards (VNC/RDP). The line is not forwarded to the target.
 func parseTargetPreface(line string) (string, bool) {
-	const prefix = "ONGRID-TARGET "
-	if !strings.HasPrefix(line, prefix) {
-		return "", false
-	}
-	target := strings.TrimSpace(strings.TrimPrefix(line, prefix))
-	if target == "" {
-		return "", false
-	}
-	return target, true
+	return protocol.ParseTargetPreface(line)
 }
 
 type replayStream struct {
@@ -201,5 +194,5 @@ func validateTarget(target string) error {
 // the manager-side ssh.NewClientConn fails with a useful message
 // rather than a generic "EOF on protocol read".
 func writeStreamError(s io.Writer, msg string) {
-	_, _ = io.WriteString(s, "ongrid-edge webshell forwarder: "+msg+"\n")
+	_, _ = io.WriteString(s, "nexus-hilbert-edge webshell forwarder: "+msg+"\n")
 }

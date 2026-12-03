@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/device"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 const (

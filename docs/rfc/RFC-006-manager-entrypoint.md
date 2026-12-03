@@ -4,7 +4,7 @@ Status: implemented.
 
 ## Scope
 
-Split `cmd/ongrid/main.go` without changing routes, configuration defaults,
+Split `cmd/nexus-hilbert/main.go` without changing routes, configuration defaults,
 database migrations, tool inventories, approval rules or background schedules.
 The command remains the composition root for IAM and Manager. Existing package
 boundaries and constructor injection remain in use; no DI framework is added.

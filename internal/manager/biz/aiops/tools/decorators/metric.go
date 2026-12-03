@@ -8,14 +8,14 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 )
 
 // metricCollectors bundles the Prom collectors registered by the metric
 // decorator. Allocated lazily per Registerer so multiple Wrap() calls
 // against the same registerer share collectors (avoiding
 // "already registered" panics in tests). — MetricTool
-// (记 ongrid_tool_invocations_total).
+// (记 nexus_hilbert_tool_invocations_total).
 type metricCollectors struct {
 	invocations *prometheus.CounterVec
 	duration    *prometheus.HistogramVec
@@ -42,15 +42,15 @@ func getMetricCollectors(reg prometheus.Registerer) *metricCollectors {
 	}
 	inv := prometheus.NewCounterVec(
 		prometheus.CounterOpts{
-			Name: "ongrid_tool_invocations_total",
-			Help: "Total ongrid tool invocations, split by name and result.",
+			Name: "nexus_hilbert_tool_invocations_total",
+			Help: "Total Nexus Hilbert tool invocations, split by name and result.",
 		},
 		[]string{"name", "result"},
 	)
 	dur := prometheus.NewHistogramVec(
 		prometheus.HistogramOpts{
-			Name:    "ongrid_tool_duration_seconds",
-			Help:    "ongrid tool invocation duration in seconds.",
+			Name:    "nexus_hilbert_tool_duration_seconds",
+			Help:    "Nexus Hilbert tool invocation duration in seconds.",
 			Buckets: prometheus.ExponentialBuckets(0.05, 2, 10), // ~50ms .. ~25s
 		},
 		[]string{"name"},
@@ -101,8 +101,8 @@ func (m *MetricTool) Info(ctx context.Context) (*basetool.ToolInfo, error) {
 }
 
 // InvokableRun runs the inner tool, then increments
-// ongrid_tool_invocations_total{name=..,result=success|error} and
-// observes ongrid_tool_duration_seconds{name=..} regardless of outcome.
+// nexus_hilbert_tool_invocations_total{name=..,result=success|error} and
+// observes nexus_hilbert_tool_duration_seconds{name=..} regardless of outcome.
 func (m *MetricTool) InvokableRun(ctx context.Context, argsJSON string, opts ...basetool.InvokeOption) (string, error) {
 	name := ""
 	if info, err := m.inner.Info(ctx); err == nil && info != nil {

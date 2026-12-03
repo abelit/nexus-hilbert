@@ -3,7 +3,7 @@ package store
 import (
 	"gorm.io/gorm"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/metric"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/metric"
 )
 
 // Migrate registers all metric tables with gorm's AutoMigrate: raw samples,

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/topology"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/topology"
 )
 
 type clusterDevices struct{ nodeID uint64 }

@@ -164,7 +164,8 @@ func validText(s string) bool {
 }
 func Excluded(executable string) bool {
 	n := path.Base(executable)
-	if strings.HasPrefix(n, "ongrid") || n == "systemd" || strings.HasPrefix(n, "systemd-") {
+	if strings.HasPrefix(n, "ongrid") || strings.HasPrefix(n, "nexus-hilbert") ||
+		n == "systemd" || strings.HasPrefix(n, "systemd-") {
 		return true
 	}
 	switch n {

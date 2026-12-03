@@ -57,7 +57,7 @@ provider setting is added.
   guard edits, error handling, and token usage.
 - On Linux, run `go test -race ./internal/pkg/llm ./internal/manager/biz/aiops/tools/...`
   and the affected runtime graph/chatruntime packages.
-- Optional real-provider test: set `ONGRID_TOOL_COMPAT_SMOKE=1`, `SMOKE_API_KEY`,
+- Optional real-provider test: set `NEXUS_HILBERT_TOOL_COMPAT_SMOKE=1`, `SMOKE_API_KEY`,
   `SMOKE_BASE_URL`, and `SMOKE_MODEL`, then run
   `go test ./internal/pkg/llm -run '^TestToolCompatibilityLive$' -v`.
   Optional `SMOKE_PROVIDER`, `SMOKE_REASONING_EFFORT`, and

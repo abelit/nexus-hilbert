@@ -119,8 +119,8 @@ export function AgentSetup({
     >
       <p className="mb-5 text-sm text-text-muted">
         {tr(
-          '选择现有 SDK，把 OTLP 数据发送到 Ongrid 接收端。先运行示例，再接入你的应用。',
-          'Use an existing SDK to send OTLP traces to Ongrid. Run the example, then connect your application.',
+          '选择现有 SDK，把 OTLP 数据发送到 Nexus Hilbert 接收端。先运行示例，再接入你的应用。',
+          'Use an existing SDK to send OTLP traces to Nexus Hilbert. Run the example, then connect your application.',
         )}
       </p>
       <form

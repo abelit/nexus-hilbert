@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	historybiz "github.com/ongridio/ongrid/internal/cmdb/biz/history"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
+	historybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/history"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // HistoryTypeNames and HistoryAttributes adapt the model configuration to the

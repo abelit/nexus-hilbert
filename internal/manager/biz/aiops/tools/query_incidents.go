@@ -7,9 +7,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	alertbiz "github.com/ongridio/ongrid/internal/manager/biz/alert"
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	alertbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 )
 
 // ToolNameQueryIncidents is the stable wire name the LLM sees.
@@ -17,7 +17,7 @@ const ToolNameQueryIncidents = "query_incidents"
 
 // QueryIncidentsDescription pushes the model toward this tool whenever
 // the question is "how many / which incidents matched X".
-const QueryIncidentsDescription = "List ongrid alert incidents filtered by severity, status, device_id, rule_key and a since-window (in minutes). " +
+const QueryIncidentsDescription = "List Nexus Hilbert alert incidents filtered by severity, status, device_id, rule_key and a since-window (in minutes). " +
 	"Use this for questions like '过去 24h 有几条 critical incident' or 'show open incidents on device X'. " +
 	"Returns a capped incident list, not an exact total or time-window event aggregation. event_count is the incident lifetime count; do not use it as the count within since_minutes. " +
 	"Returns array of {id, title, severity, status, rule, device_id, first_fired_at, last_fired_at}."

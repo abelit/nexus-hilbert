@@ -11,11 +11,11 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
-	model "github.com/ongridio/ongrid/internal/manager/model/k8s"
-	topologymodel "github.com/ongridio/ongrid/internal/manager/model/topology"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
+	topologymodel "github.com/abelit/nexus-hilbert/internal/manager/model/topology"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // MigrateNodeHostFingerprint preserves the enrolled Host and removes unused aliases in either direction.

@@ -15,4 +15,4 @@
 
 ## Author confirmation
 
-- [ ] I have read and agree to the project contribution guide. Guide: https://github.com/ongridio/ongrid/blob/main/CONTRIBUTING.md
+- [ ] I have read and agree to the project contribution guide. Guide: https://github.com/abelit/nexus-hilbert/blob/main/CONTRIBUTING.md

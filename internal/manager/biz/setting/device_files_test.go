@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/setting"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
 )
 
 func TestParseDeviceFileRoots(t *testing.T) {
@@ -44,7 +44,7 @@ func TestDeviceFileRootsPrecedence(t *testing.T) {
 	ctx := context.Background()
 	repo := newFakeRepo()
 	svc := New(repo, nil)
-	t.Setenv("ONGRID_DEVICE_FILE_ROOTS", "/from-env")
+	t.Setenv("NEXUS_HILBERT_DEVICE_FILE_ROOTS", "/from-env")
 	p := NewDeviceFileRoots(svc)
 
 	if got, want := p.Roots(ctx), []string{"/from-env"}; !reflect.DeepEqual(got, want) {
@@ -74,7 +74,7 @@ func TestDeviceFileRootsFailsClosedOnReadError(t *testing.T) {
 	repo := newFakeRepo()
 	repo.getErr = errors.New("db down")
 	svc := New(repo, nil)
-	t.Setenv("ONGRID_DEVICE_FILE_ROOTS", "/from-env")
+	t.Setenv("NEXUS_HILBERT_DEVICE_FILE_ROOTS", "/from-env")
 	p := NewDeviceFileRoots(svc)
 
 	if got := p.Roots(context.Background()); len(got) != 0 {
@@ -86,7 +86,7 @@ func TestDeviceFileRootsBypassesProcessCache(t *testing.T) {
 	ctx := context.Background()
 	repo := newFakeRepo()
 	svc := New(repo, nil)
-	t.Setenv("ONGRID_DEVICE_FILE_ROOTS", "/from-env")
+	t.Setenv("NEXUS_HILBERT_DEVICE_FILE_ROOTS", "/from-env")
 	p := NewDeviceFileRoots(svc)
 
 	if _, err := repo.Set(ctx, model.CategoryPlatform, model.KeyDeviceFileWriteRoots, "/first", false); err != nil {

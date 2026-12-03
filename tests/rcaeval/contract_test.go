@@ -11,16 +11,16 @@ import (
 	"testing"
 	"time"
 
-	toolkit "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	alertbiz "github.com/ongridio/ongrid/internal/manager/biz/alert"
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
-	auditmodel "github.com/ongridio/ongrid/internal/manager/model/audit"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
-	"github.com/ongridio/ongrid/internal/pkg/tracequery"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	toolkit "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	alertbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracequery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 type metricRow struct {

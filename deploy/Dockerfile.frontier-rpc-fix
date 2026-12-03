@@ -12,7 +12,7 @@ WORKDIR /go/src/github.com/singchia/frontier
 COPY . .
 
 # Supplied by docker-build-broker-rpc-fix; fail the build if upstream no longer matches.
-COPY --from=ongrid-frontier-patches rpc-deadline.patch /tmp/rpc-deadline.patch
+COPY --from=nexus-hilbert-frontier-patches rpc-deadline.patch /tmp/rpc-deadline.patch
 RUN patch --batch --fuzz=0 -p1 < /tmp/rpc-deadline.patch
 
 RUN make DESTDIR=/tmp/install all install-frontier

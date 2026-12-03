@@ -1,4 +1,4 @@
-"""Exercise the actual Linux worker; command follows -- (e.g. docker exec -i ongrid /ongrid)."""
+"""Exercise the actual Linux worker; command follows -- (e.g. docker exec -i nexus-hilbert-manager /nexus-hilbert)."""
 import json,subprocess,sys,time,uuid
 from fixture import RESULTS,oracle
 

@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	bizreport "github.com/ongridio/ongrid/internal/manager/biz/report"
+	bizreport "github.com/abelit/nexus-hilbert/internal/manager/biz/report"
 )
 
 // The facts collector queries tables owned by other domains by name.

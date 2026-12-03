@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/toolresult"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 )
 
 func TestRowQueryAndExportSelectSameOriginalRecords(t *testing.T) {
@@ -33,7 +33,7 @@ func TestRowQueryAndExportSelectSameOriginalRecords(t *testing.T) {
 			toolcapture.Raw(ctx, []byte(raw), false)
 			u.Capture(ctx, scope, uuid.NewString(), tool, body, nil, nil)
 			id := toolcapture.ResultID(ctx)
-			bag := u.BindTools(scope, nil)
+			bag := u.BindTools(t.Context(), scope, nil)
 			call := func(index int, args string) string {
 				t.Helper()
 				out, err := bag[index].InvokableRun(ctx, `{"result_id":"`+id+`",`+args+`}`)
@@ -60,7 +60,7 @@ func TestRowQueryAndExportSelectSameOriginalRecords(t *testing.T) {
 			if err := json.Unmarshal([]byte(`{"result_id":"`+id+`","filters":`+predicates+`}`), &spec); err != nil {
 				t.Fatal(err)
 			}
-			html, counts, err := u.RenderTablePage(ctx, scope, `<ul><li data-ongrid-row><b data-ongrid-field="/key"></b></li></ul>`, spec)
+			html, counts, err := u.RenderTablePage(ctx, scope, `<ul><li data-nexus-hilbert-row><b data-nexus-hilbert-field="/key"></b></li></ul>`, spec)
 			if err != nil || counts.Exported != 1 || counts.Source != 4 || !strings.Contains(html, ">9007199254740993<") {
 				t.Fatal(html, counts, err)
 			}
@@ -85,7 +85,7 @@ func TestRowQueryFindsTailRecordOutsideLargeMCPPreview(t *testing.T) {
 		t.Fatalf("expected a bounded receipt without the final row: %s", view)
 	}
 	args := `{"result_id":"` + id + `","mode":"rows","filters":[{"pointer":"/state","op":"equals","value":"open"}],"fields":["key"]}`
-	result, err := u.BindTools(scope, nil)[1].InvokableRun(ctx, args)
+	result, err := u.BindTools(t.Context(), scope, nil)[1].InvokableRun(ctx, args)
 	if err != nil || !strings.Contains(result, `"source_rows":20001`) || !strings.Contains(result, `"matched_rows":1`) || !strings.Contains(result, "9007199254740993") {
 		t.Fatal(result, err)
 	}
@@ -94,7 +94,7 @@ func TestRowQueryFindsTailRecordOutsideLargeMCPPreview(t *testing.T) {
 func TestRowQueryBoundsAndAmbiguity(t *testing.T) {
 	u, _, _, scope := fixture(t)
 	ctx := context.Background()
-	bag := u.BindTools(scope, nil)
+	bag := u.BindTools(t.Context(), scope, nil)
 	run := func(raw, args string) (string, error) {
 		id := capture(t, u, scope, raw)
 		return bag[1].InvokableRun(ctx, `{"result_id":"`+id+`","mode":"rows",`+args+`}`)
@@ -146,7 +146,7 @@ func TestGroupedSamplesShowDifferentPartsOfOrderedResults(t *testing.T) {
 	toolcapture.Raw(ctx, wrapper, false)
 	u.Capture(ctx, scope, uuid.NewString(), "mcp__tickets__list", string(body), nil, nil)
 	id := toolcapture.ResultID(ctx)
-	tool := u.BindTools(scope, nil)[1]
+	tool := u.BindTools(t.Context(), scope, nil)[1]
 	out, err := tool.InvokableRun(ctx, fmt.Sprintf(`{"result_id":%q,"mode":"rows","rows_pointer":"/tickets","group_by":["kind","name"],"limit":3}`, id))
 	var r struct {
 		Samples []map[string]string `json:"sample_rows"`
@@ -163,7 +163,7 @@ func TestGroupedSamplesShowDifferentPartsOfOrderedResults(t *testing.T) {
 	}
 	spec := biz.TableSpec{ResultID: id, Filters: []biz.TableFilter{{Pointer: "/kind", Op: "equals", Value: "service"}}}
 	spec.Rows = "/tickets"
-	layout := `<ul><li data-ongrid-row><span data-ongrid-field="/name"></span></li></ul>`
+	layout := `<ul><li data-nexus-hilbert-row><span data-nexus-hilbert-field="/name"></span></li></ul>`
 	if _, counts, err := u.RenderTablePage(ctx, scope, layout, spec); err != nil || counts.Exported != 9 {
 		t.Fatal(counts, err)
 	}
@@ -211,7 +211,7 @@ func TestSavedFieldDistributionsDescribeOnlyCapturedRows(t *testing.T) {
 			examples[1]["/状态"] != "open" || examples[1]["/queue"] != "escalated" {
 			t.Fatalf("expected projections from the two contrasting records: %v", examples)
 		}
-		tool := u.BindTools(scope, nil)[1]
+		tool := u.BindTools(t.Context(), scope, nil)[1]
 		if _, err := tool.InvokableRun(ctx, `{"result_id":"`+v.ResultID+`","mode":"rows","group_by":["状态"]}`); err == nil || !strings.Contains(err.Error(), "14 of 20") {
 			t.Fatal(err)
 		}
@@ -265,7 +265,7 @@ func TestMCPRowSourcesAcrossContentBlocks(t *testing.T) {
 			} else if tc.native == "" && (receipt.TableSource == nil || receipt.TableSource.TextPointer != tc.wantPath) {
 				t.Fatal(view)
 			}
-			query := u.BindTools(scope, nil)[1]
+			query := u.BindTools(t.Context(), scope, nil)[1]
 			for _, path := range []string{"", "/tickets"} {
 				spec := biz.TableSpec{ResultID: id}
 				spec.Rows = path
@@ -279,7 +279,7 @@ func TestMCPRowSourcesAcrossContentBlocks(t *testing.T) {
 				} else if err != nil || !strings.Contains(out, "9007199254740993") {
 					t.Fatal(out, err)
 				}
-				html, counts, err := u.RenderTablePage(ctx, scope, `<ol><li data-ongrid-row><b data-ongrid-field="/id"></b></li></ol>`, spec)
+				html, counts, err := u.RenderTablePage(ctx, scope, `<ol><li data-nexus-hilbert-row><b data-nexus-hilbert-field="/id"></b></li></ol>`, spec)
 				if err != nil || counts.Exported != 1 || !strings.Contains(html, ">9007199254740993<") {
 					t.Fatal(html, counts, err)
 				}
@@ -299,7 +299,7 @@ func TestIndexedRowQueriesAreExecutable(t *testing.T) {
 	if err := json.Unmarshal([]byte(encoded), &v); err != nil || len(encoded) > biz.ViewLimit || len(v.RowQueries) != 2 {
 		t.Fatal(encoded, err)
 	}
-	bag := u.BindTools(scope, nil)
+	bag := u.BindTools(t.Context(), scope, nil)
 	wantValues := map[string]string{"/structuredContent/board/a~1b": "active", "/structuredContent/board/archive": "old"}
 	for _, hint := range v.RowQueries {
 		args, err := json.Marshal(hint)
@@ -323,7 +323,7 @@ func TestIndexedRowQueriesAreExecutable(t *testing.T) {
 func TestRowPreviewExposesCategoriesBeforePublishing(t *testing.T) {
 	u, _, _, scope := fixture(t)
 	source := capture(t, u, scope, `[{"id":1,"kind":"ticket","closed":"no"},{"id":2,"kind":"ticket","closed":"no"},{"id":3,"kind":"alert","closed":"no"},{"id":4,"kind":"archived","closed":"yes"}]`)
-	tool := u.BindTools(scope, nil)[1]
+	tool := u.BindTools(t.Context(), scope, nil)[1]
 	for _, tc := range []struct {
 		args           string
 		matched        int

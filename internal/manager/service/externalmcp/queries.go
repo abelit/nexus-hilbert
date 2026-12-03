@@ -9,9 +9,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/externalmcp"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // QueryTools accepts only statically built BaseTools. It never exports a final

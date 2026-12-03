@@ -12,7 +12,7 @@ import (
 	"github.com/cloudwego/eino/flow/agent/react"
 	"github.com/cloudwego/eino/schema"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 )
 
 // Node names exposed by the wrapper graph. Stable so audit / SSE
@@ -165,7 +165,7 @@ func BuildReActGraph(
 	}
 
 	runnable, err := g.Compile(context.Background(),
-		compose.WithGraphName("OngridReActAgent"),
+		compose.WithGraphName("NexusHilbertReActAgent"),
 		// Outer steps = assembler + react-subgraph + projector. The
 		// inner ReAct's own MaxStep was already applied in reactCfg.
 		compose.WithMaxRunSteps(cfg.MaxIterations+10),
@@ -239,7 +239,7 @@ func assembleMessages(in *Input) ([]*schema.Message, error) {
 // buildSystemReminder returns the per-turn anti-drift reminder block
 // the MessageAssembler injects ahead of the user message.
 // — claude-code's per-turn `<system-reminder>` injection adapted for
-// ongrid:
+// nexus-hilbert:
 //
 //   - hardcoded baseline rules (always present): device_id digit-id,
 //     no-loop-on-failing-tool, tools-are-facts, web_search gating

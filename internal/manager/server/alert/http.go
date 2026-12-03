@@ -12,14 +12,14 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/alert/investigator"
-	bizaudit "github.com/ongridio/ongrid/internal/manager/biz/audit"
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
-	auditmodel "github.com/ongridio/ongrid/internal/manager/model/audit"
-	auditmw "github.com/ongridio/ongrid/internal/manager/server/middleware"
-	svc "github.com/ongridio/ongrid/internal/manager/service/alert"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/alert/investigator"
+	bizaudit "github.com/abelit/nexus-hilbert/internal/manager/biz/audit"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
+	auditmw "github.com/abelit/nexus-hilbert/internal/manager/server/middleware"
+	svc "github.com/abelit/nexus-hilbert/internal/manager/service/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 type IncidentService interface {
@@ -376,7 +376,7 @@ func (h *Handler) getIncidentInvestigation(w http.ResponseWriter, r *http.Reques
 			"incident_id": id,
 			"status":      "feature_disabled",
 			"status_reason": "investigator not wired on this manager " +
-				"(set ONGRID_INVESTIGATOR_ENABLED=true and configure an LLM)",
+				"(set NEXUS_HILBERT_INVESTIGATOR_ENABLED=true and configure an LLM)",
 		})
 		return
 	}
@@ -417,7 +417,7 @@ func (h *Handler) triggerIncidentInvestigation(w http.ResponseWriter, r *http.Re
 		writeJSON(w, http.StatusServiceUnavailable, map[string]any{
 			"incident_id":   id,
 			"status":        "feature_disabled",
-			"status_reason": "investigator not wired on this manager (set ONGRID_INVESTIGATOR_ENABLED=true and configure an LLM)",
+			"status_reason": "investigator not wired on this manager (set NEXUS_HILBERT_INVESTIGATOR_ENABLED=true and configure an LLM)",
 		})
 		return
 	}
@@ -1038,7 +1038,7 @@ func localeFromRequest(r *http.Request) string {
 // getRuntimeInfo exposes the alert pipeline's runtime cadence knobs so
 // the SPA can show operators "this rule evaluates every N minutes" without
 // the operator having to read env vars. Values come from env at startup
-// (ONGRID_ALERT_EVAL_INTERVAL / ONGRID_ALERT_COOLDOWN) — they're per-
+// (NEXUS_HILBERT_ALERT_EVAL_INTERVAL / NEXUS_HILBERT_ALERT_COOLDOWN) — they're per-
 // deployment, not per-rule, so the SPA shows them as a global banner /
 // chip rather than per-rule editable fields.
 func (h *Handler) getRuntimeInfo(w http.ResponseWriter, r *http.Request) {

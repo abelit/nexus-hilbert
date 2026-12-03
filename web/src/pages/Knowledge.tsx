@@ -57,7 +57,7 @@ import { useI18n } from '@/i18n/locale';
 
 // Drag-and-drop payload key for relocating an org doc onto a folder (ADR-029).
 // Carries the doc id; folder rows in the 组织 tree are the drop targets.
-const DOC_DND_MIME = 'application/x-ongrid-doc-id';
+const DOC_DND_MIME = 'application/x-nexus-hilbert-doc-id';
 
 type TreeNode = {
   name: string;

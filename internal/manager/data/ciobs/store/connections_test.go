@@ -8,8 +8,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	ciobsdata "github.com/ongridio/ongrid/internal/manager/data/ciobs/store"
-	model "github.com/ongridio/ongrid/internal/manager/model/ciobs"
+	ciobsdata "github.com/abelit/nexus-hilbert/internal/manager/data/ciobs/store"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/ciobs"
 )
 
 func newStore(t *testing.T) (*ciobsdata.Repo, *gorm.DB) {

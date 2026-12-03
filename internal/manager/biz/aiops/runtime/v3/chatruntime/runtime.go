@@ -10,7 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/ongridio/ongrid/internal/manager/biz/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
 	"log/slog"
 	"strconv"
 	"strings"
@@ -22,16 +22,16 @@ import (
 	"github.com/cloudwego/eino/schema"
 	"go.opentelemetry.io/otel/attribute"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/aiops"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/graph"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/graph/callbacks"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/toolreplay"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
-	"github.com/ongridio/ongrid/internal/pkg/tracing"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/graph"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/graph/callbacks"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/toolreplay"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 // Public protocol aliases preserve existing callers while ownership moves to contract.
@@ -76,7 +76,7 @@ type Config struct {
 	ChatModel model.ToolCallingChatModel
 
 	// ToolBag is the pre-decorated BaseTool list the graph exposes
-	// to the LLM. cmd/ongrid/main.go assembles this once via
+	// to the LLM. cmd/nexus-hilbert/main.go assembles this once via
 	// Registry.BuildBaseTools + AppendHostFilesTools + Wrap.
 	ToolBag []basetool.BaseTool
 
@@ -227,7 +227,7 @@ func (rt *Runtime) SetCredentialBinder(b CredentialBinder) {
 // SetAgentWriteEnabledProvider wires the live write-action gate (an admin
 // system_settings toggle). fn is consulted per request; returning false forces
 // a read-only toolbag. nil clears the gate (always enabled). Post-construction
-// setter so cmd/ongrid can hand in a closure over the setting service after the
+// setter so cmd/nexus-hilbert can hand in a closure over the setting service after the
 // runtime is built.
 func (rt *Runtime) SetAgentWriteEnabledProvider(fn func(ctx context.Context) bool) {
 	if rt == nil {
@@ -245,7 +245,7 @@ func (rt *Runtime) SetAgentWriteEnabledProvider(fn func(ctx context.Context) boo
 // Note: the bag is INFORMATIONAL only. The graph still feeds the
 // LLM via cfg.ToolBag, which the caller assembles from
 // bag.SchemasForLLM() before calling NewRuntime — see
-// cmd/ongrid/main.go's buildAIOpsRuntime for the wiring.
+// cmd/nexus-hilbert/main.go's buildAIOpsRuntime for the wiring.
 func (rt *Runtime) SetToolBag(bag ToolBagProvider) {
 	if rt == nil {
 		return
@@ -384,7 +384,7 @@ func (rt *Runtime) Handle(ctx context.Context, req *Request) (result *Reply, ret
 		}
 		tracing.EndSpan(span, runErr)
 	}()
-	span.SetAttributes(attribute.String("ongrid.agent.kernel", "graph"))
+	span.SetAttributes(attribute.String("nexus_hilbert.agent.kernel", "graph"))
 
 	// 2. Render @-mention bullets.
 	mentionsRendered := ""
@@ -559,6 +559,8 @@ func (rt *Runtime) Handle(ctx context.Context, req *Request) (result *Reply, ret
 			basePrompt = basePrompt + "\n\n" + catalog
 		}
 	}
+	sessionToolBag = skillLoader.bind(sessionToolBag, rt.cfg.CredentialBinder)
+	sessionToolBag = rt.cfg.Results.BindTools(ctx, toolresult.Scope{SessionID: sess.ID, UserID: sess.UserID}, sessionToolBag)
 	if digest := buildToolCapabilityDigest(sessionToolBag); digest != "" {
 		basePrompt = basePrompt + "\n\n" + digest
 	}
@@ -566,7 +568,7 @@ func (rt *Runtime) Handle(ctx context.Context, req *Request) (result *Reply, ret
 		basePrompt += "\n\n" + skillCatalog
 	}
 	systemPrompt := ComposeSystemPrompt(basePrompt, activeSkills, nil) + skillLoader.activePrompt()
-	span.SetAttributes(attribute.String("ongrid.skills.active", skillLoader.activePrompt()))
+	span.SetAttributes(attribute.String("nexus_hilbert.skills.active", skillLoader.activePrompt()))
 
 	// 6. Build the eino history slice. Convert persisted rows into
 	//    schema.Message so the graph assembler can replay them.
@@ -653,10 +655,6 @@ func (rt *Runtime) Handle(ctx context.Context, req *Request) (result *Reply, ret
 	handlers := callbacks.NewDefaultHandlers(deps)
 	toolPersistence := callbacks.EnableSynchronousToolPersistence(handlers)
 	graphCfg.ToolPersistence = toolPersistence
-	sessionToolBag = skillLoader.bind(sessionToolBag, rt.cfg.CredentialBinder)
-	if rt.cfg.Results != nil {
-		sessionToolBag = rt.cfg.Results.BindTools(toolresult.Scope{SessionID: sess.ID, UserID: sess.UserID}, sessionToolBag)
-	}
 	g, err := graph.BuildReActGraph(rt.cfg.ChatModel, sessionToolBag, graphCfg)
 	if err != nil {
 		return nil, fmt.Errorf("chatruntime: build graph: %w", err)
@@ -690,7 +688,17 @@ func (rt *Runtime) Handle(ctx context.Context, req *Request) (result *Reply, ret
 	//     model. When both are empty no option is added (default path
 	//     unchanged).
 	invokeOpts := []compose.Option{compose.WithCallbacks(handlers...)}
-	if mopts := chatModelOpts(req); len(mopts) > 0 {
+	mopts := chatModelOpts(req)
+	if req.Emit != nil {
+		guarded := callbacks.AlertDraftGuardFromHandlers(handlers) != nil
+		mopts = append(mopts, llm.WithGenerationProgress(func(p llm.GenerationProgress) {
+			if guarded {
+				p.Text = ""
+			}
+			emit(Event{Type: contract.EventGenerationProgress, Progress: &p})
+		}))
+	}
+	if len(mopts) > 0 {
 		invokeOpts = append(invokeOpts, compose.WithChatModelOption(mopts...))
 	}
 	invokeOpts = append(invokeOpts, compose.WithToolsNodeOption(
@@ -970,8 +978,7 @@ func isCancelIntent(userText string) bool {
 // callbacks.SSEEmitter the persistence/SSE chain consumes. The
 // adapter normalises the new event names back to the legacy ones
 // (SSEEventAssistantStart / SSEEventAssistantEnd → "assistant";
-// SSEEventAssistantDelta dropped — see PR-9 spec note about
-// IncludeDelta=false until the SPA catches up).
+// provider deltas travel separately as generation_progress).
 func (rt *Runtime) toCallbackEmitter(emit Emit, sessionID string) callbacks.SSEEmitter {
 	return func(ev callbacks.SSEEvent) {
 		switch ev.Type {
@@ -994,8 +1001,7 @@ func (rt *Runtime) toCallbackEmitter(emit Emit, sessionID string) callbacks.SSEE
 			// count which matches the legacy "assistant" frame.
 			return
 		case callbacks.SSEEventAssistantDelta:
-			// Token-level streaming is gated behind a feature flag
-			// pending SPA support. Drop for now — see PR-9 spec.
+			// Provider progress has its own event. Avoid sending it twice.
 			return
 		case callbacks.SSEEventToolStart:
 			if ev.Tool == nil {
@@ -1341,7 +1347,7 @@ func (rt *Runtime) calcDynamicHints(history []*aiopsmodel.Message) []string {
 	if alertDraftGuardNeedsDraftRetry(history) {
 		hints = append(hints, "上一轮告警草案被安全闸门拦截：当前用户消息仍在继续创建告警时，直接调用 draft_config_change 生成 config_draft/draft_hash；metric 类规则需要先用 list_metric_catalog 获取当前指标。不要要求用户重新发送，不要输出文字草案，不要仅解释流程")
 	}
-	// "Promise-without-execution" detection — see ongridBasePrompt()
+	// "Promise-without-execution" detection — see BasePrompt
 	// 中等档位的 LLM (e.g. glm-4-plus) 偶尔写 "让我..." / "我先..." 这种
 	// 计划句但没真发出 tool_call，导致 graph 提前 END，用户体验是消息
 	// 戛然而止。这条 hint 在下一轮把 LLM 重新拽回来 — 但只在用户给了
@@ -1586,7 +1592,7 @@ func looksLikeToolFailure(content string) bool {
 // plan句 ("let me...") but did not actually emit a tool_call. Detected
 // in the most recent assistant message; if matched + no tool message
 // follows before the next user, calcDynamicHints injects a nudge for
-// the next turn (see ongridBasePrompt).
+// the next turn (see BasePrompt).
 var promiseMarkers = []string{
 	"让我", "我先", "我来", "我会", "我将", "接下来", "首先", "先让我", "让我先",
 }
@@ -1658,9 +1664,17 @@ func buildGraphErrorApology(err error) string {
 	if err == nil {
 		return "抱歉，处理消息时遇到未知错误。请换个问法再问一次。"
 	}
+	var idle *llm.StreamIdleError
+	if errors.As(err, &idle) {
+		return fmt.Sprintf("已连续 %.0f 秒未收到模型的新输出，本次生成已超时。可以重试或切换模型。", idle.Timeout.Seconds())
+	}
 	msg := err.Error()
 	low := strings.ToLower(msg)
 	switch {
+	case errors.Is(err, graph.ErrOutputLimit):
+		return "模型在完成本次回复前用完了单次输出额度。可以减少导出列数或分批生成。"
+	case errors.Is(err, graph.ErrEmptyReply):
+		return "模型结束了本轮生成，但没有返回正文或工具调用。请重试或切换模型。"
 	case strings.Contains(low, "context window exceeded:"):
 		detail, _, _ := strings.Cut(msg[strings.Index(low, "context window exceeded:"):], "\n")
 		return "本次请求超过上下文预算。请缩短当前输入或选择更大的窗口。 " + detail

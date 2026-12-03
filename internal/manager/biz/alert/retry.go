@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/notify"
-	"github.com/ongridio/ongrid/internal/pkg/prom"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
+	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
 )
 
 // RetryWorkerOpts wires the retry worker. MaxAttempts caps the per-delivery

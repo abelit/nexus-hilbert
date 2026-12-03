@@ -2,7 +2,7 @@ package model
 
 // Numeric column widths for the CMDB schema.
 //
-// These are NOT Ongrid's habitual widths (int, which GORM emits as bigint).
+// These are NOT Nexus Hilbert's habitual widths (int, which GORM emits as bigint).
 // The CMDB tables mirror nexus-cantor's schema, and matching its column types
 // exactly is what makes an existing cantor database adoptable in place.
 //
@@ -25,8 +25,8 @@ package model
 // c_value_index_* tables.
 //
 // The trade-off is a 2.1-billion-row ceiling per table, which no CMDB
-// deployment approaches. It also narrows the `uid` columns, which hold ONGRID
-// user ids rather than cantor's: Ongrid's users.ID is uint64, so a user id
+// deployment approaches. It also narrows the `uid` columns, which hold NEXUS_HILBERT
+// user ids rather than cantor's: Nexus Hilbert's users.ID is uint64, so a user id
 // above math.MaxInt32 cannot be attributed. That is accepted because the column
 // must stay int(11) for adoption, and it is recorded here rather than
 // discovered later.

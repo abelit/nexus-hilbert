@@ -9,9 +9,9 @@ for (const theme of ['light', 'dark']) {
       let probeFails = false;
       await page.setViewportSize({ width, height: 1000 });
       await page.addInitScript(({ theme, en }) => {
-        localStorage.setItem('ongrid-theme-preference', theme);
-        localStorage.setItem('ongrid-locale', en ? 'en-US' : 'zh-CN');
-        localStorage.setItem('ongrid.auth', JSON.stringify({ state: { token: 'test-token', role: 'admin', email: 'e2e@example.com', refreshToken: null }, version: 0 }));
+        localStorage.setItem('nexus-hilbert-theme-preference', theme);
+        localStorage.setItem('nexus-hilbert-locale', en ? 'en-US' : 'zh-CN');
+        localStorage.setItem('nexus-hilbert.auth', JSON.stringify({ state: { token: 'test-token', role: 'admin', email: 'e2e@example.com', refreshToken: null }, version: 0 }));
       }, { theme, en });
       await page.route('**/api/v1/**', async (route) => {
         const url = new URL(route.request().url());
@@ -51,9 +51,9 @@ for (const theme of ['light', 'dark']) {
       await expect.poll(() => saved.request_timeout_seconds).toBe('20');
       await expect(card.getByRole('button', { name: en ? 'Saved' : '已保存', exact: true })).toBeVisible();
       await fallback.scrollIntoViewIfNeeded();
-      await page.screenshot({ path: `/tmp/ongrid-search-${theme}-${width}-top.png` });
+      await page.screenshot({ path: `/tmp/nexus-hilbert-search-${theme}-${width}-top.png` });
       await card.getByLabel('Brave API Key', { exact: false }).scrollIntoViewIfNeeded();
-      await page.screenshot({ path: `/tmp/ongrid-search-${theme}-${width}-bottom.png` });
+      await page.screenshot({ path: `/tmp/nexus-hilbert-search-${theme}-${width}-bottom.png` });
       const box = await card.boundingBox();
       expect(box!.x).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(width);

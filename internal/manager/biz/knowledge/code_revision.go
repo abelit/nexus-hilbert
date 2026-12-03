@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Resolve once and read immutable Git objects. No checkout or fetch: concurrent

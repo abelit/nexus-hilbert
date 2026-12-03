@@ -20,7 +20,7 @@
 //     du, awk, sed, iptables -L, ...) and refuses every shell /
 //     scripting language / file-mutating binary outright.
 //
-//  3. Operators may override via /etc/ongrid-edge/bash-policy.yaml. The
+//  3. Operators may override via /etc/nexus-hilbert-edge/bash-policy.yaml. The
 //     YAML is merged on top of the default — an operator can extend
 //     the binary list, tighten matchers, or shrink the path allowlist.
 //

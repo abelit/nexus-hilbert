@@ -12,11 +12,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/integrationauth"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 const ToolNameExecuteK8sAction = "execute_k8s_action"
@@ -35,7 +35,7 @@ var ExecuteK8sActionSchema = json.RawMessage(`{
     "cluster_id": {
       "type": "integer",
       "minimum": 1,
-      "description": "Kubernetes cluster id in ongrid."
+      "description": "Kubernetes cluster id in Nexus Hilbert."
     },
     "action": {
       "type": "string",

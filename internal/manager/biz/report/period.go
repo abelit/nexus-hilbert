@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/report"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/report"
 )
 
 // Period is the [Start, End) time window a report covers. End is

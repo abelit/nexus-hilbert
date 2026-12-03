@@ -6,7 +6,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/stretchr/testify/require"
 )
 
@@ -27,7 +27,7 @@ func TestApprovalReceiptLocalizedSafeAndWithinCallbackLimit(t *testing.T) {
 					if err == ErrIdentityUnbound {
 						command := "/bind"
 						if provider == "slack" {
-							command = "/ongrid-bind"
+							command = "/nexus-hilbert-bind"
 						}
 						require.Contains(t, text, command)
 					}

@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/apm"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/apm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 func TestAuthenticatedValidationAndDisabledBackend(t *testing.T) {

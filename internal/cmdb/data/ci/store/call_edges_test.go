@@ -9,10 +9,10 @@ import (
 
 	"gorm.io/gorm"
 
-	cibiz "github.com/ongridio/ongrid/internal/cmdb/biz/ci"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 )
 
 // The CALLS ingestion contract: explicit CI pairs, collector provenance,

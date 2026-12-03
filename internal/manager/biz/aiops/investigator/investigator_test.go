@@ -13,11 +13,11 @@ import (
 	"testing"
 	"time"
 
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	alertbiz "github.com/ongridio/ongrid/internal/manager/biz/alert"
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	alertbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 // fakeLLM stubs llm.Client; returns the canned content on Chat.
@@ -186,8 +186,8 @@ func TestInvestigateAsyncWritesEvent(t *testing.T) {
 	if llmFake.gotMsgs[0].Role != "system" {
 		t.Errorf("msg[0].role=%q, want system", llmFake.gotMsgs[0].Role)
 	}
-	if !strings.Contains(llmFake.gotMsgs[0].Content, "ongrid AIOps") {
-		t.Errorf("system prompt doesn't mention ongrid AIOps: %q", llmFake.gotMsgs[0].Content)
+	if !strings.Contains(llmFake.gotMsgs[0].Content, "Nexus Hilbert AIOps") {
+		t.Errorf("system prompt doesn't mention Nexus Hilbert AIOps: %q", llmFake.gotMsgs[0].Content)
 	}
 	if llmFake.gotMsgs[1].Role != "user" {
 		t.Errorf("msg[1].role=%q, want user", llmFake.gotMsgs[1].Role)

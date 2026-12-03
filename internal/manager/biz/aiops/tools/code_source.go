@@ -13,8 +13,8 @@ import (
 	"path"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	knowledgebiz "github.com/ongridio/ongrid/internal/manager/biz/knowledge"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	knowledgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/knowledge"
 )
 
 // CodeBrowser is the narrow biz contract these tools need. *knowledge.Usecase

@@ -11,14 +11,14 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/ongridio/ongrid/internal/cmdb/server/ci"
-	"github.com/ongridio/ongrid/internal/cmdb/server/citype"
-	"github.com/ongridio/ongrid/internal/cmdb/server/discovery"
-	"github.com/ongridio/ongrid/internal/cmdb/server/file"
-	"github.com/ongridio/ongrid/internal/cmdb/server/history"
-	"github.com/ongridio/ongrid/internal/cmdb/server/meta"
-	"github.com/ongridio/ongrid/internal/cmdb/server/relationtype"
-	"github.com/ongridio/ongrid/internal/cmdb/server/topology"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/server/ci"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/server/citype"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/server/discovery"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/server/file"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/server/history"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/server/meta"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/server/relationtype"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/server/topology"
 )
 
 func allHandlers() Handlers {

@@ -14,11 +14,11 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
-	"github.com/ongridio/ongrid/internal/pkg/tracing"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 func TestTraceHandlerStreamMasksContentAndSharesProvider(t *testing.T) {
-	t.Setenv("ONGRID_AGENT_TRACE_CAPTURE_CONTENT", "false")
+	t.Setenv("NEXUS_HILBERT_AGENT_TRACE_CAPTURE_CONTENT", "false")
 	previous := otel.GetTracerProvider()
 	recorder := tracetest.NewSpanRecorder()
 	provider := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(recorder))
@@ -70,7 +70,7 @@ func TestTraceHandlerStreamMasksContentAndSharesProvider(t *testing.T) {
 }
 
 func TestTraceHandlerCapturesBoundedStreamContent(t *testing.T) {
-	t.Setenv("ONGRID_AGENT_TRACE_CAPTURE_CONTENT", "true")
+	t.Setenv("NEXUS_HILBERT_AGENT_TRACE_CAPTURE_CONTENT", "true")
 	previous := otel.GetTracerProvider()
 	recorder := tracetest.NewSpanRecorder()
 	provider := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(recorder))

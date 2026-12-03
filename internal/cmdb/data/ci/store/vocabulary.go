@@ -6,8 +6,8 @@ import (
 
 	"gorm.io/gorm"
 
-	cibiz "github.com/ongridio/ongrid/internal/cmdb/biz/ci"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 )
 
 // VocabularyReport is the result of ensuring the managed relation vocabulary.

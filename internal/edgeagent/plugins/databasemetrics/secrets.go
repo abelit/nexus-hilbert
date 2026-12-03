@@ -13,17 +13,17 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 const (
-	secretBaseDir    = "/var/lib/ongrid-edge/secrets"
+	secretBaseDir    = "/var/lib/nexus-hilbert-edge/secrets"
 	maxSecretContent = 16 << 10
 )
 
 // RegisterSecretHandler installs the manager->edge one-shot credential writer
 // used by managed databasemetrics sources. It deliberately only accepts paths
-// under /var/lib/ongrid-edge/secrets so plugin config cannot turn this RPC
+// under /var/lib/nexus-hilbert-edge/secrets so plugin config cannot turn this RPC
 // into a general-purpose file write primitive.
 func RegisterSecretHandler(client tunnel.Client, log *slog.Logger) {
 	if log == nil {
@@ -518,7 +518,7 @@ func stageManagedSecretWrite(plan managedSecretWritePlan) (stagedManagedSecretWr
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return stagedManagedSecretWrite{}, fmt.Errorf("write database metrics secret: mkdir: %w", err)
 	}
-	f, err := os.CreateTemp(dir, ".ongrid-secret-*")
+	f, err := os.CreateTemp(dir, ".nexus-hilbert-secret-*")
 	if err != nil {
 		return stagedManagedSecretWrite{}, fmt.Errorf("write database metrics secret: create temp: %w", err)
 	}
@@ -637,7 +637,7 @@ func commitManagedSecretWrites(ctx context.Context, staged []stagedManagedSecret
 }
 
 func reserveManagedSecretBackupPath(dir string) (string, error) {
-	f, err := os.CreateTemp(dir, ".ongrid-secret-backup-*")
+	f, err := os.CreateTemp(dir, ".nexus-hilbert-secret-backup-*")
 	if err != nil {
 		return "", fmt.Errorf("write database metrics secret: reserve backup: %w", err)
 	}

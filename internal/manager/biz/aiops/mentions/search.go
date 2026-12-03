@@ -23,11 +23,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/alert"
-	"github.com/ongridio/ongrid/internal/manager/biz/device"
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
 )
 
 // Type is the closed-set of mention kinds the SPA can search.

@@ -3,14 +3,15 @@ package imapproval
 import (
 	"context"
 	"github.com/glebarez/sqlite"
-	astore "github.com/ongridio/ongrid/internal/manager/data/approval/store"
-	istore "github.com/ongridio/ongrid/internal/manager/data/imbridge/store"
-	approval "github.com/ongridio/ongrid/internal/manager/model/approval"
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	astore "github.com/abelit/nexus-hilbert/internal/manager/data/approval/store"
+	istore "github.com/abelit/nexus-hilbert/internal/manager/data/imbridge/store"
+	approval "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 	"github.com/stretchr/testify/require"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
-	"os"
+
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 	"path/filepath"
 	"testing"
 	"time"
@@ -19,7 +20,7 @@ import (
 // 同时运行于 SQLite 和严格模式 MySQL，覆盖真实投递投影的创建、失败重试和卡片刷新。
 func TestNotificationProjectionPersistsNullableRefreshTime(t *testing.T) {
 	var dialector gorm.Dialector = sqlite.Open(filepath.Join(t.TempDir(), "notifications.db"))
-	if dsn := os.Getenv("ONGRID_IM_TEST_MYSQL_DSN"); dsn != "" {
+	if dsn := envcompat.Get("IM_TEST_MYSQL_DSN"); dsn != "" {
 		dialector = mysql.Open(dsn)
 	}
 	db, err := gorm.Open(dialector, &gorm.Config{})

@@ -1,7 +1,6 @@
 package store
 
 import (
-	"os"
 	"strings"
 	"testing"
 
@@ -12,8 +11,9 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 func newReasoningTestRepo(t *testing.T, dialect string) *SessionRepo {
@@ -21,13 +21,13 @@ func newReasoningTestRepo(t *testing.T, dialect string) *SessionRepo {
 	if dialect == "sqlite" {
 		return newTestRepo(t)
 	}
-	dsn := os.Getenv("ONGRID_TEST_MYSQL_DSN")
+	dsn := envcompat.Get("TEST_MYSQL_DSN")
 	if dsn == "" {
-		t.Skip("set ONGRID_TEST_MYSQL_DSN to run MySQL reasoning migration regression")
+		t.Skip("set NEXUS_HILBERT_TEST_MYSQL_DSN to run MySQL reasoning migration regression")
 	}
 	cfg, err := driver.ParseDSN(dsn)
 	if err != nil {
-		t.Fatal("invalid ONGRID_TEST_MYSQL_DSN")
+		t.Fatal("invalid NEXUS_HILBERT_TEST_MYSQL_DSN")
 	}
 	cfg.DBName, cfg.ParseTime = "", true
 	if cfg.Params == nil {

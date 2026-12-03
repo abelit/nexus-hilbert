@@ -6,8 +6,8 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/ongridio/ongrid/internal/iam/model"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/iam/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Repo is the GORM-backed membership repository.

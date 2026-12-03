@@ -1431,8 +1431,8 @@ function PluginsTab({ edgeId, deviceId }: { edgeId: number; deviceId?: number })
     <div className="space-y-4">
       <div className="rounded-lg border border-zinc-800 bg-zinc-900/30 px-4 py-3 text-[12px] text-zinc-400">
         {tr(
-          'ongrid-edge 按 plugin runtime 模型组织能力。manager 推下来的 enabled + spec 由边端 supervisor 渲染成 Collector 或 exporter 配置后启停 subprocess。日志和链路统一使用 otelcol-contrib。状态来自边端心跳上报的 health snapshot：running / crashed / starting / stopped，crashed 时展示原因（如二进制缺失）与重启次数；边端离线或旧版本未上报时按 enabled 推断。',
-          'ongrid-edge organizes capabilities under the plugin runtime model. enabled + spec pushed from manager are rendered into Collector or exporter configuration before the subprocess is started/stopped. Logs and traces share otelcol-contrib. Status comes from the edge heartbeat health snapshot: running / crashed / starting / stopped — crashed shows the reason (e.g. missing binary) and restart count; falls back to inferring from enabled when the edge is offline or runs an older agent.',
+          'nexus-hilbert-edge 按 plugin runtime 模型组织能力。manager 推下来的 enabled + spec 由边端 supervisor 渲染成 Collector 或 exporter 配置后启停 subprocess。日志和链路统一使用 otelcol-contrib。状态来自边端心跳上报的 health snapshot：running / crashed / starting / stopped，crashed 时展示原因（如二进制缺失）与重启次数；边端离线或旧版本未上报时按 enabled 推断。',
+          'nexus-hilbert-edge organizes capabilities under the plugin runtime model. enabled + spec pushed from manager are rendered into Collector or exporter configuration before the subprocess is started/stopped. Logs and traces share otelcol-contrib. Status comes from the edge heartbeat health snapshot: running / crashed / starting / stopped — crashed shows the reason (e.g. missing binary) and restart count; falls back to inferring from enabled when the edge is offline or runs an older agent.',
         )}
       </div>
 
@@ -3364,7 +3364,7 @@ function DatabaseMetricsSpecForm({
       )}
       {sources.length === 0 && (
         <div className="rounded-md border border-dashed border-zinc-800 px-3 py-3 text-[11px] text-zinc-500">
-          {tr('用于需要 Ongrid 在 edge 上托管 exporter 的数据库。已有 /metrics 接口的数据库 exporter 请放到 custommetrics。', 'Use this when Ongrid should manage the exporter on the edge. Existing database /metrics exporters belong in custommetrics.')}
+          {tr('用于需要 Nexus Hilbert 在 edge 上托管 exporter 的数据库。已有 /metrics 接口的数据库 exporter 请放到 custommetrics。', 'Use this when Nexus Hilbert should manage the exporter on the edge. Existing database /metrics exporters belong in custommetrics.')}
         </div>
       )}
       {sources.length > 0 && (
@@ -3744,8 +3744,8 @@ function DatabaseExporterAdvancedSection({
         <ExporterBooleanGrid options={POSTGRES_EXPORTER_BOOLEAN_OPTIONS} exporter={exporter} onChange={setExporterField} />
         <ExporterBooleanGrid options={POSTGRES_EXPORTER_COLLECTOR_OPTIONS} exporter={exporter} onChange={setExporterField} />
         <div className="grid gap-3 md:grid-cols-3">
-          <SpecInput label="config_file" value={exporterString(exporter, 'config_file')} placeholder="/etc/ongrid-edge/postgres_exporter.yml" onChange={(v) => setExporterField('config_file', v)} />
-          <SpecInput label="extend_query_path" value={exporterString(exporter, 'extend_query_path')} placeholder="/etc/ongrid-edge/postgres-queries.yaml" onChange={(v) => setExporterField('extend_query_path', v)} />
+          <SpecInput label="config_file" value={exporterString(exporter, 'config_file')} placeholder="/etc/nexus-hilbert-edge/postgres_exporter.yml" onChange={(v) => setExporterField('config_file', v)} />
+          <SpecInput label="extend_query_path" value={exporterString(exporter, 'extend_query_path')} placeholder="/etc/nexus-hilbert-edge/postgres-queries.yaml" onChange={(v) => setExporterField('extend_query_path', v)} />
           <SpecInput label="metric_prefix" value={exporterString(exporter, 'metric_prefix')} placeholder="pg" onChange={(v) => setExporterField('metric_prefix', v)} />
           <SpecInput label="collection_timeout" value={exporterString(exporter, 'collection_timeout')} placeholder="1m" onChange={(v) => setExporterField('collection_timeout', v)} />
           <SpecInput label="log_level" value={exporterString(exporter, 'log_level')} placeholder="info" onChange={(v) => setExporterField('log_level', v)} />
@@ -3787,7 +3787,7 @@ function DatabaseExporterAdvancedSection({
           <SpecInput label="log_level" value={exporterString(exporter, 'log_level')} placeholder="INFO" onChange={(v) => setExporterField('log_level', v)} />
           <SpecInput label="log_format" value={exporterString(exporter, 'log_format')} placeholder="txt" onChange={(v) => setExporterField('log_format', v)} />
           <SpecInput label="namespace" value={exporterString(exporter, 'namespace')} placeholder="redis" onChange={(v) => setExporterField('namespace', v)} />
-          <SpecInput label="script" value={exporterString(exporter, 'script')} placeholder="/etc/ongrid-edge/redis-metrics.lua" onChange={(v) => setExporterField('script', v)} />
+          <SpecInput label="script" value={exporterString(exporter, 'script')} placeholder="/etc/nexus-hilbert-edge/redis-metrics.lua" onChange={(v) => setExporterField('script', v)} />
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           <SpecNumberInput label="check_keys_batch_size" value={exporterNumber(exporter, 'check_keys_batch_size') ?? 1000} onChange={(v) => setExporterField('check_keys_batch_size', v)} />
@@ -4083,20 +4083,20 @@ function DatabaseCredentialsEditor({
               <SpecInput
                 label="tls_ca_file"
                 value={value('tls_ca_file')}
-                placeholder="/etc/ongrid-edge/certs/ca.crt"
+                placeholder="/etc/nexus-hilbert-edge/certs/ca.crt"
                 onChange={(v) => setCredential('tls_ca_file', v)}
               />
               <SpecInput
                 label="tls_cert_file"
                 value={value('tls_cert_file')}
-                placeholder={dbType === 'mongodb' ? '/etc/ongrid-edge/certs/client.pem' : '/etc/ongrid-edge/certs/client.crt'}
+                placeholder={dbType === 'mongodb' ? '/etc/nexus-hilbert-edge/certs/client.pem' : '/etc/nexus-hilbert-edge/certs/client.crt'}
                 onChange={(v) => setCredential('tls_cert_file', v)}
               />
               {showTLSKeyFile && (
                 <SpecInput
                   label="tls_key_file"
                   value={value('tls_key_file')}
-                  placeholder="/etc/ongrid-edge/certs/client.key"
+                  placeholder="/etc/nexus-hilbert-edge/certs/client.key"
                   onChange={(v) => setCredential('tls_key_file', v)}
                 />
               )}
@@ -4257,7 +4257,7 @@ function LogsSpecForm({
         </div>
         {labelEntries.length === 0 && (
           <div className="rounded-md border border-dashed border-zinc-800 px-2 py-2 text-[11px] text-zinc-500">
-            {tr('—（仅会自动注入设备 / ongrid_source 等白名单 label）', '— (only allow-listed labels like device / ongrid_source are auto-injected)')}
+            {tr('—（仅会自动注入设备 / nexus_hilbert_source 等白名单 label）', '— (only allow-listed labels like device / nexus_hilbert_source are auto-injected)')}
           </div>
         )}
         <div className="space-y-1.5">
@@ -4424,7 +4424,7 @@ function PowershellPanel({ deviceId, canMutate }: { deviceId?: number; canMutate
         id="powershell-command"
         rows={4}
         spellCheck={false}
-        placeholder={tr('Get-Service ongrid-edge', 'Get-Service ongrid-edge')}
+        placeholder={tr('Get-Service nexus-hilbert-edge', 'Get-Service nexus-hilbert-edge')}
         value={command}
         onChange={(event) => setCommand(event.target.value)}
       />

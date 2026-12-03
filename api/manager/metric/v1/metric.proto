@@ -1,10 +1,10 @@
 syntax = "proto3";
 
-package ongrid.manager.metric.v1;
+package nexus.hilbert.manager.metric.v1;
 
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/singchia/ongrid/api/gen/manager/metric/v1;metricv1";
+option go_package = "github.com/abelit/nexus-hilbert/api/gen/manager/metric/v1;metricv1";
 
 // MetricService 读取业务主机指标；写入路径由 edge tunnel push_host_metrics + 内部
 // Ingester 处理（见 ADR-004），不通过此 service。

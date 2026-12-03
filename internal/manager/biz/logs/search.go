@@ -11,10 +11,10 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/logs"
-	apperrs "github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
-	"github.com/ongridio/ongrid/internal/pkg/tracing"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/logs"
+	apperrs "github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 const maxHistogramBuckets = 500
@@ -29,7 +29,7 @@ type searchCursorEnvelope struct {
 }
 
 func (s *Service) Search(ctx context.Context, req logquery.SearchRequest) (result *logquery.SearchResult, retErr error) {
-	ctx, span := otel.Tracer("github.com/ongridio/ongrid/internal/manager/biz/logs").Start(ctx, "logs.Search")
+	ctx, span := otel.Tracer("github.com/abelit/nexus-hilbert/internal/manager/biz/logs").Start(ctx, "logs.Search")
 	defer func() { tracing.EndSpan(span, retErr) }()
 	if err := req.NormalizeAndValidate(); err != nil {
 		return nil, err
@@ -180,7 +180,7 @@ func (s *Service) FieldValues(ctx context.Context, req logquery.FieldValuesReque
 }
 
 func (s *Service) Histogram(ctx context.Context, req logquery.SearchRequest, interval time.Duration) (result []logquery.HistogramBucket, retErr error) {
-	ctx, span := otel.Tracer("github.com/ongridio/ongrid/internal/manager/biz/logs").Start(ctx, "logs.Histogram")
+	ctx, span := otel.Tracer("github.com/abelit/nexus-hilbert/internal/manager/biz/logs").Start(ctx, "logs.Histogram")
 	defer func() { tracing.EndSpan(span, retErr) }()
 	if err := req.NormalizeAndValidate(); err != nil {
 		return nil, err

@@ -7,7 +7,7 @@ import { server } from '@/test/msw-server';
 import Federation from './Federation';
 
 it('lists configured federation connections with health', async () => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   server.use(
     http.get('/api/v1/federation/connections', ({ request }) => {
       const kind = new URL(request.url).searchParams.get('kind') ?? 'external_alert';

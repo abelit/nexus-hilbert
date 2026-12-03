@@ -245,8 +245,8 @@ func TestSupervisorSelfSwap_Step1Fail_SupervisorMissing(t *testing.T) {
 // ---supervisor 实际运行路径与 edgedirs.BinDir 不一致 ---
 
 // TestSupervisorSelfSwap_SelfPathDiffersFromBinDir_RelocatesNew 复现  根因：
-// supervisor 从非标准路径启动（如 dev machine 的 C:\ongrid-edge\，旧 nssm 遗留），
-// 但 bundle apply 把 .new 放在 m.binDir（C:\Program Files\ongrid-edge\bin\）。
+// supervisor 从非标准路径启动（如 dev machine 的 C:\nexus-hilbert-edge\，旧 nssm 遗留），
+// 但 bundle apply 把 .new 放在 m.binDir（C:\Program Files\nexus-hilbert-edge\bin\）。
 // 修复后 SupervisorSelfSwap 用 os.Executable 取实际路径，并把 .new 从 m.binDir
 // 重定位到 supervisorPath 同目录后再 swap。
 func TestSupervisorSelfSwap_SelfPathDiffersFromBinDir_RelocatesNew(t *testing.T) {

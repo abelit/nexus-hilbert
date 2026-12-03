@@ -18,11 +18,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // roleAdmin mirrors iam/model.RoleAdmin without crossing the BC boundary

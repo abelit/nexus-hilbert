@@ -12,9 +12,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/cmdpolicy"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/cmdpolicy"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 type policyBashCaller func(context.Context, uint64, tunnel.BashExecRequest) ([]byte, error)
@@ -162,7 +162,7 @@ func TestBashPolicyApprovalPreservesBatchAndDecision(t *testing.T) {
 				if err := json.Unmarshal([]byte(out), &fields); err != nil {
 					return "", err
 				}
-				fields["_ongrid_approval"] = json.RawMessage(`{"decision":"approved","id":"approval-1"}`)
+				fields["_nexus_hilbert_approval"] = json.RawMessage(`{"decision":"approved","id":"approval-1"}`)
 				raw, err := json.Marshal(fields)
 				return string(raw), err
 			})
@@ -188,7 +188,7 @@ func TestBashPolicyApprovalPreservesBatchAndDecision(t *testing.T) {
 			wantCalls := []bool{false}
 			if decision == "approved" {
 				wantCalls = append(wantCalls, true)
-				if !strings.Contains(out, `"_ongrid_approval"`) {
+				if !strings.Contains(out, `"_nexus_hilbert_approval"`) {
 					t.Fatal("approval evidence lost")
 				}
 			} else if !strings.Contains(out, `"status":"`+decision+`"`) {

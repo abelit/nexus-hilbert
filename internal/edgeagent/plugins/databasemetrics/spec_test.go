@@ -42,14 +42,14 @@ func TestSourceCommandKeepsSecretsOutOfArgsWhereSupported(t *testing.T) {
 		{
 			dbType:     "mysql",
 			tls:        tlsSpec{SkipVerify: true},
-			secretPath: "/etc/ongrid-edge/secrets/mysql.my.cnf",
+			secretPath: "/etc/nexus-hilbert-edge/secrets/mysql.my.cnf",
 			secret:     "[client]\nuser=u\npassword=p",
 			wantBinary: "/bin/mysqld_exporter",
-			wantArgs:   []string{"--web.listen-address=127.0.0.1:19104", "--config.my-cnf=/etc/ongrid-edge/secrets/mysql.my.cnf", "--tls.insecure-skip-verify"},
+			wantArgs:   []string{"--web.listen-address=127.0.0.1:19104", "--config.my-cnf=/etc/nexus-hilbert-edge/secrets/mysql.my.cnf", "--tls.insecure-skip-verify"},
 		},
 		{
 			dbType:     "postgresql",
-			secretPath: "/etc/ongrid-edge/secrets/pg.dsn",
+			secretPath: "/etc/nexus-hilbert-edge/secrets/pg.dsn",
 			secret:     "postgres://u:p@127.0.0.1/postgres?sslmode=disable",
 			wantBinary: "/bin/postgres_exporter",
 			wantArgs:   []string{"--web.listen-address=127.0.0.1:19104"},
@@ -57,16 +57,16 @@ func TestSourceCommandKeepsSecretsOutOfArgsWhereSupported(t *testing.T) {
 		},
 		{
 			dbType:     "redis",
-			tls:        tlsSpec{Enabled: true, SkipVerify: true, CAFile: "/etc/ongrid-edge/certs/ca.crt", CertFile: "/etc/ongrid-edge/certs/client.crt", KeyFile: "/etc/ongrid-edge/certs/client.key"},
-			secretPath: "/etc/ongrid-edge/secrets/redis.dsn",
+			tls:        tlsSpec{Enabled: true, SkipVerify: true, CAFile: "/etc/nexus-hilbert-edge/certs/ca.crt", CertFile: "/etc/nexus-hilbert-edge/certs/client.crt", KeyFile: "/etc/nexus-hilbert-edge/certs/client.key"},
+			secretPath: "/etc/nexus-hilbert-edge/secrets/redis.dsn",
 			secret:     "rediss://:p@127.0.0.1:6379",
 			wantBinary: "/bin/redis_exporter",
-			wantArgs:   []string{"--web.listen-address=127.0.0.1:19104", "-skip-tls-verification", "-tls-ca-cert-file=/etc/ongrid-edge/certs/ca.crt", "-tls-client-cert-file=/etc/ongrid-edge/certs/client.crt", "-tls-client-key-file=/etc/ongrid-edge/certs/client.key"},
+			wantArgs:   []string{"--web.listen-address=127.0.0.1:19104", "-skip-tls-verification", "-tls-ca-cert-file=/etc/nexus-hilbert-edge/certs/ca.crt", "-tls-client-cert-file=/etc/nexus-hilbert-edge/certs/client.crt", "-tls-client-key-file=/etc/nexus-hilbert-edge/certs/client.key"},
 			wantEnv:    []string{"REDIS_ADDR=rediss://:p@127.0.0.1:6379"},
 		},
 		{
 			dbType:     "mongodb",
-			secretPath: "/etc/ongrid-edge/secrets/mongo.dsn",
+			secretPath: "/etc/nexus-hilbert-edge/secrets/mongo.dsn",
 			secret:     "mongodb://u:p@127.0.0.1:27017/admin",
 			wantBinary: "/bin/mongodb_exporter",
 			wantArgs: []string{
@@ -113,7 +113,7 @@ func TestSourceCommandUsesExporterAdvancedOptions(t *testing.T) {
 	}{
 		{
 			name:       "mysql collectors and perf schema limits",
-			secretPath: "/etc/ongrid-edge/secrets/mysql.my.cnf",
+			secretPath: "/etc/nexus-hilbert-edge/secrets/mysql.my.cnf",
 			secret:     "[client]\nuser=u\npassword=p",
 			source: sourceSpec{
 				DBType:        "mysql",
@@ -154,7 +154,7 @@ func TestSourceCommandUsesExporterAdvancedOptions(t *testing.T) {
 		},
 		{
 			name:       "postgres discovery and custom query path",
-			secretPath: "/etc/ongrid-edge/secrets/pg.dsn",
+			secretPath: "/etc/nexus-hilbert-edge/secrets/pg.dsn",
 			secret:     "postgres://u:p@127.0.0.1/postgres?sslmode=disable",
 			source: sourceSpec{
 				DBType:        "postgresql",
@@ -168,8 +168,8 @@ func TestSourceCommandUsesExporterAdvancedOptions(t *testing.T) {
 					},
 					Strings: map[string]string{
 						"collection_timeout": "45s",
-						"config_file":        "/etc/ongrid-edge/postgres_exporter.yml",
-						"extend_query_path":  "/etc/ongrid-edge/postgres-queries.yaml",
+						"config_file":        "/etc/nexus-hilbert-edge/postgres_exporter.yml",
+						"extend_query_path":  "/etc/nexus-hilbert-edge/postgres-queries.yaml",
 						"log_format":         "json",
 						"log_level":          "debug",
 					},
@@ -186,8 +186,8 @@ func TestSourceCommandUsesExporterAdvancedOptions(t *testing.T) {
 				"--collector.stat_statements",
 				"--collector.stat_statements.include_query",
 				"--collection-timeout=45s",
-				"--config.file=/etc/ongrid-edge/postgres_exporter.yml",
-				"--extend.query-path=/etc/ongrid-edge/postgres-queries.yaml",
+				"--config.file=/etc/nexus-hilbert-edge/postgres_exporter.yml",
+				"--extend.query-path=/etc/nexus-hilbert-edge/postgres-queries.yaml",
 				"--log.format=json",
 				"--log.level=debug",
 				"--collector.stat_statements.limit=500",
@@ -197,7 +197,7 @@ func TestSourceCommandUsesExporterAdvancedOptions(t *testing.T) {
 		},
 		{
 			name:       "redis cluster and key scans",
-			secretPath: "/etc/ongrid-edge/secrets/redis.dsn",
+			secretPath: "/etc/nexus-hilbert-edge/secrets/redis.dsn",
 			secret:     "redis://127.0.0.1:6379/0",
 			source: sourceSpec{
 				DBType:        "redis",
@@ -238,7 +238,7 @@ func TestSourceCommandUsesExporterAdvancedOptions(t *testing.T) {
 		},
 		{
 			name:       "mongodb cluster modes and collector tuning",
-			secretPath: "/etc/ongrid-edge/secrets/mongo.dsn",
+			secretPath: "/etc/nexus-hilbert-edge/secrets/mongo.dsn",
 			secret:     "mongodb://u:p@127.0.0.1:27017/admin",
 			source: sourceSpec{
 				DBType:        "mongodb",
@@ -321,11 +321,11 @@ func TestParseSourceAcceptsManagedConnection(t *testing.T) {
 		"tls": map[string]interface{}{
 			"enabled":     true,
 			"skip_verify": true,
-			"ca_file":     "/etc/ongrid-edge/certs/ca.crt",
+			"ca_file":     "/etc/nexus-hilbert-edge/certs/ca.crt",
 		},
 		"connection": map[string]interface{}{
 			"type": "managed",
-			"path": "/var/lib/ongrid-edge/secrets/mysql-prod.my.cnf",
+			"path": "/var/lib/nexus-hilbert-edge/secrets/mysql-prod.my.cnf",
 		},
 	})
 	if err != nil {
@@ -334,7 +334,7 @@ func TestParseSourceAcceptsManagedConnection(t *testing.T) {
 	if source.Connection.Type != "managed" {
 		t.Fatalf("connection type = %q, want managed", source.Connection.Type)
 	}
-	if !source.TLS.Enabled || !source.TLS.SkipVerify || source.TLS.CAFile != "/etc/ongrid-edge/certs/ca.crt" {
+	if !source.TLS.Enabled || !source.TLS.SkipVerify || source.TLS.CAFile != "/etc/nexus-hilbert-edge/certs/ca.crt" {
 		t.Fatalf("TLS = %#v", source.TLS)
 	}
 }
@@ -345,7 +345,7 @@ func TestParseSourceRejectsFileConnection(t *testing.T) {
 		"db_type": "mysql",
 		"connection": map[string]interface{}{
 			"type": "file",
-			"path": "/var/lib/ongrid-edge/secrets/mysql-prod.my.cnf",
+			"path": "/var/lib/nexus-hilbert-edge/secrets/mysql-prod.my.cnf",
 		},
 	})
 	if err == nil {
@@ -373,7 +373,7 @@ func TestParseSourceUsesDBTypeLabelDropDefaults(t *testing.T) {
 				"db_type": tt.dbType,
 				"connection": map[string]interface{}{
 					"type": "managed",
-					"path": "/var/lib/ongrid-edge/secrets/" + tt.dbType + "-prod.dsn",
+					"path": "/var/lib/nexus-hilbert-edge/secrets/" + tt.dbType + "-prod.dsn",
 				},
 			})
 			if err != nil {
@@ -393,7 +393,7 @@ func TestParseSourcePreservesExplicitEmptyLabelDrop(t *testing.T) {
 		"label_drop": []interface{}{},
 		"connection": map[string]interface{}{
 			"type": "managed",
-			"path": "/var/lib/ongrid-edge/secrets/mysql-prod.my.cnf",
+			"path": "/var/lib/nexus-hilbert-edge/secrets/mysql-prod.my.cnf",
 		},
 	})
 	if err != nil {
@@ -410,7 +410,7 @@ func TestParseSourceUsesMongoDBExporterCollectors(t *testing.T) {
 		"db_type": "mongodb",
 		"connection": map[string]interface{}{
 			"type": "managed",
-			"path": "/var/lib/ongrid-edge/secrets/mongo-prod.dsn",
+			"path": "/var/lib/nexus-hilbert-edge/secrets/mongo-prod.dsn",
 		},
 		"exporter": map[string]interface{}{
 			"collectors": []interface{}{"diagnosticdata", "fcv", "dbstats"},
@@ -443,7 +443,7 @@ func TestParseSourceRejectsUnsupportedMongoDBExporterCollector(t *testing.T) {
 		"db_type": "mongodb",
 		"connection": map[string]interface{}{
 			"type": "managed",
-			"path": "/var/lib/ongrid-edge/secrets/mongo-prod.dsn",
+			"path": "/var/lib/nexus-hilbert-edge/secrets/mongo-prod.dsn",
 		},
 		"exporter": map[string]interface{}{
 			"collectors": []interface{}{"collect-all"},
@@ -466,7 +466,7 @@ func TestParseSpecRejectsDuplicateListenPort(t *testing.T) {
 				"listen_address": "127.0.0.1:19104",
 				"connection": map[string]interface{}{
 					"type": "managed",
-					"path": "/var/lib/ongrid-edge/secrets/mysql-prod.my.cnf",
+					"path": "/var/lib/nexus-hilbert-edge/secrets/mysql-prod.my.cnf",
 				},
 			},
 			map[string]interface{}{
@@ -475,7 +475,7 @@ func TestParseSpecRejectsDuplicateListenPort(t *testing.T) {
 				"listen_address": "0.0.0.0:19104",
 				"connection": map[string]interface{}{
 					"type": "managed",
-					"path": "/var/lib/ongrid-edge/secrets/mysql-copy.my.cnf",
+					"path": "/var/lib/nexus-hilbert-edge/secrets/mysql-copy.my.cnf",
 				},
 			},
 		},
@@ -521,7 +521,7 @@ func TestParseSpecRejectsReservedListenPort(t *testing.T) {
 				"listen_address": "127.0.0.1:9102",
 				"connection": map[string]interface{}{
 					"type": "managed",
-					"path": "/var/lib/ongrid-edge/secrets/mysql-prod.my.cnf",
+					"path": "/var/lib/nexus-hilbert-edge/secrets/mysql-prod.my.cnf",
 				},
 			},
 		},

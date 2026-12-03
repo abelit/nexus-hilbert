@@ -7,8 +7,8 @@ import (
 	"time"
 
 	chi "github.com/go-chi/chi/v5"
-	pagesbiz "github.com/ongridio/ongrid/internal/manager/biz/pages"
-	pagesmodel "github.com/ongridio/ongrid/internal/manager/model/pages"
+	pagesbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/pages"
+	pagesmodel "github.com/abelit/nexus-hilbert/internal/manager/model/pages"
 )
 
 // Store is the page storage surface consumed by the HTTP handlers.

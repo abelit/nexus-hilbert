@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
 )
 
 // ToolNameQueryLogQL is the stable wire name the LLM sees for the LogQL tool.
@@ -18,7 +18,7 @@ const ToolNameQueryLogQL = "query_logql"
 // QueryLogQLDescription is the single-sentence description shown to the LLM.
 // The public name and schema stay stable while the implementation follows the
 // log backend selected by the operator.
-const QueryLogQLDescription = "Run a log query against Ongrid's selected Loki or Elasticsearch backend using the stable LogQL interface. " +
+const QueryLogQLDescription = "Run a log query against Nexus Hilbert's selected Loki or Elasticsearch backend using the stable LogQL interface. " +
 	"Use this to investigate log content, patterns, or a specific device. Loki supports full native LogQL; Elasticsearch supports stream selectors and line filters but not parser stages, unwrap, or metric LogQL. " +
 	"When device_id is set, start with {} plus a line filter because the backend injects the device selector; do not guess job/hostname/instance labels. " +
 	"Once a scoped query returns matching lines, summarize them unless the user asks for a narrower follow-up. " +

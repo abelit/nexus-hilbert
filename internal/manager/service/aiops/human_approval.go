@@ -4,14 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 	"sync"
 	"time"
 
 	"github.com/google/uuid"
-	aiopschatruntime "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	aiopstoolsdec "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/decorators"
-	managerbizapproval "github.com/ongridio/ongrid/internal/manager/biz/approval"
+	aiopschatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	aiopstoolsdec "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/decorators"
+	managerbizapproval "github.com/abelit/nexus-hilbert/internal/manager/biz/approval"
 )
 
 const GenericToolApprovalKind = "agent_tool"

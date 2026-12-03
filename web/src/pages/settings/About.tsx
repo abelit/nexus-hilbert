@@ -6,11 +6,11 @@ import { useEffect, useState } from 'react';
 import { Github, ExternalLink, Scale, Tag } from 'lucide-react';
 import { useI18n } from '@/i18n/locale';
 import { getManagerVersion } from '@/api/version';
-import { OngridLogo } from '@/components/OngridLogo';
+import { NexusHilbertLogo } from '@/components/NexusHilbertLogo';
 
-const GITHUB_URL = 'https://github.com/ongridio/ongrid';
+const GITHUB_URL = 'https://github.com/abelit/nexus-hilbert';
 const LICENSE = 'AGPL-3.0-only';
-const LICENSE_URL = 'https://github.com/ongridio/ongrid/blob/main/LICENSE';
+const LICENSE_URL = 'https://github.com/abelit/nexus-hilbert/blob/main/LICENSE';
 
 export default function About() {
   const { tr } = useI18n();
@@ -30,7 +30,7 @@ export default function About() {
     };
   }, []);
 
-  useAssistantPage('关于 Ongrid', 'About Ongrid', {
+  useAssistantPage('关于 Nexus Hilbert', 'About Nexus Hilbert', {
     version: version || "loading",
   });
 
@@ -38,9 +38,9 @@ export default function About() {
     <div className="mx-auto max-w-2xl">
       <div className="rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800/60 dark:bg-zinc-900/40">
         <div className="flex items-center gap-3">
-          <OngridLogo size={44} className="shrink-0" />
+          <NexusHilbertLogo size={44} className="shrink-0" />
           <div>
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Ongrid</h2>
+            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Nexus Hilbert</h2>
             <p className="text-xs text-zinc-500">{tr('AIOps 平台', 'AIOps platform')}</p>
           </div>
         </div>
@@ -56,7 +56,7 @@ export default function About() {
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-indigo-600 hover:underline dark:text-indigo-300"
             >
-              github.com/ongridio/ongrid <ExternalLink size={12} />
+              github.com/abelit/nexus-hilbert <ExternalLink size={12} />
             </a>
           </Row>
           <Row icon={<Scale size={14} />} label={tr('许可证', 'License')}>

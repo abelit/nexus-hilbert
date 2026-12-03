@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 )
 
 // The vocabulary command creates only the missing words, with semantics, and

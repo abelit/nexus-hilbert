@@ -3,7 +3,7 @@ package logs
 import (
 	"testing"
 
-	managermodeledge "github.com/ongridio/ongrid/internal/manager/model/edge"
+	managermodeledge "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
 )
 
 func TestIsHostLogsConnectionEdge(t *testing.T) {

@@ -103,7 +103,7 @@ func formatSlack(msg Message) map[string]any {
 		att["fields"] = fields
 	}
 
-	att["footer"] = "ongrid"
+	att["footer"] = "Nexus Hilbert"
 	if !msg.OccurredAt.IsZero() {
 		att["ts"] = msg.OccurredAt.Unix()
 	}
@@ -242,7 +242,7 @@ func (s *webhookSender) Send(ctx context.Context, msg Message) error {
 		return fmt.Errorf("new request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "ongrid-notify/1.0")
+	req.Header.Set("User-Agent", "nexus-hilbert-notify/1.0")
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}
@@ -280,7 +280,8 @@ func signGenericWebhook(endpoint string, secret string, body []byte) (string, ma
 	if _, err := mac.Write(body); err != nil {
 		return "", nil, err
 	}
-	headers["X-Ongrid-Signature"] = "sha256=" + hex.EncodeToString(mac.Sum(nil))
+	signature := "sha256=" + hex.EncodeToString(mac.Sum(nil))
+	headers["X-Nexus-Hilbert-Signature"] = signature
 	return endpoint, headers, nil
 }
 

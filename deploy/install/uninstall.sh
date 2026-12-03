@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ongrid uninstall.sh - stop stack; optionally purge data volume and install dir.
+# nexus-hilbert uninstall.sh - stop stack; optionally purge data volume and install dir.
 
 set -euo pipefail
 
@@ -55,14 +55,21 @@ if [[ $EUID -ne 0 ]]; then
     exec sudo -E bash "$0" "$@"
 fi
 
-INSTALL_DIR="${ONGRID_INSTALL_DIR:-/opt/ongrid}"
+INSTALL_DIR="${NEXUS_HILBERT_INSTALL_DIR:-/opt/nexus-hilbert}"
+if [[ ! -d "$INSTALL_DIR" && -d /opt/ongrid ]]; then
+    INSTALL_DIR=/opt/ongrid
+    log_warn "using legacy install dir /opt/ongrid"
+fi
 COMPOSE_FILE="$INSTALL_DIR/docker-compose.yml"
 ENV_FILE="$INSTALL_DIR/.env"
+# shellcheck source=env-compat.sh
+source "$SCRIPT_DIR/env-compat.sh"
+migrate_legacy_env_keys "$ENV_FILE"
 
 if [[ ! -f "$COMPOSE_FILE" ]]; then
     log_warn "no compose file at $COMPOSE_FILE; nothing to stop"
 else
-    log_info "stopping ongrid stack"
+    log_info "stopping Nexus Hilbert stack"
     (
         cd "$INSTALL_DIR"
         # No explicit -f so docker-compose.override.yml (if present) loads too.
@@ -95,19 +102,19 @@ VERSION_FROM_FILE=""
 if [[ -f "$INSTALL_DIR/VERSION" ]]; then
     VERSION_FROM_FILE=$(tr -d '[:space:]' < "$INSTALL_DIR/VERSION" || true)
 elif [[ -f "$ENV_FILE" ]]; then
-    VERSION_FROM_FILE=$(grep -E '^ONGRID_VERSION=' "$ENV_FILE" | cut -d= -f2- | tr -d '[:space:]' || true)
+    VERSION_FROM_FILE=$(grep -E '^NEXUS_HILBERT_VERSION=' "$ENV_FILE" | cut -d= -f2- | tr -d '[:space:]' || true)
 fi
 
 log_info "removing named volumes"
-docker volume rm ongrid_mysql_data ongrid_logs 2>/dev/null || true
+docker volume rm nexus_hilbert_mysql_data nexus_hilbert_logs 2>/dev/null || true
 
-# /var/lib/ongrid is the bind-mount root used by ADR-026 (mysql /
+# /var/lib/nexus-hilbert is the bind-mount root used by ADR-026 (mysql /
 # prometheus / loki / tempo / grafana / qdrant data dirs live here).
 # Without this, a fresh install.sh after --purge picks up the old
 # mysql data dir with the previous random password but writes a *new*
 # password into .env — manager crashloops with `Access denied for user
 # 'ongrid'@…`. Discovered during the 2026-05-20 reinstall smoke.
-DATA_DIR="${ONGRID_DATA_DIR:-/var/lib/ongrid}"
+DATA_DIR="${NEXUS_HILBERT_DATA_DIR:-/var/lib/nexus-hilbert}"
 if [[ -d "$DATA_DIR" ]]; then
     log_info "removing bind-mount data dirs in $DATA_DIR (mysql/qdrant/prom/loki/tempo/grafana)"
     for d in mysql qdrant prometheus loki tempo grafana; do
@@ -116,7 +123,7 @@ if [[ -d "$DATA_DIR" ]]; then
         fi
     done
     # Only remove the parent dir itself if empty — operators sometimes
-    # park other state under /var/lib/ongrid (edge bundles, skill caches)
+    # park other state under /var/lib/nexus-hilbert (edge bundles, skill caches)
     # that we don't want to touch.
     rmdir "$DATA_DIR" 2>/dev/null || true
 fi
@@ -126,9 +133,9 @@ rm -rf "$INSTALL_DIR"
 
 if [[ -n "$VERSION_FROM_FILE" ]]; then
     for image in \
-        "docker.cnb.cool/ongridio/ongrid:${VERSION_FROM_FILE}" \
-        "docker.cnb.cool/ongridio/ongrid/ongrid-web:${VERSION_FROM_FILE}" \
-        "docker.cnb.cool/ongridio/ongrid/ongrid-cmdb:${VERSION_FROM_FILE}"; do
+        "harbor.aiops.cgzair.com/nexus-hilbert:${VERSION_FROM_FILE}" \
+        "harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-web:${VERSION_FROM_FILE}" \
+        "harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-cmdb:${VERSION_FROM_FILE}"; do
         log_info "removing $image"
         docker image rm "$image" 2>/dev/null || true
     done
@@ -155,13 +162,13 @@ if (( local_edge_present )); then
             systemctl disable ongrid-edge ongrid-edge-upgrade 2>/dev/null || true
             rm -f /etc/systemd/system/ongrid-edge.service /etc/systemd/system/ongrid-edge-upgrade.service
             rm -f /usr/local/bin/ongrid-edge
-            rm -rf /etc/ongrid-edge /var/lib/ongrid-edge /var/log/ongrid-edge
+            rm -rf /etc/nexus-hilbert /var/lib/nexus-hilbert-edge /var/log/nexus-hilbert-edge
             systemctl daemon-reload
             log_info "ongrid-edge stopped + files removed"
         fi
     else
         log_warn "ongrid-edge daemon detected on this host — it kept its OLD"
-        log_warn "access_key in /etc/ongrid-edge/ongrid-edge.env, but the manager"
+        log_warn "access_key in /etc/nexus-hilbert/ongrid-edge.env, but the manager"
         log_warn "DB just got wiped. Next manager install will reject every push"
         log_warn "from this daemon and you'll see EMPTY Grafana panels until you"
         log_warn "re-enroll the edge with fresh keys."

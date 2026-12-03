@@ -11,8 +11,8 @@ import (
 	"context"
 	"log/slog"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/metric"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/metric"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // Service delegates to biz.IngestService and biz.QueryUsecase.

@@ -32,7 +32,7 @@ Agent 工具统一为 `get_host_summary`、`rank_hosts`、`find_outlier_hosts`�
 
 ## 后续连接加固
 
-[Issue #527](https://github.com/ongridio/ongrid/issues/527) 跟踪两个尚未修复的边界：连接映射缺失时底层仍会将 Edge ID 回退为 transport ID；Host 当前绑定的解析与发送之间尚无代次 fencing。当前绑定校验不代表端到端原子执行保证。后续需明确重装切换及在途请求语义，禁止自动重放有副作用的命令。
+[Issue #527](https://github.com/ongridio/nexus-hilbert/issues/527) 跟踪两个尚未修复的边界：连接映射缺失时底层仍会将 Edge ID 回退为 transport ID；Host 当前绑定的解析与发送之间尚无代次 fencing。当前绑定校验不代表端到端原子执行保证。后续需明确重装切换及在途请求语义，禁止自动重放有副作用的命令。
 
 
 ## Host 长期插件配置

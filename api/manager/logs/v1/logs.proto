@@ -1,10 +1,10 @@
 syntax = "proto3";
 
-package ongrid.manager.logs.v1;
+package nexus.hilbert.manager.logs.v1;
 
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/ongridio/ongrid/api/gen/manager/logs/v1;logsv1";
+option go_package = "github.com/abelit/nexus-hilbert/api/gen/manager/logs/v1;logsv1";
 
 // LogsService provides backend-neutral log search and external backend control.
 // REST handlers are hand-written under internal/manager/server/logs.

@@ -84,7 +84,7 @@ func IsProtectedSystemImage(name string) bool {
 
 // DestRoots 是 bundle 条目允许落盘的两个受管根。binDir 存放 supervisor /
 // worker；pluginDir 存放 exporter 子进程。两者必须都是安装目录下的固定
-// 子目录（Windows: C:\Program Files\ongrid-edge\{bin,plugins}）。
+// 子目录（Windows: C:\Program Files\nexus-hilbert-edge\{bin,plugins}）。
 type DestRoots struct {
 	BinDir    string
 	PluginDir string

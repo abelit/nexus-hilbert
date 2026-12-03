@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 func TestWriteManagedSecretInBaseWritesStrictFile(t *testing.T) {
@@ -238,8 +238,8 @@ func TestBuildEdgeDatabaseMetricsSecretRejectsMongoTLSKeyFile(t *testing.T) {
 		"database":      "admin",
 		"auth_source":   "admin",
 		"tls_enabled":   true,
-		"tls_cert_file": "/etc/ongrid-edge/certs/client.pem",
-		"tls_key_file":  "/etc/ongrid-edge/certs/client.key",
+		"tls_cert_file": "/etc/nexus-hilbert-edge/certs/client.pem",
+		"tls_key_file":  "/etc/nexus-hilbert-edge/certs/client.key",
 	})
 	if err == nil {
 		t.Fatal("buildEdgeDatabaseMetricsSecret() error = nil, want mongodb tls_key_file error")

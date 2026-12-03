@@ -19,8 +19,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	bizmp "github.com/ongridio/ongrid/internal/manager/biz/marketplace"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	bizmp "github.com/abelit/nexus-hilbert/internal/manager/biz/marketplace"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 const (
@@ -47,7 +47,7 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 
 	// Spool the upload to a temp file so zip (which needs ReaderAt) and tar
 	// share one code path.
-	tmp, err := os.CreateTemp("", "ongrid-upload-*"+archiveExt(header.Filename))
+	tmp, err := os.CreateTemp("", "nexus-hilbert-upload-*"+archiveExt(header.Filename))
 	if err != nil {
 		writeErr(w, err)
 		return
@@ -61,7 +61,7 @@ func (h *Handler) upload(w http.ResponseWriter, r *http.Request) {
 	}
 	tmp.Close()
 
-	dest, err := os.MkdirTemp("", "ongrid-pack-*")
+	dest, err := os.MkdirTemp("", "nexus-hilbert-pack-*")
 	if err != nil {
 		writeErr(w, err)
 		return

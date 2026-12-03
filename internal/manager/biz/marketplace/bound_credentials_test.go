@@ -5,7 +5,7 @@ import (
 	"sort"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/marketplace"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/marketplace"
 )
 
 // TestBoundCredentialNamesForSkills covers the HLD-017 exec-injection lookup:

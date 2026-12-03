@@ -14,24 +14,25 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
 )
 
 func TestLocalRuntimeLogPipelines(t *testing.T) {
-	if os.Getenv("ONGRID_LOGS_RUNTIME_E2E") != "1" {
-		t.Skip("ONGRID_LOGS_RUNTIME_E2E is not set")
+	if envcompat.Get("LOGS_RUNTIME_E2E") != "1" {
+		t.Skip("NEXUS_HILBERT_LOGS_RUNTIME_E2E is not set")
 	}
-	collector := requireEnv(t, "ONGRID_TEST_OTELCOL_BINARY")
-	lokiURL := strings.TrimRight(requireEnv(t, "ONGRID_LOGS_E2E_LOKI_URL"), "/")
-	lokiIngestEndpoint := strings.TrimSpace(os.Getenv("ONGRID_LOGS_E2E_LOKI_INGEST_ENDPOINT"))
+	collector := requireEnv(t, "NEXUS_HILBERT_TEST_OTELCOL_BINARY")
+	lokiURL := strings.TrimRight(requireEnv(t, "NEXUS_HILBERT_LOGS_E2E_LOKI_URL"), "/")
+	lokiIngestEndpoint := strings.TrimSpace(envcompat.Get("LOGS_E2E_LOKI_INGEST_ENDPOINT"))
 	if lokiIngestEndpoint == "" {
 		lokiIngestEndpoint = lokiURL + "/loki/api/v1/push"
 	}
 	lokiAuthUser, lokiAuthPass := runtimeEdgeCredential(t)
-	esURL := strings.TrimRight(requireEnv(t, "ONGRID_LOGS_E2E_ES_URL"), "/")
-	writeKeyFile := requireEnv(t, "ONGRID_LOGS_E2E_ES_WRITE_KEY_FILE")
-	queryKeyRaw, err := os.ReadFile(requireEnv(t, "ONGRID_LOGS_E2E_ES_QUERY_KEY_FILE"))
+	esURL := strings.TrimRight(requireEnv(t, "NEXUS_HILBERT_LOGS_E2E_ES_URL"), "/")
+	writeKeyFile := requireEnv(t, "NEXUS_HILBERT_LOGS_E2E_ES_WRITE_KEY_FILE")
+	queryKeyRaw, err := os.ReadFile(requireEnv(t, "NEXUS_HILBERT_LOGS_E2E_ES_QUERY_KEY_FILE"))
 	if err != nil {
 		t.Fatalf("read Elasticsearch query key: %v", err)
 	}
@@ -42,7 +43,7 @@ func TestLocalRuntimeLogPipelines(t *testing.T) {
 		t.Helper()
 		client, err := logquery.NewElasticsearchClient(logquery.ElasticsearchConfig{
 			Endpoint:          esURL,
-			IndexPattern:      "logs-ongrid.host.otel-" + namespace,
+			IndexPattern:      "logs-nexus_hilbert.host.otel-" + namespace,
 			APIKey:            queryKey,
 			AllowInsecureHTTP: true,
 		}, nil, nil)
@@ -81,13 +82,13 @@ func TestLocalRuntimeLogPipelines(t *testing.T) {
 }
 
 func TestLocalRuntimeElasticsearchBasicAuth(t *testing.T) {
-	credentialFile := os.Getenv("ONGRID_LOGS_E2E_ES_BASIC_CREDENTIAL_FILE")
+	credentialFile := envcompat.Get("LOGS_E2E_ES_BASIC_CREDENTIAL_FILE")
 	if credentialFile == "" {
-		t.Skip("ONGRID_LOGS_E2E_ES_BASIC_CREDENTIAL_FILE is not set")
+		t.Skip("NEXUS_HILBERT_LOGS_E2E_ES_BASIC_CREDENTIAL_FILE is not set")
 	}
-	collector := requireEnv(t, "ONGRID_TEST_OTELCOL_BINARY")
-	endpoint := requireEnv(t, "ONGRID_LOGS_E2E_ES_URL")
-	writeEndpoint := os.Getenv("ONGRID_LOGS_E2E_ES_WRITE_URL")
+	collector := requireEnv(t, "NEXUS_HILBERT_TEST_OTELCOL_BINARY")
+	endpoint := requireEnv(t, "NEXUS_HILBERT_LOGS_E2E_ES_URL")
+	writeEndpoint := envcompat.Get("LOGS_E2E_ES_WRITE_URL")
 	if writeEndpoint == "" {
 		writeEndpoint = endpoint
 	}
@@ -118,7 +119,7 @@ func TestLocalRuntimeElasticsearchBasicAuth(t *testing.T) {
 	stop := startRuntimePlugin(t, collector, plugins.PluginConfig{Enabled: true, EdgeID: deviceID, Spec: spec})
 	defer stop()
 	client, err := logquery.NewElasticsearchClient(logquery.ElasticsearchConfig{
-		Endpoint: endpoint, IndexPattern: "logs-ongrid.host.otel-" + namespace, AllowInsecureHTTP: true,
+		Endpoint: endpoint, IndexPattern: "logs-nexus_hilbert.host.otel-" + namespace, AllowInsecureHTTP: true,
 		BasicUser: credentials.QueryUsername, BasicPassword: credentials.QueryPassword,
 	}, nil, nil)
 	if err != nil {
@@ -138,7 +139,7 @@ func requireEnv(t *testing.T, key string) string {
 
 func runtimeEdgeCredential(t *testing.T) (string, string) {
 	t.Helper()
-	path := strings.TrimSpace(os.Getenv("ONGRID_LOGS_E2E_EDGE_CREDENTIAL_FILE"))
+	path := strings.TrimSpace(envcompat.Get("LOGS_E2E_EDGE_CREDENTIAL_FILE"))
 	if path == "" {
 		return "", ""
 	}
@@ -181,7 +182,7 @@ func addElasticsearchSpec(spec map[string]interface{}, endpoint, keyFile, namesp
 	spec["backend_generation"] = generation
 	spec["elasticsearch_endpoints"] = []interface{}{endpoint}
 	spec["elasticsearch_api_key_file"] = keyFile
-	spec["elasticsearch_dataset"] = "ongrid.host"
+	spec["elasticsearch_dataset"] = "nexus_hilbert.host"
 	spec["elasticsearch_namespace"] = namespace
 	spec["elasticsearch_tls_insecure_skip_verify"] = true
 }
@@ -189,7 +190,7 @@ func addElasticsearchSpec(spec map[string]interface{}, endpoint, keyFile, namesp
 func startRuntimePlugin(t *testing.T, collector string, cfg plugins.PluginConfig) func() {
 	t.Helper()
 	workRoot := t.TempDir()
-	if artifactRoot := strings.TrimSpace(os.Getenv("ONGRID_LOGS_E2E_ARTIFACT_DIR")); artifactRoot != "" {
+	if artifactRoot := strings.TrimSpace(envcompat.Get("LOGS_E2E_ARTIFACT_DIR")); artifactRoot != "" {
 		if err := os.MkdirAll(artifactRoot, 0o700); err != nil {
 			t.Fatalf("create runtime artifact root: %v", err)
 		}

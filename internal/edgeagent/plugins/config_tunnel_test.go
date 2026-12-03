@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 type fakeTunnelClient struct {
@@ -92,15 +92,15 @@ func (f *fakeTunnelClient) OnReconnect(func()) {}
 func (f *fakeTunnelClient) Close() error { return nil }
 
 func TestTunnelConfigFetcherAppliesKubernetesLogsDefaults(t *testing.T) {
-	t.Setenv("ONGRID_EDGE_ID", "42")
-	t.Setenv("ONGRID_EDGE_ACCESS_KEY", "ak")
-	t.Setenv("ONGRID_EDGE_SECRET_KEY", "sk")
-	t.Setenv("ONGRID_K8S_ROLE", "node")
-	t.Setenv("ONGRID_K8S_MODE", "full-node")
-	t.Setenv("ONGRID_K8S_CLUSTER_ID", "9")
-	t.Setenv("ONGRID_K8S_NODE_NAME", "kind-worker")
-	t.Setenv("ONGRID_MANAGER_PUBLIC_URL", "https://manager.example.com/")
-	t.Setenv("ONGRID_K8S_ENROLL_TLS_INSECURE", "true")
+	t.Setenv("NEXUS_HILBERT_EDGE_ID", "42")
+	t.Setenv("NEXUS_HILBERT_EDGE_ACCESS_KEY", "ak")
+	t.Setenv("NEXUS_HILBERT_EDGE_SECRET_KEY", "sk")
+	t.Setenv("NEXUS_HILBERT_K8S_ROLE", "node")
+	t.Setenv("NEXUS_HILBERT_K8S_MODE", "full-node")
+	t.Setenv("NEXUS_HILBERT_K8S_CLUSTER_ID", "9")
+	t.Setenv("NEXUS_HILBERT_K8S_NODE_NAME", "kind-worker")
+	t.Setenv("NEXUS_HILBERT_MANAGER_PUBLIC_URL", "https://manager.example.com/")
+	t.Setenv("NEXUS_HILBERT_K8S_ENROLL_TLS_INSECURE", "true")
 
 	client := &fakeTunnelClient{resp: tunnel.GetPluginConfigsResponse{
 		EdgeID:   999,
@@ -143,8 +143,8 @@ func TestTunnelConfigFetcherAppliesKubernetesLogsDefaults(t *testing.T) {
 }
 
 func TestTunnelConfigFetcherNeverUsesTunnelEdgeIDAsDeviceLabel(t *testing.T) {
-	t.Setenv("ONGRID_EDGE_ID", "42")
-	t.Setenv("ONGRID_EDGE_DEVICE_ID", "")
+	t.Setenv("NEXUS_HILBERT_EDGE_ID", "42")
+	t.Setenv("NEXUS_HILBERT_EDGE_DEVICE_ID", "")
 
 	client := &fakeTunnelClient{resp: tunnel.GetPluginConfigsResponse{
 		EdgeID: 0,
@@ -163,8 +163,8 @@ func TestTunnelConfigFetcherNeverUsesTunnelEdgeIDAsDeviceLabel(t *testing.T) {
 }
 
 func TestTunnelConfigFetcherAllowsExplicitDeviceIDForDevMode(t *testing.T) {
-	t.Setenv("ONGRID_EDGE_ID", "42")
-	t.Setenv("ONGRID_EDGE_DEVICE_ID", "9001")
+	t.Setenv("NEXUS_HILBERT_EDGE_ID", "42")
+	t.Setenv("NEXUS_HILBERT_EDGE_DEVICE_ID", "9001")
 
 	client := &fakeTunnelClient{resp: tunnel.GetPluginConfigsResponse{
 		EdgeID: 0,
@@ -183,10 +183,10 @@ func TestTunnelConfigFetcherAllowsExplicitDeviceIDForDevMode(t *testing.T) {
 }
 
 func TestTunnelConfigFetcherUsesProvidedCredentials(t *testing.T) {
-	t.Setenv("ONGRID_K8S_ROLE", "node")
-	t.Setenv("ONGRID_K8S_MODE", "full-node")
-	t.Setenv("ONGRID_K8S_CLUSTER_ID", "9")
-	t.Setenv("ONGRID_MANAGER_PUBLIC_URL", "https://manager.example.com/")
+	t.Setenv("NEXUS_HILBERT_K8S_ROLE", "node")
+	t.Setenv("NEXUS_HILBERT_K8S_MODE", "full-node")
+	t.Setenv("NEXUS_HILBERT_K8S_CLUSTER_ID", "9")
+	t.Setenv("NEXUS_HILBERT_MANAGER_PUBLIC_URL", "https://manager.example.com/")
 
 	client := &fakeTunnelClient{resp: tunnel.GetPluginConfigsResponse{
 		EdgeID: 100,
@@ -206,12 +206,12 @@ func TestTunnelConfigFetcherUsesProvidedCredentials(t *testing.T) {
 }
 
 func TestTunnelConfigFetcherAppliesKubernetesTracesDefaults(t *testing.T) {
-	t.Setenv("ONGRID_K8S_ROLE", "node")
-	t.Setenv("ONGRID_K8S_MODE", "full-node")
-	t.Setenv("ONGRID_K8S_CLUSTER_ID", "9")
-	t.Setenv("ONGRID_K8S_NODE_NAME", "kind-worker")
-	t.Setenv("ONGRID_MANAGER_PUBLIC_URL", "https://manager.example.com/")
-	t.Setenv("ONGRID_K8S_ENROLL_TLS_INSECURE", "true")
+	t.Setenv("NEXUS_HILBERT_K8S_ROLE", "node")
+	t.Setenv("NEXUS_HILBERT_K8S_MODE", "full-node")
+	t.Setenv("NEXUS_HILBERT_K8S_CLUSTER_ID", "9")
+	t.Setenv("NEXUS_HILBERT_K8S_NODE_NAME", "kind-worker")
+	t.Setenv("NEXUS_HILBERT_MANAGER_PUBLIC_URL", "https://manager.example.com/")
+	t.Setenv("NEXUS_HILBERT_K8S_ENROLL_TLS_INSECURE", "true")
 
 	client := &fakeTunnelClient{resp: tunnel.GetPluginConfigsResponse{
 		EdgeID: 100,
@@ -242,11 +242,11 @@ func TestTunnelConfigFetcherAppliesKubernetesTracesDefaults(t *testing.T) {
 }
 
 func TestTunnelConfigFetcherKeepsReachableTracesEndpointAndExplicitAttrs(t *testing.T) {
-	t.Setenv("ONGRID_K8S_ROLE", "node")
-	t.Setenv("ONGRID_K8S_MODE", "full-node")
-	t.Setenv("ONGRID_K8S_CLUSTER_ID", "9")
-	t.Setenv("ONGRID_K8S_NODE_NAME", "kind-worker")
-	t.Setenv("ONGRID_MANAGER_PUBLIC_URL", "https://manager.example.com")
+	t.Setenv("NEXUS_HILBERT_K8S_ROLE", "node")
+	t.Setenv("NEXUS_HILBERT_K8S_MODE", "full-node")
+	t.Setenv("NEXUS_HILBERT_K8S_CLUSTER_ID", "9")
+	t.Setenv("NEXUS_HILBERT_K8S_NODE_NAME", "kind-worker")
+	t.Setenv("NEXUS_HILBERT_MANAGER_PUBLIC_URL", "https://manager.example.com")
 
 	client := &fakeTunnelClient{resp: tunnel.GetPluginConfigsResponse{
 		EdgeID: 42,
@@ -285,13 +285,13 @@ func TestTunnelConfigFetcherKeepsReachableTracesEndpointAndExplicitAttrs(t *test
 }
 
 func TestTunnelConfigFetcherAppliesKubernetesGatewayTracesDefaults(t *testing.T) {
-	t.Setenv("ONGRID_K8S_ROLE", "controller")
-	t.Setenv("ONGRID_K8S_MODE", "full-node")
-	t.Setenv("ONGRID_K8S_CLUSTER_ID", "9")
-	t.Setenv("ONGRID_K8S_POD_NAMESPACE", "ongrid-system")
-	t.Setenv("ONGRID_K8S_TELEMETRY_GATEWAY_ENABLED", "true")
-	t.Setenv("ONGRID_MANAGER_PUBLIC_URL", "https://manager.example.com/")
-	t.Setenv("ONGRID_K8S_ENROLL_TLS_INSECURE", "true")
+	t.Setenv("NEXUS_HILBERT_K8S_ROLE", "controller")
+	t.Setenv("NEXUS_HILBERT_K8S_MODE", "full-node")
+	t.Setenv("NEXUS_HILBERT_K8S_CLUSTER_ID", "9")
+	t.Setenv("NEXUS_HILBERT_K8S_POD_NAMESPACE", "nexus-hilbert-system")
+	t.Setenv("NEXUS_HILBERT_K8S_TELEMETRY_GATEWAY_ENABLED", "true")
+	t.Setenv("NEXUS_HILBERT_MANAGER_PUBLIC_URL", "https://manager.example.com/")
+	t.Setenv("NEXUS_HILBERT_K8S_ENROLL_TLS_INSECURE", "true")
 
 	client := &fakeTunnelClient{resp: tunnel.GetPluginConfigsResponse{
 		EdgeID: 0,
@@ -327,14 +327,14 @@ func TestTunnelConfigFetcherAppliesKubernetesGatewayTracesDefaults(t *testing.T)
 	if extra["telemetry_gateway"] != "kubernetes" {
 		t.Fatalf("extra_attrs.telemetry_gateway = %#v, want kubernetes", extra["telemetry_gateway"])
 	}
-	if extra["gateway_namespace"] != "ongrid-system" {
-		t.Fatalf("extra_attrs.gateway_namespace = %#v, want ongrid-system", extra["gateway_namespace"])
+	if extra["gateway_namespace"] != "nexus-hilbert-system" {
+		t.Fatalf("extra_attrs.gateway_namespace = %#v, want nexus-hilbert-system", extra["gateway_namespace"])
 	}
 }
 
 func TestTunnelConfigFetcherAppliesKubernetesHostMetricDefaults(t *testing.T) {
-	t.Setenv("ONGRID_K8S_ROLE", "node")
-	t.Setenv("ONGRID_K8S_MODE", "full-node")
+	t.Setenv("NEXUS_HILBERT_K8S_ROLE", "node")
+	t.Setenv("NEXUS_HILBERT_K8S_MODE", "full-node")
 
 	client := &fakeTunnelClient{resp: tunnel.GetPluginConfigsResponse{
 		EdgeID: 42,
@@ -372,8 +372,8 @@ func TestTunnelConfigFetcherAppliesKubernetesHostMetricDefaults(t *testing.T) {
 }
 
 func TestTunnelConfigFetcherPreservesExplicitFilesystemDedupeSetting(t *testing.T) {
-	t.Setenv("ONGRID_K8S_ROLE", "node")
-	t.Setenv("ONGRID_K8S_MODE", "full-node")
+	t.Setenv("NEXUS_HILBERT_K8S_ROLE", "node")
+	t.Setenv("NEXUS_HILBERT_K8S_MODE", "full-node")
 
 	client := &fakeTunnelClient{resp: tunnel.GetPluginConfigsResponse{
 		EdgeID: 42,
@@ -395,8 +395,8 @@ func TestTunnelConfigFetcherPreservesExplicitFilesystemDedupeSetting(t *testing.
 }
 
 func TestTunnelConfigFetcherPreservesExplicitKubernetesHostMetricPaths(t *testing.T) {
-	t.Setenv("ONGRID_K8S_ROLE", "node")
-	t.Setenv("ONGRID_K8S_MODE", "full-node")
+	t.Setenv("NEXUS_HILBERT_K8S_ROLE", "node")
+	t.Setenv("NEXUS_HILBERT_K8S_MODE", "full-node")
 
 	client := &fakeTunnelClient{resp: tunnel.GetPluginConfigsResponse{
 		EdgeID: 42,
@@ -432,10 +432,10 @@ func TestTunnelConfigFetcherPreservesExplicitKubernetesHostMetricPaths(t *testin
 }
 
 func TestTunnelConfigFetcherKeepsReachableLogsEndpoint(t *testing.T) {
-	t.Setenv("ONGRID_K8S_ROLE", "node")
-	t.Setenv("ONGRID_K8S_MODE", "full-node")
-	t.Setenv("ONGRID_K8S_CLUSTER_ID", "9")
-	t.Setenv("ONGRID_MANAGER_PUBLIC_URL", "https://manager.example.com")
+	t.Setenv("NEXUS_HILBERT_K8S_ROLE", "node")
+	t.Setenv("NEXUS_HILBERT_K8S_MODE", "full-node")
+	t.Setenv("NEXUS_HILBERT_K8S_CLUSTER_ID", "9")
+	t.Setenv("NEXUS_HILBERT_MANAGER_PUBLIC_URL", "https://manager.example.com")
 
 	client := &fakeTunnelClient{resp: tunnel.GetPluginConfigsResponse{
 		EdgeID: 42,
@@ -454,10 +454,10 @@ func TestTunnelConfigFetcherKeepsReachableLogsEndpoint(t *testing.T) {
 }
 
 func TestTunnelConfigFetcherRejectsHostLogsOverrideOnKubernetesNode(t *testing.T) {
-	t.Setenv("ONGRID_K8S_ROLE", "node")
-	t.Setenv("ONGRID_K8S_MODE", "full-node")
-	t.Setenv("ONGRID_K8S_CLUSTER_ID", "9")
-	t.Setenv("ONGRID_MANAGER_PUBLIC_URL", "https://manager.example.com")
+	t.Setenv("NEXUS_HILBERT_K8S_ROLE", "node")
+	t.Setenv("NEXUS_HILBERT_K8S_MODE", "full-node")
+	t.Setenv("NEXUS_HILBERT_K8S_CLUSTER_ID", "9")
+	t.Setenv("NEXUS_HILBERT_MANAGER_PUBLIC_URL", "https://manager.example.com")
 
 	client := &fakeTunnelClient{resp: tunnel.GetPluginConfigsResponse{
 		EdgeID: 42,
@@ -486,15 +486,15 @@ func TestTunnelConfigFetcherRejectsHostLogsOverrideOnKubernetesNode(t *testing.T
 }
 
 func TestTunnelConfigFetcherAppliesKubernetesDefaultsToEnvFallback(t *testing.T) {
-	t.Setenv("ONGRID_EDGE_ID", "42")
-	t.Setenv("ONGRID_EDGE_ACCESS_KEY", "ak")
-	t.Setenv("ONGRID_EDGE_SECRET_KEY", "sk")
-	t.Setenv("ONGRID_EDGE_PLUGIN_LOGS_ENABLED", "true")
-	t.Setenv("ONGRID_K8S_ROLE", "node")
-	t.Setenv("ONGRID_K8S_MODE", "full-node")
-	t.Setenv("ONGRID_K8S_CLUSTER_ID", "9")
-	t.Setenv("ONGRID_K8S_NODE_NAME", "kind-worker")
-	t.Setenv("ONGRID_MANAGER_PUBLIC_URL", "https://manager.example.com")
+	t.Setenv("NEXUS_HILBERT_EDGE_ID", "42")
+	t.Setenv("NEXUS_HILBERT_EDGE_ACCESS_KEY", "ak")
+	t.Setenv("NEXUS_HILBERT_EDGE_SECRET_KEY", "sk")
+	t.Setenv("NEXUS_HILBERT_EDGE_PLUGIN_LOGS_ENABLED", "true")
+	t.Setenv("NEXUS_HILBERT_K8S_ROLE", "node")
+	t.Setenv("NEXUS_HILBERT_K8S_MODE", "full-node")
+	t.Setenv("NEXUS_HILBERT_K8S_CLUSTER_ID", "9")
+	t.Setenv("NEXUS_HILBERT_K8S_NODE_NAME", "kind-worker")
+	t.Setenv("NEXUS_HILBERT_MANAGER_PUBLIC_URL", "https://manager.example.com")
 
 	client := &fakeTunnelClient{err: errors.New("temporary tunnel failure")}
 	fetcher := NewTunnelConfigFetcher(client, []string{"logs"})
@@ -530,7 +530,7 @@ func TestTunnelConfigFetcherMaterializesExternalElasticsearchSecret(t *testing.T
 				"backend_generation":        float64(3),
 				"elasticsearch_secret_slot": "elasticsearch_api_key",
 				"elasticsearch_ca_pem":      "test-ca",
-				"log_probe_id":              "ongrid-log-probe-abcdefghijklmnopqrstuvwx",
+				"log_probe_id":              "nexus-hilbert-log-probe-abcdefghijklmnopqrstuvwx",
 			}},
 		}},
 		secret: &tunnel.GetPluginSecretResponse{
@@ -600,7 +600,7 @@ func TestTunnelConfigFetcherMaterializesExternalElasticsearchSecret(t *testing.T
 	if err != nil {
 		t.Fatalf("read probe file: %v", err)
 	}
-	if string(probe) != "ongrid-log-probe-abcdefghijklmnopqrstuvwx\n" {
+	if string(probe) != "nexus-hilbert-log-probe-abcdefghijklmnopqrstuvwx\n" {
 		t.Fatalf("probe content = %q", probe)
 	}
 	if err := fetcher.ReportPluginConfigApplied(context.Background(), "logs", cfg, nil); err != nil {
@@ -729,8 +729,8 @@ func TestMaterializeLogsRuntimeUsesUniqueProbePathForSameGenerationRetry(t *test
 		return cfg, path
 	}
 
-	firstID := "ongrid-log-probe-abcdefghijklmnopqrstuvwx"
-	secondID := "ongrid-log-probe-zyxwvutsrqponmlkjihgfedc"
+	firstID := "nexus-hilbert-log-probe-abcdefghijklmnopqrstuvwx"
+	secondID := "nexus-hilbert-log-probe-zyxwvutsrqponmlkjihgfedc"
 	_, firstPath := materialize(firstID)
 	_, secondPath := materialize(secondID)
 	if firstPath == secondPath {
@@ -960,10 +960,10 @@ func TestHostApplicationMetricsDefaults(t *testing.T) {
 }
 
 func TestKubernetesLogSelectionRefreshAndOfflineCache(t *testing.T) {
-	t.Setenv("ONGRID_K8S_ROLE", "node")
-	t.Setenv("ONGRID_K8S_MODE", "full-node")
-	t.Setenv("ONGRID_K8S_POD_NAMESPACE", "custom")
-	t.Setenv("ONGRID_K8S_POD_NAME", "custom-edge-node-x")
+	t.Setenv("NEXUS_HILBERT_K8S_ROLE", "node")
+	t.Setenv("NEXUS_HILBERT_K8S_MODE", "full-node")
+	t.Setenv("NEXUS_HILBERT_K8S_POD_NAMESPACE", "custom")
+	t.Setenv("NEXUS_HILBERT_K8S_POD_NAME", "custom-edge-node-x")
 	client := &fakeTunnelClient{resp: tunnel.GetPluginConfigsResponse{EdgeID: 42, Configs: map[string]tunnel.GetPluginConfigsEntry{
 		"logs": {Enabled: true, Spec: map[string]interface{}{"pod_log_paths": []interface{}{"/var/log/pods/shop_*_*/*/*.log"}}},
 	}}}

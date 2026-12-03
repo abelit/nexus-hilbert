@@ -58,7 +58,7 @@ function mockRoots(writable: boolean) {
 
 describe('DeviceFiles', () => {
   beforeEach(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     listFileRoots.mockReset();
     listFiles.mockReset().mockResolvedValue({
       path: 'C:\\data',

@@ -6,7 +6,7 @@ import { Modal } from '@/components/Modal';
 import { Checkbox, Switch, Select, Popover, PopoverTrigger, PopoverContent, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, Tabs, TabsList, TabsTrigger, TabsContent, Hint } from './index';
 import { useDialogs } from './useDialogs';
 
-beforeEach(() => { localStorage.setItem('ongrid-locale', 'zh-CN'); });
+beforeEach(() => { localStorage.setItem('nexus-hilbert-locale', 'zh-CN'); });
 
 it('嵌套选择器先处理 Escape，外层弹窗保持打开，关闭后焦点回到入口', async () => {
   const user = userEvent.setup();

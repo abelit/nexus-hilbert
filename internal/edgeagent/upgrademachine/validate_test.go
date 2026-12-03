@@ -121,7 +121,7 @@ func TestValidateEntry_DestSiblingPrefixCollision(t *testing.T) {
 
 func TestValidateEntry_Src(t *testing.T) {
 	incoming := t.TempDir()
-	goodSrc := filepath.Join(incoming, "ongrid-edge-worker.exe")
+	goodSrc := filepath.Join(incoming, "nexus-hilbert-edge-worker.exe")
 	writeTestFile(t, goodSrc, "bin")
 
 	cases := []struct {
@@ -129,7 +129,7 @@ func TestValidateEntry_Src(t *testing.T) {
 		src     string
 		wantErr bool
 	}{
-		{"直接子文件合法", "ongrid-edge-worker.exe", false},
+		{"直接子文件合法", "nexus-hilbert-edge-worker.exe", false},
 		{"incoming 内子目录合法", filepath.Join("sub", "file.exe"), false}, // 子目录由 fixture 创建
 		{"绝对路径被拒", goodSrc, true},
 		{"父目录穿越被拒", filepath.Join("..", "etc", "passwd"), true},
@@ -342,12 +342,12 @@ func TestValidateAllEntriesWithRoots_PluginDir(t *testing.T) {
 	binDir := t.TempDir()
 	pluginDir := t.TempDir()
 	incoming := t.TempDir()
-	writeTestFile(t, filepath.Join(incoming, "ongrid-edge-worker.exe"), "worker")
+	writeTestFile(t, filepath.Join(incoming, "nexus-hilbert-edge-worker.exe"), "worker")
 	writeTestFile(t, filepath.Join(incoming, "windows_exporter.exe"), "plugin")
 
 	workerEntry := ManifestEntry{
-		SHA256: strings.Repeat("a", 64), Mode: "0755", Src: "ongrid-edge-worker.exe",
-		Dest: filepath.Join(binDir, "ongrid-edge-worker.exe"),
+		SHA256: strings.Repeat("a", 64), Mode: "0755", Src: "nexus-hilbert-edge-worker.exe",
+		Dest: filepath.Join(binDir, "nexus-hilbert-edge-worker.exe"),
 	}
 	pluginEntry := ManifestEntry{
 		SHA256: strings.Repeat("a", 64), Mode: "0755", Src: "windows_exporter.exe",
@@ -368,7 +368,7 @@ func TestValidateAllEntriesWithRoots_PluginDir(t *testing.T) {
 
 	// 主程序不能写到 plugins。
 	wrongWorker := workerEntry
-	wrongWorker.Dest = filepath.Join(pluginDir, "ongrid-edge-worker.exe")
+	wrongWorker.Dest = filepath.Join(pluginDir, "nexus-hilbert-edge-worker.exe")
 	if err := ValidateAllEntriesWithRoots(context.Background(), roots, incoming, []ManifestEntry{wrongWorker}); err == nil {
 		t.Fatal("worker entry targeting plugins was accepted")
 	}

@@ -23,11 +23,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/auth"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
-// apiPrefix is where cmd/ongrid-cmdb mounts its handlers: the routes register
+// apiPrefix is where cmd/nexus-hilbert-cmdb mounts its handlers: the routes register
 // /v1/cmdb/* and the process mounts them under /api.
 const apiPrefix = "/api/v1/cmdb"
 
@@ -78,7 +78,7 @@ type Client struct {
 }
 
 // New builds a client for the CMDB service root (e.g.
-// http://ongrid-cmdb:8082). It returns nil when the deployment has not
+// http://nexus-hilbert-cmdb:8082). It returns nil when the deployment has not
 // configured CMDB: the registry treats a nil client as "tools off".
 func New(baseURL string, minter TokenMinter, hc *http.Client, log *slog.Logger) *Client {
 	baseURL = strings.TrimRight(strings.TrimSpace(baseURL), "/")

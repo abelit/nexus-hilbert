@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
+
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -24,12 +24,13 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/agenttrace"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/graph"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/graph/callbacks"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/agenttrace"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/graph"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/graph/callbacks"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 func recordAgentSpans(t *testing.T) *tracetest.SpanRecorder {
@@ -37,7 +38,7 @@ func recordAgentSpans(t *testing.T) *tracetest.SpanRecorder {
 	recorder := tracetest.NewSpanRecorder()
 	previous := otel.GetTracerProvider()
 	options := []sdktrace.TracerProviderOption{sdktrace.WithSpanProcessor(recorder)}
-	if endpoint := os.Getenv("ONGRID_AGENT_TRACE_SMOKE_OTLP"); endpoint != "" {
+	if endpoint := envcompat.Get("AGENT_TRACE_SMOKE_OTLP"); endpoint != "" {
 		exporter, err := otlptracehttp.New(context.Background(), otlptracehttp.WithEndpointURL(endpoint))
 		if err != nil {
 			t.Fatal(err)
@@ -88,12 +89,12 @@ func TestAgentTracingRealGraphModelAndTool(t *testing.T) {
 			name = "content"
 		}
 		t.Run(name, func(t *testing.T) {
-			t.Setenv("ONGRID_AGENT_TRACE_CAPTURE_CONTENT", strconv.FormatBool(capture))
+			t.Setenv("NEXUS_HILBERT_AGENT_TRACE_CAPTURE_CONTENT", strconv.FormatBool(capture))
 			testAgentTracingRealGraphModelAndTool(t, capture, false)
 		})
 	}
 	t.Run("large_content", func(t *testing.T) {
-		t.Setenv("ONGRID_AGENT_TRACE_CAPTURE_CONTENT", "true")
+		t.Setenv("NEXUS_HILBERT_AGENT_TRACE_CAPTURE_CONTENT", "true")
 		testAgentTracingRealGraphModelAndTool(t, true, true)
 	})
 }
@@ -169,7 +170,7 @@ func testAgentTracingRealGraphModelAndTool(t *testing.T, capture, large bool) {
 	if spanAttrs(agent)["gen_ai.conversation.id"].AsString() != session.ID {
 		t.Fatal("conversation ID lost")
 	}
-	if spanAttrs(agent)["ongrid.agent.content.capture"].AsBool() != capture {
+	if spanAttrs(agent)["nexus_hilbert.agent.content.capture"].AsBool() != capture {
 		t.Fatal("capture policy missing from run")
 	}
 	counts := map[string]int{}
@@ -239,8 +240,8 @@ func testAgentTracingRealGraphModelAndTool(t *testing.T, capture, large bool) {
 	}
 	run := normalized.Runs[0]
 	for _, step := range normalized.Steps {
-		if step.Kind == "llm" && step.Attributes["ongrid.llm.reasoning_effort"] != "default" {
-			t.Errorf("model request effort lost through callback and normalization: %v", step.Attributes["ongrid.llm.reasoning_effort"])
+		if step.Kind == "llm" && step.Attributes["nexus_hilbert.llm.reasoning_effort"] != "default" {
+			t.Errorf("model request effort lost through callback and normalization: %v", step.Attributes["nexus_hilbert.llm.reasoning_effort"])
 		}
 	}
 	if run.Usage.TotalTokens == nil || *run.Usage.TotalTokens != 100 || run.Usage.Conflict || run.ContentAvailable != capture {
@@ -304,7 +305,7 @@ func TestAgentTracingMarksSoftModelFailure(t *testing.T) {
 }
 
 func TestAgentTracingBackgroundWorkerKeepsAncestry(t *testing.T) {
-	t.Setenv("ONGRID_AGENT_TRACE_CAPTURE_CONTENT", "true")
+	t.Setenv("NEXUS_HILBERT_AGENT_TRACE_CAPTURE_CONTENT", "true")
 	recorder := recordAgentSpans(t)
 	store, parentID := newSeededRuntimeStore(t, 7)
 	runtime := newRuntimeWithStore(t, "specialist-sre", newScriptedChatModel(&schema.Message{Role: schema.Assistant, Content: "done"}), nil, store)
@@ -321,16 +322,16 @@ func TestAgentTracingBackgroundWorkerKeepsAncestry(t *testing.T) {
 	for time.Now().Before(deadline) {
 		for _, span := range recorder.Ended() {
 			attrs := spanAttrs(span)
-			if attrs["ongrid.agent.worker.id"].AsString() != worker.ID {
+			if attrs["nexus_hilbert.agent.worker.id"].AsString() != worker.ID {
 				continue
 			}
 			if span.Parent().SpanID() != parent.SpanContext().SpanID() || span.SpanContext().TraceID() != parent.SpanContext().TraceID() {
 				t.Fatal("background worker lost ancestry")
 			}
-			if attrs["gen_ai.conversation.id"].AsString() != parentID || attrs["ongrid.agent.session.id"].AsString() != worker.SessionID {
+			if attrs["gen_ai.conversation.id"].AsString() != parentID || attrs["nexus_hilbert.agent.session.id"].AsString() != worker.SessionID {
 				t.Fatal("worker must share the root conversation and retain its own session")
 			}
-			if !attrs["ongrid.agent.content.capture"].AsBool() || attrs["input.value"].AsString() != `"test"` || attrs["output.value"].AsString() != `"done"` {
+			if !attrs["nexus_hilbert.agent.content.capture"].AsBool() || attrs["input.value"].AsString() != `"test"` || attrs["output.value"].AsString() != `"done"` {
 				t.Fatal("worker must record its input and output directly")
 			}
 			if span.Status().Code == codes.Error {

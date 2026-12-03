@@ -5,9 +5,9 @@
 // usecase picks it up, calls the LLM, and persists a populated
 // investigation_reports row. Flow:
 //
-//   - Start manager with ONGRID_ALERT_EVAL_INTERVAL=2s (E1 pattern) +
-//     ONGRID_INVESTIGATOR_ENABLED=true (default OFF — gates the entire
-//     investigator usecase, see cmd/ongrid/main.go:1424).
+//   - Start manager with NEXUS_HILBERT_ALERT_EVAL_INTERVAL=2s (E1 pattern) +
+//     NEXUS_HILBERT_INVESTIGATOR_ENABLED=true (default OFF — gates the entire
+//     investigator usecase, see cmd/nexus-hilbert/main.go:1424).
 //   - Login admin, create a metric_raw global-scope rule + push a
 //     matching FakeProm instant series, exactly as in E1.
 //   - Override the FakeLLM canned reply BEFORE fire so the worker's
@@ -44,17 +44,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/tests/e2e/testenv"
+	"github.com/abelit/nexus-hilbert/tests/e2e/testenv"
 )
 
 func TestRCA_InvestigationPipeline_F1(t *testing.T) {
 	env := testenv.Start(t,
-		testenv.WithEnv("ONGRID_ALERT_EVAL_INTERVAL", "2s"),
-		testenv.WithEnv("ONGRID_ALERT_ENABLED", "true"),
+		testenv.WithEnv("NEXUS_HILBERT_ALERT_EVAL_INTERVAL", "2s"),
+		testenv.WithEnv("NEXUS_HILBERT_ALERT_ENABLED", "true"),
 		// Gates the structured-RCA investigator wiring in main.go.
 		// Without this the POST endpoint returns 503 feature_disabled
 		// and no auto-spawn happens.
-		testenv.WithEnv("ONGRID_INVESTIGATOR_ENABLED", "true"),
+		testenv.WithEnv("NEXUS_HILBERT_INVESTIGATOR_ENABLED", "true"),
 	)
 	pair := env.LoginAdmin()
 

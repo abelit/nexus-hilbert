@@ -3,7 +3,7 @@
 ## 元信息
 
 - 状态：开发中
-- 作者：Ongrid
+- 作者：Nexus Hilbert
 - 日期：2026-07-29
 - 关联 issue：#199
 - 关联 ADR：ADR-030-network-device-identity

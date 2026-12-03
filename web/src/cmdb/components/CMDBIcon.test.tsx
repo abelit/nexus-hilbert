@@ -18,7 +18,7 @@ const SPRITE = {
 };
 
 beforeEach(() => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
 });
 
 describe('resolving a stored icon', () => {

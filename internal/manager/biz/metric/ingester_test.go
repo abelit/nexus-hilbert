@@ -11,8 +11,8 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/metric"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/metric"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // fakeWriter is a Writer whose WriteRaw / WriteDeadLetter behaviour is

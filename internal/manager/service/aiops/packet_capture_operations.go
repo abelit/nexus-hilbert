@@ -10,12 +10,12 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	managerbizaiops "github.com/ongridio/ongrid/internal/manager/biz/aiops"
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	managerbizpacketcapture "github.com/ongridio/ongrid/internal/manager/biz/packetcapture"
-	manageraiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	managerpacketcapturemodel "github.com/ongridio/ongrid/internal/manager/model/packetcapture"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	managerbizaiops "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	managerbizpacketcapture "github.com/abelit/nexus-hilbert/internal/manager/biz/packetcapture"
+	manageraiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	managerpacketcapturemodel "github.com/abelit/nexus-hilbert/internal/manager/model/packetcapture"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func PacketCaptureOperationCreator(operationUC *managerbizaiops.OperationUsecase) func(context.Context, aiopstools.PacketCaptureOperationInput) (aiopstools.PacketCaptureOperation, error) {

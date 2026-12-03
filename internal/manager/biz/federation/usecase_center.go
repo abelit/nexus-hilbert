@@ -9,12 +9,12 @@ import (
 	"sync"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/federation"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/federation"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // ViewerIdentityResolver maps the authenticated caller to the identity values
-// a configured filter can substitute. cmd/ongrid implements it over IAM; a
+// a configured filter can substitute. cmd/nexus-hilbert implements it over IAM; a
 // missing resolver is a normal state (no identity values, so identity rules
 // void the predicate) and never widens the query.
 type ViewerIdentityResolver interface {

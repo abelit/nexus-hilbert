@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/metric"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/metric"
 )
 
 // Writer persists host metrics. Implemented in

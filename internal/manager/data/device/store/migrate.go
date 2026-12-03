@@ -7,11 +7,11 @@ import (
 	"fmt"
 	"strings"
 
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
 	"gorm.io/gorm"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/device"
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 )
 
 // Migrate updates schema and initializes current bindings from verified registrations.

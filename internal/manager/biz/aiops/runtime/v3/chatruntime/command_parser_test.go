@@ -47,10 +47,10 @@ Run git commit with a conventional message.
 	if !hasName(sk.Activation.Keywords, "commit") {
 		t.Errorf("missing commit keyword; got %v", sk.Activation.Keywords)
 	}
-	// metadata.ongrid.activation should mirror the top-level activation
+	// metadata.nexus_hilbert.activation should mirror the top-level activation
 	// so downstream consumers reading either key see keyword mode.
-	if sk.Metadata.Ongrid.Activation.Mode != "keyword" {
-		t.Errorf("metadata.ongrid.activation.mode = %q, want keyword", sk.Metadata.Ongrid.Activation.Mode)
+	if sk.Metadata.Extension().Activation.Mode != "keyword" {
+		t.Errorf("metadata.nexus_hilbert.activation.mode = %q, want keyword", sk.Metadata.Extension().Activation.Mode)
 	}
 	if len(sk.Tools) != 0 {
 		t.Errorf("Tools should be empty; got %d", len(sk.Tools))

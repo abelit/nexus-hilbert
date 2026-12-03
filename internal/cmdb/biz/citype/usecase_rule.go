@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
-	"github.com/ongridio/ongrid/internal/cmdb/model/value"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/secretbox"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/secretbox"
 )
 
 // UniqueConstraint is one per-model uniqueness rule as the API presents it.

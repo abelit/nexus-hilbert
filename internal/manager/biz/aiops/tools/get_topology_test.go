@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
 )
 
 func TestGetTopologyTool_Info(t *testing.T) {

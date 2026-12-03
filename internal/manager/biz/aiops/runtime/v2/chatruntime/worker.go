@@ -42,9 +42,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	"github.com/ongridio/ongrid/internal/manager/biz/toolresult"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 	"strings"
 	"sync"
 	"time"
@@ -55,12 +55,12 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v2/graph"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v2/graph/callbacks"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
-	"github.com/ongridio/ongrid/internal/pkg/tracing"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v2/graph"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v2/graph/callbacks"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 // WorkerStatus enumerates the worker state machine. See package header
@@ -341,8 +341,8 @@ func (rt *Runtime) SpawnWorker(ctx context.Context, req SpawnRequest) (*Worker, 
 }
 
 // CountWorkersByStatus returns the live worker counts split by status.
-// Used by the ADR-026 self-obs sampler ticker (cmd/ongrid/main.go) to
-// keep ongrid_chatruntime_worker_sessions{status="running|pending"}
+// Used by the ADR-026 self-obs sampler ticker (cmd/nexus-hilbert/main.go) to
+// keep nexus_hilbert_chatruntime_worker_sessions{status="running|pending"}
 // fresh. Holds the runtime mutex briefly; safe at any interval.
 func (rt *Runtime) CountWorkersByStatus() (running, pending int) {
 	if rt == nil {
@@ -496,7 +496,7 @@ func (rt *Runtime) runWorker(ctx context.Context, agentDef *Agent, sessID, userT
 		ctx = basetool.WithAPMSource(ctx, session.APMSource)
 	}
 	ctx, span := startAgentSpan(ctx, session, agentDef.Name)
-	span.SetAttributes(attribute.String("ongrid.agent.kernel", "graph"), attribute.String("ongrid.agent.worker.id", workerID))
+	span.SetAttributes(attribute.String("nexus_hilbert.agent.kernel", "graph"), attribute.String("nexus_hilbert.agent.worker.id", workerID))
 	tracing.RecordAgentContent(span, "input.value", userText)
 	defer func() {
 		if retErr == nil {
@@ -514,6 +514,11 @@ func (rt *Runtime) runWorker(ctx context.Context, agentDef *Agent, sessID, userT
 	// (which runs inside the worker graph) only returns tools the
 	// worker persona is allowed to see. ctx is per-request (each
 	// worker has its own), so concurrent workers don't race.
+	var resultScope toolresult.Scope
+	if session != nil {
+		resultScope = toolresult.Scope{SessionID: sessID, UserID: session.UserID}
+	}
+	workerTools = rt.cfg.Results.BindTools(ctx, resultScope, workerTools)
 	ctx = basetool.WithFilteredTools(ctx, workerTools)
 
 	systemPrompt := ComposeSystemPrompt(rt.cfg.BasePrompt, nil, agentDef)
@@ -567,9 +572,6 @@ func (rt *Runtime) runWorker(ctx context.Context, agentDef *Agent, sessID, userT
 		handlers = callbacks.NewDefaultHandlers(deps)
 	}
 	cfg.ToolPersistence = callbacks.EnableSynchronousToolPersistence(handlers)
-	if rt.cfg.Results != nil && session != nil {
-		workerTools = rt.cfg.Results.BindTools(toolresult.Scope{SessionID: sessID, UserID: session.UserID}, workerTools)
-	}
 	g, err := graph.BuildReActGraph(rt.cfg.ChatModel, workerTools, cfg)
 	if err != nil {
 		return "", fmt.Errorf("chatruntime: build worker graph: %w", err)
@@ -770,7 +772,7 @@ func filterToolsForAgentRole(bag []basetool.BaseTool, agentDef *Agent, isCoordin
 		//
 		// History: we briefly excluded dynamic tools from the COORDINATOR (idea:
 		// force it to delegate, to stop it rabbit-holing through k8s tools for an
-		// ongrid-device question). The multi-turn sweep showed that BACKFIRED with
+		// nexus-hilbert-device question). The multi-turn sweep showed that BACKFIRED with
 		// the deployed weak model (zhipu): direct tool use is reliable but
 		// delegation is not, so the coordinator never reached the MCP tools at all
 		// — it fell back to `cloud_bash kubectl` (uninstalled) and couldn't answer

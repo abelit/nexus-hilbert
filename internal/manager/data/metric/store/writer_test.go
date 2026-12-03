@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/metric"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/metric"
 )
 
 // newTestDB opens an in-memory SQLite DB and runs this package's Migrate so

@@ -17,7 +17,7 @@ export function filePreviewBaseUrl(): string {
 /**
  * Base for the signed file URL handed to kkFileView. The admin-configured
  * value wins because it is resolved at request time and can name the compose
- * service (for example http://ongrid-cmdb:8082) even when the browser origin
+ * service (for example http://nexus-hilbert-cmdb:8082) even when the browser origin
  * is not reachable from kkFileView. Trailing slashes are removed so the
  * relative capability path can be appended directly.
  */

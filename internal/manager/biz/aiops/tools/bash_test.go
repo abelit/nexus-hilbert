@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/cmdpolicy"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/cmdpolicy"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 func newBashTool(_ *testing.T, resolver hostFilesDeviceResolver, fc *fakeCaller) *BashTool {
@@ -357,10 +357,10 @@ func TestIsHostBashWriteCommand(t *testing.T) {
 		{"sudo rm /tmp/a", true},
 		{"/usr/bin/touch /tmp/a", true},
 		{"docker system prune -af", true},
-		{"systemctl restart ongrid-edge", true},
+		{"systemctl restart nexus-hilbert-edge", true},
 		{"df -h", false},
 		{"docker images", false},
-		{"systemctl status ongrid-edge", false},
+		{"systemctl status nexus-hilbert-edge", false},
 		// 重定向：目标文件一定被改
 		{"echo hi > /etc/hosts", true},
 		{"echo hi >> /var/log/app.log", true},

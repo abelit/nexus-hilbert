@@ -67,7 +67,7 @@ async function selectEdge(label = '选择 #1 edge-001') {
 describe('DailyToolsPage', () => {
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     let uuidSeq = 0;
     vi.spyOn(crypto, 'randomUUID').mockImplementation(() => `11111111-1111-4111-8111-${String(++uuidSeq).padStart(12, '0')}` as `${string}-${string}-${string}-${string}-${string}`);
     server.use(
@@ -135,7 +135,7 @@ describe('DailyToolsPage', () => {
   });
 
   it('只有抓包历史时不显示工具空状态，清空后恢复空状态', async () => {
-    localStorage.setItem('ongrid-daily-tools-runs-v1', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-daily-tools-runs-v1', JSON.stringify({
       runs: [],
       captureRuns: [{
         id: 'capture-only', status: 'ready', title: '保存的抓包', target: 'tcp port 443',
@@ -157,7 +157,7 @@ describe('DailyToolsPage', () => {
   });
 
   it('恢复未清空的运行历史', async () => {
-    localStorage.setItem('ongrid-daily-tools-runs-v1', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-daily-tools-runs-v1', JSON.stringify({
       runs: [{
         id: 'saved-run-1', tool: 'ping', title: 'Ping saved.example', target: 'saved.example', status: 'success', startedAt: '2026-08-16T00:00:00Z',
         results: [{ edgeID: 1, edgeLabel: '#1 edge-001', status: 'success' }],
@@ -447,7 +447,7 @@ describe('DailyToolsPage', () => {
     const refreshGate = new Promise<void>((resolve) => {
       releaseRefresh = resolve;
     });
-    localStorage.setItem('ongrid-daily-tools-runs-v1', JSON.stringify({
+    localStorage.setItem('nexus-hilbert-daily-tools-runs-v1', JSON.stringify({
       runs: [],
       captureRuns: [{
         id: 'saved-capture-running',
@@ -528,7 +528,7 @@ describe('DailyToolsPage', () => {
     let flamegraphCalls = 0;
     const flamegraphResponse = {
       flamebearer: {
-        names: ['total', 'ongrid-edge.main', 'db.query'],
+        names: ['total', 'nexus-hilbert-edge.main', 'db.query'],
         levels: [[0, 100, 0, 0], [0, 100, 35, 1], [0, 65, 65, 2]],
         numTicks: 100,
         maxSelf: 65,
@@ -559,7 +559,7 @@ describe('DailyToolsPage', () => {
         flamegraphCalls++;
         const url = new URL(request.url);
         expect(url.searchParams.get('device_id')).toBe('11');
-        expect(url.searchParams.get('service')).toBe('ongrid-edge');
+        expect(url.searchParams.get('service')).toBe('nexus-hilbert-edge');
         expect(url.searchParams.get('kind')).toBe('heap');
         expect(url.searchParams.get('range')).toBe('15m');
         return HttpResponse.json(flamegraphResponse);
@@ -567,7 +567,7 @@ describe('DailyToolsPage', () => {
       http.get('/api/v1/profiles/download', ({ request }) => {
         const url = new URL(request.url);
         expect(url.searchParams.get('device_id')).toBe('11');
-        expect(url.searchParams.get('service')).toBe('ongrid-edge');
+        expect(url.searchParams.get('service')).toBe('nexus-hilbert-edge');
         expect(url.searchParams.get('kind')).toBe('heap');
         expect(url.searchParams.get('range')).toBe('15m');
         downloaded = true;
@@ -589,7 +589,7 @@ describe('DailyToolsPage', () => {
     expect(screen.queryByRole('combobox', { name: '分析进程' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('service.name')).not.toBeInTheDocument();
     expect(screen.getByLabelText('采集 URL')).toHaveValue('http://127.0.0.1:16060/debug/pprof/heap');
-    expect(screen.getByText(/默认采集当前 Edge 的 ongrid-edge/)).toBeInTheDocument();
+    expect(screen.getByText(/默认采集当前 Edge 的 nexus-hilbert-edge/)).toBeInTheDocument();
 
     await pickOption('分析类型', 'CPU · pprof');
     expect(screen.queryByRole('combobox', { name: '分析进程' })).not.toBeInTheDocument();
@@ -611,7 +611,7 @@ describe('DailyToolsPage', () => {
       runtime_target: {
         url: 'http://127.0.0.1:16060/debug/pprof/heap',
         profile_type: 'heap',
-        service_name: 'ongrid-edge',
+        service_name: 'nexus-hilbert-edge',
         collection_interval_seconds: 10,
         tls_insecure_skip_verify: false,
       },
@@ -625,12 +625,12 @@ describe('DailyToolsPage', () => {
     clickDownload.mockRestore();
 
     const viewer = await screen.findByRole('region', { name: '应用性能分析图' }, { timeout: 3000 });
-    const frame = await within(viewer).findByRole('button', { name: /ongrid-edge\.main/ });
+    const frame = await within(viewer).findByRole('button', { name: /nexus-hilbert-edge\.main/ });
     await new Promise((resolve) => setTimeout(resolve, 2200));
     expect(flamegraphCalls).toBe(1);
     expect(frame).not.toHaveAttribute('title');
     await act(async () => { await userEvent.hover(frame); });
-    expect(within(viewer).getByRole('tooltip')).toHaveTextContent('ongrid-edge.main');
+    expect(within(viewer).getByRole('tooltip')).toHaveTextContent('nexus-hilbert-edge.main');
     expect(within(viewer).getByRole('tooltip')).toHaveTextContent('Total: 100 samples (100%)');
     expect(within(viewer).getByRole('tooltip')).toHaveTextContent('Self: 35 samples');
     await act(async () => { await userEvent.unhover(frame); });
@@ -669,7 +669,7 @@ describe('DailyToolsPage', () => {
 
 it('APM 跳转预选设备、要求实例端点，并按历史区间查询完整身份', async () => {
   localStorage.clear();
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   let profileQuery: URL | undefined;
   server.use(
     http.get('/api/v1/edges', () => HttpResponse.json({ items: edges, total: edges.length })),

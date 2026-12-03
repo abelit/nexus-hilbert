@@ -8,7 +8,7 @@ import { server } from '@/test/msw-server';
 import CIMonitoring from './CIMonitoring';
 
 it('shows the internal and external connection managers', async () => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   server.use(
     http.get('/api/v1/federation/ci-types', () =>
       HttpResponse.json({ items: [{ id: 4, name: 'server', alias: '物理机' }], total: 1 }),
@@ -87,7 +87,7 @@ it('shows the internal and external connection managers', async () => {
 });
 
 it('toggles the internal platform connection', async () => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   const toggles: { enabled: boolean }[] = [];
   server.use(
     http.get('/api/v1/federation/ci-types', () =>
@@ -150,7 +150,7 @@ it('toggles the internal platform connection', async () => {
 });
 
 it('configures the internal platform connection through system settings', async () => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   const writes: { key: string; body: { value: string; sensitive?: boolean } }[] = [];
   server.use(
     http.get('/api/v1/federation/ci-types', () =>

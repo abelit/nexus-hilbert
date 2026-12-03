@@ -7,7 +7,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"os"
+
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 	"sort"
 	"strings"
 )
@@ -65,29 +66,29 @@ type artifactSigningPayload struct {
 // SigningKeyFromEnv derives the CMDB's task-signing key.
 //
 // A DEDICATED KEY IS OPTIONAL, NOT REQUIRED. When
-// ONGRID_CMDB_DISCOVERY_SIGNING_KEY is set it is a base64 32-byte seed; when it
+// NEXUS_HILBERT_CMDB_DISCOVERY_SIGNING_KEY is set it is a base64 32-byte seed; when it
 // is absent the key is derived from the deployment's secret material, so a
 // restart keeps the same trust anchor instead of silently changing it.
 func SigningKeyFromEnv() (ed25519.PrivateKey, string, error) {
-	if raw := strings.TrimSpace(os.Getenv("ONGRID_CMDB_DISCOVERY_SIGNING_KEY")); raw != "" {
+	if raw := strings.TrimSpace(envcompat.Get("CMDB_DISCOVERY_SIGNING_KEY")); raw != "" {
 		seed, err := base64.StdEncoding.DecodeString(raw)
 		if err != nil {
-			return nil, "", fmt.Errorf("ONGRID_CMDB_DISCOVERY_SIGNING_KEY is not valid base64: %w", err)
+			return nil, "", fmt.Errorf("NEXUS_HILBERT_CMDB_DISCOVERY_SIGNING_KEY is not valid base64: %w", err)
 		}
 		if len(seed) != ed25519.SeedSize {
-			return nil, "", fmt.Errorf("ONGRID_CMDB_DISCOVERY_SIGNING_KEY must decode to %d bytes, got %d", ed25519.SeedSize, len(seed))
+			return nil, "", fmt.Errorf("NEXUS_HILBERT_CMDB_DISCOVERY_SIGNING_KEY must decode to %d bytes, got %d", ed25519.SeedSize, len(seed))
 		}
 		key := ed25519.NewKeyFromSeed(seed)
 		return key, signingKeyID(key.Public().(ed25519.PublicKey)), nil
 	}
-	secret := strings.TrimSpace(os.Getenv("ONGRID_SECRET_KEY"))
+	secret := strings.TrimSpace(envcompat.Get("SECRET_KEY"))
 	if secret == "" {
-		secret = strings.TrimSpace(os.Getenv("ONGRID_JWT_SECRET"))
+		secret = strings.TrimSpace(envcompat.Get("JWT_SECRET"))
 	}
 	if secret == "" {
 		return nil, "", nil
 	}
-	seed := sha256.Sum256([]byte("ongrid-discovery-task-signing-v1:" + secret))
+	seed := sha256.Sum256([]byte("nexus-hilbert-discovery-task-signing-v1:" + secret))
 	key := ed25519.NewKeyFromSeed(seed[:])
 	return key, signingKeyID(key.Public().(ed25519.PublicKey)), nil
 }

@@ -18,14 +18,14 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	session "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	model "github.com/ongridio/ongrid/internal/manager/model/toolresult"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/mcpclient"
-	"github.com/ongridio/ongrid/internal/pkg/resultfile"
-	"github.com/ongridio/ongrid/internal/pkg/resultset"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	session "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/toolresult"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/mcpclient"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultfile"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultset"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 )
 
 // Byte counting is deliberately conservative without a provider tokenizer.
@@ -47,12 +47,13 @@ type Scope struct {
 	UserID    uint64
 }
 type Usecase struct {
-	repo          Repo
-	sessions      Sessions
-	key           []byte
-	log           *slog.Logger
-	analyzer      Analyzer
-	analysisSlots chan struct{}
+	repo           Repo
+	sessions       Sessions
+	key            []byte
+	log            *slog.Logger
+	analyzer       Analyzer
+	analysisSlots  chan struct{}
+	storageEnabled func(context.Context) bool
 }
 
 func New(repo Repo, sessions Sessions, signingKey []byte, log *slog.Logger) *Usecase {
@@ -60,6 +61,13 @@ func New(repo Repo, sessions Sessions, signingKey []byte, log *slog.Logger) *Use
 		log = slog.Default()
 	}
 	return &Usecase{repo: repo, sessions: sessions, key: append([]byte(nil), signingKey...), log: log}
+}
+
+// SetStorageEnabled installs the administrator setting during startup.
+func (u *Usecase) SetStorageEnabled(fn func(context.Context) bool) { u.storageEnabled = fn }
+
+func (u *Usecase) StorageEnabled(ctx context.Context) bool {
+	return u != nil && u.storageEnabled != nil && u.storageEnabled(ctx)
 }
 
 func (u *Usecase) Preflight(ctx context.Context, scope Scope) error {
@@ -129,6 +137,7 @@ type RowQueryHint struct {
 }
 
 type View struct {
+	SourceResultIDs    []string            `json:"source_result_ids,omitempty"`
 	Operation          *basetool.Operation `json:"operation,omitempty"`
 	Kind               string              `json:"kind"`
 	ResultID           string              `json:"result_id,omitempty"`
@@ -284,7 +293,7 @@ func (u *Usecase) Capture(ctx context.Context, scope Scope, executionID, tool, o
 		instruction += " The source or capture limit omitted data; saved evidence is incomplete and cannot establish whole-dataset counts or absence."
 	} else {
 		if status == "success" && tool != "analyze_tool_results" {
-			instruction += " For an HTML list, write the complete page and CSS in serve_page.html. Bind one data-ongrid-row with data-ongrid-field elements to this result_id, rows_pointer and filters in serve_page.table. Use data-ongrid-count for totals."
+			instruction += " For an HTML list, write the complete page and CSS in serve_page.html. Bind one data-nexus-hilbert-row with data-nexus-hilbert-field elements to this result_id, rows_pointer and filters in serve_page.table. Use data-nexus-hilbert-count for totals."
 		}
 		if u.analyzer != nil {
 			instruction += " For custom calculations or joins, use analyze_tool_results to evaluate jq expressions over the complete saved inputs."
@@ -333,8 +342,12 @@ func (u *Usecase) Capture(ctx context.Context, scope Scope, executionID, tool, o
 			v.PathIndexPartial = idx.PathIndexStatus != resultfile.PathIndexComplete
 		}
 	}
-	if tool == "analyze_tool_results" && status == "success" && u.analyzer != nil {
-		v.Instruction += " For this saved analysis use json_text at /stdout with collection_pointer /values or /coverage."
+	if tool == "analyze_tool_results" && status == "success" && row.CaptureStatus == "complete" {
+		var report analysisReport
+		if json.Unmarshal(raw, &report) == nil {
+			v.SourceResultIDs = report.sourceIDs()
+		}
+		v.Instruction = "Use read_tool_result mode=rows on this result_id for records emitted by the analysis. For the original inventory, query or export the corresponding source_result_ids with your filters. A summary may have no record details. For other analysis values or coverage use analyze_tool_results with format=json_text at /stdout and collection_pointer /values or /coverage."
 	}
 	if isMCPResult(tool) && status == "success" && row.CaptureStatus == "complete" {
 		v.TableSource, err = describeSavedTable(raw, true, true)

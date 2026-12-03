@@ -17,7 +17,7 @@ const nodes: TreeNode[] = [
 ];
 
 beforeEach(() => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
 });
 
 describe('structure', () => {

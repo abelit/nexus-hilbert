@@ -2,8 +2,8 @@
 package chatprotocol
 
 import (
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 	"time"
 )
 
@@ -41,11 +41,15 @@ const (
 	EventApprovalPending EventType = "approval_pending"
 )
 
+const (
+	EventGenerationProgress EventType = "generation_progress"
+	EventContextUsage       EventType = "context_usage"
+)
+
 // Event is the streaming envelope. Exactly one of the optional pointer
 // fields is set, depending on Type.
-const EventContextUsage EventType = "context_usage"
-
 type Event struct {
+	Progress     *llm.GenerationProgress
 	ContextUsage *model.ContextUsage
 	Type         EventType
 	Assistant    *AssistantEvent

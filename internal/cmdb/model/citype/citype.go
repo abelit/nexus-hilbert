@@ -15,7 +15,7 @@
 package citype
 
 import (
-	cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
+	cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // RelationType is the relation-type dictionary (c_relation_types) — the
@@ -121,7 +121,7 @@ type CIType struct {
 	// leading sort-direction marker.
 	DefaultOrderAttr *string `gorm:"column:default_order_attr;size:33"`
 
-	// UID is the creating user id. In the port this is an Ongrid user id
+	// UID is the creating user id. In the port this is an Nexus Hilbert user id
 	// (cmdbmodel.ID), not cantor's int uid — cantor's user table is not migrated.
 	UID *cmdbmodel.ID `gorm:"column:uid;index:idx_c_ci_types_uid"`
 }

@@ -7,8 +7,8 @@ for (const theme of ['dark', 'light']) {
   test(`network SNMP configuration ${entry} (${theme})`, async ({ page }, testInfo) => {
     if (entry === 'mobile') await page.setViewportSize({ width: 390, height: 844 });
     await page.addInitScript(() => {
-      localStorage.setItem('ongrid.auth', JSON.stringify({ state: { token: 'ui-test', role: 'admin', email: 'test@example.invalid' }, version: 0 }));
-      localStorage.setItem('ongrid-locale', 'en-US');
+      localStorage.setItem('nexus-hilbert.auth', JSON.stringify({ state: { token: 'ui-test', role: 'admin', email: 'test@example.invalid' }, version: 0 }));
+      localStorage.setItem('nexus-hilbert-locale', 'en-US');
     });
     const host = { id: 3, name: 'Office scanner', scope: 'host', current_edge_id: 17, online: true, os: 'linux', ip_address: '192.0.2.3' };
     const device = { id: 9, name: 'Core switch', scope: 'network', os: 'network', arch: 'network', online: true, ip_address: '192.0.2.9', roles: ['network'] };
@@ -60,8 +60,8 @@ for (const theme of ['dark', 'light']) {
 for (const theme of ['light', 'dark']) {
  test(`manual SNMP creation from empty network inventory (${theme})`, async ({page}, info) => {
   await page.addInitScript(theme => {
-   localStorage.setItem('ongrid.auth', JSON.stringify({state:{token:'ui-test',role:'admin',email:'test@example.invalid'},version:0}));
-   localStorage.setItem('ongrid-locale','en-US'); localStorage.setItem('ongrid-theme-preference',theme);
+   localStorage.setItem('nexus-hilbert.auth', JSON.stringify({state:{token:'ui-test',role:'admin',email:'test@example.invalid'},version:0}));
+   localStorage.setItem('nexus-hilbert-locale','en-US'); localStorage.setItem('nexus-hilbert-theme-preference',theme);
   }, theme);
   const host={id:3,name:'Office scanner',scope:'host',current_edge_id:17,online:true,os:'linux'};
   const network={id:9,name:'Manual switch',os:'network',arch:'network',roles:['network'],ip_address:'192.0.2.88'};

@@ -15,10 +15,10 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	aiops "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
-	"github.com/ongridio/ongrid/internal/pkg/tracing"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	aiops "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 // toolMemo is a per-run cache of identical (read-tool, args) calls. The
@@ -249,7 +249,7 @@ func toolBudgetExceeded(name string, n int) string {
 	return string(b)
 }
 
-// WrapBaseTool adapts an ongrid basetool.BaseTool to eino's
+// WrapBaseTool adapts an nexus-hilbert basetool.BaseTool to eino's
 // components/tool.BaseTool + InvokableTool surface so the eino ToolsNode
 // can dispatch to it. PR-3's basetool was deliberately mirror-shaped
 // against eino (see basetool.go header comment), so this adapter is
@@ -271,7 +271,7 @@ func WrapBaseTool(t basetool.BaseTool) einotool.InvokableTool {
 	return &einoToolAdapter{inner: t}
 }
 
-// einoInvokeOptKey is the internal carrier for ongrid InvokeOptions
+// einoInvokeOptKey is the internal carrier for nexus-hilbert InvokeOptions
 // passed through eino's `tool.Option` slot. Unexported so callers
 // route through WithInvokeOpts.
 type einoInvokeOptKey struct {
@@ -393,7 +393,7 @@ func (a *einoToolAdapter) Info(ctx context.Context) (*schema.ToolInfo, error) {
 //
 // **Tool errors are converted to a JSON envelope, never returned as a
 // Go error.** Eino's ToolsNode treats Go-level errors as graph-fatal
-// (terminates the whole invoke + SSE stream); ongrid's invariant is
+// (terminates the whole invoke + SSE stream); nexus-hilbert's invariant is
 // "tool failures are facts the LLM can recover from" — the LLM should
 // see the error text as a tool result and decide to retry / switch /
 // ask the user, NOT have the conversation aborted. We mirror what the
@@ -460,7 +460,7 @@ func (a *einoToolAdapter) InvokableRun(ctx context.Context, argumentsInJSON stri
 			}
 		}
 	}
-	ctx, span := otel.Tracer("github.com/ongridio/ongrid/internal/manager/biz/aiops/graph").Start(ctx, "aiops.Tool."+a.cacheName,
+	ctx, span := otel.Tracer("github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/graph").Start(ctx, "aiops.Tool."+a.cacheName,
 		trace.WithAttributes(attribute.String("aiops.tool.name", a.cacheName)),
 	)
 	var spanErr error

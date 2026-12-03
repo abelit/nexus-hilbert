@@ -9,9 +9,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	healthsvc "github.com/ongridio/ongrid/internal/manager/service/systemhealth"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	healthsvc "github.com/abelit/nexus-hilbert/internal/manager/service/systemhealth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 type HealthService interface {

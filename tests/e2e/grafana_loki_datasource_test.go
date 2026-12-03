@@ -15,7 +15,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ongridio/ongrid/tests/e2e/testenv"
+	"github.com/abelit/nexus-hilbert/tests/e2e/testenv"
 	"gopkg.in/yaml.v3"
 )
 
@@ -44,14 +44,14 @@ func TestGrafana_LokiProvisioningAllowsRuntimeUpdates_O4(t *testing.T) {
 				t.Fatalf("decode provisioning: %v", err)
 			}
 			for _, ds := range cfg.Datasources {
-				if ds.UID == "ongrid-loki" {
+				if ds.UID == "nexus-hilbert-loki" {
 					if !ds.Editable {
-						t.Fatal("ongrid-loki must be editable for runtime settings sync")
+						t.Fatal("nexus-hilbert-loki must be editable for runtime settings sync")
 					}
 					return
 				}
 			}
-			t.Fatal("ongrid-loki datasource is missing")
+			t.Fatal("nexus-hilbert-loki datasource is missing")
 		})
 	}
 }
@@ -72,10 +72,10 @@ func TestGrafana_LokiDatasourceSync_O4(t *testing.T) {
 	updated := make(chan datasourceReq, 1)
 	grafana := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case r.Method == http.MethodGet && r.URL.Path == "/api/datasources/uid/ongrid-loki":
+		case r.Method == http.MethodGet && r.URL.Path == "/api/datasources/uid/nexus-hilbert-loki":
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"id":42,"uid":"ongrid-loki","readOnly":false,"url":"http://loki:3100"}`))
-		case r.Method == http.MethodPut && r.URL.Path == "/api/datasources/uid/ongrid-loki":
+			_, _ = w.Write([]byte(`{"id":42,"uid":"nexus-hilbert-loki","readOnly":false,"url":"http://loki:3100"}`))
+		case r.Method == http.MethodPut && r.URL.Path == "/api/datasources/uid/nexus-hilbert-loki":
 			var got datasourceReq
 			if err := json.NewDecoder(r.Body).Decode(&got); err != nil {
 				http.Error(w, "invalid datasource payload", http.StatusBadRequest)
@@ -126,10 +126,10 @@ func TestGrafana_LokiDatasourceSync_O4(t *testing.T) {
 	select {
 	case got = <-updated:
 	default:
-		t.Fatal("existing ongrid-loki datasource was not updated")
+		t.Fatal("existing nexus-hilbert-loki datasource was not updated")
 	}
 
-	if got.UID != "ongrid-loki" || got.Name != "ongrid-loki" || got.Type != "loki" {
+	if got.UID != "nexus-hilbert-loki" || got.Name != "nexus-hilbert-loki" || got.Type != "loki" {
 		t.Fatalf("datasource identity = %+v", got)
 	}
 	if got.URL != "https://loki.customer.example" {

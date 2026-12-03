@@ -8,12 +8,12 @@ import (
 
 	"gorm.io/gorm"
 
-	citypebiz "github.com/ongridio/ongrid/internal/cmdb/biz/citype"
-	cistore "github.com/ongridio/ongrid/internal/cmdb/data/ci/store"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
-	valuemodel "github.com/ongridio/ongrid/internal/cmdb/model/value"
+	citypebiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/citype"
+	cistore "github.com/abelit/nexus-hilbert/internal/cmdb/data/ci/store"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
+	valuemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 )
 
 // newAttrRepo sets up a database with the model-definition tables AND the

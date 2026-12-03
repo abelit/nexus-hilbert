@@ -8,7 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 )
 
 func newIMBridgeTestRepo(t *testing.T) *Repo {

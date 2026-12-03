@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	aiopstoolsbase "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	aiopstoolsbase "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 )
 
 // BackgroundToolInvoker 让确定性的告警初查复用统一工具目录，不依赖旧循环注册表。

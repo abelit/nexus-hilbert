@@ -2,7 +2,7 @@ package dbx
 
 // Schema management
 //
-// Ongrid uses GORM's AutoMigrate (dialect-agnostic) to manage schema at startup.
+// Nexus Hilbert uses GORM's AutoMigrate (dialect-agnostic) to manage schema at startup.
 // Each data-layer package exposes a
 // Migrator function (type Migrator func(*gorm.DB) error) that registers
 // its own models:
@@ -10,7 +10,7 @@ package dbx
 //	// internal/iam/data/user/sqlite/user.go
 //	func Migrate(db *gorm.DB) error { return db.AutoMigrate(&User{}) }
 //
-// The cloud binary (cmd/ongrid) composes them in startup order and hands
+// The cloud binary (cmd/nexus-hilbert) composes them in startup order and hands
 // the list to RunMigrations:
 //
 //	if err := dbx.RunMigrations(db, log,

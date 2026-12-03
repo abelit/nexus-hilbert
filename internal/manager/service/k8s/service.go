@@ -3,9 +3,9 @@ package k8s
 import (
 	"context"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/k8s"
-	model "github.com/ongridio/ongrid/internal/manager/model/k8s"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/k8s"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 type CreateClusterInput = biz.CreateClusterInput

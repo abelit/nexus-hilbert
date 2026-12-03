@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
 )
 
 const (
@@ -402,7 +402,7 @@ func LookupField(name string) (FieldDefinition, bool) {
 	case "environment":
 		return structuredField(name, "keyword", "deployment_environment_name", "resource.attributes.deployment.environment.name"), true
 	case "source_id":
-		return field(name, "keyword", "ongrid_source", "resource.attributes.ongrid_source"), true
+		return field(name, "keyword", "nexus_hilbert_source", "resource.attributes.nexus_hilbert_source"), true
 	case "level":
 		return structuredField(name, "keyword", "level", "severity_text"), true
 	case "file":

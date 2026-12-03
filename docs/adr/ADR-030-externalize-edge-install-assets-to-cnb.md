@@ -9,7 +9,7 @@
 
 ## 背景
 
-Compose 安装包长期同时携带 Manager 配置、`ongrid-edge` 和八个第三方采集组件。当前 amd64 Edge 裸制品中，第三方组件约 508.6 MiB，自研 `ongrid-edge` 约 13.9 MiB。第三方版本很少变化，却会在每个 Ongrid 版本和每种 Manager 安装包中重复出现，增加安装包体积、上传时间和制品存储。
+Compose 安装包长期同时携带 Manager 配置、`ongrid-edge` 和八个第三方采集组件。当前 amd64 Edge 裸制品中，第三方组件约 508.6 MiB，自研 `ongrid-edge` 约 13.9 MiB。第三方版本很少变化，却会在每个 Nexus Hilbert 版本和每种 Manager 安装包中重复出现，增加安装包体积、上传时间和制品存储。
 
 Manager 当前通过本地 `/opt/ongrid/edge` 同时提供 Edge 网络安装器需要的单文件下载路径和 ADR-024 一键升级 bundle。直接把 Edge 设备的下载地址改成外部仓库会改变既有部署拓扑和升级协议，因此只改变 Manager 安装时的制品来源，设备侧继续访问原有 `/edge/` 接口。
 
@@ -30,9 +30,9 @@ Manager 当前通过本地 `/opt/ongrid/edge` 同时提供 Edge 网络安装器�
 
 公共依赖归档使用固定顺序、时间戳、owner/group 和压缩块大小生成，确保相同输入重复构建得到相同 SHA-256。公共依赖发布命令会先下载既有附件并同时校验外层 checksum、内部文件全集、manifest、目标架构以及由全部版本元数据重建出的 Release tag；全部通过时才在获取上游依赖前跳过。版本化自研 Edge 必须使用固定 Go toolchain 先从当前源码构建，再把本地 sidecar 与远端不可变附件比较，一致时才复用同版本 Release，禁止旧源码产物因为“文件存在”被跳过。附件上传器必须固定到经过审核的镜像 digest，禁止把 CNB 发布令牌交给可变 tag。
 
-### 2. 自研 Edge 跟随 Ongrid 版本
+### 2. 自研 Edge 跟随 Nexus Hilbert 版本
 
-每个 Ongrid Release 只新增：
+每个 Nexus Hilbert Release 只新增：
 
 - `ongrid-edge-linux-amd64-<version>` 及 `.sha256`
 - `ongrid-edge-linux-arm64-<version>` 及 `.sha256`
@@ -59,7 +59,7 @@ Manager 的 Compose 运行时依赖 CNB 多架构镜像，包内其余配置、�
 
 `install.sh` 和 `upgrade.sh` 执行以下步骤：
 
-1. 从公共依赖 Release 下载目标架构归档，从当前 Ongrid Release 下载 `ongrid-edge`；
+1. 从公共依赖 Release 下载目标架构归档，从当前 Nexus Hilbert Release 下载 `ongrid-edge`；
 2. 将 sidecar 中的 SHA-256 和文件名严格绑定到当前附件，并校验依赖归档内部文件全集、manifest、目标架构和版本元数据；
 3. 把校验通过的附件保存在 `/var/cache/ongrid/edge-artifacts`，重复安装或升级直接复用；
 4. 在安装目录同一文件系统的隐藏 staging 目录中生成原有单文件布局和 ADR-024 bundle；
@@ -83,7 +83,7 @@ Manager、Nginx 和 Edge 设备继续使用既有 `/edge/` URL、文件名、man
 
 - Manager 安装包不再重复携带约 500 MiB 裸 Edge 公共组件；
 - AMD64 与 ARM64 Manager 共用一个通用 Linux 安装包；
-- 公共组件跨 Ongrid 版本只存储和上传一次；
+- 公共组件跨 Nexus Hilbert 版本只存储和上传一次；
 - 常规发版只新增两个较小的自研 `ongrid-edge` 二进制及 checksum；
 - 目标主机无需为了获取二进制而拉 OCI 镜像；
 - 下载或校验失败发生在升级停机前；

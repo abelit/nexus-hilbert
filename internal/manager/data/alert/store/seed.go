@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/config"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/config"
 )
 
 // SeedChannelsFromConfig keeps notification_channels in sync with the env

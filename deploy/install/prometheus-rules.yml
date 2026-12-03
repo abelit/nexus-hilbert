@@ -5,22 +5,22 @@
 # customer business rules.
 
 groups:
-  - name: ongrid-self
+  - name: nexus-hilbert-self
     interval: 30s
     rules:
 
-      - alert: OngridManagerDown
-        expr: up{job="ongrid-manager"} == 0
+      - alert: NexusHilbertManagerDown
+        expr: up{job="nexus-hilbert-manager"} == 0
         for: 2m
         labels:
           severity: critical
           source: self
         annotations:
-          summary: "ongrid manager unreachable for 2m"
-          description: "Prometheus can't scrape /metrics on the manager. Check `docker logs ongrid -n 200`, disk space on the data dir, and DB reachability."
+          summary: "Nexus Hilbert manager unreachable for 2m"
+          description: "Prometheus can't scrape /metrics on the manager. Check `docker logs nexus-hilbert-manager -n 200`, disk space on the data dir, and DB reachability."
 
-      - alert: OngridOrphanWorkerSessions
-        expr: ongrid_chatruntime_worker_sessions{status="running"} > 20
+      - alert: NexusHilbertOrphanWorkerSessions
+        expr: nexus_hilbert_chatruntime_worker_sessions{status="running"} > 20
         for: 5m
         labels:
           severity: warning
@@ -29,11 +29,11 @@ groups:
           summary: "> 20 chatruntime worker sessions running for 5m — possible leak"
           description: "Likely the same shape as the 161-orphan incident on 2026-05-19 (v0.7.44). Inspect /api/v1/aiops/sessions?kind=investigation; if status looks stuck investigate goroutine leak in chatruntime.SpawnWorker."
 
-      - alert: OngridLLMErrorRateHigh
+      - alert: NexusHilbertLLMErrorRateHigh
         expr: |
-          sum(rate(ongrid_llm_calls_total{status!="ok"}[5m]))
+          sum(rate(nexus_hilbert_llm_calls_total{status!="ok"}[5m]))
             /
-          sum(rate(ongrid_llm_calls_total[5m]))
+          sum(rate(nexus_hilbert_llm_calls_total[5m]))
             > 0.1
         for: 10m
         labels:
@@ -43,31 +43,31 @@ groups:
           summary: "LLM error rate > 10% for 10m"
           description: "Common causes: provider/model mismatch in system_settings, missing API key, upstream rate-limit. Check `/admin/llm` and inspect manager logs for `llm chat completion failed`."
 
-      - alert: OngridDBPoolSaturated
-        expr: ongrid_db_pool_in_use / ongrid_db_pool_open_connections > 0.9
+      - alert: NexusHilbertDBPoolSaturated
+        expr: nexus_hilbert_db_pool_in_use / nexus_hilbert_db_pool_open_connections > 0.9
         for: 5m
         labels:
           severity: warning
           source: self
         annotations:
           summary: "DB pool > 90% utilised for 5m"
-          description: "Check slow queries and ongrid_db_pool_wait_count_total rate. Before changing ONGRID_DB_MAX_OPEN_CONNS, budget all Manager instances and other clients below MySQL max_connections with operational headroom."
+          description: "Check slow queries and nexus_hilbert_db_pool_wait_count_total rate. Before changing NEXUS_HILBERT_DB_MAX_OPEN_CONNS, budget all Manager instances and other clients below MySQL max_connections with operational headroom."
 
-      - alert: OngridAlertEvaluatorStalled
-        expr: sum(rate(ongrid_alert_eval_ticks_total[5m])) == 0
+      - alert: NexusHilbertAlertEvaluatorStalled
+        expr: sum(rate(nexus_hilbert_alert_eval_ticks_total[5m])) == 0
         for: 10m
         labels:
           severity: critical
           source: self
         annotations:
           summary: "Alert evaluator hasn't ticked for 10m — alerts silently lost"
-          description: "Pipeline evaluator goroutine is dead or stuck. Check `docker logs ongrid -n 200 | grep alert-pipeline`."
+          description: "Pipeline evaluator goroutine is dead or stuck. Check `docker logs nexus-hilbert-manager -n 200 | grep alert-pipeline`."
 
-      - alert: OngridHTTP5xxRateHigh
+      - alert: NexusHilbertHTTP5xxRateHigh
         expr: |
-          sum(rate(ongrid_http_requests_total{status="5xx"}[5m]))
+          sum(rate(nexus_hilbert_http_requests_total{status="5xx"}[5m]))
             /
-          sum(rate(ongrid_http_requests_total[5m]))
+          sum(rate(nexus_hilbert_http_requests_total[5m]))
             > 0.05
         for: 5m
         labels:
@@ -75,4 +75,4 @@ groups:
           source: self
         annotations:
           summary: "API 5xx rate > 5% for 5m"
-          description: "Check which route(s) by `topk(5, sum by (route) (rate(ongrid_http_requests_total{status=\"5xx\"}[5m])))`."
+          description: "Check which route(s) by `topk(5, sum by (route) (rate(nexus_hilbert_http_requests_total{status=\"5xx\"}[5m])))`."

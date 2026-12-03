@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/setting"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 const (
@@ -42,6 +42,12 @@ func (s *Service) AgentWriteEnabled(ctx context.Context) bool {
 func (s *Service) AgentCommandPolicyApprovalEnabled(ctx context.Context) bool {
 	// Bypass the process cache so disabling applies to new calls on every manager.
 	row, err := s.repo.Get(ctx, model.CategoryAgent, model.KeyAgentCommandPolicyApprovalEnabled)
+	return err == nil && row != nil && row.Value == "true"
+}
+
+// AgentToolResultStorageEnabled reads the Labs opt-in for each new run.
+func (s *Service) AgentToolResultStorageEnabled(ctx context.Context) bool {
+	row, err := s.repo.Get(ctx, model.CategoryAgent, model.KeyAgentToolResultStorageEnabled)
 	return err == nil && row != nil && row.Value == "true"
 }
 
@@ -101,9 +107,9 @@ func (s *Service) AgentRuntimeVersion(ctx context.Context) (string, error) {
 // agent keys remain backwards-compatible with the generic setting store.
 func validateAgentSetting(key, value string) error {
 	switch key {
-	case model.KeyAgentCommandPolicyApprovalEnabled:
+	case model.KeyAgentCommandPolicyApprovalEnabled, model.KeyAgentToolResultStorageEnabled:
 		if value != "true" && value != "false" {
-			return fmt.Errorf("%w: command_policy_approval_enabled must be true or false", errs.ErrInvalid)
+			return fmt.Errorf("%w: %s must be true or false", errs.ErrInvalid, key)
 		}
 		return nil
 	case model.KeyAgentRuntimeVersion:

@@ -29,15 +29,15 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/flow"
-	"github.com/ongridio/ongrid/internal/pkg/tracing"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/flow"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
 // maxConcurrentNodes caps fan-out so a wide graph can't spawn an
 // unbounded number of agent workers at once.
 const maxConcurrentNodes = 4
 
-var flowTracer = otel.Tracer("github.com/ongridio/ongrid/internal/manager/biz/flow")
+var flowTracer = otel.Tracer("github.com/abelit/nexus-hilbert/internal/manager/biz/flow")
 
 // Engine executes a parsed graph against a run row.
 type Engine struct {

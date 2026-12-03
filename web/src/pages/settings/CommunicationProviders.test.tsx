@@ -11,7 +11,7 @@ import { server } from '@/test/msw-server';
 const now = '2026-09-04T00:00:00Z';
 
 beforeEach(() => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
 });
 
 describe('communication provider settings', () => {

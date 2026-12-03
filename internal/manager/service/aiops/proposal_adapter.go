@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	aiopstoolsdec "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/decorators"
-	manageraiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	aiopstoolsdec "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/decorators"
+	manageraiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 type MutatingProposalRepo interface {

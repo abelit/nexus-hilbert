@@ -3,7 +3,7 @@
 // and routing live in server/federation.
 package federation
 
-import biz "github.com/ongridio/ongrid/internal/manager/biz/federation"
+import biz "github.com/abelit/nexus-hilbert/internal/manager/biz/federation"
 
 type Service struct {
 	*biz.Usecase

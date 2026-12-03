@@ -8,7 +8,7 @@ import { StatusRow } from './StatusRow';
 
 describe('StatusRow', () => {
   beforeEach(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     server.use(
       http.get('/api/v1/devices', () =>
         HttpResponse.json({

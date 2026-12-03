@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
 type fakePluginConfigLister struct {
@@ -229,7 +229,7 @@ func TestAnalyzeDatabaseStatus_MySQLConnectionPressure(t *testing.T) {
 		},
 	})
 
-	selector := `device_id="42",ongrid_source="db:mysql-managed"`
+	selector := `device_id="42",nexus_hilbert_source="db:mysql-managed"`
 	prom := &fakeDatabaseProm{results: map[string]*promquery.InstantResult{
 		`sum(count by (__name__) ({` + selector + `}))`: promVector(promTestValue{value: "1045"}),
 		`count by (__name__) ({` + selector + `})`: promVector(
@@ -306,8 +306,8 @@ func TestAnalyzeDatabaseStatus_MySQLConnectionPressure(t *testing.T) {
 	if got := capabilityStatus(src.Capabilities, "schema_table_inventory"); got != "unavailable" {
 		t.Fatalf("schema_table_inventory capability=%q want unavailable: %+v", got, src.Capabilities)
 	}
-	if !prom.saw(`device_id="42",ongrid_source="db:mysql-managed"`) {
-		t.Fatalf("expected PromQL selector to include device_id and ongrid_source")
+	if !prom.saw(`device_id="42",nexus_hilbert_source="db:mysql-managed"`) {
+		t.Fatalf("expected PromQL selector to include device_id and nexus_hilbert_source")
 	}
 	found := false
 	for _, finding := range src.Findings {
@@ -357,7 +357,7 @@ func TestAnalyzeDatabaseStatus_NonFiniteThresholdValueDoesNotBecomeCritical(t *t
 func TestAnalyzeDatabaseStatus_PostgreSQLObjectInventory(t *testing.T) {
 	deviceID := uint64(42)
 	uc := edgebiz.NewUsecase(newFakeEdgeRepo(&edgemodel.Edge{ID: 1, Name: "pg-node", DeviceID: &deviceID}), nil, nil, slog.Default())
-	selector := `device_id="42",ongrid_source="db:pg-managed"`
+	selector := `device_id="42",nexus_hilbert_source="db:pg-managed"`
 	prom := &fakeDatabaseProm{results: map[string]*promquery.InstantResult{
 		`sum(count by (__name__) ({` + selector + `}))`: promVector(promTestValue{value: "554"}),
 		`count by (__name__) ({` + selector + `})`: promVector(
@@ -419,7 +419,7 @@ func TestAnalyzeDatabaseStatus_PostgreSQLObjectInventory(t *testing.T) {
 func TestAnalyzeDatabaseStatus_MongoDBLimitedMetricsCapability(t *testing.T) {
 	deviceID := uint64(42)
 	uc := edgebiz.NewUsecase(newFakeEdgeRepo(&edgemodel.Edge{ID: 1, Name: "node", DeviceID: &deviceID}), nil, nil, slog.Default())
-	selector := `device_id="42",ongrid_source="db:mongodb-managed"`
+	selector := `device_id="42",nexus_hilbert_source="db:mongodb-managed"`
 	prom := &fakeDatabaseProm{results: map[string]*promquery.InstantResult{
 		`sum(count by (__name__) ({` + selector + `}))`: promVector(promTestValue{value: "42"}),
 		`count by (__name__) ({` + selector + `})`: promVector(
@@ -491,7 +491,7 @@ func TestAnalyzeDatabaseStatus_MongoDBLimitedMetricsCapability(t *testing.T) {
 func TestAnalyzeDatabaseStatus_MongoDBServerStatusMetrics(t *testing.T) {
 	deviceID := uint64(42)
 	uc := edgebiz.NewUsecase(newFakeEdgeRepo(&edgemodel.Edge{ID: 1, Name: "node", DeviceID: &deviceID}), nil, nil, slog.Default())
-	selector := `device_id="42",ongrid_source="db:mongodb-managed"`
+	selector := `device_id="42",nexus_hilbert_source="db:mongodb-managed"`
 	prom := &fakeDatabaseProm{results: map[string]*promquery.InstantResult{
 		`sum(count by (__name__) ({` + selector + `}))`: promVector(promTestValue{value: "2337"}),
 		`count by (__name__) ({` + selector + `})`: promVector(
@@ -623,7 +623,7 @@ func TestAnalyzeDatabaseStatus_CustomMetricsDatabaseTarget(t *testing.T) {
 	deviceID := uint64(7)
 	edge := &edgemodel.Edge{ID: 2, Name: "redis-node", DeviceID: &deviceID}
 	uc := edgebiz.NewUsecase(newFakeEdgeRepo(edge), nil, nil, slog.Default())
-	selector := `device_id="7",ongrid_source="custom:redis-exporter"`
+	selector := `device_id="7",nexus_hilbert_source="custom:redis-exporter"`
 	prom := &fakeDatabaseProm{results: map[string]*promquery.InstantResult{
 		`sum(count by (__name__) ({` + selector + `}))`: promVector(promTestValue{value: "10"}),
 		`count by (__name__) ({` + selector + `})`: promVector(
@@ -820,7 +820,7 @@ func containsString(items []string, want string) bool {
 func TestAnalyzeDatabaseStatus_PromErrorStaysStructured(t *testing.T) {
 	deviceID := uint64(42)
 	uc := edgebiz.NewUsecase(newFakeEdgeRepo(&edgemodel.Edge{ID: 1, Name: "node", DeviceID: &deviceID}), nil, nil, slog.Default())
-	selector := `device_id="42",ongrid_source="db:mysql-managed"`
+	selector := `device_id="42",nexus_hilbert_source="db:mysql-managed"`
 	prom := &fakeDatabaseProm{
 		results: map[string]*promquery.InstantResult{},
 		errs: map[string]error{

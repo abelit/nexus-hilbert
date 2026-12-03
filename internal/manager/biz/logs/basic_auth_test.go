@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	bizlogs "github.com/ongridio/ongrid/internal/manager/biz/logs"
-	logsstore "github.com/ongridio/ongrid/internal/manager/data/logs/store"
-	logsmodel "github.com/ongridio/ongrid/internal/manager/model/logs"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/logquery"
+	bizlogs "github.com/abelit/nexus-hilbert/internal/manager/biz/logs"
+	logsstore "github.com/abelit/nexus-hilbert/internal/manager/data/logs/store"
+	logsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/logs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
 )
 
 func TestBasicAuthBackendLifecycle(t *testing.T) {

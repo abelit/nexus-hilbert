@@ -15,11 +15,11 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	"github.com/ongridio/ongrid/internal/edgeagent/packetcapture"
-	skilldispatch "github.com/ongridio/ongrid/internal/edgeagent/skill"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
-	"github.com/ongridio/ongrid/internal/skill/builtin"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/packetcapture"
+	skilldispatch "github.com/abelit/nexus-hilbert/internal/edgeagent/skill"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/skill/builtin"
 )
 
 // Collector is the contract the edge agent requires of a metric source.
@@ -85,7 +85,7 @@ type Config struct {
 	Kubernetes *tunnel.KubernetesInfo
 
 	// UpgradeStageDir is where agent_upgrade stages downloaded binaries.
-	// Default /var/lib/ongrid-edge/.upgrade. Empty disables the
+	// Default /var/lib/nexus-hilbert-edge/.upgrade. Empty disables the
 	// MethodAgentUpgrade handler entirely (useful for dev where systemd
 	// isn't available — manager will see "method not found").
 	UpgradeStageDir string
@@ -177,7 +177,7 @@ func NewAgent(client tunnel.Client, collector Collector, cfg Config, log *slog.L
 	}
 	captureDir := strings.TrimSpace(cfg.PacketCaptureDir)
 	if captureDir == "" {
-		captureDir = "/var/lib/ongrid-edge/pcap"
+		captureDir = "/var/lib/nexus-hilbert-edge/pcap"
 	}
 	capturer, err := packetcapture.New(captureDir)
 	if err != nil {
@@ -769,7 +769,7 @@ func (a *Agent) pushOne(ctx context.Context, out CollectorOutput) (hostSent bool
 }
 
 // noopCollector is used when the Phase 1 New() constructor is still in
-// flight (cmd/ongrid-edge hasn't been re-wired yet). It returns zero
+// flight (cmd/nexus-hilbert-edge hasn't been re-wired yet). It returns zero
 // values and never errors.
 type noopCollector struct{}
 

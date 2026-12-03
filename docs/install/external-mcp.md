@@ -1,14 +1,14 @@
 # 外部 MCP 接入、验证与回滚
 
-适用于包含外部 MCP 特性的 Ongrid Manager。首次启用前，在测试部署完成以下步骤。客户端界面和网络路径需按实际版本验证。
+适用于包含外部 MCP 特性的 Nexus Hilbert Manager。首次启用前，在测试部署完成以下步骤。客户端界面和网络路径需按实际版本验证。
 
 ## 启用
 
 ```dotenv
-ONGRID_PUBLIC_URL=https://ongrid.example.com
-ONGRID_EXTERNAL_MCP_ENABLED=true
-ONGRID_EXTERNAL_MCP_WRITES_ENABLED=false
-ONGRID_EXTERNAL_MCP_ALLOWED_ORIGINS=
+NEXUS_HILBERT_PUBLIC_URL=https://nexus-hilbert.example.com
+NEXUS_HILBERT_EXTERNAL_MCP_ENABLED=true
+NEXUS_HILBERT_EXTERNAL_MCP_WRITES_ENABLED=false
+NEXUS_HILBERT_EXTERNAL_MCP_ALLOWED_ORIGINS=
 ```
 
 先开启查询，再按需将 WRITES_ENABLED 设置为 true 并重启 Manager。默认两项均为 false。多个副本使用相同配置和数据库。PUBLIC_URL 必须为 HTTPS；本机 loopback 测试允许 HTTP。ALLOWED_ORIGINS 为精确、逗号分隔的浏览器 Origin（不含路径）；原生客户端可不发送 Origin。不是 CORS 开放配置，不接受通配符。
@@ -19,18 +19,18 @@ ONGRID_EXTERNAL_MCP_ALLOWED_ORIGINS=
 
 用系统管理员登录“设置 → MCP 访问”。为每个客户端创建独立 PAT，选择具体读取/修改/删除/执行能力。写操作自动勾选所需读取权限。有效期可选 30 天、90 天、自定义或不过期。
 
-PAT 只显示一次，保存到客户端私有配置，不写入项目、Skill 或对话。可从同一页面编辑名称、有效期和权限，保存后继续使用原 Token，客户端无需重配。不再使用时删除，Token 会从列表移除并立即失效。所有权限覆盖此 Ongrid 部署；普通成员不能创建或使用。账号禁用、管理员权限丢失、到期或删除均阻断后续请求与未执行任务。
+PAT 只显示一次，保存到客户端私有配置，不写入项目、Skill 或对话。可从同一页面编辑名称、有效期和权限，保存后继续使用原 Token，客户端无需重配。不再使用时删除，Token 会从列表移除并立即失效。所有权限覆盖此 Nexus Hilbert 部署；普通成员不能创建或使用。账号禁用、管理员权限丢失、到期或删除均阻断后续请求与未执行任务。
 
 ## WorkBuddy
 
-在 WorkBuddy 打开「专家·技能·连接器 → 连接器 → 自定义连接器」。部分版本入口为「插件 → MCP 服务器 → 配置 MCP」；官方说明也提供用户级 `~/.workbuddy/mcp.json`。将下方 `ongrid` 项加入 `mcpServers`，保留已有服务，将占位符替换为独立 PAT。保存并启用后，在任务输入框「+ → 连接器」中选择 Ongrid。
+在 WorkBuddy 打开「专家·技能·连接器 → 连接器 → 自定义连接器」。部分版本入口为「插件 → MCP 服务器 → 配置 MCP」；官方说明也提供用户级 `~/.workbuddy/mcp.json`。将下方 `nexus-hilbert` 项加入 `mcpServers`，保留已有服务，将占位符替换为独立 PAT。保存并启用后，在任务输入框「+ → 连接器」中选择 Nexus Hilbert。
 
 ```json
 {
   "mcpServers": {
-    "ongrid": {
+    "nexus-hilbert": {
       "type": "streamableHttp",
-      "url": "https://ongrid.example.com/api/v1/integrations/mcp",
+      "url": "https://nexus-hilbert.example.com/api/v1/integrations/mcp",
       "headers": { "Authorization": "Bearer <在客户端填写PAT>" },
       "timeout": 30000
     }

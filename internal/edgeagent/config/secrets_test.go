@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/dpapi"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/dpapi"
 )
 
 // TestLoadSecrets_ValidFile 验证合法 secrets.enc 能正确解密出 token。

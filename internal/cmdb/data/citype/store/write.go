@@ -8,11 +8,11 @@ import (
 
 	"gorm.io/gorm"
 
-	citypebiz "github.com/ongridio/ongrid/internal/cmdb/biz/citype"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	citypebiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/citype"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // FindAttribute resolves an attribute by numeric id or by exact name.

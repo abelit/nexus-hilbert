@@ -41,7 +41,7 @@ func TestParseAgentMd_Minimal(t *testing.T) {
 	if ag.CanDelegate {
 		t.Error("minimal fixture should not enable delegation")
 	}
-	if !strings.Contains(ag.SystemPrompt, "ongrid alert") {
+	if !strings.Contains(ag.SystemPrompt, "Nexus Hilbert alert") {
 		t.Errorf("SystemPrompt body lost: %q", ag.SystemPrompt)
 	}
 }

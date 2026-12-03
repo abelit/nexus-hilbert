@@ -10,8 +10,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/report"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/report"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func newReportTestRepo(t *testing.T) *Repo {

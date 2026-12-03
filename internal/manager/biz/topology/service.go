@@ -8,9 +8,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	device "github.com/ongridio/ongrid/internal/manager/model/device"
-	model "github.com/ongridio/ongrid/internal/manager/model/topology"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	device "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/topology"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 type ServiceDeviceResolver interface {

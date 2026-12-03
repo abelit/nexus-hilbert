@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/cmdb/model/meta"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/meta"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 type fakeRepo struct {

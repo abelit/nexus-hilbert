@@ -1,13 +1,13 @@
 syntax = "proto3";
 
-package ongrid.manager.k8s.v1;
+package nexus.hilbert.manager.k8s.v1;
 
 import "google/protobuf/timestamp.proto";
 import "manager/edge/v1/edge.proto";
 
-option go_package = "github.com/ongridio/ongrid/api/gen/manager/k8s/v1;k8sv1";
+option go_package = "github.com/abelit/nexus-hilbert/api/gen/manager/k8s/v1;k8sv1";
 
-// KubernetesService manages Kubernetes cluster enrollment into ongrid.
+// KubernetesService manages Kubernetes cluster enrollment into nexus.hilbert.
 service KubernetesService {
     rpc CreateCluster(CreateClusterRequest) returns (CreateClusterResponse);
     rpc ListClusters(ListClustersRequest) returns (ListClustersResponse);
@@ -425,15 +425,15 @@ message ReconcileNodeResponse {
 message GetAutoAPMRequest { uint64 cluster_id = 1; }
 message SetAutoAPMRequest {
     uint64 cluster_id = 1;
-    ongrid.manager.edge.v1.AutoAPMSpec spec = 2;
+    nexus.hilbert.manager.edge.v1.AutoAPMSpec spec = 2;
 }
 message GetAutoAPMResponse {
-    ongrid.manager.edge.v1.AutoAPMSpec spec = 1;
-    ongrid.manager.edge.v1.AutoAPMDefaults defaults = 2;
+    nexus.hilbert.manager.edge.v1.AutoAPMSpec spec = 1;
+    nexus.hilbert.manager.edge.v1.AutoAPMDefaults defaults = 2;
 }
 message SetAutoAPMResponse {
-    ongrid.manager.edge.v1.AutoAPMSpec spec = 1;
-    ongrid.manager.edge.v1.AutoAPMDefaults defaults = 2;
+    nexus.hilbert.manager.edge.v1.AutoAPMSpec spec = 1;
+    nexus.hilbert.manager.edge.v1.AutoAPMDefaults defaults = 2;
 }
 
 // Internal controller telemetry-config response. cluster_id remains the registration ID.

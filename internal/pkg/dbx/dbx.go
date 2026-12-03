@@ -1,6 +1,6 @@
-// Package dbx is the shared infrastructure helper for the ongrid database.
+// Package dbx is the shared infrastructure helper for the nexus-hilbert database.
 //
-// Ongrid defaults to MySQL (via gorm.io/driver/mysql). SQLite remains
+// Nexus Hilbert defaults to MySQL (via gorm.io/driver/mysql). SQLite remains
 // available as an opt-in backend for single-user local tinkering. The data
 // model itself is dialect-agnostic GORM; callers should not depend on any
 // dialect-specific SQL.
@@ -37,7 +37,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"github.com/ongridio/ongrid/internal/pkg/config"
+	"github.com/abelit/nexus-hilbert/internal/pkg/config"
 )
 
 // Open opens the configured database backend. Dialect selects MySQL (default)
@@ -109,7 +109,7 @@ func openMySQL(cfg config.DBConfig, log *slog.Logger) (*gorm.DB, error) {
 // foreign_keys pragmas. Parent directories are created (0o755) if needed.
 //
 // Path may be:
-//   - a plain filesystem path ("./data/ongrid.db", "/var/lib/ongrid/db")
+//   - a plain filesystem path ("./data/nexus_hilbert.db", "/var/lib/nexus-hilbert/db")
 //   - ":memory:" for an in-memory DB (tests)
 func openSQLite(path string, log *slog.Logger) (*gorm.DB, error) {
 	if path == "" {
@@ -159,7 +159,7 @@ func instrumentGORMLogger(base logger.Interface, dialect string) logger.Interfac
 	return otelGORMLogger{
 		Interface: base,
 		dialect:   dialect,
-		tracer:    otel.Tracer("github.com/ongridio/ongrid/internal/pkg/dbx"),
+		tracer:    otel.Tracer("github.com/abelit/nexus-hilbert/internal/pkg/dbx"),
 	}
 }
 

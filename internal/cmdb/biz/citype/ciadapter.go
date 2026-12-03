@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	cibiz "github.com/ongridio/ongrid/internal/cmdb/biz/ci"
-	discoverybiz "github.com/ongridio/ongrid/internal/cmdb/biz/discovery"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	"github.com/ongridio/ongrid/internal/cmdb/model/value"
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	discoverybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 )
 
 // CIResolver adapts this package's model definitions to the instance side's

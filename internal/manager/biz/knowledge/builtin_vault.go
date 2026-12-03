@@ -19,7 +19,7 @@ import (
 // Now the markdown is embedded. Sync() materializes it to the repo dir
 // instead of cloning, then the unchanged scan→chunk→embed→qdrant pipeline
 // indexes it. Embedding the *files* doesn't bypass qdrant — vectors still
-// require the embedder (ONGRID_EMBEDDING_API_KEY) + a live qdrant; we only
+// require the embedder (NEXUS_HILBERT_EMBEDDING_API_KEY) + a live qdrant; we only
 // remove the network dependency for getting the raw docs onto disk.
 //
 // Re-vendor with scripts/sync-builtin-vault.sh after the upstream

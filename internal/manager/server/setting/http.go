@@ -17,13 +17,13 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	bizaudit "github.com/ongridio/ongrid/internal/manager/biz/audit"
-	bizsetting "github.com/ongridio/ongrid/internal/manager/biz/setting"
-	auditmodel "github.com/ongridio/ongrid/internal/manager/model/audit"
-	settingmodel "github.com/ongridio/ongrid/internal/manager/model/setting"
-	auditmw "github.com/ongridio/ongrid/internal/manager/server/middleware"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	bizaudit "github.com/abelit/nexus-hilbert/internal/manager/biz/audit"
+	bizsetting "github.com/abelit/nexus-hilbert/internal/manager/biz/setting"
+	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
+	settingmodel "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
+	auditmw "github.com/abelit/nexus-hilbert/internal/manager/server/middleware"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // SettingService is the narrow surface the handler depends on. The
@@ -46,7 +46,7 @@ func NewHandler(svc SettingService, applier *bizsetting.ObservabilityApplier) *H
 }
 
 // Register attaches the routes under a chi.Router that already has the
-// auth middleware in front of it (see cmd/ongrid).
+// auth middleware in front of it (see cmd/nexus-hilbert).
 func (h *Handler) Register(r chi.Router) {
 	r.Get("/v1/system-settings", h.list)
 	r.Put("/v1/system-settings/{category}/{key}", h.put)

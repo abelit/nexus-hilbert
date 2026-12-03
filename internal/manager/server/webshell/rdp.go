@@ -15,8 +15,9 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/protocol"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // RDP access for Windows edges through IronRDP's RDCleanPath protocol.
@@ -155,7 +156,7 @@ func (h *Handler) serveRDP(ctx context.Context, conn *websocket.Conn, ticket she
 	}
 	defer stream.Close()
 
-	if _, err := stream.Write([]byte("ONGRID-TARGET " + rdpLoopbackTarget + "\n")); err != nil {
+	if _, err := stream.Write([]byte(protocol.TargetPreface + rdpLoopbackTarget + "\n")); err != nil {
 		h.log.Warn("rdp: write target preface", slog.Any("err", err))
 		return
 	}
@@ -245,7 +246,7 @@ func (streamConn) SetWriteDeadline(time.Time) error { return nil }
 
 type streamAddr string
 
-func (a streamAddr) Network() string { return "ongrid-tunnel" }
+func (a streamAddr) Network() string { return "nexus-hilbert-tunnel" }
 func (a streamAddr) String() string  { return string(a) }
 
 // relayRDP pumps plaintext RDP bytes between the browser WebSocket and the

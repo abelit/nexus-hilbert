@@ -3,12 +3,12 @@ package aiops
 import (
 	"context"
 	"errors"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/chatprotocol"
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/chatprotocol"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 )
 
 func TestResolveSessionRunOptions(t *testing.T) {

@@ -11,8 +11,8 @@ import (
 
 	"gorm.io/gorm"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/mcp"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/mcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Repo is the GORM-backed MCP server store. Concurrency-safe.

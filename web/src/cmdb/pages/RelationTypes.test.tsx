@@ -77,7 +77,7 @@ function renderPage() {
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   // NO TOKEN ⇒ `useMe` makes no request, so `usePermissions` falls back to the
   // role the login response carried — which is what this sets.
   useAuth.setState({ token: null, role: 'admin' });

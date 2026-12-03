@@ -6,7 +6,7 @@ import { server } from '@/test/msw-server';
 import Alerts from './Alerts';
 
 it('keeps alert filters and actions inside the shared page header', async () => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   server.use(
     http.get('/api/v1/alerts/incidents', () => HttpResponse.json({ items: [], total: 0 })),
     http.get('/api/v1/edges', () => HttpResponse.json({ items: [], total: 0 })),

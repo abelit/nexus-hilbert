@@ -7,7 +7,7 @@ import { server } from '@/test/msw-server';
 import Tickets from './Tickets';
 
 it('renders the ITSM event center with ticket columns and stats', async () => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   server.use(
     http.get('/api/v1/federation/center-filters/summaries', () =>
       HttpResponse.json({ items: [], total: 0 }),

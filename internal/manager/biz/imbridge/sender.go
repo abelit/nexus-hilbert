@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/chatprotocol"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/chatprotocol"
 )
 
 // Sender is the minimum platform-agnostic outbound surface. Providers

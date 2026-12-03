@@ -1,13 +1,14 @@
 //go:build e2e
 
 // Catalog: G4 — Feishu / DingTalk notification 通道：创建带 secret 的
-//          channel → POST /test → 假 webhook endpoint 收到带签名的请求。
-//          Feishu 签名进 JSON body (timestamp + sign 顶层字段，sign 是
-//          HMAC-SHA256 base64 of "<timestamp>\n<secret>")；DingTalk 签名
-//          进 URL query (?timestamp=...&sign=...，sign 是 HMAC-SHA256
-//          base64 of "<timestamp>\n<secret>", URL-encoded)。验证
-//          internal/pkg/notify/webhook.go NewFeishuSender + NewDingTalkSender
-//          的输出与 G4 描述一致。
+//
+//	channel → POST /test → 假 webhook endpoint 收到带签名的请求。
+//	Feishu 签名进 JSON body (timestamp + sign 顶层字段，sign 是
+//	HMAC-SHA256 base64 of "<timestamp>\n<secret>")；DingTalk 签名
+//	进 URL query (?timestamp=...&sign=...，sign 是 HMAC-SHA256
+//	base64 of "<timestamp>\n<secret>", URL-encoded)。验证
+//	internal/pkg/notify/webhook.go NewFeishuSender + NewDingTalkSender
+//	的输出与 G4 描述一致。
 //
 // Both subtests reuse the in-process FakeSlack httptest server — it just
 // captures POSTs (URL path + raw query + body) and replies 200, which is
@@ -24,7 +25,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/tests/e2e/testenv"
+	"github.com/abelit/nexus-hilbert/tests/e2e/testenv"
 )
 
 // G4 covers both providers in one test file (one catalog row, two

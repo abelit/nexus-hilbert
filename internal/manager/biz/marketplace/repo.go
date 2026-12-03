@@ -3,7 +3,7 @@ package marketplace
 import (
 	"context"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/marketplace"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/marketplace"
 )
 
 // Repo is the persistence surface the usecase depends on. Concrete

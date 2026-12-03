@@ -7,11 +7,11 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	biz "github.com/ongridio/ongrid/internal/manager/biz/externalmcp"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/integrationauth"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
 )
 
 // ReviewArguments redacts named secrets and opaque configuration before a

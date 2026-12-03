@@ -3,8 +3,8 @@ test.use({storageState:{cookies:[],origins:[]}});
 for(const theme of ['light','dark']) {
  test(`SNMP collection is distinct from direct connectivity (${theme})`,async({page},info)=>{
   await page.addInitScript(theme=>{
-   localStorage.setItem('ongrid.auth',JSON.stringify({state:{token:'test',role:'admin',email:'test@example.invalid'},version:0}));
-   localStorage.setItem('ongrid-locale','en-US');localStorage.setItem('ongrid-theme-preference',theme);
+   localStorage.setItem('nexus-hilbert.auth',JSON.stringify({state:{token:'test',role:'admin',email:'test@example.invalid'},version:0}));
+   localStorage.setItem('nexus-hilbert-locale','en-US');localStorage.setItem('nexus-hilbert-theme-preference',theme);
   },theme);
   await page.route('**/api/v1/**',async route=>{
    const p=new URL(route.request().url()).pathname;let body:unknown={items:[],total:0};

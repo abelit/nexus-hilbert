@@ -10,10 +10,10 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
-	valuemodel "github.com/ongridio/ongrid/internal/cmdb/model/value"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
+	valuemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 )
 
 func newTestDB(t *testing.T) *gorm.DB {
@@ -508,7 +508,7 @@ func TestValueTablesRoundTripOnSQLite(t *testing.T) {
 }
 
 // Soft delete must work through the delete_marker + deleted_at pair on both
-// a fresh Ongrid database and (after the adoption backfill) a cantor one.
+// a fresh Nexus Hilbert database and (after the adoption backfill) a cantor one.
 func TestSoftDeleteHidesCIs(t *testing.T) {
 	db := newTestDB(t)
 	if err := Migrate(db); err != nil {

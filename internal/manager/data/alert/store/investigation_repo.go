@@ -7,9 +7,9 @@ import (
 
 	"gorm.io/gorm"
 
-	investigator "github.com/ongridio/ongrid/internal/manager/biz/alert/investigator"
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	investigator "github.com/abelit/nexus-hilbert/internal/manager/biz/alert/investigator"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // InvestigationRepo is the storage layer for investigation_reports.

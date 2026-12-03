@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/pkg/resultfile"
+	"github.com/abelit/nexus-hilbert/internal/pkg/resultfile"
 )
 
 type Selection struct {

@@ -4,10 +4,10 @@ import (
 	"context"
 	"time"
 
-	managerbizalert "github.com/ongridio/ongrid/internal/manager/biz/alert"
-	managerbizreport "github.com/ongridio/ongrid/internal/manager/biz/report"
-	managermodelalert "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/notify"
+	managerbizalert "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	managerbizreport "github.com/abelit/nexus-hilbert/internal/manager/biz/report"
+	managermodelalert "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
 )
 
 type reportChannelGetter interface {

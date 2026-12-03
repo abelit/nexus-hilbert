@@ -4,17 +4,18 @@ package imapproval
 import (
 	"context"
 	"github.com/glebarez/sqlite"
-	approval "github.com/ongridio/ongrid/internal/manager/biz/approval"
-	bridge "github.com/ongridio/ongrid/internal/manager/biz/imbridge"
-	astore "github.com/ongridio/ongrid/internal/manager/data/approval/store"
-	istore "github.com/ongridio/ongrid/internal/manager/data/imbridge/store"
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	approval "github.com/abelit/nexus-hilbert/internal/manager/biz/approval"
+	bridge "github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge"
+	astore "github.com/abelit/nexus-hilbert/internal/manager/data/approval/store"
+	istore "github.com/abelit/nexus-hilbert/internal/manager/data/imbridge/store"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/stretchr/testify/require"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
-	"os"
+
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -30,9 +31,9 @@ func TestPreauthorizedIMDecisionPersistsRealActorAndExecutesOnce(t *testing.T) {
 }
 func testDecision(t *testing.T, preauthorized bool) {
 	t.Helper()
-	t.Setenv("ONGRID_SECRET_KEY", "local-im-approval-test-key")
+	t.Setenv("NEXUS_HILBERT_SECRET_KEY", "local-im-approval-test-key")
 	var dialector gorm.Dialector = sqlite.Open(filepath.Join(t.TempDir(), "im.db"))
-	if dsn := os.Getenv("ONGRID_IM_TEST_MYSQL_DSN"); dsn != "" {
+	if dsn := envcompat.Get("IM_TEST_MYSQL_DSN"); dsn != "" {
 		dialector = mysql.Open(dsn)
 	}
 	db, err := gorm.Open(dialector, &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})

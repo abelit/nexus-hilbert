@@ -161,7 +161,7 @@ def skill(body):
 
 
 try:
-    container = json.loads(subprocess.check_output(['docker', 'inspect', 'ongrid']))[0]
+    container = json.loads(subprocess.check_output(['docker', 'inspect', 'nexus-hilbert-manager']))[0]
     env = dict(item.split('=', 1) for item in container['Config']['Env'])
     login = api('POST', '/auth/login', {'email': env['ONGRID_ADMIN_EMAIL'],
                                       'password': env['ONGRID_ADMIN_PASSWORD']})
@@ -242,7 +242,7 @@ try:
         check(summary(host_id)['host']['device_id'] == host_id, 'Host history inaccessible'),
         {'host_id': host_id})[-1])
     if args.restart_manager:
-        subprocess.run(['docker', 'restart', 'ongrid'], stdout=subprocess.DEVNULL, check=True)
+        subprocess.run(['docker', 'restart', 'nexus-hilbert-manager'], stdout=subprocess.DEVNULL, check=True)
         def healthy():
             try:
                 with urllib.request.urlopen(args.url.rstrip('/') + '/readyz', context=ctx, timeout=3) as response:

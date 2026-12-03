@@ -24,7 +24,7 @@ vi.mock('./instance-detail/InstanceDetailDrawer', () => ({
 }));
 
 beforeEach(() => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   listCITypes.mockReset().mockResolvedValue([
     { id: 3, name: 'host', alias: '主机', enabled: true, is_attached: true },
   ]);

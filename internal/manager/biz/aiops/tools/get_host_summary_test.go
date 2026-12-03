@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
 )
 
 func TestGetHostSummaryTool_Info(t *testing.T) {

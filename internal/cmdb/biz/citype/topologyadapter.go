@@ -3,7 +3,7 @@ package citype
 import (
 	"context"
 
-	topologybiz "github.com/ongridio/ongrid/internal/cmdb/biz/topology"
+	topologybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/topology"
 )
 
 // TopologyModelRelations adapts the model-relation graph to the topology path

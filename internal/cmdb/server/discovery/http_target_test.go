@@ -8,8 +8,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	discoverybiz "github.com/ongridio/ongrid/internal/cmdb/biz/discovery"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	discoverybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // The target routes' wire contract.

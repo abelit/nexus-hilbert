@@ -47,7 +47,7 @@ function renderShell() {
 
 describe('ConnectModal', () => {
   beforeEach(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     openShellSocket.mockReset();
     terminalSize.cols = 132;
     terminalSize.rows = 42;

@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/device"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
 )
 
 // 回归：未注册 Edge 的编号与已注册主机 Device 编号相同。

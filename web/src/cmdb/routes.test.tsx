@@ -12,7 +12,7 @@ function FactsChild() {
 }
 
 beforeEach(() => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   useAssistantSource.setState({ route: '', snapshot: null });
 });
 

@@ -17,7 +17,7 @@ vi.mock('@/api/settings', () => ({
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   listMock.mockReset().mockResolvedValue({ items: [], total: 0 });
   setMock.mockReset().mockResolvedValue({});
   deleteMock.mockReset().mockResolvedValue(undefined);
@@ -30,22 +30,22 @@ describe('general settings — Edge install addresses', () => {
 
     const internal = await screen.findByLabelText('内网地址');
     const external = screen.getByLabelText('外网地址');
-    await user.type(internal, 'https://ongrid.intra');
-    await user.type(external, 'https://ongrid.example.com');
+    await user.type(internal, 'https://nexus-hilbert.intra');
+    await user.type(external, 'https://nexus-hilbert.example.com');
     await user.click(screen.getByRole('button', { name: '保存' }));
 
     await waitFor(() =>
       expect(setMock).toHaveBeenCalledWith(
         'edge',
         'install_internal_url',
-        'https://ongrid.intra',
+        'https://nexus-hilbert.intra',
         false,
       ),
     );
     expect(setMock).toHaveBeenCalledWith(
       'edge',
       'install_external_url',
-      'https://ongrid.example.com',
+      'https://nexus-hilbert.example.com',
       false,
     );
     expect(await screen.findByText('已保存')).toBeInTheDocument();
@@ -56,7 +56,7 @@ describe('general settings — Edge install addresses', () => {
     render(<SettingsGeneral />);
 
     const internal = await screen.findByLabelText('内网地址');
-    await user.type(internal, 'ongrid.intra');
+    await user.type(internal, 'nexus-hilbert.intra');
     await user.click(screen.getByRole('button', { name: '保存' }));
 
     expect(await screen.findByText(/必须是完整的 http\(s\) URL/)).toBeInTheDocument();

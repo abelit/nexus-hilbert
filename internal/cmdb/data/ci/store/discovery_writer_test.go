@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
-	cibiz "github.com/ongridio/ongrid/internal/cmdb/biz/ci"
-	discoverybiz "github.com/ongridio/ongrid/internal/cmdb/biz/discovery"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	discoverybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 )
 
 // The discovery accept path's bridge to the instance write.

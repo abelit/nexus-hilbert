@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	historybiz "github.com/ongridio/ongrid/internal/cmdb/biz/history"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
+	historybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/history"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // HistoryCINames names instances for the operation-history page.

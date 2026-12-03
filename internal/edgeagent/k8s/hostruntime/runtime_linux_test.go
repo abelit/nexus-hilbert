@@ -24,7 +24,7 @@ func TestOBIFilesystemWithoutBPFFSDoesNotBlockNodeStartup(t *testing.T) {
 			if err := PrepareOBIFilesystem(context.Background(), root, os.Getuid(), os.Getgid()); err != nil {
 				t.Fatalf("optional bpffs blocks node startup: %v", err)
 			}
-			if _, err := os.Stat(filepath.Join(base, "ongrid")); !os.IsNotExist(err) {
+			if _, err := os.Stat(filepath.Join(base, "nexus-hilbert")); !os.IsNotExist(err) {
 				t.Fatalf("must not create a pin directory outside bpffs: %v", err)
 			}
 		})
@@ -53,7 +53,7 @@ func TestRequiresHostMountNamespace(t *testing.T) {
 
 func TestK8sHostCapabilitiesDoNotDependOnLegacySwitch(t *testing.T) {
 	for _, value := range []string{"", "false", "true"} {
-		t.Setenv("ONGRID_AUTO_APM_ALLOW_BPF", value)
+		t.Setenv("NEXUS_HILBERT_AUTO_APM_ALLOW_BPF", value)
 		for _, capability := range []int{unix.CAP_DAC_READ_SEARCH, unix.CAP_NET_ADMIN, unix.CAP_BPF, unix.CAP_PERFMON, unix.CAP_SYS_PTRACE, unix.CAP_CHECKPOINT_RESTORE, unix.CAP_NET_RAW, unix.CAP_SYS_ADMIN, unix.CAP_SYS_RESOURCE, unix.CAP_SYS_CHROOT, unix.CAP_SETUID, unix.CAP_SETGID} {
 			if !isK8sHostCapability(capability) {
 				t.Fatalf("legacy switch %q: capability %d is not retained", value, capability)

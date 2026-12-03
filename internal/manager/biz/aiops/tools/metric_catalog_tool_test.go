@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
 func TestListMetricCatalogTool_Info(t *testing.T) {
@@ -46,10 +46,10 @@ func TestListMetricCatalogTool_FiltersAndReturnsSamples(t *testing.T) {
 		resp: &promquery.InstantResult{
 			ResultType: "vector",
 			Result: json.RawMessage(`[
-				{"metric":{"__name__":"custom_queue_depth","device_id":"5","ongrid_source":"custom:queue","job":"queue-exporter"},"value":[1,"2"]},
-				{"metric":{"__name__":"custom_queue_depth","device_id":"5","ongrid_source":"custom:queue","job":"queue-exporter","instance":"127.0.0.1:9100"},"value":[1,"3"]},
+				{"metric":{"__name__":"custom_queue_depth","device_id":"5","nexus_hilbert_source":"custom:queue","job":"queue-exporter"},"value":[1,"2"]},
+				{"metric":{"__name__":"custom_queue_depth","device_id":"5","nexus_hilbert_source":"custom:queue","job":"queue-exporter","instance":"127.0.0.1:9100"},"value":[1,"3"]},
 				{"metric":{"__name__":"http_requests_total","device_id":"5","job":"api"},"value":[1,"7"]},
-				{"metric":{"__name__":"custom_queue_depth","device_id":"6","ongrid_source":"custom:queue"},"value":[1,"11"]}
+				{"metric":{"__name__":"custom_queue_depth","device_id":"6","nexus_hilbert_source":"custom:queue"},"value":[1,"11"]}
 			]`),
 		},
 	}
@@ -80,8 +80,8 @@ func TestListMetricCatalogTool_FiltersAndReturnsSamples(t *testing.T) {
 	if got.SeriesCount != 5 {
 		t.Fatalf("series_count = %d, want 5", got.SeriesCount)
 	}
-	if len(got.SampleLabels) == 0 || got.SampleLabels[0]["ongrid_source"] != "custom:queue" {
-		t.Fatalf("sample labels missing ongrid_source: %#v", got.SampleLabels)
+	if len(got.SampleLabels) == 0 || got.SampleLabels[0]["nexus_hilbert_source"] != "custom:queue" {
+		t.Fatalf("sample labels missing nexus_hilbert_source: %#v", got.SampleLabels)
 	}
 }
 
@@ -91,9 +91,9 @@ func TestListMetricCatalogTool_RanksDatabaseMetricsFromNaturalLanguage(t *testin
 			ResultType: "vector",
 			Result: json.RawMessage(`[
 				{"metric":{"__name__":"node_cpu_seconds_total","device_id":"5"},"value":[1,"3"]},
-				{"metric":{"__name__":"mysql_global_status_threads_connected","device_id":"5","ongrid_source":"db:mysql-1"},"value":[1,"1"]},
-				{"metric":{"__name__":"mysql_global_variables_max_connections","device_id":"5","ongrid_source":"db:mysql-1"},"value":[1,"1"]},
-				{"metric":{"__name__":"redis_connected_clients","device_id":"5","ongrid_source":"db:redis-1"},"value":[1,"1"]}
+				{"metric":{"__name__":"mysql_global_status_threads_connected","device_id":"5","nexus_hilbert_source":"db:mysql-1"},"value":[1,"1"]},
+				{"metric":{"__name__":"mysql_global_variables_max_connections","device_id":"5","nexus_hilbert_source":"db:mysql-1"},"value":[1,"1"]},
+				{"metric":{"__name__":"redis_connected_clients","device_id":"5","nexus_hilbert_source":"db:redis-1"},"value":[1,"1"]}
 			]`),
 		},
 	}
@@ -149,8 +149,8 @@ func TestListMetricCatalogTool_InstructsWhenBurnRateMetricsLackStatusLabel(t *te
 		resp: &promquery.InstantResult{
 			ResultType: "vector",
 			Result: json.RawMessage(`[
-				{"metric":{"__name__":"traces_spanmetrics_calls_total","service":"ongrid-manager"},"value":[1,"33"]},
-				{"metric":{"__name__":"traces_spanmetrics_latency_count","service":"ongrid-manager"},"value":[1,"33"]}
+				{"metric":{"__name__":"traces_spanmetrics_calls_total","service":"nexus-hilbert-manager"},"value":[1,"33"]},
+				{"metric":{"__name__":"traces_spanmetrics_latency_count","service":"nexus-hilbert-manager"},"value":[1,"33"]}
 			]`),
 		},
 	}
@@ -259,11 +259,11 @@ func TestListMetricCatalogTool_ReturnsDatabaseDimensionSamples(t *testing.T) {
 		resp: &promquery.InstantResult{
 			ResultType: "vector",
 			Result: json.RawMessage(`[
-				{"metric":{"__name__":"mongodb_ss_connections","device_id":"2","ongrid_source":"db:mongo-test","conn_type":"active"},"value":[1,"1"]},
-				{"metric":{"__name__":"mongodb_ss_connections","device_id":"2","ongrid_source":"db:mongo-test","conn_type":"available"},"value":[1,"1"]},
-				{"metric":{"__name__":"mongodb_ss_connections","device_id":"2","ongrid_source":"db:mongo-test","conn_type":"awaitingTopologyChanges"},"value":[1,"1"]},
-				{"metric":{"__name__":"mongodb_ss_connections","device_id":"2","ongrid_source":"db:mongo-test","conn_type":"current"},"value":[1,"1"]},
-				{"metric":{"__name__":"mongodb_ss_globalLock_currentQueue","device_id":"2","ongrid_source":"db:mongo-test","count_type":"total"},"value":[1,"1"]}
+				{"metric":{"__name__":"mongodb_ss_connections","device_id":"2","nexus_hilbert_source":"db:mongo-test","conn_type":"active"},"value":[1,"1"]},
+				{"metric":{"__name__":"mongodb_ss_connections","device_id":"2","nexus_hilbert_source":"db:mongo-test","conn_type":"available"},"value":[1,"1"]},
+				{"metric":{"__name__":"mongodb_ss_connections","device_id":"2","nexus_hilbert_source":"db:mongo-test","conn_type":"awaitingTopologyChanges"},"value":[1,"1"]},
+				{"metric":{"__name__":"mongodb_ss_connections","device_id":"2","nexus_hilbert_source":"db:mongo-test","conn_type":"current"},"value":[1,"1"]},
+				{"metric":{"__name__":"mongodb_ss_globalLock_currentQueue","device_id":"2","nexus_hilbert_source":"db:mongo-test","count_type":"total"},"value":[1,"1"]}
 			]`),
 		},
 	}
@@ -310,9 +310,9 @@ func TestListMetricCatalogTool_RanksPostgresNumBackendsForConnections(t *testing
 		resp: &promquery.InstantResult{
 			ResultType: "vector",
 			Result: json.RawMessage(`[
-				{"metric":{"__name__":"pg_settings_log_connections","device_id":"2","ongrid_source":"db:pg-test"},"value":[1,"1"]},
-				{"metric":{"__name__":"pg_stat_database_numbackends","device_id":"2","ongrid_source":"db:pg-test","datname":"postgres"},"value":[1,"1"]},
-				{"metric":{"__name__":"pg_settings_max_connections","device_id":"2","ongrid_source":"db:pg-test"},"value":[1,"1"]}
+				{"metric":{"__name__":"pg_settings_log_connections","device_id":"2","nexus_hilbert_source":"db:pg-test"},"value":[1,"1"]},
+				{"metric":{"__name__":"pg_stat_database_numbackends","device_id":"2","nexus_hilbert_source":"db:pg-test","datname":"postgres"},"value":[1,"1"]},
+				{"metric":{"__name__":"pg_settings_max_connections","device_id":"2","nexus_hilbert_source":"db:pg-test"},"value":[1,"1"]}
 			]`),
 		},
 	}
@@ -341,11 +341,11 @@ func TestListMetricCatalogTool_RanksPostgresCacheHitPairTogether(t *testing.T) {
 		resp: &promquery.InstantResult{
 			ResultType: "vector",
 			Result: json.RawMessage(`[
-				{"metric":{"__name__":"pg_settings_effective_cache_size_bytes","device_id":"2","ongrid_source":"db:pg-test"},"value":[1,"1"]},
-				{"metric":{"__name__":"pg_settings_debug_discard_caches","device_id":"2","ongrid_source":"db:pg-test"},"value":[1,"1"]},
-				{"metric":{"__name__":"pg_stat_database_blks_hit","device_id":"2","ongrid_source":"db:pg-test","datname":"postgres"},"value":[1,"1"]},
-				{"metric":{"__name__":"pg_stat_database_blks_read","device_id":"2","ongrid_source":"db:pg-test","datname":"postgres"},"value":[1,"1"]},
-				{"metric":{"__name__":"pg_statio_user_tables_heap_blocks_hit","device_id":"2","ongrid_source":"db:pg-test"},"value":[1,"1"]}
+				{"metric":{"__name__":"pg_settings_effective_cache_size_bytes","device_id":"2","nexus_hilbert_source":"db:pg-test"},"value":[1,"1"]},
+				{"metric":{"__name__":"pg_settings_debug_discard_caches","device_id":"2","nexus_hilbert_source":"db:pg-test"},"value":[1,"1"]},
+				{"metric":{"__name__":"pg_stat_database_blks_hit","device_id":"2","nexus_hilbert_source":"db:pg-test","datname":"postgres"},"value":[1,"1"]},
+				{"metric":{"__name__":"pg_stat_database_blks_read","device_id":"2","nexus_hilbert_source":"db:pg-test","datname":"postgres"},"value":[1,"1"]},
+				{"metric":{"__name__":"pg_statio_user_tables_heap_blocks_hit","device_id":"2","nexus_hilbert_source":"db:pg-test"},"value":[1,"1"]}
 			]`),
 		},
 	}

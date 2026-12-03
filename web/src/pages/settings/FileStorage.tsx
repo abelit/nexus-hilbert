@@ -182,7 +182,7 @@ export default function SettingsFileStorage() {
                 value={config.local_path}
                 onChange={(event) => update('local_path', event.target.value)}
                 className="mt-1 w-full font-mono"
-                placeholder="/var/lib/ongrid/cmdb-files"
+                placeholder="/var/lib/nexus-hilbert/cmdb-files"
               />
               <p className="mt-1 text-[11px] text-zinc-500">
                 {tr('必须是绝对路径；CMDB 容器需要对该目录有写权限。', 'Must be absolute; the CMDB container needs write access.')}

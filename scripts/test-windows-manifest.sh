@@ -22,16 +22,16 @@ fail() {
 make_layout() {
     local windows_dir=$1
     mkdir -p "$windows_dir"
-    printf 'supervisor\n' > "$windows_dir/ongrid-edge-supervisor-windows-amd64.exe"
-    printf 'worker\n' > "$windows_dir/ongrid-edge-worker-windows-amd64.exe"
-    printf 'legacy supervisor\n' > "$windows_dir/ongrid-edge-supervisor-legacy-windows-amd64.exe"
-    printf 'legacy worker\n' > "$windows_dir/ongrid-edge-worker-legacy-windows-amd64.exe"
+    printf 'supervisor\n' > "$windows_dir/nexus-hilbert-edge-supervisor-windows-amd64.exe"
+    printf 'worker\n' > "$windows_dir/nexus-hilbert-edge-worker-windows-amd64.exe"
+    printf 'legacy supervisor\n' > "$windows_dir/nexus-hilbert-edge-supervisor-legacy-windows-amd64.exe"
+    printf 'legacy worker\n' > "$windows_dir/nexus-hilbert-edge-worker-legacy-windows-amd64.exe"
     for plugin in windows_exporter otelcol-contrib mysqld_exporter postgres_exporter redis_exporter; do
         printf '%s plugin\n' "$plugin" > "$windows_dir/${plugin}-windows-amd64.exe"
     done
     # The installer bootstrap sits at the Windows root and is deliberately not
     # a manifest file; the installer never downloads itself.
-    printf 'installer\n' > "$windows_dir/ongrid-edge-installer.exe"
+    printf 'installer\n' > "$windows_dir/nexus-hilbert-edge-installer.exe"
 }
 
 windows_dir="$tmp_dir/windows"
@@ -83,10 +83,10 @@ plugins = [
     "redis_exporter",
 ]
 variant_roots = {
-    "windows-amd64": ("ongrid-edge-supervisor-windows-amd64.exe", "ongrid-edge-worker-windows-amd64.exe"),
+    "windows-amd64": ("nexus-hilbert-edge-supervisor-windows-amd64.exe", "nexus-hilbert-edge-worker-windows-amd64.exe"),
     "legacy-windows-amd64": (
-        "ongrid-edge-supervisor-legacy-windows-amd64.exe",
-        "ongrid-edge-worker-legacy-windows-amd64.exe",
+        "nexus-hilbert-edge-supervisor-legacy-windows-amd64.exe",
+        "nexus-hilbert-edge-worker-legacy-windows-amd64.exe",
     ),
 }
 plugin_names = {
@@ -111,8 +111,8 @@ for variant in variants:
         fail(f"{variant_id} paths = {paths!r}, want {expected_paths!r}")
 
     expected_install = {
-        supervisor: "ongrid-edge-supervisor.exe",
-        worker: "ongrid-edge-worker.exe",
+        supervisor: "nexus-hilbert-edge-supervisor.exe",
+        worker: "nexus-hilbert-edge-worker.exe",
     }
     plugin_paths = set()
     for name in plugins:

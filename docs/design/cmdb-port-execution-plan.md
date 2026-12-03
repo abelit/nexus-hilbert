@@ -20,7 +20,7 @@
 
 | 阶段 | 状态 | 提交 | 说明 |
 | --- | --- | --- | --- |
-| PR1 独立运行时 | 已完成 | `9cef6aa` `ac24647` `2caebf4` `a2b3754` `ed626fc` | 迁移锁、路由 golden、`cmd/ongrid-cmdb`、manager 解耦、开发部署、评审修复 |
+| PR1 独立运行时 | 已完成 | `9cef6aa` `ac24647` `2caebf4` `a2b3754` `ed626fc` | 迁移锁、路由 golden、`cmd/nexus-hilbert-cmdb`、manager 解耦、开发部署、评审修复 |
 | PR2 生产安装/发布 | 已完成 | `1fe51c2` | install compose/nginx/Prometheus、install/upgrade 健康检查、Makefile、release workflow、ADR/运维文档 |
 | PR3 偏好/关系/树视图/关系视图 | 已完成 | `7e854a2` `cf7509b` `b20f4a9` `1af1f4b` `49f65c9` | API、偏好页、资源层级、关系创建、菜单分组；真实浏览器截图由 PR9 覆盖 |
 | PR4 批量导入 | 已完成 | `192eac2` | CSV/XLSX 解析、预览、提交、模板、Instances 入口；截图由 PR9 覆盖 |
@@ -31,9 +31,9 @@
 | PR9 E2E/收尾 | 已完成 | `38d34eb` `c12fa0e` | DCIM move/rename、ModelDetail 自动发现 tab、144 张响应式截图、MySQL/CMDB/nginx 实测 |
 | 最终全分支评审 | 已完成 | `f94d283`…`88a7713` | 1 critical + 8 important 修复 |
 | 评审 minor / 既有缺陷 | 已完成 | `97aa478`…`9063f79` | 7 minor、残余安全风险、3 个既有缺陷；镜像构建支持镜像源覆盖 |
-| 交付 | 已推送 + PR | `2c4e539` | [#553](https://github.com/ongridio/ongrid/pull/553)；合并 main，commit-policy 通过 |
+| 交付 | 已推送 + PR | `2c4e539` | [#553](https://github.com/ongridio/nexus-hilbert/pull/553)；合并 main，commit-policy 通过 |
 
-PR1–PR9 的代码与验证已完成。最终评审的 17 条 CONFIRMED（1 critical、8 important、8 minor）已全部修复（`f94d283`…`ace7538`），另修复 3 个评审中发现的既有缺陷，残余安全风险已关闭。分支已合并 `origin/main`（`5eb7ab1`）并推送，PR：[#553](https://github.com/ongridio/ongrid/pull/553)。`commit-policy` 与 `validate commit messages` 通过；`mergeStateStatus=BLOCKED` 等待评审/分支保护要求。
+PR1–PR9 的代码与验证已完成。最终评审的 17 条 CONFIRMED（1 critical、8 important、8 minor）已全部修复（`f94d283`…`ace7538`），另修复 3 个评审中发现的既有缺陷，残余安全风险已关闭。分支已合并 `origin/main`（`5eb7ab1`）并推送，PR：[#553](https://github.com/ongridio/nexus-hilbert/pull/553)。`commit-policy` 与 `validate commit messages` 通过；`mergeStateStatus=BLOCKED` 等待评审/分支保护要求。
 
 ## 已完成阶段的验收证据
 
@@ -41,15 +41,15 @@ PR1–PR9 的代码与验证已完成。最终评审的 17 条 CONFIRMED（1 cri
 
 - `internal/pkg/dbx`：`RunMigrationsLocked`；MySQL `GET_LOCK` 固定连接、数据库名作用域、独立 release context；SQLite `<db>.migrate.lock`；`:memory:` 跳过。
 - `internal/cmdb/server`：`RegisterAll` + `Handlers`；`testdata/routes.golden` 锁定 145 条路由；不完整 handler 直接 panic。
-- `cmd/ongrid-cmdb`：`/healthz`、`/readyz`、`/metrics`、`/api/v1/cmdb/*`、JWT、OTel HTTP span、`--version`、`--healthcheck`、优雅退出；默认 `:8082`/`:9102`。
-- `cmd/ongrid`：CMDB import/迁移/装配/路由全部移除；`cmd/ongrid/cmdb_split_test.go` 防止重新 import。
+- `cmd/nexus-hilbert-cmdb`：`/healthz`、`/readyz`、`/metrics`、`/api/v1/cmdb/*`、JWT、OTel HTTP span、`--version`、`--healthcheck`、优雅退出；默认 `:8082`/`:9102`。
+- `cmd/nexus-hilbert`：CMDB import/迁移/装配/路由全部移除；`cmd/nexus-hilbert/cmdb_split_test.go` 防止重新 import。
 - 验证：`go test ./...`、`go vet ./...`、受影响包 `-race`、MySQL gated 锁测试、真实二进制 SQLite 端到端、`make test-web-ci-cmdb`（117 tests）、`npm run build`、compose config、package/release 脚本测试。
 
 ### PR2
 
-- `deploy/install/docker-compose.yml`：`ongrid-cmdb` 镜像、DB/JWT/secret、连接池 20/5、`--healthcheck`、metrics 端口。
+- `deploy/install/docker-compose.yml`：`nexus-hilbert-cmdb` 镜像、DB/JWT/secret、连接池 20/5、`--healthcheck`、metrics 端口。
 - `deploy/install/nginx.conf`：`/api/v1/cmdb/` 与 `/cmdb-readyz`。
-- `deploy/install/prometheus.yml`：`ongrid-cmdb:9102`。
+- `deploy/install/prometheus.yml`：`nexus-hilbert-cmdb:9102`。
 - `install.sh`/`upgrade.sh`：同时等待 `/healthz` 与 `/cmdb-readyz`；旧镜像清理包含 CMDB。
 - `Makefile`/`release.yml`：`docker-push-cloud-cmdb`、`cmdb-image` job、manifest 校验。
 - `docs/adr/ADR-035-cmdb-standalone-service.md`、`docs/install/cmdb-service.md`。
@@ -82,7 +82,7 @@ PR1–PR9 的代码与验证已完成。最终评审的 17 条 CONFIRMED（1 cri
 - `TopologyView.Path` 支持 cantor 的字符串 id，接管库不会因一行导致全部读取 500。提交 `34a7bc2`。
 - 拓扑名称/category 在 biz 边界按 varchar(64)/(32) 校验，超长返回 400。提交 `34a7bc2`。
 - `FacetTree` 复用 `dsl.ts` 的 `escapeValue`，含逗号的层级值不再拆错查询。提交 `f688c61`。
-- `uninstall.sh --purge` 同时删除 `ongrid-cmdb` 镜像，并在 release-package 测试中断言。提交 `ace7538`。
+- `uninstall.sh --purge` 同时删除 `nexus-hilbert-cmdb` 镜像，并在 release-package 测试中断言。提交 `ace7538`。
 
 ### 残余风险已关闭
 
@@ -106,7 +106,7 @@ PR1–PR9 的代码与验证已完成。最终评审的 17 条 CONFIRMED（1 cri
 - `make test-release-workflow` 通过（临时 Ruby 3.4.10）；`make test-release-package` 通过（含 `test-upgrade-data-permissions.sh`、`test-compose-release-package.sh`）；`test-release-manifest-filter`、`test-release-image-publish`、`verify-compose-images` 通过。`test-upgrade-data-permissions.sh` 的断言已与新 CMDB 健康消息对齐。
 - 组合栈：`deploy/docker-compose.yml`（project `deploy`）运行中；`/cmdb-readyz` 200、认证后 `/api/v1/cmdb/health` 200、`/api/v1/cmdb/ci-types` 200，容器 `--healthcheck` exit 0。
 - 合并 `origin/main` 后重新验证：`go test ./...`、`go vet ./...`、`make test-race`（193 包）、`make test-integration`、前端 170 tests、`typecheck`、`build`、Playwright 144、release-package 脚本、`docker compose config` 全部通过。
-- `git diff --check` 通过；人工 import 边界核对通过（`cmdb/biz`→`cmdb/data`/其它 BC、`cmdb/server`→`cmdb/data`、`pkg`→BC、`cmd/ongrid`→`cmdb` 均为空）。
+- `git diff --check` 通过；人工 import 边界核对通过（`cmdb/biz`→`cmdb/data`/其它 BC、`cmdb/server`→`cmdb/data`、`pkg`→BC、`cmd/nexus-hilbert`→`cmdb` 均为空）。
 - `make arch-lint`：已用 `go-arch-lint` v1.19.0（临时安装在 `/tmp/cmdb-tools`）运行通过（`OK - No warnings found`）。配置为 main 的 v1.19 + CMDB 组件，并排除本机 `web/node_modules` 中的第三方 Go 文件。
 
 ## 已知限制（不要误判为已通过）
@@ -116,11 +116,11 @@ PR1–PR9 的代码与验证已完成。最终评审的 17 条 CONFIRMED（1 cri
 - `make test-release-workflow` 已用临时解包的 Ruby 3.4.10（`/tmp/ruby-root`，未安装到系统）运行通过：release workflow 断言、`test-fetch-obi.sh`、`test-fetch-embedding-model.sh` 全过；本机默认 PATH 仍无 Ruby，CI 需自带 Ruby。
 - `npm run lint` 有 9 个既有错误，位于未触及文件；本次改动未新增 lint 错误。
 - `deploy/docker-compose.yml` 的原样栈已在本机运行（project `deploy`），认证后 CMDB 健康与实例接口 200；停止 CMDB 的网关隔离早前实测为 504（不是 502；Docker 停止容器的 IP 仍被 nginx 缓存），本轮未重复停服。
-- 发布前必须同时替换 `ongrid` 与 `ongrid-cmdb`；旧 manager 仍挂载 CMDB 路由。
+- 发布前必须同时替换 `nexus-hilbert` 与 `nexus-hilbert-cmdb`；旧 manager 仍挂载 CMDB 路由。
 - ADC 关系装配的 peer 查找受 CMDB 最大分页限制（`MaxInstancePageSize`，当前 500）：一个字段匹配超过 500 个实例时，尾部的关系边不会写入；实例本身仍会接受。
 - 清空某个模型的执行日志当前仅要求登录，没有 admin gate；cantor 也没有更细的权限，ACL Epic 再补。
 - 发现池按 `(type_id, unique_value)` 合并，但该索引不是唯一索引（兼容 adoption 重复）；同一对的并发上报仍可能各插一行，下一次上报会合并到先查到的一行。
-- PR9 的 compose 实测用的是本机缓存的 MySQL 8.0.46、`ongrid:dev`、frontier 1.2.6、nginx，以及临时 bookworm 变体构建的 CMDB 镜像；`deploy/docker-compose.yml` 没有原样启动（基础镜像仓库 403）。停 CMDB 时网关错误在本机为 504（Docker 停止容器的 IP 仍被 nginx 缓存），不是计划里写的 502。
+- PR9 的 compose 实测用的是本机缓存的 MySQL 8.0.46、`nexus-hilbert:dev`、frontier 1.2.6、nginx，以及临时 bookworm 变体构建的 CMDB 镜像；`deploy/docker-compose.yml` 没有原样启动（基础镜像仓库 403）。停 CMDB 时网关错误在本机为 504（Docker 停止容器的 IP 仍被 nginx 缓存），不是计划里写的 502。
 - 响应式截图在 `output/playwright/results/`（git-ignored），共 144 张；没有提交到仓库。
 - Playwright 默认 `baseURL` 是 `https://localhost:8443`（nginx 栈）。栈未运行时用本地 Vite dev server 加 `E2E_BASE_URL=http://127.0.0.1:5173`，并用 `--no-deps` 跳过依赖真实后端的 auth setup；用例本身 mock `/api/v1/**`。
 
@@ -250,7 +250,7 @@ PR1–PR9 的代码与验证已完成。最终评审的 17 条 CONFIRMED（1 cri
 - [x] biz `internal/cmdb/biz/discovery/usecase_adc.go`：`PoolRepo`、`InstanceWriter`、`AttributeResolver`；list/get/upsert/accept/delete/counter/exec-history；accept 幂等；`auto_accept`；`MarkAutoDiscovery` 写 `c_cis.a`；CI+关系同事务 `WriteWithRelations`。
 - [x] server `internal/cmdb/server/discovery/http_adc.go`：11 条 `/v1/cmdb/discovery/adc*` 路由；目标删除 409（`ErrTargetReferenced`）。
 - [x] 前端 `pages/DiscoveryPool.tsx` + `components/discovery/adc/{PoolTree,CounterStrip,PoolTable,RawDataDrawer,ExecHistoryDialog}.tsx`；路由 `/cmdb/adc`、侧栏、命令面板。
-- [x] 测试：upsert/合并/重置/计数/执行日志、accept 幂等与映射、目标删除 409、路由契约、`cmd/ongrid-cmdb` 装配。
+- [x] 测试：upsert/合并/重置/计数/执行日志、accept 幂等与映射、目标删除 409、路由契约、`cmd/nexus-hilbert-cmdb` 装配。
 - 验收：受影响包 `go test -race` 通过；全量 `go test ./...`、`go vet ./...` 通过；CMDB 前端 27 文件/149 tests；`npm run typecheck`、`npm run build`、改动文件 `eslint` 通过。提交 `4a0d95d`。
 - [x] 真实浏览器截图：包含在 PR9 的响应式 spec 中。
 - parity 缺口：cantor 的预定义 value mapping 文件不在两个仓库中，接受时写原始值；`aggregation_count` 仅存储不使用（cantor 后端同样未使用）。
@@ -261,7 +261,7 @@ PR1–PR9 的代码与验证已完成。最终评审的 17 条 CONFIRMED（1 cri
 - [x] API：`/v1/cmdb/history/attributes|relations|ci-types|ci-triggers`、`/history/ci/{id}`、`/history/ci/{id}/triggers`；`{items,total}`，page_size ≤ 200，按历史 id 倒序。
 - [x] 全局历史 admin-only；单 CI 历史 any authed；显示名用 `CINameResolver`/`AttributeResolver`/`TypeNameResolver`；用户名由前端 `/api/v1/users` 映射，失败显示 `#uid`。
 - [x] 前端 `pages/OperationHistory.tsx` + `components/history/{HistoryFilters,HistoryRecordDrawer}.tsx` 四 tab + 过滤/分页/抽屉；路由 `/cmdb/operation-history`。
-- [x] 测试：过滤/分页/时间范围/空结果/权限、路由契约、`cmd/ongrid-cmdb` 装配。
+- [x] 测试：过滤/分页/时间范围/空结果/权限、路由契约、`cmd/nexus-hilbert-cmdb` 装配。
 - 验收：受影响包 `go test -race` 通过；全量 `go test ./...`、`go vet ./...` 通过；CMDB 前端 28 文件/154 tests；`npm run typecheck`、`npm run build`、改动文件 `eslint` 通过。提交 `04b49aa`。
 - [x] 真实浏览器截图（PR9 统一完成：144 passed）。
 - 已知限制：`c_records.created_at`、`uid`、`type_id`、`ci_id`、`attr_id`、`record_id`、`trigger_id` 已有索引；`c_ci_type_histories.created_at` 与 `c_ci_trigger_histories.created_at` 没有新增索引，按时间过滤这两张表在大数据量下会扫描。
@@ -273,7 +273,7 @@ PR1–PR9 的代码与验证已完成。最终评审的 17 条 CONFIRMED（1 cri
 - [x] biz：CRUD/排序/预览/图装配；`GraphQueries` 由 `biz/ci` 适配；自环去重、正/负层、根 200/节点 2000/深度 5 上限（超限 400）。
 - [x] server `internal/cmdb/server/topology/http.go`：14 条 `/v1/cmdb/topology-views*` 路由；分组删除 409；无 grant。
 - [x] 前端 `api/topology.ts`、`pages/TopologyViews.tsx`、`components/topology/{TopoGraph,TopologySidebar,TopologyViewDrawer}.tsx`；复用共享 `TopologyGraph`（`@xyflow/react` + dagre）；路由 `/cmdb/topology-views`。
-- [x] 测试：图去重/自环/上下层/上限、store CRUD/排序/分组守卫、路由契约、`cmd/ongrid-cmdb` 装配、前端列表/创建/预览/权限。
+- [x] 测试：图去重/自环/上下层/上限、store CRUD/排序/分组守卫、路由契约、`cmd/nexus-hilbert-cmdb` 装配、前端列表/创建/预览/权限。
 - 验收：受影响包 `go test -race` 通过；全量 `go test ./...`、`go vet ./...` 通过；CMDB 前端 29 文件/158 tests；`npm run typecheck`、`npm run build`、改动文件 `eslint` 通过。提交 `abaf2bc`。
 - [x] 真实浏览器截图（PR9 统一完成：144 passed）。
 - 已知限制：路径用带校验的 JSON 文本编辑，未做图形化 `PathPicker`；`type-relations` 端点已提供但抽屉暂未用它推荐下一层。
@@ -291,7 +291,7 @@ PR1–PR9 的代码与验证已完成。最终评审的 17 条 CONFIRMED（1 cri
   - 停 CMDB：`/api/v1/cmdb/health` 返回网关错误（本机为 **504**，不是 502；Docker 停止的容器 IP 仍被 nginx 缓存，表现为 connect timeout）、`/api/v1/version` 仍 200；重启 CMDB 后 `/cmdb-readyz` 恢复 200。
 - [x] 更新本文件；ADR/安装文档已在 PR1/PR2 覆盖，本轮无需改动。
 - 验收：全量 `go test ./...`、`go vet ./...`；CMDB 前端 29 文件/161 tests；`npm run typecheck`、`npm run build`、改动文件 `eslint`；Playwright 144 tests。
-- [x] `deploy/docker-compose.yml` 原样栈已在本机运行（project `deploy`：`ongrid`、`ongrid-cmdb`、`ongrid-nginx`、`ongrid-frontier`）。验收：`/cmdb-readyz` 200、`/healthz` 200、未认证 `/api/v1/version` 401、认证后 `/api/v1/cmdb/health` 200（`{"generation":"fresh","origin":"mysql","fresh":true}`）、`/api/v1/cmdb/ci-types` 200、`docker exec ongrid-cmdb /ongrid-cmdb --healthcheck` exit 0。CMDB 镜像通过 `RUNTIME_IMAGE` 覆盖构建（提交 `9063f79`）。停止 CMDB 的网关隔离早前实测为 504，本轮未重复停服。
+- [x] `deploy/docker-compose.yml` 原样栈已在本机运行（project `deploy`：`nexus-hilbert`、`nexus-hilbert-cmdb`、`nexus-hilbert-nginx`、`nexus-hilbert-frontier`）。验收：`/cmdb-readyz` 200、`/healthz` 200、未认证 `/api/v1/version` 401、认证后 `/api/v1/cmdb/health` 200（`{"generation":"fresh","origin":"mysql","fresh":true}`）、`/api/v1/cmdb/ci-types` 200、`docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --healthcheck` exit 0。CMDB 镜像通过 `RUNTIME_IMAGE` 覆盖构建（提交 `9063f79`）。停止 CMDB 的网关隔离早前实测为 504，本轮未重复停服。
 - [ ] 未创建/推送 PR；`gh pr checks` 未运行。
 
 ## 增量：模型配置体验（`feat/cmdb-model-config-ux`）
@@ -330,7 +330,7 @@ PR1–PR9 的代码与验证已完成。最终评审的 17 条 CONFIRMED（1 cri
 - 验收：`go test -race ./internal/cmdb/biz/citype ./internal/cmdb/data/citype/store ./internal/cmdb/server/citype`；`go test ./...`；`go vet ./...`；`make arch-lint`（`go-arch-lint` v1.19.0，`OK - No warnings found`）；CMDB Vitest **48 文件 / 284 tests**；`npm run build`；`npm run lint`（0 errors / 44 既有 warnings）；模型配置与资源详情相关 Playwright **51 tests 通过**。
 - 真实浏览器：模型列表 390/768/1280/1440/1920（zh/en、light/dark；桌面表格、1280 以下默认网格，列表/网格双向切换），模型详情 390/768/1280/1920，liquid-glass 属性视图与资源数据页 390/768/1280/1440/1920，属性字典和属性表单 390。模型列表平铺与分组各 20 个视口组合均无控制台错误和 `documentElement` 横向溢出；分组模式在 390/768 显示 14 个网格分区，在 1280/1440/1920 显示 1 个表格、14 个分组标题行和 1 个列选择器；1440 以上表格完整显示，1280 及以下在表格自身容器滚动；移动端操作收进菜单。另用本地 89 个模型验证内容区可滚动到最后一行的“虚拟机”和网格的最后一个卡片。资源数据页按 390/768/1024/1280/1440/1920 × zh/en × light/dark 共 24 组验证：模型导航在 1024 及以上可见、以下只显示模型 Select；页头和模型导航都在 `.cmdb-liquid-content` 之外；单一纵向滚动容器可到最后一行/卡片；页面无横向溢出、无控制台错误。1440 另验证模型导航分组：模拟分组显示“服务器 1”“其他 1”，点击“服务器”折叠后主机按钮消失、再次点击展开，搜索“交换”后“服务器”消失且“其他”保留；真实环境 13 个分组下显示“资源层-数据中心 10”“资源层-计算资源 5”等标题与数量，并自动滚动到选中的“虚拟机”。工具栏“字段”在 1440 打开“属性说明”对话框：列头包含名称/别名/类型/可检索/默认展示/唯一/枚举/多值/可排序/计算属性，仅订阅两列时仍可勾选“操作系统”，保存后新增该列并校验 `PUT` 列订阅；真实虚拟机模型显示 59 个字段及 49 个已选列，深色下核对表格与标志列，390 下对话框落在视口内、表格在弹层内横向滚动且页面无横向溢出；资源数据搜索在 1440 输入 web-77 回车，断言请求为 `_type:1,*web-77*`、结果行显示 web-77/server match、统计行“匹配实例 1”与“命中 1 条”，点击清除后恢复普通列表；真实 vserver 模型输入 dbs 命中 77 条，结果行、统计与提示一致。模型关系页在 1440 打开“新增关系”：源 CI 类型/目标 CI 类型/关联类型/关系约束/属性关联按参考布局显示，关系约束为“一对多”；默认属性关联行选择“主机名 → 序列号”后新增并删除第二行，保存校验 `parent_attr_ids:[10]`、`child_attr_ids:[20]`；关系表在 1440 浅色下显示源/目标图标与名称、关系类型、约束、属性关联“主机名 → 序列号”和图标删除按钮，真实数据深色下同样核对。模型定义抽屉按 390/768/1280/1440/1920 × zh/en × light/dark 共 20 组验证：JSON 只在 `<pre>` 内滚动，390 下抽屉占满视口宽度，页面无横向溢出、无控制台错误。属性工作区按 390/768/1280/1920 × zh/en × light/dark 共 16 组截图，全部无 `documentElement` 横向溢出；1440 验证“整数”筛选只保留匹配行并显示清除筛选，列表/网格切换后类型图标、密码类型、唯一标记和必填星标均可见；1920 网格为四列。资源详情抽屉同样按 390/768/1280/1920 × zh/en × light/dark 共 16 组验证，下划线 Tab 在 390px 的英文标签下仍全部可见且无页面横向溢出；每组先打开“说明”的行内编辑器并截图，确认输入框与自动保存提示在视口内、页面无横向溢出，再用 Tab 离开未修改字段并确认行关闭且没有写入，随后打开拓扑、点开节点详情卡并确认“Switch to this resource/切换到此资源”在视口内；1440 在详情行内把“说明”改为 rack Z 后按 Enter，校验 `PUT` 请求体只含 `{values:{note:"rack Z"}}`、出现“已保存”Toast 且值立即更新；再改为 rack Y 后点击别处触发失焦保存并确认第二次 `PUT`，最后输入草稿按 Esc，确认行关闭、抽屉仍在且值保持 rack Y；1440 实际切换详情、拓扑、变更历史、触发记录并截图，详情截图覆盖两列属性区和底部关联关系表；拓扑在 1440 验证初始父/子节点、展开一个叶节点、出现新节点及节点详情卡，在 390 验证同一展开流程且页面无横向溢出。1440 另用真实 Chromium 双击“机柜”节点，验证抽屉头部切换到 `#41` / `rack-01`、拓扑 Tab 保持选中、跨模型时编辑入口不再出现。真实数据（产品 #3845）验证关联表：业务服务行显示名称、标识、环境/状态标签，详情/拓扑/资源数据三种操作可用，点击资源数据后通过 `?type=service&ci=3846` 刷新并自动打开目标实例；新增对话框可搜索目标实例；并验证嵌套详情与拓扑抽屉正常；编辑表单中“运维负责人”搜索“何”返回“何忠贵”并写回 374；枚举标签按 390/768/1280/1920 × zh/en × light/dark 共 16 组验证，筛选标签、卡片/表格和 390px 详情均正常且无横向溢出；引用选择浮层按 390/768/1280/1920 × zh/en × light/dark 共 16 组验证，均位于视口内、无横向溢出、无页面异常；SLA“白银”、资源分类“业务系统”、负责人“何忠贵/夏梅娇/任光前”，悬停保留原始 id（2353/3785/374 等）；真实数据（产品 #3937）验证详情、属性变更历史和空拓扑/空触发记录；真实数据（虚拟机 #3855）验证两列属性区、关联关系侧栏与空关联表：均无页面横向溢出、无页面异常；同一实例验证新头部：模型图标、名称 + 虚拟机标签 + 使用中状态，以及 ID: 3855、更新时间 2026-07-15 18:31:17、更新人 admin 和 UUID；接口返回 `updated_by: "admin"`；详情属性区与关联关系使用同一卡片头部（图标、属性数量、刷新），1440 下属性 14 与刷新按钮正常显示。
 - [x] 数据事件触发器派发（Webhook）：实例新增/修改/删除提交后按模型加载启用中的规则，按 cantor 的 `0/1/2` 事件、`attr_ids` 交集（删除忽略属性范围）和过滤表达式匹配；过滤复用 `InstanceMatches` 的查询语言。模板支持属性名、别名、`_id`、`_type`、`ci_type`、`unique` 和更新时的 `old_*`。Webhook 支持 method/url/parameters/headers/body 和 Basic/Bearer/APIKey（沿用 cantor 的 HTTPBasicAuth）/OAuth2.0 客户端凭据；认证页签没有有效凭据时保留 Headers 中显式设置的 `Authorization`（避免用空 Basic 覆盖迁移数据的真实凭据），有值时认证页签优先；凭据只在派发时解密，发送使用 10s 超时、不继承环境代理、不跟随重定向、拒绝已知云元数据地址，响应正文不写入历史。每次发送写入 `c_ci_trigger_histories`（operate_type、record_id、ci_id、trigger_id、名称快照、is_ok、仅保留 scheme+host 的 URL、状态、耗时和错误），实例详情“触发记录”和操作历史直接可见。`POST /ci-types/{ref}/triggers/{id}/test` 同步发送并用模型最新实例渲染模板；前端触发器行新增测试按钮。通知投递和日期触发器仍不在本次范围。
-- 验收（触发器）：`go test -race ./internal/cmdb/biz/ci ./internal/cmdb/biz/citype ./internal/cmdb/data/history/store ./cmd/ongrid-cmdb`；`go test ./...`；`go vet ./internal/cmdb/... ./cmd/ongrid-cmdb/...`；`go-arch-lint` 无告警；`cmd/ongrid-cmdb` 端到端测试覆盖“创建实例 → Webhook → 触发记录”和手动测试；`web` 的 `tsc --noEmit`、`npm run build`、改动文件 ESLint 通过；`ModelDetail.test.tsx` 29 tests 通过。完整 CMDB Vitest 为 512 tests，全量并行时 511 通过、`Models.test.tsx` 的长列表分页用例因 30s 超时失败，单独运行通过（既有资源争用问题）。触发器表格新增测试图标的浅色/深色视觉检查使用生产构建 CSS 的静态 Chromium harness。
+- 验收（触发器）：`go test -race ./internal/cmdb/biz/ci ./internal/cmdb/biz/citype ./internal/cmdb/data/history/store ./cmd/nexus-hilbert-cmdb`；`go test ./...`；`go vet ./internal/cmdb/... ./cmd/nexus-hilbert-cmdb/...`；`go-arch-lint` 无告警；`cmd/nexus-hilbert-cmdb` 端到端测试覆盖“创建实例 → Webhook → 触发记录”和手动测试；`web` 的 `tsc --noEmit`、`npm run build`、改动文件 ESLint 通过；`ModelDetail.test.tsx` 29 tests 通过。完整 CMDB Vitest 为 512 tests，全量并行时 511 通过、`Models.test.tsx` 的长列表分页用例因 30s 超时失败，单独运行通过（既有资源争用问题）。触发器表格新增测试图标的浅色/深色视觉检查使用生产构建 CSS 的静态 Chromium harness。
 - 已知限制：触发器派发只覆盖实例 API 的正常创建/修改/删除路径；批量导入、机柜/IPAM 等直接调用仓库写入的路径尚未挂接。通知投递、日期调度、OAuth2.0 授权码流程仍未实现；Webhook 响应正文不落库，历史只保存 scheme+host、状态、耗时和错误。
 - 已知限制：前端没有全局 ErrorBoundary；渲染期异常会卸载整个 SPA（本次关系契约错误因此表现为空白页）。本次已修复触发错误，路由级错误边界建议作为独立改进。
 - 已知限制：模型定义 JSON 是只读描述性快照，当前没有导入端点，不承诺可回灌。非管理员导出时唯一约束与触发器为 `null`，并在 `sections_omitted` 标记 `admin_required`；属性和触发器的自由字段（`default`、`option`、`choice_value[].option`）按现有读契约保留，若管理员在里面写入敏感值会随下载带出，是否进一步裁剪需产品确认。
@@ -377,7 +377,7 @@ PR1–PR9 的代码与验证已完成。最终评审的 17 条 CONFIRMED（1 cri
 - `go test -race` 受影响包；全量 `go test ./...`；`go vet ./...`。
 - 前端 `make test-web-ci-cmdb`、`npm run build`、`npm run lint`（记录基线）。
 - 视觉变更附真实浏览器截图；检查 390/768/1280/1920、zh/en、light/dark。
-- 英文 Conventional Commit；`feat/...` 分支；PR 后 `gh pr checks <number> --repo ongridio/ongrid`。
+- 英文 Conventional Commit；`feat/...` 分支；PR 后 `gh pr checks <number> --repo abelit/nexus-hilbert`。
 - 更新本文件的勾选与提交号；不要在一个 PR 里混入多个逻辑变更。
 
 ## 上下文恢复提示

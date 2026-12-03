@@ -21,9 +21,9 @@ import (
 // The installer manages one Windows service; the name is shared with the
 // supervisor and the Manager enrollment contract.
 const (
-	serviceName          = "ongrid-edge"
-	supervisorBinaryName = "ongrid-edge-supervisor.exe"
-	workerBinaryName     = "ongrid-edge-worker.exe"
+	serviceName          = "nexus-hilbert-edge"
+	supervisorBinaryName = "nexus-hilbert-edge-supervisor.exe"
+	workerBinaryName     = "nexus-hilbert-edge-worker.exe"
 )
 
 const (
@@ -109,7 +109,7 @@ func (r execRunner) Run(name string, args ...string) error {
 			err:    err,
 		}
 		if r.stderr != nil {
-			fmt.Fprintf(r.stderr, "ongrid-edge-installer: %s\n", runErr.Error())
+			fmt.Fprintf(r.stderr, "nexus-hilbert-edge-installer: %s\n", runErr.Error())
 		}
 		return runErr
 	}
@@ -134,8 +134,8 @@ type deployPaths struct {
 // directories live under Program Files, data and health under ProgramData, and
 // they match internal/edgeagent/edgedirs.
 func defaultDeployPaths() deployPaths {
-	installRoot := `C:\Program Files\ongrid-edge`
-	dataDir := `C:\ProgramData\ongrid-edge`
+	installRoot := `C:\Program Files\nexus-hilbert-edge`
+	dataDir := `C:\ProgramData\nexus-hilbert-edge`
 	return deployPaths{
 		InstallRoot:   installRoot,
 		BinDir:        filepath.Join(installRoot, "bin"),

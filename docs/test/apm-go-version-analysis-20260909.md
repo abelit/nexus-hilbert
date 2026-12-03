@@ -2,7 +2,7 @@
 
 > 历史记录：2026-10-16 已移除演示应用及专用验收代码。本文中的演示部署、语言测试和 SDK 开销命令仅适用于[清理前版本](https://github.com/ongridio/ongrid/blob/0d5c341dfeb9ad6427798ccb67857cf9504fddd3/docs/test/apm-go-version-analysis-20260909.md)，不再是当前维护入口；当前保留的验收见[运行手册](../runbooks/apm-service-performance.md)。
 
-日期：2026-09-09。范围：本机私有 apm-demo Git、Ubuntu 的两个 Go 演示实例、本地 Ongrid/Tempo/Prometheus/ES；不代表生产验收。
+日期：2026-09-09。范围：本机私有 apm-demo Git、Ubuntu 的两个 Go 演示实例、本地 Nexus Hilbert/Tempo/Prometheus/ES；不代表生产验收。
 
 ## 真实版本与构建
 
@@ -25,12 +25,12 @@
 
 ## 首次错误样本
 
-| 版本 | Trace ID | Ongrid 分析会话 |
+| 版本 | Trace ID | Nexus Hilbert 分析会话 |
 | --- | --- | --- |
 | 2.0.0-demo | 90744b7c0fa24c0215c3cbbef0bc8737 | [旧版分析](https://localhost:8443/chat/d22ad429-3ba8-40cc-8426-74cbd762a892) |
 | 2.1.0-demo | ee687470ea85174e726026e005c1c678 | [新版分析](https://localhost:8443/chat/8a831d43-6333-4efe-9b47-657c93bf7081) |
 
-发生时间：07:46:45 UTC / 15:46:45 上海时间。两条 Trace 均已从 Tempo 实际读取。Prometheus 按 `service_instance_id` / `service_version` 查得两条实例分组，与 Trace 和 `/build` 一致。Ongrid 已配置的日志工具各命中一条同 Trace 的 ERROR 日志。
+发生时间：07:46:45 UTC / 15:46:45 上海时间。两条 Trace 均已从 Tempo 实际读取。Prometheus 按 `service_instance_id` / `service_version` 查得两条实例分组，与 Trace 和 `/build` 一致。Nexus Hilbert 已配置的日志工具各命中一条同 Trace 的 ERROR 日志。
 
 当时 Go 服务绑定 repo_id=1、目录 `examples/apm-go`、Tag 规则 `{version}`。首次 AI 分析从 Span 的完整构建 SHA 读取正确版本代码，分别命中折扣公式和地区匹配问题。首次回答存在引用行号偏差，且新版回答曾从聚合 500 比例相似错误推断缺陷在发布前已存在；这些不构成版本回归证据，需以两个 Tag 源码和具体操作对比为准。
 

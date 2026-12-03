@@ -18,8 +18,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/k8sredact"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/k8sredact"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 const (
@@ -714,7 +715,7 @@ func newInClusterAPIClient() (*apiClient, error) {
 		}
 		base = "https://" + netJoinHostPort(host, port)
 	}
-	serviceAccountDir := strings.TrimSpace(os.Getenv("ONGRID_K8S_SERVICE_ACCOUNT_DIR"))
+	serviceAccountDir := strings.TrimSpace(envcompat.Get("K8S_SERVICE_ACCOUNT_DIR"))
 	if serviceAccountDir == "" {
 		serviceAccountDir = defaultServiceAccountDir
 	}

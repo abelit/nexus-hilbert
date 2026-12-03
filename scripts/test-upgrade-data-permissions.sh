@@ -82,7 +82,7 @@ log_dir="$tmp_dir/log"
 mkdir -p "$data_dir/loki/chunks"
 printf 'existing data\n' >"$data_dir/loki/chunks/000001"
 
-ongrid_prepare_data_directories "$data_dir" "$log_dir"
+nexus_hilbert_prepare_data_directories "$data_dir" "$log_dir"
 
 [[ -f "$data_dir/loki/chunks/000001" ]] || fail "normal preparation touched existing Loki data"
 grep -Fqx "chown 10001:10001 $data_dir/loki" "$command_log" \
@@ -102,13 +102,13 @@ fi
 
 # Execute the installer's data setup without root or a running Docker daemon.
 install_setup="$tmp_dir/install-data-setup.sh"
-sed -n '/^# ---------- host data dirs /,/^export ONGRID_DATA_DIR ONGRID_LOG_DIR$/p' \
+sed -n '/^# ---------- host data dirs /,/^export NEXUS_HILBERT_DATA_DIR NEXUS_HILBERT_LOG_DIR$/p' \
     "$install_script" >"$install_setup"
 [[ -s "$install_setup" ]] || fail "could not extract install data setup"
 log_info() { :; }
 log_warn() { :; }
 log_error() { printf '%s\n' "$*" >&2; }
-ongrid_prepare_pcap_parser_auth() { :; }
+nexus_hilbert_prepare_pcap_parser_auth() { :; }
 package_dir="$tmp_dir/package"
 model_dir="embeddings/fast-bge-small-zh-v1.5"
 mkdir -p "$package_dir/$model_dir"
@@ -127,9 +127,9 @@ for scenario in fresh reinstall owner-failure repair-failure; do
     (
         set -e
         SCRIPT_DIR="$package_dir"
-        ONGRID_DATA_DIR="$tmp_dir/install data"
-        ONGRID_LOG_DIR="$tmp_dir/install log"
-        data_dir="$ONGRID_DATA_DIR"
+        NEXUS_HILBERT_DATA_DIR="$tmp_dir/install data"
+        NEXUS_HILBERT_LOG_DIR="$tmp_dir/install log"
+        data_dir="$NEXUS_HILBERT_DATA_DIR"
         source "$install_setup"
     ) >"$tmp_dir/install-$scenario.log" 2>&1
     install_rc=$?
@@ -159,11 +159,11 @@ done
 
 chown_should_fail=1
 stat_owner_state=expected
-ongrid_prepare_data_directories "$data_dir" "$log_dir" \
+nexus_hilbert_prepare_data_directories "$data_dir" "$log_dir" \
     || fail "normal preparation rejected directories whose owners were already correct"
 
 stat_owner_state=wrong
-if ongrid_prepare_data_directories "$data_dir" "$log_dir" 2>"$tmp_dir/owner-error.log"; then
+if nexus_hilbert_prepare_data_directories "$data_dir" "$log_dir" 2>"$tmp_dir/owner-error.log"; then
     fail "normal preparation ignored incorrect owners after chown failures"
 fi
 grep -Fq '[ERROR] could not set owner' "$tmp_dir/owner-error.log" \
@@ -173,11 +173,11 @@ stat_owner_state=expected
 
 chmod_should_fail=1
 stat_mode_state=expected
-ongrid_prepare_data_directories "$data_dir" "$log_dir" \
+nexus_hilbert_prepare_data_directories "$data_dir" "$log_dir" \
     || fail "normal preparation rejected directories whose modes were already correct"
 
 stat_mode_state=wrong
-if ongrid_prepare_data_directories "$data_dir" "$log_dir" 2>"$tmp_dir/mode-error.log"; then
+if nexus_hilbert_prepare_data_directories "$data_dir" "$log_dir" 2>"$tmp_dir/mode-error.log"; then
     fail "normal preparation ignored incorrect modes after chmod failures"
 fi
 grep -Fq '[ERROR] could not set mode 0755' "$tmp_dir/mode-error.log" \
@@ -186,12 +186,12 @@ chmod_should_fail=0
 stat_mode_state=expected
 
 : >"$command_log"
-ongrid_repair_data_permissions_if_enabled 0 "$data_dir"
+nexus_hilbert_repair_data_permissions_if_enabled 0 "$data_dir"
 [[ ! -s "$command_log" ]] \
     || fail "disabled permission repair still traversed a data directory"
 
 : >"$command_log"
-ongrid_repair_data_permissions_if_enabled 1 "$data_dir"
+nexus_hilbert_repair_data_permissions_if_enabled 1 "$data_dir"
 grep -Fqx "chown -R 10001:10001 $data_dir/loki" "$command_log" \
     || fail "explicit repair did not recursively repair Loki"
 grep -Fqx "chown -R 65532:65532 $data_dir/skills" "$command_log" \
@@ -199,24 +199,24 @@ grep -Fqx "chown -R 65532:65532 $data_dir/skills" "$command_log" \
 grep -Fqx "chown -R 65532:65532 $data_dir/chat-attachments" "$command_log" \
     || fail "explicit repair did not recursively repair chat attachments"
 
-[[ "$(ongrid_normalize_boolean '')" == 0 ]] \
+[[ "$(nexus_hilbert_normalize_boolean '')" == 0 ]] \
     || fail "empty boolean did not disable permission repair"
-[[ "$(ongrid_normalize_boolean 0)" == 0 ]] \
+[[ "$(nexus_hilbert_normalize_boolean 0)" == 0 ]] \
     || fail "boolean 0 did not disable permission repair"
-[[ "$(ongrid_normalize_boolean false)" == 0 ]] \
+[[ "$(nexus_hilbert_normalize_boolean false)" == 0 ]] \
     || fail "boolean false did not disable permission repair"
-[[ "$(ongrid_normalize_boolean OFF)" == 0 ]] \
+[[ "$(nexus_hilbert_normalize_boolean OFF)" == 0 ]] \
     || fail "boolean OFF did not disable permission repair"
-[[ "$(ongrid_normalize_boolean 1)" == 1 ]] \
+[[ "$(nexus_hilbert_normalize_boolean 1)" == 1 ]] \
     || fail "boolean 1 did not enable permission repair"
-[[ "$(ongrid_normalize_boolean TRUE)" == 1 ]] \
+[[ "$(nexus_hilbert_normalize_boolean TRUE)" == 1 ]] \
     || fail "boolean TRUE did not enable permission repair"
-if ongrid_normalize_boolean invalid >/dev/null; then
+if nexus_hilbert_normalize_boolean invalid >/dev/null; then
     fail "invalid boolean value was accepted"
 fi
 
 chown_should_fail=1
-if ongrid_repair_data_permissions_if_enabled 1 "$data_dir" 2>"$tmp_dir/chown-error.log"; then
+if nexus_hilbert_repair_data_permissions_if_enabled 1 "$data_dir" 2>"$tmp_dir/chown-error.log"; then
     fail "explicit repair ignored recursive chown failures"
 fi
 grep -Fq '[ERROR] could not recursively set owner' "$tmp_dir/chown-error.log" \
@@ -224,7 +224,7 @@ grep -Fq '[ERROR] could not recursively set owner' "$tmp_dir/chown-error.log" \
 chown_should_fail=0
 
 chmod_should_fail=1
-if ongrid_repair_data_permissions_if_enabled 1 "$data_dir" 2>"$tmp_dir/chmod-error.log"; then
+if nexus_hilbert_repair_data_permissions_if_enabled 1 "$data_dir" 2>"$tmp_dir/chmod-error.log"; then
     fail "explicit repair ignored recursive chmod failures"
 fi
 grep -Fq '[ERROR] could not recursively set mode 0755' "$tmp_dir/chmod-error.log" \
@@ -235,7 +235,7 @@ install_dir="$tmp_dir/install root"
 mkdir -p "$install_dir"
 : >"$docker_log"
 chown_should_fail=1
-if ongrid_repair_data_permissions_or_restore \
+if nexus_hilbert_repair_data_permissions_or_restore \
     1 "$data_dir" "$install_dir" \
     >"$tmp_dir/recovery.out" 2>"$tmp_dir/recovery.log"; then
     fail "permission repair failure returned success after recovery"
@@ -244,7 +244,7 @@ grep -Fqx "$install_dir|docker compose --env-file .env up -d" "$docker_log" \
     || fail "permission repair failure did not start the existing Compose stack"
 
 : >"$docker_log"
-ongrid_repair_data_permissions_or_restore 0 "$data_dir" "$install_dir" \
+nexus_hilbert_repair_data_permissions_or_restore 0 "$data_dir" "$install_dir" \
     || fail "disabled permission repair unexpectedly failed"
 [[ ! -s "$docker_log" ]] \
     || fail "disabled permission repair unnecessarily restored the Compose stack"
@@ -252,7 +252,7 @@ chown_should_fail=0
 
 : >"$docker_log"
 docker_should_fail=1
-if ongrid_restore_existing_stack "$install_dir" 2>"$tmp_dir/restore-error.log"; then
+if nexus_hilbert_restore_existing_stack "$install_dir" 2>"$tmp_dir/restore-error.log"; then
     fail "Compose recovery ignored docker failure"
 fi
 grep -Fq '[ERROR] failed to restore the existing stack' "$tmp_dir/restore-error.log" \
@@ -264,7 +264,7 @@ edge_backup_dir="$tmp_dir/edge backup"
 mkdir -p "$edge_install_dir/edge" "$edge_backup_dir/edge"
 printf 'new edge\n' >"$edge_install_dir/edge/version"
 printf 'old edge\n' >"$edge_backup_dir/edge/version"
-ongrid_restore_edge_directory "$edge_install_dir" "$edge_backup_dir" \
+nexus_hilbert_restore_edge_directory "$edge_install_dir" "$edge_backup_dir" \
     || fail "Edge rollback helper rejected a valid backup"
 grep -Fqx 'old edge' "$edge_install_dir/edge/version" \
     || fail "Edge rollback helper did not restore the previous directory"
@@ -274,7 +274,7 @@ grep -Fqx 'old edge' "$edge_install_dir/edge/version" \
 missing_backup="$tmp_dir/missing edge backup"
 mkdir -p "$missing_backup"
 printf 'current edge\n' >"$edge_install_dir/edge/version"
-if ongrid_restore_edge_directory "$edge_install_dir" "$missing_backup" \
+if nexus_hilbert_restore_edge_directory "$edge_install_dir" "$missing_backup" \
     >"$tmp_dir/edge-restore.out" 2>"$tmp_dir/edge-restore.log"; then
     fail "Edge rollback helper accepted a missing backup"
 fi
@@ -286,7 +286,7 @@ grep -Fq '[ERROR] previous Edge directory is missing' "$tmp_dir/edge-restore.log
 : >"$docker_log"
 chown_should_fail=1
 stat_owner_state=wrong
-if ongrid_prepare_data_directories_or_restore \
+if nexus_hilbert_prepare_data_directories_or_restore \
     "$data_dir" "$log_dir" "$install_dir" \
     >"$tmp_dir/prepare-recovery.out" 2>"$tmp_dir/prepare-recovery.log"; then
     fail "post-stop directory preparation failure returned success after recovery"
@@ -298,37 +298,37 @@ stat_owner_state=expected
 
 grep -Fq -- '--repair-permissions' "$upgrade_script" \
     || fail "upgrade.sh does not expose the explicit repair flag"
-grep -Fq 'REPAIR_PERMISSIONS=$(ongrid_normalize_boolean "$REPAIR_PERMISSIONS_RAW")' "$upgrade_script" \
+grep -Fq 'REPAIR_PERMISSIONS=$(nexus_hilbert_normalize_boolean "$REPAIR_PERMISSIONS_RAW")' "$upgrade_script" \
     || fail "upgrade.sh does not normalize the permission-repair setting"
 if grep -Fq '[[ -n "$REPAIR_PERMISSIONS" ]]' "$upgrade_script"; then
     fail "upgrade.sh still treats every non-empty permission-repair value as enabled"
 fi
-grep -Fq 'ongrid_prepare_data_directories "$ONGRID_DATA_DIR" "$ONGRID_LOG_DIR"' "$upgrade_script" \
+grep -Fq 'nexus_hilbert_prepare_data_directories "$NEXUS_HILBERT_DATA_DIR" "$NEXUS_HILBERT_LOG_DIR"' "$upgrade_script" \
     || fail "upgrade.sh does not validate directories before stopping the stack"
-grep -Fq 'ongrid_prepare_data_directories_or_restore' "$upgrade_script" \
+grep -Fq 'nexus_hilbert_prepare_data_directories_or_restore' "$upgrade_script" \
     || fail "upgrade.sh does not use the tested post-stop preparation recovery path"
-grep -Fq 'ongrid_repair_data_permissions_or_restore' "$upgrade_script" \
+grep -Fq 'nexus_hilbert_repair_data_permissions_or_restore' "$upgrade_script" \
     || fail "upgrade.sh does not use the tested repair-and-recovery path"
-grep -Fq 'ongrid_restore_existing_stack "$INSTALL_DIR"' "$upgrade_script" \
+grep -Fq 'nexus_hilbert_restore_existing_stack "$INSTALL_DIR"' "$upgrade_script" \
     || fail "upgrade.sh does not restore the existing stack after preparation failure"
-grep -Fq 'ongrid_restore_edge_directory "$INSTALL_DIR" "$EDGE_BACKUP_DIR"' "$upgrade_script" \
+grep -Fq 'nexus_hilbert_restore_edge_directory "$INSTALL_DIR" "$EDGE_BACKUP_DIR"' "$upgrade_script" \
     || fail "upgrade.sh does not restore the previous Edge directory after a post-swap failure"
-grep -Fq 'upgrade health check failed: ongrid or CMDB did not become healthy within 90s' "$upgrade_script" \
+grep -Fq 'upgrade health check failed: Nexus Hilbert manager or CMDB did not become healthy within 90s' "$upgrade_script" \
     || fail "upgrade.sh still reports a failed health check as a warning"
 grep -Fq 'manual Edge rollback: rm -rf --' "$upgrade_script" \
     || fail "upgrade.sh does not print an actionable Edge rollback command"
-grep -Fq 'docker compose --env-file .env up -d --force-recreate ongrid nginx' "$upgrade_script" \
+grep -Fq 'docker compose --env-file .env up -d --force-recreate nexus-hilbert-manager nginx' "$upgrade_script" \
     || fail "manual Edge rollback does not recreate containers with Edge bind mounts"
 grep -Fq 'trap - ERR' "$upgrade_script" \
     || fail "upgrade.sh health failure can trigger a partial automatic Edge-only rollback"
-grep -Fq 'for d in /tmp/ongrid-v*-linux /tmp/ongrid-v*-linux-*; do' "$upgrade_script" \
+grep -Fq 'for d in /tmp/nexus-hilbert-v*-linux /tmp/nexus-hilbert-v*-linux-* /tmp/ongrid-v*-linux /tmp/ongrid-v*-linux-*; do' "$upgrade_script" \
     || fail "upgrade.sh does not prune both universal and legacy extracted release directories"
-grep -Fq '"$INSTALL_DIR"/ongrid-v*-linux.tar.xz' "$upgrade_script" \
+grep -Fq '"$INSTALL_DIR"/nexus-hilbert-v*-linux.tar.xz' "$upgrade_script" \
     || fail "upgrade.sh does not include universal xz release packages in retention cleanup"
-grep -Fq '"$INSTALL_DIR"/ongrid-v*-linux-*.tar.xz' "$upgrade_script" \
+grep -Fq '"$INSTALL_DIR"/nexus-hilbert-v*-linux-*.tar.xz' "$upgrade_script" \
     || fail "upgrade.sh no longer includes legacy architecture-specific xz packages in cleanup"
 for persistent_dir in mysql prometheus loki tempo grafana skills pages packet-captures chat-attachments tool-results workspace tools; do
-    if grep -Eq "chown -R .*ONGRID_DATA_DIR/${persistent_dir}" "$upgrade_script"; then
+    if grep -Eq "chown -R .*NEXUS_HILBERT_DATA_DIR/${persistent_dir}" "$upgrade_script"; then
         fail "upgrade.sh directly recurses through $persistent_dir outside the repair helper"
     fi
 done

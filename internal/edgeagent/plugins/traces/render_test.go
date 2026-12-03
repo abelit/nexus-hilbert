@@ -9,17 +9,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 	"gopkg.in/yaml.v3"
 )
 
 // TestRenderedStandaloneConfigAcceptedByCollector is an opt-in compatibility
 // check against the exact bundled otelcol-contrib version. Compatibility jobs
-// may set ONGRID_TEST_OTELCOL_BINARY; ordinary unit-test runs skip it.
+// may set NEXUS_HILBERT_TEST_OTELCOL_BINARY; ordinary unit-test runs skip it.
 func TestRenderedStandaloneConfigAcceptedByCollector(t *testing.T) {
-	binary := strings.TrimSpace(os.Getenv("ONGRID_TEST_OTELCOL_BINARY"))
+	binary := strings.TrimSpace(envcompat.Get("TEST_OTELCOL_BINARY"))
 	if binary == "" {
-		t.Skip("ONGRID_TEST_OTELCOL_BINARY is not set")
+		t.Skip("NEXUS_HILBERT_TEST_OTELCOL_BINARY is not set")
 	}
 	raw, err := render(plugins.PluginConfig{
 		Enabled:  true,
@@ -95,7 +96,7 @@ func TestRenderHappyPath(t *testing.T) {
 		// Resource attribute injection: device_id is the load-bearing label.
 		"key: device_id",
 		`value: "42"`,
-		"key: ongrid_source",
+		"key: nexus_hilbert_source",
 		// Extra attribute echoes through.
 		"key: deployment_env",
 		// Pipeline shape: traces only, otlp -> resource/device -> batch ->

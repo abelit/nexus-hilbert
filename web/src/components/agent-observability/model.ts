@@ -27,7 +27,7 @@ export function runTitle(run: AgentRun) {
 }
 
 export function reasoningEffort(step: AgentStep): string | null {
-  const value = step.attributes['ongrid.llm.reasoning_effort'];
+  const value = step.attributes['nexus_hilbert.llm.reasoning_effort'];
   if (typeof value !== 'string' || !value.trim()) return null;
   const labels: Record<string, string> = {
     default: 'Default', none: 'Off', enabled: 'On', minimal: 'Minimal',

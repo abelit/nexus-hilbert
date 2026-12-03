@@ -1,8 +1,8 @@
 syntax = "proto3";
-package ongrid.manager.approval.v1;
+package nexus.hilbert.manager.approval.v1;
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/struct.proto";
-option go_package = "github.com/ongridio/ongrid/api/gen/manager/approval/v1;approvalv1";
+option go_package = "github.com/abelit/nexus-hilbert/api/gen/manager/approval/v1;approvalv1";
 
 // Approval is the read-only record returned by the existing approval inbox.
 // Runtime ownership is assigned by the producer, never by the approver.

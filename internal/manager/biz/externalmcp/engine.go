@@ -14,14 +14,14 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/ongridio/ongrid/internal/manager/biz/approval"
-	operation "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	approvalmodel "github.com/ongridio/ongrid/internal/manager/model/approval"
-	"github.com/ongridio/ongrid/internal/pkg/auditctx"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/integrationauth"
-	"github.com/ongridio/ongrid/internal/pkg/secretbox"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/approval"
+	operation "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	approvalmodel "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
+	"github.com/abelit/nexus-hilbert/internal/pkg/auditctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/secretbox"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 const Source = "external_mcp"
@@ -139,7 +139,7 @@ func (e *Engine) Call(ctx context.Context, identity integrationauth.Identity, na
 	if runErr != nil {
 		data = nil
 	}
-	result := Result{SchemaVersion: "1", RequestID: requestID, Status: "ok", ObservedAt: time.Now().UTC(), Source: "ongrid." + name, Scope: "deployment", Data: data, Completeness: "unknown"}
+	result := Result{SchemaVersion: "1", RequestID: requestID, Status: "ok", ObservedAt: time.Now().UTC(), Source: "nexus-hilbert." + name, Scope: "deployment", Data: data, Completeness: "unknown"}
 	annotateResult(&result, data)
 	if name == "query_devices" || name == "query_incidents" {
 		result.Warnings = append(result.Warnings, "CANDIDATE_WINDOW_LIMITED")

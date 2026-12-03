@@ -9,7 +9,7 @@ vi.mock('@/api/monitorPanels', () => ({ listMonitorPanels: vi.fn(async () => [])
 vi.mock('@/lib/drilldown', () => ({ fetchGrafanaRootURL: vi.fn(async () => ''), openObservabilityUrl: vi.fn() }));
 
 it('applies custom bounds to panels, keeps them fixed on refresh and returns to a rolling preset', async () => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   render(<MemoryRouter initialEntries={['/monitor?refresh=0']}><MonitorPage /></MemoryRouter>);
   const original = screen.getByTestId('panel-window').textContent;
   fireEvent.click(screen.getByRole('button', { name: '时间范围' }));

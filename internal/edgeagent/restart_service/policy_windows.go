@@ -9,10 +9,10 @@
 // than unit names. The wire method and request/response shapes are
 // unchanged, so the manager-side BaseTool and reviewer flow work as-is.
 //
-// Policy file: C:\ProgramData\ongrid-edge\restart-policy.json
+// Policy file: C:\ProgramData\nexus-hilbert-edge\restart-policy.json
 //
 //	{
-//	  "allowed_services": ["W3SVC", "MySQL", "Redis", "nginx", "ongrid"],
+//	  "allowed_services": ["W3SVC", "MySQL", "Redis", "nginx", "nexus-hilbert-edge"],
 //	  "mocked": false
 //	}
 //
@@ -33,9 +33,9 @@ import (
 
 const (
 	// defaultPolicyPath is the operator-owned restart allow-list. The
-	// installer creates C:\ProgramData\ongrid-edge with a SYSTEM +
+	// installer creates C:\ProgramData\nexus-hilbert-edge with a SYSTEM +
 	// Administrators ACL, so a standard user cannot widen the list.
-	defaultPolicyPath = `C:\ProgramData\ongrid-edge\restart-policy.json`
+	defaultPolicyPath = `C:\ProgramData\nexus-hilbert-edge\restart-policy.json`
 
 	// maxServiceNameLen bounds the canonicalised name. Windows SCM allows
 	// up to 256 characters; the edge is deliberately stricter because no
@@ -74,7 +74,7 @@ func DefaultSandboxConfig() *SandboxConfig {
 			"MySQL",
 			"Redis",
 			"nginx",
-			"ongrid",
+			"nexus-hilbert-edge",
 		},
 		Mocked: false,
 	}

@@ -25,7 +25,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/prom"
+	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
 )
 
 // ProviderConfig describes one configured upstream. Models is the

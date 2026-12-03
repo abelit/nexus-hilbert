@@ -2,7 +2,7 @@ package store
 
 import (
 	"fmt"
-	"os"
+
 	"strings"
 	"testing"
 
@@ -13,7 +13,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/device"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 )
 
 func TestMigrateUpgradesDeviceRolesSQLite(t *testing.T) {
@@ -25,13 +26,13 @@ func TestMigrateUpgradesDeviceRolesSQLite(t *testing.T) {
 }
 
 func TestMigrateUpgradesDeviceRolesMySQL(t *testing.T) {
-	dsn := os.Getenv("ONGRID_TEST_MYSQL_DSN")
+	dsn := envcompat.Get("TEST_MYSQL_DSN")
 	if dsn == "" {
-		t.Skip("set ONGRID_TEST_MYSQL_DSN to run MySQL upgrade regression")
+		t.Skip("set NEXUS_HILBERT_TEST_MYSQL_DSN to run MySQL upgrade regression")
 	}
 	cfg, err := driver.ParseDSN(dsn)
 	if err != nil {
-		t.Fatal("invalid ONGRID_TEST_MYSQL_DSN")
+		t.Fatal("invalid NEXUS_HILBERT_TEST_MYSQL_DSN")
 	}
 	cfg.DBName = ""
 	cfg.ParseTime = true

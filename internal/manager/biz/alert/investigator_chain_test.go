@@ -1,7 +1,7 @@
 package alert
 
 import (
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 	"testing"
 )
 

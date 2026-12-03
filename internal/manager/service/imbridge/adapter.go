@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/chatprotocol"
-	svcaiops "github.com/ongridio/ongrid/internal/manager/service/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/chatprotocol"
+	svcaiops "github.com/abelit/nexus-hilbert/internal/manager/service/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 // LLMDefaultProvider returns the cluster-wide default LLM provider id +

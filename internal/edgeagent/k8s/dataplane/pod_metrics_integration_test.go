@@ -15,13 +15,14 @@ import (
 	"time"
 
 	"github.com/golang/snappy"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 	"google.golang.org/protobuf/encoding/protowire"
 )
 
 func TestPodMetricsPreservesTargetInfo(t *testing.T) {
-	binary := os.Getenv("ONGRID_TEST_OTELCOL_BINARY")
+	binary := envcompat.Get("TEST_OTELCOL_BINARY")
 	if binary == "" {
-		t.Skip("requires the bundled Collector via ONGRID_TEST_OTELCOL_BINARY")
+		t.Skip("requires the bundled Collector via NEXUS_HILBERT_TEST_OTELCOL_BINARY")
 	}
 	var mu sync.Mutex
 	seen := map[string]map[string]string{}
@@ -73,8 +74,8 @@ app_requests_total{route="/work"} 9
 			t.Fatal(err)
 		}
 	}
-	t.Setenv("ONGRID_K8S_METRICS_INTERVAL", "1s")
-	t.Setenv("ONGRID_K8S_METRICS_TIMEOUT", "1s")
+	t.Setenv("NEXUS_HILBERT_K8S_METRICS_INTERVAL", "1s")
+	t.Setenv("NEXUS_HILBERT_K8S_METRICS_TIMEOUT", "1s")
 	configs, err := (&podMetricsFetcher{dir: dir}).Fetch(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -132,7 +133,7 @@ app_requests_total{route="/work"} 9
 	mu.Lock()
 	defer mu.Unlock()
 	for _, name := range []string{"target_info", "app_requests_total"} {
-		for label, want := range map[string]string{"cluster_id": "7", "ongrid_source": "k8s:app-metrics", "namespace": "shop", "pod": "orders-one"} {
+		for label, want := range map[string]string{"cluster_id": "7", "nexus_hilbert_source": "k8s:app-metrics", "namespace": "shop", "pod": "orders-one"} {
 			if got := seen[name][label]; got != want {
 				t.Errorf("%s label %s = %q, want %q", name, label, got, want)
 			}

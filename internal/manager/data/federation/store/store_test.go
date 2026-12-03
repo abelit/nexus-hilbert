@@ -13,10 +13,10 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/federation"
-	model "github.com/ongridio/ongrid/internal/manager/model/federation"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/secretbox"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/federation"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/federation"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/secretbox"
 )
 
 func newTestRepo(t *testing.T) *Repo {

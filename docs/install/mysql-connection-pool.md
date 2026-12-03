@@ -6,8 +6,8 @@ Manager 共用一个 MySQL 连接池。并发请求超过池上限时，会等�
 
 | 环境变量 | 默认值 | 约束 |
 | --- | --- | --- |
-| `ONGRID_DB_MAX_OPEN_CONNS` | `50` | 每个 Manager 的最大连接数，必须为正整数 |
-| `ONGRID_DB_MAX_IDLE_CONNS` | `10` | 最多保留的空闲连接数，必须为正整数，且不超过最大连接数 |
+| `NEXUS_HILBERT_DB_MAX_OPEN_CONNS` | `50` | 每个 Manager 的最大连接数，必须为正整数 |
+| `NEXUS_HILBERT_DB_MAX_IDLE_CONNS` | `10` | 最多保留的空闲连接数，必须为正整数，且不超过最大连接数 |
 
 未配置时使用默认值。无效值会使 Manager 启动失败，不会退回无限连接。MySQL 连接空闲满 1 分钟后回收，连接最长复用 3 分钟；这些期限不会中断正在执行的查询。SQLite 不使用上述池设置。
 
@@ -16,12 +16,12 @@ Manager 共用一个 MySQL 连接池。并发请求超过池上限时，会等�
 Docker Compose 用户在安装目录的 `.env` 中设置参数，然后重建 Manager 容器以加载环境变量：
 
 ```dotenv
-ONGRID_DB_MAX_OPEN_CONNS=50
-ONGRID_DB_MAX_IDLE_CONNS=10
+NEXUS_HILBERT_DB_MAX_OPEN_CONNS=50
+NEXUS_HILBERT_DB_MAX_IDLE_CONNS=10
 ```
 
 ```sh
-docker compose up -d --no-deps ongrid
+docker compose up -d --no-deps nexus-hilbert
 ```
 
 原生部署把同名变量放入 Manager 的启动环境，然后重启 Manager。无需修改数据库 schema。连接复用及等待行为使用 Go 标准库的 [database/sql 连接池](https://go.dev/doc/database/manage-connections)。
@@ -35,7 +35,7 @@ docker compose up -d --no-deps ongrid
 ## 验证与排查
 
 1. 查看 Manager 启动日志中的 `max_open_conns` 和 `max_idle_conns`，确认配置生效。
-2. 观察 `ongrid_db_pool_open_connections`、`ongrid_db_pool_in_use`、`ongrid_db_pool_idle`、`ongrid_db_pool_wait_count_total`。短时等待不等于故障；持续等待应结合 API 延迟、错误和慢查询分析。
+2. 观察 `nexus_hilbert_db_pool_open_connections`、`nexus_hilbert_db_pool_in_use`、`nexus_hilbert_db_pool_idle`、`nexus_hilbert_db_pool_wait_count_total`。短时等待不等于故障；持续等待应结合 API 延迟、错误和慢查询分析。
 3. 核对 MySQL 当前连接及新增拒绝连接数。`Max_used_connections` 是历史峰值，不能单独证明当前连接仍然耗尽：
 
    ```sql
@@ -49,7 +49,7 @@ docker compose up -d --no-deps ongrid
 4. 在隔离环境执行 220 台设备并发注册、3 轮并发心跳，以及池满时的取消和恢复测试。此命令会创建并清理独立的 MySQL 容器：
 
    ```sh
-   ONGRID_TEST_DB_POOL=1 go test -race -tags=integration ./tests/integration -run '^TestMySQLPoolHeartbeatBurst$' -count=1 -v
+   NEXUS_HILBERT_TEST_DB_POOL=1 go test -race -tags=integration ./tests/integration -run '^TestMySQLPoolHeartbeatBurst$' -count=1 -v
    ```
 
 现场验收还需覆盖正常采集和页面请求，并确认短暂故障后心跳恢复、没有持续重注册放大负载。慢查询、锁等待、数据库资源不足可能仍导致排队或超时；不能只提高连接上限。

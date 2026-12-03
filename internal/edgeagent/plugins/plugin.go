@@ -13,13 +13,13 @@ import (
 	"context"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
 )
 
 // Plugin is what every edge capability implements. The Supervisor calls
 // these in lifecycle order: Configure → Start → (HealthSnapshot)* → Stop.
 //
-// In-process plugins (e.g. metrics) run as a goroutine inside ongrid-edge.
+// In-process plugins (e.g. metrics) run as a goroutine inside nexus-hilbert-edge.
 // Subprocess plugins (e.g. logs/traces via otelcol-contrib) wrap a child
 // process via SubprocessPlugin. From the Supervisor's view both are
 // uniform.

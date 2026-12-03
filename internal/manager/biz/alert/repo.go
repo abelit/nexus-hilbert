@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 )
 
 type IncidentFilter struct {
@@ -76,7 +76,7 @@ type Repo interface {
 	GetChannelByID(ctx context.Context, id uint64) (*model.Channel, error)
 	ListEnabledChannels(ctx context.Context) ([]*model.Channel, error)
 	// ListChannels returns the paged channel set used by the settings UI.
-	// PR-A seeds rows from ONGRID_NOTIFY_* env vars; PR-D unlocks CRUD.
+	// PR-A seeds rows from NEXUS_HILBERT_NOTIFY_* env vars; PR-D unlocks CRUD.
 	ListChannels(ctx context.Context, filter ChannelFilter) ([]*model.Channel, error)
 	// CreateChannel inserts a UI-supplied notification channel row.
 	CreateChannel(ctx context.Context, in *model.Channel) error

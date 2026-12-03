@@ -24,8 +24,8 @@ import (
 	"strings"
 	"sync"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/setting"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Repo is the persistence surface the service depends on. The concrete
@@ -237,7 +237,7 @@ func validateSetting(category, key, value string) error {
 }
 
 // validateEdgeSetting validates the Edge install entry points shown in the
-// UI. Values are base URLs such as https://ongrid.example.com or
+// UI. Values are base URLs such as https://nexus-hilbert.example.com or
 // https://10.0.0.10:8443; an empty value clears the setting so the UI falls
 // back to the browser's current host.
 func validateEdgeSetting(key, value string) error {
@@ -262,7 +262,7 @@ func validateInstallBaseURL(key, value string) error {
 	}
 	parsed, err := url.Parse(value)
 	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
-		return fmt.Errorf("%w: %s must be an absolute URL such as https://ongrid.example.com", errs.ErrInvalid, key)
+		return fmt.Errorf("%w: %s must be an absolute URL such as https://nexus-hilbert.example.com", errs.ErrInvalid, key)
 	}
 	scheme := strings.ToLower(parsed.Scheme)
 	if scheme != "http" && scheme != "https" {

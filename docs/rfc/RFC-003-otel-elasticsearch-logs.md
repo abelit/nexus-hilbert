@@ -69,7 +69,7 @@ Basic Auth 的 Edge 写凭证通过独立的 `elasticsearch_basic_auth` secret s
 
 - 当前制品只使用 OTel logs pipeline，不保留 Promtail 备用运行路径。
 - OTel 复用现有 checkpoint 语义避免进程重启后全量重读。
-- 需要紧急回退时回到上一 Ongrid 发布版本，而不是在当前版本维护双采集兼容层。
+- 需要紧急回退时回到上一 Nexus Hilbert 发布版本，而不是在当前版本维护双采集兼容层。
 
 ### 8. 日志告警迁移
 

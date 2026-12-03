@@ -142,7 +142,7 @@ func TestOpenRDPProxiesTLSAndRelaysBytes(t *testing.T) {
 	h := &Handler{
 		tickets:  map[string]shellTicket{},
 		failures: map[string]authFailures{},
-		// The fake RDP server consumes the ONGRID-TARGET preface itself,
+		// The fake RDP server consumes the NEXUS-HILBERT-TARGET preface itself,
 		// exactly like the real edge forwarder.
 		streamer: streamerFunc(func(_ context.Context, _ uint64) (io.ReadWriteCloser, error) {
 			return net.Dial("tcp", server.Addr())
@@ -304,8 +304,8 @@ func (s *fakeRDPServer) serve(cert tls.Certificate) {
 func (s *fakeRDPServer) handle(conn net.Conn, cert tls.Certificate) {
 	defer conn.Close()
 	// The real edge consumes the target preface; drop it here as well.
-	// (The manager always writes "ONGRID-TARGET 127.0.0.1:3389\n" first.)
-	line := make([]byte, len("ONGRID-TARGET 127.0.0.1:3389\n"))
+	// (The manager always writes "NEXUS-HILBERT-TARGET 127.0.0.1:3389\n" first.)
+	line := make([]byte, len("NEXUS-HILBERT-TARGET 127.0.0.1:3389\n"))
 	if _, err := io.ReadFull(conn, line); err != nil {
 		return
 	}

@@ -49,7 +49,7 @@ cat /proc/meminfo | grep -E '^Swap'
 # 按 RSS（驻留内存）倒排
 ps -eo pid,user,rss,vsz,comm --sort=-rss | head -15
 
-# ongrid 工具
+# Nexus Hilbert 工具
 # get_host_processes(device_ids=[N], sort_by=mem, top_n=10)
 ```
 

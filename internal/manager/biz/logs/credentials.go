@@ -8,8 +8,8 @@ import (
 	"strings"
 	"unicode"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/logs"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/logs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 const (

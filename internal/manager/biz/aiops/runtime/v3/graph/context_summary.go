@@ -22,8 +22,8 @@ import (
 	"github.com/google/uuid"
 	openai "github.com/sashabaranov/go-openai"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
 func summaryMessage(s string) *schema.Message {
@@ -299,7 +299,7 @@ func (m *windowModel) summarize(ctx context.Context, previous string, part []*sc
 			}
 		}
 		// Reasoning and visible notes share the provider's completion allowance.
-		options := append(slices.Clone(opts), model.WithToolChoice(schema.ToolChoiceForbidden), model.WithTools([]*schema.ToolInfo{}), model.WithMaxTokens(out), llm.WithReasoningEffort(""))
+		options := append(slices.Clone(opts), model.WithToolChoice(schema.ToolChoiceForbidden), model.WithTools([]*schema.ToolInfo{}), model.WithMaxTokens(out), llm.WithReasoningEffort(""), llm.WithGenerationProgress(nil))
 		reply, e := m.generateSummary(ctx, messages, options)
 		if e != nil {
 			if errors.Is(e, context.DeadlineExceeded) && ctx.Err() == nil {

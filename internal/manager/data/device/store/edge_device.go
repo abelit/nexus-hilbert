@@ -3,15 +3,15 @@ package store
 import (
 	"context"
 	"errors"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
 
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	model "github.com/ongridio/ongrid/internal/manager/model/device"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // EdgeDeviceRepo is the GORM-backed biz/device.EdgeDeviceRepo.

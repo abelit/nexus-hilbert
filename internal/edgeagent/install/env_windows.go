@@ -15,7 +15,7 @@ type RegistryEnvWriter struct {
 }
 
 // NewEnvWriter 创建注册表 EnvWriter。
-// regPath 是服务注册表路径（如 `SYSTEM\CurrentControlSet\Services\ongrid-edge`）。
+// regPath 是服务注册表路径（如 `SYSTEM\CurrentControlSet\Services\nexus-hilbert-edge`）。
 func NewEnvWriter(regPath string) EnvWriter {
 	return &RegistryEnvWriter{regPath: regPath}
 }

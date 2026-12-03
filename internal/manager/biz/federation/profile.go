@@ -1,6 +1,6 @@
 package federation
 
-import model "github.com/ongridio/ongrid/internal/manager/model/federation"
+import model "github.com/abelit/nexus-hilbert/internal/manager/model/federation"
 
 // SourceProfile is the only kind-specific data the shared module needs. The
 // differences between an external alert source and an ITSM ticket source are

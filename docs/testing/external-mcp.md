@@ -17,7 +17,7 @@
 
 ## 已有本机环境更新（历史）
 
-同日按用户要求更新现有 `ongrid-native-deps` Compose 项目的 Manager 和 nginx。当前实际环境为 OrbStack 容器；沿用全部既有配置、数据库、挂载与 Edge，只有两个镜像引用和三个 MCP 环境变量变化。
+同日按用户要求更新现有 `nexus-hilbert-native-deps` Compose 项目的 Manager 和 nginx。当前实际环境为 OrbStack 容器；沿用全部既有配置、数据库、挂载与 Edge，只有两个镜像引用和三个 MCP 环境变量变化。
 
 - 当时 Manager 版本：`dev-external-mcp-20261029.1`；Web 版本：`dev-external-mcp-20261029.3`，Linux ARM64。第二次更新新增 Token 编辑及删除，第三次统一名称为“MCP 访问 / MCP access”；第四次扩展能力目录和权限，第五次修正审批页面窄屏布局及参数可读性。2026-10-29 的 Web 更新增加批量权限选择并区分审批与审计名称；批量选择按用户要求改为单个“全选”复选框。Token 列表移除完整权限字符串，详细权限仍通过编辑弹窗查看和调整。随后单独更新 Manager，修复分页工具的 JSON Schema。
 - 页面：`https://localhost:8443/settings/external-ai`；现有 PUBLIC_URL 对应的 MCP 地址已验证可达。
@@ -33,10 +33,10 @@
 
 ## 客户端确认策略（历史，已替换）
 
-按用户要求取消所有新外部 MCP 写请求的 Ongrid 二次审批，人工确认由 WorkBuddy 等客户端负责。专用资源工具、主机/Kubernetes 动作、通知/页面工具和平台 API 均经同一个操作入口按 PAT 权限执行。服务端不证明客户端是否弹出确认窗口；预检查、版本校验、幂等、加密和审计保持有效。
+按用户要求取消所有新外部 MCP 写请求的 Nexus Hilbert 二次审批，人工确认由 WorkBuddy 等客户端负责。专用资源工具、主机/Kubernetes 动作、通知/页面工具和平台 API 均经同一个操作入口按 PAT 权限执行。服务端不证明客户端是否弹出确认窗口；预检查、版本校验、幂等、加密和审计保持有效。
 
 - 本机 Manager 更新至 `dev-external-mcp-20261029.2`，Web 更新至 `dev-external-mcp-20261029.4`。仅更新两个镜像引用，保存配置和回滚快照；环境变量、挂载及 WorkBuddy 配置未改。
-- biz/service/server 三个 externalmcp 包及 `cmd/ongrid` 的 race 测试通过。回归确认 API 写入直接入队、不创建 Approval、请求仍加密、幂等重试不重复执行；旧审批的恢复和取消仍有效。
+- biz/service/server 三个 externalmcp 包及 `cmd/nexus-hilbert` 的 race 测试通过。回归确认 API 写入直接入队、不创建 Approval、请求仍加密、幂等重试不重复执行；旧审批的恢复和取消仍有效。
 - 真实 HTTPS / MySQL：只读 PAT 隐藏写工具且伪造写请求被拒；操作发现和 dry_run 返回 `approval_required=false`，预览不写入。独立临时拓扑节点创建及删除均无需平台审批即可成功，读回验证通过，同键重试返回原 Operation ID。
 - 两个临时 PAT 已删除，旧凭证访问返回 401；临时节点无残留。`/healthz` 与 `/readyz` 均为 200。
 - 前端 8 项测试、构建与 lint 通过（0 error、43 条既有 warning）。真实浏览器完成 390/768/1280/1920px × 中英文 × 深浅主题的页面及创建/编辑检查，共 32 个弹窗场景；确认说明可读且无溢出。本机真实页面已核对新文案，四套 Skill 格式校验通过。
@@ -47,8 +47,8 @@
 
 - WorkBuddy 5.9.3 日志显示首次发现工具失败：`list_monitor_panels` 和 `query_alert_rules` 的 `inputSchema.required` 为 `null`，客户端要求数组；紧随其后的连接尝试返回 HTTP 429，遮蔽了最初的 schema 错误。
 - 在共用 `objectSchema` 入口将无必填项编码为 `[]`；回归覆盖所有资源工具的公开 schema。修改前两个分页工具的测试失败，修改后 service/biz/server 三个 externalmcp 包的完整 race 测试通过。
-- 只更新 Ongrid Manager 镜像，保留原有 IP/PAT/owner 限流、并发与写入限制。未修改 WorkBuddy 的地址、Token 或任何配置。
-- 使用 WorkBuddy 已保存配置手动重连后，管理窗口显示 Ongrid `51/51 个工具已启用`；健康与就绪检查均返回 200。此结果只证明连接和发现，未通过 WorkBuddy 执行真实资源动作。
+- 只更新 Nexus Hilbert Manager 镜像，保留原有 IP/PAT/owner 限流、并发与写入限制。未修改 WorkBuddy 的地址、Token 或任何配置。
+- 使用 WorkBuddy 已保存配置手动重连后，管理窗口显示 Nexus Hilbert `51/51 个工具已启用`；健康与就绪检查均返回 200。此结果只证明连接和发现，未通过 WorkBuddy 执行真实资源动作。
 - 原有连续突发请求仍可能返回 429，应遵守 `Retry-After`；本次未提高限额，也不把单次重连成功当作任意重连压力验收。
 
 ## 平台能力扩展验收
@@ -100,10 +100,10 @@
 ```sh
 go test -race ./internal/iam/... ./internal/manager/biz/externalmcp \
   ./internal/manager/service/externalmcp ./internal/manager/biz/approval \
-  ./internal/manager/biz/audit ./internal/pkg/dbx ./internal/pkg/config ./cmd/ongrid
+  ./internal/manager/biz/audit ./internal/pkg/dbx ./internal/pkg/config ./cmd/nexus-hilbert
 
 # 使用专用测试数据库账号。测试创建随机库并在退出时删除，不使用生产 DSN。
-ONGRID_MCP_TEST_MYSQL_DSN='<isolated MySQL DSN with parseTime=true>' \
+NEXUS_HILBERT_MCP_TEST_MYSQL_DSN='<isolated MySQL DSN with parseTime=true>' \
   go test -race -count=1 ./internal/manager/biz/externalmcp
 
 cd web
@@ -153,13 +153,13 @@ server/biz externalmcp 与 iam/biz/integrationtoken 三个包的 race 通过。�
 
 10 项前端测试、前端构建通过；lint 为 0 error、43 条既有 warning。16 项真实 Chromium 回归覆盖 390/768/1280/1920px × 中英文 × 深浅主题，每项检查两个客户端页签、长地址、长名称、控件边界和键盘切换，见 [接入指南回归](../../web/e2e/external-mcp-guide.spec.ts)。本机真实页面另核对两个页签和深浅主题，实看截图并恢复显示偏好。
 
-本机仅更新 Web 为 `ongrid-web:dev-external-mcp-guide-20261029`；Manager 仍为 `dev-external-mcp-limits-20261029`，容器未替换。环境、挂载和端口保持一致，healthz/readyz 为 200。证据在本机 `output/deploy/external-mcp-20261028/mcp-client-guides-20261029/`。未新增实际客户端连接或重跑后端测试，未建 PR 或部署生产。
+本机仅更新 Web 为 `nexus-hilbert-web:dev-external-mcp-guide-20261029`；Manager 仍为 `dev-external-mcp-limits-20261029`，容器未替换。环境、挂载和端口保持一致，healthz/readyz 为 200。证据在本机 `output/deploy/external-mcp-20261028/mcp-client-guides-20261029/`。未新增实际客户端连接或重跑后端测试，未建 PR 或部署生产。
 
 ## 接入指南按需展示（2026-10-29）
 
 指南默认隐藏；点击「MCP 访问」页头的「接入指南」按钮后，在公共 Modal 中查看 WorkBuddy / 豆包工作指引。保留配置复制与弹窗内复制反馈。相关回归覆盖默认隐藏、打开、关闭、Escape、焦点返回和客户端切换；布局检查继续覆盖四档宽度、中英文及深浅主题。
 
-10 项前端测试、16 项 Chromium 回归及前端构建通过，lint 0 error、43 条既有 warning；本机页面和弹窗的深浅截图已实看。仅更新 Web 为 `ongrid-web:dev-external-mcp-guide-modal-20261029`，Manager 容器、环境、挂载和端口未变，healthz/readyz 为 200。证据与回滚方式在本机 `output/deploy/external-mcp-20261028/guide-modal-20261029/`。未提交、建 PR 或部署生产，未重跑后端与外部客户端调用。
+10 项前端测试、16 项 Chromium 回归及前端构建通过，lint 0 error、43 条既有 warning；本机页面和弹窗的深浅截图已实看。仅更新 Web 为 `nexus-hilbert-web:dev-external-mcp-guide-modal-20261029`，Manager 容器、环境、挂载和端口未变，healthz/readyz 为 200。证据与回滚方式在本机 `output/deploy/external-mcp-20261028/guide-modal-20261029/`。未提交、建 PR 或部署生产，未重跑后端与外部客户端调用。
 
 ## PR 前验证（2026-10-29）
 

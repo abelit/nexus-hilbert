@@ -32,8 +32,8 @@ export const etcdPack: InstalledPack = {
   display_name: 'etcd troubleshoot',
   version: '0.1.0',
   source: 'local',
-  source_url: '/var/lib/ongrid/uploads/etcd-troubleshoot',
-  install_path: '/var/lib/ongrid/packs/etcd-troubleshoot',
+  source_url: '/var/lib/nexus-hilbert/uploads/etcd-troubleshoot',
+  install_path: '/var/lib/nexus-hilbert/packs/etcd-troubleshoot',
   manifest_sha256: 'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789',
   signature_state: 'unsigned',
   capabilities: etcdCapabilities,
@@ -44,7 +44,7 @@ export const etcdPack: InstalledPack = {
 };
 
 export const registries: RegistryEntry[] = [
-  { name: 'ongrid-official', url: 'https://registry.ongrid.io', allowed: true },
+  { name: 'nexus-hilbert-official', url: 'https://registry.nexus-hilbert.io', allowed: true },
 ];
 
 export const registriesEmpty: RegistryEntry[] = [];

@@ -12,9 +12,9 @@ import (
 
 	"gorm.io/gorm"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
-	valuemodel "github.com/ongridio/ongrid/internal/cmdb/model/value"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	valuemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 )
 
 // Migrate registers the CI-side schema: the CI row, the relation edge, the

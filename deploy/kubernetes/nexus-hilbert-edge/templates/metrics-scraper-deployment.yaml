@@ -1,0 +1,180 @@
+{{- $mode := include "nexus-hilbert-edge.kubernetesMetricsMode" . -}}
+{{- $enabled := eq (include "nexus-hilbert-edge.kubernetesMetricsEnabled" .) "true" -}}
+{{- if and $enabled (eq $mode "scraper") }}
+{{- $metrics := default dict .Values.kubernetesMetrics -}}
+{{- $endpoint := include "nexus-hilbert-edge.kubernetesMetricsEndpoint" . -}}
+{{- $appDiscoveryEnabled := eq (include "nexus-hilbert-edge.kubernetesAppMetricsDiscoveryEnabled" .) "true" -}}
+{{- if ne (int (default 1 $metrics.replicas)) 1 -}}
+{{- fail "kubernetesMetrics.replicas must be 1 until scraper leader election or target sharding is implemented" -}}
+{{- end -}}
+{{- if or (lt (int (default 3 $metrics.maxRetries)) 1) (gt (int (default 3 $metrics.maxRetries)) 10) -}}
+{{- fail "kubernetesMetrics.maxRetries must be between 1 and 10" -}}
+{{- end -}}
+{{- if and (not $endpoint) (not $appDiscoveryEnabled) -}}
+{{- fail "kubernetesMetrics.mode=scraper requires an endpoint, kubeStateMetrics, or app discovery" -}}
+{{- end -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "nexus-hilbert-edge.fullname" . }}-metrics-scraper
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "nexus-hilbert-edge.labels" . | nindent 4 }}
+    app.kubernetes.io/component: metrics-scraper
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "nexus-hilbert-edge.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: metrics-scraper
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+      labels:
+        {{- include "nexus-hilbert-edge.labels" . | nindent 8 }}
+        app.kubernetes.io/component: metrics-scraper
+    spec:
+      serviceAccountName: {{ include "nexus-hilbert-edge.metricsScraperServiceAccount" . }}
+      automountServiceAccountToken: {{ $appDiscoveryEnabled }}
+      terminationGracePeriodSeconds: 30
+      {{- with .Values.image.architecture }}
+      nodeSelector:
+        kubernetes.io/arch: {{ . | quote }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: {{ .Values.podSecurity.runAsNonRoot }}
+        runAsUser: {{ .Values.podSecurity.runAsUser }}
+        runAsGroup: {{ .Values.podSecurity.runAsGroup }}
+        fsGroup: {{ .Values.podSecurity.fsGroup }}
+      containers:
+        - name: metrics-scraper
+          image: {{ include "nexus-hilbert-edge.image" . | quote }}
+          imagePullPolicy: {{ default "IfNotPresent" .Values.image.pullPolicy }}
+          workingDir: /
+          ports:
+            - name: diagnostics
+              containerPort: 9101
+              protocol: TCP
+          env:
+            - name: NEXUS_HILBERT_EDGE_MODE
+              value: k8s-metrics-scraper
+            - name: NEXUS_HILBERT_K8S_TELEMETRY_SECRET_DIR
+              value: /var/run/nexus-hilbert-telemetry
+            - name: NEXUS_HILBERT_K8S_METRICS_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
+                  key: k8s-metrics-endpoint
+            - name: NEXUS_HILBERT_K8S_METRICS_INTERVAL
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
+                  key: k8s-metrics-interval
+            - name: NEXUS_HILBERT_K8S_METRICS_TIMEOUT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
+                  key: k8s-metrics-timeout
+            - name: NEXUS_HILBERT_K8S_METRICS_PUSH_TIMEOUT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
+                  key: k8s-metrics-push-timeout
+            - name: NEXUS_HILBERT_K8S_METRICS_SAMPLE_LIMIT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
+                  key: k8s-metrics-sample-limit
+            - name: NEXUS_HILBERT_K8S_METRICS_BATCH_SAMPLE_LIMIT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
+                  key: k8s-metrics-batch-sample-limit
+            - name: NEXUS_HILBERT_K8S_METRICS_BATCH_BYTE_LIMIT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
+                  key: k8s-metrics-batch-byte-limit
+            - name: NEXUS_HILBERT_K8S_METRICS_MAX_RETRIES
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
+                  key: k8s-metrics-max-retries
+            - name: NEXUS_HILBERT_K8S_METRICS_RETRY_BACKOFF
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
+                  key: k8s-metrics-retry-backoff
+            - name: NEXUS_HILBERT_K8S_APP_METRICS_DISCOVERY
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "nexus-hilbert-edge.fullname" . }}-config
+                  key: k8s-app-metrics-discovery
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: diagnostics
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 2
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: diagnostics
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: diagnostics
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 2
+          resources:
+            {{- toYaml $metrics.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            {{- if $appDiscoveryEnabled }}
+            - name: pod-metrics-work
+              mountPath: /var/lib/nexus-hilbert-edge/plugins
+            {{- end }}
+            - name: telemetry-credentials
+              mountPath: /var/run/nexus-hilbert-telemetry
+              readOnly: true
+      volumes:
+        {{- if $appDiscoveryEnabled }}
+        - name: pod-metrics-work
+          emptyDir: {}
+        {{- end }}
+        - name: telemetry-credentials
+          secret:
+            secretName: {{ include "nexus-hilbert-edge.telemetryCredentialSecretName" . }}
+            # Old controllers have no scope yet. Missing data must not block KSM.
+            optional: true
+            items:
+              - key: telemetry-app-metrics-scope
+                path: telemetry-app-metrics-scope
+              - key: telemetry-cluster-id
+                path: telemetry-cluster-id
+              - key: telemetry-remote-write-endpoint
+                path: telemetry-remote-write-endpoint
+              - key: telemetry-remote-write-bearer
+                path: telemetry-remote-write-bearer
+              - key: telemetry-remote-write-basic-user
+                path: telemetry-remote-write-basic-user
+              - key: telemetry-remote-write-basic-pass
+                path: telemetry-remote-write-basic-pass
+              - key: telemetry-remote-write-tls-insecure
+                path: telemetry-remote-write-tls-insecure
+              - key: telemetry-remote-write-ca.pem
+                path: telemetry-remote-write-ca.pem
+{{- end }}

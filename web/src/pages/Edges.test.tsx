@@ -17,7 +17,7 @@ vi.mock("@/store/me", () => ({ usePermissions: () => permissions }));
 describe("EdgesPage", () => {
   beforeEach(() => {
     Object.assign(permissions, { isAdmin: true, canMutate: true, role: "admin" });
-    localStorage.setItem("ongrid-locale", "zh-CN");
+    localStorage.setItem("nexus-hilbert-locale", "zh-CN");
     server.use(
       http.get("/api/v1/version", () =>
         HttpResponse.json({ manager_version: "dev" }),
@@ -43,13 +43,13 @@ describe("EdgesPage", () => {
             },
             {
               id: 5,
-              name: "k8s:kind-local:ongrid-k8s-control-plane",
+              name: "k8s:kind-local:nexus-hilbert-k8s-control-plane",
               status: "online",
               roles: [],
               access_key_id: "ak-node",
               last_seen_at: "2026-06-29T10:00:00Z",
               host_info: {
-                hostname: "ongrid-k8s-control-plane",
+                hostname: "nexus-hilbert-k8s-control-plane",
                 ip_address: "10.0.0.5",
               },
               device_id: 17,
@@ -85,8 +85,8 @@ describe("EdgesPage", () => {
             {
               id: 17,
               current_edge_id: 5,
-              name: "k8s:kind-local:ongrid-k8s-control-plane",
-              hostname: "ongrid-k8s-control-plane",
+              name: "k8s:kind-local:nexus-hilbert-k8s-control-plane",
+              hostname: "nexus-hilbert-k8s-control-plane",
               ip_address: "10.0.0.5",
               roles: [],
               online: true,
@@ -145,7 +145,7 @@ describe("EdgesPage", () => {
               cluster_id: 1,
               cluster_name: "kind-local",
               cluster_mode: "full-node",
-              node_name: "ongrid-k8s-control-plane",
+              node_name: "nexus-hilbert-k8s-control-plane",
               kind: "k8s-controller",
             },
             {
@@ -153,7 +153,7 @@ describe("EdgesPage", () => {
               cluster_id: 1,
               cluster_name: "kind-local",
               cluster_mode: "full-node",
-              node_name: "ongrid-k8s-control-plane",
+              node_name: "nexus-hilbert-k8s-control-plane",
               kind: "k8s-node",
             },
             {
@@ -161,7 +161,7 @@ describe("EdgesPage", () => {
               cluster_id: 1,
               cluster_name: "kind-local",
               cluster_mode: "full-node",
-              node_name: "ongrid-k8s-control-plane",
+              node_name: "nexus-hilbert-k8s-control-plane",
               kind: "k8s-controller-runtime",
             },
           ],
@@ -197,10 +197,10 @@ describe("EdgesPage", () => {
       </MemoryRouter>,
     );
 
-    const k8sNameCells = await screen.findAllByText("ongrid-k8s-control-plane");
+    const k8sNameCells = await screen.findAllByText("nexus-hilbert-k8s-control-plane");
     expect(k8sNameCells).toHaveLength(1);
     expect(
-      screen.getByText("k8s:kind-local:ongrid-k8s-control-plane"),
+      screen.getByText("k8s:kind-local:nexus-hilbert-k8s-control-plane"),
     ).toBeInTheDocument();
     expect(screen.queryByText("kind-controller")).not.toBeInTheDocument();
     expect(screen.queryByText("K8s Node")).not.toBeInTheDocument();
@@ -253,7 +253,7 @@ describe("EdgesPage", () => {
       </MemoryRouter>,
     );
 
-    const k8sNameCells = await screen.findAllByText("ongrid-k8s-control-plane");
+    const k8sNameCells = await screen.findAllByText("nexus-hilbert-k8s-control-plane");
     const k8sRow = k8sNameCells[0].closest("tr") as HTMLTableRowElement;
     expect(k8sRow).not.toBeNull();
 
@@ -281,7 +281,7 @@ describe("EdgesPage", () => {
 
   it.each([
     [19, "bare-metal-1", "bm-1"],
-    [17, "k8s:kind-local:ongrid-k8s-control-plane", "ongrid-k8s-control-plane"],
+    [17, "k8s:kind-local:nexus-hilbert-k8s-control-plane", "nexus-hilbert-k8s-control-plane"],
   ])("修改设备 %s 名称，保存后优先展示名称并保留主机名", async (id, oldName, hostname) => {
     const user = userEvent.setup();
     let submitted: unknown;
@@ -311,7 +311,7 @@ describe("EdgesPage", () => {
   it("K8s 设备查看图表使用设备 ID", async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><EdgesPage /></MemoryRouter>);
-    await user.click(await screen.findByRole("button", { name: "在 Grafana 查看 k8s:kind-local:ongrid-k8s-control-plane 图表" }));
+    await user.click(await screen.findByRole("button", { name: "在 Grafana 查看 k8s:kind-local:nexus-hilbert-k8s-control-plane 图表" }));
     expect(openMetricDrilldown).toHaveBeenCalledWith(expect.objectContaining({
       deviceId: 17,
       expr: expect.stringContaining('device_id="17"'),
@@ -538,7 +538,7 @@ describe("EdgesPage", () => {
 
     await user.click(within(dialog).getByRole("radio", { name: "Windows" }));
 
-    expect(within(dialog).getByText(/ongrid-edge-installer\.exe/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/nexus-hilbert-edge-installer\.exe/)).toBeInTheDocument();
     expect(within(dialog).getByText(/--manager-url/)).toBeInTheDocument();
     expect(within(dialog).getByText(/'--access-key','ak-windows'/)).toBeInTheDocument();
     expect(within(dialog).getByText(/'--secret-key','sk-windows'/)).toBeInTheDocument();
@@ -548,7 +548,7 @@ describe("EdgesPage", () => {
 
     await user.click(within(dialog).getByRole("button", { name: "复制安装命令" }));
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining("--manager-url"));
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("ongrid-edge-installer.exe"));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("nexus-hilbert-edge-installer.exe"));
     expect(writeText.mock.calls[0][0]).not.toContain("curl");
 
     await user.click(within(dialog).getByRole("radio", { name: "Linux" }));
@@ -563,8 +563,8 @@ describe("EdgesPage", () => {
       http.get("/api/v1/system-settings", () =>
         HttpResponse.json({
           items: [
-            { category: "edge", key: "install_internal_url", value: "https://ongrid.intra", sensitive: false, updated_at: "" },
-            { category: "edge", key: "install_external_url", value: "https://ongrid.example.com", sensitive: false, updated_at: "" },
+            { category: "edge", key: "install_internal_url", value: "https://nexus-hilbert.intra", sensitive: false, updated_at: "" },
+            { category: "edge", key: "install_external_url", value: "https://nexus-hilbert.example.com", sensitive: false, updated_at: "" },
           ],
           total: 2,
         }),
@@ -593,11 +593,11 @@ describe("EdgesPage", () => {
     await waitFor(() =>
       expect(within(dialog).getByRole("radio", { name: "内网" })).toBeChecked(),
     );
-    expect(within(dialog).getByText(/https:\/\/ongrid\.intra\/install\.sh/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/https:\/\/nexus-hilbert\.intra\/install\.sh/)).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole("radio", { name: "外网" }));
     expect(
-      within(dialog).getByText(/https:\/\/ongrid\.example\.com\/install\.sh/),
+      within(dialog).getByText(/https:\/\/nexus-hilbert\.example.com\/install\.sh/),
     ).toBeInTheDocument();
   });
 
@@ -644,7 +644,7 @@ describe("EdgesPage", () => {
 
     await user.click(within(dialog).getByRole("radio", { name: "Windows" }));
 
-    expect(within(dialog).getByText(/ongrid-edge-installer\.exe/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/nexus-hilbert-edge-installer\.exe/)).toBeInTheDocument();
     expect(within(dialog).getByText(/--manager-url/)).toBeInTheDocument();
     expect(within(dialog).getByText(/'--enrollment-token','oen_windows_token'/)).toBeInTheDocument();
     expect(within(dialog).getByText(/--tls-insecure/)).toBeInTheDocument();
@@ -906,7 +906,7 @@ describe("EdgesPage", () => {
         HttpResponse.json({
           device_id: 140,
           device_kind: "switch",
-          vendor: "Ongrid Labs",
+          vendor: "Nexus Hilbert Labs",
           model: "VirtualSwitch 24",
           management_address: "10.20.0.3",
           bridge_base_mac: "b2:94:4a:34:5b:fb",
@@ -936,7 +936,7 @@ describe("EdgesPage", () => {
     expect(screen.queryByText("WebSSH 会话")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "批量安装设备" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "新建设备" })).not.toBeInTheDocument();
-    expect(await screen.findByText("Ongrid Labs · VirtualSwitch 24")).toBeInTheDocument();
+    expect(await screen.findByText("Nexus Hilbert Labs · VirtualSwitch 24")).toBeInTheDocument();
     expect(screen.queryByText("b2:94:4a:34:5b:fb")).not.toBeInTheDocument();
     expect(screen.queryByText("设备类型")).not.toBeInTheDocument();
     expect(screen.getByText("接口")).toBeInTheDocument();

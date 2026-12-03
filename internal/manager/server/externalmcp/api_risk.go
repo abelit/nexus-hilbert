@@ -3,7 +3,7 @@ package externalmcp
 import (
 	"slices"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/externalmcp"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
 )
 
 // Only reviewed, non-destructive actions bypass confirmation. New actions fail closed.

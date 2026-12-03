@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
 )
 
 // ListFilter is the parameter object for Repo.List / Usecase.List.

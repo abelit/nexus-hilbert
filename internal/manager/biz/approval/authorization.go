@@ -2,7 +2,7 @@ package approval
 
 import (
 	"context"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Authorizer 必须查询当前账号状态，不能信任长期有效的 IM 身份或旧 JWT 角色。

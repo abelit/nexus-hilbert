@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/tracequery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracequery"
 )
 
 func TestQueryTraceQLTool_Info(t *testing.T) {

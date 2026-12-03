@@ -20,10 +20,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/mcp"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/mcpclient"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/mcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/mcpclient"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // Service is the narrow surface the handler depends on. *bizmcp.Usecase
@@ -46,7 +46,7 @@ type Handler struct {
 func NewHandler(svc Service) *Handler { return &Handler{svc: svc} }
 
 // Register attaches the routes under a chi.Router that already has the auth
-// middleware in front of it (see cmd/ongrid).
+// middleware in front of it (see cmd/nexus-hilbert).
 func (h *Handler) Register(r chi.Router) {
 	r.Post("/v1/mcp/servers", h.create)
 	r.Get("/v1/mcp/servers", h.list)

@@ -9,7 +9,7 @@ vi.mock('../../api/files', () => ({
   fetchFilePreviewConfig: async () => ({
     preview_service: state.previewService,
     preview_server_url: state.previewService === 'off' ? '' : '/file-preview/onlinePreview',
-    file_fetch_base_url: 'http://ongrid-cmdb:8082',
+    file_fetch_base_url: 'http://nexus-hilbert-cmdb:8082',
     force_updated_cache_types: ['txt'],
   }),
   getFilePreviewLink: async (_id: string, download = false) => ({
@@ -29,7 +29,7 @@ const file = {
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   state.previewService = 'builtin';
 });
 
@@ -41,7 +41,7 @@ describe('file preview iframe', () => {
     const src = iframe.getAttribute('src') ?? '';
     const encoded = new URL(src, window.location.origin).searchParams.get('url') ?? '';
     expect(window.atob(encoded)).toContain(
-      'http://ongrid-cmdb:8082/api/v1/cmdb/ci/files/public/inline-token',
+      'http://nexus-hilbert-cmdb:8082/api/v1/cmdb/ci/files/public/inline-token',
     );
     expect(iframe.getAttribute('src')).toContain('/file-preview/onlinePreview');
 

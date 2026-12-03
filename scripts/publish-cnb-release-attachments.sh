@@ -17,7 +17,7 @@ shift 4
 API_ENDPOINT=${CNB_API_ENDPOINT:-https://api.cnb.cool}
 WEB_ENDPOINT=${CNB_WEB_ENDPOINT:-https://cnb.cool}
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-VERIFY_SCRIPT="$SCRIPT_DIR/verify-cnb-release-attachments.sh"
+VERIFY_SCRIPT="$SCRIPT_DIR/verify-release-assets.sh"
 command -v curl >/dev/null 2>&1 || { echo "curl is required" >&2; exit 1; }
 command -v cmp >/dev/null 2>&1 || { echo "cmp is required" >&2; exit 1; }
 command -v sed >/dev/null 2>&1 || { echo "sed is required" >&2; exit 1; }

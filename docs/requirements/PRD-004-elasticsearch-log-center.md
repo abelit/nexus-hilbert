@@ -73,7 +73,7 @@
 - 用户查询只返回当前权威后端；不接受无提示的日志缺口，交付语义为 at-least-once。
 - 队列达到高水位后暂停读取并告警；源文件或 journal 自身被轮转淘汰导致的损失必须可观测。
 - 用户配置的任意字段不能直接成为 data stream 名或动态 mapping 根字段。
-- 不允许通过查询 API 访问 Ongrid 日志数据流之外的索引。
+- 不允许通过查询 API 访问 Nexus Hilbert 日志数据流之外的索引。
 
 ## 非功能需求
 
@@ -108,7 +108,7 @@
 
 ## 风险与假设
 
-- Elasticsearch exporter 和 filelog 为 beta、journald 为 alpha；通过固定版本、配置校验、故障注入和上一 Ongrid 发布版本的紧急回退缓解。
+- Elasticsearch exporter 和 filelog 为 beta、journald 为 alpha；通过固定版本、配置校验、故障注入和上一 Nexus Hilbert 发布版本的紧急回退缓解。
 - 旧 Promtail positions 不能无损转换为 OTel checkpoint；使用预热 checkpoint 和短重复窗口避免缺口。
 - 第一阶段共享 fleet 写 API Key 的泄露影响面较大；写权限必须限定到产品 data stream，后续支持按集群/Edge 分配。
 - 外部 ES 容量、ILM、备份由客户负责；产品只做应用前检查和状态展示。

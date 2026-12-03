@@ -16,7 +16,7 @@ package e2e
 import (
 	"testing"
 
-	"github.com/ongridio/ongrid/tests/e2e/testenv"
+	"github.com/abelit/nexus-hilbert/tests/e2e/testenv"
 )
 
 func TestCredentials_VaultAndApprovalSurface_HLD017(t *testing.T) {

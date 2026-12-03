@@ -1,15 +1,15 @@
-// Package filetransfer implements the edge side of the OnGrid file channel.
+// Package filetransfer implements the edge side of the Nexus Hilbert file channel.
 //
 // The Manager opens a tunnel stream, writes one control line
 //
-//	ONGRID-FILE {"op":"list"|"get"|"put", ...}\n
+//	NEXUS-HILBERT-FILE {"op":"list"|"get"|"put", ...}\n
 //
 // and the edge answers with
 //
-//	ONGRID-FILE-RESP {"ok":true,...}\n
+//	NEXUS-HILBERT-FILE-RESP {"ok":true,...}\n
 //
 // followed by raw file bytes for get/put. Files live in a dedicated sandbox
-// directory (C:\ProgramData\ongrid-edge\transfer or /var/lib/ongrid-edge/transfer)
+// directory (C:\ProgramData\nexus-hilbert\transfer or /var/lib/nexus-hilbert-edge/transfer)
 // so the channel never exposes arbitrary host paths.
 package filetransfer
 
@@ -25,8 +25,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/edgedirs"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/edgedirs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 const (
@@ -53,10 +54,10 @@ type FileInfo = tunnel.FileTransferFile
 // Response is the control line returned by the edge.
 type Response = tunnel.FileTransferResponse
 
-// Dir returns the sandbox directory. ONGRID_EDGE_TRANSFER_DIR overrides it
+// Dir returns the sandbox directory. NEXUS_HILBERT_EDGE_TRANSFER_DIR overrides it
 // for tests and non-standard deployments.
 func Dir() string {
-	if v := strings.TrimSpace(os.Getenv("ONGRID_EDGE_TRANSFER_DIR")); v != "" {
+	if v := strings.TrimSpace(envcompat.Get("EDGE_TRANSFER_DIR")); v != "" {
 		return v
 	}
 	return filepath.Join(edgedirs.DataDir, transferDir)

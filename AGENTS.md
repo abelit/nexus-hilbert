@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本文件维护 Ongrid 的项目约定。修改规则时核对代码、CI 和关联文档；不要用外部模板覆盖本文件。
+本文件维护 Nexus Hilbert 的项目约定。修改规则时核对代码、CI 和关联文档；不要用外部模板覆盖本文件。
 
 ## 工作方式与规范入口
 
@@ -8,7 +8,7 @@
 - 修复前读完整调用链，搜索相关函数的调用方；优先在共同入口修复根因，复用已有组件、工具和依赖。
 - 项目规则以本文件、[贡献指南](CONTRIBUTING.md)、[安全政策](SECURITY.md)及相关专题文档为准。发现冲突时指出具体条款，避免借小改动迁移架构、协议或数据模型。
 - 前端任务必读[前端设计语言与开发规范](docs/design/frontend-design-language.md)；依赖边界查 [.go-arch-lint.yml](.go-arch-lint.yml)；构建与测试入口查 [Makefile](Makefile)、[前端脚本](web/package.json)和 [.github/workflows](.github/workflows)。
-- 本 fork 的分支模型、上游同步和合回 `main` 的流程见 [Fork 维护与上游同步流程](docs/guides/fork-sync-workflow.md)；向 ongridio/ongrid 提交变更仍遵循[贡献指南](CONTRIBUTING.md)。
+- 本 fork 的分支模型、上游同步和合回 `main` 的流程见 [Fork 维护与上游同步流程](docs/guides/fork-sync-workflow.md)；向 ongridio/ongrid 提交上游变更仍遵循[贡献指南](CONTRIBUTING.md)。
 - [gospec 参考版本](https://github.com/singchia/gospec/blob/0eb883fb40b62b509125d35a1c27e7e6a238d390/spec/spec.md)固定为 `0eb883fb40b62b509125d35a1c27e7e6a238d390`。项目规则未覆盖时，按其任务路由表只读相关的 1–3 个专题；外部规范不覆盖项目规则。
 - 如需读取本地 gospec，先查 `.claude/skills/gospec/spec/spec.md`，再查 `~/.claude/skills/gospec/spec/spec.md`，并核对上述版本。缺失或版本不符时可读取固定版本链接；不要自动安装或更新个人目录。无法读取时说明未核对项，继续不依赖它的工作。
 
@@ -16,7 +16,7 @@
 
 | 位置 | 职责与依赖 |
 | --- | --- |
-| `cmd/ongrid`、`cmd/ongrid-edge` | 配置、依赖装配、启动和退出；Manager 装配 iam/manager，Edge 装配 edgeagent |
+| `cmd/nexus-hilbert`、`cmd/nexus-hilbert-edge` | 配置、依赖装配、启动和退出；Manager 装配 iam/manager，Edge 装配 edgeagent |
 | `internal/<domain>/server` | HTTP 服务、路由、中间件、请求解析和响应 |
 | `internal/<domain>/service` | 服务入口、校验与用例调用；不得直接依赖 data |
 | `internal/<domain>/biz` | 业务用例和消费方 Repo 接口；不依赖 data 的具体实现 |
@@ -84,7 +84,7 @@
 - 沟通默认中文，已有文档和注释延续所在文件的语言。**PR 标题、commit 标题和正文必须使用英文；标题遵循 Conventional Commits。** 规则见 `CONTRIBUTING.md` 和 [.github/workflows/commit-policy.yml](.github/workflows/commit-policy.yml)。
 - 分支使用 `feat/...`、`fix/...`、`chore/...`，不加 `[codex]`；一个 PR 处理一个逻辑变更。所有变更通过 PR，不直接推送或 force push main/master。
 - PR 使用 [.github/pull_request_template.md](.github/pull_request_template.md)，原样保留 Author confirmation，由 PR 作者确认贡献条款，不代替其他作者勾选。
-- 提交 PR 前核对相关规则和测试，创建或更新后运行 `gh pr checks <number> --repo ongridio/ongrid`。检查失败、等待中和环境限制均需明确说明；代码验证、CI 通过、合并和发布是不同状态。
+- 提交 PR 前核对相关规则和测试，创建或更新后运行 `gh pr checks <number> --repo abelit/nexus-hilbert`。检查失败、等待中和环境限制均需明确说明；代码验证、CI 通过、合并和发布是不同状态。
 
 ## 需求与文档范围
 

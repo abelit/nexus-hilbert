@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/glebarez/sqlite"
-	"github.com/ongridio/ongrid/internal/iam/model"
+	"github.com/abelit/nexus-hilbert/internal/iam/model"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 )

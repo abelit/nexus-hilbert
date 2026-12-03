@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	discoverymodel "github.com/ongridio/ongrid/internal/cmdb/model/discovery"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	discoverymodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/discovery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // The rules layer: what can be discovered.

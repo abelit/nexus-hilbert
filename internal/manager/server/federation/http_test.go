@@ -18,12 +18,12 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/federation"
-	store "github.com/ongridio/ongrid/internal/manager/data/federation/store"
-	model "github.com/ongridio/ongrid/internal/manager/model/federation"
-	server "github.com/ongridio/ongrid/internal/manager/server/federation"
-	svc "github.com/ongridio/ongrid/internal/manager/service/federation"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/federation"
+	store "github.com/abelit/nexus-hilbert/internal/manager/data/federation/store"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/federation"
+	server "github.com/abelit/nexus-hilbert/internal/manager/server/federation"
+	svc "github.com/abelit/nexus-hilbert/internal/manager/service/federation"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 type testCrypto struct{ weak bool }

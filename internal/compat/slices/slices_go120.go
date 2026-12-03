@@ -14,7 +14,7 @@ package slices
 import (
 	expslices "golang.org/x/exp/slices"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
 )
 
 func Contains[S ~[]E, E comparable](s S, v E) bool { return expslices.Contains(s, v) }

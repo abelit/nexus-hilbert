@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 )
 
 // skillCatalogTool captures a turn's instructions. Reload changes the next

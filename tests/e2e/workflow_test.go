@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/tests/e2e/testenv"
+	"github.com/abelit/nexus-hilbert/tests/e2e/testenv"
 )
 
 func TestWorkflow_CatalogCRUDAndRun_HLD016(t *testing.T) {

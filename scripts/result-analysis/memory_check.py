@@ -14,11 +14,11 @@ def run(n,format='json',retain=False):
         with (pth/'stdin').open('wb') as f:f.write(header);f.write(data)
         with (pth/'stdin').open('rb') as stdin,(pth/'stdout').open('wb') as out,(pth/'stderr').open('wb') as err:
             start=time.monotonic()
-            p=subprocess.Popen(['/ongrid','--internal-result-analysis'],stdin=stdin,stdout=out,stderr=err,cwd=tmp,env={'HOME':'.','PATH':'/usr/bin:/bin','GOMEMLIMIT':'256MiB','GOMAXPROCS':'1','GOTRACEBACK':'none'})
+            p=subprocess.Popen(['/nexus-hilbert','--internal-result-analysis'],stdin=stdin,stdout=out,stderr=err,cwd=tmp,env={'HOME':'.','PATH':'/usr/bin:/bin','GOMEMLIMIT':'256MiB','GOMAXPROCS':'1','GOTRACEBACK':'none'})
             peak=0
             while True:
                 try:
-                    if os.readlink('/proc/'+str(p.pid)+'/exe')=='/ongrid':
+                    if os.readlink('/proc/'+str(p.pid)+'/exe')=='/nexus-hilbert':
                         status_text=pathlib.Path('/proc/'+str(p.pid)+'/status').read_text()
                         match=re.search(r'^VmHWM:\s+(\d+) kB',status_text,re.M)
                         if match:peak=max(peak,int(match.group(1)))

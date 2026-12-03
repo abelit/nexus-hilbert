@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // The history read paths: grouping a page of changes under their operation

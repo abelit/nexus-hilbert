@@ -1,6 +1,6 @@
 // local.go — offline embedder via fastembed-go (ONNX Runtime).
 //
-// Triggered when ONGRID_EMBEDDING_PROVIDER=local (or "fastembed" /
+// Triggered when NEXUS_HILBERT_EMBEDDING_PROVIDER=local (or "fastembed" /
 // "onnx"). Loads a BAAI BGE model from CacheDir + runs inference
 // in-process via the bundled onnxruntime shared library. No external
 // HTTP call, no API key, no internet required at runtime (operator
@@ -27,6 +27,7 @@ import (
 	"sync"
 
 	fastembed "github.com/anush008/fastembed-go"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 )
 
 // localEmbedder wraps a *fastembed.FlagEmbedding behind our Embedder
@@ -78,16 +79,16 @@ func resolveModel(name string) (fastembed.EmbeddingModel, error) {
 // newLocal builds the ONNX-backed embedder. cfg.Model is the friendly
 // model string (resolveModel above). cfg.BaseURL / cfg.APIKey are
 // ignored — local inference doesn't talk to any endpoint. Cache
-// location comes from ONGRID_EMBEDDING_CACHE_DIR (default
-// /var/lib/ongrid/embeddings).
+// location comes from NEXUS_HILBERT_EMBEDDING_CACHE_DIR (default
+// /var/lib/nexus-hilbert/embeddings).
 func newLocal(cfg Config) (*localEmbedder, error) {
 	model, err := resolveModel(cfg.Model)
 	if err != nil {
 		return nil, err
 	}
-	cacheDir := strings.TrimSpace(os.Getenv("ONGRID_EMBEDDING_CACHE_DIR"))
+	cacheDir := strings.TrimSpace(envcompat.Get("EMBEDDING_CACHE_DIR"))
 	if cacheDir == "" {
-		cacheDir = "/var/lib/ongrid/embeddings"
+		cacheDir = "/var/lib/nexus-hilbert/embeddings"
 	}
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		return nil, fmt.Errorf("embedding: mkdir cache: %w", err)
@@ -100,11 +101,11 @@ func newLocal(cfg Config) (*localEmbedder, error) {
 	if !ok {
 		return nil, fmt.Errorf("embedding: no known dim for model %s", model)
 	}
-	// If the operator set ONGRID_EMBEDDING_DIM explicitly, sanity check
+	// If the operator set NEXUS_HILBERT_EMBEDDING_DIM explicitly, sanity check
 	// it matches; mismatch is a config bug (qdrant collection sized for
 	// one dim, model produces another) and should fail early.
 	if cfg.Dim > 0 && cfg.Dim != dim {
-		return nil, fmt.Errorf("embedding: ONGRID_EMBEDDING_DIM=%d doesn't match model %s dim %d",
+		return nil, fmt.Errorf("embedding: NEXUS_HILBERT_EMBEDDING_DIM=%d doesn't match model %s dim %d",
 			cfg.Dim, model, dim)
 	}
 	showProgress := false
@@ -205,6 +206,7 @@ func (e *localEmbedder) Embed(ctx context.Context, texts []string) ([][]float32,
 // to keep totalLength < 512 tokens. For BGE-small-zh tokenizer:
 //   - 1 Chinese char ≈ 1 token
 //   - 1 English word ≈ 1-2 tokens (5 chars/word avg)
+//
 // 350 chars covers both worlds safely: 350 zh chars → ~350 tokens;
 // 350 en chars → ~70 tokens; both well under 512.
 //

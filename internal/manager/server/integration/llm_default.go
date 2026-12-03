@@ -6,11 +6,11 @@ import (
 	"io"
 	"net/http"
 
-	bizaudit "github.com/ongridio/ongrid/internal/manager/biz/audit"
-	bizsetting "github.com/ongridio/ongrid/internal/manager/biz/setting"
-	auditmodel "github.com/ongridio/ongrid/internal/manager/model/audit"
-	auditmw "github.com/ongridio/ongrid/internal/manager/server/middleware"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	bizaudit "github.com/abelit/nexus-hilbert/internal/manager/biz/audit"
+	bizsetting "github.com/abelit/nexus-hilbert/internal/manager/biz/setting"
+	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
+	auditmw "github.com/abelit/nexus-hilbert/internal/manager/server/middleware"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // @Summary Save the global default model and reasoning effort

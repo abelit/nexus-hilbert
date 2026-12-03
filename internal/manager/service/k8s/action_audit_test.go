@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	managerbizaiops "github.com/ongridio/ongrid/internal/manager/biz/aiops"
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	manageraiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	managerapprovalmodel "github.com/ongridio/ongrid/internal/manager/model/approval"
-	managersvcaiops "github.com/ongridio/ongrid/internal/manager/service/aiops"
+	managerbizaiops "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	manageraiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	managerapprovalmodel "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
+	managersvcaiops "github.com/abelit/nexus-hilbert/internal/manager/service/aiops"
 )
 
 type fakeK8sActionProposalReader struct {
@@ -49,10 +49,10 @@ func TestK8sActionAuditReaderMergesAndSanitizesBothApprovalPaths(t *testing.T) {
 	humanTime := graphTime.Add(time.Minute)
 	executedAt := humanTime.Add(10 * time.Second)
 	reason := "operator approved"
-	graphArgs := `{"cluster_id":48,"action":"scale","kind":"Deployment","namespace":"ongrid-system","name":"gateway","replicas":3,"preflight_token":"graph-secret"}`
+	graphArgs := `{"cluster_id":48,"action":"scale","kind":"Deployment","namespace":"nexus-hilbert-system","name":"gateway","replicas":3,"preflight_token":"graph-secret"}`
 	humanPayload, err := json.Marshal(managersvcaiops.K8sActionPayload{
 		Args: aiopstools.ExecuteK8sActionArgs{
-			ClusterID: 48, Action: "scale", Kind: "Deployment", Namespace: "ongrid-system",
+			ClusterID: 48, Action: "scale", Kind: "Deployment", Namespace: "nexus-hilbert-system",
 			Name: "metrics-scraper", Replicas: intPtr(2), PreflightToken: "human-secret",
 		},
 		UserID: 7, SessionID: "human-session",

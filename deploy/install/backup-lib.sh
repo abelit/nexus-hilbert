@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared helpers for ongrid Compose data backup and restore scripts.
+# Shared helpers for Nexus Hilbert Compose data backup and restore scripts.
 
 if [[ -t 1 ]]; then
     C_RED=$'\033[0;31m'; C_GREEN=$'\033[0;32m'; C_YELLOW=$'\033[1;33m'
@@ -12,9 +12,9 @@ log_info()  { printf '%s[INFO]%s %s\n'  "$C_GREEN"  "$C_RESET" "$*"; }
 log_warn()  { printf '%s[WARN]%s %s\n'  "$C_YELLOW" "$C_RESET" "$*"; }
 log_error() { printf '%s[ERROR]%s %s\n' "$C_RED"    "$C_RESET" "$*" >&2; }
 
-# Business data lives under ONGRID_DATA_DIR. MySQL is excluded because it is
+# Business data lives under NEXUS_HILBERT_DATA_DIR. MySQL is excluded because it is
 # dumped logically; the remaining directories are archived as-is.
-ONGRID_CORE_DATA_DIRS=(
+NEXUS_HILBERT_CORE_DATA_DIRS=(
     rustfs
     cmdb-files
     chat-attachments
@@ -27,10 +27,10 @@ ONGRID_CORE_DATA_DIRS=(
     embeddings
     tools
 )
-ONGRID_MONITORING_DATA_DIRS=(prometheus loki tempo grafana)
+NEXUS_HILBERT_MONITORING_DATA_DIRS=(prometheus loki tempo grafana)
 
-ongrid_backup_init() {
-    INSTALL_DIR="${ONGRID_INSTALL_DIR:-/opt/ongrid}"
+nexus_hilbert_backup_init() {
+    INSTALL_DIR="${NEXUS_HILBERT_INSTALL_DIR:-/opt/nexus-hilbert}"
     COMPOSE_FILE="$INSTALL_DIR/docker-compose.yml"
     OVERRIDE_FILE="$INSTALL_DIR/docker-compose.override.yml"
     ENV_FILE="$INSTALL_DIR/.env"
@@ -39,11 +39,12 @@ ongrid_backup_init() {
 # Read a KEY=VALUE entry without sourcing the file. Docker Compose .env files
 # are data, not shell scripts; sourcing them would execute caller-controlled
 # content during restore.
-ongrid_value_from() {
+nexus_hilbert_value_from() {
     local file="$1" key="$2" line value
 
     [[ -r "$file" ]] || return 1
-    line=$(grep -E "^[[:space:]]*(export[[:space:]]+)?${key}=" "$file" | tail -n 1) || return 1
+    line=$(grep -E "^[[:space:]]*(export[[:space:]]+)?${key}=" "$file" | tail -n 1) || true
+    [[ -n "$line" ]] || return 1
     value=${line#*=}
     value=${value%$'\r'}
 
@@ -58,18 +59,18 @@ ongrid_value_from() {
     printf '%s\n' "$value"
 }
 
-ongrid_env_value() {
-    ongrid_value_from "$ENV_FILE" "$1"
+nexus_hilbert_env_value() {
+    nexus_hilbert_value_from "$ENV_FILE" "$1"
 }
 
-ongrid_compose() {
+nexus_hilbert_compose() {
     local args=(--project-directory "$INSTALL_DIR" -f "$COMPOSE_FILE")
     [[ -f "$OVERRIDE_FILE" ]] && args+=(-f "$OVERRIDE_FILE")
     args+=(--env-file "$ENV_FILE")
     docker compose "${args[@]}" "$@"
 }
 
-ongrid_require_runtime() {
+nexus_hilbert_require_runtime() {
     command -v docker >/dev/null 2>&1 || {
         log_error "docker not found in PATH"
         return 1
@@ -80,7 +81,7 @@ ongrid_require_runtime() {
     }
     [[ -f "$COMPOSE_FILE" ]] || {
         log_error "compose file not found: $COMPOSE_FILE"
-        log_error "run install.sh first, or set ONGRID_INSTALL_DIR"
+        log_error "run install.sh first, or set NEXUS_HILBERT_INSTALL_DIR"
         return 1
     }
     [[ -r "$ENV_FILE" ]] || {
@@ -89,10 +90,10 @@ ongrid_require_runtime() {
     }
 }
 
-ongrid_data_dir() {
+nexus_hilbert_data_dir() {
     local dir
-    dir=$(ongrid_env_value ONGRID_DATA_DIR || true)
-    dir=${dir:-/var/lib/ongrid}
+    dir=$(nexus_hilbert_env_value NEXUS_HILBERT_DATA_DIR || true)
+    dir=${dir:-/var/lib/nexus-hilbert}
     case "$dir" in
         /*) ;;
         *) dir="$INSTALL_DIR/$dir" ;;
@@ -102,10 +103,10 @@ ongrid_data_dir() {
     printf '%s\n' "$dir"
 }
 
-ongrid_log_dir() {
+nexus_hilbert_log_dir() {
     local dir
-    dir=$(ongrid_env_value ONGRID_LOG_DIR || true)
-    dir=${dir:-/var/log/ongrid}
+    dir=$(nexus_hilbert_env_value NEXUS_HILBERT_LOG_DIR || true)
+    dir=${dir:-/var/log/nexus-hilbert}
     case "$dir" in
         /*) ;;
         *) dir="$INSTALL_DIR/$dir" ;;
@@ -115,14 +116,14 @@ ongrid_log_dir() {
     printf '%s\n' "$dir"
 }
 
-ongrid_valid_data_dir_name() {
+nexus_hilbert_valid_data_dir_name() {
     [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]
 }
 
-ongrid_wait_for_mysql() {
+nexus_hilbert_wait_for_mysql() {
     local attempt
     for attempt in $(seq 1 60); do
-        if ongrid_compose exec -T mysql sh -c \
+        if nexus_hilbert_compose exec -T mysql sh -c \
             'mysqladmin ping -uroot -p"$MYSQL_ROOT_PASSWORD" --silent' >/dev/null 2>&1; then
             return 0
         fi

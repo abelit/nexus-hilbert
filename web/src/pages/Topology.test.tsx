@@ -16,7 +16,7 @@ vi.mock('@/components/topology/Graph', () => ({
     <>{nodes.map((node) => <button key={node.id} onClick={() => onSelect(node)}>{node.name}</button>)}</>,
 }));
 
-beforeEach(() => localStorage.setItem('ongrid-locale', 'zh-CN'));
+beforeEach(() => localStorage.setItem('nexus-hilbert-locale', 'zh-CN'));
 
 it.each(['图谱', '节点 + 关系'])('%s keeps synced and cluster membership relations read-only from either endpoint', async (tab) => {
   const user = userEvent.setup();

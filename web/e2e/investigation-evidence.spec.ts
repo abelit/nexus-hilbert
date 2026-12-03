@@ -6,9 +6,9 @@ for (const width of [390, 768, 1280, 1920]) for (const locale of ['zh-CN', 'en-U
   test(`RCA citations and query details fit ${width}px ${locale} ${theme}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     await page.addInitScript(({ locale, theme }) => {
-      localStorage.setItem('ongrid-locale', locale);
-      localStorage.setItem('ongrid-theme-preference', theme);
-      localStorage.setItem('ongrid.auth', JSON.stringify({ state: { token: 'e2e-token', role: 'admin' }, version: 0 }));
+      localStorage.setItem('nexus-hilbert-locale', locale);
+      localStorage.setItem('nexus-hilbert-theme-preference', theme);
+      localStorage.setItem('nexus-hilbert.auth', JSON.stringify({ state: { token: 'e2e-token', role: 'admin' }, version: 0 }));
     }, { locale, theme });
     const source = { id: 'E1', session_id: 'root', tool_call_id: 'call', tool: 'query_logql', state: 'timeout', target: 'checkout-api-' + 'long-name-'.repeat(30), started_at: '2026-11-04T06:20:00Z' };
     let reads = 0;

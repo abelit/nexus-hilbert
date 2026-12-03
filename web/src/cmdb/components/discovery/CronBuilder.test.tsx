@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CronBuilder } from './CronBuilder';
 
-beforeEach(() => localStorage.setItem('ongrid-locale', 'zh-CN'));
+beforeEach(() => localStorage.setItem('nexus-hilbert-locale', 'zh-CN'));
 
 describe('cron builder', () => {
   it('opens on the current expression and applies a reset', async () => {

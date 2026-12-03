@@ -132,7 +132,7 @@ func ensureSeekable(r io.Reader, size int64) (io.Reader, func(), error) {
 }
 
 func spoolS3Body(prefix []byte, r io.Reader) (io.Reader, func(), error) {
-	file, err := os.CreateTemp("", "ongrid-s3-body-*")
+	file, err := os.CreateTemp("", "nexus-hilbert-s3-body-*")
 	if err != nil {
 		return nil, nil, fmt.Errorf("objectstore: create S3 spool file: %w", err)
 	}

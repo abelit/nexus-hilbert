@@ -181,11 +181,11 @@ in the rollback build, or reset those preferences before using that binary.
 
 ## Validation
 
-Each model span records the request choice in `ongrid.llm.reasoning_effort`,
+Each model span records the request choice in `nexus_hilbert.llm.reasoning_effort`,
 including `default` when no explicit control is sent. Agent trace inspection
 shows this value in the execution tree and model-step header. It describes the
 request, not the provider's actual compute budget. Historical spans without the
-attribute display `Not recorded`; current session settings are never used to
+settings are never used to
 backfill old runs. The existing span attributes carry this metadata without an
 API or database schema change.
 `web/e2e/agent-reasoning.browser.mjs` checks trace detail geometry in four viewport

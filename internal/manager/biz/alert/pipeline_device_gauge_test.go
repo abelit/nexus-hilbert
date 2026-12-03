@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
 )
 
 // Issue #329：批量录入会先建出 edge 行，等主机真正安装 edge 之后才开始

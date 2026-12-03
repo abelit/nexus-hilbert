@@ -103,12 +103,12 @@ if bash "$repo_root/scripts/fetch-obi.sh" 0.14.0-ongrid.1 riscv64 "$work/invalid
 fi
 [[ "$(wc -l < "$MOCK_REQUESTS")" == "$before" ]]
 version=$(sed -n 's/^OBI_VERSION ?= //p' "$repo_root/Makefile")
-grep -Fxq "ARG OBI_VERSION=$version" "$repo_root/deploy/Dockerfile.ongrid-edge"
+grep -Fxq "ARG OBI_VERSION=$version" "$repo_root/deploy/Dockerfile.nexus-hilbert-edge"
 python3 - "$repo_root/patches/obi/manifest.json" "$version" <<'PY'
 import json, sys
 with open(sys.argv[1]) as f:
     assert json.load(f)['release_version'] == sys.argv[2]
 PY
 tag=$(make -s -C "$repo_root" edge-deps-tag)
-grep -Fxq "ARG EDGE_DEPS_TAG=$tag" "$repo_root/deploy/Dockerfile.ongrid-edge"
+grep -Fxq "ARG EDGE_DEPS_TAG=$tag" "$repo_root/deploy/Dockerfile.nexus-hilbert-edge"
 printf 'PASS upstream/CNB bundle routing, both architectures, notices, outer and inner checksums, metadata and version consistency\n'

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 type RuntimePoint struct {
@@ -49,7 +49,7 @@ func runtimeClusterExpression(q Query, window time.Duration) string {
 	for _, stat := range []string{"min", "max", "mean", "stddev", "p50", "p90", "p99"} {
 		names = append(names, "nodejs_eventloop_delay_"+stat+"_seconds")
 	}
-	scope := fmt.Sprintf(`ongrid_source!="k8s:app-metrics",deployment_environment_name=%q,service_namespace=%q`, *q.Environment, *q.ServiceNamespace)
+	scope := fmt.Sprintf(`nexus_hilbert_source!="k8s:app-metrics",deployment_environment_name=%q,service_namespace=%q`, *q.Environment, *q.ServiceNamespace)
 	if filters := q.instanceLabels(); len(filters) > 0 {
 		scope += "," + strings.Join(filters, ",")
 	}
@@ -59,7 +59,7 @@ func runtimeClusterExpression(q Query, window time.Duration) string {
 	}
 	rate := func(metric string) string {
 		expr := fmt.Sprintf(`rate(%s[%s]) and (timestamp(%s) >= %g)`, metric, promDuration(window), metric, float64(q.Start.UnixMilli())/1000)
-		if strings.HasPrefix(metric, "ongrid_apm_process_") {
+		if strings.HasPrefix(metric, "nexus_hilbert_apm_process_") {
 			// Match process gauges: the rate window must not keep exited workers alive.
 			expr += fmt.Sprintf(` and (timestamp(%s) > time() - 30)`, metric)
 		}
@@ -70,7 +70,7 @@ func runtimeClusterExpression(q Query, window time.Duration) string {
 	processIdentity := "service_instance_id,service_version"
 	for _, service := range []string{fmt.Sprintf("service_name=%q", q.ServiceName), fmt.Sprintf(`service_name="",service=%q`, q.ServiceName)} {
 		selector := "{" + scope + "," + service + "}"
-		process := "ongrid_apm_process_resident_memory_bytes" + selector
+		process := "nexus_hilbert_apm_process_resident_memory_bytes" + selector
 		processes = append(processes, fmt.Sprintf(`sum by (%s) (count_over_time(%s[%s] @ %g))`, processIdentity, process, promDuration(q.End.Sub(q.Start)+10*time.Minute), float64(q.End.UnixMilli())/1000))
 		alive = append(alive, fmt.Sprintf(`sum by (%s) (%s and (timestamp(%s) > time() - 30))`, processIdentity, process, process))
 		addRuntime := func(name, expr string) {
@@ -82,7 +82,7 @@ func runtimeClusterExpression(q Query, window time.Duration) string {
 		cpu := []string{}
 		// Ordered alternatives prevent double counting SDKs exporting both process
 		// and runtime CPU time. Sum user/system rates after accounting for resets.
-		for _, name := range []string{"ongrid_apm_process_cpu_seconds_total", "process_cpu_seconds_total", "process_cpu_time_seconds_total", "jvm_cpu_time_seconds_total"} {
+		for _, name := range []string{"nexus_hilbert_apm_process_cpu_seconds_total", "process_cpu_seconds_total", "process_cpu_time_seconds_total", "jvm_cpu_time_seconds_total"} {
 			cpu = append(cpu, fmt.Sprintf("sum by (%s) (%s)", group, rate(name+selector)))
 		}
 		parts = append(parts, fmt.Sprintf(`label_replace((%s), "apm_runtime", "process_cpu_cores", "", "")`, strings.Join(cpu, " or ")))
@@ -92,13 +92,13 @@ func runtimeClusterExpression(q Query, window time.Duration) string {
 			{"io_read_bytes_total", "process_io_read_bytes_per_second"},
 			{"io_write_bytes_total", "process_io_write_bytes_per_second"},
 		} {
-			expr := fmt.Sprintf(`sum by (%s) (%s)`, group, rate("ongrid_apm_process_"+metric.source+selector))
+			expr := fmt.Sprintf(`sum by (%s) (%s)`, group, rate("nexus_hilbert_apm_process_"+metric.source+selector))
 			parts = append(parts, fmt.Sprintf(`label_replace(%s, "apm_runtime", %q, "", "")`, expr, metric.name))
 		}
 		for _, name := range []string{"resident_memory_bytes", "virtual_memory_bytes", "threads", "open_fds"} {
 			// Do not extend exited workers' gauges for five minutes: sum only
 			// samples seen within two scrape intervals at each evaluation time.
-			expr := fmt.Sprintf(`sum by (%s) (ongrid_apm_process_%s%s and (timestamp(ongrid_apm_process_%s%s) > time() - 30) and (timestamp(ongrid_apm_process_%s%s) >= %g))`, group, name, selector, name, selector, name, selector, float64(q.Start.UnixMilli())/1000)
+			expr := fmt.Sprintf(`sum by (%s) (nexus_hilbert_apm_process_%s%s and (timestamp(nexus_hilbert_apm_process_%s%s) > time() - 30) and (timestamp(nexus_hilbert_apm_process_%s%s) >= %g))`, group, name, selector, name, selector, name, selector, float64(q.Start.UnixMilli())/1000)
 			if name == "resident_memory_bytes" {
 				// The explicit Edge process reading wins over duplicate SDK RSS.
 				expr += fmt.Sprintf(` or sum by (%s) (%s) or sum by (%s) (%s)`, group, gauge("process_resident_memory_bytes"+selector), group, gauge("process_memory_usage_bytes"+selector))
@@ -166,15 +166,15 @@ func runtimeClusterExpression(q Query, window time.Duration) string {
 func (s *Service) runtimeInstances(ctx context.Context, q Query) ([]Instance, error) {
 	q.InstanceID, q.ServiceVersion, q.Operation = "", "", ""
 	q.MetricSource = "application_metrics"
-	group := "service_instance_id,device_id,cluster_id,k8s_pod_name,service_version,k8s_namespace_name,k8s_cluster_id,container_name,ongrid_target_id"
+	group := "service_instance_id,device_id,cluster_id,k8s_pod_name,service_version,k8s_namespace_name,k8s_cluster_id,container_name,nexus_hilbert_target_id"
 	parts := []string{}
 	requests := func(metric string) string {
 		observations := []string{}
 		selectors := q.metricSelectors()
 		if q.MetricSource == "application_metrics" {
 			// SDK exports are observations even when an idle application's counter stays unchanged.
-			observations = append(observations, q.aggregate("count_over_time", metric, q.End.Sub(q.Start), group, `ongrid_source!="obi"`, `ongrid_instrumentation_source!="obi"`))
-			selectors = append(q.metricSelectors(`ongrid_source="obi"`), q.metricSelectors(`ongrid_instrumentation_source="obi"`)...)
+			observations = append(observations, q.aggregate("count_over_time", metric, q.End.Sub(q.Start), group, `nexus_hilbert_source!="obi"`, `nexus_hilbert_instrumentation_source!="obi"`))
+			selectors = append(q.metricSelectors(`nexus_hilbert_source="obi"`), q.metricSelectors(`nexus_hilbert_instrumentation_source="obi"`)...)
 		}
 		cached := []string{}
 		for _, selector := range selectors {
@@ -194,7 +194,7 @@ func (s *Service) runtimeInstances(ctx context.Context, q Query) ([]Instance, er
 	// A selected process can consume resources without receiving requests.
 	q.MetricSource = "application_metrics"
 	q.Protocol = "http" // process metrics carry no protocol labels
-	parts = append(parts, q.aggregate("count_over_time", "ongrid_apm_process_resident_memory_bytes", q.End.Sub(q.Start), group))
+	parts = append(parts, q.aggregate("count_over_time", "nexus_hilbert_apm_process_resident_memory_bytes", q.End.Sub(q.Start), group))
 	series, err := s.instant(ctx, strings.Join(parts, " or "), q.End)
 	if err != nil {
 		return nil, err
@@ -229,13 +229,13 @@ func (s *Service) runtimeInstances(ctx context.Context, q Query) ([]Instance, er
 				instances[index].ContainerName = labels["container_name"]
 			}
 			if instances[index].TargetID == "" {
-				instances[index].TargetID = labels["ongrid_target_id"]
+				instances[index].TargetID = labels["nexus_hilbert_target_id"]
 			}
 			continue
 		}
 		seen[identity] = len(instances)
 		key.ContainerName = labels["container_name"]
-		key.TargetID = labels["ongrid_target_id"]
+		key.TargetID = labels["nexus_hilbert_target_id"]
 		instances = append(instances, key)
 	}
 	sort.Slice(instances, func(i, j int) bool { return fmt.Sprint(instances[i]) < fmt.Sprint(instances[j]) })

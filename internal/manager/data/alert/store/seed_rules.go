@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/config"
-	"github.com/ongridio/ongrid/internal/pkg/notify"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/config"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
 )
 
 // SeedBuiltinRules populates alert_rules with the canonical built-in
@@ -54,7 +54,7 @@ func SeedBuiltinRules(ctx context.Context, repo *Repo, cfg config.AlertConfig) e
 }
 
 // SeedHostRulesFromConfig is the legacy entry-point retained for backwards
-// compatibility with the v0.2.0 cmd/ongrid wiring; it delegates to the
+// compatibility with the v0.2.0 cmd/nexus-hilbert wiring; it delegates to the
 // PR-E unified seeder so behaviour stays identical for callers that have
 // not migrated yet.
 func SeedHostRulesFromConfig(ctx context.Context, repo *Repo, cfg config.AlertConfig) error {

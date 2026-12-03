@@ -9,15 +9,15 @@ import (
 	"strings"
 	"testing"
 
-	v1 "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v1/graph/callbacks"
-	v2 "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v2/graph/callbacks"
-	v3 "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/graph/callbacks"
+	v1 "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v1/graph/callbacks"
+	v2 "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v2/graph/callbacks"
+	v3 "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/graph/callbacks"
 	"github.com/prometheus/client_golang/prometheus"
 )
 
 // Versioned policies must never silently delegate to another generation.
 func TestRuntimeVersionsDoNotImportEachOther(t *testing.T) {
-	const base = "github.com/ongridio/ongrid/internal/manager/biz/aiops/"
+	const base = "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/"
 	for _, version := range []string{"v1", "v2", "v3", "contract"} {
 		t.Run(version, func(t *testing.T) {
 			err := filepath.WalkDir(version, func(path string, entry fs.DirEntry, err error) error {

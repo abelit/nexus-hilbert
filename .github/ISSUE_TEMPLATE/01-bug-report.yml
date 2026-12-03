@@ -1,14 +1,14 @@
 name: Bug report / 问题反馈
-description: Report a reproducible failure or unexpected behavior in Ongrid. / 反馈故障或异常行为。
+description: Report a reproducible failure or unexpected behavior in Nexus Hilbert. / 反馈故障或异常行为。
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        You can write in English or Chinese. Search [existing issues](https://github.com/ongridio/ongrid/issues?q=is%3Aissue) first; report one problem per issue.
+        You can write in English or Chinese. Search [existing issues](https://github.com/abelit/nexus-hilbert/issues?q=is%3Aissue) first; report one problem per issue.
         支持中文或英文。请先搜索已有 Issue，每个 Issue 描述一个问题。
 
-        For security vulnerabilities, use [private reporting](https://github.com/ongridio/ongrid/security/advisories/new), as described in [SECURITY.md](https://github.com/ongridio/ongrid/blob/main/SECURITY.md).
+        For security vulnerabilities, use [private reporting](https://github.com/abelit/nexus-hilbert/security/advisories/new), as described in [SECURITY.md](https://github.com/abelit/nexus-hilbert/blob/main/SECURITY.md).
         安全漏洞请按安全政策私密报告，不要发布在公开 Issue 中。
 
   - type: dropdown

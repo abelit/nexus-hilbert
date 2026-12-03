@@ -7,7 +7,7 @@ import { ErrorGroups } from './ErrorGroups';
 const params = new URLSearchParams({ service_name: 'orders', service_namespace: 'trade', environment: 'prod', protocol: 'all', service_version: 'v2', instance_id: 'pod-2', start: '2026-09-09T00:00:00Z', end: '2026-09-09T01:00:00Z' });
 const group = { fingerprint: 'first', operation: 'GET /orders', error_type: 'DatabaseError', status_code: '500', stack_trace: 'orders.go:42', count: 17, first_seen: 1788912000, last_seen: 1788915600, versions: ['v2'], instances: ['pod-2'], trace_id: '0123456789abcdef0123456789abcdef', span_id: '1' };
 describe('Error aggregation', () => {
-  beforeEach(() => localStorage.setItem('ongrid-locale', 'zh-CN'));
+  beforeEach(() => localStorage.setItem('nexus-hilbert-locale', 'zh-CN'));
   it('preserves scope and displays bounded counts, evidence and partial failures', async () => {
     server.use(http.get('/api/v1/apm/error-groups', ({ request }) => {
       const q = new URL(request.url).searchParams;

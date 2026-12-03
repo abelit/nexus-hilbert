@@ -2,7 +2,7 @@ package store
 
 import (
 	"context"
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 	"github.com/stretchr/testify/require"
 	"sync"
 	"sync/atomic"

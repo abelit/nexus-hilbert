@@ -11,8 +11,8 @@
 # Bundle layout (tar root):
 #   MANIFEST.txt
 #   VERSION
-#   ongrid-edge-supervisor.exe
-#   ongrid-edge-worker.exe
+#   nexus-hilbert-edge-supervisor.exe
+#   nexus-hilbert-edge-worker.exe
 #   <plugin>.exe
 #
 # MANIFEST.txt lines: `<sha256>  <mode>  <src>  <dest>`; dest may contain
@@ -38,7 +38,7 @@ esac
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 PLUGIN_SRC="$ROOT/bin/windows-amd64"
 SRC="$ROOT/$SRC_DIR"
-INSTALL_ROOT='C:\Program Files\ongrid-edge'
+INSTALL_ROOT='C:\Program Files\nexus-hilbert-edge'
 PLUGINS=(windows_exporter otelcol-contrib mysqld_exporter postgres_exporter redis_exporter)
 
 [[ "$VERSION" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]] || { echo "invalid version: $VERSION" >&2; exit 2; }
@@ -49,7 +49,7 @@ command -v tar >/dev/null 2>&1 || die "tar is required"
 
 is_regular() { [[ -f "$1" && ! -L "$1" && -s "$1" ]]; }
 
-for name in ongrid-edge-supervisor.exe ongrid-edge-worker.exe; do
+for name in nexus-hilbert-edge-supervisor.exe nexus-hilbert-edge-worker.exe; do
     is_regular "$SRC/$name" || die "missing $SRC_DIR/$name"
 done
 for plugin in "${PLUGINS[@]}"; do
@@ -59,8 +59,8 @@ done
 work=$(mktemp -d "${TMPDIR:-/tmp}/edge-bundle-windows.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
-install -m 0755 "$SRC/ongrid-edge-supervisor.exe" "$work/ongrid-edge-supervisor.exe"
-install -m 0755 "$SRC/ongrid-edge-worker.exe" "$work/ongrid-edge-worker.exe"
+install -m 0755 "$SRC/nexus-hilbert-edge-supervisor.exe" "$work/nexus-hilbert-edge-supervisor.exe"
+install -m 0755 "$SRC/nexus-hilbert-edge-worker.exe" "$work/nexus-hilbert-edge-worker.exe"
 for plugin in "${PLUGINS[@]}"; do
     install -m 0755 "$PLUGIN_SRC/$plugin.exe" "$work/$plugin.exe"
 done
@@ -71,8 +71,8 @@ manifest="$work/MANIFEST.txt"
     printf '# Windows Edge upgrade bundle\n'
     printf '# fields: sha256 mode src dest\n'
     for entry in \
-        "ongrid-edge-supervisor.exe|${INSTALL_ROOT}\\bin\\ongrid-edge-supervisor.exe" \
-        "ongrid-edge-worker.exe|${INSTALL_ROOT}\\bin\\ongrid-edge-worker.exe"
+        "nexus-hilbert-edge-supervisor.exe|${INSTALL_ROOT}\\bin\\nexus-hilbert-edge-supervisor.exe" \
+        "nexus-hilbert-edge-worker.exe|${INSTALL_ROOT}\\bin\\nexus-hilbert-edge-worker.exe"
     do
         src=${entry%%|*}
         dest=${entry#*|}

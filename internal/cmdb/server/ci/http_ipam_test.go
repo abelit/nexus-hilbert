@@ -9,8 +9,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	cibiz "github.com/ongridio/ongrid/internal/cmdb/biz/ci"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // The address-management routes' wire contract. What the rules MEAN is settled

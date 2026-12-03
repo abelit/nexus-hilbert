@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/golang/snappy"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func TestPromConfigurationProbe_UsesUnsavedDraftForQueryAndWrite(t *testing.T) {

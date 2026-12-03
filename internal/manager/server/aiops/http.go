@@ -29,17 +29,17 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/aiops"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/chatprotocol"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/mentions"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/v3/chatruntime"
-	cmdb "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/cmdb"
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	svc "github.com/ongridio/ongrid/internal/manager/service/aiops"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/llm"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/chatprotocol"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/mentions"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/chatruntime"
+	cmdb "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/cmdb"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	svc "github.com/abelit/nexus-hilbert/internal/manager/service/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // AIOpsService is the narrow service contract the handler depends on.
@@ -907,6 +907,8 @@ func eventName(t chatprotocol.EventType) string {
 
 func eventPayload(sessionID string, e chatprotocol.Event) any {
 	switch e.Type {
+	case chatprotocol.EventGenerationProgress:
+		return e.Progress
 	case chatprotocol.EventContextUsage:
 		return e.ContextUsage
 	case chatprotocol.EventAssistant:

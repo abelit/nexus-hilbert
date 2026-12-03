@@ -2,7 +2,7 @@
 // renderer (Monitor.tsx). Grafana itself supports a rich variable
 // system (datasource queries, regex captures, multi-value with custom
 // formatting, ...). We don't try to match that. Instead we substitute
-// a small well-known allowlist that covers every variable ongrid ships
+// a small well-known allowlist that covers every variable Nexus Hilbert ships
 // in its embedded dashboards (server-detail.json, cluster-overview.json):
 //
 //   $__rate_interval / $__interval — derived from the user-selected
@@ -111,7 +111,7 @@ function resolveVar(name: string, special: Record<string, string>, ctx: VarConte
   // EdgeDetail's drilldown links carry ?device_id=7 so the panel renders
   // a single edge's metrics; on a generic Monitor visit the param is
   // absent and we substitute "" (PromQL `label=""` selector means
-  // "label not set" — for ongrid metrics that always carry device_id
+  // "label not set" — for Nexus Hilbert metrics that always carry device_id
   // this matches no series, so the panel reads empty rather than
   // accidentally aggregating across all edges). Add explicit URL
   // hand-off for device_id when this becomes annoying.

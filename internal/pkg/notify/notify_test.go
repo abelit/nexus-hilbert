@@ -92,6 +92,17 @@ func TestFeishuSenderSignsPayload(t *testing.T) {
 	}
 }
 
+func TestGenericWebhookSignsWithNewHeader(t *testing.T) {
+	_, headers, err := signGenericWebhook("https://example.test", "secret", []byte(`{"a":1}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	newSig := headers["X-Nexus-Hilbert-Signature"]
+	if !strings.HasPrefix(newSig, "sha256=") {
+		t.Fatalf("signature headers = %#v", headers)
+	}
+}
+
 func TestDingTalkSenderSignsURL(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("timestamp") == "" {
@@ -161,8 +172,8 @@ func TestSlackSenderEmitsAttachments(t *testing.T) {
 	if att["title"] != "Swap usage 84% on VM-4-8" {
 		t.Errorf("title = %v", att["title"])
 	}
-	if att["footer"] != "ongrid" {
-		t.Errorf("footer = %v, want ongrid", att["footer"])
+	if att["footer"] != "Nexus Hilbert" {
+		t.Errorf("footer = %v, want Nexus Hilbert", att["footer"])
 	}
 	if got, want := att["ts"], float64(occurred.Unix()); got != want {
 		t.Errorf("ts = %v, want %v", got, want)

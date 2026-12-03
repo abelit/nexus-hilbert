@@ -34,7 +34,7 @@ export const useAuth = create<AuthState>()(
       logout: () => set({ token: null, refreshToken: null, email: null, role: null }),
     }),
     {
-      name: 'ongrid.auth',
+      name: 'nexus-hilbert.auth',
       storage: createJSONStorage(() => localStorage),
     }
   )

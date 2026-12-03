@@ -3,13 +3,13 @@ package setting
 import (
 	"context"
 	"fmt"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/setting"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
 )
 
 // WebSearchResolver reads the provider selection + per-provider config

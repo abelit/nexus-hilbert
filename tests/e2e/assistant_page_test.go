@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/tests/e2e/testenv"
+	"github.com/abelit/nexus-hilbert/tests/e2e/testenv"
 )
 
 // Inspect the provider request and the transcript separately. A plausible

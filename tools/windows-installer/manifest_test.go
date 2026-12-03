@@ -25,8 +25,8 @@ func manifestFixture(t *testing.T) *Manifest {
 				"id": "windows-amd64",
 				"min_os": {"major": 10, "build": 14393},
 				"files": [
-					{"path": "ongrid-edge-supervisor.exe", "sha256": %q, "dest": "bin"},
-					{"path": "ongrid-edge-worker.exe", "sha256": %q, "dest": "bin"},
+					{"path": "nexus-hilbert-edge-supervisor.exe", "sha256": %q, "dest": "bin"},
+					{"path": "nexus-hilbert-edge-worker.exe", "sha256": %q, "dest": "bin"},
 					{"path": "plugins/windows_exporter.exe", "sha256": %q, "dest": "plugins"},
 					{"path": "edge.conf", "sha256": %q, "dest": "etc"}
 				]
@@ -35,7 +35,7 @@ func manifestFixture(t *testing.T) *Manifest {
 				"id": "legacy-windows-amd64",
 				"min_os": {"major": 6, "minor": 1, "build": 7601},
 				"files": [
-					{"path": "ongrid-edge-supervisor.exe", "sha256": %q, "dest": "bin"}
+					{"path": "nexus-hilbert-edge-supervisor.exe", "sha256": %q, "dest": "bin"}
 				]
 			}
 		]
@@ -237,12 +237,12 @@ func TestParseManifestRejectsInvalidManifest(t *testing.T) {
 
 func TestParseManifestInstallAs(t *testing.T) {
 	sha := strings.Repeat("a", 64)
-	body := fmt.Sprintf(`{"schema":1,"variants":[{"id":"windows-amd64","files":[{"path":"ongrid-edge-supervisor-windows-amd64.exe","sha256":%q,"dest":"bin","install_as":"ongrid-edge-supervisor.exe"}]}]}`, sha)
+	body := fmt.Sprintf(`{"schema":1,"variants":[{"id":"windows-amd64","files":[{"path":"nexus-hilbert-edge-supervisor-windows-amd64.exe","sha256":%q,"dest":"bin","install_as":"nexus-hilbert-edge-supervisor.exe"}]}]}`, sha)
 	m, err := ParseManifest([]byte(body))
 	if err != nil {
 		t.Fatalf("ParseManifest() error: %v", err)
 	}
-	if got := m.Variants[0].Files[0].InstallAs; got != "ongrid-edge-supervisor.exe" {
+	if got := m.Variants[0].Files[0].InstallAs; got != "nexus-hilbert-edge-supervisor.exe" {
 		t.Fatalf("InstallAs = %q", got)
 	}
 }

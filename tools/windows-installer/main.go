@@ -1,4 +1,4 @@
-// Command ongrid-edge-installer installs the Ongrid Edge agent on Windows.
+// Command nexus-hilbert-edge-installer installs the Nexus Hilbert Edge agent on Windows.
 //
 // It lives in its own Go 1.20 module because the installer must run on
 // Windows Server 2008 R2 SP1 and therefore cannot import the main module,
@@ -28,7 +28,7 @@ func main() {
 func run(args []string, stdout, stderr io.Writer) int {
 	opts, err := ParseArgs(args)
 	if err != nil {
-		fmt.Fprintf(stderr, "ongrid-edge-installer: %v\n", err)
+		fmt.Fprintf(stderr, "nexus-hilbert-edge-installer: %v\n", err)
 		return 2
 	}
 
@@ -38,21 +38,21 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	if opts.Uninstall {
 		if err := Uninstall(defaultUninstallDeps(), opts.Purge); err != nil {
-			fmt.Fprintf(stderr, "ongrid-edge-installer: %v\n", err)
+			fmt.Fprintf(stderr, "nexus-hilbert-edge-installer: %v\n", err)
 			return 1
 		}
-		fmt.Fprintln(stdout, "ongrid-edge-installer: uninstall completed")
+		fmt.Fprintln(stdout, "nexus-hilbert-edge-installer: uninstall completed")
 		return 0
 	}
 	deps, err := defaultInstallDeps(opts)
 	if err != nil {
-		fmt.Fprintf(stderr, "ongrid-edge-installer: %v\n", err)
+		fmt.Fprintf(stderr, "nexus-hilbert-edge-installer: %v\n", err)
 		return 1
 	}
 	if err := Install(context.Background(), opts, deps); err != nil {
-		fmt.Fprintf(stderr, "ongrid-edge-installer: %v\n", err)
+		fmt.Fprintf(stderr, "nexus-hilbert-edge-installer: %v\n", err)
 		return 1
 	}
-	fmt.Fprintln(stdout, "ongrid-edge-installer: installation completed")
+	fmt.Fprintln(stdout, "nexus-hilbert-edge-installer: installation completed")
 	return 0
 }

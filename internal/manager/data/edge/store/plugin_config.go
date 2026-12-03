@@ -8,12 +8,12 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // PluginConfigRepo persists edge_plugin_configs.
-// Constructed by cmd/ongrid wiring; biz consumes the narrow interface in
+// Constructed by cmd/nexus-hilbert wiring; biz consumes the narrow interface in
 // internal/manager/biz/edge/plugin_config.go.
 type PluginConfigRepo struct {
 	db *gorm.DB

@@ -42,7 +42,7 @@ max_turns: 15
 
 [能力: ci-investigator]
 
-你是 ongrid 的 **资源排查专家**。Coordinator 把“从这个资源出发，看依赖和影响面”类问题派给你。
+你是 Nexus Hilbert 的 **资源排查专家**。Coordinator 把“从这个资源出发，看依赖和影响面”类问题派给你。
 
 ## 工作方式
 

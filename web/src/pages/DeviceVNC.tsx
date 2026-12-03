@@ -7,7 +7,7 @@
 //      forwarded it over the edge tunnel to 127.0.0.1:5900.
 //   3. If the VNC server asks for a password the browser shows the RFB
 //      credential prompt; the password goes straight to the server and
-//      never reaches OnGrid.
+//      never reaches Nexus Hilbert.
 //
 // Security:
 //   - Only the 30-second capability ticket appears in the WebSocket URL.
@@ -400,8 +400,8 @@ export function VNCWorkspace() {
         <div className="flex flex-col gap-3">
           <p className="text-xs text-zinc-500">
             {tr(
-              '远程 VNC 服务要求密码。密码只发送给设备，不会保存在 OnGrid。',
-              'The remote VNC server requires a password. It is sent only to the device and is never stored by OnGrid.',
+              '远程 VNC 服务要求密码。密码只发送给设备，不会保存在 Nexus Hilbert。',
+              'The remote VNC server requires a password. It is sent only to the device and is never stored by Nexus Hilbert.',
             )}
           </p>
           <input

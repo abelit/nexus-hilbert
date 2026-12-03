@@ -10,8 +10,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/metric"
-	model "github.com/ongridio/ongrid/internal/manager/model/metric"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/metric"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/metric"
 )
 
 // fakeSvc records the RangeQuery it received and returns a configured

@@ -35,8 +35,8 @@ func TestBinaryName(t *testing.T) {
 }
 
 func TestBinaryPath(t *testing.T) {
-	got := BinaryPath("/opt/ongrid-edge/bin", "otelcol-contrib")
-	want := filepath.Join("/opt/ongrid-edge/bin", binaryName("otelcol-contrib", runtime.GOOS))
+	got := BinaryPath("/opt/nexus-hilbert-edge/bin", "otelcol-contrib")
+	want := filepath.Join("/opt/nexus-hilbert-edge/bin", binaryName("otelcol-contrib", runtime.GOOS))
 	if got != want {
 		t.Fatalf("BinaryPath() = %q, want %q", got, want)
 	}

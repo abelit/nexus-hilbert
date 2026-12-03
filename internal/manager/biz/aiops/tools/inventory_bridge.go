@@ -40,8 +40,8 @@ import (
 	"log/slog"
 	"strings"
 
-	aiopstoolsbase "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	skillcore "github.com/ongridio/ongrid/internal/skill"
+	aiopstoolsbase "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	skillcore "github.com/abelit/nexus-hilbert/internal/skill"
 )
 
 // baseToolSkillExecutor wraps an aiops BaseTool as a skill.Executor.

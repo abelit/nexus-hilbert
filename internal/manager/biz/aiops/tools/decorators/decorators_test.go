@@ -13,8 +13,8 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // fakeTool is a minimal BaseTool stub for decorator unit tests. It
@@ -322,17 +322,17 @@ func TestMetric_Increments(t *testing.T) {
 	}
 
 	// Use Gather() to inspect the registered counters.
-	got := mustCounter(t, reg, "ongrid_tool_invocations_total", "metric_tool", "success")
+	got := mustCounter(t, reg, "nexus_hilbert_tool_invocations_total", "metric_tool", "success")
 	if got != 1 {
 		t.Errorf("success counter = %f, want 1", got)
 	}
-	gotE := mustCounter(t, reg, "ongrid_tool_invocations_total", "metric_tool", "error")
+	gotE := mustCounter(t, reg, "nexus_hilbert_tool_invocations_total", "metric_tool", "error")
 	if gotE != 1 {
 		t.Errorf("error counter = %f, want 1", gotE)
 	}
 }
 
-// mustCounter reads counter ongrid_tool_invocations_total{name=..,result=..}
+// mustCounter reads counter nexus_hilbert_tool_invocations_total{name=..,result=..}
 // from reg. Fails the test if not found.
 func mustCounter(t *testing.T, reg *prometheus.Registry, metricName, name, result string) float64 {
 	t.Helper()
@@ -486,7 +486,7 @@ func TestChain_RunsAllInOrder(t *testing.T) {
 		t.Errorf("audit hooks fired %d/%d, want 1/1", len(sink.starts), len(sink.ends))
 	}
 	// metric: invocations counter ticked.
-	if got := mustCounter(t, reg, "ongrid_tool_invocations_total", "chain_tool", "success"); got != 1 {
+	if got := mustCounter(t, reg, "nexus_hilbert_tool_invocations_total", "chain_tool", "success"); got != 1 {
 		t.Errorf("metric counter = %f, want 1", got)
 	}
 	// ratelimit: confirm by exhausting the limiter — set up a tight

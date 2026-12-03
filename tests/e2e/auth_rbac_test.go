@@ -16,7 +16,7 @@ package e2e
 import (
 	"testing"
 
-	"github.com/ongridio/ongrid/tests/e2e/testenv"
+	"github.com/abelit/nexus-hilbert/tests/e2e/testenv"
 )
 
 func TestAuth_RBAC_ThreeTier_B3(t *testing.T) {
@@ -24,10 +24,10 @@ func TestAuth_RBAC_ThreeTier_B3(t *testing.T) {
 	adminPair := env.LoginAdmin()
 
 	const (
-		userEmail    = "rbac-user@ongrid.local"
-		userPass     = "E2E!RBAC-user-pass"
-		viewerEmail  = "rbac-viewer@ongrid.local"
-		viewerPass   = "E2E!RBAC-viewer-pass"
+		userEmail   = "rbac-user@nexus-hilbert.local"
+		userPass    = "E2E!RBAC-user-pass"
+		viewerEmail = "rbac-viewer@nexus-hilbert.local"
+		viewerPass  = "E2E!RBAC-viewer-pass"
 	)
 
 	// Admin seeds the two lesser-privileged accounts. Endpoint A on the
@@ -43,12 +43,12 @@ func TestAuth_RBAC_ThreeTier_B3(t *testing.T) {
 	// Now both non-admin roles must be 403, never letting them mint
 	// new identities.
 	for _, c := range []struct {
-		role   string
-		token  string
-		email  string
+		role  string
+		token string
+		email string
 	}{
-		{"user", userPair.AccessToken, "rbac-user-attempt@ongrid.local"},
-		{"viewer", viewerPair.AccessToken, "rbac-viewer-attempt@ongrid.local"},
+		{"user", userPair.AccessToken, "rbac-user-attempt@nexus-hilbert.local"},
+		{"viewer", viewerPair.AccessToken, "rbac-viewer-attempt@nexus-hilbert.local"},
 	} {
 		status, body, err := env.DoJSON("POST", "/api/v1/users", map[string]any{
 			"email":            c.email,

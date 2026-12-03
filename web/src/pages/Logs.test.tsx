@@ -37,7 +37,7 @@ const records = [
     severity_text: 'INFO',
     backend: 'elasticsearch',
     attributes: {
-      ongrid_source: 'k8s',
+      nexus_hilbert_source: 'k8s',
       severity_text: 'INFO',
       severity_number: '9',
       service_name: 'unknown_service',
@@ -49,15 +49,15 @@ const records = [
       comp: 'reconciler',
       'k8s.container.restart_count': 2,
       'k8s.pod.uid': 'internal-pod-uid',
-      'ongrid.backend': 'elasticsearch',
-      'ongrid.backend_generation': 3,
+      'nexus_hilbert.backend': 'elasticsearch',
+      'nexus_hilbert.backend_generation': 3,
       k8s_container_name: 'payments',
       k8s_container_restart_count: 2,
       k8s_namespace_name: 'production',
       k8s_pod_uid: 'internal-pod-uid',
       log_file_path: '/var/log/containers/payments.log',
-      ongrid_backend: 'elasticsearch',
-      ongrid_backend_generation: 3,
+      nexus_hilbert_backend: 'elasticsearch',
+      nexus_hilbert_backend_generation: 3,
     },
     resource_attributes: {
       device_id: '42', cluster_id: '7', cluster_name: 'kind-local', level: 'INFO',
@@ -70,7 +70,7 @@ const records = [
     message: 'upstream timeout while calling inventory',
     severity_text: 'ERROR',
     backend: 'elasticsearch',
-    attributes: { ongrid_source: 'k8s', 'k8s.pod.name': 'gateway-22b', 'service.name': 'gateway' },
+    attributes: { nexus_hilbert_source: 'k8s', 'k8s.pod.name': 'gateway-22b', 'service.name': 'gateway' },
     resource_attributes: {
       device_id: '42', cluster_id: '7', cluster_name: 'kind-local', level: 'ERROR',
       namespace: 'production', pod: 'gateway-22b', source_id: 'k8s',
@@ -110,8 +110,8 @@ const logFields = [
   { name: 'trace_id', type: 'keyword', searchable: true, aggregatable: false },
   { name: 'k8s.container.restart_count', type: 'long', searchable: true, aggregatable: true },
   { name: 'k8s.pod.uid', type: 'keyword', searchable: true, aggregatable: true },
-  { name: 'ongrid.backend', type: 'keyword', searchable: true, aggregatable: true },
-  { name: 'ongrid.backend_generation', type: 'long', searchable: true, aggregatable: true },
+  { name: 'nexus_hilbert.backend', type: 'keyword', searchable: true, aggregatable: true },
+  { name: 'nexus_hilbert.backend_generation', type: 'long', searchable: true, aggregatable: true },
   { name: 'message', type: 'text', searchable: true, aggregatable: false },
 ];
 
@@ -122,7 +122,7 @@ async function waitForInitialLogs() {
 
 describe('LogsPage', () => {
   beforeEach(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     searchRequests.length = 0;
     server.use(
       http.get('/api/v1/edges', () => HttpResponse.json({
@@ -187,15 +187,15 @@ describe('LogsPage', () => {
     expect(screen.queryByRole('checkbox', { name: /attributes_ongrid_source/i })).not.toBeInTheDocument();
     expect(screen.queryByText('k8s.container.restart_count')).not.toBeInTheDocument();
     expect(screen.queryByText('k8s.pod.uid')).not.toBeInTheDocument();
-    expect(screen.queryByText('ongrid.backend')).not.toBeInTheDocument();
-    expect(screen.queryByText('ongrid.backend_generation')).not.toBeInTheDocument();
+    expect(screen.queryByText('nexus_hilbert.backend')).not.toBeInTheDocument();
+    expect(screen.queryByText('nexus_hilbert.backend_generation')).not.toBeInTheDocument();
     expect(screen.queryByText('k8s_container_name')).not.toBeInTheDocument();
     expect(screen.queryByText('k8s_container_restart_count')).not.toBeInTheDocument();
     expect(screen.queryByText('k8s_namespace_name')).not.toBeInTheDocument();
     expect(screen.queryByText('k8s_pod_uid')).not.toBeInTheDocument();
     expect(screen.queryByText('log_file_path')).not.toBeInTheDocument();
-    expect(screen.queryByText('ongrid_backend')).not.toBeInTheDocument();
-    expect(screen.queryByText('ongrid_backend_generation')).not.toBeInTheDocument();
+    expect(screen.queryByText('nexus_hilbert_backend')).not.toBeInTheDocument();
+    expect(screen.queryByText('nexus_hilbert_backend_generation')).not.toBeInTheDocument();
     expect(screen.getByText('日志总数', { exact: false })).toHaveTextContent('5');
     expect(screen.getByText('已加载', { exact: false })).toHaveTextContent('2');
     expect(screen.getByText('耗时', { exact: false })).toHaveTextContent('27 ms');
@@ -290,7 +290,7 @@ describe('LogsPage', () => {
 
   it('keeps the complete Windows path selectable when copying fails in English', async () => {
     const path = 'C:\\services\\checkout\\checkout-worker.log';
-    localStorage.setItem('ongrid-locale', 'en-US');
+    localStorage.setItem('nexus-hilbert-locale', 'en-US');
     server.use(http.post('/api/v1/logs/search', () => HttpResponse.json({
       code: 0, message: '', data: {
         records: [{ ...records[0], attributes: { 'log.file.path': path } }],

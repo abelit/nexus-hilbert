@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"time"
 
-	alertdraft "github.com/ongridio/ongrid/internal/manager/biz/aiops/alertdraft"
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	alertdraft "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/alertdraft"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 const (

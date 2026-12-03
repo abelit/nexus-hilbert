@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/config"
+	"github.com/abelit/nexus-hilbert/internal/pkg/config"
 )
 
 // Severity is the product-level priority of a notification.
@@ -167,4 +167,3 @@ func (r *Router) ChannelNames() []string {
 	}
 	return out
 }
-

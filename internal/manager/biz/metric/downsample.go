@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/metric"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/metric"
 )
 
 // Downsampler rolls raw samples into 5m and 1h aggregates on a schedule.

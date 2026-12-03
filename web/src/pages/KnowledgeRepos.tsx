@@ -666,8 +666,8 @@ function SSHIdentitiesCard({ refreshKey }: { refreshKey: number }) {
           </Button>
           <p className="text-[11px] text-zinc-500">
             {tr(
-              '建议为 ongrid 单独生成一对 ed25519 deploy key（无 passphrase），公钥粘到 GitHub/GitLab/Gitea 的 Deploy keys 列表。这里粘私钥。',
-              'Recommended: generate a dedicated ed25519 deploy key (no passphrase) for ongrid; paste the public key into the host\'s Deploy keys list; paste the private key here.',
+              '建议为 Nexus Hilbert 单独生成一对 ed25519 deploy key（无 passphrase），公钥粘到 GitHub/GitLab/Gitea 的 Deploy keys 列表。这里粘私钥。',
+              'Recommended: generate a dedicated ed25519 deploy key (no passphrase) for Nexus Hilbert; paste the public key into the host\'s Deploy keys list; paste the private key here.',
             )}
           </p>
         </div>
@@ -789,8 +789,8 @@ function AddSSHIdentityModal({
           </p>
           <p className="text-[11px] text-amber-300/80">
             {tr(
-              '私钥已落库，无法 reveal 出来。如果需要在多台 ongrid 之间共享同一把 key，请用"粘贴现有私钥"模式分别添加。',
-              "The private key is stored on the server and cannot be revealed. If you need to share the same key across multiple ongrid deployments, add it via the 'paste existing key' mode on each.",
+              '私钥已落库，无法 reveal 出来。如果需要在多台 Nexus Hilbert 之间共享同一把 key，请用"粘贴现有私钥"模式分别添加。',
+              "The private key is stored on the server and cannot be revealed. If you need to share the same key across multiple Nexus Hilbert deployments, add it via the 'paste existing key' mode on each.",
             )}
           </p>
         </div>

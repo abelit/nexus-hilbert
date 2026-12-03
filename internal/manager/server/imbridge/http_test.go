@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	bizbridge "github.com/ongridio/ongrid/internal/manager/biz/imbridge"
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	bizbridge "github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 )
 
 // The stream block is opt-in: an app the supervisor has not observed yet

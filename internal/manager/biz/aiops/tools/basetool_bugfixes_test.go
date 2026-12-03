@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
 )
 
 // Locks in Bug 2 on the BaseTool path: previously

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/federation"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/federation"
 )
 
 // ErrUpstream marks a failure of the external system or an unusable stored
@@ -105,7 +105,7 @@ type CMDBInstance struct {
 	Values map[string]any
 }
 
-// CMDBReader resolves CI data without importing internal/cmdb. cmd/ongrid
+// CMDBReader resolves CI data without importing internal/cmdb. cmd/nexus-hilbert
 // implements it over the caller-authenticated CMDB HTTP client.
 type CMDBReader interface {
 	GetInstance(ctx context.Context, id uint64) (*CMDBInstance, error)

@@ -4,16 +4,18 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/toolresult"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 	"github.com/cloudwego/eino/schema"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
 )
 
 func TestRuntimeRemovedOrReplacedToolRejectsStaleReference(t *testing.T) {
@@ -226,4 +228,40 @@ func TestInvalidToolSourceUpdatePreservesExistingViews(t *testing.T) {
 	if _, err := NewRuntime(Config{Sessions: newMemSessions(nil), ChatModel: newScriptedChatModel(), ToolBag: []basetool.BaseTool{old, old}}); err == nil {
 		t.Fatal("startup accepted duplicate tools")
 	}
+}
+
+func TestRegisteredServePageUsesTurnStorageMode(t *testing.T) {
+	ctx := t.Context()
+	results := &toolresult.Usecase{}
+	rt, err := NewRuntime(Config{Sessions: newMemSessions(nil), ChatModel: newScriptedChatModel()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := rt.AppendToolBag([]basetool.BaseTool{aiopstools.NewServePageTool(nil, results, nil)}); err != nil {
+		t.Fatal(err)
+	}
+	registered := rt.toolBagSnapshot()
+	bound := results.BindTools(ctx, toolresult.Scope{}, registered)
+	check := func(info *basetool.ToolInfo, err error, wantTable bool) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var params struct {
+			Properties map[string]json.RawMessage
+			Required   []string
+		}
+		if err := json.Unmarshal(info.Parameters, &params); err != nil {
+			t.Fatal(err)
+		}
+		if _, has := params.Properties["table"]; has != wantTable || len(params.Required) != 1 || params.Required[0] != "html" || params.Properties["html"] == nil {
+			t.Fatalf("unexpected serve_page schema for saved=%v: %s", wantTable, info.Parameters)
+		}
+	}
+	info, err := bound[0].Info(ctx)
+	check(info, err, false)
+	info, err = registered[0].(*runtimeTool).FullInfo(toolcapture.WithStorageMode(ctx, false))
+	check(info, err, false)
+	info, err = registered[0].Info(toolcapture.WithStorageMode(ctx, true))
+	check(info, err, true)
 }

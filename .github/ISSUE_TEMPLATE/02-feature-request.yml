@@ -5,10 +5,10 @@ body:
   - type: markdown
     attributes:
       value: |
-        You can write in English or Chinese. Search [existing issues](https://github.com/ongridio/ongrid/issues?q=is%3Aissue) first; focus on one outcome.
+        You can write in English or Chinese. Search [existing issues](https://github.com/abelit/nexus-hilbert/issues?q=is%3Aissue) first; focus on one outcome.
         支持中文或英文。请先搜索已有 Issue，每个建议聚焦一个目标。
 
-        Use the Bug report form for broken behavior. Report security vulnerabilities [privately](https://github.com/ongridio/ongrid/security/advisories/new).
+        Use the Bug report form for broken behavior. Report security vulnerabilities [privately](https://github.com/abelit/nexus-hilbert/security/advisories/new).
         已有功能异常请使用问题反馈表单；安全漏洞请私密报告。
 
   - type: input

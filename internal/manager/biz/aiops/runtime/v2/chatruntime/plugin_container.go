@@ -13,12 +13,12 @@ import (
 
 // PluginManifest is the on-disk shape of `.claude-plugin/plugin.json`
 // (claude-code) and `openclaw.plugin.json` (openclaw).
-// ongrid recognizes both: the former is treated as the canonical, the
-// latter is treated as a superset whose ongrid-irrelevant fields are
+// nexus-hilbert recognizes both: the former is treated as the canonical, the
+// latter is treated as a superset whose nexus-hilbert-irrelevant fields are
 // preserved into UIMetadata["openclaw_legacy"].
 //
 // The struct is deliberately permissive — we model only the fields
-// ongrid currently consumes; any other field is captured into Extras
+// nexus-hilbert currently consumes; any other field is captured into Extras
 // and (for openclaw) routed into Pack.UIMetadata["openclaw_legacy"].
 type PluginManifest struct {
 	ID           string          `json:"id"`
@@ -56,7 +56,7 @@ const (
 // (empty for ContainerBareSkills, which has no manifest). Resolution
 // order: openclaw > claude-plugin > bare-skills > none.
 //
-// ongrid recognizes the openclaw and claude-plugin manifest forms
+// nexus-hilbert recognizes the openclaw and claude-plugin manifest forms
 // plus the bare-skills (skills.sh / vercel-labs/skills) layout
 // where there's no manifest and the pack is just `skills/<name>/SKILL.md`
 // drops under a parent dir.
@@ -201,7 +201,7 @@ func LoadPluginContainer(dir string) (*LoadResult, error) {
 		warnings = append(warnings, LoadWarning{
 			Path:   filepath.Join(dir, ".mcp.json"),
 			Code:   "mcp_unsupported",
-			Reason: ".mcp.json found; ongrid does not run MCP servers yet",
+			Reason: ".mcp.json found; Nexus Hilbert does not run MCP servers yet",
 		})
 	}
 
@@ -343,12 +343,12 @@ func walkSkillsRoot(skillsDir, resolvedRoot string) ([]*Skill, []LoadWarning) {
 		}
 		sk.Dir = filepath.Dir(path)
 		// Default activation = always when neither
-		// top-level nor metadata.ongrid.activation set a mode.
+		// top-level nor metadata.nexus_hilbert.activation set a mode.
 		if sk.Activation.Mode == "" {
 			sk.Activation.Mode = "always"
 		}
-		if sk.Metadata.Ongrid.Activation.Mode == "" {
-			sk.Metadata.Ongrid.Activation.Mode = sk.Activation.Mode
+		if ext := sk.Metadata.ExtensionPtr(); ext.Activation.Mode == "" {
+			ext.Activation.Mode = sk.Activation.Mode
 		}
 		skills = append(skills, sk)
 		return nil
@@ -456,7 +456,7 @@ func walkCommandsRoot(commandsDir, resolvedRoot string) ([]*Skill, []LoadWarning
 }
 
 // scanHooksDir walks the hooks/ subdir (if present) and emits one
-// warning per hook file plus one summary warning. ongrid never executes
+// warning per hook file plus one summary warning. Nexus Hilbert never executes
 // hooks.
 func scanHooksDir(hooksDir, resolvedRoot string) []LoadWarning {
 	info, err := os.Stat(hooksDir)
@@ -469,7 +469,7 @@ func scanHooksDir(hooksDir, resolvedRoot string) []LoadWarning {
 	warnings = append(warnings, LoadWarning{
 		Path:   hooksDir,
 		Code:   "hooks_unsupported",
-		Reason: "hooks/ subdir found; ongrid does not run plugin hooks",
+		Reason: "hooks/ subdir found; Nexus Hilbert does not run plugin hooks",
 	})
 
 	var dropped []string
@@ -488,7 +488,7 @@ func scanHooksDir(hooksDir, resolvedRoot string) []LoadWarning {
 		warnings = append(warnings, LoadWarning{
 			Path:   p,
 			Code:   "hooks_dropped",
-			Reason: "hook file ignored; ongrid never executes plugin hooks",
+			Reason: "hook file ignored; Nexus Hilbert never executes plugin hooks",
 		})
 	}
 	return warnings
@@ -529,7 +529,7 @@ func pathSafeUnderRoot(path, resolvedRoot string, warnings *[]LoadWarning) bool 
 }
 
 // parsePluginManifest decodes the manifest JSON and produces a Pack.
-// openclawLegacyKeys are the openclaw-only fields ongrid stuffs into
+// openclawLegacyKeys are the openclaw-only fields nexus-hilbert stuffs into
 // UIMetadata["openclaw_legacy"] for SPA display.
 func parsePluginManifest(raw []byte, kind ContainerKind) (*Pack, []LoadWarning, error) {
 	var manifest PluginManifest
@@ -587,7 +587,7 @@ func parsePluginManifest(raw []byte, kind ContainerKind) (*Pack, []LoadWarning, 
 	}
 
 	// openclaw-only fields are routed into ui_metadata.openclaw_legacy
-	// so the SPA can render them, but ongrid's runtime ignores them.
+	// so the SPA can render them, but Nexus Hilbert's runtime ignores them.
 	if kind == ContainerOpenclaw && len(extras) > 0 {
 		legacy := map[string]any{}
 		for k, v := range extras {

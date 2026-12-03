@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/report"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/report"
 )
 
 func TestCreateSchedule_ArmsNextFire(t *testing.T) {

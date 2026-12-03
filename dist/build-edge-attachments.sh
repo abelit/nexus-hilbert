@@ -31,7 +31,7 @@ windows_plugins=(
 )
 
 mkdir -p "$OUT_DIR"
-work=$(mktemp -d "${TMPDIR:-/tmp}/ongrid-edge-attachments.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/nexus-hilbert-edge-attachments.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
 write_sidecar() {
@@ -99,15 +99,15 @@ EOF
         edge)
             case "$target" in
                 windows-amd64)
-                    supervisor_src="$BIN_ROOT/$target/ongrid-edge-supervisor.exe"
-                    worker_src="$BIN_ROOT/$target/ongrid-edge-worker.exe"
-                    installer_src="$BIN_ROOT/$target/ongrid-edge-installer.exe"
+                    supervisor_src="$BIN_ROOT/$target/nexus-hilbert-edge-supervisor.exe"
+                    worker_src="$BIN_ROOT/$target/nexus-hilbert-edge-worker.exe"
+                    installer_src="$BIN_ROOT/$target/nexus-hilbert-edge-installer.exe"
                     [[ -s "$supervisor_src" ]] || { echo "build-edge-attachments: missing $supervisor_src" >&2; exit 1; }
                     [[ -s "$worker_src" ]] || { echo "build-edge-attachments: missing $worker_src" >&2; exit 1; }
                     [[ -s "$installer_src" ]] || { echo "build-edge-attachments: missing $installer_src" >&2; exit 1; }
-                    supervisor_output="$OUT_DIR/ongrid-edge-${target}-${IDENTIFIER}-supervisor.exe"
-                    worker_output="$OUT_DIR/ongrid-edge-${target}-${IDENTIFIER}-worker.exe"
-                    installer_output="$OUT_DIR/ongrid-edge-${target}-${IDENTIFIER}-installer.exe"
+                    supervisor_output="$OUT_DIR/nexus-hilbert-edge-${target}-${IDENTIFIER}-supervisor.exe"
+                    worker_output="$OUT_DIR/nexus-hilbert-edge-${target}-${IDENTIFIER}-worker.exe"
+                    installer_output="$OUT_DIR/nexus-hilbert-edge-${target}-${IDENTIFIER}-installer.exe"
                     install -m 0755 "$supervisor_src" "$supervisor_output"
                     install -m 0755 "$worker_src" "$worker_output"
                     install -m 0755 "$installer_src" "$installer_output"
@@ -122,7 +122,7 @@ EOF
                         plugin_src="$BIN_ROOT/$target/$plugin.exe"
                         [[ -s "$plugin_src" ]] \
                             || { echo "build-edge-attachments: missing $plugin_src" >&2; exit 1; }
-                        plugin_output="$OUT_DIR/ongrid-edge-${target}-${IDENTIFIER}-${plugin}.exe"
+                        plugin_output="$OUT_DIR/nexus-hilbert-edge-${target}-${IDENTIFIER}-${plugin}.exe"
                         install -m 0755 "$plugin_src" "$plugin_output"
                         write_sidecar "$plugin_output"
                         outputs+=("$plugin_output")
@@ -134,12 +134,12 @@ EOF
                     # tools/build-legacy-windows.sh with Go 1.20. The plugin
                     # payload is shared with the modern variant, so only the
                     # supervisor/worker differ.
-                    supervisor_src="$BIN_ROOT/$target/ongrid-edge-supervisor.exe"
-                    worker_src="$BIN_ROOT/$target/ongrid-edge-worker.exe"
+                    supervisor_src="$BIN_ROOT/$target/nexus-hilbert-edge-supervisor.exe"
+                    worker_src="$BIN_ROOT/$target/nexus-hilbert-edge-worker.exe"
                     [[ -s "$supervisor_src" ]] || { echo "build-edge-attachments: missing $supervisor_src" >&2; exit 1; }
                     [[ -s "$worker_src" ]] || { echo "build-edge-attachments: missing $worker_src" >&2; exit 1; }
-                    supervisor_output="$OUT_DIR/ongrid-edge-${target}-${IDENTIFIER}-supervisor.exe"
-                    worker_output="$OUT_DIR/ongrid-edge-${target}-${IDENTIFIER}-worker.exe"
+                    supervisor_output="$OUT_DIR/nexus-hilbert-edge-${target}-${IDENTIFIER}-supervisor.exe"
+                    worker_output="$OUT_DIR/nexus-hilbert-edge-${target}-${IDENTIFIER}-worker.exe"
                     install -m 0755 "$supervisor_src" "$supervisor_output"
                     install -m 0755 "$worker_src" "$worker_output"
                     write_sidecar "$supervisor_output"
@@ -147,9 +147,9 @@ EOF
                     output="$supervisor_output $worker_output"
                     ;;
                 *)
-                    src="$BIN_ROOT/$target/ongrid-edge"
+                    src="$BIN_ROOT/$target/nexus-hilbert-edge"
                     [[ -s "$src" ]] || { echo "build-edge-attachments: missing $src" >&2; exit 1; }
-                    output="$OUT_DIR/ongrid-edge-${target}-${IDENTIFIER}"
+                    output="$OUT_DIR/nexus-hilbert-edge-${target}-${IDENTIFIER}"
                     install -m 0755 "$src" "$output"
                     write_sidecar "$output"
                     ;;

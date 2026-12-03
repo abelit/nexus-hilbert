@@ -10,7 +10,7 @@ requires server/consumer spans, which excludes many outbound-only Agent workers.
 
 Add a dedicated Agent observability page with a dense run table, execution tree,
 input/output inspector, scoped conversations, collection diagnostics and setup.
-Use existing Ongrid components and light/dark themes. The layout takes inspiration
+Use existing Nexus Hilbert components and light/dark themes. The layout takes inspiration
 from LangSmith. No new collector, database, SDK, billing engine or UI dependency.
 
 ## Data flow
@@ -31,8 +31,8 @@ context; it cannot supply missing local tool calls, messages or conversation IDs
 The new `internal/manager/biz/agenttrace` module uses the existing `tracequery`
 client. The server exposes authenticated GET APIs under
 `/api/v1/agent-observability`. External SDK telemetry retains the deployment-wide
-access model; SDK application/session filters do not identify an Ongrid user.
-Built-in Ongrid chat telemetry is private to its session owner, with the same
+access model; SDK application/session filters do not identify an Nexus Hilbert user.
+Built-in Nexus Hilbert chat telemetry is private to its session owner, with the same
 admin read exception as the chat API. A shared querier enforces this boundary for
 Agent, Traces, APM and AI Trace tools before returning summaries or raw content.
 Every referenced built-in session must be authorized; mixed-owner traces are
@@ -132,7 +132,7 @@ certification, long-term session indexing and provider price calculation.
 
 The October 14 UI pass references LangSmith's [public Trace example](https://smith.langchain.com/public/5ddee370-d49e-4c80-ae12-691aa17c1aa8/r/01a11705-8afa-7990-91d3-87eac3e19c2c)
 and its [observability concepts](https://docs.langchain.com/langsmith/observability-concepts).
-It keeps Ongrid's components, theme tokens and application identity model.
+It keeps Nexus Hilbert's components, theme tokens and application identity model.
 
 - A compact run header gives the execution tree and step detail more vertical space.
 - Tree and waterfall views share selection, filtering and collapse state. Waterfall
@@ -150,7 +150,7 @@ It keeps Ongrid's components, theme tokens and application identity model.
 - Existing metadata, events, Span Links, raw spans and related APM/log links remain
   available. Trace content does not cause model calls or remote media requests.
 
-## Built-in Ongrid Agent tracing
+## Built-in Nexus Hilbert Agent tracing
 
 The graph runtime uses the official [Eino Langfuse v2 callback](https://github.com/cloudwego/eino-ext/tree/main/callbacks/langfuse/v2)
 (`v2.0.2`, with Eino `v0.9.14`) for graph, model and tool lifecycle spans. The
@@ -206,7 +206,7 @@ The content policy has explicit, independent bounds:
   limits in the UI. Copying a preview never implies that full content was retained.
 - The bundled Tempo attribute cap is **16 KiB**, above the SDK payload budget, so
   it does not split those JSON values. Existing per-trace, ingestion-rate and
-  retention limits still apply. The limits here are Ongrid policy, not universal
+  retention limits still apply. The limits here are Nexus Hilbert policy, not universal
   OpenTelemetry defaults. Operators using another Tempo must align its cap too.
 
 Reference: [OpenTelemetry GenAI content capture](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-spans.md),

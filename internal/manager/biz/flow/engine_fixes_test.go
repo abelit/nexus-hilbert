@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/flow"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/flow"
 )
 
 // TestEngineConcurrentSetVarsNoRace fans a trigger out to many `set` nodes

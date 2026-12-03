@@ -1,6 +1,6 @@
 // Package mcp holds the persistence entity for external MCP (Model Context
 // Protocol) server registrations (HLD-018). Each row is one upstream MCP
-// server ongrid connects to as a *client*: its transport + endpoint (or
+// server nexus-hilbert connects to as a *client*: its transport + endpoint (or
 // stdio command), an optional credential-vault reference + header template
 // for auth injection, a trust/enable flag, and a cached snapshot of the
 // tools the server advertised on the last successful probe.

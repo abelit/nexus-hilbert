@@ -3,7 +3,7 @@ package edge
 import (
 	"testing"
 
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
 )
 
 func TestBundleArchForDevice(t *testing.T) {

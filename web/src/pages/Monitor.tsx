@@ -52,9 +52,9 @@ import { useI18n, tr } from '@/i18n/locale';
 //
 // User-managed panels (添加面板 modal): live in MySQL via /v1/monitor/
 // panels and render below the nine defaults. Each one is mirrored 1:1
-// into a single ongrid-managed Grafana dashboard (uid ongrid-monitor)
+// into a single Nexus Hilbert-managed Grafana dashboard (uid nexus-hilbert-monitor)
 // asynchronously so deep-links keep working — see biz/grafana.Service.
-// Sync is one-way (ongrid → Grafana); edits made in Grafana are
+// Sync is one-way (Nexus Hilbert → Grafana); edits made in Grafana are
 // overwritten on the next push.
 
 const RANGE_PRESETS: { value: string; labelZh: string; labelEn: string }[] = [
@@ -110,8 +110,8 @@ function buildMonitorPanels(): GrafanaPanel[] {
     targets: [
       {
         // retired the direct-scrape path; every sample
-        // now carries ongrid_source="embedded". The old empty-string
-        // matcher (ongrid_source="") would have dropped 100% of points.
+        // now carries nexus_hilbert_source="embedded". The old empty-string
+        // matcher (nexus_hilbert_source="") would have dropped 100% of points.
         // device_id grouping is sufficient on its own.
         expr: '100 * (1 - avg by (device_id) (rate(node_cpu_seconds_total{mode="idle"}[$__rate_interval])))',
       },
@@ -139,7 +139,7 @@ function buildMonitorPanels(): GrafanaPanel[] {
         // anchor and the filter is silently dropped, which is exactly
         // why picking one device on the UI used to leave this panel
         // showing the whole fleet (fix 2026-05-17 after the
-        // ongrid_source="" matcher was removed).
+        // nexus_hilbert_source="" matcher was removed).
         expr: '100 * (1 - (sum by (device_id) (node_memory_MemAvailable_bytes{}) / sum by (device_id) (node_memory_MemTotal_bytes{})))',
       },
     ],
@@ -156,7 +156,7 @@ function buildMonitorPanels(): GrafanaPanel[] {
         // virtual filesystems (tmpfs / overlay / squashfs / proc /
         // sysfs / devtmpfs) that node_exporter also reports. Collapse
         // the legend to (device_id × device) — mountpoint / fstype /
-        // ongrid_source are too noisy for a fleet panel.
+        // nexus_hilbert_source are too noisy for a fleet panel.
         // device label commonly carries the full path (/dev/vda2 etc.);
         // accept both with and without the /dev/ prefix so this works
         // across node_exporter's --collector.filesystem device value
@@ -319,12 +319,12 @@ export default function MonitorPage() {
   );
 
   const { grafanaOrgId } = useObservability();
-  // The Monitor page mirrors its panels into the ongrid-monitor dashboard
+  // The Monitor page mirrors its panels into the nexus-hilbert-monitor dashboard
   // (biz/grafana.SyncMonitorPanels: core fleet panels + user panels), so
   // "在 Grafana 中打开" must target that — not the per-device
-  // ongrid-server-detail drill-down dashboard, which lacks these panels and
+  // nexus-hilbert-server-detail drill-down dashboard, which lacks these panels and
   // was why the newly-added panels didn't show up after jumping over.
-  const dashboardUid = 'ongrid-monitor';
+  const dashboardUid = 'nexus-hilbert-monitor';
   const orgId = grafanaOrgId.trim();
 
   // grafanaBase only powers deep-links (在 Grafana 中打开 / 单面板 →
@@ -456,8 +456,8 @@ export default function MonitorPage() {
   const handleDeletePanel = useCallback(
     async (p: MonitorPanel) => {
       if (!(await confirmAction(tr(
-        `确认删除面板 “${p.title}”？同步会从 Grafana ongrid-monitor 仪表盘移除。`,
-        `Delete panel “${p.title}”? It will also be removed from the Grafana ongrid-monitor dashboard.`,
+        `确认删除面板 “${p.title}”？同步会从 Grafana nexus-hilbert-monitor 仪表盘移除。`,
+        `Delete panel “${p.title}”? It will also be removed from the Grafana nexus-hilbert-monitor dashboard.`,
       )))) {
         return;
       }
@@ -639,8 +639,8 @@ export default function MonitorPage() {
               </h2>
               <span className="text-[11px] text-zinc-600">
                 {tr(
-                  `(${userPanels.length}) — 同步到 Grafana ongrid-monitor 仪表盘`,
-                  `(${userPanels.length}) — synced to the Grafana ongrid-monitor dashboard`,
+                  `(${userPanels.length}) — 同步到 Grafana nexus-hilbert-monitor 仪表盘`,
+                  `(${userPanels.length}) — synced to the Grafana nexus-hilbert-monitor dashboard`,
                 )}
               </span>
             </header>

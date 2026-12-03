@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
-	cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
+	cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // The machine side of auto-discovery.

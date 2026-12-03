@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
+	cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // TypePair is one model-to-model step in a service-tree definition.

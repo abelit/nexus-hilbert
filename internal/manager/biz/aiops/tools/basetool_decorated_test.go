@@ -10,12 +10,12 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/decorators"
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/decorators"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // chainAuditSink is a sink that records audit start + end for both
@@ -194,7 +194,7 @@ func TestBaseTool_DecoratedChain_TenantBindNoOpForPromQL(t *testing.T) {
 	}
 }
 
-// chainCounter reads ongrid_tool_invocations_total{name=,result=} from a
+// chainCounter reads nexus_hilbert_tool_invocations_total{name=,result=} from a
 // custom registry. Matches decorators.mustCounter shape; duplicated here
 // because that one is in the decorators package's _test.go and not
 // exported.
@@ -205,7 +205,7 @@ func chainCounter(t *testing.T, reg *prometheus.Registry, name, result string) f
 		t.Fatalf("Gather: %v", err)
 	}
 	for _, mf := range mfs {
-		if mf.GetName() != "ongrid_tool_invocations_total" {
+		if mf.GetName() != "nexus_hilbert_tool_invocations_total" {
 			continue
 		}
 		for _, m := range mf.GetMetric() {

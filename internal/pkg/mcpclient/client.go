@@ -1,5 +1,5 @@
 // Package mcpclient is a minimal Model Context Protocol (MCP) client over
-// Streamable HTTP — the narrow slice ongrid needs as an MCP *client*
+// Streamable HTTP — the narrow slice nexus-hilbert needs as an MCP *client*
 // (HLD-018): initialize → tools/list → tools/call. JSON-RPC 2.0 framing; the
 // server may answer with application/json or a text/event-stream SSE body, we
 // handle both. No external deps — the protocol surface is small and stable.
@@ -15,14 +15,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 	"io"
 	"net/http"
 	"strings"
 	"time"
 )
 
-// ProtocolVersion is the MCP revision ongrid advertises at initialize.
+// ProtocolVersion is the MCP revision nexus-hilbert advertises at initialize.
 const ProtocolVersion = "2025-03-26"
 
 // Client is an MCP client bound to one server endpoint.
@@ -95,13 +95,27 @@ func (r *CallResult) TextContent() string {
 	return b.String()
 }
 
+// ModelContent preserves native MCP data when the model consumes the result directly.
+// A text-only response retains its original shape, including JSON encoded as text.
+func (r *CallResult) ModelContent(ctx context.Context) (string, error) {
+	text := r.TextContent()
+	if !toolcapture.InlineResults(ctx) || len(r.StructuredContent) == 0 || string(r.StructuredContent) == "null" || strings.TrimSpace(text) == string(r.StructuredContent) {
+		return text, nil
+	}
+	body, err := json.Marshal(struct {
+		Content    string          `json:"text"`
+		Structured json.RawMessage `json:"structuredContent"`
+	}{text, r.StructuredContent})
+	return string(body), err
+}
+
 // Initialize performs the MCP handshake and the required initialized
 // notification. Must be called before ListTools / CallTool.
 func (c *Client) Initialize(ctx context.Context) error {
 	params := map[string]any{
 		"protocolVersion": ProtocolVersion,
 		"capabilities":    map[string]any{},
-		"clientInfo":      map[string]any{"name": "ongrid", "version": "1"},
+		"clientInfo":      map[string]any{"name": "nexus-hilbert", "version": "1"},
 	}
 	raw, err := c.call(ctx, "initialize", params)
 	if err != nil {

@@ -142,7 +142,7 @@ describe('Application performance', () => {
     await waitFor(() => expect(queries.at(-1)?.has('device_id')).toBe(false));
     expect(queries.at(-1)?.get('cluster_node_id')).toBe('7');
   });
-  beforeEach(() => { localStorage.setItem('ongrid-locale', 'zh-CN'); server.use(http.get('/api/v1/devices', () => HttpResponse.json({ items: [{ id: 42, name: 'ubuntu' }] })), http.get('/api/v1/topology/nodes', () => HttpResponse.json({ items: [{ id: 7, name: 'production' }] })), http.get('/api/v1/apm/repository-binding', () => HttpResponse.json({ data: null })), http.get('/api/v1/traces/search', () => HttpResponse.json({ traces: [] })), http.get('/api/v1/apm/runtime', () => HttpResponse.json({ data: { items: [], instances: [] } })), http.get('/api/v1/apm/instances', () => HttpResponse.json({ data: { items: [], instances: [] } }))); });
+  beforeEach(() => { localStorage.setItem('nexus-hilbert-locale', 'zh-CN'); server.use(http.get('/api/v1/devices', () => HttpResponse.json({ items: [{ id: 42, name: 'ubuntu' }] })), http.get('/api/v1/topology/nodes', () => HttpResponse.json({ items: [{ id: 7, name: 'production' }] })), http.get('/api/v1/apm/repository-binding', () => HttpResponse.json({ data: null })), http.get('/api/v1/traces/search', () => HttpResponse.json({ traces: [] })), http.get('/api/v1/apm/runtime', () => HttpResponse.json({ data: { items: [], instances: [] } })), http.get('/api/v1/apm/instances', () => HttpResponse.json({ data: { items: [], instances: [] } }))); });
   it('keeps same-name services separate and links their complete identity', async () => {
     server.use(
       http.get('/api/v1/apm/repository-binding', ({ request }) => HttpResponse.json({ data: new URL(request.url).searchParams.get('environment') === 'production' ? { identity: row.identity, repo_id: '3', repo_url: 'ssh://git@example/apm-demo.git', source_directory: '', tag_pattern: '{version}' } : null })),
@@ -889,7 +889,7 @@ describe('Service resource scope', () => {
     fireEvent.click(screen.getByRole('tab', {name: '概览'}));
     await waitFor(() => expect(requests.some((url) => url.pathname.endsWith('/overview') && url.searchParams.get('service_version') === '1.1.0-demo' && url.searchParams.get('instance_id') === 'pod-2')).toBe(true));
     expect(screen.queryByRole('heading', {name: '实例资源与运行时'})).not.toBeInTheDocument();
-    const traces = new URL(screen.getByRole('link', {name: '查看链路'}).getAttribute('href')!, 'https://ongrid.test');
+    const traces = new URL(screen.getByRole('link', {name: '查看链路'}).getAttribute('href')!, 'https://nexus-hilbert.test');
     expect(traces.searchParams.get('q')).toContain('resource.service.version = "1.1.0-demo"');
     expect(traces.searchParams.get('q')).toContain('resource.service.instance.id = "pod-2"');
   });

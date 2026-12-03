@@ -116,10 +116,10 @@ export default function DashboardPage() {
       // Prom now owns the metrics path. One range query per
       // metric (not per edge) — Prom returns a matrix grouped by
       // device_id, demuxed below; far cheaper than N round-trips.
-      // Note: previously these filtered by `ongrid_source=""` to
+      // Note: previously these filtered by `nexus_hilbert_source=""` to
       // exclude the legacy embedded-push pipeline in favour of direct
       // scrapes. retired the direct path — every
-      // sample now carries ongrid_source="embedded" — so the
+      // sample now carries nexus_hilbert_source="embedded" — so the
       // empty-string matcher would silently drop 100% of points and
       // every dashboard chart would read as zero. We drop the matcher
       // entirely; the device_id grouping is the right scope.

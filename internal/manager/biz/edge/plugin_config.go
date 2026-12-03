@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"log/slog"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // PluginConfigRepo is the narrow persistence contract this biz layer
@@ -39,8 +39,8 @@ type DatabaseMetricsSecretWriter interface {
 }
 
 // EndpointResolver returns the data plane endpoint a given plugin
-// should push to. Implementation lives at the wiring site (cmd/ongrid)
-// because it composes ONGRID_PUBLIC_URL + the per-plugin path AND
+// should push to. Implementation lives at the wiring site (cmd/nexus-hilbert)
+// because it composes NEXUS_HILBERT_PUBLIC_URL + the per-plugin path AND
 // consults system_settings (loki.url / tempo.url) so an admin edit in
 // the Integrations UI re-targets edges automatically. Stubbed out as
 // an interface so PluginConfigUC stays testable without env.
@@ -112,7 +112,7 @@ func (uc *PluginConfigUC) UpsertSpec(ctx context.Context, edgeID uint64, plugin 
 	return err
 }
 
-// SetNotifier injects the notifier post-construction. cmd/ongrid wires
+// SetNotifier injects the notifier post-construction. cmd/nexus-hilbert wires
 // the use-case before frontierbound is ready, then back-fills the
 // notifier once the tunnel is alive.
 func (uc *PluginConfigUC) SetNotifier(n EdgeReloadNotifier) { uc.notifier = n }
@@ -210,7 +210,7 @@ type PluginRow struct {
 // pluginDefaultEnabled declares the on-by-default policy for fresh
 // edges that don't yet have a row in edge_plugin_configs. Every
 // subprocess + push path ships in the edge tarball (install-edge.sh
-// drops the binaries into /usr/local/lib/ongrid-edge), so they're
+// drops the binaries into /usr/local/lib/nexus-hilbert-edge), so they're
 // safe to auto-start on first connect. Without this every freshly
 // installed edge shows up with empty Monitor panels and silent log /
 // trace ingestion until an operator hand-clicks every toggle on

@@ -5,14 +5,14 @@ package tunnel
 // The Manager writes one control line and the edge answers with one control
 // line (plus raw bytes for get/put):
 //
-//	ONGRID-FILE {"op":"list"}\n
-//	ONGRID-FILE-RESP {"ok":true,"files":[...]}\n
+//	NEXUS-HILBERT-FILE {"op":"list"}\n
+//	NEXUS-HILBERT-FILE-RESP {"ok":true,"files":[...]}\n
 //
 // The protocol lives in internal/pkg/tunnel so both the Manager and the edge
 // can share the wire format without importing each other's packages.
 const (
-	FileStreamPreface              = "ONGRID-FILE "
-	FileStreamResponsePrefix       = "ONGRID-FILE-RESP "
+	FileStreamPreface              = "NEXUS-HILBERT-FILE "
+	FileStreamResponsePrefix       = "NEXUS-HILBERT-FILE-RESP "
 	FileStreamMaxSize        int64 = 2 << 30 // 2 GiB
 )
 

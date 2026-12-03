@@ -80,8 +80,8 @@ func TestBuildDefenderExclusionCmd_SingleParamName(t *testing.T) {
 // TestBuildDefenderExclusionCmd_CommaSeparated 验证两个路径用逗号分隔。
 // PowerShell 数组参数语法：`-ParamName "val1","val2"`。
 func TestBuildDefenderExclusionCmd_CommaSeparated(t *testing.T) {
-	binDir := `C:\Program Files\ongrid-edge\bin`
-	dataDir := `C:\ProgramData\ongrid-edge`
+	binDir := `C:\Program Files\nexus-hilbert-edge\bin`
+	dataDir := `C:\ProgramData\nexus-hilbert-edge`
 	cmd := buildDefenderExclusionCmd(binDir, dataDir)
 
 	if !strings.Contains(cmd, `"`+binDir+`","`+dataDir+`"`) {

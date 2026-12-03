@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/iam/model"
-	"github.com/ongridio/ongrid/internal/pkg/auth"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/iam/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // fakeRepo is an in-memory Repo for usecase-level tests.

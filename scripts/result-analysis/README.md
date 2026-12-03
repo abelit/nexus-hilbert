@@ -25,11 +25,11 @@ Do not execute expressions copied from a conversation outside the bounded analyz
 To check the actual Linux binary, including bounded failure cases:
 
 ```bash
-python3 scripts/result-analysis/check_worker.py -- docker exec -i -e HOME=/tmp -e GOMAXPROCS=1 -e GOTRACEBACK=none ongrid /ongrid
+python3 scripts/result-analysis/check_worker.py -- docker exec -i -e HOME=/tmp -e GOMAXPROCS=1 -e GOTRACEBACK=none nexus-hilbert-manager /nexus-hilbert
 ```
 
 `memory_check.py` is an assert-based benchmark intended to run inside the existing Linux test Manager container. It uses the Python already present in the test image only as a measurement harness; production analysis uses Go. It sends 25,000 and 250,000 synthetic records, checks exact counts/sums and complete coverage, and samples `/proc/<worker-pid>/status` after exec every millisecond. It excludes the fixture generator and parent process. Short-lived peaks between samples may be missed; this is evidence for these queries, not a memory guarantee for arbitrary expressions.
 
 ```bash
-docker exec -i ongrid python3 - < scripts/result-analysis/memory_check.py
+docker exec -i nexus-hilbert-manager python3 - < scripts/result-analysis/memory_check.py
 ```

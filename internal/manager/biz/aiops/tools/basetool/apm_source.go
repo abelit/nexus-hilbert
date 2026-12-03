@@ -2,7 +2,7 @@ package basetool
 
 import (
 	"context"
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 )
 
 type apmSourceKey struct{}

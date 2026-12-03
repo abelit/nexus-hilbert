@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	edgeplugintraces "github.com/ongridio/ongrid/internal/edgeagent/plugins/traces"
-	pkgpromwrite "github.com/ongridio/ongrid/internal/pkg/promwrite"
+	edgeplugintraces "github.com/abelit/nexus-hilbert/internal/edgeagent/plugins/traces"
+	pkgpromwrite "github.com/abelit/nexus-hilbert/internal/pkg/promwrite"
 )
 
 func TestK8sTelemetryGatewayFetcherBuildsStandaloneConfig(t *testing.T) {

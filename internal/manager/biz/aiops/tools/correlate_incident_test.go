@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
-	"github.com/ongridio/ongrid/internal/pkg/tracequery"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tracequery"
 )
 
 func TestCorrelateIncidentTool_Info(t *testing.T) {

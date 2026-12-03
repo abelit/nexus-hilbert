@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	bizpacketcapture "github.com/ongridio/ongrid/internal/manager/biz/packetcapture"
-	model "github.com/ongridio/ongrid/internal/manager/model/packetcapture"
+	bizpacketcapture "github.com/abelit/nexus-hilbert/internal/manager/biz/packetcapture"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/packetcapture"
 )
 
 func TestToSessionListDTOKeepsSummaryOnly(t *testing.T) {

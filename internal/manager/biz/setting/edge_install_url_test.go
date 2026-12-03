@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/setting"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // TestValidateEdgeInstallURL covers the two admin-editable Edge install base
@@ -22,15 +22,15 @@ func TestValidateEdgeInstallURL(t *testing.T) {
 		wantErr bool
 	}{
 		{"empty clears row", model.KeyEdgeInstallInternalURL, "", false},
-		{"https host", model.KeyEdgeInstallInternalURL, "https://ongrid.example.com", false},
+		{"https host", model.KeyEdgeInstallInternalURL, "https://nexus-hilbert.example.com", false},
 		{"http host with port", model.KeyEdgeInstallExternalURL, "http://10.0.0.10:8443", false},
-		{"trailing slash", model.KeyEdgeInstallInternalURL, "https://ongrid.example.com/", false},
+		{"trailing slash", model.KeyEdgeInstallInternalURL, "https://nexus-hilbert.example.com/", false},
 		{"missing scheme", model.KeyEdgeInstallInternalURL, "ongrid.example.com", true},
 		{"unsupported scheme", model.KeyEdgeInstallInternalURL, "ftp://ongrid.example.com", true},
 		{"credentials", model.KeyEdgeInstallExternalURL, "https://user:pass@ongrid.example.com", true},
-		{"path", model.KeyEdgeInstallExternalURL, "https://ongrid.example.com/ongrid", true},
-		{"query", model.KeyEdgeInstallExternalURL, "https://ongrid.example.com?x=1", true},
-		{"fragment", model.KeyEdgeInstallExternalURL, "https://ongrid.example.com#x", true},
+		{"path", model.KeyEdgeInstallExternalURL, "https://nexus-hilbert.example.com/ongrid", true},
+		{"query", model.KeyEdgeInstallExternalURL, "https://nexus-hilbert.example.com?x=1", true},
+		{"fragment", model.KeyEdgeInstallExternalURL, "https://nexus-hilbert.example.com#x", true},
 		{"too long", model.KeyEdgeInstallInternalURL, "https://" + strings.Repeat("a", 600) + ".example.com", true},
 	}
 
@@ -57,7 +57,7 @@ func TestValidateEdgeInstallURL(t *testing.T) {
 
 func TestValidateEdgeInstallURL_RejectsUnknownKey(t *testing.T) {
 	t.Parallel()
-	if err := validateSetting(model.CategoryEdge, "unknown_key", "https://ongrid.example.com"); err == nil {
+	if err := validateSetting(model.CategoryEdge, "unknown_key", "https://nexus-hilbert.example.com"); err == nil {
 		t.Fatal("unknown edge setting should be rejected")
 	}
 }

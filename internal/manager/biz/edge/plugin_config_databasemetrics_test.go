@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 type fakePluginConfigRepo struct {
@@ -151,7 +151,7 @@ func TestSetDatabaseMetricsWritesSecretAndStripsPassword(t *testing.T) {
 	if req.SourceID != "pg-prod" {
 		t.Fatalf("SourceID = %q, want pg-prod", req.SourceID)
 	}
-	if req.Path != "/var/lib/ongrid-edge/secrets/pg-prod.dsn" {
+	if req.Path != "/var/lib/nexus-hilbert-edge/secrets/pg-prod.dsn" {
 		t.Fatalf("Path = %q", req.Path)
 	}
 	if !strings.Contains(req.Content, "postgresql://u:p-secret@127.0.0.1:15432/postgres?sslmode=disable") {
@@ -225,7 +225,7 @@ func TestSetDatabaseMetrics_WhenUpsertFails_DoesNotWriteSecret(t *testing.T) {
 }
 
 func TestSetDatabaseMetrics_WhenSecretWriteFails_RollsBackConfig(t *testing.T) {
-	oldSpec := `{"sources":[{"id":"old-redis","db_type":"redis","enabled":true,"connection":{"type":"managed","path":"/var/lib/ongrid-edge/secrets/old-redis.dsn","secret_set":true}}]}`
+	oldSpec := `{"sources":[{"id":"old-redis","db_type":"redis","enabled":true,"connection":{"type":"managed","path":"/var/lib/nexus-hilbert-edge/secrets/old-redis.dsn","secret_set":true}}]}`
 	repo := newFakePluginConfigRepo()
 	repo.rows[model.PluginNameDatabaseMetrics] = &model.PluginConfig{
 		ID:         23,
@@ -282,7 +282,7 @@ func TestSetDatabaseMetrics_WhenSecretWriteFails_RollsBackConfig(t *testing.T) {
 		t.Fatalf("secret writes = %d, want 3", len(writer.reqs))
 	}
 	deleteReq := writer.reqs[2]
-	if !deleteReq.Delete || deleteReq.Path != "/var/lib/ongrid-edge/secrets/old-redis.dsn" {
+	if !deleteReq.Delete || deleteReq.Path != "/var/lib/nexus-hilbert-edge/secrets/old-redis.dsn" {
 		t.Fatalf("delete req = %#v, want old-redis delete", deleteReq)
 	}
 	got := repo.rows[model.PluginNameDatabaseMetrics]
@@ -295,7 +295,7 @@ func TestSetDatabaseMetrics_WhenSecretWriteFails_RollsBackConfig(t *testing.T) {
 }
 
 func TestSetDatabaseMetricsDeletesRemovedSecret(t *testing.T) {
-	oldSpec := `{"sources":[{"id":"pg-prod","db_type":"postgresql","enabled":true,"connection":{"type":"managed","path":"/var/lib/ongrid-edge/secrets/pg-prod.dsn","secret_set":true}},{"id":"redis-prod","db_type":"redis","enabled":true,"connection":{"type":"managed","path":"/var/lib/ongrid-edge/secrets/redis-prod.dsn","secret_set":true}}]}`
+	oldSpec := `{"sources":[{"id":"pg-prod","db_type":"postgresql","enabled":true,"connection":{"type":"managed","path":"/var/lib/nexus-hilbert-edge/secrets/pg-prod.dsn","secret_set":true}},{"id":"redis-prod","db_type":"redis","enabled":true,"connection":{"type":"managed","path":"/var/lib/nexus-hilbert-edge/secrets/redis-prod.dsn","secret_set":true}}]}`
 	repo := newFakePluginConfigRepo()
 	repo.rows[model.PluginNameDatabaseMetrics] = &model.PluginConfig{
 		ID:         23,
@@ -337,7 +337,7 @@ func TestSetDatabaseMetricsDeletesRemovedSecret(t *testing.T) {
 	if !req.Delete {
 		t.Fatalf("Delete = false, want true: %#v", req)
 	}
-	if req.SourceID != "redis-prod" || req.Path != "/var/lib/ongrid-edge/secrets/redis-prod.dsn" {
+	if req.SourceID != "redis-prod" || req.Path != "/var/lib/nexus-hilbert-edge/secrets/redis-prod.dsn" {
 		t.Fatalf("delete req = %#v", req)
 	}
 }
@@ -364,7 +364,7 @@ func TestSetDatabaseMetricsWritesTLSConfigAndStripsPassword(t *testing.T) {
 						"database":        "0",
 						"tls_enabled":     "true",
 						"tls_skip_verify": true,
-						"tls_ca_file":     "/etc/ongrid-edge/certs/ca.crt",
+						"tls_ca_file":     "/etc/nexus-hilbert-edge/certs/ca.crt",
 					},
 				},
 			},
@@ -430,7 +430,7 @@ func TestSetDatabaseMetricsSkipVerifyNormalizesPostgresSSLMode(t *testing.T) {
 						"sslmode":         "verify-full",
 						"tls_enabled":     true,
 						"tls_skip_verify": true,
-						"tls_ca_file":     "/etc/ongrid-edge/certs/ca.crt",
+						"tls_ca_file":     "/etc/nexus-hilbert-edge/certs/ca.crt",
 					},
 				},
 			},
@@ -500,7 +500,7 @@ func TestSetDatabaseMetricsKeepsVisibleCredentialsAndPreservesPassword(t *testin
 	if req.Content != "" {
 		t.Fatalf("Content = %q, want empty preserve patch", req.Content)
 	}
-	if req.DBType != "postgresql" || req.Path != "/var/lib/ongrid-edge/secrets/pg-prod.dsn" {
+	if req.DBType != "postgresql" || req.Path != "/var/lib/nexus-hilbert-edge/secrets/pg-prod.dsn" {
 		t.Fatalf("req = %#v", req)
 	}
 	if req.Credentials["password"] != nil {
@@ -530,9 +530,9 @@ func TestBuildDatabaseMetricsSecretIncludesDBTypeTLS(t *testing.T) {
 				"password":        "mysql-secret",
 				"tls_enabled":     true,
 				"tls_skip_verify": true,
-				"tls_ca_file":     "/etc/ongrid-edge/certs/ca.crt",
-				"tls_cert_file":   "/etc/ongrid-edge/certs/client.crt",
-				"tls_key_file":    "/etc/ongrid-edge/certs/client.key",
+				"tls_ca_file":     "/etc/nexus-hilbert-edge/certs/ca.crt",
+				"tls_cert_file":   "/etc/nexus-hilbert-edge/certs/client.crt",
+				"tls_key_file":    "/etc/nexus-hilbert-edge/certs/client.key",
 			},
 			want: []string{
 				"tls=skip-verify",
@@ -548,15 +548,15 @@ func TestBuildDatabaseMetricsSecretIncludesDBTypeTLS(t *testing.T) {
 				"password":      "pg-secret",
 				"database":      "postgres",
 				"tls_enabled":   true,
-				"tls_ca_file":   "/etc/ongrid-edge/certs/ca.crt",
-				"tls_cert_file": "/etc/ongrid-edge/certs/client.crt",
-				"tls_key_file":  "/etc/ongrid-edge/certs/client.key",
+				"tls_ca_file":   "/etc/nexus-hilbert-edge/certs/ca.crt",
+				"tls_cert_file": "/etc/nexus-hilbert-edge/certs/client.crt",
+				"tls_key_file":  "/etc/nexus-hilbert-edge/certs/client.key",
 			},
 			want: []string{
 				"sslmode=require",
-				"sslrootcert=%2Fetc%2Fongrid-edge%2Fcerts%2Fca.crt",
-				"sslcert=%2Fetc%2Fongrid-edge%2Fcerts%2Fclient.crt",
-				"sslkey=%2Fetc%2Fongrid-edge%2Fcerts%2Fclient.key",
+				"sslrootcert=%2Fetc%2Fnexus-hilbert-edge%2Fcerts%2Fca.crt",
+				"sslcert=%2Fetc%2Fnexus-hilbert-edge%2Fcerts%2Fclient.crt",
+				"sslkey=%2Fetc%2Fnexus-hilbert-edge%2Fcerts%2Fclient.key",
 			},
 		},
 		{
@@ -571,8 +571,8 @@ func TestBuildDatabaseMetricsSecretIncludesDBTypeTLS(t *testing.T) {
 				"auth_source":     "admin",
 				"tls_enabled":     true,
 				"tls_skip_verify": true,
-				"tls_ca_file":     "/etc/ongrid-edge/certs/ca.crt",
-				"tls_cert_file":   "/etc/ongrid-edge/certs/client.pem",
+				"tls_ca_file":     "/etc/nexus-hilbert-edge/certs/ca.crt",
+				"tls_cert_file":   "/etc/nexus-hilbert-edge/certs/client.pem",
 			},
 			want: []string{
 				"tls=true",
@@ -624,8 +624,8 @@ func TestSetDatabaseMetricsRejectsMongoTLSKeyFile(t *testing.T) {
 						"database":      "admin",
 						"auth_source":   "admin",
 						"tls_enabled":   true,
-						"tls_cert_file": "/etc/ongrid-edge/certs/client.pem",
-						"tls_key_file":  "/etc/ongrid-edge/certs/client.key",
+						"tls_cert_file": "/etc/nexus-hilbert-edge/certs/client.pem",
+						"tls_key_file":  "/etc/nexus-hilbert-edge/certs/client.key",
 					},
 				},
 			},
@@ -651,8 +651,8 @@ func TestBuildDatabaseMetricsSecretRejectsMongoTLSKeyFile(t *testing.T) {
 		"database":      "admin",
 		"auth_source":   "admin",
 		"tls_enabled":   true,
-		"tls_cert_file": "/etc/ongrid-edge/certs/client.pem",
-		"tls_key_file":  "/etc/ongrid-edge/certs/client.key",
+		"tls_cert_file": "/etc/nexus-hilbert-edge/certs/client.pem",
+		"tls_key_file":  "/etc/nexus-hilbert-edge/certs/client.key",
 	})
 	if err == nil {
 		t.Fatal("buildDatabaseMetricsSecret() error = nil, want mongodb tls_key_file error")
@@ -867,8 +867,8 @@ func TestSetDatabaseMetricsKeepsAdvancedExporterOptionsForFourDBs(t *testing.T) 
 						"collector_database":                      false,
 						"collector_stat_statements":               true,
 						"collector_stat_statements_include_query": true,
-						"config_file":                             "/etc/ongrid-edge/postgres_exporter.yml",
-						"extend_query_path":                       "/etc/ongrid-edge/postgres-queries.yaml",
+						"config_file":                             "/etc/nexus-hilbert-edge/postgres_exporter.yml",
+						"extend_query_path":                       "/etc/nexus-hilbert-edge/postgres-queries.yaml",
 						"include_databases":                       []interface{}{"app", "billing"},
 						"log_format":                              "json",
 						"log_level":                               "debug",
@@ -941,8 +941,8 @@ func TestSetDatabaseMetricsKeepsAdvancedExporterOptionsForFourDBs(t *testing.T) 
 		pgExporter["collector_stat_statements"] != true ||
 		pgExporter["collector_stat_statements_include_query"] != true ||
 		pgExporter["collection_timeout"] != "45s" ||
-		pgExporter["config_file"] != "/etc/ongrid-edge/postgres_exporter.yml" ||
-		pgExporter["extend_query_path"] != "/etc/ongrid-edge/postgres-queries.yaml" ||
+		pgExporter["config_file"] != "/etc/nexus-hilbert-edge/postgres_exporter.yml" ||
+		pgExporter["extend_query_path"] != "/etc/nexus-hilbert-edge/postgres-queries.yaml" ||
 		pgExporter["log_format"] != "json" ||
 		pgExporter["log_level"] != "debug" ||
 		intValueForTest(pgExporter["stat_statements_limit"]) != 500 ||

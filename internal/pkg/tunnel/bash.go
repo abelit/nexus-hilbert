@@ -44,7 +44,7 @@ type BashExecRequest struct {
 
 // BashExecResponse is the wire body returned by the edge. Mirrors
 // cmdpolicy.ShellResult byte-for-byte except for snake_case JSON keys
-// that match the broader ongrid wire convention.
+// that match the broader nexus-hilbert wire convention.
 type BashExecResponse struct {
 	// Allowed reports whether the policy / path / network checks
 	// passed. False means the command was rejected before any process

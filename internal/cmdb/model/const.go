@@ -6,7 +6,7 @@ package model
 // columns; changing them would break adoption of an existing cantor database.
 //
 // None of these are enforced with a database CHECK constraint, deliberately.
-// Ongrid's own migrations had to drop and re-create CHECK constraints by hand
+// Nexus Hilbert's own migrations had to drop and re-create CHECK constraints by hand
 // (see internal/manager/data/device/store/migrate.go::refreshDeviceRolesConstraint)
 // because AutoMigrate never rewrites an existing constraint, and SQLite
 // cannot alter one without rebuilding the table. Validation therefore lives in

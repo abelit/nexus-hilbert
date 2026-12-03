@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
-	"github.com/ongridio/ongrid/internal/pkg/config"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/config"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 func TestK8sCredentialKey(t *testing.T) {
@@ -197,7 +197,7 @@ func TestTelemetrySecretDataContainsOnlyPublishedDataPlaneFields(t *testing.T) {
 }
 
 func TestApplyManagerTelemetryTLSIsOriginScoped(t *testing.T) {
-	t.Setenv("ONGRID_K8S_ENROLL_TLS_INSECURE", "true")
+	t.Setenv("NEXUS_HILBERT_K8S_ENROLL_TLS_INSECURE", "true")
 	managerTarget := k8sTelemetryConfig{
 		TracesEndpoint:      "https://manager.example/v1/traces",
 		LogsEndpoint:        "https://manager.example/loki/api/v1/push",
@@ -276,8 +276,8 @@ func TestK8sSecretClientDataKeyRoundTrip(t *testing.T) {
 
 	client := &k8sSecretClient{
 		baseURL:    server.URL,
-		namespace:  "ongrid-system",
-		secretName: "ongrid-edge-credentials",
+		namespace:  "nexus-hilbert-system",
+		secretName: "nexus-hilbert-edge-credentials",
 		token:      "test-token",
 		client:     server.Client(),
 	}
@@ -304,7 +304,7 @@ func TestK8sSecretClientDataKeyRoundTrip(t *testing.T) {
 }
 
 func TestRefreshK8sTelemetryConfigPreservesCurrentCredentialProof(t *testing.T) {
-	t.Setenv("ONGRID_K8S_ENROLL_TLS_INSECURE", "true")
+	t.Setenv("NEXUS_HILBERT_K8S_ENROLL_TLS_INSECURE", "true")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost || r.URL.Path != "/internal/k8s/telemetry-config" {
 			t.Fatalf("request = %s %s", r.Method, r.URL.Path)

@@ -20,7 +20,7 @@ import (
 //
 // What is NOT in this row:
 //
-//   - endpoint URL — derived from manager-wide config (ONGRID_PUBLIC_URL)
+//   - endpoint URL — derived from manager-wide config (NEXUS_HILBERT_PUBLIC_URL)
 //     when serving the config to the edge, so all edges always point at
 //     the canonical manager URL without per-row drift.
 //   - auth_user / auth_pass — edge already has its own access_key /

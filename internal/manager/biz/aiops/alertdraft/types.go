@@ -6,8 +6,8 @@ import (
 )
 
 const (
-	defaultJournaldLogSelector = `{ongrid_source=~"journald(:.*)?"}`
-	defaultAllLogsSelector     = `{ongrid_source=~".+"}`
+	defaultJournaldLogSelector = `{nexus_hilbert_source=~"journald(:.*)?"}`
+	defaultAllLogsSelector     = `{nexus_hilbert_source=~".+"}`
 
 	DefaultJournaldLogSelector = defaultJournaldLogSelector
 )

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatInput } from './ChatInput';
 
 beforeEach(() => {
-  localStorage.setItem('ongrid-locale', 'en-US');
+  localStorage.setItem('nexus-hilbert-locale', 'en-US');
   URL.createObjectURL = vi.fn(() => 'blob:test-image');
   URL.revokeObjectURL = vi.fn();
 });

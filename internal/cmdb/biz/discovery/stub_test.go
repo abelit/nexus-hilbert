@@ -5,8 +5,8 @@ import (
 	"errors"
 	"strconv"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	discoverymodel "github.com/ongridio/ongrid/internal/cmdb/model/discovery"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	discoverymodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/discovery"
 )
 
 // A repository double for the rule and account tests.

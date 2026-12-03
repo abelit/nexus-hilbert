@@ -15,10 +15,10 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/federation"
-	store "github.com/ongridio/ongrid/internal/manager/data/federation/store"
-	model "github.com/ongridio/ongrid/internal/manager/model/federation"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/federation"
+	store "github.com/abelit/nexus-hilbert/internal/manager/data/federation/store"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/federation"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 type fakeCrypto struct{ weak bool }

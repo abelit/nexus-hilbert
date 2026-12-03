@@ -1,6 +1,6 @@
-# /etc/ongrid-edge/scrape.yaml
+# /etc/nexus-hilbert-edge/scrape.yaml
 #
-# Multi-target scrape config consumed when ONGRID_EDGE_COLLECTOR_MODE=scrape.
+# Multi-target scrape config consumed when NEXUS_HILBERT_EDGE_COLLECTOR_MODE=scrape.
 # Each target is polled independently at its own interval; failures are
 # logged but never block other targets.
 #

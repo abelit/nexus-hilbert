@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { server } from '@/test/msw-server';
 import { FormAssistDialog } from './FormAssistDialog';
 
-beforeEach(() => localStorage.setItem('ongrid-locale', 'zh-CN'));
+beforeEach(() => localStorage.setItem('nexus-hilbert-locale', 'zh-CN'));
 
 const fields = [
   { name: 'hostname', label: '主机名', current: '', valueType: '2' },

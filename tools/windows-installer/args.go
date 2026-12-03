@@ -29,7 +29,7 @@ type Options struct {
 // ParseArgs parses and validates the installer command line. Unknown flags,
 // positional arguments, conflicting credentials, and unsafe URLs are errors.
 func ParseArgs(args []string) (Options, error) {
-	fs := flag.NewFlagSet("ongrid-edge-installer", flag.ContinueOnError)
+	fs := flag.NewFlagSet("nexus-hilbert-edge-installer", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 
 	var opts Options

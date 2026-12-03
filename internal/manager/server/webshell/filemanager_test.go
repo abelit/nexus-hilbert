@@ -18,7 +18,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	edgefm "github.com/ongridio/ongrid/internal/edgeagent/filemanager"
+	edgefm "github.com/abelit/nexus-hilbert/internal/edgeagent/filemanager"
 )
 
 type fmStreamer struct{}
@@ -32,13 +32,13 @@ func (fmStreamer) OpenStream(ctx context.Context, _ uint64) (io.ReadWriteCloser,
 func newFMTestServer(t *testing.T, writableRoot string) *httptest.Server {
 	t.Helper()
 	sandbox := t.TempDir()
-	t.Setenv("ONGRID_EDGE_TRANSFER_DIR", sandbox)
+	t.Setenv("NEXUS_HILBERT_EDGE_TRANSFER_DIR", sandbox)
 	h := &Handler{
-		tickets:    map[string]shellTicket{},
-		failures:   map[string]authFailures{},
-		streamer:   fmStreamer{},
-		devices:    fileFakeDevices{},
-		edges:      fileFakeEdges{},
+		tickets:          map[string]shellTicket{},
+		failures:         map[string]authFailures{},
+		streamer:         fmStreamer{},
+		devices:          fileFakeDevices{},
+		edges:            fileFakeEdges{},
 		log:              slog.Default(),
 		writeRoots:       func(context.Context) []string { return []string{writableRoot} },
 		maxUploadBytesFn: func(context.Context) int64 { return 8 << 30 },
@@ -57,7 +57,7 @@ func newFMTestServer(t *testing.T, writableRoot string) *httptest.Server {
 
 func TestFileManagerRejectsUploadAboveConfiguredLimit(t *testing.T) {
 	root := t.TempDir()
-	t.Setenv("ONGRID_EDGE_TRANSFER_DIR", t.TempDir())
+	t.Setenv("NEXUS_HILBERT_EDGE_TRANSFER_DIR", t.TempDir())
 	var logBuf bytes.Buffer
 	h := &Handler{
 		tickets:          map[string]shellTicket{},

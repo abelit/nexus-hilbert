@@ -7,7 +7,7 @@ describe('buildExploreUrl', () => {
     const target = buildExploreUrl({
       base: 'https://grafana.example.com/',
       dsType: 'elasticsearch',
-      dsUid: 'ongrid-elasticsearch',
+      dsUid: 'nexus-hilbert-elasticsearch',
       query: { query: '*', metrics: [{ id: '1', type: 'logs' }] },
       fromMs: 'now-1h',
       toMs: 'now',
@@ -20,10 +20,10 @@ describe('buildExploreUrl', () => {
     expect(url.searchParams.get('orgId')).toBe('1');
     const panes = JSON.parse(url.searchParams.get('panes') ?? '{}');
     expect(panes.og).toEqual({
-      datasource: 'ongrid-elasticsearch',
+      datasource: 'nexus-hilbert-elasticsearch',
       queries: [{
         refId: 'A',
-        datasource: { type: 'elasticsearch', uid: 'ongrid-elasticsearch' },
+        datasource: { type: 'elasticsearch', uid: 'nexus-hilbert-elasticsearch' },
         query: '*',
         metrics: [{ id: '1', type: 'logs' }],
       }],

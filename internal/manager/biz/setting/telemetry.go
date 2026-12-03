@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/setting"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
 )
 
 // LokiResolver reads loki.url + optional basic auth from system_settings.

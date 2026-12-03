@@ -3,9 +3,9 @@ package aiopsconfig
 import (
 	"context"
 
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/alertconfig"
-	aiopstools "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	managersvcalert "github.com/ongridio/ongrid/internal/manager/service/alert"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/alertconfig"
+	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	managersvcalert "github.com/abelit/nexus-hilbert/internal/manager/service/alert"
 )
 
 type alertRuleService interface {

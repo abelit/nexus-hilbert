@@ -1,5 +1,5 @@
 // Package callbacks bundles the eino callbacks.Handler implementations
-// that wire ongrid cross-cutting concerns into the new compose.Graph
+// that wire nexus-hilbert cross-cutting concerns into the new compose.Graph
 // agent kernel: persistence, SSE streaming, audit, metrics, and
 // (carried over from PR-1) budget gating. The handler set is documented
 // in (Callback 链) + (主参考图 — callback chain
@@ -17,8 +17,8 @@ package callbacks
 import (
 	"context"
 	"errors"
-	"github.com/ongridio/ongrid/internal/manager/biz/aiops/tools/basetool"
-	"github.com/ongridio/ongrid/internal/pkg/toolcapture"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
+	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 	"log/slog"
 	"sync"
 	"time"
@@ -31,8 +31,8 @@ import (
 	"github.com/cloudwego/eino/schema"
 	"github.com/prometheus/client_golang/prometheus"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/aiops"
-	model "github.com/ongridio/ongrid/internal/manager/model/aiops"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 )
 
 // PersistenceDeps bundles the persistence handler's collaborators.
@@ -41,7 +41,7 @@ import (
 // chat_tool_calls). Logger is optional — used to record best-effort
 // persistence failures so they don't fail user-visible requests but
 // stay observable. Registerer is optional — when set, the handler
-// increments ongrid_persist_errors_total{kind=...} for any persist
+// increments nexus_hilbert_persist_errors_total{kind=...} for any persist
 // failure (错误处理 — persist 失败不阻断 graph).
 type PersistenceDeps struct {
 	SessionID  string
@@ -236,15 +236,15 @@ func NewPersistenceHandler(deps PersistenceDeps) *PersistenceHandler {
 	if deps.Registerer != nil {
 		h.errCounter = registerOrExisting(deps.Registerer, prometheus.NewCounterVec(
 			prometheus.CounterOpts{
-				Name: "ongrid_persist_errors_total",
-				Help: "Total ongrid AIOps persistence failures (chat_messages / chat_tool_calls writes).",
+				Name: "nexus_hilbert_persist_errors_total",
+				Help: "Total Nexus Hilbert AIOps persistence failures (chat_messages / chat_tool_calls writes).",
 			},
 			[]string{"kind"},
 		)).(*prometheus.CounterVec)
 		h.lossCounter = registerOrExisting(deps.Registerer, prometheus.NewCounterVec(
 			prometheus.CounterOpts{
-				Name: "ongrid_chat_tool_response_loss_total",
-				Help: "Total ongrid AIOps tool responses lost (OnEnd never fired) and autohealed via stub.",
+				Name: "nexus_hilbert_chat_tool_response_loss_total",
+				Help: "Total Nexus Hilbert AIOps tool responses lost (OnEnd never fired) and autohealed via stub.",
 			},
 			[]string{"outcome", "tool_name"},
 		)).(*prometheus.CounterVec)

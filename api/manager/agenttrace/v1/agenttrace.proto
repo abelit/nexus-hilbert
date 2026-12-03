@@ -1,11 +1,11 @@
 syntax = "proto3";
 
-package ongrid.manager.agenttrace.v1;
+package nexus.hilbert.manager.agenttrace.v1;
 
 import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/ongridio/ongrid/api/gen/manager/agenttrace/v1;agenttracev1";
+option go_package = "github.com/abelit/nexus-hilbert/api/gen/manager/agenttrace/v1;agenttracev1";
 
 // Authenticated REST query plane at /api/v1/agent-observability. No ingestion.
 service AgentTraceService {

@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, typ
 
 type Position = { x: number; y: number; panelBelow: boolean };
 const initial: Position = { x: 1, y: 1, panelBelow: false };
-const storageKey = 'ongrid.assistant.position';
+const storageKey = 'nexus-hilbert.assistant.position';
 const gap = 12;
 
 function clamp(value: number, min: number, max: number) {

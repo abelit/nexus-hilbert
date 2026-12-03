@@ -21,7 +21,7 @@ import (
 // The wrapped binary is expected to:
 //   - read its config from a file (we render PluginConfig → bytes → file)
 //   - speak its own outbound HTTPS/etc to the data plane endpoint (we do
-//     NOT proxy bytes through ongrid-edge — )
+//     NOT proxy bytes through nexus-hilbert-edge — )
 //   - exit cleanly on SIGTERM
 //
 // Crash policy: if the subprocess exits non-zero (or zero but unexpectedly
@@ -33,8 +33,8 @@ type SubprocessPlugin struct {
 	environment func(PluginConfig) []string
 	// Static (set by concrete plugin constructor).
 	name         string
-	binary       string                                             // /opt/ongrid-edge/bin/otelcol-contrib
-	workDir      string                                             // /var/lib/ongrid-edge/plugins/logs
+	binary       string                                             // /opt/nexus-hilbert-edge/bin/otelcol-contrib
+	workDir      string                                             // /var/lib/nexus-hilbert-edge/plugins/logs
 	configFile   string                                             // workDir/otelcol.yaml
 	configRender func(PluginConfig) ([]byte, error)                 // PluginConfig -> config bytes (nil = no config file written)
 	configValid  func(context.Context, string) error                // validates a staged config before atomic replacement
@@ -111,7 +111,7 @@ type SubprocessOpts struct {
 
 // NewSubprocess builds a SubprocessPlugin from opts. Caller is responsible
 // for ensuring Binary exists (typically bundled in the release tarball
-// at /opt/ongrid-edge/bin/<name>).
+// at /opt/nexus-hilbert-edge/bin/<name>).
 func NewSubprocess(opts SubprocessOpts) *SubprocessPlugin {
 	if opts.Log == nil {
 		opts.Log = slog.Default()
@@ -392,6 +392,6 @@ func (s *SubprocessPlugin) bumpRestart() {
 
 // captureLine is a tiny helper for tests/debug — reads from r line-by-line
 // and writes to log. Currently unused but kept as the plumbing point for
-// future "tail subprocess output to ongrid-edge structured log" if we
+// future "tail subprocess output to nexus-hilbert-edge structured log" if we
 // decide to do that instead of file-only.
 var _ = func(r io.Reader) {}

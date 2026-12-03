@@ -16,7 +16,7 @@ export type InstallOS = 'linux' | 'windows';
 
 export type InstallAddress = {
   kind: InstallAddressKind;
-  /** Normalized base URL, e.g. https://ongrid.example.com:8443 */
+  /** Normalized base URL, e.g. https://nexus-hilbert.example.com:8443 */
   baseUrl: string;
   /** host[:port] used for --server-http-addr / --manager-url */
   host: string;
@@ -151,8 +151,8 @@ export function buildInstallCommands(
   const windowsDisplay =
     `try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}\n` +
     `try { [Net.ServicePointManager]::ServerCertificateValidationCallback = { $true } } catch {}\n` +
-    `$u='${baseUrl}/edge/windows/ongrid-edge-installer.exe'\n` +
-    `$f="$env:TEMP\\ongrid-edge-installer.exe"\n` +
+    `$u='${baseUrl}/edge/windows/nexus-hilbert-edge-installer.exe'\n` +
+    `$f="$env:TEMP\\nexus-hilbert-edge-installer.exe"\n` +
     `(New-Object Net.WebClient).DownloadFile($u,$f)\n` +
     `$a=@('--manager-url','${baseUrl}',${windowsCredentialArgs},'--server-edge-addr','${edgeAddr}','--tls-insecure')\n` +
     `& $f @a`;

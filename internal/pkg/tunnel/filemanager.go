@@ -4,18 +4,18 @@ package tunnel
 //
 // The Manager opens a stream and writes one control line:
 //
-//	ONGRID-FM {"op":"list","path":"C:\\data"}\n
+//	NEXUS-HILBERT-FM {"op":"list","path":"C:\\data"}\n
 //
 // The edge answers with one control line:
 //
-//	ONGRID-FM-RESP {"ok":true,"entries":[...]}\n
+//	NEXUS-HILBERT-FM-RESP {"ok":true,"entries":[...]}\n
 //
 // followed by raw bytes for download/upload. Unlike the transfer sandbox in
 // tunnel/filetransfer.go, this protocol can browse any absolute path; write
 // operations are restricted to the writable roots carried in the request.
 const (
-	FileManagerPreface        = "ONGRID-FM "
-	FileManagerResponsePrefix = "ONGRID-FM-RESP "
+	FileManagerPreface        = "NEXUS-HILBERT-FM "
+	FileManagerResponsePrefix = "NEXUS-HILBERT-FM-RESP "
 )
 
 // FileManagerRequest is the control line sent by the Manager.

@@ -6,7 +6,7 @@ import (
 	"net"
 	"testing"
 
-	"github.com/ongridio/ongrid/internal/skill"
+	"github.com/abelit/nexus-hilbert/internal/skill"
 )
 
 func TestProbeTCP_Metadata(t *testing.T) {

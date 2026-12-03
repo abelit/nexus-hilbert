@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/pkg/promquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
 func TestReplicaScopeAcrossQueries(t *testing.T) {
@@ -80,7 +80,7 @@ func TestAPMExcludesRawPodMetrics(t *testing.T) {
 	q := testQuery()
 	q.MetricSource = "application_metrics"
 	for _, expression := range []string{requestRate(q, 5*time.Minute, identityLabels), q.errorRate(5*time.Minute, identityLabels), runtimeExpression(q, 5*time.Minute)} {
-		if !strings.Contains(expression, `ongrid_source!="k8s:app-metrics"`) {
+		if !strings.Contains(expression, `nexus_hilbert_source!="k8s:app-metrics"`) {
 			t.Fatalf("raw Pod metrics can enter APM: %s", expression)
 		}
 	}

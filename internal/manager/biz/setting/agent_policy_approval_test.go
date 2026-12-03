@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/setting"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
 )
 
 type policyApprovalErrorRepo struct{ Repo }
@@ -106,5 +106,26 @@ func TestAgentCommandPolicyApprovalUpdatesAcrossManagers(t *testing.T) {
 		if got := reader.AgentCommandPolicyApprovalEnabled(t.Context()); got != (value == "true") {
 			t.Fatalf("other manager retained stale permission after %s: enabled=%v", value, got)
 		}
+	}
+}
+
+func TestAgentToolResultStorageOptIn(t *testing.T) {
+	ctx := t.Context()
+	repo := newFakeRepo()
+	first, second := New(repo, nil), New(repo, nil)
+	key := model.KeyAgentToolResultStorageEnabled
+	if second.AgentToolResultStorageEnabled(ctx) || New(policyApprovalErrorRepo{}, nil).AgentToolResultStorageEnabled(ctx) {
+		t.Fatal("missing or unreadable setting enabled capture")
+	}
+	for _, v := range []string{"true", "false"} {
+		if err := first.Set(ctx, model.CategoryAgent, key, v, false); err != nil {
+			t.Fatal(err)
+		}
+		if got := second.AgentToolResultStorageEnabled(ctx); got != (v == "true") {
+			t.Fatalf("other manager did not observe %q", v)
+		}
+	}
+	if err := first.Set(ctx, model.CategoryAgent, key, "enabled", false); err == nil {
+		t.Fatal("accepted invalid opt-in")
 	}
 }

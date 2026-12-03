@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	managerimbridgemodel "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	managerimbridgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 )
 
 type imAppGetterStub struct{ app *managerimbridgemodel.ImApp }

@@ -18,8 +18,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	discoverybiz "github.com/ongridio/ongrid/internal/cmdb/biz/discovery"
-	discoverystore "github.com/ongridio/ongrid/internal/cmdb/data/discovery/store"
+	discoverybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery"
+	discoverystore "github.com/abelit/nexus-hilbert/internal/cmdb/data/discovery/store"
 )
 
 type agentTestModels struct{}

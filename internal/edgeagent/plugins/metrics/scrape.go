@@ -17,9 +17,9 @@ import (
 	dto "github.com/prometheus/client_model/go"
 	"github.com/prometheus/common/expfmt"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/collector"
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/collector"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // specView is the parsed-and-defaulted shape of PluginConfig.Spec.
@@ -80,7 +80,7 @@ func parseSpec(spec map[string]interface{}) (specView, error) {
 	}
 	if spec == nil {
 		// Empty source label = manager-side Ingester won't attach an
-		// `ongrid_source` label, so push samples land looking identical
+		// `nexus_hilbert_source` label, so push samples land looking identical
 		// to old direct-scrape series. This is the desired default after
 		// retired host.docker.internal scrape — there is
 		// only one source now, no need to disambiguate.
@@ -149,7 +149,7 @@ func parseSpec(spec map[string]interface{}) (specView, error) {
 		}
 	}
 	// SourceLabel is opt-in via spec.source_label. Default empty so
-	// push samples don't carry an ongrid_source label (see comment in
+	// push samples don't carry an nexus_hilbert_source label (see comment in
 	// the spec==nil branch). Operators can still set one explicitly
 	// when running multiple metrics plugins side-by-side.
 	if v := stringFrom(spec, "source_label"); v != "" {
@@ -160,7 +160,7 @@ func parseSpec(spec map[string]interface{}) (specView, error) {
 
 // sourceLabelForURL builds the wire-side `source` label. We use
 // "metrics:<host>:<port>" so multiple metrics plugins (future) stay
-// distinguishable in `ongrid_source` queries.
+// distinguishable in `nexus_hilbert_source` queries.
 func sourceLabelForURL(raw string) string {
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" {

@@ -25,9 +25,9 @@ import (
 	"sync"
 	"time"
 
-	chatruntime "github.com/ongridio/ongrid/internal/manager/biz/aiops/runtime/contract"
-	aiopsmodel "github.com/ongridio/ongrid/internal/manager/model/aiops"
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
+	chatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 )
 
 // Repo is the persistence contract — implemented by
@@ -115,7 +115,7 @@ type RelatedAlertQuerier interface {
 type Config struct {
 	// Enabled gates the whole usecase. When false, Enqueue is a no-op.
 	// Operators can flip this via env at boot
-	// (ONGRID_INVESTIGATOR_ENABLED=true) — first-version default OFF
+	// (NEXUS_HILBERT_INVESTIGATOR_ENABLED=true) — first-version default OFF
 	// so existing deployments don't suddenly start burning LLM tokens.
 	Enabled bool
 
@@ -163,7 +163,7 @@ type Config struct {
 	// per-request via the HTTP handler's Accept-Language → ForceEnqueue.
 	// "en" → "Respond in English.", "zh" → "请用中文回答。", empty →
 	// no directive (persona's language wins, currently Chinese). Set via
-	// ONGRID_DEFAULT_LOCALE env at boot — see [[feedback_ai_output_locale]]:
+	// NEXUS_HILBERT_DEFAULT_LOCALE env at boot — see [[feedback_ai_output_locale]]:
 	// AI 输出语言跟随用户 UI locale.
 	DefaultLocale string
 }

@@ -65,7 +65,7 @@ export function revealSetting(category: string, key: string): Promise<{ value: s
 }
 
 // Grafana auto-config (PR-2). testGrafanaConnection is a 2xx/throw probe;
-// syncGrafana pushes the ongrid datasource + dashboards and returns a
+// syncGrafana pushes the Nexus Hilbert datasource + dashboards and returns a
 // summary the UI displays.
 export type GrafanaSyncResult = {
   folder: string;

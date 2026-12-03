@@ -34,12 +34,12 @@ Chart 将 Controller 限制为单副本、`Recreate` 更新，默认内存上限
 | Controller 只允许一个副本 | `deploy/kubernetes/ongrid-edge/templates/deployment.yaml` | `controller.replicas != 1` 时 Helm 直接失败 |
 | Controller 使用 `Recreate` | 同上 | 升级期间没有可用副本 |
 | Controller 容器内存上限默认 `512Mi` | `deploy/kubernetes/ongrid-edge/values.yaml` | Go Controller 与 Collector 子进程共享同一个 cgroup 上限 |
-| Controller 进程启动 `otelcol-contrib` 子进程 | `cmd/ongrid-edge/main.go`、`internal/edgeagent/plugins/subprocess.go` | Collector OOM 会导致整个 Controller Pod 被 OOMKill |
+| Controller 进程启动 `otelcol-contrib` 子进程 | `cmd/nexus-hilbert-edge/main.go`、`internal/edgeagent/plugins/subprocess.go` | Collector OOM 会导致整个 Controller Pod 被 OOMKill |
 | 三种 OTLP signal 共用一个 Collector | `internal/edgeagent/plugins/traces/render.go` | 任一 signal 突发都可能挤压其余 signal 和控制面内存 |
 | 没有 `memory_limiter` processor | 同上 | Collector 在 Kubernetes OOMKill 前没有软拒绝和主动 GC 水位 |
 | batch 最大 16384、trace exporter queue 为 1024 | 同上 | 下游变慢时可在内存中累积大量 payload |
 | OTLP metrics 先进入 Prometheus exporter | 同上 | 高基数时序常驻 Collector 内存 |
-| Controller 再抓取 `127.0.0.1:9464/metrics` | `cmd/ongrid-edge/main.go`、`internal/edgeagent/k8s/metrics.go` | metrics 同时经过 Collector 时序缓存、文本编码、Go 解析、JSON batch 和 tunnel |
+| Controller 再抓取 `127.0.0.1:9464/metrics` | `cmd/nexus-hilbert-edge/main.go`、`internal/edgeagent/k8s/metrics.go` | metrics 同时经过 Collector 时序缓存、文本编码、Go 解析、JSON batch 和 tunnel |
 | Controller 默认抓取 KSM Service | `deploy/kubernetes/ongrid-edge/templates/_helpers.tpl`、`internal/edgeagent/k8s/metrics.go` | KSM 指标仍进入 Controller 进程并占用 tunnel 带宽；大 scrape 会与 inventory、查询和写动作争用资源 |
 | KSM 与 Controller 分别 watch Kubernetes API | `deploy/kubernetes/ongrid-edge/templates/kube-state-metrics.yaml`、`internal/edgeagent/k8s/inventory.go` | 两者用途不同：KSM 生成状态指标，Controller 维护 inventory；拆分数据路径不消除 KSM 自身的 watch 和内存基线 |
 | inventory 保留完整快照和对象 cache | `internal/edgeagent/k8s/inventory.go`、`inventory_delta.go` | 大集群控制面本身已有与对象数量成正比的内存基线 |
@@ -143,7 +143,7 @@ flowchart LR
 | Controller | enroll、controller tunnel、inventory list/watch、只读查询、审批后的 K8s 写动作、数据面配置发布 | OTLP receiver、KSM scrape、logs/traces/metrics 数据转发 |
 | Telemetry Gateway | OTLP gRPC/HTTP receiver、K8s metadata enrichment、batch、queue、retry、向观测后端导出 | KSM scrape、inventory、K8s 写动作、controller tunnel、主机能力 |
 | Metrics Scraper | 单活抓取 KSM、标签规范化、限流、batch、直接 remote_write | OTLP receiver、inventory、K8s 写动作、controller tunnel |
-| kube-state-metrics | 只读 list/watch Kubernetes 资源并暴露状态指标 | remote_write、Controller inventory、Ongrid action |
+| kube-state-metrics | 只读 list/watch Kubernetes 资源并暴露状态指标 | remote_write、Controller inventory、Nexus Hilbert action |
 | Node Edge | 现有节点主机采集与诊断 | 不承担集群集中式 Gateway 的控制职责 |
 
 Controller 保持 `replicas: 1`，但遥测吞吐和 KSM scrape 大小不再影响它。控制面 HA 作为后续独立阶段，通过 Kubernetes Lease leader election 实现，不与数据面扩容绑定。
@@ -506,7 +506,7 @@ Hook 会先停止 Metrics Scraper，最终 manifest 再恢复 Controller 的 emb
 
 ### 方案 D：要求客户安装 OpenTelemetry Operator
 
-完全使用客户自有 Gateway/Collector，Ongrid 只提供 exporter 配置。
+完全使用客户自有 Gateway/Collector，Nexus Hilbert 只提供 exporter 配置。
 
 保留为高级接入方式，但不能作为默认方案。它把版本、RBAC、升级和故障排查责任转嫁给用户，也不解决开箱即用安装的单 Controller OOM。
 
@@ -520,7 +520,7 @@ Hook 会先停止 Metrics Scraper，最终 manifest 再恢复 Controller 的 emb
 
 ### 代码
 
-- `cmd/ongrid-edge`：新增 telemetry gateway 和 KSM metrics scraper 运行模式；
+- `cmd/nexus-hilbert-edge`：新增 telemetry gateway 和 KSM metrics scraper 运行模式；
 - `internal/edgeagent/plugins/traces`：拆分 signal batch/queue、增加 memory limiter 和 direct remote_write；
 - `internal/edgeagent/k8s/remote_write_scraper.go`：复用增量解析和有界 batch，新增不依赖 tunnel/Kubernetes API 的 direct-remote-write 出口；Controller 仅在回滚模式启用旧抓取；
 - `internal/manager/biz/k8s`：签发/轮换数据面凭据并生成 Gateway 配置；

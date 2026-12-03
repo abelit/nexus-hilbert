@@ -3,7 +3,7 @@ package store
 import (
 	"context"
 	"errors"
-	"os"
+
 	"sync"
 	"testing"
 	"time"
@@ -14,10 +14,11 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	topologystore "github.com/ongridio/ongrid/internal/manager/data/topology/store"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	topologymodel "github.com/ongridio/ongrid/internal/manager/model/topology"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	topologystore "github.com/abelit/nexus-hilbert/internal/manager/data/topology/store"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	topologymodel "github.com/abelit/nexus-hilbert/internal/manager/model/topology"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func TestMigrateNodeHostFingerprintRetainsConcurrentTopologyMySQL(t *testing.T) {
@@ -32,13 +33,13 @@ func TestMigrateNodeHostFingerprintRetainsConcurrentTopologyMySQL(t *testing.T) 
 
 func testNodeHostConcurrentTopologyMySQL(t *testing.T, migrated bool) {
 	t.Helper()
-	dsn := os.Getenv("ONGRID_TEST_MYSQL_DSN")
+	dsn := envcompat.Get("TEST_MYSQL_DSN")
 	if dsn == "" {
-		t.Skip("set ONGRID_TEST_MYSQL_DSN to run MySQL identity migration regression")
+		t.Skip("set NEXUS_HILBERT_TEST_MYSQL_DSN to run MySQL identity migration regression")
 	}
 	cfg, err := driver.ParseDSN(dsn)
 	if err != nil {
-		t.Fatal("invalid ONGRID_TEST_MYSQL_DSN")
+		t.Fatal("invalid NEXUS_HILBERT_TEST_MYSQL_DSN")
 	}
 	cfg.DBName, cfg.ParseTime = "", true
 	if cfg.Params == nil {

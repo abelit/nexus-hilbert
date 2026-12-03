@@ -13,8 +13,8 @@ import (
 	"fmt"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/report"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/report"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Repo is the storage surface the Usecase needs. Implemented by
@@ -88,7 +88,7 @@ type Usecase struct {
 	// defaultLocale stamps scheduled (headless) reports' title + content
 	// language; manual generate/run-now override it with the requester's
 	// Accept-Language. Empty → Chinese title default. Set via
-	// WithDefaultLocale in main.go (ONGRID_DEFAULT_LOCALE).
+	// WithDefaultLocale in main.go (NEXUS_HILBERT_DEFAULT_LOCALE).
 	defaultLocale string
 }
 

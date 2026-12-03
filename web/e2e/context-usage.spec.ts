@@ -9,9 +9,9 @@ for (const width of [390, 768, 1280, 1920]) {
     test(`context usage fits the composer at ${width}px in ${locale} ${theme}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 850 });
       await page.addInitScript(({ locale, theme }) => {
-        localStorage.setItem('ongrid-locale', locale);
-        localStorage.setItem('ongrid-theme-preference', theme);
-        localStorage.setItem('ongrid.auth', JSON.stringify({ state: { token: 'fixture', role: 'admin' }, version: 0 }));
+        localStorage.setItem('nexus-hilbert-locale', locale);
+        localStorage.setItem('nexus-hilbert-theme-preference', theme);
+        localStorage.setItem('nexus-hilbert.auth', JSON.stringify({ state: { token: 'fixture', role: 'admin' }, version: 0 }));
       }, { locale, theme });
 
       const model = 'observability-gateway-long-context-model';

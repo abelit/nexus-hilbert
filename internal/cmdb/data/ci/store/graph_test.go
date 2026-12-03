@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 // The topology walk's batch reads: both endpoints and both models in one query

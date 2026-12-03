@@ -93,7 +93,7 @@ const activeProfile = {
 
 describe("device cluster pages", () => {
   beforeEach(() => {
-    localStorage.setItem("ongrid-locale", "zh-CN");
+    localStorage.setItem("nexus-hilbert-locale", "zh-CN");
     permissions.isAdmin = true;
     installBaseHandlers();
   });

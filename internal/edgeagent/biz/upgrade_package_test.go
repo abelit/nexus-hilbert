@@ -23,8 +23,8 @@ func makeBundle(t *testing.T, dir string) (tarballPath, outerSHA string) {
 		dest string
 	}
 	entries := []entry{
-		{name: "ongrid-edge", body: []byte("agent-v1"), mode: 0o755, dest: "/usr/local/bin/ongrid-edge"},
-		{name: "process_exporter", body: []byte("pe-v1"), mode: 0o755, dest: "/usr/local/lib/ongrid-edge/process_exporter"},
+		{name: "nexus-hilbert-edge", body: []byte("agent-v1"), mode: 0o755, dest: "/usr/local/bin/nexus-hilbert-edge"},
+		{name: "process_exporter", body: []byte("pe-v1"), mode: 0o755, dest: "/usr/local/lib/nexus-hilbert-edge/process_exporter"},
 	}
 
 	var manifest bytes.Buffer
@@ -91,7 +91,7 @@ func TestExtractTarGz_HappyPath(t *testing.T) {
 	if err := extractTarGz(tarballPath, stage); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"MANIFEST.txt", "ongrid-edge", "process_exporter"} {
+	for _, name := range []string{"MANIFEST.txt", "nexus-hilbert-edge", "process_exporter"} {
 		if _, err := os.Stat(filepath.Join(stage, name)); err != nil {
 			t.Errorf("expected %s to exist after extract: %v", name, err)
 		}
@@ -147,7 +147,7 @@ func TestVerifyManifest_DetectsTamper(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Mutate one file's contents post-extract; sha should mismatch.
-	if err := os.WriteFile(filepath.Join(stage, "ongrid-edge"), []byte("TAMPERED"), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(stage, "nexus-hilbert-edge"), []byte("TAMPERED"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := verifyManifest(filepath.Join(stage, "MANIFEST.txt"), stage); err == nil {

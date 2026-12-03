@@ -20,7 +20,7 @@ import (
 //
 // Two deliberate divergences from cantor:
 //
-//   - Soft deletion uses Ongrid's delete_marker + deleted_at pair instead of
+//   - Soft deletion uses Nexus Hilbert's delete_marker + deleted_at pair instead of
 //     cantor's `deleted` boolean, matching internal/manager/model/topology.
 //     Adopting a cantor database therefore needs a one-time backfill of
 //     delete_marker and a normalisation of `deleted = 1` into deleted_at;

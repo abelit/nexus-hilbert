@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"strconv"
 
-	managerbizk8s "github.com/ongridio/ongrid/internal/manager/biz/k8s"
-	managerbizlogs "github.com/ongridio/ongrid/internal/manager/biz/logs"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	managerbizk8s "github.com/abelit/nexus-hilbert/internal/manager/biz/k8s"
+	managerbizlogs "github.com/abelit/nexus-hilbert/internal/manager/biz/logs"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 type LokiTargetResolver struct {

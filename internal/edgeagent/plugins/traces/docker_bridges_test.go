@@ -15,7 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 	"gopkg.in/yaml.v3"
 )
 
@@ -214,9 +215,9 @@ func TestDockerBridgeDiscoveryUsesOnlyLocalSocket(t *testing.T) {
 }
 
 func TestRenderedDockerBridgeConfigAcceptedByCollector(t *testing.T) {
-	binary := os.Getenv("ONGRID_TEST_OTELCOL_BINARY")
+	binary := envcompat.Get("TEST_OTELCOL_BINARY")
 	if binary == "" {
-		t.Skip("ONGRID_TEST_OTELCOL_BINARY is not set")
+		t.Skip("NEXUS_HILBERT_TEST_OTELCOL_BINARY is not set")
 	}
 	raw, err := render(plugins.PluginConfig{EdgeID: 42, Endpoint: "https://manager.example.com/v1/traces", Spec: map[string]interface{}{
 		dockerBridgeAddressesKey: []string{"172.17.0.1", "172.18.0.1", "fd00::1"},

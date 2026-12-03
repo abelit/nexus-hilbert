@@ -19,12 +19,12 @@ import (
 	"sync"
 	"time"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/k8s"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/k8sredact"
-	"github.com/ongridio/ongrid/internal/pkg/passwd"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/k8sredact"
+	"github.com/abelit/nexus-hilbert/internal/pkg/passwd"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 const (
@@ -35,7 +35,7 @@ const (
 	hpaMetricWarningWindow      = 5 * time.Minute
 	eventRetentionBatchLimit    = 1000
 	bootstrapTokenBytes         = 32
-	defaultK8sChartRef          = "oci://helm.cnb.cool/ongridio/ongrid-edge"
+	defaultK8sChartRef          = "oci://harbor.aiops.cgzair.com/nexus-hilbert/charts/nexus-hilbert-edge"
 	telemetryAuthModeTelemetry  = "telemetry"
 	telemetryAuthModeBackend    = "backend"
 )
@@ -2558,14 +2558,14 @@ func jsonText(v any, fallback string) string {
 func (u *Usecase) installCommand(clusterID uint64, mode, controllerToken, nodeToken string) string {
 	publicURL, tunnelAddr := installEndpoints(u.cfg.PublicURL, u.cfg.TunnelAddr)
 	args := []string{
-		"helm upgrade --install ongrid-edge",
+		"helm upgrade --install nexus-hilbert-edge",
 		shellQuote(defaultK8sChartRef),
 	}
 	if chartVersion := installChartVersion(u.cfg.ImageTag); chartVersion != "" {
 		args = append(args, "--version "+shellQuote(chartVersion))
 	}
 	args = append(args,
-		"--namespace ongrid-system --create-namespace",
+		"--namespace nexus-hilbert-system --create-namespace",
 		"--set-string manager.publicURL="+shellQuote(publicURL),
 		"--set-string manager.tunnelAddr="+shellQuote(tunnelAddr),
 		"--set-string manager.tlsInsecure=true",
@@ -2584,10 +2584,10 @@ func (u *Usecase) UpgradeCommand(cluster *model.Cluster) string {
 	publicURL, tunnelAddr := installEndpoints(u.cfg.PublicURL, u.cfg.TunnelAddr)
 	namespace := strings.TrimSpace(cluster.ControllerNamespace)
 	if namespace == "" {
-		namespace = "ongrid-system"
+		namespace = "nexus-hilbert-system"
 	}
 	args := []string{
-		"helm upgrade ongrid-edge",
+		"helm upgrade nexus-hilbert-edge",
 		shellQuote(defaultK8sChartRef),
 	}
 	if chartVersion := installChartVersion(u.cfg.ImageTag); chartVersion != "" {

@@ -6,17 +6,17 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	biz "github.com/ongridio/ongrid/internal/manager/biz/externalmcp"
-	model "github.com/ongridio/ongrid/internal/manager/model/approval"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/integrationauth"
-	"github.com/ongridio/ongrid/internal/pkg/secretbox"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/secretbox"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 	"github.com/stretchr/testify/require"
 )
 
 func TestApprovalReviewIsRedactedAdminOnlyAndNotPersisted(t *testing.T) {
-	t.Setenv("ONGRID_SECRET_KEY", "test-only-approval-key")
+	t.Setenv("NEXUS_HILBERT_SECRET_KEY", "test-only-approval-key")
 	ciphertext, err := secretbox.Encrypt(`{"arguments":{"action":"post_users","body":{"display_name":"Review this change","password":"private-fixture","api_key":"private-fixture","token":"private-fixture","dsn":"private-fixture"}}}`)
 	require.NoError(t, err)
 	payload, err := json.Marshal(map[string]any{"operation_id": "fixture", "arguments": map[string]any{"body": "[ENCRYPTED]"}, "encrypted_request": ciphertext})

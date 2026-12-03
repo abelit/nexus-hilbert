@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	model "github.com/ongridio/ongrid/internal/manager/model/k8s"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
 )
 
 func TestClusterCaptureFollowsNodesAndEnvironment(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/ongridio/ongrid/internal/edgeagent/dpapi"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/dpapi"
 )
 
 // WindowsSecretStore 是 SecretStore 的 Windows 实现，

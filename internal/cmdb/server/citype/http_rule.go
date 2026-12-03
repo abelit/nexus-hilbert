@@ -5,9 +5,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	citypebiz "github.com/ongridio/ongrid/internal/cmdb/biz/citype"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	citypebiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/citype"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // registerRuleRoutes attaches the unique-constraint and trigger routes.
@@ -47,7 +47,7 @@ func (h *Handler) registerRuleRoutes(r chi.Router) {
 	r.With(h.requireAdmin).Post("/v1/cmdb/ci-types/{ref}/triggers/{id}/test", h.testTrigger)
 }
 
-// constraintListResponse is the {items,total} shape used throughout Ongrid.
+// constraintListResponse is the {items,total} shape used throughout Nexus Hilbert.
 type constraintListResponse struct {
 	Items []citypebiz.UniqueConstraint `json:"items"`
 	Total int                          `json:"total"`

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ongrid-edge curl-pipe uninstaller.
+# nexus-hilbert-edge curl-pipe uninstaller.
 #
 # Usage:
 #   curl -k -sSL https://<server>/uninstall.sh | bash
@@ -12,17 +12,17 @@
 set -euo pipefail
 
 INSTALL_DIR="/usr/local/bin"
-ENV_DIR="/etc/ongrid-edge"
-SERVICE_FILE="/etc/systemd/system/ongrid-edge.service"
-UPGRADE_SERVICE_FILE="/etc/systemd/system/ongrid-edge-upgrade.service"
-LOG_DIR="/var/log/ongrid-edge"
-SERVICE_USER="ongrid-edge"
+ENV_DIR="/etc/nexus-hilbert"
+SERVICE_FILE="/etc/systemd/system/nexus-hilbert-edge.service"
+UPGRADE_SERVICE_FILE="/etc/systemd/system/nexus-hilbert-edge-upgrade.service"
+LOG_DIR="/var/log/nexus-hilbert-edge"
+SERVICE_USER="nexus-hilbert-edge"
 # Wholesale plugin dirs: bundled binaries (otelcol-contrib, node_exporter,
 # process_exporter, ...) and plugin work state (configs + textfile
 # producer outputs + .upgrade stage). Both are agent-owned; leaving
 # either behind makes reinstall non-deterministic.
-PLUGIN_BIN_DIR="/usr/local/lib/ongrid-edge"
-PLUGIN_WORK_DIR="/var/lib/ongrid-edge"
+PLUGIN_BIN_DIR="/usr/local/lib/nexus-hilbert-edge"
+PLUGIN_WORK_DIR="/var/lib/nexus-hilbert-edge"
 
 if [[ $EUID -ne 0 ]]; then
     echo "[INFO] re-executing with sudo"
@@ -37,19 +37,19 @@ fi
 # was still running — agent + every subprocess survived, printed [OK].
 # `systemctl stop` is safe to call on an unknown unit (logs to stderr,
 # returns non-zero) so we just suppress + ignore failures.
-systemctl stop    ongrid-edge ongrid-edge-upgrade ongrid-node-exporter ongrid-process-exporter 2>/dev/null || true
-systemctl disable ongrid-edge ongrid-edge-upgrade ongrid-node-exporter ongrid-process-exporter 2>/dev/null || true
+systemctl stop    nexus-hilbert-edge nexus-hilbert-edge-upgrade nexus-hilbert-node-exporter nexus-hilbert-process-exporter 2>/dev/null || true
+systemctl disable nexus-hilbert-edge nexus-hilbert-edge-upgrade nexus-hilbert-node-exporter nexus-hilbert-process-exporter 2>/dev/null || true
 
 # Defensive: if systemd never actually managed the agent (manual
 # install, broken unit file, etc.), kill the supervisor and any
 # subprocess plugins by binary path. Matches every plugin (otelcol-contrib,
 # node_exporter, process_exporter, ...) without
 # enumerating them.
-pkill -9 -f '/usr/local/bin/ongrid-edge|/usr/local/lib/ongrid-edge/' 2>/dev/null || true
+pkill -9 -f '/usr/local/bin/nexus-hilbert-edge|/usr/local/lib/nexus-hilbert-edge/' 2>/dev/null || true
 
-rm -f "$SERVICE_FILE" "$UPGRADE_SERVICE_FILE" "$INSTALL_DIR/ongrid-edge"
-rm -f /etc/systemd/system/ongrid-node-exporter.service
-rm -f /etc/systemd/system/ongrid-process-exporter.service
+rm -f "$SERVICE_FILE" "$UPGRADE_SERVICE_FILE" "$INSTALL_DIR/nexus-hilbert-edge"
+rm -f /etc/systemd/system/nexus-hilbert-node-exporter.service
+rm -f /etc/systemd/system/nexus-hilbert-process-exporter.service
 rm -rf "$ENV_DIR"
 rm -rf "$LOG_DIR"
 rm -rf "$PLUGIN_BIN_DIR"
@@ -62,4 +62,4 @@ if id -u "$SERVICE_USER" >/dev/null 2>&1; then
     userdel "$SERVICE_USER" 2>/dev/null || true
 fi
 
-echo "[OK] ongrid-edge uninstalled"
+echo "[OK] nexus-hilbert-edge uninstalled"

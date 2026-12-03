@@ -13,10 +13,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	bizmp "github.com/ongridio/ongrid/internal/manager/biz/marketplace"
-	model "github.com/ongridio/ongrid/internal/manager/model/marketplace"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
+	bizmp "github.com/abelit/nexus-hilbert/internal/manager/biz/marketplace"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/marketplace"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 type stubSvc struct {
@@ -194,7 +194,7 @@ func TestRegistries_OpenToAuthUser(t *testing.T) {
 	svc := stubSvc{
 		registries: func(_ context.Context, _ bizmp.Caller) bizmp.AllowedRegistries {
 			return bizmp.AllowedRegistries{
-				Items: []bizmp.RegistryEntry{{Name: "ongrid-official", Allowed: true}},
+				Items: []bizmp.RegistryEntry{{Name: "nexus-hilbert-official", Allowed: true}},
 			}
 		},
 	}
@@ -210,7 +210,7 @@ func TestRegistries_OpenToAuthUser(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if len(resp.Items) != 1 || resp.Items[0].Name != "ongrid-official" {
+	if len(resp.Items) != 1 || resp.Items[0].Name != "nexus-hilbert-official" {
 		t.Fatalf("resp = %+v", resp)
 	}
 }

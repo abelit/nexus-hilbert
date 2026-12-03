@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	managerbizmcp "github.com/ongridio/ongrid/internal/manager/biz/mcp"
+	managerbizmcp "github.com/abelit/nexus-hilbert/internal/manager/biz/mcp"
 )
 
 // RunRefresh watches registered servers until shutdown. Each server has one

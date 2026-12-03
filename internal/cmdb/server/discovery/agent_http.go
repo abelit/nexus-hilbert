@@ -9,8 +9,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	discoverybiz "github.com/ongridio/ongrid/internal/cmdb/biz/discovery"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	discoverybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // The agent-facing API.
@@ -18,7 +18,7 @@ import (
 // IT IS A SEPARATE AUTHENTICATION REALM FROM THE CONSOLE. These routes accept
 // only a riemann service token (`cmdbagent_<public_id>.<secret>`); they never
 // read the console's JWT and never expose Role/IsSuperuser. The routes are
-// mounted outside auth.Middleware by cmd/ongrid-cmdb, deliberately.
+// mounted outside auth.Middleware by cmd/nexus-hilbert-cmdb, deliberately.
 
 type agentPrincipalKey struct{}
 

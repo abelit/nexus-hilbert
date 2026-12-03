@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	toolkit "github.com/ongridio/ongrid/internal/manager/biz/aiops/tools"
-	alertmodel "github.com/ongridio/ongrid/internal/manager/model/alert"
+	toolkit "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 )
 
 func checkObservation(c evalCase, f fixture) error {

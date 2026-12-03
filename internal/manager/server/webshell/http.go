@@ -33,14 +33,15 @@ import (
 	"github.com/gorilla/websocket"
 	"golang.org/x/crypto/ssh"
 
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	bizwebshell "github.com/ongridio/ongrid/internal/manager/biz/webshell"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
-	wsmodel "github.com/ongridio/ongrid/internal/manager/model/webshell"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
-	"github.com/ongridio/ongrid/internal/pkg/tenantctx"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	bizwebshell "github.com/abelit/nexus-hilbert/internal/manager/biz/webshell"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	wsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/webshell"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/protocol"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // AuthzMW is the narrow casbin middleware contract.
@@ -74,17 +75,17 @@ type MaxUploadBytesFunc func(ctx context.Context) int64
 
 // Handler bundles dependencies. *Handler is constructed once at boot.
 type Handler struct {
-	streamer Streamer
-	caller   Caller
-	router   *bizwebshell.Router
-	audit    bizwebshell.Recorder
-	access   *bizwebshell.Access
-	devices  DeviceRepo
-	edges    edgebiz.Repo
-	authz    AuthzMW
-	log      *slog.Logger
-	upgrader websocket.Upgrader
-	mu       sync.Mutex
+	streamer         Streamer
+	caller           Caller
+	router           *bizwebshell.Router
+	audit            bizwebshell.Recorder
+	access           *bizwebshell.Access
+	devices          DeviceRepo
+	edges            edgebiz.Repo
+	authz            AuthzMW
+	log              *slog.Logger
+	upgrader         websocket.Upgrader
+	mu               sync.Mutex
 	tickets          map[string]shellTicket
 	failures         map[string]authFailures
 	writeRoots       WriteRootsFunc
@@ -110,7 +111,7 @@ func NewHandler(streamer Streamer, caller Caller, router *bizwebshell.Router, au
 		upgrader: websocket.Upgrader{
 			ReadBufferSize:  4096,
 			WriteBufferSize: 16384,
-			Subprotocols:    []string{"ongrid.shell.v1"},
+			Subprotocols:    protocol.ShellSubprotocols(),
 			CheckOrigin:     sameOrigin,
 		},
 		tickets:  make(map[string]shellTicket),
@@ -267,7 +268,7 @@ func (h *Handler) openVNC(w http.ResponseWriter, r *http.Request) {
 		_ = conn.WriteMessage(websocket.TextMessage, []byte("open VNC stream: "+err.Error()))
 		return
 	}
-	if _, err := stream.Write([]byte("ONGRID-TARGET 127.0.0.1:5900\n")); err != nil {
+	if _, err := stream.Write([]byte(protocol.TargetPreface + "127.0.0.1:5900\n")); err != nil {
 		_ = stream.Close()
 		_ = conn.WriteMessage(websocket.TextMessage, []byte("write VNC preface: "+err.Error()))
 		return
@@ -553,7 +554,7 @@ func (h *Handler) openShell(w http.ResponseWriter, r *http.Request) {
 	startedAt := time.Now().UTC()
 	if err := h.audit.Open(r.Context(), &wsmodel.Session{
 		ID:           sid,
-		OngridUserID: ticket.UserID,
+		UserID: ticket.UserID,
 		SSHUser:      ticket.SSHUser,
 		SSHPort:      ticket.Port,
 		CredentialID: ticket.CredentialID,
@@ -567,7 +568,7 @@ func (h *Handler) openShell(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.router.Register(sid, br, bizwebshell.ActiveSession{
-		SessionID: sid, OngridUserID: ticket.UserID, SSHUser: ticket.SSHUser,
+		SessionID: sid, UserID: ticket.UserID, SSHUser: ticket.SSHUser,
 		SSHPort: ticket.Port, DeviceID: deviceID, EdgeID: ticket.EdgeID,
 		StartedAt: startedAt, LastInputAt: startedAt,
 	})
@@ -845,7 +846,7 @@ func (h *Handler) listSessions(w http.ResponseWriter, r *http.Request) {
 	active := h.router.Active()
 	type row struct {
 		ID           string  `json:"id"`
-		OngridUserID uint64  `json:"ongrid_user_id"`
+		UserID uint64  `json:"user_id"`
 		SSHUser      string  `json:"ssh_user"`
 		SSHPort      uint16  `json:"ssh_port"`
 		DeviceID     uint64  `json:"device_id"`
@@ -864,7 +865,7 @@ func (h *Handler) listSessions(w http.ResponseWriter, r *http.Request) {
 		activeIDs[s.SessionID] = true
 		out = append(out, row{
 			ID:           s.SessionID,
-			OngridUserID: s.OngridUserID,
+			UserID: s.UserID,
 			SSHUser:      s.SSHUser,
 			SSHPort:      s.SSHPort,
 			DeviceID:     s.DeviceID,
@@ -885,7 +886,7 @@ func (h *Handler) listSessions(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, row{
 			ID:           s.ID,
-			OngridUserID: s.OngridUserID,
+			UserID: s.UserID,
 			SSHUser:      s.SSHUser,
 			SSHPort:      s.SSHPort,
 			DeviceID:     s.DeviceID,

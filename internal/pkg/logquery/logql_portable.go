@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
 )
 
 const (
@@ -249,7 +249,7 @@ func splitLogQLMatchers(selector string) ([]string, error) {
 
 func portableLogQLField(label string) (string, bool) {
 	switch label {
-	case "ongrid_source":
+	case "nexus_hilbert_source":
 		// Loki and the product search API expose the same dimension under
 		// different canonical names.
 		return "source_id", true

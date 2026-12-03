@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
+
 	"sync"
 	"testing"
 	"time"
@@ -19,25 +19,26 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
-	devicestore "github.com/ongridio/ongrid/internal/manager/data/device/store"
-	edgestore "github.com/ongridio/ongrid/internal/manager/data/edge/store"
-	devicemodel "github.com/ongridio/ongrid/internal/manager/model/device"
-	edgemodel "github.com/ongridio/ongrid/internal/manager/model/edge"
-	"github.com/ongridio/ongrid/internal/pkg/config"
-	"github.com/ongridio/ongrid/internal/pkg/dbx"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	devicestore "github.com/abelit/nexus-hilbert/internal/manager/data/device/store"
+	edgestore "github.com/abelit/nexus-hilbert/internal/manager/data/edge/store"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
+	"github.com/abelit/nexus-hilbert/internal/pkg/config"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // Opt-in: starts and removes its own MySQL, never uses an existing database.
 func TestMySQLPoolHeartbeatBurst(t *testing.T) {
-	if os.Getenv("ONGRID_TEST_DB_POOL") != "1" {
-		t.Skip("set ONGRID_TEST_DB_POOL=1 with Docker available")
+	if envcompat.Get("TEST_DB_POOL") != "1" {
+		t.Skip("set NEXUS_HILBERT_TEST_DB_POOL=1 with Docker available")
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
 	defer cancel()
 	container, err := tcmysql.Run(ctx, "mysql:8.0",
-		tcmysql.WithDatabase("ongrid_pool_test"),
+		tcmysql.WithDatabase("nexus_hilbert_pool_test"),
 		testcontainers.WithCmdArgs("--max-connections=151"))
 	if container != nil {
 		t.Cleanup(func() {

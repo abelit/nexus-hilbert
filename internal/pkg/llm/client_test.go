@@ -118,12 +118,17 @@ func TestChatRoundTrip(t *testing.T) {
 		}
 		raw, _ := io.ReadAll(r.Body)
 		var body struct {
-			Model    string           `json:"model"`
-			Messages []map[string]any `json:"messages"`
-			Tools    []map[string]any `json:"tools"`
+			Model               string           `json:"model"`
+			MaxTokens           json.RawMessage  `json:"max_tokens"`
+			MaxCompletionTokens json.RawMessage  `json:"max_completion_tokens"`
+			Messages            []map[string]any `json:"messages"`
+			Tools               []map[string]any `json:"tools"`
 		}
 		if err := json.Unmarshal(raw, &body); err != nil {
 			t.Fatalf("unmarshal request: %v", err)
+		}
+		if body.MaxTokens != nil || body.MaxCompletionTokens != nil {
+			t.Errorf("default request sent an output limit: max_tokens=%s max_completion_tokens=%s", body.MaxTokens, body.MaxCompletionTokens)
 		}
 		gotModel = body.Model
 		gotMsgCount = len(body.Messages)
@@ -152,6 +157,9 @@ func TestChatRoundTrip(t *testing.T) {
 
 	if gotModel != "gpt-4o" {
 		t.Errorf("request model = %q, want gpt-4o", gotModel)
+	}
+	if got := einoMessageFromChatResp(resp).ResponseMeta.FinishReason; got != "stop" {
+		t.Fatalf("lost provider finish reason: %q", got)
 	}
 	if gotMsgCount != 2 {
 		t.Errorf("request messages len = %d, want 2", gotMsgCount)
@@ -231,7 +239,7 @@ func TestChatServer429(t *testing.T) {
 	if err == nil {
 		t.Fatalf("expected error, got nil")
 	}
-	if got := counterValue(t, reg, "ongrid_llm_requests_total", "gpt-4o", "error"); got < 1 {
+	if got := counterValue(t, reg, "nexus_hilbert_llm_requests_total", "gpt-4o", "error"); got < 1 {
 		t.Errorf("error counter = %v, want >= 1", got)
 	}
 	if budget.recordCalls != 0 {
@@ -268,7 +276,7 @@ func TestChatBudgetShortCircuits(t *testing.T) {
 	if budget.recordCalls != 0 {
 		t.Errorf("budget.Record called %d times; want 0 on budget reject", budget.recordCalls)
 	}
-	if got := counterValue(t, reg, "ongrid_llm_requests_total", "gpt-4o", "budget_exceeded"); got != 1 {
+	if got := counterValue(t, reg, "nexus_hilbert_llm_requests_total", "gpt-4o", "budget_exceeded"); got != 1 {
 		t.Errorf("budget_exceeded counter = %v, want 1", got)
 	}
 }
@@ -587,7 +595,7 @@ func TestNormalizeOpenAIBaseURL(t *testing.T) {
 }
 
 // TestOllamaBareBaseURLReproduction reproduces the field bug
-// (https://github.com/ongridio/ongrid/pull/54): an operator points the
+// (https://github.com/abelit/nexus-hilbert/pull/54): an operator points the
 // Custom provider at a bare Ollama address "http://host:11434" (no /v1).
 //
 // The fake mimics Ollama exactly: it is a Go mux, so any unregistered

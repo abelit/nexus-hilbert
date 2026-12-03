@@ -14,9 +14,9 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	"github.com/ongridio/ongrid/internal/edgeagent/biz"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/biz"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // fakeClient is a tunnel.Client stub for agent loop tests. It counts the

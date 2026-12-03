@@ -8,7 +8,7 @@ import { server } from '@/test/msw-server';
 
 describe('SettingsOrgs', () => {
   beforeEach(() => {
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     server.use(
       http.get('/api/v1/orgs', () =>
         HttpResponse.json({

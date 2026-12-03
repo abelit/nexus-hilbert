@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
-	"github.com/ongridio/ongrid/internal/edgeagent/plugins/metricscommon"
-	"github.com/ongridio/ongrid/internal/pkg/autoapm"
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
+	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins/metricscommon"
+	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil"
 )
@@ -84,9 +84,9 @@ func TestMetricsPusherScrapesGatewayMetrics(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; version=0.0.4")
 		_, _ = w.Write([]byte(`
-# HELP ongrid_gateway_metric_smoke_total Gateway smoke metric.
-# TYPE ongrid_gateway_metric_smoke_total counter
-ongrid_gateway_metric_smoke_total{service_name="api",pod_uid="drop-me",instance="drop-me"} 5
+# HELP nexus_hilbert_gateway_metric_smoke_total Gateway smoke metric.
+# TYPE nexus_hilbert_gateway_metric_smoke_total counter
+nexus_hilbert_gateway_metric_smoke_total{service_name="api",pod_uid="drop-me",instance="drop-me"} 5
 `))
 	}))
 	defer srv.Close()
@@ -104,9 +104,9 @@ ongrid_gateway_metric_smoke_total{service_name="api",pod_uid="drop-me",instance=
 
 	pusher.scrapeAndPush(context.Background(), 41)
 	samples := pushedSamplesForSource(t, fc.requests, 41, k8sGatewayMetricsSource)
-	sample, ok := findSample(samples, "ongrid_gateway_metric_smoke_total")
+	sample, ok := findSample(samples, "nexus_hilbert_gateway_metric_smoke_total")
 	if !ok {
-		t.Fatalf("ongrid_gateway_metric_smoke_total sample missing: %#v", samples)
+		t.Fatalf("nexus_hilbert_gateway_metric_smoke_total sample missing: %#v", samples)
 	}
 	if sample.Labels["service_name"] != "api" {
 		t.Fatalf("service label missing: %#v", sample.Labels)

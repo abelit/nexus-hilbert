@@ -9,9 +9,9 @@ import (
 	larkim "github.com/larksuite/oapi-sdk-go/v3/service/im/v1"
 	larkws "github.com/larksuite/oapi-sdk-go/v3/ws"
 
-	bizbridge "github.com/ongridio/ongrid/internal/manager/biz/imbridge"
-	"github.com/ongridio/ongrid/internal/manager/biz/imbridge/imformat"
-	model "github.com/ongridio/ongrid/internal/manager/model/imbridge"
+	bizbridge "github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge/imformat"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/imbridge"
 )
 
 // StreamClient is the long-connection variant of the Feishu provider

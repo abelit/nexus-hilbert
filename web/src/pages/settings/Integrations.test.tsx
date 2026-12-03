@@ -73,9 +73,9 @@ function backend(status: LogBackend['status'], currentBackend: LogBackend['curre
     current_backend_id: 7,
     write_endpoints: ['https://es.example.com:9200'],
     query_endpoint: 'https://es.example.com:9200',
-    dataset: 'ongrid.system',
+    dataset: 'nexus_hilbert.system',
     namespace: 'prod',
-    index_pattern: 'logs-ongrid.*.otel-prod',
+    index_pattern: 'logs-nexus_hilbert.*.otel-prod',
     write_credential_ref: 'write-key',
     query_credential_ref: 'query-key',
     has_custom_ca: false,
@@ -98,7 +98,7 @@ describe('SettingsIntegrations log backend presentation', () => {
       detected_version: '8.16.3',
       tested_at: '2026-08-21T00:00:00Z',
     });
-    localStorage.setItem('ongrid-locale', 'zh-CN');
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
       configurable: true,
       value: vi.fn(),
@@ -239,7 +239,7 @@ describe('SettingsIntegrations log backend presentation', () => {
     expect(within(tempo!).getByRole('button', { name: '高级配置：内置存储限制' })).toBeVisible();
 
     fireEvent.click(within(prometheus!).getByRole('button', { name: '高级配置：内置存储限制' }));
-    expect(await within(prometheus!).findByText('仅对 Ongrid 内置 Prometheus 生效。')).toBeVisible();
+    expect(await within(prometheus!).findByText('仅对 Nexus Hilbert 内置 Prometheus 生效。')).toBeVisible();
   });
 
   it('selects Loki immediately and leaves device verification to the separate action', async () => {
@@ -306,7 +306,7 @@ describe('SettingsIntegrations log backend presentation', () => {
 
     await waitFor(() => expect(saveLogBackend).toHaveBeenCalledOnce());
     expect(vi.mocked(saveLogBackend).mock.calls[0][0]).toMatchObject({
-      dataset: 'ongrid.system',
+      dataset: 'nexus_hilbert.system',
       namespace: 'prod',
       query_endpoint: 'https://es-query.example.com:9200',
     });
@@ -543,8 +543,8 @@ describe('SettingsIntegrations log backend presentation', () => {
     await waitFor(() => expect(openObservabilityUrl).toHaveBeenCalledOnce());
     const target = new URL(vi.mocked(openObservabilityUrl).mock.calls[0][0]);
     const panes = JSON.parse(target.searchParams.get('panes') ?? '{}');
-    expect(panes.og.datasource).toBe('ongrid-elasticsearch');
-    expect(panes.og.queries[0].datasource).toEqual({ type: 'elasticsearch', uid: 'ongrid-elasticsearch' });
+    expect(panes.og.datasource).toBe('nexus-hilbert-elasticsearch');
+    expect(panes.og.queries[0].datasource).toEqual({ type: 'elasticsearch', uid: 'nexus-hilbert-elasticsearch' });
   });
 
   it('opens all Loki log sources in Grafana Explore', async () => {
@@ -564,9 +564,9 @@ describe('SettingsIntegrations log backend presentation', () => {
     await waitFor(() => expect(openObservabilityUrl).toHaveBeenCalledOnce());
     const target = new URL(vi.mocked(openObservabilityUrl).mock.calls[0][0]);
     const panes = JSON.parse(target.searchParams.get('panes') ?? '{}');
-    expect(panes.og.datasource).toBe('ongrid-loki');
-    expect(panes.og.queries[0].datasource).toEqual({ type: 'loki', uid: 'ongrid-loki' });
-    expect(panes.og.queries[0].expr).toBe('{ongrid_source=~".+"}');
+    expect(panes.og.datasource).toBe('nexus-hilbert-loki');
+    expect(panes.og.queries[0].datasource).toEqual({ type: 'loki', uid: 'nexus-hilbert-loki' });
+    expect(panes.og.queries[0].expr).toBe('{nexus_hilbert_source=~".+"}');
   });
 
   it('tests an unselected Elasticsearch configuration without selecting it', async () => {

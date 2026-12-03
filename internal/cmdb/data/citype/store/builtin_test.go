@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
-	cibiz "github.com/ongridio/ongrid/internal/cmdb/biz/ci"
-	citypebiz "github.com/ongridio/ongrid/internal/cmdb/biz/citype"
-	cmdbmodel "github.com/ongridio/ongrid/internal/cmdb/model"
-	citypemodel "github.com/ongridio/ongrid/internal/cmdb/model/citype"
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	citypebiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/citype"
+	cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 )
 
 // Creating the models a feature addresses by name, against a real database.

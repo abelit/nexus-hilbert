@@ -16,7 +16,7 @@ import (
 
 	"github.com/prometheus/common/expfmt"
 
-	"github.com/ongridio/ongrid/internal/pkg/tunnel"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 )
 
 // Target is one HTTP /metrics endpoint to scrape.
@@ -47,8 +47,8 @@ const (
 	// Edge-side scrapers push it because these targets are not scraped by the
 	// central Prometheus server directly.
 	ScrapeUpMetricName              = "up"
-	ScrapePartialMetricName         = "ongrid_scrape_partial"
-	ScrapeAcceptedSamplesMetricName = "ongrid_scrape_samples_accepted"
+	ScrapePartialMetricName         = "nexus_hilbert_scrape_partial"
+	ScrapeAcceptedSamplesMetricName = "nexus_hilbert_scrape_samples_accepted"
 )
 
 // SampleLimitError reports that a streaming scrape observed at least one

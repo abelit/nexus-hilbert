@@ -29,21 +29,21 @@ fi
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 
-mkdir -p "$(dirname "$OUTPUT")" "$tmp_dir/ongrid-edge"
-cp -R "$CHART_DIR/." "$tmp_dir/ongrid-edge/"
+mkdir -p "$(dirname "$OUTPUT")" "$tmp_dir/nexus-hilbert-edge"
+cp -R "$CHART_DIR/." "$tmp_dir/nexus-hilbert-edge/"
 awk -v chart_version="$CHART_VERSION" -v app_version="$APP_VERSION" '
     /^version:/ { print "version: " chart_version; next }
     /^appVersion:/ { print "appVersion: \"" app_version "\""; next }
     { print }
-' "$tmp_dir/ongrid-edge/Chart.yaml" > "$tmp_dir/ongrid-edge/Chart.yaml.tmp"
-mv "$tmp_dir/ongrid-edge/Chart.yaml.tmp" "$tmp_dir/ongrid-edge/Chart.yaml"
+' "$tmp_dir/nexus-hilbert-edge/Chart.yaml" > "$tmp_dir/nexus-hilbert-edge/Chart.yaml.tmp"
+mv "$tmp_dir/nexus-hilbert-edge/Chart.yaml.tmp" "$tmp_dir/nexus-hilbert-edge/Chart.yaml"
 
 awk -v image_tag="$IMAGE_TAG" '
     /^image:/ { in_image = 1; print; next }
     in_image && /^  tag:/ { print "  tag: \"" image_tag "\""; in_image = 0; next }
     in_image && /^[^[:space:]]/ { in_image = 0 }
     { print }
-' "$tmp_dir/ongrid-edge/values.yaml" > "$tmp_dir/ongrid-edge/values.yaml.tmp"
-mv "$tmp_dir/ongrid-edge/values.yaml.tmp" "$tmp_dir/ongrid-edge/values.yaml"
+' "$tmp_dir/nexus-hilbert-edge/values.yaml" > "$tmp_dir/nexus-hilbert-edge/values.yaml.tmp"
+mv "$tmp_dir/nexus-hilbert-edge/values.yaml.tmp" "$tmp_dir/nexus-hilbert-edge/values.yaml"
 
-COPYFILE_DISABLE=1 tar -C "$tmp_dir" -czf "$OUTPUT" ongrid-edge
+COPYFILE_DISABLE=1 tar -C "$tmp_dir" -czf "$OUTPUT" nexus-hilbert-edge

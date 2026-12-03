@@ -60,7 +60,7 @@ type Props = {
   className?: string;
   // Multi-model selector. The dropdown is always interactive — when
   // providers is empty, clicking it opens a panel that points at the
-  // settings/integrations page (no more dead "ongrid" placeholder chip).
+  // settings/integrations page (no more dead "Nexus Hilbert" placeholder chip).
   providers?: LLMProvider[];
   contextEnabled?: boolean;
   contextUsage?: ContextUsage;
@@ -567,7 +567,7 @@ export function ChatInput({
       {showSkillsRow && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="rounded-full border border-zinc-800 bg-zinc-900/40 px-3 py-1 text-xs text-zinc-400">
-            {tr('为 Ongrid 添加技能', 'Add skills to Ongrid')}
+            {tr('为 Nexus Hilbert 添加技能', 'Add skills to Nexus Hilbert')}
           </span>
           <SkillIcon icon={Mail} label="Mail" />
           <SkillIcon icon={Slack} label="Slack" />

@@ -16,7 +16,7 @@ vi.mock('@/pages/DailyTools', () => ({ NativeFlamegraph: ({ error, loading }: { 
 vi.mock('@/components/apm/Dependencies', () => ({ Dependencies: () => null }));
 const scope = new URLSearchParams({ service_name: 'orders', environment: 'production', service_namespace: 'trade', range: 'custom', start: '2026-09-10T00:00:00Z', end: '2026-09-10T01:00:00Z', device_id: '42' });
 beforeEach(() => {
-  localStorage.setItem('ongrid-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   server.use(
     http.get('/api/v1/devices', () => HttpResponse.json({ items: [] })),
     http.get('/api/v1/topology/nodes', () => HttpResponse.json({ items: [

@@ -11,7 +11,7 @@ import (
 
 	"github.com/ledongthuc/pdf"
 
-	"github.com/ongridio/ongrid/internal/compat/minmax"
+	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
 )
 
 const pdfHeadingRatio = 1.2

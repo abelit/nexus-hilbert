@@ -4,8 +4,8 @@ import (
 	"context"
 	"log/slog"
 
-	devicebiz "github.com/ongridio/ongrid/internal/manager/biz/device"
-	edgebiz "github.com/ongridio/ongrid/internal/manager/biz/edge"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	edgebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
 )
 
 // AppendHostFilesTools registers the three edge-scope host_files

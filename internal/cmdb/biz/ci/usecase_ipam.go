@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ongridio/ongrid/internal/cmdb/biz/search"
-	model "github.com/ongridio/ongrid/internal/cmdb/model"
-	cimodel "github.com/ongridio/ongrid/internal/cmdb/model/ci"
-	"github.com/ongridio/ongrid/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/biz/search"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // IP address management: scopes, subnets and addresses.

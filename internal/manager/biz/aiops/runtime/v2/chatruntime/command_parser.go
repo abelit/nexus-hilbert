@@ -16,8 +16,8 @@ import (
 // `allowed-tools` (claude-specific, kebab-cased — claude-code uses
 // kebab-case in commands frontmatter, unlike SKILL.md / agents) is
 // captured purely so we can echo it into the prompt body as a soft
-// hint. ongrid does NOT enforce it as a hard restriction, since claude
-// command tools (Bash / Edit / ...) don't map 1:1 to ongrid tool
+// hint. nexus-hilbert does NOT enforce it as a hard restriction, since claude
+// command tools (Bash / Edit / ...) don't map 1:1 to nexus-hilbert tool
 // classes.
 type commandFrontmatter struct {
 	Description  string   `yaml:"description"`
@@ -32,7 +32,7 @@ type commandFrontmatter struct {
 //   - frontmatter description → Skill.Description
 //   - body → Skill.PromptBody (with `[能力: cmd_<name>]` header)
 //   - tools: [] (commands are pure prompt injection — no new tools wired
-//     by ongrid; the claude-side tool restriction is informational)
+//     by nexus-hilbert; the claude-side tool restriction is informational)
 //   - name prefixed with `cmd_` to avoid collision with regular skills
 //   - frontmatter `allowed-tools: [Bash, Edit]` (claude-specific) → appended
 //     to the prompt body as a soft hint, NOT enforced.
@@ -115,7 +115,7 @@ func ConvertCommandFile(path string) (*Skill, []LoadWarning, error) {
 		// allowed-tools list verbatim so the LLM can take it as a clue
 		// about the author's intent.
 		b.WriteString("\n")
-		b.WriteString(fmt.Sprintf("> 上游 (claude) 允许使用的工具: %s。ongrid 不强制此清单，仅作提示。\n",
+		b.WriteString(fmt.Sprintf("> 上游 (claude) 允许使用的工具: %s。Nexus Hilbert 不强制此清单，仅作提示。\n",
 			strings.Join(fm.AllowedTools, ", ")))
 	}
 
@@ -128,7 +128,7 @@ func ConvertCommandFile(path string) (*Skill, []LoadWarning, error) {
 		},
 		PromptBody: strings.TrimRight(b.String(), "\n"),
 		Metadata: SkillMetadata{
-			Ongrid: OngridExt{
+			NexusHilbert: NexusHilbertExt{
 				Activation: Activation{
 					Mode:     "keyword",
 					Keywords: keywords,

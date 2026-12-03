@@ -35,14 +35,14 @@ Receiver 将应用的 `target_info` 转为资源属性，remote_write 保持默�
 `target_info` 导出，以保留服务、版本等元数据及 `job`/`instance` 关联。
 
 APM 请求、错误率、延迟和运行时查询排除此原始抓取来源，保留现有 APM 统计口径。
-原始指标仍可独立查询。此来源选择是 Ongrid 的产品策略，不是官方通用语义去重：
+原始指标仍可独立查询。此来源选择是 Nexus Hilbert 的产品策略，不是官方通用语义去重：
 同名指标的请求范围、单位、桶边界或运行时含义可能不同，不能自动相加。
 OBI 保持 `exclude_otel_instrumented_services=true`；其 OTel 导出检测不等同于
 识别任意 Prometheus `/metrics` 与 OBI 的指标重叠。
 
 验收时使用带 Prometheus 抓取注解的测试工作负载，分别验证 Namespace、工作负载和空选择的采集范围，并单独检查原生指标与 OBI 指标；仓库不再维护演示应用。
 设置 `ONGRID_TEST_OTELCOL_BINARY` 为随 Edge 分发的 Collector 路径后，运行
-`go test -race ./cmd/ongrid-edge -run TestPodMetricsPreservesTargetInfo`，
+`go test -race ./cmd/nexus-hilbert-edge -run TestPodMetricsPreservesTargetInfo`，
 可验证真实抓取和 remote_write 转发后的元数据与关联标签。
 官方参考：[Prometheus Receiver](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/prometheusreceiver)、
 [Scraper 分片](https://opentelemetry.io/docs/collector/scaling/#scaling-the-scrapers)、
@@ -102,7 +102,7 @@ SDK、OBI 及混合接入共用同一验收标准：同一次请求保持一个 
 
 验收逐请求比对线上唯一传播头、导出的客户端 SpanID、自定义 Span 的直接父子关系、操作数量和有效时间戳；36 个未采样请求维持 flags=00 且后端无 Span。原生进程已重启，Docker 应用已重新启动，Kubernetes Pod 已重建。本轮误用旧原生配置导致未启用 SQL 的一次失败另行保留；修正测试配置后重跑全部 512 项通过，未通过修改候选代码消除该失败。最终临时探针与测试应用已停止，原五条采集规则已恢复。
 
-2026-10-11 按用户要求将必要的 OBI 源码补丁纳入版本管理：[patches/obi](../../patches/obi/README.md) 包含完整补丁、上游 commit、哈希、构建步骤、许可证和验收摘要。仅部署 Ongrid 侧修改与官方 OBI v0.14.0，不能得到该候选的完整混合链路行为。全新官方 tag 应用补丁后，全部 31 个源码/测试文件与实际验收版本逐字节相同。候选二进制、夹具、原始 Trace、传播日志及离线检查器继续保存在 Git/Docker 构建上下文均忽略的 `output/obi-runtime/trace-continuity-20261010/`。受影响 Go 包 race、ABI 检查、四个针对性 BPF 测试、静态检查及真实 Collector 回归通过。BPF 全套测试在不相关的 `test_failed_connect_event` 上因测试头文件缺少 `__always_inline` 定义而编译失败；不能记为全套通过。
+2026-10-11 按用户要求将必要的 OBI 源码补丁纳入版本管理：[patches/obi](../../patches/obi/README.md) 包含完整补丁、上游 commit、哈希、构建步骤、许可证和验收摘要。仅部署 Nexus Hilbert 侧修改与官方 OBI v0.14.0，不能得到该候选的完整混合链路行为。全新官方 tag 应用补丁后，全部 31 个源码/测试文件与实际验收版本逐字节相同。候选二进制、夹具、原始 Trace、传播日志及离线检查器继续保存在 Git/Docker 构建上下文均忽略的 `output/obi-runtime/trace-continuity-20261010/`。受影响 Go 包 race、ABI 检查、四个针对性 BPF 测试、静态检查及真实 Collector 回归通过。BPF 全套测试在不相关的 `test_failed_connect_event` 上因测试头文件缺少 `__always_inline` 定义而编译失败；不能记为全套通过。
 
 此结果只证明上述本地候选和样本。其他语言、TLS、amd64 实际运行、Linux 5.15、故障/容量压力及其他 SDK/Go ABI 未完成本轮验收；Redis、MongoDB、Kafka 仅验证上下文转换单元测试，未做真实服务端链路验收。最终候选未重跑移除 CAP_SYS_ADMIN 的矩阵；早期 20 请求回退结果不能替代最终候选验证。补丁以独立的 `0.14.0-ongrid.3` 发布；交付检查必须使用实际发布产物，不能用本地候选结果宣称官方原版或未测平台已通过。
 
@@ -110,7 +110,7 @@ SDK、OBI 及混合接入共用同一验收标准：同一次请求保持一个 
 
 升级固定版本至官方 OBI v0.14.0。v0.12.1 的 `NewExecutable` 查找可复用探针后先释放锁，再提交新进程；并发的 `UnlinkExecutable` 可在两者之间关闭该探针，新进程随后复用已关闭的链接。该竞态与现场“新进程元数据已注册，但 Go uprobes 缺失”的故障一致。v0.14.0 对整个附着过程持有与卸载相同的锁，避免关闭后再提交；同时统一探针关闭的所有权。参见 [v0.12.1 实现](https://github.com/open-telemetry/opentelemetry-ebpf-instrumentation/blob/v0.12.1/pkg/ebpf/tracer_linux.go)、[v0.14.0 实现](https://github.com/open-telemetry/opentelemetry-ebpf-instrumentation/blob/v0.14.0/pkg/ebpf/tracer_linux.go)和 [上游修改](https://github.com/open-telemetry/opentelemetry-ebpf-instrumentation/pull/3418)。
 
-Make 与 Edge Docker 构建使用同一版本，依赖附件标签随 `OBI_VERSION` 更新；通过共用下载脚本从 CNB 整体依赖包获取 OBI，校验外层与包内清单并分发许可证。现有 v1 目标匹配、SDK 自动排除、Collector、服务身份和应用启动配置继续使用。应用重启由 OBI 自动处理，Ongrid 不增加按应用重启探针的逻辑。
+Make 与 Edge Docker 构建使用同一版本，依赖附件标签随 `OBI_VERSION` 更新；通过共用下载脚本从 CNB 整体依赖包获取 OBI，校验外层与包内清单并分发许可证。现有 v1 目标匹配、SDK 自动排除、Collector、服务身份和应用启动配置继续使用。应用重启由 OBI 自动处理，Nexus Hilbert 不增加按应用重启探针的逻辑。
 
 官方原版在 Lima Linux 6.8 ARM64 上完成六轮现场验收：原生二进制和 Docker bridge 容器原地重启四轮、容器重建一轮，以及两种应用各连续重启八次后的最终检查一轮。连续重启间隔为 3 秒，遵守测试服务的 systemd 启动限频。OBI PID 全程为 27260；应用启动脚本和环境配置校验和不变，每轮实例 UUID 更新、目标 UUID 保持。每个当前实例均有六类 Go 指标（345 条原始运行时序列）和八条身份正确的进程资源序列；重建后的容器 ID 更新。共 480 个 SDK 请求均无重复服务端 Span，SpanID、父 SpanID、请求数、错误数和业务计数器正确。
 
@@ -140,7 +140,7 @@ Linux amd64/arm64，要求内核 BTF 和相应 eBPF 能力。原生服务通常�
 
 已在 ARM64 Linux 6.19 上通过原生 HTTP/gRPC 验收。最低 Linux 5.15 的实际 BPF 加载、x86 内核运行、多语言应用以及 Kubernetes 现场能力仍需发布前环境验收；编译通过不代替这些验证。
 
-全仓 macOS race 测试除两项既有平台问题外通过：`internal/manager/biz/aiops/tools` 的测试引用 Linux-only cmdpolicy；`internal/edgeagent/upgrademachine` 的路径大小写测试在 macOS /var→/private/var 路径上失败。这两处未修改。`cmd/ongrid-edge` 在 Linux 单独通过全部测试。Manager 所需 ONNX 依赖需要 CGO，不能用 CGO_ENABLED=0 进行整仓交叉构建；本次 Edge 双架构交叉构建与其余包原生构建分别验证。
+全仓 macOS race 测试除两项既有平台问题外通过：`internal/manager/biz/aiops/tools` 的测试引用 Linux-only cmdpolicy；`internal/edgeagent/upgrademachine` 的路径大小写测试在 macOS /var→/private/var 路径上失败。这两处未修改。`cmd/nexus-hilbert-edge` 在 Linux 单独通过全部测试。Manager 所需 ONNX 依赖需要 CGO，不能用 CGO_ENABLED=0 进行整仓交叉构建；本次 Edge 双架构交叉构建与其余包原生构建分别验证。
 
 
 ## 全局发现入口（2026-09-14 修订）
@@ -173,7 +173,7 @@ OBI v0.12.1 的本地 OrbStack 验收发现嵌套 PID 命名空间会影响 Go �
 
 已发布 `.3` 的 ARM64 原生、Docker bridge、Kubernetes 最终 Edge 镜像及 AMD64 原生进程各通过 512/512，共 2048/2048；2000 条采样 Trace 和 48 条未采样查询均完成离线重放。AMD64 使用实际 x86_64 Linux 6.8 内核，测试请求在 QEMU VM 内生成。双架构真实插件生命周期、三次应用重启、身份、认证导出、RED/运行时指标及零采样测试通过。CNB 公开校验和、Make 默认下载和两架构 Edge 镜像内 OBI 与已测二进制一致。完整 Linux 非 root Go 测试、Auto APM race、安装/发布脚本和五个相关 BPF 回归通过。
 
-该交付结果补充了此前候选的 AMD64 与实际安装路径证据，不扩大至 TLS、其他语言、Linux 5.15 或容量/故障验收。Redis、MongoDB、Kafka 仍仅有上下文转换单元测试。Docker 夹具验证 Go 库级传播，未覆盖网络注入回退。测试资源已清理，原五条采集规则已恢复；本次不包含 Ongrid 应用版本发布或 PR 合并。
+该交付结果补充了此前候选的 AMD64 与实际安装路径证据，不扩大至 TLS、其他语言、Linux 5.15 或容量/故障验收。Redis、MongoDB、Kafka 仍仅有上下文转换单元测试。Docker 夹具验证 Go 库级传播，未覆盖网络注入回退。测试资源已清理，原五条采集规则已恢复；本次不包含 Nexus Hilbert 应用版本发布或 PR 合并。
 
 `.4` 修复审查发现的两处问题。OBI 不再仅凭父级 SpanKind=CLIENT 删除实际 SQL/HTTP 子操作，而是要求 HTTP/gRPC 的具体请求与 SDK 上下文关联后去重；自定义 CLIENT 包装保留内部未覆盖操作。HTTP 传播头关联同步修正备用连接上下文；gRPC 服务端和 SQL 入口保留同次调用的首次上下文，防止 Go 扩栈重入造成父引用丢失。Manager 将接收地址与可选 Pod 元数据查询改为有预算的并发阶段，每阶段最多使用剩余时间的一半且不超过 8 秒；坏目标不会串行耗尽所有健康目标的查询时间，调用者取消仍生效。
 
@@ -181,7 +181,7 @@ OBI v0.12.1 的本地 OrbStack 验收发现嵌套 PID 命名空间会影响 Go �
 
 `.5` 修复 HTTPS 入站父上下文、较长 gRPC 元数据后的传播头和 shaded Netty TLS 连接识别，验收见 [delivery-20261011-protocol-fixes.json](../../patches/obi/delivery-20261011-protocol-fixes.json)。ARM64 Java/Python 支持范围内 400/400 请求通过；10 个 Python 内嵌 BoringSSL gRPC TLS 对照仍缺 Span。Go 在 ARM64 与真实 AMD64 Linux 6.8 内核各通过 610/610，且完成离线复验。两个架构的 CNB 整包、默认下载及 Edge 镜像均匹配已测字节。无 SDK 的出站 TLS、异步 gRPC 关联及 Java/Python 未采样传播不在本次完成范围；本版未重跑 Docker/Kubernetes 与插件生命周期验收。
 
-早期候选的原始测试产物继续保存在 Git 和 Docker 忽略的 `output/obi-runtime/`。候选通过、发布产物通过、Ongrid PR 合并及应用版本发布分别报告。补丁版的验收不能作为官方原版兼容性证明；支持范围以实际产物和环境的验证为准。回滚恢复旧 Edge 镜像或依赖包，会同时撤回混合链路修复。
+早期候选的原始测试产物继续保存在 Git 和 Docker 忽略的 `output/obi-runtime/`。候选通过、发布产物通过、Nexus Hilbert PR 合并及应用版本发布分别报告。补丁版的验收不能作为官方原版兼容性证明；支持范围以实际产物和环境的验证为准。回滚恢复旧 Edge 镜像或依赖包，会同时撤回混合链路修复。
 
 ## 实例基础资源（2026-09-20）
 
@@ -201,7 +201,7 @@ Manager 复用 Kubernetes Cluster.NodeID 映射，在下发 OBI、SDK Collector 
 
 在 autoapm 既有 15 秒指标 scrape / push 通道附加 `ongrid_apm_process_*`，复用 procfs 库读取 CPU 累计秒、RSS、虚拟内存、线程、FD 和磁盘字节计数，不新增 exporter、监听端口或 OBI 源码补丁。OBI `target_info` 提供服务身份；主机以实时 exe + port + PID 再验证，Kubernetes 复用现有只读 Pod API，限制当前节点，以 Pod UID / 容器名称取得当前 runtime container ID，再精确匹配 `/proc/<pid>/cgroup`。不按 Pod 总量、进程名称或工作负载前缀猜测。
 
-主机发现通过 procfs 的监听 socket inode 关联全部所属进程，保留同路径、同端口的不同 PID，覆盖 `SO_REUSEPORT` 和继承共享监听 socket 的 worker；同一 PID 的重复监听记录仍合并。只调整 Ongrid 的发现逻辑，不修改 OBI 或依赖库源码。
+主机发现通过 procfs 的监听 socket inode 关联全部所属进程，保留同路径、同端口的不同 PID，覆盖 `SO_REUSEPORT` 和继承共享监听 socket 的 worker；同一 PID 的重复监听记录仍合并。只调整 Nexus Hilbert 的发现逻辑，不修改 OBI 或依赖库源码。
 
 服务日志回查保留设备、集群及实际 Kubernetes namespace，跳转日志检索时保留全部设备范围。Pod 名称只在同集群、同 namespace 内唯一；跨集群或 namespace 时要求先缩小到具体集群或实例，避免用多个独立列表的笛卡尔积匹配其他服务日志。实例缺少 Kubernetes namespace 时不猜测业务服务命名空间。
 

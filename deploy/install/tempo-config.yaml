@@ -1,4 +1,4 @@
-# Tempo single-binary config for ongrid (ADR-013).
+# Tempo single-binary config for Nexus Hilbert (ADR-013).
 # Filesystem backend; default 7d retention via compactor; spanmetrics +
 # service-graph generators remote_write to Prometheus so trace_latency /
 # trace_error_rate evaluators reuse the existing Prom query path.
