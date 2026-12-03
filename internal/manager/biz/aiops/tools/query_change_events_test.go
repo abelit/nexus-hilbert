@@ -25,7 +25,7 @@ func TestQueryChangeEventsTool(t *testing.T) {
 	anchor := time.Date(2026, 5, 22, 1, 4, 40, 0, time.UTC)
 	fake := &fakeAuditLister{logs: []auditmodel.Log{{
 		OccurredAt:   anchor.Add(-10 * time.Minute),
-		UserEmail:    "admin@ongrid.local",
+		UserEmail:    "admin@nexus-hilbert.local",
 		Role:         "admin",
 		Action:       auditmodel.ActionRuleUpdate,
 		ResourceType: auditmodel.ResourceRule,

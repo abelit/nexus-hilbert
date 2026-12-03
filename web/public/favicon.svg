@@ -1,66 +1,58 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="t">
-  <title id="t">Nexus-Hilbert Duo Glow favicon</title>
+  <title id="t">Nexus-Hilbert Duo Glow symbol light</title>
 <defs>
-  <linearGradient id="dgFavGrad" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#0C1526"/>
-    <stop offset="1" stop-color="#16294A"/>
+  <linearGradient id="dgBracket_light_tl" x1="36" y1="36" x2="102" y2="102" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#E75DC9"/>
+    <stop offset="1" stop-color="#956BEB"/>
   </linearGradient>
-  <linearGradient id="dgBracket_dark_tl" x1="36" y1="36" x2="102" y2="102" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#F27BDA"/>
-    <stop offset="1" stop-color="#AE90FF"/>
+  <linearGradient id="dgBracket_light_tr" x1="220" y1="36" x2="154" y2="102" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#226FBC"/>
+    <stop offset="1" stop-color="#4EC9D5"/>
   </linearGradient>
-  <linearGradient id="dgBracket_dark_tr" x1="220" y1="36" x2="154" y2="102" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#4E96E8"/>
-    <stop offset="1" stop-color="#6FE0F0"/>
+  <linearGradient id="dgBracket_light_br" x1="220" y1="220" x2="154" y2="154" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#226FBC"/>
+    <stop offset="1" stop-color="#4EC9D5"/>
   </linearGradient>
-  <linearGradient id="dgBracket_dark_br" x1="220" y1="220" x2="154" y2="154" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#4E96E8"/>
-    <stop offset="1" stop-color="#6FE0F0"/>
+  <linearGradient id="dgBracket_light_bl" x1="36" y1="220" x2="102" y2="154" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#E75DC9"/>
+    <stop offset="1" stop-color="#956BEB"/>
   </linearGradient>
-  <linearGradient id="dgBracket_dark_bl" x1="36" y1="220" x2="102" y2="154" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#F27BDA"/>
-    <stop offset="1" stop-color="#AE90FF"/>
-  </linearGradient>
-  <radialGradient id="dgCore_dark_mag" cx="96" cy="96" r="58" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#E86BCF" stop-opacity="0.95"/>
-    <stop offset="0.5" stop-color="#E86BCF" stop-opacity="0.42"/>
-    <stop offset="1" stop-color="#E86BCF" stop-opacity="0"/>
+  <radialGradient id="dgCore_light_mag" cx="96" cy="96" r="58" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#D94FC2" stop-opacity="0.95"/>
+    <stop offset="0.5" stop-color="#D94FC2" stop-opacity="0.42"/>
+    <stop offset="1" stop-color="#D94FC2" stop-opacity="0"/>
   </radialGradient>
-  <radialGradient id="dgCore_dark_vio" cx="96" cy="160" r="58" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#A98CFF" stop-opacity="0.95"/>
-    <stop offset="0.5" stop-color="#A98CFF" stop-opacity="0.42"/>
-    <stop offset="1" stop-color="#A98CFF" stop-opacity="0"/>
+  <radialGradient id="dgCore_light_vio" cx="96" cy="160" r="58" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#956BEB" stop-opacity="0.95"/>
+    <stop offset="0.5" stop-color="#956BEB" stop-opacity="0.42"/>
+    <stop offset="1" stop-color="#956BEB" stop-opacity="0"/>
   </radialGradient>
-  <radialGradient id="dgCore_dark_azr" cx="160" cy="96" r="58" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#4E96E8" stop-opacity="0.95"/>
-    <stop offset="0.5" stop-color="#4E96E8" stop-opacity="0.42"/>
-    <stop offset="1" stop-color="#4E96E8" stop-opacity="0"/>
+  <radialGradient id="dgCore_light_azr" cx="160" cy="96" r="58" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#2C7FCC" stop-opacity="0.95"/>
+    <stop offset="0.5" stop-color="#2C7FCC" stop-opacity="0.42"/>
+    <stop offset="1" stop-color="#2C7FCC" stop-opacity="0"/>
   </radialGradient>
-  <radialGradient id="dgCore_dark_cyn" cx="160" cy="160" r="58" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#6FE0F0" stop-opacity="0.95"/>
-    <stop offset="0.5" stop-color="#6FE0F0" stop-opacity="0.42"/>
-    <stop offset="1" stop-color="#6FE0F0" stop-opacity="0"/>
+  <radialGradient id="dgCore_light_cyn" cx="160" cy="160" r="58" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#4EC9D5" stop-opacity="0.95"/>
+    <stop offset="0.5" stop-color="#4EC9D5" stop-opacity="0.42"/>
+    <stop offset="1" stop-color="#4EC9D5" stop-opacity="0"/>
   </radialGradient>
-  <radialGradient id="dgCore_dark_glow" cx="121" cy="117" r="52" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.56"/>
+  <radialGradient id="dgCore_light_glow" cx="121" cy="117" r="52" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.62"/>
     <stop offset="0.5" stop-color="#F4F7FF" stop-opacity="0.24"/>
     <stop offset="1" stop-color="#F4F7FF" stop-opacity="0"/>
   </radialGradient>
 </defs>
-  <rect width="256" height="256" rx="56" fill="#0B1220"/>
-  <rect width="256" height="256" rx="56" fill="url(#dgFavGrad)"/>
-  <rect x="1" y="1" width="254" height="254" rx="55" fill="none" stroke="#2A3E63" stroke-width="1.5"/>
-  <g transform="translate(-6.4 -6.4) scale(1.05)">
-    <path fill="url(#dgBracket_dark_tl)" d="M36 102V48A12 12 0 0 1 48 36H102V66H66V102Z"/>
-    <path fill="url(#dgBracket_dark_tr)" d="M154 36H208A12 12 0 0 1 220 48V102H190V66H154Z"/>
-    <path fill="url(#dgBracket_dark_br)" d="M220 154V208A12 12 0 0 1 208 220H154V190H190V154Z"/>
-    <path fill="url(#dgBracket_dark_bl)" d="M102 220H48A12 12 0 0 1 36 208V154H66V190H102Z"/>
-    <path fill="#F4F7FF" d="M128 86L170 128L128 170L86 128Z"/>
-    <path fill="url(#dgCore_dark_mag)" d="M128 86L170 128L128 170L86 128Z"/>
-    <path fill="url(#dgCore_dark_vio)" d="M128 86L170 128L128 170L86 128Z"/>
-    <path fill="url(#dgCore_dark_azr)" d="M128 86L170 128L128 170L86 128Z"/>
-    <path fill="url(#dgCore_dark_cyn)" d="M128 86L170 128L128 170L86 128Z"/>
-    <path fill="url(#dgCore_dark_glow)" d="M128 86L170 128L128 170L86 128Z"/>
-  </g>
-
+<g transform="">
+  <path fill="url(#dgBracket_light_tl)" d="M36 102V48A12 12 0 0 1 48 36H102V66H66V102Z"/>
+  <path fill="url(#dgBracket_light_tr)" d="M154 36H208A12 12 0 0 1 220 48V102H190V66H154Z"/>
+  <path fill="url(#dgBracket_light_br)" d="M220 154V208A12 12 0 0 1 208 220H154V190H190V154Z"/>
+  <path fill="url(#dgBracket_light_bl)" d="M102 220H48A12 12 0 0 1 36 208V154H66V190H102Z"/>
+  <path fill="#F4F7FF" d="M128 86L170 128L128 170L86 128Z"/>
+  <path fill="url(#dgCore_light_mag)" d="M128 86L170 128L128 170L86 128Z"/>
+  <path fill="url(#dgCore_light_vio)" d="M128 86L170 128L128 170L86 128Z"/>
+  <path fill="url(#dgCore_light_azr)" d="M128 86L170 128L128 170L86 128Z"/>
+  <path fill="url(#dgCore_light_cyn)" d="M128 86L170 128L128 170L86 128Z"/>
+  <path fill="url(#dgCore_light_glow)" d="M128 86L170 128L128 170L86 128Z"/>
+</g>
 </svg>
