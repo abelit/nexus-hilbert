@@ -21,7 +21,7 @@ import (
 )
 
 // The SQLite tests pin the file-lock behavior. The MySQL tests are gated on
-// ONGRID_TEST_MYSQL_DSN because CI injects a real server and local runs
+// NEXUS_HILBERT_TEST_MYSQL_DSN because CI injects a real server and local runs
 // normally do not have one.
 
 // newMySQLTestPair creates a scratch database and returns two independent
@@ -36,7 +36,7 @@ func newMySQLTestPair(t *testing.T) (*gorm.DB, *gorm.DB) {
 	}
 	cfg, err := mysqlDriver.ParseDSN(dsn)
 	if err != nil {
-		t.Fatalf("invalid ONGRID_TEST_MYSQL_DSN: %v", err)
+		t.Fatalf("invalid NEXUS_HILBERT_TEST_MYSQL_DSN: %v", err)
 	}
 	cfg.DBName = ""
 	cfg.ParseTime = true

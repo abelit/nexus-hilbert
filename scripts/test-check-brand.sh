@@ -10,7 +10,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 printf 'Welcome to Ongrid\n' >"$tmp/bad.txt"
 printf 'See https://github.com/ongridio/ongrid for upstream.\n' >"$tmp/allowed.md"
-printf 'ONGRID_SECRET_KEY=change-me\n' >"$tmp/legacy.txt"
+printf 'NEXUS_HILBERT_SECRET_KEY=change-me\n' >"$tmp/legacy.txt"
 
 set +e
 out=$("$CHECK" --root "$tmp" 2>&1)
@@ -51,7 +51,7 @@ fi
 
 clean="$tmp/clean"
 mkdir -p "$clean"
-printf 'Upstream: https://github.com/ongridio/ongrid\nONGRID_DATA_DIR=/var/lib/ongrid\n' >"$clean/ok.md"
+printf 'Upstream: https://github.com/ongridio/ongrid\nNEXUS_HILBERT_DATA_DIR=/var/lib/ongrid\n' >"$clean/ok.md"
 
 "$CHECK" --root "$clean"
 echo "check-brand tests passed"

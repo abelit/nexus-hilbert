@@ -15,7 +15,7 @@ func TestNewCMDBClientGatedOnURL(t *testing.T) {
 		t.Fatal("empty URL must disable CMDB tools")
 	}
 
-	cfg := &config.Config{CMDB: config.CMDBConfig{APIURL: "http://ongrid-cmdb:8082"}}
+	cfg := &config.Config{CMDB: config.CMDBConfig{APIURL: "http://nexus-hilbert-cmdb:8082"}}
 	if got := newCMDBClient(cfg, signer, slog.Default()); got == nil {
 		t.Fatal("configured URL must build a client")
 	}

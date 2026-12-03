@@ -38,9 +38,9 @@ import (
 )
 
 // Identifiers we hand to the user's Grafana. The v0.23.0 rebrand moved these
-// from ongrid* to nexus-hilbert*; the values are embedded in dashboard JSON
+// from nexus-hilbert* to nexus-hilbert*; the values are embedded in dashboard JSON
 // ($datasource UID references) and re-sync uses them as keys. Existing
-// installations get new resources, while the old ongrid* ones remain until an
+// installations get new resources, while the old nexus-hilbert* ones remain until an
 // operator removes them.
 const (
 	folderUID      = "nexus-hilbert"

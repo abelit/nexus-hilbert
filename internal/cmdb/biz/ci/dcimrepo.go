@@ -126,7 +126,7 @@ type RackResize struct {
 
 	Audit AuditInfo
 
-	// Actor is the Ongrid user id performing the change; it lands on the edge
+	// Actor is the Nexus Hilbert user id performing the change; it lands on the edge
 	// audit rows and the operation records.
 	Actor model.ID
 }
@@ -160,7 +160,7 @@ type RackDelete struct {
 
 	Audit AuditInfo
 
-	// Actor is the Ongrid user id performing the change; it lands on the edge
+	// Actor is the Nexus Hilbert user id performing the change; it lands on the edge
 	// audit rows and the operation records.
 	Actor model.ID
 }
@@ -247,7 +247,7 @@ type RackChange struct {
 
 	Audit AuditInfo
 
-	// Actor is the Ongrid user id performing the change; it lands on the edge
+	// Actor is the Nexus Hilbert user id performing the change; it lands on the edge
 	// audit rows and the operation records.
 	Actor model.ID
 

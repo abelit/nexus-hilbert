@@ -1,4 +1,4 @@
-// Package systemupgrade checks the upstream ongrid release and prepares
+// Package systemupgrade checks the Nexus Hilbert release feed and prepares
 // operator-run upgrade commands for the Web UI.
 package systemupgrade
 
@@ -15,9 +15,9 @@ import (
 )
 
 const (
-	defaultReleaseMetadataURL = "https://ongrid.cloud/dl/latest.json"
-	defaultGitHubReleaseURL   = "https://api.github.com/repos/ongridio/ongrid/releases/latest"
-	defaultDownloadBase       = "https://ongrid.cloud/dl"
+	defaultReleaseMetadataURL = "https://api.github.com/repos/abelit/nexus-hilbert/releases/latest"
+	defaultGitHubReleaseURL   = defaultReleaseMetadataURL
+	defaultDownloadBase       = "https://github.com/abelit/nexus-hilbert/releases/download"
 	maxReleaseMetadataBytes   = 1 << 20
 )
 
@@ -125,7 +125,7 @@ func (s *Service) fetchLatest(ctx context.Context, sourceURL string) (*releaseIn
 		return nil, fmt.Errorf("build release request: %w", err)
 	}
 	req.Header.Set("Accept", "application/json, text/plain;q=0.9, */*;q=0.8")
-	req.Header.Set("User-Agent", "ongrid/"+strings.TrimSpace(s.cfg.CurrentVersion))
+	req.Header.Set("User-Agent", "nexus-hilbert/"+strings.TrimSpace(s.cfg.CurrentVersion))
 
 	resp, err := s.http.Do(req)
 	if err != nil {
@@ -212,11 +212,17 @@ func normalizeReleaseURLs(cfg Config) []string {
 		urls = []string{defaultReleaseMetadataURL, defaultGitHubReleaseURL}
 	}
 	out := make([]string, 0, len(urls))
+	seen := make(map[string]struct{}, len(urls))
 	for _, sourceURL := range urls {
 		sourceURL = strings.TrimSpace(sourceURL)
-		if sourceURL != "" {
-			out = append(out, sourceURL)
+		if sourceURL == "" {
+			continue
 		}
+		if _, ok := seen[sourceURL]; ok {
+			continue
+		}
+		seen[sourceURL] = struct{}{}
+		out = append(out, sourceURL)
 	}
 	if len(out) == 0 {
 		return []string{defaultReleaseMetadataURL, defaultGitHubReleaseURL}
@@ -225,7 +231,7 @@ func normalizeReleaseURLs(cfg Config) []string {
 }
 
 func buildCommands(version, downloadBase string) []UpgradeCommand {
-	base := strings.TrimRight(downloadBase, "/")
+	base := strings.TrimRight(downloadBase, "/") + "/" + strings.TrimSpace(version)
 	return []UpgradeCommand{
 		{
 			ID:      "linux-amd64",
@@ -256,7 +262,7 @@ case "$ARCH" in
   aarch64|arm64) ARCH=arm64 ;;
   *) echo "unsupported arch: $ARCH"; exit 1 ;;
 esac
-PKG="ongrid-%s-linux-${ARCH}"
+PKG="nexus-hilbert-%s-linux-${ARCH}"
 curl -fL -O %s/${PKG}.tar.xz || wget %s/${PKG}.tar.xz
 tar xf ${PKG}.tar.xz && cd ${PKG}
 sudo ./upgrade.sh`,
@@ -267,7 +273,7 @@ sudo ./upgrade.sh`,
 }
 
 func buildArchCommand(version, base, arch string) string {
-	pkg := fmt.Sprintf("ongrid-%s-linux-%s", version, arch)
+	pkg := fmt.Sprintf("nexus-hilbert-%s-linux-%s", version, arch)
 	return fmt.Sprintf(
 		`curl -fL -O %s/%s.tar.xz || wget %s/%s.tar.xz
 tar xf %s.tar.xz && cd %s

@@ -1,4 +1,4 @@
-// Command ongrid-cmdb is the standalone CMDB service. It owns the CMDB
+// Command nexus-hilbert-cmdb is the standalone CMDB service. It owns the CMDB
 // schema migrations, serves /api/v1/cmdb/*, and verifies the same bearer
 // tokens the manager issues.
 package main
@@ -69,7 +69,7 @@ func main() {
 			ingestCallEdgesPath = args[i+1]
 			i++
 		case "--version", "-v":
-			fmt.Fprintf(os.Stdout, "ongrid-cmdb %s\n", version)
+			fmt.Fprintf(os.Stdout, "nexus-hilbert-cmdb %s\n", version)
 			return
 		case "--healthcheck":
 			addr := strings.TrimSpace(envcompat.Get("HTTP_ADDR"))
@@ -136,7 +136,7 @@ func main() {
 	}
 
 	// The standalone binary's defaults are its own ports, not the manager's
-	// :8080/:9100. Setting them before config.Load keeps a bare `./ongrid-cmdb`
+	// :8080/:9100. Setting them before config.Load keeps a bare `./nexus-hilbert-cmdb`
 	// and `--healthcheck` (which reads the same env) on the same address.
 	if strings.TrimSpace(envcompat.Get("HTTP_ADDR")) == "" {
 		_ = os.Setenv("NEXUS_HILBERT_HTTP_ADDR", defaultHTTPAddr)
@@ -150,7 +150,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	log := logger.WithService(logger.New(slog.LevelInfo), "ongrid-cmdb")
+	log := logger.WithService(logger.New(slog.LevelInfo), "nexus-hilbert-cmdb")
 	// cmdbdata.Migrate uses slog.Default() for schema-lineage messages; make
 	// those lines carry the same service/JSON shape as the rest of the process.
 	slog.SetDefault(log)
@@ -176,8 +176,8 @@ func main() {
 		}
 	}
 	otelShutdown, err := tracing.Init(rootCtx, tracing.Config{
-		ServiceName:      "ongrid-cmdb",
-		ServiceNamespace: "ongrid",
+		ServiceName:      "nexus-hilbert-cmdb",
+		ServiceNamespace: "nexus-hilbert",
 		Environment:      "internal",
 		Endpoint:         otelEndpoint,
 		Insecure:         true,

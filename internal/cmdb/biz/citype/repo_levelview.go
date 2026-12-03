@@ -13,7 +13,7 @@ import (
 // one write. This one changes TWO tables per request — the level list, and the
 // model's position in the user's tree ordering — and the two must move together
 // or the page shows a model in a position it was never given, or a saved level
-// list it cannot reach. Ongrid expresses that as a repo method that IS the
+// list it cannot reach. Nexus Hilbert expresses that as a repo method that IS the
 // transaction boundary, so the pairing cannot be split by a caller.
 //
 // A write of an EMPTY level list deletes the row instead of storing an empty

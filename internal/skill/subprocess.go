@@ -29,7 +29,7 @@ const MaxSubprocessStderrTail = 4 * 1024
 const DefaultSubprocessTimeout = 5 * time.Minute
 
 // SubprocessSkill runs an external executable per invocation. The skill
-// body lives in a separate process: ongrid pipes a JSON args blob to its
+// body lives in a separate process: nexus-hilbert pipes a JSON args blob to its
 // stdin, captures stdout (the JSON result), and surfaces non-zero exits
 // as errors. This is how skills.sh / openclaw-style external skill
 // packs plug into the framework without dragging in a Python or Node

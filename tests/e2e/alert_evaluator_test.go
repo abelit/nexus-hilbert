@@ -1,7 +1,7 @@
 //go:build e2e
 
 // Catalog: E1 — metric_raw 告警评估器单条触发。流程：
-//   - 起 manager 把 ONGRID_ALERT_EVAL_INTERVAL 压到 2s（同时也是 rules 缓存
+//   - 起 manager 把 NEXUS_HILBERT_ALERT_EVAL_INTERVAL 压到 2s（同时也是 rules 缓存
 //     刷新间隔 — main.go 把两者绑在同一个 cfg.Alert.EvaluatorInterval 上）
 //   - admin 登录 → POST /api/v1/alert-rules 创建一条 kind=metric_raw,
 //     scope=global 的规则，expr 唯一好认 "fake_e2e_metric > 50"

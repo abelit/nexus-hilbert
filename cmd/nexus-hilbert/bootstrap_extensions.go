@@ -100,7 +100,7 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 		SystemSkillsRoot:     marketplaceSkillsRoot,
 		BuiltinSkillsRoots:   []string{builtinSkillsRoot},
 		BuiltinAgentsRoots:   []string{builtinAgentsRoot},
-		StagingDir:           filepath.Join(os.TempDir(), "ongrid-marketplace-staging"),
+		StagingDir:           filepath.Join(os.TempDir(), "nexus-hilbert-marketplace-staging"),
 		AllowedSources:       []string{"nexus-hilbert-official", "local"},
 		RequireSignedSources: mpRequireSigned,
 		SignaturePinnedKey:   mpPinnedKey,

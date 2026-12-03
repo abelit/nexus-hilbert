@@ -8,7 +8,7 @@
 // wiring, no tool execution. Old internal/skill stays running for compat.
 //
 // Field naming convention: every YAML / JSON tag uses snake_case per
-// — the spec explicitly aligns ongrid with claude-code agent
+// — the spec explicitly aligns nexus-hilbert with claude-code agent
 // frontmatter, openclaw SKILL.md, and the SKILL.md body we ship to users.
 package chatruntime
 
@@ -94,7 +94,7 @@ type Activation struct {
 }
 
 // Requires expresses host-level dependencies of a skill. Matches openclaw
-// SKILL.md `metadata.requires` shape. ongrid reads this verbatim per
+// SKILL.md `metadata.requires` shape. nexus-hilbert reads this verbatim per
 type Requires struct {
 	// Bins lists native binaries the skill expects on PATH (e.g. ["find", "du"]).
 	// They go into the sandbox process whitelist.
@@ -137,7 +137,7 @@ func (e NexusHilbertExt) MinimumVersion() string {
 }
 
 // SkillMetadata is the `metadata` frontmatter subtree common to both
-// openclaw and claude-code SKILL.md files plus the ongrid extension.
+// openclaw and claude-code SKILL.md files plus the nexus-hilbert extension.
 type SkillMetadata struct {
 	// OS gates loading on GOOS (— openclaw field). Empty = any.
 	OS []string `yaml:"os" json:"os"`
@@ -176,7 +176,7 @@ type ToolDecl struct {
 
 	// WhenToUse is the LLM-facing decision hint —
 	// claude-code splits "what is it" (description) from "when to pick it"
-	// (when_to_use). ongrid follows the same split at tool granularity.
+	// (when_to_use). nexus-hilbert follows the same split at tool granularity.
 	WhenToUse string `yaml:"when_to_use" json:"when_to_use"`
 
 	// Confirmation = "required" | "" — flips the per-tool confirmation
@@ -234,7 +234,7 @@ type Skill struct {
 
 	// Activation is the top-level activation hint (matches sealsuite
 	// shape). also allows it under metadata.nexus_hilbert; the
-	// ongrid one wins when both are set.
+	// nexus-hilbert one wins when both are set.
 	Activation Activation `yaml:"activation" json:"activation"`
 
 	// ConfigSection is the legacy openclaw-style settings binding key
@@ -244,7 +244,7 @@ type Skill struct {
 	// Tools is the per-skill tool declaration list.
 	Tools []ToolDecl `yaml:"tools" json:"tools"`
 
-	// Metadata is the `metadata` subtree (os, requires, ongrid.*).
+	// Metadata is the `metadata` subtree (os, requires, nexus_hilbert.*).
 	Metadata SkillMetadata `yaml:"metadata" json:"metadata"`
 
 	// Provenance is filled by the install path; empty for built-ins
@@ -258,7 +258,7 @@ type Skill struct {
 
 	// UnknownFields preserves any frontmatter keys we don't recognize.
 	// explicitly calls for this so that openclaw / claude-code
-	// adding new fields doesn't break ongrid loading. Map values are
+	// adding new fields doesn't break nexus-hilbert loading. Map values are
 	// kept as decoded YAML scalars / sequences / mappings.
 	UnknownFields map[string]any `yaml:"-" json:"unknown_fields"`
 }
@@ -321,7 +321,7 @@ type Agent struct {
 	Source string `yaml:"-" json:"source,omitempty"`
 
 	// Metadata mirrors the SKILL.md metadata subtree — agents may
-	// declare os / requires / ongrid extensions too.
+	// declare os / requires / nexus-hilbert extensions too.
 	Metadata SkillMetadata `yaml:"metadata" json:"metadata"`
 
 	// Provenance fills on install.
@@ -335,7 +335,7 @@ type Agent struct {
 }
 
 // Pack is a parsed plugin container — a directory shipping zero or more
-// skills + agents + commands together. ongrid recognizes both
+// skills + agents + commands together. nexus-hilbert recognizes both
 // claude-code's `.claude-plugin/plugin.json` and openclaw's
 // `openclaw.plugin.json`. PR-2 only parses the manifest
 // metadata; recursive load of skills/ agents/ commands/ subdirs is a

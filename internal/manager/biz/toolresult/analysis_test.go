@@ -344,7 +344,7 @@ func TestReadSavedAnalysisRows(t *testing.T) {
 	if err != nil || json.Unmarshal([]byte(sample), &original) != nil || len(original.Rows) != 5 || original.Rows[4]["/id"] != records[90]["id"] {
 		t.Fatalf("original spread sample: %s %v", sample, err)
 	}
-	const layout = `<ul><li data-ongrid-row><b data-ongrid-field="/id"></b></li></ul>`
+	const layout = `<ul><li data-nexus-hilbert-row><b data-nexus-hilbert-field="/id"></b></li></ul>`
 	html, counts, err := u.RenderTablePage(ctx, scope, layout, biz.TableSpec{ResultID: source, Filters: []biz.TableFilter{{Pointer: "/bucket", Op: "equals", Value: "0"}}})
 	if err != nil || counts.Source != 91 || counts.Exported != 46 {
 		t.Fatalf("original HTML export: %+v %v", counts, err)

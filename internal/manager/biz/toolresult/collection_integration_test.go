@@ -88,7 +88,7 @@ func TestSingleTurnSmallCMDBLookup(t *testing.T) {
 				if turns == 1 {
 					args := `{"name":"cmdb-01"}`
 					if allPages {
-						args = `{"name":"cmdb-01","ongrid_all_pages":{"rows_pointer":"/items"}}`
+						args = `{"name":"cmdb-01","nexus_hilbert_all_pages":{"rows_pointer":"/items"}}`
 					}
 					return schema.AssistantMessage("", []schema.ToolCall{{ID: "lookup", Function: schema.FunctionCall{Name: "mcp__cmdb__list_hosts", Arguments: args}}}), nil
 				}
@@ -165,7 +165,7 @@ func (m *tableModel) reply(msgs []*schema.Message) (*schema.Message, error) {
 	}
 	switch m.step {
 	case 1:
-		return call("mcp__inventory__list_assets", `{"env":"prod","ongrid_all_pages":{"id_pointer":"/id"}}`), nil
+		return call("mcp__inventory__list_assets", `{"env":"prod","nexus_hilbert_all_pages":{"id_pointer":"/id"}}`), nil
 	case 2:
 		var view toolresult.View
 		if err := json.Unmarshal([]byte(msgs[len(msgs)-1].Content), &view); err != nil || view.ResultID == "" || view.CaptureStatus != "complete" {
@@ -175,9 +175,9 @@ func (m *tableModel) reply(msgs []*schema.Message) (*schema.Message, error) {
 		var headers, cells strings.Builder
 		for _, field := range []string{"ip", "host", "group", "purpose", "env", "config", "owner"} {
 			fmt.Fprintf(&headers, "<th>%s</th>", field)
-			fmt.Fprintf(&cells, `<td data-ongrid-field="/%s"></td>`, field)
+			fmt.Fprintf(&cells, `<td data-nexus-hilbert-field="/%s"></td>`, field)
 		}
-		layout := `<!doctype html><html><head><style>.inventory{border-spacing:0}</style></head><body><main><table class="inventory"><thead><tr>` + headers.String() + `</tr></thead><tbody><tr data-ongrid-row>` + cells.String() + `</tr></tbody></table></main></body></html>`
+		layout := `<!doctype html><html><head><style>.inventory{border-spacing:0}</style></head><body><main><table class="inventory"><thead><tr>` + headers.String() + `</tr></thead><tbody><tr data-nexus-hilbert-row>` + cells.String() + `</tr></tbody></table></main></body></html>`
 		args, err := json.Marshal(map[string]any{"title": "资产清单", "html": layout, "table": spec})
 		if err != nil {
 			return nil, err
@@ -294,11 +294,11 @@ func TestSingleTurnInventoryExport(t *testing.T) {
 				t.Fatal(err)
 			}
 			html := string(body)
-			if n := strings.Count(html, "<td data-ongrid-field="); n != 78*7 {
+			if n := strings.Count(html, "<td data-nexus-hilbert-field="); n != 78*7 {
 				t.Fatalf("wrong table size %d", n)
 			}
 			for i := range 91 {
-				cell := fmt.Sprintf(`<td data-ongrid-field="/host">asset-%03d</td>`, i+1)
+				cell := fmt.Sprintf(`<td data-nexus-hilbert-field="/host">asset-%03d</td>`, i+1)
 				if strings.Contains(html, cell) != (i%7 != 0) {
 					t.Fatalf("wrong row %d", i+1)
 				}
@@ -349,7 +349,7 @@ func TestServePageChecksSavedSourceBeforePublishing(t *testing.T) {
 	}
 	groupID := capture(t, u, scope, `{"items":[{"id":1,"name":"SVN"},{"id":2,"name":"wiki"}]}`)
 	t.Run("misplaced filters", func(t *testing.T) {
-		args := fmt.Sprintf(`{"html":"<ul><li data-ongrid-row><b data-ongrid-field='/id'></b></li></ul>","table":{"result_id":%q},"filters":[{"pointer":"/name","op":"equals","value":"SVN"}]}`, groupID)
+		args := fmt.Sprintf(`{"html":"<ul><li data-nexus-hilbert-row><b data-nexus-hilbert-field='/id'></b></li></ul>","table":{"result_id":%q},"filters":[{"pointer":"/name","op":"equals","value":"SVN"}]}`, groupID)
 		if _, err := pageTool.InvokableRun(ctx, args, basetool.WithUserID(scope.UserID)); err == nil || !strings.Contains(err.Error(), "table") {
 			t.Fatalf("misplaced filters must be rejected before publication: %v", err)
 		}
@@ -407,7 +407,7 @@ func TestDefaultInlineInventoryExport(t *testing.T) {
 				if msg.Role != schema.Tool {
 					args := `{"env":"prod"}`
 					if pageSize < 91 {
-						args = `{"env":"prod","ongrid_all_pages":{"id_pointer":"/id"}}`
+						args = `{"env":"prod","nexus_hilbert_all_pages":{"id_pointer":"/id"}}`
 					}
 					return schema.AssistantMessage("", []schema.ToolCall{{ID: "lookup", Function: schema.FunctionCall{Name: "mcp__inventory__list_assets", Arguments: args}}}), nil
 				}

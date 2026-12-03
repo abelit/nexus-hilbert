@@ -139,7 +139,7 @@ func (e *Engine) Call(ctx context.Context, identity integrationauth.Identity, na
 	if runErr != nil {
 		data = nil
 	}
-	result := Result{SchemaVersion: "1", RequestID: requestID, Status: "ok", ObservedAt: time.Now().UTC(), Source: "ongrid." + name, Scope: "deployment", Data: data, Completeness: "unknown"}
+	result := Result{SchemaVersion: "1", RequestID: requestID, Status: "ok", ObservedAt: time.Now().UTC(), Source: "nexus-hilbert." + name, Scope: "deployment", Data: data, Completeness: "unknown"}
 	annotateResult(&result, data)
 	if name == "query_devices" || name == "query_incidents" {
 		result.Warnings = append(result.Warnings, "CANDIDATE_WINDOW_LIMITED")

@@ -1,4 +1,4 @@
-// Package integration hosts HTTP routes that bridge ongrid to third-party
+// Package integration hosts HTTP routes that bridge nexus-hilbert to third-party
 // observability stacks (today: Grafana). They delegate to the matching
 // biz/{grafana,...} services; the handlers themselves are thin auth +
 // error-mapping shims.

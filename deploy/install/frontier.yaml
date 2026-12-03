@@ -16,7 +16,7 @@ edgebound:
   listen:
     network: tcp
     addr: 0.0.0.0:40012
-  # Ongrid's manager registers the GetEdgeID authentication RPC. Fail closed
+  # Nexus Hilbert's manager registers the GetEdgeID authentication RPC. Fail closed
   # while that RPC is unavailable (for example during a restart), otherwise
   # Frontier assigns an unauthenticated temporary ID that remains attached to
   # the live edge connection after the manager recovers.

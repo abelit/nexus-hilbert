@@ -5,7 +5,7 @@
 // https://qdrant.github.io/qdrant/redoc/index.html.
 //
 // Conventions:
-//   - One collection per ongrid deployment, default name "knowledge".
+//   - One collection per nexus-hilbert deployment, default name "knowledge".
 //   - Vectors are float32; cosine distance.
 //   - Point IDs are uint64. The knowledge service mints them as
 //     md5(payload.url) >> 64 lo bits — stable across sync runs so a

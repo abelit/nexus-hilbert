@@ -34,11 +34,11 @@ describe('normalizeBaseUrl', () => {
 
 describe('addressFromBaseUrl', () => {
   it('derives host and tunnel address from the base URL', () => {
-    expect(addressFromBaseUrl('internal', 'https://ongrid.internal:8443')).toEqual({
+    expect(addressFromBaseUrl('internal', 'https://nexus-hilbert.internal:8443')).toEqual({
       kind: 'internal',
-      baseUrl: 'https://ongrid.internal:8443',
-      host: 'ongrid.internal:8443',
-      edgeAddr: 'ongrid.internal:40012',
+      baseUrl: 'https://nexus-hilbert.internal:8443',
+      host: 'nexus-hilbert.internal:8443',
+      edgeAddr: 'nexus-hilbert.internal:40012',
     });
   });
 

@@ -4,7 +4,7 @@
   "graphTooltip": 0,
   "id": null,
   "uid": "nexus-hilbert-manager-internals",
-  "title": "Ongrid Manager Internals (ADR-026)",
+  "title": "Nexus Hilbert Manager Internals (ADR-026)",
   "tags": ["nexus-hilbert", "self-obs"],
   "timezone": "browser",
   "refresh": "30s",

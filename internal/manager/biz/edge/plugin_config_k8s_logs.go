@@ -71,7 +71,7 @@ func (uc *PluginConfigUC) kubernetesLogsConfig(ctx context.Context, edgeID uint6
 		Spec: map[string]interface{}{
 			"mode": "kubernetes", "pod_log_paths": paths, "enable_journald": node,
 			// Old Edges only understand the singular path. Fail closed during rollout.
-			"pod_log_path": "/var/log/pods/.ongrid-unselected/*/*.log",
+			"pod_log_path": "/var/log/pods/.nexus-hilbert-unselected/*/*.log",
 		},
 	}, true, nil
 }

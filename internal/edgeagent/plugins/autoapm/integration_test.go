@@ -31,7 +31,7 @@ import (
 )
 
 // Run with host PIDs in isolated Linux network/mount namespaces, BPF capabilities and
-// ONGRID_TEST_AUTOAPM_BIN_DIR pointing to the pinned OBI/Collector binaries.
+// NEXUS_HILBERT_TEST_AUTOAPM_BIN_DIR pointing to the pinned OBI/Collector binaries.
 func TestOBIFixtureProcess(t *testing.T) {
 	port := envcompat.Get("TEST_AUTOAPM_APP_PORT")
 	if port == "" {

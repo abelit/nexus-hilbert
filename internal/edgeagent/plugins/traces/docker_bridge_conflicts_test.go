@@ -239,7 +239,7 @@ func TestRenderSkipsOnlyConflictedBridgeProtocols(t *testing.T) {
 func TestDockerBridgeRuntimeWithCollector(t *testing.T) {
 	binary := envcompat.Get("TEST_OTELCOL_BINARY")
 	if runtime.GOOS != "linux" || binary == "" || envcompat.Get("TEST_BRIDGE_RUNTIME") != "1" {
-		t.Skip("requires an isolated Linux container and ONGRID_TEST_BRIDGE_RUNTIME=1")
+		t.Skip("requires an isolated Linux container and NEXUS_HILBERT_TEST_BRIDGE_RUNTIME=1")
 	}
 	addrs, err := net.InterfaceAddrs()
 	if err != nil {

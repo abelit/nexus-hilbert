@@ -42,7 +42,7 @@ func (r *SkillRegistry) snapshotSkill(ctx context.Context, sk *Skill) (basetool.
 			break
 		}
 	}
-	dst, err := os.MkdirTemp("", "ongrid-skill-")
+	dst, err := os.MkdirTemp("", "nexus-hilbert-skill-")
 	if err != nil {
 		return basetool.SkillAssetRef{}, fmt.Errorf("create skill snapshot: %w", err)
 	}

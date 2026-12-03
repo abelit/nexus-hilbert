@@ -28,4 +28,4 @@ go test -race ./internal/pkg/llm ./internal/manager/biz/aiops/graph/callbacks ./
 go test ./internal/pkg/llm -run '^$' -fuzz '^FuzzReasoningTransport_' -fuzztime=10s
 ```
 
-真实提供方测试默认跳过，显式设置 ONGRID_REASONING_SMOKE=1 及 SMOKE_API_KEY、SMOKE_BASE_URL、SMOKE_MODEL 才启用；仅使用合成工具。凭据只通过环境变量传入，不写入仓库。启动自动迁移应在一次性 MySQL 数据库演练；SQLite 持久化测试不替代 MySQL DDL 验证。
+真实提供方测试默认跳过，显式设置 NEXUS_HILBERT_REASONING_SMOKE=1 及 SMOKE_API_KEY、SMOKE_BASE_URL、SMOKE_MODEL 才启用；仅使用合成工具。凭据只通过环境变量传入，不写入仓库。启动自动迁移应在一次性 MySQL 数据库演练；SQLite 持久化测试不替代 MySQL DDL 验证。

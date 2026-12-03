@@ -1,4 +1,4 @@
-# ongrid API — proto definitions
+# Nexus Hilbert API — proto definitions
 
 Single source of truth for all public API contracts. REST routes are hand-written
 (`internal/*/server/`, chi) against these Go types — no grpc-gateway in MVP.
@@ -9,20 +9,20 @@ Single source of truth for all public API contracts. REST routes are hand-writte
 api/
 ├── buf.yaml
 ├── buf.gen.yaml
-├── iam/v1/iam.proto                  ongrid.iam.v1
+├── iam/v1/iam.proto                  nexus.hilbert.iam.v1
 ├── manager/
-│   ├── edge/v1/edge.proto            ongrid.manager.edge.v1
-│   ├── k8s/v1/k8s.proto              ongrid.manager.k8s.v1
-│   ├── metric/v1/metric.proto        ongrid.manager.metric.v1
-│   └── aiops/v1/aiops.proto          ongrid.manager.aiops.v1
-├── tunnel/v1/tunnel.proto            ongrid.tunnel.v1 (geminio payloads, NOT gRPC)
+│   ├── edge/v1/edge.proto            nexus.hilbert.manager.edge.v1
+│   ├── k8s/v1/k8s.proto              nexus.hilbert.manager.k8s.v1
+│   ├── metric/v1/metric.proto        nexus.hilbert.manager.metric.v1
+│   └── aiops/v1/aiops.proto          nexus.hilbert.manager.aiops.v1
+├── tunnel/v1/tunnel.proto            nexus.hilbert.tunnel.v1 (geminio payloads, NOT gRPC)
 └── gen/                              generated, .gitignored
 ```
 
 ## Conventions
 
-- Proto package: `ongrid.<bc>[.<subdomain>].v<major>`.
-- `go_package = "github.com/ongridio/ongrid/api/gen/<path>/v1;<name>v1"`.
+- Proto package: `nexus.hilbert.<bc>[.<subdomain>].v<major>`.
+- `go_package = "github.com/abelit/nexus-hilbert/api/gen/<path>/v1;<name>v1"`.
 - `uint64` for IDs, `google.protobuf.Timestamp` for times, `string` for tokens.
 - Every RPC gets its own Request / Response type (even if empty) for forward-compat.
 - `org_id` is NEVER a user-supplied request field — it comes from JWT claims /

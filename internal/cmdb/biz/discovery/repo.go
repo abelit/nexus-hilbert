@@ -237,7 +237,7 @@ type RuleWrite struct {
 	// the console groups separately and no one is allowed to edit.
 	IsInner *bool
 
-	// Owner is the Ongrid user id the rule belongs to. On the template-import
+	// Owner is the Nexus Hilbert user id the rule belongs to. On the template-import
 	// path it is the importing caller's.
 	Owner model.ID
 }

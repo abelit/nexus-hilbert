@@ -47,7 +47,7 @@ const Name = "hostmetrics"
 
 // DefaultListenAddress is what we hand to node_exporter when the spec
 // doesn't override. 9102 (not 9100) avoids collisions with hosts where
-// the ongrid manager container's metrics endpoint already binds 9100
+// the nexus-hilbert manager container's metrics endpoint already binds 9100
 // via docker-proxy.
 const DefaultListenAddress = ":9102"
 

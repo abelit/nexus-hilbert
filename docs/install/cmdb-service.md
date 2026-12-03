@@ -1,6 +1,6 @@
 # CMDB 独立服务部署说明
 
-CMDB 从 manager 进程拆出后由 `ongrid-cmdb` 独立提供服务。manager 继续提供登录、设备、监控、告警等 API；nginx 按路径把 `/api/v1/cmdb/*` 转给 CMDB。
+CMDB 从 manager 进程拆出后由 `nexus-hilbert-cmdb` 独立提供服务。manager 继续提供登录、设备、监控、告警等 API；nginx 按路径把 `/api/v1/cmdb/*` 转给 CMDB。
 
 ## 服务与端口
 
@@ -36,7 +36,7 @@ CMDB API 不直接发布到宿主机；外部访问走 `https://<host>/api/v1/cm
 
 ## 文件存储与预览
 
-CMDB 文件属性的附件由 `ongrid-cmdb` 自己管理；compose 同时提供内置 RustFS（S3 兼容对象存储）和 kkFileView：
+CMDB 文件属性的附件由 `nexus-hilbert-cmdb` 自己管理；compose 同时提供内置 RustFS（S3 兼容对象存储）和 kkFileView：
 
 - 默认本地存储写在 `${NEXUS_HILBERT_DATA_DIR}/cmdb-files`，容器内 `/var/lib/nexus-hilbert/cmdb-files`，运行用户 uid `65532`。该目录已加入 `install.sh` / `upgrade.sh` 的目录权限初始化，需要纳入备份。
 - `rustfs` 使用 `${NEXUS_HILBERT_DATA_DIR}/rustfs`（uid `10001`），S3 API 只在 `127.0.0.1:9000` 暴露，控制台在 `127.0.0.1:9001`；默认镜像沿用 cantor 的 `harbor.it.cgzair.com/rustfs/rustfs:latest`，无法拉取时用 `NEXUS_HILBERT_RUSTFS_IMAGE` 指向可访问的 RustFS 镜像。CMDB 通过 compose 网络使用 `http://rustfs:9000`；首次上传/测试会自动创建 `cmdb-files` bucket。
@@ -75,8 +75,8 @@ curl -fsSk -H "Authorization: Bearer $TOKEN" https://localhost/api/v1/cmdb/healt
 
 ## 升级顺序
 
-1. 拉取新镜像（install/upgrade 脚本用 `docker compose config --images` 自动包含 `ongrid-cmdb`）。
-2. 同时 recreate `ongrid` 与 `ongrid-cmdb`。**不要**只升级 CMDB 而保留旧 manager：旧 manager 仍挂载 CMDB 路由，两个进程会竞争同一批表。
+1. 拉取新镜像（install/upgrade 脚本用 `docker compose config --images` 自动包含 `nexus-hilbert-cmdb`）。
+2. 同时 recreate `nexus-hilbert` 与 `nexus-hilbert-cmdb`。**不要**只升级 CMDB 而保留旧 manager：旧 manager 仍挂载 CMDB 路由，两个进程会竞争同一批表。
 3. 等待 `/healthz` 与 `/cmdb-readyz` 同时通过。`upgrade.sh` 在任一失败时退出 1，并保留上一版 Edge 资产以便诊断。
 
 CMDB 的迁移锁是 MySQL advisory lock `nexus_hilbert_cmdb_schema`。多副本启动时只有一个实例执行 AutoMigrate，其余等待；SQLite 本地模式使用数据库文件旁的 `.migrate.lock`。
@@ -85,17 +85,17 @@ CMDB 的迁移锁是 MySQL advisory lock `nexus_hilbert_cmdb_schema`。多副本
 
 - 恢复上一版 `deploy/install/docker-compose.yml`、`nginx.conf` 和 `NEXUS_HILBERT_VERSION`，重新 `up -d`。上一版 manager 会重新挂载 `/v1/cmdb`。
 - CMDB 表只做增量变更，旧版本可忽略新增表；若新版本已写入旧代码不认识的数据，回滚前先备份数据库。
-- 只回滚 `ongrid-cmdb` 服务时，`/api/v1/cmdb/*` 返回 502，manager 其它 API 不受影响；这适合先隔离 CMDB 故障。
+- 只回滚 `nexus-hilbert-cmdb` 服务时，`/api/v1/cmdb/*` 返回 502，manager 其它 API 不受影响；这适合先隔离 CMDB 故障。
 
 ## 排障
 
 ```bash
-docker compose -f /opt/nexus-hilbert/docker-compose.yml logs --tail=200 ongrid-cmdb
+docker compose -f /opt/nexus-hilbert/docker-compose.yml logs --tail=200 nexus-hilbert-cmdb
 docker compose -f /opt/nexus-hilbert/docker-compose.yml logs --tail=200 nginx
 curl -fsSk https://localhost/api/v1/cmdb/health -H "Authorization: Bearer $TOKEN"
 ```
 
 - `readyz` 503 且日志有 `cmdb schema missing`：迁移未完成或数据库连错。
-- 502 且 `ongrid-cmdb` 容器在重启：看日志中的 `run cmdb migrations` 或 DSN 错误。
+- 502 且 `nexus-hilbert-cmdb` 容器在重启：看日志中的 `run cmdb migrations` 或 DSN 错误。
 - 401：确认两个容器的 `NEXUS_HILBERT_JWT_SECRET` 一致，且浏览器 token 未过期。
 - 403：CMDB 的写接口按 admin gate 拒绝；用管理员账号或检查 JWT 的 `role`/`is_superuser`。

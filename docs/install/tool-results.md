@@ -12,12 +12,12 @@ The [design](../design/tool-result-storage.md) describes the contracts and defer
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `ONGRID_TOOL_RESULTS_DIR` | `/var/lib/ongrid/tool-results` | Manager path; Compose mounts this fixed container path |
-| `ONGRID_TOOL_RESULTS_MAX_BYTES` | `10737418240` | Directory file-byte quota, minimum 128 MiB; excludes SQL inline data |
+| `NEXUS_HILBERT_TOOL_RESULTS_DIR` | `/var/lib/nexus-hilbert/tool-results` | Manager path; Compose mounts this fixed container path |
+| `NEXUS_HILBERT_TOOL_RESULTS_MAX_BYTES` | `10737418240` | Directory file-byte quota, minimum 128 MiB; excludes SQL inline data |
 
 Saved-result previews and read/query pages have byte limits. This feature does not add a model-request context budget, trim conversation history by token size, or set a new output-token limit. Existing history-count, iteration and daily-token limits remain in place; the provider enforces its actual context capacity.
 
-The installer Compose file mounts `${ONGRID_DATA_DIR:-/var/lib/ongrid}/tool-results` from the host. The development Compose file mounts `../.cache/ongrid-tool-results`. Existing installer permission repair creates the directory for UID/GID 65532. For a manual development deployment, create the bind-mount directory with that owner before starting the non-root Manager. Do not place this directory under nginx's web root or expose it as a static download directory.
+The installer Compose file mounts `${NEXUS_HILBERT_DATA_DIR:-/var/lib/nexus-hilbert}/tool-results` from the host. The development Compose file mounts `../.cache/nexus-hilbert-tool-results`. Existing installer permission repair creates the directory for UID/GID 65532. For a manual development deployment, create the bind-mount directory with that owner before starting the non-root Manager. Do not place this directory under nginx's web root or expose it as a static download directory.
 
 The quota counts compressed payload, index and manifest file sizes. It is not a filesystem reservation. Keep at least 73 MiB free for write preflight and allow more headroom for concurrent processes and filesystem overhead. Small results up to 50 KiB remain in SQL; results of at least 1 MiB use compression when they are text or JSON. A captured result is limited to 64 MiB; the MCP response limit is 16 MiB. Known Shell/Edge output truncation marks new captures as `partial`: the saved bytes remain readable, but full-result analysis is rejected. Bytes already discarded by the source cannot be recovered; existing capture metadata is not backfilled.
 
@@ -58,7 +58,7 @@ For example, to find open tickets owned by a team, first sample the collection t
 
 ## Complete lists and HTML exports
 
-For a complete list from a supported read-only MCP query with a cursor, page number or offset in its input schema, pass `"ongrid_all_pages": {}`. The Manager discovers a unique array of object records and verifies its path on subsequent pages. A text block containing those rows can move between pages. To select among candidate arrays or read an array of scalars, supply `rows_pointer` relative to the native document or decoded JSON text. When multiple text blocks contain that array, supply `text_pointer` as well. Supply `total_pointer` and `next_pointer` for nonstandard response fields, and `id_pointer` when rows have a unique key. The Manager keeps the original query filters on every page. Tools that require approval show the all-pages request as one approval. Single-page calls use the upstream tool as usual.
+For a complete list from a supported read-only MCP query with a cursor, page number or offset in its input schema, pass `"nexus_hilbert_all_pages": {}`. The Manager discovers a unique array of object records and verifies its path on subsequent pages. A text block containing those rows can move between pages. To select among candidate arrays or read an array of scalars, supply `rows_pointer` relative to the native document or decoded JSON text. When multiple text blocks contain that array, supply `text_pointer` as well. Supply `total_pointer` and `next_pointer` for nonstandard response fields, and `id_pointer` when rows have a unique key. The Manager keeps the original query filters on every page. Tools that require approval show the all-pages request as one approval. Single-page calls use the upstream tool as usual.
 
 The saved aggregate exposes `/structuredContent/rows`. Page and offset queries require an upstream total. Cursor queries follow the cursor to its end and verify a supplied total. Missing rows, repeating cursors or pages, and upstream failures produce partial evidence. One collection runs for up to a minute, with at most 100 pages, 100,000 rows and 16 MiB of business response data.
 
@@ -67,12 +67,12 @@ For a saved inventory, pass the model-authored `html` and its `table` source in 
 ```json
 {
   "title": "Inventory",
-  "html": "<!doctype html><html><head><title>Inventory</title><style>.asset{border-inline-start:3px solid teal;padding:1rem}</style></head><body><h1>Inventory</h1><p>Hosts: <strong data-ongrid-count='exported_rows'></strong></p><section><article class='asset' data-ongrid-row><h2><span data-ongrid-field='/hostname'></span></h2><p>Department: <span data-ongrid-field='/department'></span></p></article></section></body></html>",
+  "html": "<!doctype html><html><head><title>Inventory</title><style>.asset{border-inline-start:3px solid teal;padding:1rem}</style></head><body><h1>Inventory</h1><p>Hosts: <strong data-nexus-hilbert-count='exported_rows'></strong></p><section><article class='asset' data-nexus-hilbert-row><h2><span data-nexus-hilbert-field='/hostname'></span></h2><p>Department: <span data-nexus-hilbert-field='/department'></span></p></article></section></body></html>",
   "table": {"result_id":"<saved-result-uuid>","rows_pointer":"/structuredContent/rows","filters":[{"pointer":"/department","op":"not_equals","value":"Retired"}]}
 }
 ```
 
-Place the repeatable element alone in its container, e.g. a `tr` inside a `tbody`. Empty cells or spans with `data-ongrid-field` receive the saved values as escaped text. Use `data-ongrid-count` for source, excluded or exported row totals outside the repeated layout. The tool verifies these bindings and counts. The author supplies the selection criteria, headings and surrounding prose. If the current chat run has received a recognized saved collection, `serve_page` also requests a source when called with an unbound HTML table, article or list. Independent prose pages still accept plain HTML. Stored table-only calls retain the earlier layout for compatibility.
+Place the repeatable element alone in its container, e.g. a `tr` inside a `tbody`. Empty cells or spans with `data-nexus-hilbert-field` receive the saved values as escaped text. Use `data-nexus-hilbert-count` for source, excluded or exported row totals outside the repeated layout. The tool verifies these bindings and counts. The author supplies the selection criteria, headings and surrounding prose. If the current chat run has received a recognized saved collection, `serve_page` also requests a source when called with an unbound HTML table, article or list. Independent prose pages still accept plain HTML. Stored table-only calls retain the earlier layout for compatibility.
 
 The page tool reads the authorized session result, applies all filters and returns the page link with source, excluded and exported row counts. For a filtered selection, `excluded_by_filter` gives a count for each filter in request order. A row counts once, against the first filter it fails.
 

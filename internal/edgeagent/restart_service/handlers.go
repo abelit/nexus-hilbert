@@ -1,7 +1,7 @@
 //go:build linux
 
 // Package restart_service registers the edge-side handler for
-// MethodRestartService — the first mutating skill in ongrid (
+// MethodRestartService — the first mutating skill in nexus-hilbert (
 // double-sign / mutating class). The manager-side
 // BaseTool dispatches here AFTER the reviewer worker (agents/reviewer.md)
 // returns "Decision: approve"; this package's job is two-fold:

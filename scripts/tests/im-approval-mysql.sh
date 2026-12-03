@@ -13,4 +13,4 @@ done
 if [[ "$ready" != true ]]; then echo 'MySQL fixture failed to start' >&2; exit 1; fi
 port="$(docker port "$name" 3306/tcp)"
 port="${port##*:}"
-ONGRID_IM_TEST_MYSQL_DSN="root@tcp(127.0.0.1:${port})/ongrid_im_test?parseTime=true&loc=UTC" go test -race ./tests/imapproval -count=1
+NEXUS_HILBERT_IM_TEST_MYSQL_DSN="root@tcp(127.0.0.1:${port})/ongrid_im_test?parseTime=true&loc=UTC" go test -race ./tests/imapproval -count=1

@@ -49,7 +49,7 @@ func approvalToolResult(a *approval.Approval) (string, error) {
 		return "", fmt.Errorf("encode approval evidence: %w", err)
 	}
 	// 此保留字段只能由审批记录生成，不能信任工具返回的同名声明。
-	out["_ongrid_approval"] = metadata
+	out["_nexus_hilbert_approval"] = metadata
 	encoded, err := json.Marshal(out)
 	if err != nil {
 		return "", fmt.Errorf("encode approved tool result: %w", err)

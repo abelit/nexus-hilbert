@@ -191,7 +191,7 @@ func (c *StreamClient) Run(ctx context.Context) error {
 		if env.Type == "interactive" {
 			actionCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 			if err := c.handleInteraction(actionCtx, env.Payload); err != nil {
-				c.log.Warn("slack approval callback not accepted; use Ongrid to verify")
+				c.log.Warn("slack approval callback not accepted; use Nexus Hilbert to verify")
 			}
 			cancel()
 		}

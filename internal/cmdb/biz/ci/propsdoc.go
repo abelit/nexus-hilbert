@@ -21,7 +21,7 @@ const (
 // BuildPropsDocument renders the denormalized document stored on the CI row.
 //
 // This column exists because cantor served the same document from Redis or
-// Elasticsearch and Ongrid ships neither (see internal/cmdb/model/ci.CI).
+// Elasticsearch and Nexus Hilbert ships neither (see internal/cmdb/model/ci.CI).
 // Rendering it here, from the FINAL row set rather than from the incoming
 // payload, is what keeps it consistent: it cannot drift from the value tables
 // because both are produced by the same transaction from the same plan.

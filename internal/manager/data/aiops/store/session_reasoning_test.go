@@ -23,11 +23,11 @@ func newReasoningTestRepo(t *testing.T, dialect string) *SessionRepo {
 	}
 	dsn := envcompat.Get("TEST_MYSQL_DSN")
 	if dsn == "" {
-		t.Skip("set ONGRID_TEST_MYSQL_DSN to run MySQL reasoning migration regression")
+		t.Skip("set NEXUS_HILBERT_TEST_MYSQL_DSN to run MySQL reasoning migration regression")
 	}
 	cfg, err := driver.ParseDSN(dsn)
 	if err != nil {
-		t.Fatal("invalid ONGRID_TEST_MYSQL_DSN")
+		t.Fatal("invalid NEXUS_HILBERT_TEST_MYSQL_DSN")
 	}
 	cfg.DBName, cfg.ParseTime = "", true
 	if cfg.Params == nil {

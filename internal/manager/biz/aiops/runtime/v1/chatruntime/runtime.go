@@ -877,7 +877,7 @@ func (rt *Runtime) calcDynamicHints(history []*aiopsmodel.Message) []string {
 	case iter >= 8:
 		hints = append(hints, fmt.Sprintf(`已经 %d 轮：现在给一段阶段性结论（"目前看到 X / Y，初步判断是 Z"），再决定是否继续`, iter))
 	}
-	// "Promise-without-execution" detection — see ongridBasePrompt()
+	// "Promise-without-execution" detection — see BasePrompt
 	// 中等档位的 LLM (e.g. glm-4-plus) 偶尔写 "让我..." / "我先..." 这种
 	// 计划句但没真发出 tool_call，导致 graph 提前 END，用户体验是消息
 	// 戛然而止。这条 hint 在下一轮把 LLM 重新拽回来 — 但只在用户给了
@@ -1018,7 +1018,7 @@ func looksLikeToolFailure(content string) bool {
 // plan句 ("let me...") but did not actually emit a tool_call. Detected
 // in the most recent assistant message; if matched + no tool message
 // follows before the next user, calcDynamicHints injects a nudge for
-// the next turn (see ongridBasePrompt).
+// the next turn (see BasePrompt).
 var promiseMarkers = []string{
 	"让我", "我先", "我来", "我会", "我将", "接下来", "首先", "先让我", "让我先",
 }

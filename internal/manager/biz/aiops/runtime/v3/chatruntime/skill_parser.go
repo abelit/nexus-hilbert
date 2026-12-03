@@ -34,7 +34,7 @@ var h1Re = regexp.MustCompile(`^#\s+.+\s*$`)
 // Behavioral notes:
 //   - Frontmatter is preserved into Skill.UnknownFields for any keys we
 //     don't model — explicitly requires this so upstream
-//     schema additions don't break ongrid loading.
+//     schema additions don't break nexus-hilbert loading.
 //   - The body H1 is auto-normalized to `[能力: <name>]`
 //   - name is snake_case validated; non-conforming names are normalized
 //     and a warning with code "name_normalized" is emitted.
@@ -94,7 +94,7 @@ func ParseSkillMd(path string) (*Skill, []LoadWarning, error) {
 	sk.PromptBody = normalizeSkillBodyH1(body, sk.Name)
 
 	// Reconcile metadata.nexus_hilbert.activation vs top-level activation.
-	// — both are accepted; ongrid one wins on conflict, with
+	// — both are accepted; nexus-hilbert one wins on conflict, with
 	// a warning so the author knows.
 	if sk.Metadata.Extension().Activation.Mode != "" {
 		if sk.Activation.Mode != "" && sk.Metadata.Extension().Activation.Mode != sk.Activation.Mode {

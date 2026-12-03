@@ -18,7 +18,7 @@ import (
 // setting / device right before the symptom"; this exposes those
 // product-mediated changes so the causal back-tracing loop can pin them.
 //
-// Scope honesty: the audit log only captures changes made THROUGH ongrid
+// Scope honesty: the audit log only captures changes made THROUGH Nexus Hilbert
 // (admin UI / API). External host changes (an SSH edit, an out-of-band
 // deploy, container churn from an orchestrator) are invisible here — those
 // need an edge-side change feed (future). The tool description says so, so
@@ -35,9 +35,9 @@ type AuditLister interface {
 const ToolNameQueryChangeEvents = "query_change_events"
 
 // QueryChangeEventsDescription — shown to the model.
-const QueryChangeEventsDescription = "查询 audit log 里某时间窗内的「变更事件」——谁通过 ongrid 改了什么" +
+const QueryChangeEventsDescription = "查询 audit log 里某时间窗内的「变更事件」——谁通过 Nexus Hilbert 改了什么" +
 	"（告警规则 / 设备 / 设置·LLM key / 通知通道 / 仓库 / 技能 / 用户）。RCA 溯源时回答" +
-	"「症状发生前后改了什么」，把变更当根因候选。只覆盖经 ongrid 产品发起的变更，" +
+	"「症状发生前后改了什么」，把变更当根因候选。只覆盖经 Nexus Hilbert 产品发起的变更，" +
 	"不含主机上的外部改动（SSH 改文件、外部部署等 audit 看不到）。"
 
 const queryChangeEventsWhenToUse = "RCA 溯源时查「告警时间附近有没有人改过配置 / 规则 / 设置」——把变更当 0 号病人候选。" +

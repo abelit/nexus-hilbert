@@ -2,7 +2,7 @@ package dbx
 
 // Schema management
 //
-// Ongrid uses GORM's AutoMigrate (dialect-agnostic) to manage schema at startup.
+// Nexus Hilbert uses GORM's AutoMigrate (dialect-agnostic) to manage schema at startup.
 // Each data-layer package exposes a
 // Migrator function (type Migrator func(*gorm.DB) error) that registers
 // its own models:

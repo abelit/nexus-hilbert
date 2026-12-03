@@ -35,7 +35,7 @@ const (
 	hpaMetricWarningWindow      = 5 * time.Minute
 	eventRetentionBatchLimit    = 1000
 	bootstrapTokenBytes         = 32
-	defaultK8sChartRef          = "oci://helm.cnb.cool/ongridio/nexus-hilbert-edge"
+	defaultK8sChartRef          = "oci://harbor.aiops.cgzair.com/nexus-hilbert/charts/nexus-hilbert-edge"
 	telemetryAuthModeTelemetry  = "telemetry"
 	telemetryAuthModeBackend    = "backend"
 )
@@ -2565,7 +2565,7 @@ func (u *Usecase) installCommand(clusterID uint64, mode, controllerToken, nodeTo
 		args = append(args, "--version "+shellQuote(chartVersion))
 	}
 	args = append(args,
-		"--namespace ongrid-system --create-namespace",
+		"--namespace nexus-hilbert-system --create-namespace",
 		"--set-string manager.publicURL="+shellQuote(publicURL),
 		"--set-string manager.tunnelAddr="+shellQuote(tunnelAddr),
 		"--set-string manager.tlsInsecure=true",
@@ -2584,7 +2584,7 @@ func (u *Usecase) UpgradeCommand(cluster *model.Cluster) string {
 	publicURL, tunnelAddr := installEndpoints(u.cfg.PublicURL, u.cfg.TunnelAddr)
 	namespace := strings.TrimSpace(cluster.ControllerNamespace)
 	if namespace == "" {
-		namespace = "ongrid-system"
+		namespace = "nexus-hilbert-system"
 	}
 	args := []string{
 		"helm upgrade nexus-hilbert-edge",

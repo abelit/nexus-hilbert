@@ -142,8 +142,8 @@ SNMP 的节点级 community 不进入 `extra_option` 之外的任何明文位置
 - euler 在 `Enroll` 响应中取得 `task_signing_public_key` 与 `task_signing_key_id`；
   收到 snapshot 时先验签，插件制品还要求 `sha256(script)` 与制品摘要一致。
   已取得信任锚后，未签名或签名不匹配的任务/制品不会进入调度器。
-- CMDB 签名私钥优先取 `ONGRID_CMDB_DISCOVERY_SIGNING_KEY`（base64 32 字节 seed），
-  否则从 `ONGRID_SECRET_KEY`/`ONGRID_JWT_SECRET` 派生；同一部署重启保持同一公钥。
+- CMDB 签名私钥优先取 `NEXUS_HILBERT_CMDB_DISCOVERY_SIGNING_KEY`（base64 32 字节 seed），
+  否则从 `NEXUS_HILBERT_SECRET_KEY`/`NEXUS_HILBERT_JWT_SECRET` 派生；同一部署重启保持同一公钥。
 - 当前只下发一个活动信任锚；轮换密钥后 euler 在重连的 `Enroll` 响应中取得新锚。
   多锚并存和证书签发/吊销在 P2 的 PKI 工作中继续。
 

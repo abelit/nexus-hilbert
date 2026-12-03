@@ -490,8 +490,8 @@ function InvestigationReportPanel({ incidentId }: { incidentId: number }) {
   if (report.status === 'feature_disabled') {
     return (
       <section className="rounded-lg border border-zinc-700/40 bg-zinc-900/30 px-4 py-2.5 text-[12px] text-zinc-500">
-        {tr('自动根因分析未启用 — 设置 ONGRID_INVESTIGATOR_ENABLED=true 后重启 manager 可开启。',
-            'Auto root-cause analysis is not enabled — set ONGRID_INVESTIGATOR_ENABLED=true and restart the manager to enable.')}
+        {tr('自动根因分析未启用 — 设置 NEXUS_HILBERT_INVESTIGATOR_ENABLED=true 后重启 manager 可开启。',
+            'Auto root-cause analysis is not enabled — set NEXUS_HILBERT_INVESTIGATOR_ENABLED=true and restart the manager to enable.')}
       </section>
     );
   }

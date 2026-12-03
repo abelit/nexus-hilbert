@@ -130,7 +130,7 @@ func TestSingleTurnExportFromMCPText(t *testing.T) {
 					{Pointer: "/主机名", OrPointers: []string{"/显示名称", "/应用描述"}, Op: "contains", Value: "SVN", IgnoreCase: true},
 					{Pointer: "/应用管理员部门", OrPointers: []string{"/系统运维管理员部门"}, Op: "not_contains", Value: "测试排除部门"},
 				}}
-			layout := `<!doctype html><html lang="zh"><head><style>.asset{border-inline-start:4px solid teal}</style></head><body><main><h1>研发 SVN 清单</h1><p>导出 <strong data-ongrid-count="exported_rows"></strong> 条</p><section><article class="asset" data-ongrid-row><h2><span data-ongrid-field="/ID"></span></h2><p>部门 <strong data-ongrid-field="/应用管理员部门"></strong></p></article></section></main></body></html>`
+			layout := `<!doctype html><html lang="zh"><head><style>.asset{border-inline-start:4px solid teal}</style></head><body><main><h1>研发 SVN 清单</h1><p>导出 <strong data-nexus-hilbert-count="exported_rows"></strong> 条</p><section><article class="asset" data-nexus-hilbert-row><h2><span data-nexus-hilbert-field="/ID"></span></h2><p>部门 <strong data-nexus-hilbert-field="/应用管理员部门"></strong></p></article></section></main></body></html>`
 			args, err := json.Marshal(map[string]any{"title": "测试清单", "html": layout, "table": spec})
 			return call("serve_page", string(args)), err
 		case 3:
@@ -164,11 +164,11 @@ func TestSingleTurnExportFromMCPText(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if calls.Load() != 1 || step != 3 || out.AssistantMessage.Content != "/pages/"+pageID || strings.Count(string(html), `<article class="asset" data-ongrid-row="">`) != 73 || !strings.Contains(string(html), `<strong data-ongrid-count="exported_rows">73</strong>`) || !strings.Contains(string(html), `.asset{border-inline-start:4px solid teal}`) {
+	if calls.Load() != 1 || step != 3 || out.AssistantMessage.Content != "/pages/"+pageID || strings.Count(string(html), `<article class="asset" data-nexus-hilbert-row="">`) != 73 || !strings.Contains(string(html), `<strong data-nexus-hilbert-count="exported_rows">73</strong>`) || !strings.Contains(string(html), `.asset{border-inline-start:4px solid teal}`) {
 		t.Fatal("unexpected calls or table length")
 	}
 	for i := range rows {
-		if strings.Contains(string(html), fmt.Sprintf(`<h2><span data-ongrid-field="/ID">asset-%03d</span></h2>`, i)) != (i < 73) {
+		if strings.Contains(string(html), fmt.Sprintf(`<h2><span data-nexus-hilbert-field="/ID">asset-%03d</span></h2>`, i)) != (i < 73) {
 			t.Fatalf("incorrect membership of row %d", i)
 		}
 	}

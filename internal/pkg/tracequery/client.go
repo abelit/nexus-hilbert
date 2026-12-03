@@ -237,7 +237,7 @@ func (c *Client) do(ctx context.Context, path string, q url.Values) ([]byte, err
 		return nil, fmt.Errorf("tracequery: build request: %w", err)
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "ongrid-tracequery/0.1")
+	req.Header.Set("User-Agent", "nexus-hilbert-tracequery/0.1")
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {

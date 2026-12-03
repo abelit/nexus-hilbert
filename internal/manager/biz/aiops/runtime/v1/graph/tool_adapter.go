@@ -83,7 +83,7 @@ func toolBudgetExceeded(name string, n int) string {
 	return string(b)
 }
 
-// WrapBaseTool adapts an ongrid basetool.BaseTool to eino's
+// WrapBaseTool adapts an nexus-hilbert basetool.BaseTool to eino's
 // components/tool.BaseTool + InvokableTool surface so the eino ToolsNode
 // can dispatch to it. PR-3's basetool was deliberately mirror-shaped
 // against eino (see basetool.go header comment), so this adapter is
@@ -105,7 +105,7 @@ func WrapBaseTool(t basetool.BaseTool) einotool.InvokableTool {
 	return &einoToolAdapter{inner: t}
 }
 
-// einoInvokeOptKey is the internal carrier for ongrid InvokeOptions
+// einoInvokeOptKey is the internal carrier for nexus-hilbert InvokeOptions
 // passed through eino's `tool.Option` slot. Unexported so callers
 // route through WithInvokeOpts.
 type einoInvokeOptKey struct {
@@ -210,7 +210,7 @@ func (a *einoToolAdapter) Info(ctx context.Context) (*schema.ToolInfo, error) {
 //
 // **Tool errors are converted to a JSON envelope, never returned as a
 // Go error.** Eino's ToolsNode treats Go-level errors as graph-fatal
-// (terminates the whole invoke + SSE stream); ongrid's invariant is
+// (terminates the whole invoke + SSE stream); nexus-hilbert's invariant is
 // "tool failures are facts the LLM can recover from" — the LLM should
 // see the error text as a tool result and decide to retry / switch /
 // ask the user, NOT have the conversation aborted. We mirror what the

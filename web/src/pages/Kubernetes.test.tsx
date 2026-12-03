@@ -23,7 +23,7 @@ const cluster = {
   controller_edge_id: 3,
   controller_node_name: 'nexus-hilbert-k8s-control-plane',
   controller_namespace: 'nexus-hilbert-system',
-  controller_pod_name: 'ongrid-edge-controller-abc',
+  controller_pod_name: 'nexus-hilbert-edge-controller-abc',
   version: 'v1.30.0',
   last_seen_at: '2026-06-29T10:00:00Z',
   inventory_synced_at: new Date(Date.now() - 30_000).toISOString(),
@@ -38,7 +38,7 @@ const cluster = {
   },
   created_at: '2026-06-29T09:00:00Z',
   updated_at: '2026-06-29T10:00:00Z',
-  upgrade_command: "helm upgrade ongrid-edge 'oci://helm.cnb.cool/ongridio/ongrid-edge' --version '0.10.0' --namespace 'nexus-hilbert-system' --reset-then-reuse-values --set-string manager.publicURL='https://manager.example' --set-string manager.tunnelAddr='manager.example:40012' --set-string manager.tlsInsecure=true --wait --wait-for-jobs --atomic --timeout '15m'",
+  upgrade_command: "helm upgrade nexus-hilbert-edge 'oci://helm.cnb.cool/ongridio/nexus-hilbert-edge' --version '0.10.0' --namespace 'nexus-hilbert-system' --reset-then-reuse-values --set-string manager.publicURL='https://manager.example' --set-string manager.tunnelAddr='manager.example:40012' --set-string manager.tlsInsecure=true --wait --wait-for-jobs --atomic --timeout '15m'",
 };
 
 function ChatStateProbe() {
@@ -85,7 +85,7 @@ describe('KubernetesPage', () => {
           items: [
             {
               id: 3,
-              name: 'ongrid-edge-controller',
+              name: 'nexus-hilbert-edge-controller',
               status: 'online',
               roles: [],
               access_key_id: 'ak-controller',
@@ -146,7 +146,7 @@ describe('KubernetesPage', () => {
             cluster_id: 1,
             namespace: 'nexus-hilbert-system',
             kind: 'Deployment',
-            name: 'ongrid-edge-controller',
+            name: 'nexus-hilbert-edge-controller',
             desired_replicas: 1,
             ready_replicas: 1,
             last_seen_at: '2026-06-29T10:00:00Z',
@@ -184,11 +184,11 @@ describe('KubernetesPage', () => {
             id: 31,
             cluster_id: 1,
             namespace: 'nexus-hilbert-system',
-            name: 'ongrid-edge-controller-abc',
+            name: 'nexus-hilbert-edge-controller-abc',
             node_name: 'nexus-hilbert-k8s-control-plane',
             phase: 'Running',
             owner_kind: 'Deployment',
-            owner_name: 'ongrid-edge-controller',
+            owner_name: 'nexus-hilbert-edge-controller',
             restart_count: 0,
             last_seen_at: '2026-06-29T10:00:00Z',
           }],
@@ -232,7 +232,7 @@ describe('KubernetesPage', () => {
             reason: 'Scheduled',
             message: 'Successfully assigned pod',
             involved_kind: 'Pod',
-            involved_name: 'ongrid-edge-controller-abc',
+            involved_name: 'nexus-hilbert-edge-controller-abc',
             count: 1,
             last_timestamp: '2026-06-29T10:00:00Z',
             last_seen_at: '2026-06-29T10:00:00Z',
@@ -372,7 +372,7 @@ describe('KubernetesPage', () => {
           bootstrap_token: 'g-token',
           node_bootstrap_token: 'n-token',
           install_command:
-            "helm upgrade --install ongrid-edge 'oci://helm.cnb.cool/ongridio/ongrid-edge' --version '0.10.0' --namespace nexus-hilbert-system --create-namespace --set-string manager.publicURL='https://<manager>' --set-string manager.tunnelAddr='<manager>:40012' --set-string manager.tlsInsecure=true --set-string enrollment.clusterID=4 --set-string enrollment.controllerBootstrapToken='g-token' --set-string enrollment.nodeBootstrapToken='n-token' --set-string mode='full-node'",
+            "helm upgrade --install nexus-hilbert-edge 'oci://helm.cnb.cool/ongridio/nexus-hilbert-edge' --version '0.10.0' --namespace nexus-hilbert-system --create-namespace --set-string manager.publicURL='https://<manager>' --set-string manager.tunnelAddr='<manager>:40012' --set-string manager.tlsInsecure=true --set-string enrollment.clusterID=4 --set-string enrollment.controllerBootstrapToken='g-token' --set-string enrollment.nodeBootstrapToken='n-token' --set-string mode='full-node'",
         });
       }),
     );
@@ -384,7 +384,7 @@ describe('KubernetesPage', () => {
     fireEvent.click(screen.getByRole('button', { name: '创建' }));
 
     expect(await screen.findByText('Helm 安装命令')).toBeInTheDocument();
-    const command = screen.getByText(/helm upgrade --install ongrid-edge/);
+    const command = screen.getByText(/helm upgrade --install nexus-hilbert-edge/);
     expect(payload).toEqual({ name: 'kind-created', mode: 'full-node' });
     expect(command).toHaveTextContent("manager.publicURL='https://<manager>'");
     expect(command).toHaveTextContent("manager.tunnelAddr='<manager>:40012'");
@@ -397,14 +397,14 @@ describe('KubernetesPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '复制' }));
     await waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('helm upgrade --install ongrid-edge'));
+      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('helm upgrade --install nexus-hilbert-edge'));
     });
   });
 
   it('渲染集群详情里的 Pod 快照', async () => {
     renderKubernetesDetail('/kubernetes/1?tab=pods');
 
-    expect(await screen.findByText('ongrid-edge-controller-abc')).toBeInTheDocument();
+    expect(await screen.findByText('nexus-hilbert-edge-controller-abc')).toBeInTheDocument();
     expect(screen.getAllByText('nexus-hilbert-system').length).toBeGreaterThan(0);
     expect(screen.getByText('Running')).toBeInTheDocument();
     const triageHeader = screen.getByRole('columnheader', { name: '排障' });
@@ -939,14 +939,14 @@ describe('KubernetesPage', () => {
       </MemoryRouter>,
     );
 
-    const workloadCells = await screen.findAllByText('ongrid-edge-controller');
+    const workloadCells = await screen.findAllByText('nexus-hilbert-edge-controller');
     const row = workloadCells.map((cell) => cell.closest('tr')).find(Boolean);
     expect(row).toBeTruthy();
     await userEvent.click(within(row as HTMLElement).getByRole('button', { name: '排障' }));
     fireEvent.click(within(await screen.findByRole('menu', { name: '资源排障' })).getByRole('menuitem', { name: '日志' }));
 
     expect(screen.getByTestId('current-location')).toHaveTextContent(
-      '/logs?cluster_id=95&range=1h&namespace=nexus-hilbert-system&workload=ongrid-edge-controller',
+      '/logs?cluster_id=95&range=1h&namespace=nexus-hilbert-system&workload=nexus-hilbert-edge-controller',
     );
   });
 
@@ -974,8 +974,8 @@ describe('KubernetesPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: '升级命令' }));
 
     expect(screen.getByText('一键 Helm 升级')).toBeInTheDocument();
-    const command = screen.getByText(/helm upgrade ongrid-edge/);
-    expect(command).toHaveTextContent("'oci://helm.cnb.cool/ongridio/ongrid-edge'");
+    const command = screen.getByText(/helm upgrade nexus-hilbert-edge/);
+    expect(command).toHaveTextContent("'oci://helm.cnb.cool/ongridio/nexus-hilbert-edge'");
     expect(command).toHaveTextContent("--version '0.10.0'");
     expect(command).toHaveTextContent("--namespace 'nexus-hilbert-system'");
     expect(command).toHaveTextContent('--reset-then-reuse-values');
@@ -1004,12 +1004,12 @@ describe('KubernetesPage', () => {
             id: 31,
             cluster_id: 1,
             namespace: 'nexus-hilbert-system',
-            name: 'ongrid-edge-controller-abc',
+            name: 'nexus-hilbert-edge-controller-abc',
             uid: 'pod-healthy',
             node_name: 'nexus-hilbert-k8s-control-plane',
             phase: 'Running',
             owner_kind: 'Deployment',
-            owner_name: 'ongrid-edge-controller',
+            owner_name: 'nexus-hilbert-edge-controller',
             restart_count: 0,
             reason: '',
             last_seen_at: '2026-06-29T10:00:00Z',
@@ -1057,12 +1057,12 @@ describe('KubernetesPage', () => {
             id: 31,
             cluster_id: 1,
             namespace: 'nexus-hilbert-system',
-            name: 'ongrid-edge-controller-abc',
+            name: 'nexus-hilbert-edge-controller-abc',
             uid: 'pod-healthy',
             node_name: 'nexus-hilbert-k8s-control-plane',
             phase: 'Running',
             owner_kind: 'Deployment',
-            owner_name: 'ongrid-edge-controller',
+            owner_name: 'nexus-hilbert-edge-controller',
             restart_count: 0,
             reason: '',
             last_seen_at: '2026-06-29T10:00:00Z',
@@ -1089,7 +1089,7 @@ describe('KubernetesPage', () => {
               message: 'invalid metrics',
               involved_kind: 'HorizontalPodAutoscaler',
               involved_namespace: 'nexus-hilbert-system',
-              involved_name: 'ongrid-edge-telemetry-gateway',
+              involved_name: 'nexus-hilbert-edge-telemetry-gateway',
               count: 4,
             },
             {
@@ -1102,7 +1102,7 @@ describe('KubernetesPage', () => {
               message: 'did not receive metrics for targeted pods',
               involved_kind: 'HorizontalPodAutoscaler',
               involved_namespace: 'nexus-hilbert-system',
-              involved_name: 'ongrid-edge-telemetry-gateway',
+              involved_name: 'nexus-hilbert-edge-telemetry-gateway',
               count: 4,
             },
           ],
@@ -1129,7 +1129,7 @@ describe('KubernetesPage', () => {
           items: [
             {
               id: 3,
-              name: 'ongrid-edge-controller',
+              name: 'nexus-hilbert-edge-controller',
               status: 'online',
               roles: [],
               access_key_id: 'ak-controller',
@@ -1253,11 +1253,11 @@ describe('KubernetesPage', () => {
             id: 31,
             cluster_id: 1,
             namespace: 'nexus-hilbert-system',
-            name: 'ongrid-edge-controller-abc',
+            name: 'nexus-hilbert-edge-controller-abc',
             node_name: 'nexus-hilbert-k8s-control-plane',
             phase: 'Running',
             owner_kind: 'Deployment',
-            owner_name: 'ongrid-edge-controller',
+            owner_name: 'nexus-hilbert-edge-controller',
             restart_count: 0,
             last_seen_at: '2026-06-29T10:00:00Z',
           }],
@@ -1270,7 +1270,7 @@ describe('KubernetesPage', () => {
 
     renderKubernetesDetail('/kubernetes/1?tab=pods');
 
-    expect(await screen.findByText('ongrid-edge-controller-abc')).toBeInTheDocument();
+    expect(await screen.findByText('nexus-hilbert-edge-controller-abc')).toBeInTheDocument();
     fireEvent.change(screen.getByRole('textbox', { name: '搜索资源' }), { target: { value: 'api' } });
 
     expect(await screen.findByText('api-pod-001')).toBeInTheDocument();
@@ -1301,7 +1301,7 @@ describe('KubernetesPage', () => {
             cluster_id: 1,
             namespace: 'nexus-hilbert-system',
             kind: 'Deployment',
-            name: 'ongrid-edge-controller',
+            name: 'nexus-hilbert-edge-controller',
             desired_replicas: 1,
             ready_replicas: 1,
             last_seen_at: '2026-06-29T10:00:00Z',
@@ -1342,11 +1342,11 @@ describe('KubernetesPage', () => {
             id: 31,
             cluster_id: 1,
             namespace: 'nexus-hilbert-system',
-            name: 'ongrid-edge-controller-abc',
+            name: 'nexus-hilbert-edge-controller-abc',
             node_name: 'nexus-hilbert-k8s-control-plane',
             phase: 'Running',
             owner_kind: 'Deployment',
-            owner_name: 'ongrid-edge-controller',
+            owner_name: 'nexus-hilbert-edge-controller',
             restart_count: 0,
             last_seen_at: '2026-06-29T10:00:00Z',
           }],
@@ -1365,11 +1365,11 @@ describe('KubernetesPage', () => {
 
     renderKubernetesDetail('/kubernetes/1?tab=pods');
 
-    expect(await screen.findByText('ongrid-edge-controller-abc')).toBeInTheDocument();
+    expect(await screen.findByText('nexus-hilbert-edge-controller-abc')).toBeInTheDocument();
 
     fireEvent.change(screen.getByRole('textbox', { name: '搜索资源' }), { target: { value: 'api' } });
     expect(podQueries).not.toContain('api');
-    expect(screen.queryByText('ongrid-edge-controller-abc')).not.toBeInTheDocument();
+    expect(screen.queryByText('nexus-hilbert-edge-controller-abc')).not.toBeInTheDocument();
 
     await new Promise((resolve) => window.setTimeout(resolve, 150));
     expect(podQueries).not.toContain('api');
@@ -1399,11 +1399,11 @@ describe('KubernetesPage', () => {
             id: 31,
             cluster_id: 1,
             namespace: 'nexus-hilbert-system',
-            name: 'ongrid-edge-controller-abc',
+            name: 'nexus-hilbert-edge-controller-abc',
             node_name: 'nexus-hilbert-k8s-control-plane',
             phase: 'Running',
             owner_kind: 'Deployment',
-            owner_name: 'ongrid-edge-controller',
+            owner_name: 'nexus-hilbert-edge-controller',
             restart_count: 0,
             last_seen_at: '2026-06-29T10:00:00Z',
           }],
@@ -1416,7 +1416,7 @@ describe('KubernetesPage', () => {
 
     renderKubernetesDetail('/kubernetes/1?tab=pods');
 
-    expect(await screen.findByText('ongrid-edge-controller-abc')).toBeInTheDocument();
+    expect(await screen.findByText('nexus-hilbert-edge-controller-abc')).toBeInTheDocument();
     fireEvent.change(screen.getByRole('textbox', { name: '搜索资源' }), { target: { value: 'missing' } });
 
     expect(await screen.findByText('暂无匹配 Pod')).toBeInTheDocument();
@@ -1424,7 +1424,7 @@ describe('KubernetesPage', () => {
     fireEvent.click(screen.getByRole('button', { name: '清除筛选' }));
 
     expect(screen.getByRole('textbox', { name: '搜索资源' })).toHaveValue('');
-    expect(await screen.findByText('ongrid-edge-controller-abc')).toBeInTheDocument();
+    expect(await screen.findByText('nexus-hilbert-edge-controller-abc')).toBeInTheDocument();
   });
 
   it('Pod 资源表行内提供排障入口并能发起资源分析', async () => {
@@ -1445,7 +1445,7 @@ describe('KubernetesPage', () => {
 
     renderKubernetesDetail('/kubernetes/1?tab=pods', true);
 
-    const podCell = await screen.findByText('ongrid-edge-controller-abc');
+    const podCell = await screen.findByText('nexus-hilbert-edge-controller-abc');
     const row = podCell.closest('tr');
     expect(row).not.toBeNull();
     await userEvent.click(within(row as HTMLElement).getByRole('button', { name: '排障' }));
@@ -1458,10 +1458,10 @@ describe('KubernetesPage', () => {
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'AI 分析' }));
 
     await waitFor(() => {
-      expect(sessionPayload).toEqual({ title: 'analyze ongrid-edge-controller-abc', agent_id: 'default' });
+      expect(sessionPayload).toEqual({ title: 'analyze nexus-hilbert-edge-controller-abc', agent_id: 'default' });
     });
     expect(await screen.findByTestId('initial-prompt')).toHaveTextContent('请分析 Kubernetes 资源状态');
-    expect(screen.getByTestId('initial-prompt')).toHaveTextContent('Pod/ongrid-edge-controller-abc');
+    expect(screen.getByTestId('initial-prompt')).toHaveTextContent('Pod/nexus-hilbert-edge-controller-abc');
     expect(screen.getByTestId('initial-prompt')).toHaveTextContent('必须先 dry-run 并走审批');
   });
 
@@ -1492,7 +1492,7 @@ describe('KubernetesPage', () => {
       reason: 'Scheduled',
       message: 'Successfully assigned pod',
       involved_kind: 'Pod',
-      involved_name: 'ongrid-edge-controller-abc',
+      involved_name: 'nexus-hilbert-edge-controller-abc',
       count: 1,
       last_timestamp: '2026-06-29T10:00:00Z',
       last_seen_at: '2026-06-29T10:00:00Z',
@@ -1530,7 +1530,7 @@ describe('KubernetesPage', () => {
     expect(within(menu).getByRole('menuitem', { name: 'describe' })).toBeInTheDocument();
     expect(within(menu).getByRole('menuitem', { name: '链路' })).toBeInTheDocument();
 
-    const normalObject = await screen.findByText('Pod/ongrid-edge-controller-abc');
+    const normalObject = await screen.findByText('Pod/nexus-hilbert-edge-controller-abc');
     const normalRow = normalObject.closest('tr');
     expect(normalRow).not.toBeNull();
     expect(within(normalRow as HTMLElement).queryByRole('button', { name: '排障' })).not.toBeInTheDocument();
@@ -1581,11 +1581,11 @@ describe('KubernetesPage', () => {
             id: 31,
             cluster_id: 1,
             namespace: 'nexus-hilbert-system',
-            name: 'ongrid-edge-controller-abc',
+            name: 'nexus-hilbert-edge-controller-abc',
             node_name: 'nexus-hilbert-k8s-control-plane',
             phase: 'Running',
             owner_kind: 'Deployment',
-            owner_name: 'ongrid-edge-controller',
+            owner_name: 'nexus-hilbert-edge-controller',
             restart_count: 0,
             last_seen_at: '2026-06-29T10:00:00Z',
           }],
@@ -1598,7 +1598,7 @@ describe('KubernetesPage', () => {
 
     renderKubernetesDetail('/kubernetes/1?tab=pods');
 
-    expect(await screen.findByText('ongrid-edge-controller-abc')).toBeInTheDocument();
+    expect(await screen.findByText('nexus-hilbert-edge-controller-abc')).toBeInTheDocument();
     fireEvent.change(screen.getByRole('textbox', { name: '搜索资源' }), { target: { value: 'api' } });
 
     expect(await screen.findByText(/服务端筛选失败，已回退到当前快照过滤/)).toBeInTheDocument();
@@ -1627,7 +1627,7 @@ describe('KubernetesPage', () => {
             cluster_id: 1,
             namespace: 'nexus-hilbert-system',
             kind: 'Deployment',
-            name: 'ongrid-edge-controller',
+            name: 'nexus-hilbert-edge-controller',
             desired_replicas: 1,
             ready_replicas: 1,
             last_seen_at: '2026-06-29T10:00:00Z',
@@ -1649,11 +1649,11 @@ describe('KubernetesPage', () => {
             id: 31,
             cluster_id: 1,
             namespace: 'nexus-hilbert-system',
-            name: 'ongrid-edge-controller-abc',
+            name: 'nexus-hilbert-edge-controller-abc',
             node_name: 'nexus-hilbert-k8s-control-plane',
             phase: 'Running',
             owner_kind: 'Deployment',
-            owner_name: 'ongrid-edge-controller',
+            owner_name: 'nexus-hilbert-edge-controller',
             restart_count: 0,
             last_seen_at: '2026-06-29T10:00:00Z',
           }],
@@ -1708,11 +1708,11 @@ describe('KubernetesPage', () => {
             id: 31,
             cluster_id: 1,
             namespace: 'nexus-hilbert-system',
-            name: 'ongrid-edge-controller-abc',
+            name: 'nexus-hilbert-edge-controller-abc',
             node_name: 'nexus-hilbert-k8s-control-plane',
             phase: 'Running',
             owner_kind: 'Deployment',
-            owner_name: 'ongrid-edge-controller',
+            owner_name: 'nexus-hilbert-edge-controller',
             restart_count: 0,
             last_seen_at: staleCluster.inventory_synced_at,
           }],
@@ -1857,7 +1857,7 @@ describe('KubernetesPage', () => {
     });
     expect(screen.getByText('Pod 资源视图')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: '命名空间过滤' })).toHaveTextContent('nexus-hilbert-system');
-    expect(await screen.findByText('ongrid-edge-controller-abc')).toBeInTheDocument();
+    expect(await screen.findByText('nexus-hilbert-edge-controller-abc')).toBeInTheDocument();
   });
 
   it('渲染 CrashLoopBackOff 诊断区和关联 Warning Event', async () => {

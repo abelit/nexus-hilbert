@@ -1,4 +1,4 @@
-// Package logger wraps log/slog with ongrid conventions.
+// Package logger wraps log/slog with nexus-hilbert conventions.
 //
 // gospec red line: structured logs only, JSON handler, never log raw user
 // content (chat messages, request bodies, secrets). Context-aware log calls

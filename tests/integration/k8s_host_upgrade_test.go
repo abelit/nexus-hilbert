@@ -43,11 +43,11 @@ func TestKubernetesHostRollingUpgrade(t *testing.T) {
 func TestKubernetesHostRollingUpgradeMySQL(t *testing.T) {
 	dsn := envcompat.Get("TEST_MYSQL_DSN")
 	if dsn == "" {
-		t.Skip("set ONGRID_TEST_MYSQL_DSN to run MySQL upgrade regression")
+		t.Skip("set NEXUS_HILBERT_TEST_MYSQL_DSN to run MySQL upgrade regression")
 	}
 	cfg, err := driver.ParseDSN(dsn)
 	if err != nil {
-		t.Fatal("invalid ONGRID_TEST_MYSQL_DSN")
+		t.Fatal("invalid NEXUS_HILBERT_TEST_MYSQL_DSN")
 	}
 	cfg.DBName, cfg.ParseTime = "", true
 	quiet := &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)}

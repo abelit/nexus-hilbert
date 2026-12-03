@@ -42,7 +42,7 @@ func TestEvidenceBaselineReplay(t *testing.T) {
         file.write(source)
     try:
         subprocess.run(["go", "test", "./" + PACKAGE, "-run", "^TestEvidence(Baseline)?Replay$", "-count=1", "-v"], cwd=ROOT,
-                       env={**os.environ, "ONGRID_EVIDENCE_REPLAY_DIR": str(output)}, check=True)
+                       env={**os.environ, "NEXUS_HILBERT_EVIDENCE_REPLAY_DIR": str(output)}, check=True)
     finally:
         generated.unlink()
     print(f"Baseline: {BASELINE}\nReports and source details: {output}")

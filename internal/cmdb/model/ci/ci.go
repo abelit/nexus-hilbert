@@ -41,7 +41,7 @@ type CI struct {
 	// PropsJSON is a PORT-ONLY column with no cantor counterpart.
 	//
 	// cantor served a hydrated CI document from Redis (key prefix
-	// REDIS_PREFIX_CI) or from Elasticsearch. Ongrid ships neither, so the
+	// REDIS_PREFIX_CI) or from Elasticsearch. Nexus Hilbert ships neither, so the
 	// document becomes a column here, written in the same transaction as the
 	// value rows. It exists to keep a list page to one query per page instead
 	// of one probe per attribute per row.
@@ -67,7 +67,7 @@ type CI struct {
 	PropsJSON string `gorm:"column:props_json;type:text;not null"`
 }
 
-// TableName pins c_cis. Cantor's prefix is kept because Ongrid already owns
+// TableName pins c_cis. Cantor's prefix is kept because Nexus Hilbert already owns
 // unprefixed table names and because it leaves an existing cantor database
 // adoptable without a rename.
 func (CI) TableName() string { return "c_cis" }

@@ -28,20 +28,20 @@
 | 优先级 | 来源 | 说明 |
 | --- | --- | --- |
 | 1 | 设置 → 全局配置 → 设备文件管理 | 持久化到 `system_settings` 的 `platform/device_file_write_roots`；保存空值表示只允许传输沙箱 |
-| 2 | 环境变量 `ONGRID_DEVICE_FILE_ROOTS` | 仅在设置从未保存过时作为部署默认值 |
+| 2 | 环境变量 `NEXUS_HILBERT_DEVICE_FILE_ROOTS` | 仅在设置从未保存过时作为部署默认值 |
 
 格式为逗号或换行分隔的设备端绝对路径，例如：
 
 ```yaml
-ONGRID_DEVICE_FILE_ROOTS: "D:\\data,/srv/app"
+NEXUS_HILBERT_DEVICE_FILE_ROOTS: "D:\\data,/srv/app"
 ```
 
 Manager 不区分目标操作系统，会把整组路径下发给每个设备；Edge 按 `filepath.IsAbs` 过滤掉不属于本平台的条目，并在写入前解析 symlink/junction，最终校验必须落在可写根内。
 
 未配置额外根时，只有 Edge 沙箱可写：
 
-- Windows：`C:\ProgramData\ongrid-edge\transfer`
-- Linux：`/var/lib/ongrid-edge/transfer`
+- Windows：`C:\ProgramData\nexus-hilbert-edge\transfer`
+- Linux：`/var/lib/nexus-hilbert-edge/transfer`
 
 ### 2.2 上传大小限制
 
@@ -63,7 +63,7 @@ Manager 不区分目标操作系统，会把整组路径下发给每个设备；
    ▼
 Manager  /v1/devices/{id}/fm/{roots,list,download,upload,mkdir,rename}
    │ OpenStream(edgeID)
-   │ "ONGRID-FM {op,path,target,size,roots}\n"
+   │ "NEXUS-HILBERT-FM {op,path,target,size,roots}\n"
    ▼
 Edge streamrouter（按前导行分发）
    ▼
@@ -72,7 +72,7 @@ filemanager.HandleStream
 绝对路径读取 / 可写根内写入
 ```
 
-- 响应行：`ONGRID-FM-RESP {ok,error,path,entries,roots,size,archive}\n`，`download`/`upload` 后紧跟原始字节。
+- 响应行：`NEXUS-HILBERT-FM-RESP {ok,error,path,entries,roots,size,archive}\n`，`download`/`upload` 后紧跟原始字节。
 - 目录下载由 Edge 边遍历边写入 `tar.gz`，Manager 直接转发，不在内存中缓冲整个目录。
 - 单次上传上限默认 8 GiB，可在 Manager 设置中调整为 1 MiB–8 GiB；文件名和路径由 Manager 与 Edge 双侧校验。
 

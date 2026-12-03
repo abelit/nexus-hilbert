@@ -293,7 +293,7 @@ func (u *Usecase) Capture(ctx context.Context, scope Scope, executionID, tool, o
 		instruction += " The source or capture limit omitted data; saved evidence is incomplete and cannot establish whole-dataset counts or absence."
 	} else {
 		if status == "success" && tool != "analyze_tool_results" {
-			instruction += " For an HTML list, write the complete page and CSS in serve_page.html. Bind one data-ongrid-row with data-ongrid-field elements to this result_id, rows_pointer and filters in serve_page.table. Use data-ongrid-count for totals."
+			instruction += " For an HTML list, write the complete page and CSS in serve_page.html. Bind one data-nexus-hilbert-row with data-nexus-hilbert-field elements to this result_id, rows_pointer and filters in serve_page.table. Use data-nexus-hilbert-count for totals."
 		}
 		if u.analyzer != nil {
 			instruction += " For custom calculations or joins, use analyze_tool_results to evaluate jq expressions over the complete saved inputs."

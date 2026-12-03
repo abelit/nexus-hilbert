@@ -51,7 +51,7 @@ done
 
 # Reproduce the original failure deterministically: Tencent metadata returns
 # a 404 HTML body. The detector must reject it and continue to the next valid
-# endpoint instead of placing the body into ONGRID_PUBLIC_URL.
+# endpoint instead of placing the body into NEXUS_HILBERT_PUBLIC_URL.
 curl() {
     local url=${!#}
     case "$url" in
@@ -79,8 +79,8 @@ fi
 unset -f curl
 
 grep -Fq 'nexus_hilbert_is_valid_public_url "$CONFIGURED_PUBLIC_URL"' \
-    "$repo_root/deploy/install/install.sh" || fail "install.sh does not validate ONGRID_PUBLIC_URL"
+    "$repo_root/deploy/install/install.sh" || fail "install.sh does not validate NEXUS_HILBERT_PUBLIC_URL"
 grep -Fq 'nexus_hilbert_is_valid_public_url "$CONFIGURED_PUBLIC_URL"' \
-    "$repo_root/deploy/install/upgrade.sh" || fail "upgrade.sh does not validate ONGRID_PUBLIC_URL"
+    "$repo_root/deploy/install/upgrade.sh" || fail "upgrade.sh does not validate NEXUS_HILBERT_PUBLIC_URL"
 
 printf 'public URL validation tests passed\n'

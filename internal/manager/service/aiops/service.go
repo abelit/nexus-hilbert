@@ -571,7 +571,7 @@ func (s *Service) validateImageContext(ctx context.Context, sessionID string, op
 	// model. OpenAI-compatible model catalogs do not expose a standard,
 	// reliable vision-capability flag, so requiring an administrator-maintained
 	// allowlist creates false negatives. Unsupported models return their native
-	// error while Ongrid continues to enforce attachment safety and size limits.
+	// error while Nexus Hilbert continues to enforce attachment safety and size limits.
 	return nil
 }
 

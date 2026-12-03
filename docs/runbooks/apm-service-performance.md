@@ -4,9 +4,9 @@
 
 ## 内置 Manager 标识
 
-启用 Trace 后，`ongrid-manager` 自动上报标准 SDK 名称、语言（`go`）及 SDK 版本，默认 `service.namespace=ongrid`、`deployment.environment.name=internal`，用于区分内置服务。部署时可通过 `OTEL_RESOURCE_ATTRIBUTES` 覆盖命名空间和环境，例如 `service.namespace=ongrid,deployment.environment.name=production`。服务名保持 `ongrid-manager`。
+启用 Trace 后，`nexus-hilbert-manager` 自动上报标准 SDK 名称、语言（`go`）及 SDK 版本，默认 `service.namespace=nexus-hilbert`、`deployment.environment.name=internal`，用于区分内置服务。部署时可通过 `OTEL_RESOURCE_ATTRIBUTES` 覆盖命名空间和环境，例如 `service.namespace=nexus-hilbert,deployment.environment.name=production`。服务名保持 `nexus-hilbert-manager`。
 
-修改资源身份只影响重启后的新 Trace；查询时间窗包含旧数据时，原先“未设置”的服务记录仍可能出现，可筛选环境 `internal` 和命名空间 `ongrid` 查看新数据。
+修改资源身份只影响重启后的新 Trace；查询时间窗包含旧数据时，原先“未设置”的服务记录仍可能出现，可筛选环境 `internal` 和命名空间 `nexus-hilbert` 查看新数据。
 
 ## 1. 接入应用
 
@@ -37,14 +37,14 @@
 exporters:
   otlphttp/existing:
     endpoint: https://existing-collector.example
-  otlphttp/ongrid:
-    traces_endpoint: http://ongrid-telemetry-gateway.ongrid-system.svc:4318/v1/traces
+  otlphttp/nexus-hilbert:
+    traces_endpoint: http://nexus-hilbert-telemetry-gateway.nexus-hilbert-system.svc:4318/v1/traces
 service:
   pipelines:
     traces:
       receivers: [otlp]
       processors: [memory_limiter, batch]
-      exporters: [otlphttp/existing, otlphttp/ongrid]
+      exporters: [otlphttp/existing, otlphttp/nexus-hilbert]
 ```
 
 这是合并到已有配置的片段，需保留 receivers/processors 及原鉴权。各 exporter 使用独立队列/重试；迁移完成删除旧出口。另外为 Metrics pipeline 配置 Nexus Hilbert OTLP 出口，携带相同资源属性。主 RED 来自应用 Metrics，Trace 分支可独立采样；依赖图和 Trace 样本视图仍受采样影响。不要将重复出口或新旧两套指标相加。
@@ -120,7 +120,7 @@ scripts/apm-test/run.sh
 scripts/apm-test/run-logs.sh
 scripts/apm-test/run-profiles.sh
 # 单元回归：
-GOCACHE=/tmp/ongrid-go-build-cache go test -race ./internal/manager/biz/apm ./internal/manager/server/apm ./internal/pkg/logquery ./internal/manager/server/profiles
+GOCACHE=/tmp/nexus-hilbert-go-build-cache go test -race ./internal/manager/biz/apm ./internal/manager/server/apm ./internal/pkg/logquery ./internal/manager/server/profiles
 cd web && npm test -- src/api/apm.test.ts src/pages/Apm.test.tsx src/pages/Logs.test.tsx src/pages/DailyTools.test.tsx src/pages/Traces.test.tsx
 ```
 
@@ -183,7 +183,7 @@ Trace 详情按完整 Span 分页，默认 50 条、最多 100 条，同时限�
 
 回滚 Manager/Web 即可恢复旧入口；绑定是独立配置，无表结构变更，也不修改 Git 历史。旧源码工具调用不传 `revision` 时仍读取同步 HEAD。
 
-开发 Compose 使用 `ongrid_repos` 卷保存 `/var/lib/nexus-hilbert/repos`。从未挂载仓库目录的旧容器升级时，先备份已有克隆，或升级后重新同步目标 Tag；数据库里的仓库登记和服务绑定不会自动重建 Git 对象。
+开发 Compose 使用 `nexus_hilbert_repos` 卷保存 `/var/lib/nexus-hilbert/repos`。从未挂载仓库目录的旧容器升级时，先备份已有克隆，或升级后重新同步目标 Tag；数据库里的仓库登记和服务绑定不会自动重建 Git 对象。
 
 2026-09-09 本地验收：24 项前端回归、TypeScript/Vite 构建和相关 Go `-race` 测试通过；凭证折叠状态刷新显示真实数量，仓库卡片短名称及绑定弹窗经明暗主题截图检查。Java 服务保存绑定后刷新与 Manager 重建仍可读取；持久化卷中的目标 Tag 在容器重建后保留。只读 AI 会话 `56695614-d3f2-4e5b-add4-0fc494959192` 实际通过 `grep_source` / `read_source` 返回提交 `9cf93884fa5d2f851dec73526bf5774c0e7d3731`，定位当时 Java 演示应用 `App.java:33` 的显式 500 分支。首次源码读取因旧部署未持久化克隆失败，补充卷并同步后续查成功；日志和运行时指标缺口仍按证据报告，本验收不代表生产容量或完整遥测闭环。
 

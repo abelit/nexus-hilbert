@@ -186,7 +186,7 @@ func TestInstallOptions_EnvPairs(t *testing.T) {
 		}
 	}
 	if !foundSecretsFile {
-		t.Error("envPairs missing ONGRID_EDGE_SECRETS_FILE")
+		t.Error("envPairs missing NEXUS_HILBERT_EDGE_SECRETS_FILE")
 	}
 	// 不应含 SECRET_KEY 明文（仅 secrets.enc 提供）
 	for _, p := range pairs {
@@ -219,7 +219,7 @@ func TestInstallOptions_TLSEnvPairs(t *testing.T) {
 	wantSN := false
 	wantRequired := false
 	for _, p := range pairs {
-		if p == "NEXUS_HILBERT_EDGE_TLS_CA_FILE=C:\\ongrid-edge\\ca.pem" {
+		if p == "NEXUS_HILBERT_EDGE_TLS_CA_FILE=C:\\nexus-hilbert-edge\\ca.pem" {
 			wantCA = true
 		}
 		if p == "NEXUS_HILBERT_EDGE_TLS_SERVER_NAME=broker.example.com" {
@@ -230,15 +230,15 @@ func TestInstallOptions_TLSEnvPairs(t *testing.T) {
 		}
 	}
 	if !wantCA {
-		t.Errorf("envPairs missing ONGRID_EDGE_TLS_CA_FILE; got %v", pairs)
+		t.Errorf("envPairs missing NEXUS_HILBERT_EDGE_TLS_CA_FILE; got %v", pairs)
 	}
 	if !wantSN {
-		t.Errorf("envPairs missing ONGRID_EDGE_TLS_SERVER_NAME; got %v", pairs)
+		t.Errorf("envPairs missing NEXUS_HILBERT_EDGE_TLS_SERVER_NAME; got %v", pairs)
 	}
-	// TLS 锚点：安装时启用 TLS 必须同时落 ONGRID_EDGE_TLS_REQUIRED=1，
+	// TLS 锚点：安装时启用 TLS 必须同时落 NEXUS_HILBERT_EDGE_TLS_REQUIRED=1，
 	// worker 侧据此在 CA 配置丢失时拒绝明文降级。
 	if !wantRequired {
-		t.Errorf("envPairs missing ONGRID_EDGE_TLS_REQUIRED=1; got %v", pairs)
+		t.Errorf("envPairs missing NEXUS_HILBERT_EDGE_TLS_REQUIRED=1; got %v", pairs)
 	}
 
 	// 未启用 TLS 时不得写入 TLS_REQUIRED（否则 worker 无 CA 也会 fail-closed）。
@@ -257,7 +257,7 @@ func TestInstallOptions_TLSEnvPairs(t *testing.T) {
 	}
 }
 
-// TestEnvPairs_IncludesScrapeConfig 验证 envPairs 含 ONGRID_EDGE_SCRAPE_CONFIG_FILE
+// TestEnvPairs_IncludesScrapeConfig 验证 envPairs 含 NEXUS_HILBERT_EDGE_SCRAPE_CONFIG_FILE
 // （worker 找不到 scrape.yaml 时会退回 embedded baseline
 // 只 scrape windows_exporter，自定义 metrics 全断）。
 func TestEnvPairs_IncludesScrapeConfig(t *testing.T) {
@@ -273,12 +273,12 @@ func TestEnvPairs_IncludesScrapeConfig(t *testing.T) {
 	pairs := o.envPairs()
 	found := false
 	for _, p := range pairs {
-		if p == "NEXUS_HILBERT_EDGE_SCRAPE_CONFIG_FILE=C:\\ProgramData\\ongrid-edge\\scrape.yaml" {
+		if p == "NEXUS_HILBERT_EDGE_SCRAPE_CONFIG_FILE=C:\\ProgramData\\nexus-hilbert\\scrape.yaml" {
 			found = true
 		}
 	}
 	if !found {
-		t.Errorf("envPairs missing ONGRID_EDGE_SCRAPE_CONFIG_FILE; got %v", pairs)
+		t.Errorf("envPairs missing NEXUS_HILBERT_EDGE_SCRAPE_CONFIG_FILE; got %v", pairs)
 	}
 }
 

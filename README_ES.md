@@ -55,26 +55,16 @@ Elige el comando para la arquitectura de tu servidor:
 
 **AMD64**
 ```bash
-wget https://github.com/abelit/nexus-hilbert/releases/download/v0.22.5/ongrid-v0.22.5-linux-amd64.tar.xz
-tar -xf ongrid-v0.22.5-linux-amd64.tar.xz && cd ongrid-v0.22.5-linux-amd64
+wget https://github.com/abelit/nexus-hilbert/releases/download/v0.23.0/nexus-hilbert-v0.23.0-linux-amd64.tar.xz
+tar -xf nexus-hilbert-v0.23.0-linux-amd64.tar.xz && cd nexus-hilbert-v0.23.0-linux-amd64
 sudo ./install.sh
 ```
 
 **ARM64**
 ```bash
-wget https://github.com/abelit/nexus-hilbert/releases/download/v0.22.5/ongrid-v0.22.5-linux-arm64.tar.xz
-tar -xf ongrid-v0.22.5-linux-arm64.tar.xz && cd ongrid-v0.22.5-linux-arm64
+wget https://github.com/abelit/nexus-hilbert/releases/download/v0.23.0/nexus-hilbert-v0.23.0-linux-arm64.tar.xz
+tar -xf nexus-hilbert-v0.23.0-linux-arm64.tar.xz && cd nexus-hilbert-v0.23.0-linux-arm64
 sudo ./install.sh
-```
-
-**🇨🇳 China continental** — si GitHub va lento, usa la URL del mirror CDN que coincida con tu arquitectura:
-
-```bash
-# AMD64
-wget https://ongrid.cloud/dl/ongrid-v0.22.5-linux-amd64.tar.xz
-
-# ARM64
-wget https://ongrid.cloud/dl/ongrid-v0.22.5-linux-arm64.tar.xz
 ```
 
 ## Recorrido del producto

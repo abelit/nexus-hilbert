@@ -21,9 +21,9 @@ tmp/
 node_modules/
 
 # Stray top-level binaries from `go build` / `go run`
-/ongrid
-/ongrid-frontier
-/ongrid-edge
+/nexus-hilbert
+/nexus-hilbert-frontier
+/nexus-hilbert-edge
 
 # release artifacts
 dist/stage/

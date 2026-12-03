@@ -30,7 +30,7 @@ func bootstrapIMBridge(rootCtx context.Context, cfg *config.Config, log *slog.Lo
 	// IM bridge: multi-turn chat via Feishu (S1) / DingTalk
 	// (S2 follow-up). Inbound webhooks land outside the bearer-auth
 	// group; signature verification is enforced inside the handler.
-	// Threads map to ongrid chat_sessions owned by a service-account
+	// Threads map to nexus-hilbert chat_sessions owned by a service-account
 	// user — S3 will replace that with per-IM-user binding.
 	// Service-account user_id: superuser admin (id=1 on every install
 	// thanks to bootstrap). Future: take from cfg.

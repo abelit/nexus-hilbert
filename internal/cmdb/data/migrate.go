@@ -1,6 +1,6 @@
 // Package data composes the CMDB AutoMigrate steps.
 //
-// Ongrid has no versioned migration runner: each data package exposes a
+// Nexus Hilbert has no versioned migration runner: each data package exposes a
 // Migrate(db) function and cmd/nexus-hilbert-cmdb passes them to
 // dbx.RunMigrationsLocked. This package is the single CMDB entry point so the
 // assembly layer adds one line rather than one line per CMDB sub-domain.
@@ -115,10 +115,10 @@ func Migrate(db *gorm.DB) error {
 }
 
 // adoptCantor applies the compatibility steps a nexus-cantor database needs
-// before Ongrid can read it.
+// before Nexus Hilbert can read it.
 //
 // cantor versioned its schema with Alembic and soft-deleted with a
-// `deleted tinyint` flag; Ongrid's GORM models key soft deletion on
+// `deleted tinyint` flag; Nexus Hilbert's GORM models key soft deletion on
 // `deleted_at` plus the plugin's `delete_marker` column. AutoMigrate adds the
 // new column but cannot move existing rows into the active slot, so any row
 // cantor had marked deleted would reappear as live. Normalising it here keeps

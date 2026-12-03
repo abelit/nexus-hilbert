@@ -121,7 +121,7 @@ func spanAttribute(span sdktrace.ReadOnlySpan, key string) string {
 
 func TestInitResource(t *testing.T) {
 	for _, tc := range []struct{ name, attrs, namespace, environment string }{
-		{"defaults", "", "ongrid", "internal"},
+		{"defaults", "", "nexus-hilbert", "internal"},
 		{"deployment overrides", "service.namespace=platform,deployment.environment.name=staging", "platform", "staging"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -131,7 +131,7 @@ func TestInitResource(t *testing.T) {
 			t.Cleanup(func() { otel.SetTracerProvider(previousProvider); otel.SetTextMapPropagator(previousPropagator) })
 			collector := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) }))
 			defer collector.Close()
-			shutdown, err := Init(context.Background(), Config{ServiceName: "ongrid-manager", ServiceNamespace: "ongrid", Environment: "internal", Endpoint: strings.TrimPrefix(collector.URL, "http://"), Insecure: true, SamplingRatio: 1})
+			shutdown, err := Init(context.Background(), Config{ServiceName: "nexus-hilbert-manager", ServiceNamespace: "nexus-hilbert", Environment: "internal", Endpoint: strings.TrimPrefix(collector.URL, "http://"), Insecure: true, SamplingRatio: 1})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -150,7 +150,7 @@ func TestInitResource(t *testing.T) {
 			for _, attr := range spans[0].Resource().Attributes() {
 				attrs[string(attr.Key)] = attr.Value.AsString()
 			}
-			for key, want := range map[string]string{"service.name": "ongrid-manager", "service.namespace": tc.namespace, "deployment.environment.name": tc.environment, "telemetry.sdk.language": "go", "telemetry.sdk.name": "opentelemetry"} {
+			for key, want := range map[string]string{"service.name": "nexus-hilbert-manager", "service.namespace": tc.namespace, "deployment.environment.name": tc.environment, "telemetry.sdk.language": "go", "telemetry.sdk.name": "opentelemetry"} {
 				if attrs[key] != want {
 					t.Errorf("%s = %q, want %q", key, attrs[key], want)
 				}

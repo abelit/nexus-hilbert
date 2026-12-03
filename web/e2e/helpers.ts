@@ -1,10 +1,10 @@
 import { expect, type Page } from '@playwright/test';
 
 export function adminCredentials() {
-  const email = process.env.E2E_ADMIN_EMAIL || process.env.ONGRID_ADMIN_EMAIL;
-  const password = process.env.E2E_ADMIN_PASSWORD || process.env.ONGRID_ADMIN_PASSWORD;
+  const email = process.env.E2E_ADMIN_EMAIL || process.env.NEXUS_HILBERT_ADMIN_EMAIL;
+  const password = process.env.E2E_ADMIN_PASSWORD || process.env.NEXUS_HILBERT_ADMIN_PASSWORD;
   if (!email || !password) {
-    throw new Error('E2E_ADMIN_EMAIL/E2E_ADMIN_PASSWORD or ONGRID_ADMIN_EMAIL/ONGRID_ADMIN_PASSWORD is required');
+    throw new Error('E2E_ADMIN_EMAIL/E2E_ADMIN_PASSWORD or NEXUS_HILBERT_ADMIN_EMAIL/NEXUS_HILBERT_ADMIN_PASSWORD is required');
   }
   return { email, password };
 }

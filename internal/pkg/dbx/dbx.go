@@ -1,6 +1,6 @@
-// Package dbx is the shared infrastructure helper for the ongrid database.
+// Package dbx is the shared infrastructure helper for the nexus-hilbert database.
 //
-// Ongrid defaults to MySQL (via gorm.io/driver/mysql). SQLite remains
+// Nexus Hilbert defaults to MySQL (via gorm.io/driver/mysql). SQLite remains
 // available as an opt-in backend for single-user local tinkering. The data
 // model itself is dialect-agnostic GORM; callers should not depend on any
 // dialect-specific SQL.

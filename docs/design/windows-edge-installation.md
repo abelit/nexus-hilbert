@@ -2,7 +2,7 @@
 
 ## 1. 背景
 
-Linux 已具备从 UI 生成命令、Manager 托管制品、enrollment、systemd 安装、自检和卸载的完整链路。Windows 目前只有手动构建的 `ongrid-edge-supervisor.exe --install`，没有制品发布、下载器、enrollment 和 UI 命令。
+Linux 已具备从 UI 生成命令、Manager 托管制品、enrollment、systemd 安装、自检和卸载的完整链路。Windows 目前只有手动构建的 `nexus-hilbert-edge-supervisor.exe --install`，没有制品发布、下载器、enrollment 和 UI 命令。
 
 目标是为 Windows 提供同等的安装体验，并覆盖：
 
@@ -61,15 +61,15 @@ Linux 已具备从 UI 生成命令、Manager 托管制品、enrollment、systemd
 
 Server 2008 R2 可能没有启用 TLS 1.2，也可能缺少 SHA-2 代码签名补丁。因此：
 
-- 首次获取 `ongrid-edge-installer.exe` 允许通过 GPO / SCCM / 网络共享 / U 盘分发；
+- 首次获取 `nexus-hilbert-edge-installer.exe` 允许通过 GPO / SCCM / 网络共享 / U 盘分发；
 - 安装器自身用 Go TLS 1.2 下载后续制品；
 - 文档给出启用 TLS 1.2 和 SHA-2 补丁的检查项；
 - 不为了兼容旧系统开放 HTTP 制品下载。
 
 ### 3.4 服务与凭证
 
-- 复用 `ongrid-edge-supervisor.exe` + `ongrid-edge-worker.exe`；
-- 服务名 `ongrid-edge`，默认 LocalSystem；
+- 复用 `nexus-hilbert-edge-supervisor.exe` + `nexus-hilbert-edge-worker.exe`；
+- 服务名 `nexus-hilbert-edge`，默认 LocalSystem；
 - secret 使用 DPAPI `CRYPTPROTECT_LOCAL_MACHINE`；
 - access key 存在服务注册表 `Environment`；
 - 安装器不得把 secret 写进日志或临时明文文件超过必要时间。
@@ -80,7 +80,7 @@ Server 2008 R2 可能没有启用 TLS 1.2，也可能缺少 SHA-2 代码签名�
 UI (Devices / Batch install)
   │  生成 Windows 安装命令
   ▼
-ongrid-edge-installer.exe  (Go 1.20, standalone)
+nexus-hilbert-edge-installer.exe  (Go 1.20, standalone)
   │
   ├─ GET /edge/windows/manifest.json
   ├─ GET /edge/windows/<variant>/...        (HTTPS + SHA-256)
@@ -104,21 +104,21 @@ Manager 不需要新的业务 API；继续使用现有：
 Manager 宿主目录：
 
 ```text
-/opt/ongrid/edge/windows/
-├── ongrid-edge-installer.exe
+/opt/nexus-hilbert/edge/windows/
+├── nexus-hilbert-edge-installer.exe
 ├── manifest.json
-├── ongrid-edge-supervisor-windows-amd64.exe
-├── ongrid-edge-worker-windows-amd64.exe
+├── nexus-hilbert-edge-supervisor-windows-amd64.exe
+├── nexus-hilbert-edge-worker-windows-amd64.exe
 ├── windows_exporter-windows-amd64.exe
 ├── otelcol-contrib-windows-amd64.exe
 ├── mysqld_exporter-windows-amd64.exe
 ├── postgres_exporter-windows-amd64.exe
 ├── redis_exporter-windows-amd64.exe
-├── ongrid-edge-supervisor-legacy-windows-amd64.exe
-└── ongrid-edge-worker-legacy-windows-amd64.exe
+├── nexus-hilbert-edge-supervisor-legacy-windows-amd64.exe
+└── nexus-hilbert-edge-worker-legacy-windows-amd64.exe
 ```
 
-插件载荷由两个变体共用，只暂存一份。`manifest.json` 的 `path` 指向扁平分发文件，`install_as` 是安装到 `bin/`、`plugins/` 时使用的规范文件名（服务固定读取 `ongrid-edge-supervisor.exe` 等）：
+插件载荷由两个变体共用，只暂存一份。`manifest.json` 的 `path` 指向扁平分发文件，`install_as` 是安装到 `bin/`、`plugins/` 时使用的规范文件名（服务固定读取 `nexus-hilbert-edge-supervisor.exe` 等）：
 
 ```json
 {
@@ -129,8 +129,8 @@ Manager 宿主目录：
       "id": "windows-amd64",
       "min_os": { "major": 10, "build": 14393 },
       "files": [
-        { "path": "ongrid-edge-supervisor-windows-amd64.exe", "sha256": "...", "dest": "bin", "install_as": "ongrid-edge-supervisor.exe" },
-        { "path": "ongrid-edge-worker-windows-amd64.exe", "sha256": "...", "dest": "bin", "install_as": "ongrid-edge-worker.exe" },
+        { "path": "nexus-hilbert-edge-supervisor-windows-amd64.exe", "sha256": "...", "dest": "bin", "install_as": "nexus-hilbert-edge-supervisor.exe" },
+        { "path": "nexus-hilbert-edge-worker-windows-amd64.exe", "sha256": "...", "dest": "bin", "install_as": "nexus-hilbert-edge-worker.exe" },
         { "path": "windows_exporter-windows-amd64.exe", "sha256": "...", "dest": "plugins", "install_as": "windows_exporter.exe" }
       ]
     },
@@ -138,8 +138,8 @@ Manager 宿主目录：
       "id": "legacy-windows-amd64",
       "min_os": { "major": 6, "build": 7601 },
       "files": [
-        { "path": "ongrid-edge-supervisor-legacy-windows-amd64.exe", "sha256": "...", "dest": "bin", "install_as": "ongrid-edge-supervisor.exe" },
-        { "path": "ongrid-edge-worker-legacy-windows-amd64.exe", "sha256": "...", "dest": "bin", "install_as": "ongrid-edge-worker.exe" },
+        { "path": "nexus-hilbert-edge-supervisor-legacy-windows-amd64.exe", "sha256": "...", "dest": "bin", "install_as": "nexus-hilbert-edge-supervisor.exe" },
+        { "path": "nexus-hilbert-edge-worker-legacy-windows-amd64.exe", "sha256": "...", "dest": "bin", "install_as": "nexus-hilbert-edge-worker.exe" },
         { "path": "windows_exporter-windows-amd64.exe", "sha256": "...", "dest": "plugins", "install_as": "windows_exporter.exe" }
       ]
     }
@@ -161,7 +161,7 @@ Manager 宿主目录：
 ### 6.1 CLI
 
 ```text
-ongrid-edge-installer.exe [options]
+nexus-hilbert-edge-installer.exe [options]
 
   --manager-url URL          Manager HTTPS 根地址
   --enrollment-token TOKEN   批量 enrollment
@@ -190,7 +190,7 @@ ongrid-edge-installer.exe [options]
 2. 解析 manifest，选择 variant。
 3. 下载所有文件到临时目录，逐个校验 SHA-256。
 4. 如果使用 enrollment token，调用 `/internal/edge/enroll`，拿到独立凭证。
-5. 创建 `C:\Program Files\ongrid-edge\bin`、`C:\ProgramData\ongrid-edge\...`。
+5. 创建 `C:\Program Files\nexus-hilbert-edge\bin`、`C:\ProgramData\nexus-hilbert-edge\...`。
 6. 设置 ACL：SYSTEM + Administrators 完全控制，禁止继承。
 7. 放置 supervisor/worker/plugins。
 8. 写一个临时配置文件（ACL 受限），调用：
@@ -207,7 +207,7 @@ ongrid-edge-installer.exe [options]
 ### 6.3 卸载
 
 ```text
-ongrid-edge-installer.exe --uninstall
+nexus-hilbert-edge-installer.exe --uninstall
 ```
 
 - 停止并删除服务；
@@ -224,9 +224,9 @@ ongrid-edge-installer.exe --uninstall
 1. 复制源码到临时目录（排除 `.git`、`web/node_modules`、`bin`、`dist`）；
 2. 写入 Go 1.20 的 `go.mod`；
 3. 替换 import：
-   - `log/slog` → `github.com/ongridio/ongrid/internal/compat/slog`
-   - `slices` → `github.com/ongridio/ongrid/internal/compat/slices`
-   - `maps` → `github.com/ongridio/ongrid/internal/compat/maps`
+   - `log/slog` → `github.com/ongridio/nexus-hilbert/internal/compat/slog`
+   - `slices` → `github.com/ongridio/nexus-hilbert/internal/compat/slices`
+   - `maps` → `github.com/ongridio/nexus-hilbert/internal/compat/maps`
 4. 将 `min`/`max` 调用改为 `internal/compat/minmax`（主代码先完成这次可移植性重构）；
 5. 用 `replace` 指向 `third_party/geminio`，该副本 `go.mod` 降为 1.20；
 6. pin Go 1.20 兼容的 `golang.org/x/crypto` / `golang.org/x/sys`；
@@ -268,8 +268,8 @@ CI 增加 `GOOS=windows GOARCH=amd64 GOTOOLCHAIN=go1.20.x` 的构建 job，失�
 
 - 方法名保持 `restart_service.restart`；
 - 使用 `sc.exe query/stop/start`，或 `net stop/start`；
-- 服务名 allowlist 从 `C:\ProgramData\ongrid-edge\restart-policy.json` 读取，默认：
-  - `W3SVC`、`MySQL`、`Redis`、`nginx`、`ongrid`；
+- 服务名 allowlist 从 `C:\ProgramData\nexus-hilbert-edge\restart-policy.json` 读取，默认：
+  - `W3SVC`、`MySQL`、`Redis`、`nginx`、`nexus-hilbert`；
 - 请求中的服务名做大小写归一和长度限制；
 - 禁止 `sc.exe` 之外的 shell 解释；
 - 超时、输出上限与 Linux 版本一致；
@@ -296,9 +296,9 @@ Windows 插件二进制命名：
 
 #### 7.4.1 运行时形态与抓取目标
 
-- `windows_exporter` 是 `ongrid-edge-worker.exe` 的**子进程**，不是 Windows 服务：命令行是
-  `"C:\Program Files\ongrid-edge\plugins\windows_exporter.exe" --web.listen-address=:9102`，
-  `services.msc` 里只有 `ongrid-edge` 一个服务。查看状态应使用 `Get-Process windows_exporter`
+- `windows_exporter` 是 `nexus-hilbert-edge-worker.exe` 的**子进程**，不是 Windows 服务：命令行是
+  `"C:\Program Files\nexus-hilbert-edge\plugins\windows_exporter.exe" --web.listen-address=:9102`，
+  `services.msc` 里只有 `nexus-hilbert-edge` 一个服务。查看状态应使用 `Get-Process windows_exporter`
   或 `Get-CimInstance Win32_Process -Filter "Name='windows_exporter.exe'"`。
 - `metrics` 插件的默认抓取目标按平台区分：Windows 只有 `http://127.0.0.1:9102/metrics`；
   Linux/Darwin 额外包含 `http://127.0.0.1:9256/metrics`（process_exporter）。Windows 上
@@ -337,7 +337,7 @@ Windows 插件二进制随 `VERSION` 作为版本化 Release 附件发布，不�
 获取与发布：
 
 - `make fetch-edge-plugins-windows`（`fetch-windows-exporter` + `fetch-otelcol-windows` + `fetch-db-exporters-windows`）把插件下载并校验到 `bin/windows-amd64/<plugin>.exe`；目标已存在时跳过。校验来源分别为 windows_exporter 的 `sha256sums.txt`、otelcol 的 `opentelemetry-collector-releases_otelcol-contrib_windows_checksums.txt`、各 DB exporter 的 `sha256sums.txt`。
-- `dist/build-edge-attachments.sh edge <version> <out> windows-amd64` 为每个插件生成 `ongrid-edge-windows-amd64-<version>-<plugin>.exe` 及 `.sha256` sidecar；任一必需插件缺失即构建失败。
+- `dist/build-edge-attachments.sh edge <version> <out> windows-amd64` 为每个插件生成 `nexus-hilbert-edge-windows-amd64-<version>-<plugin>.exe` 及 `.sha256` sidecar；任一必需插件缺失即构建失败。
 - `fetch-edge-assets.sh` 下载这些版本化附件，并按扁平分发名暂存为 `windows/<plugin>-windows-amd64.exe`（两个变体共用一份），供 manifest 生成器引用。
 - `scripts/test-windows-plugin-assets.sh` 用 fixture 二进制校验附件、sidecar、缺失插件失败路径和版本固定。
 
@@ -348,8 +348,8 @@ Windows 插件二进制随 `VERSION` 作为版本化 Release 附件发布，不�
 - `dist/build-edge-attachments.sh` 增加 `windows` 模式；
 - `Makefile` 增加 `build-edge-windows-amd64`、`build-edge-windows-legacy-amd64`；
 - `fetch-edge-assets.sh` 支持 windows target；
-- `edge-artifacts.env` 增加 `ONGRID_WINDOWS_EDGE_TARGETS`；
-- Manager staging 到 `/opt/ongrid/edge/windows/`；
+- `edge-artifacts.env` 增加 `NEXUS_HILBERT_WINDOWS_EDGE_TARGETS`；
+- Manager staging 到 `/opt/nexus-hilbert/edge/windows/`；
 - nginx 暴露 `/edge/windows/`。
 
 ### 8.2 UI
@@ -360,8 +360,8 @@ Windows 插件二进制随 `VERSION` 作为版本化 Release 附件发布，不�
 - 文案使用 `tr()`，覆盖中英文；
 - Windows 命令默认：
   ```powershell
-  $u='https://<host>/edge/windows/ongrid-edge-installer.exe'
-  $f="$env:TEMP\ongrid-edge-installer.exe"
+  $u='https://<host>/edge/windows/nexus-hilbert-edge-installer.exe'
+  $f="$env:TEMP\nexus-hilbert-edge-installer.exe"
   (New-Object Net.WebClient).DownloadFile($u,$f)
   & $f --manager-url https://<host> --enrollment-token <token> --server-edge-addr <host>:40012
   ```
@@ -445,7 +445,7 @@ Windows 插件二进制随 `VERSION` 作为版本化 Release 附件发布，不�
   - `golang.org/x/crypto v0.31.0`、`golang.org/x/sys v0.28.0`、`golang.org/x/net v0.26.0` 等固定为 Go 1.20 可编译版本。
 - **windows_exporter 固定 0.29.2。** 这是 0.30 配置重写前 0.29 分支的最后一个 patch release，保留 `--collectors.enabled` 与复数 `--collector.textfile.directories`；0.29.x 不提供 `--collectors.disabled`，Windows `hostmetrics` 在配置阶段直接拒绝该选项。
 - **mongodb 不进入 Windows 插件集。** 上游 `percona/mongodb_exporter` 0.51.0 只发布 darwin/linux 资产；Windows 的 `databasemetrics` 仅包含 mysql/postgresql/redis，Manager 不得向 Windows Edge 下发 mongodb source。
-- **Windows 安装器引导位置。** 安装器作为版本化附件 `ongrid-edge-windows-amd64-<version>-installer.exe`（配 `.sha256`）发布，并固定暂存为 Manager 的 `windows/ongrid-edge-installer.exe`，UI 从 `https://<host>/edge/windows/ongrid-edge-installer.exe` 下载；manifest 不引用安装器自身。
+- **Windows 安装器引导位置。** 安装器作为版本化附件 `nexus-hilbert-edge-windows-amd64-<version>-installer.exe`（配 `.sha256`）发布，并固定暂存为 Manager 的 `windows/nexus-hilbert-edge-installer.exe`，UI 从 `https://<host>/edge/windows/nexus-hilbert-edge-installer.exe` 下载；manifest 不引用安装器自身。
 - **Windows 发布附件集合。** 每个 `VERSION` Release 同时包含 modern `supervisor`/`worker`/`installer`/5 个插件、legacy `supervisor`/`worker`，以及每个文件的 `.sha256`；`Makefile` 的发布与校验共用 `EDGE_VERSION_ATTACHMENT_NAMES`，避免不可变 Release 的部分发布。
 - **不可变 Release 的发布顺序。** `scripts/publish-cnb-release-attachments.sh` 拒绝向已部分填充的 Release 追加文件；如果某个 tag 在 Windows 制品加入前已经发布且缺少这些文件，不能原地补齐，必须重新切一个版本/tag 再发布。
 - **Windows manifest 生成。** `dist/build-windows-manifest.sh` 在制品暂存后校验扁平 `<component>-windows-amd64[-legacy].exe` 文件集，为每个文件写入 SHA-256、`bin`/`plugins` 目标和 `install_as` 规范名；变体顺序和文件顺序固定，缺任一必需文件即失败。

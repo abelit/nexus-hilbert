@@ -28,7 +28,7 @@ const (
 )
 
 // defaultSearxngURL is the docker-internal address the SearXNG service
-// listens on inside ongrid's compose stack. Falls back to this when no
+// listens on inside nexus-hilbert's compose stack. Falls back to this when no
 // resolver is wired (e.g. unit tests) or when the operator left the
 // URL row empty.
 const defaultSearxngURL = "http://searxng:8080"
@@ -320,7 +320,7 @@ func (s *webSearchSkill) searchSearxng(
 	}
 	// SearXNG checks Accept and rejects bot-like UAs. Set both.
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "ongrid-web-search/1.0 (+https://github.com/abelit/nexus-hilbert)")
+	req.Header.Set("User-Agent", "nexus-hilbert-web-search/1.0 (+https://github.com/abelit/nexus-hilbert)")
 
 	resp, err := client.Do(req)
 	if err != nil {

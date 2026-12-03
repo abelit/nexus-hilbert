@@ -71,9 +71,9 @@ func (e *streamEditor) approvalText(n approvalNotice) string {
 		text += "\n\nTool: " + safeNoticeIdentifier(n.tool)
 	}
 	if english {
-		text += "\n\nReview the operation in Ongrid’s Approvals page. Approval requires an administrator account."
+		text += "\n\nReview the operation in Nexus Hilbert’s Approvals page. Approval requires an administrator account."
 	} else {
-		text += "\n\n请在 Ongrid「待确认」页面查看操作详情，由管理员批准或拒绝。"
+		text += "\n\n请在 Nexus Hilbert「待确认」页面查看操作详情，由管理员批准或拒绝。"
 	}
 	if link := approvalLink(e.publicURL, n.id); link != "" {
 		title := "查看详情并确认"

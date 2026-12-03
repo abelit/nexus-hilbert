@@ -1508,7 +1508,7 @@ func (s *Service) storeManagedCredential(ctx context.Context, role string, crede
 	if err != nil {
 		return "", fmt.Errorf("generate managed Elasticsearch credential name: %w", err)
 	}
-	description := fmt.Sprintf("Managed by Ongrid logs backend (%s credential, generation %d)", role, generation)
+	description := fmt.Sprintf("Managed by Nexus Hilbert logs backend (%s credential, generation %d)", role, generation)
 	if err := store.CreateManaged(ctx, name, elasticsearchCredType, description, credential.fields()); err != nil {
 		return "", fmt.Errorf("store managed Elasticsearch %s credential: %w", role, err)
 	}

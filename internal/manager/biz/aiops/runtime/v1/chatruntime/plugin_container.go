@@ -13,12 +13,12 @@ import (
 
 // PluginManifest is the on-disk shape of `.claude-plugin/plugin.json`
 // (claude-code) and `openclaw.plugin.json` (openclaw).
-// ongrid recognizes both: the former is treated as the canonical, the
-// latter is treated as a superset whose ongrid-irrelevant fields are
+// nexus-hilbert recognizes both: the former is treated as the canonical, the
+// latter is treated as a superset whose nexus-hilbert-irrelevant fields are
 // preserved into UIMetadata["openclaw_legacy"].
 //
 // The struct is deliberately permissive — we model only the fields
-// ongrid currently consumes; any other field is captured into Extras
+// nexus-hilbert currently consumes; any other field is captured into Extras
 // and (for openclaw) routed into Pack.UIMetadata["openclaw_legacy"].
 type PluginManifest struct {
 	ID           string          `json:"id"`
@@ -56,7 +56,7 @@ const (
 // (empty for ContainerBareSkills, which has no manifest). Resolution
 // order: openclaw > claude-plugin > bare-skills > none.
 //
-// ongrid recognizes the openclaw and claude-plugin manifest forms
+// nexus-hilbert recognizes the openclaw and claude-plugin manifest forms
 // plus the bare-skills (skills.sh / vercel-labs/skills) layout
 // where there's no manifest and the pack is just `skills/<name>/SKILL.md`
 // drops under a parent dir.
@@ -523,7 +523,7 @@ func pathSafeUnderRoot(path, resolvedRoot string, warnings *[]LoadWarning) bool 
 }
 
 // parsePluginManifest decodes the manifest JSON and produces a Pack.
-// openclawLegacyKeys are the openclaw-only fields ongrid stuffs into
+// openclawLegacyKeys are the openclaw-only fields nexus-hilbert stuffs into
 // UIMetadata["openclaw_legacy"] for SPA display.
 func parsePluginManifest(raw []byte, kind ContainerKind) (*Pack, []LoadWarning, error) {
 	var manifest PluginManifest

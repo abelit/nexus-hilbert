@@ -42,10 +42,10 @@ export function ServiceSetup({ service, params, onClose }: { service: ApmSummary
   const attributes = [
     ['service.namespace', service.identity.service_namespace],
     ['deployment.environment.name', service.identity.environment],
-    ['service.instance.id', kubernetes ? '$(ONGRID_POD_UID)' : ''],
+    ['service.instance.id', kubernetes ? '$(NEXUS_HILBERT_POD_UID)' : ''],
     ['nexus_hilbert.target.id', kubernetes ? '' : target?.target_id],
     ['container.name', target?.location === 'docker' ? target.instance.container_name : ''],
-    ['service.version', kubernetes && versionField ? '$(ONGRID_SERVICE_VERSION)' : ''],
+    ['service.version', kubernetes && versionField ? '$(NEXUS_HILBERT_SERVICE_VERSION)' : ''],
   ].filter(([, value]) => !!value).map(([key, value]) => `${key}=${kubernetes && (key === 'service.instance.id' || key === 'service.version') ? value : encodeURIComponent(value!).replace(/%3A/g, ':')}`).join(',');
   const values = [
     ['OTEL_SERVICE_NAME', service.identity.service_name],
@@ -55,8 +55,8 @@ export function ServiceSetup({ service, params, onClose }: { service: ApmSummary
   ];
   const shellQuote = (value: string) => `'${value.replace(/'/g, `'"'"'`)}'`;
   const config = kubernetes
-    ? 'env:\n  - name: ONGRID_POD_UID\n    valueFrom:\n      fieldRef:\n        fieldPath: metadata.uid\n' + (versionField ? `  - name: ONGRID_SERVICE_VERSION\n    valueFrom:\n      fieldRef:\n        fieldPath: ${versionField}\n` : '') + values.map(([name, value]) => `  - name: ${name}\n    value: ${JSON.stringify(name === 'OTEL_RESOURCE_ATTRIBUTES' ? value : value.replace(/\$/g, '$$$$'))}`).join('\n')
-    : 'ONGRID_SERVICE_INSTANCE_ID="$(cat /proc/sys/kernel/random/uuid)" || exit 1\n' + values.map(([name, value]) => `export ${name}=${shellQuote(name === 'OTEL_RESOURCE_ATTRIBUTES' ? `${value}${value ? ',' : ''}service.instance.id=` : value)}${name === 'OTEL_RESOURCE_ATTRIBUTES' ? '"$ONGRID_SERVICE_INSTANCE_ID"' : ''}`).join('\n');
+    ? 'env:\n  - name: NEXUS_HILBERT_POD_UID\n    valueFrom:\n      fieldRef:\n        fieldPath: metadata.uid\n' + (versionField ? `  - name: NEXUS_HILBERT_SERVICE_VERSION\n    valueFrom:\n      fieldRef:\n        fieldPath: ${versionField}\n` : '') + values.map(([name, value]) => `  - name: ${name}\n    value: ${JSON.stringify(name === 'OTEL_RESOURCE_ATTRIBUTES' ? value : value.replace(/\$/g, '$$$$'))}`).join('\n')
+    : 'NEXUS_HILBERT_SERVICE_INSTANCE_ID="$(cat /proc/sys/kernel/random/uuid)" || exit 1\n' + values.map(([name, value]) => `export ${name}=${shellQuote(name === 'OTEL_RESOURCE_ATTRIBUTES' ? `${value}${value ? ',' : ''}service.instance.id=` : value)}${name === 'OTEL_RESOURCE_ATTRIBUTES' ? '"$NEXUS_HILBERT_SERVICE_INSTANCE_ID"' : ''}`).join('\n');
   const detected = service.languages ?? [];
   const language = detected.length === 1 ? detected[0] : '';
   const languageGuide = languages.find(([key]) => key === language);

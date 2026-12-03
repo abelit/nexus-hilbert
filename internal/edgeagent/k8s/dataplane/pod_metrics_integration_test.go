@@ -22,7 +22,7 @@ import (
 func TestPodMetricsPreservesTargetInfo(t *testing.T) {
 	binary := envcompat.Get("TEST_OTELCOL_BINARY")
 	if binary == "" {
-		t.Skip("requires the bundled Collector via ONGRID_TEST_OTELCOL_BINARY")
+		t.Skip("requires the bundled Collector via NEXUS_HILBERT_TEST_OTELCOL_BINARY")
 	}
 	var mu sync.Mutex
 	seen := map[string]map[string]string{}

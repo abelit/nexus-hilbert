@@ -26,9 +26,9 @@ const (
 
 // SchemaMeta records one applied CMDB schema generation.
 //
-// The CMDB domain is the only Ongrid bounded context whose tables carry a
+// The CMDB domain is the only Nexus Hilbert bounded context whose tables carry a
 // `c_` prefix and which may be pointed at a database that predates it.
-// nexus-cantor versioned its schema with Alembic; Ongrid has no versioned
+// nexus-cantor versioned its schema with Alembic; Nexus Hilbert has no versioned
 // migration runner (see .go-arch-lint.yml / dbx.RunMigrations), so this
 // table is the minimum needed to answer "which lineage is this database in?"
 // when an operator reports a problem.
@@ -42,7 +42,7 @@ type SchemaMeta struct {
 	AppliedAt  time.Time    `gorm:"not null;index:idx_c_schema_meta_applied,sort:desc"                    json:"applied_at"`
 }
 
-// TableName pins the table name. The c_ prefix is not cosmetic: Ongrid
+// TableName pins the table name. The c_ prefix is not cosmetic: Nexus Hilbert
 // already owns unprefixed `relations` and `relation_types` (manager/topology),
 // which collide with nexus-cantor's c_ci_relations / c_relation_types if the
 // prefix is dropped. Keeping the prefix also leaves the door open to adopting

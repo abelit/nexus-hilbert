@@ -40,7 +40,7 @@ func (m *v2MCPReviewModel) Generate(_ context.Context, input []*schema.Message, 
 		if msg.Role == schema.Tool {
 			var result struct {
 				Clusters []string                              `json:"clusters"`
-				Approval struct{ ID, Decision, Status string } `json:"_ongrid_approval"`
+				Approval struct{ ID, Decision, Status string } `json:"_nexus_hilbert_approval"`
 			}
 			if err := json.Unmarshal([]byte(msg.Content), &result); err == nil {
 				m.sawResult = len(result.Clusters) == 1 && result.Clusters[0] == "test" && result.Approval.ID != "" && result.Approval.Decision == "approved" && result.Approval.Status == "executed"

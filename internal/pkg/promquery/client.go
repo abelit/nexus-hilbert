@@ -120,7 +120,7 @@ func (c *Client) QueryRange(ctx context.Context, expr string, start, end time.Ti
 }
 
 // Alert is one Prometheus active alert. The label/annotation maps stay raw:
-// rules managed outside ongrid may carry any labels.
+// rules managed outside nexus-hilbert may carry any labels.
 type Alert struct {
 	Labels      map[string]string `json:"labels"`
 	Annotations map[string]string `json:"annotations"`
@@ -141,7 +141,7 @@ func (c *Client) Alerts(ctx context.Context) ([]Alert, error) {
 		return nil, fmt.Errorf("promquery: build alerts request: %w", err)
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "ongrid-promquery/0.1")
+	req.Header.Set("User-Agent", "nexus-hilbert-promquery/0.1")
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("promquery: alerts: %w", err)
@@ -201,7 +201,7 @@ func (c *Client) do(ctx context.Context, path string, q url.Values) (*InstantRes
 		return nil, fmt.Errorf("promquery: build request: %w", err)
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "ongrid-promquery/0.1")
+	req.Header.Set("User-Agent", "nexus-hilbert-promquery/0.1")
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {

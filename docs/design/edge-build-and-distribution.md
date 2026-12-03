@@ -13,7 +13,7 @@
                                                                     ▼
                                        /usr/share/nginx/html/edge/（nginx /edge/）
                                                                     │
-                              节点脚本（install.sh / ongrid-edge-installer.exe）
+                              节点脚本（install.sh / nexus-hilbert-edge-installer.exe）
                                                                     ▼
                                           /usr/local/... 或 C:\Program Files\...
 ```
@@ -24,11 +24,11 @@
 
 | 平台 / 变体 | Make 入口 | 工具链 | 产物 |
 | --- | --- | --- | --- |
-| linux/amd64 | `make build-edge-linux-amd64` | `go 1.25.0`（go.mod），`CGO_ENABLED=0` | `bin/linux-amd64/ongrid-edge` |
-| linux/arm64 | `make build-edge-linux-arm64` | 同上 | `bin/linux-arm64/ongrid-edge` |
-| windows modern | `make build-edge-windows-amd64` | 同上 | `bin/windows-amd64/ongrid-edge-supervisor.exe`、`ongrid-edge-worker.exe` |
+| linux/amd64 | `make build-edge-linux-amd64` | `go 1.25.0`（go.mod），`CGO_ENABLED=0` | `bin/linux-amd64/nexus-hilbert-edge` |
+| linux/arm64 | `make build-edge-linux-arm64` | 同上 | `bin/linux-arm64/nexus-hilbert-edge` |
+| windows modern | `make build-edge-windows-amd64` | 同上 | `bin/windows-amd64/nexus-hilbert-edge-supervisor.exe`、`nexus-hilbert-edge-worker.exe` |
 | windows legacy（2008 R2） | `make build-edge-windows-legacy-amd64` | `GOTOOLCHAIN=go1.20.14` + 兼容层 | `bin/legacy-windows-amd64/*.exe`（PE 子系统 6.01） |
-| windows 安装器 | `make build-edge-windows-installer` | 独立模块 `tools/windows-installer`（`go 1.20`） | `bin/windows-amd64/ongrid-edge-installer.exe` |
+| windows 安装器 | `make build-edge-windows-installer` | 独立模块 `tools/windows-installer`（`go 1.20`） | `bin/windows-amd64/nexus-hilbert-edge-installer.exe` |
 | darwin | `make build-edge-darwin-*` | 同上 | 不进入发布附件 |
 
 公共参数：`-trimpath -ldflags "-s -w -X main.version=$VERSION"`，版本来自仓库根 `VERSION`。
@@ -68,9 +68,9 @@
 
 | 类别 | 文件名 |
 | --- | --- |
-| Linux 主程序 | `ongrid-edge-linux-amd64-<VERSION>`、`ongrid-edge-linux-arm64-<VERSION>` |
-| Windows modern | `ongrid-edge-windows-amd64-<VERSION>-{supervisor,worker,installer}.exe` 及同前缀的 `windows_exporter.exe`、`otelcol-contrib.exe`、`mysqld_exporter.exe`、`postgres_exporter.exe`、`redis_exporter.exe` |
-| Windows legacy | `ongrid-edge-legacy-windows-amd64-<VERSION>-{supervisor,worker}.exe` |
+| Linux 主程序 | `nexus-hilbert-edge-linux-amd64-<VERSION>`、`nexus-hilbert-edge-linux-arm64-<VERSION>` |
+| Windows modern | `nexus-hilbert-edge-windows-amd64-<VERSION>-{supervisor,worker,installer}.exe` 及同前缀的 `windows_exporter.exe`、`otelcol-contrib.exe`、`mysqld_exporter.exe`、`postgres_exporter.exe`、`redis_exporter.exe` |
+| Windows legacy | `nexus-hilbert-edge-legacy-windows-amd64-<VERSION>-{supervisor,worker}.exe` |
 
 每个附件生成 `.sha256` sidecar。
 
@@ -90,7 +90,7 @@
 ```
 edge/
 ├── install.sh  uninstall.sh  apply-pending-upgrade.sh
-├── ongrid-edge-linux-{amd64,arm64}
+├── nexus-hilbert-edge-linux-{amd64,arm64}
 ├── node_exporter-linux-<arch>
 ├── process_exporter-linux-<arch>
 ├── otelcol-contrib-linux-<arch>
@@ -98,12 +98,12 @@ edge/
 ├── obi-linux-<arch>  obi.NOTICES-linux-<arch>
 ├── edge-assets-linux-<arch>.ref
 └── windows/                           # 扁平命名，与 Linux 的 <component>-<os>-<arch> 一致
-    ├── ongrid-edge-installer.exe
+    ├── nexus-hilbert-edge-installer.exe
     ├── manifest.json                  # 由 dist/build-windows-manifest.sh 生成
-    ├── ongrid-edge-supervisor-windows-amd64.exe
-    ├── ongrid-edge-worker-windows-amd64.exe
-    ├── ongrid-edge-supervisor-legacy-windows-amd64.exe
-    ├── ongrid-edge-worker-legacy-windows-amd64.exe
+    ├── nexus-hilbert-edge-supervisor-windows-amd64.exe
+    ├── nexus-hilbert-edge-worker-windows-amd64.exe
+    ├── nexus-hilbert-edge-supervisor-legacy-windows-amd64.exe
+    ├── nexus-hilbert-edge-worker-legacy-windows-amd64.exe
     ├── windows_exporter-windows-amd64.exe
     ├── otelcol-contrib-windows-amd64.exe
     ├── mysqld_exporter-windows-amd64.exe
@@ -111,7 +111,7 @@ edge/
     └── redis_exporter-windows-amd64.exe
 ```
 
-manifest 的每个条目用 `path`（扁平文件名）下载、用 `install_as`（如 `ongrid-edge-supervisor.exe`）落盘；插件文件由两个变体共用。
+manifest 的每个条目用 `path`（扁平文件名）下载、用 `install_as`（如 `nexus-hilbert-edge-supervisor.exe`）落盘；插件文件由两个变体共用。
 
 nginx 路由（`deploy/install/nginx.conf`）：
 
@@ -128,12 +128,12 @@ location /edge/windows/       { alias /usr/share/nginx/html/edge/windows/; }
 
 | 内容 | 路径 |
 | --- | --- |
-| 主程序 | `/usr/local/bin/ongrid-edge` |
-| 插件二进制 | `/usr/local/lib/ongrid-edge/<name>`（含 `apply-pending-upgrade.sh`） |
-| 凭据 / 配置 | `/etc/ongrid-edge/ongrid-edge.env`（0640，secret 明文） |
-| 状态 / 升级暂存 | `/var/lib/ongrid-edge/`、`.upgrade/incoming` + `MANIFEST.txt` |
-| 日志 | `/var/log/ongrid-edge/` + journald |
-| systemd | `/etc/systemd/system/ongrid-edge.service`、`ongrid-edge-upgrade.service` |
+| 主程序 | `/usr/local/bin/nexus-hilbert-edge` |
+| 插件二进制 | `/usr/local/lib/nexus-hilbert-edge/<name>`（含 `apply-pending-upgrade.sh`） |
+| 凭据 / 配置 | `/etc/nexus-hilbert-edge/nexus-hilbert-edge.env`（0640，secret 明文） |
+| 状态 / 升级暂存 | `/var/lib/nexus-hilbert-edge/`、`.upgrade/incoming` + `MANIFEST.txt` |
+| 日志 | `/var/log/nexus-hilbert-edge/` + journald |
+| systemd | `/etc/systemd/system/nexus-hilbert-edge.service`、`nexus-hilbert-edge-upgrade.service` |
 
 在线安装（`install.sh`）：主程序、升级钩子、9 个插件逐个从 `/edge/` 下载；插件是 best-effort，缺失只告警。
 离线安装（`build-edge-bundle.sh` → `install-edge.sh`）：按 `MANIFEST.txt`（`sha256 mode src dest`）安装到相同路径。
@@ -142,13 +142,13 @@ location /edge/windows/       { alias /usr/share/nginx/html/edge/windows/; }
 
 | 内容 | 路径 |
 | --- | --- |
-| 主程序 | `C:\Program Files\ongrid-edge\bin\{ongrid-edge-supervisor.exe, ongrid-edge-worker.exe}` |
-| 插件 | `C:\Program Files\ongrid-edge\plugins\*.exe` |
-| 凭据 | `C:\ProgramData\ongrid-edge\secrets.enc`（DPAPI 机器作用域）+ 服务 Environment |
-| 状态 / 升级暂存 | `C:\ProgramData\ongrid-edge\{plugins,upgrade,health.json,*.log}` |
-| SCM | 服务名 `ongrid-edge`，LocalSystem，auto start |
+| 主程序 | `C:\Program Files\nexus-hilbert-edge\bin\{nexus-hilbert-edge-supervisor.exe, nexus-hilbert-edge-worker.exe}` |
+| 插件 | `C:\Program Files\nexus-hilbert-edge\plugins\*.exe` |
+| 凭据 | `C:\ProgramData\nexus-hilbert-edge\secrets.enc`（DPAPI 机器作用域）+ 服务 Environment |
+| 状态 / 升级暂存 | `C:\ProgramData\nexus-hilbert-edge\{plugins,upgrade,health.json,*.log}` |
+| SCM | 服务名 `nexus-hilbert-edge`，LocalSystem，auto start |
 
-安装器（`ongrid-edge-installer.exe`）按 `manifest.json` 校验 SHA-256 后落盘，再调 `supervisor.exe --install --config-file` 完成服务注册；没有离线包。
+安装器（`nexus-hilbert-edge-installer.exe`）按 `manifest.json` 校验 SHA-256 后落盘，再调 `supervisor.exe --install --config-file` 完成服务注册；没有离线包。
 
 ## 7. 脚本安装入口
 
@@ -165,7 +165,7 @@ curl -k -sSL https://<manager>/edge/install.sh | bash -s -- \
 Windows：
 
 ```powershell
-.\ongrid-edge-installer.exe --manager-url https://<manager> `
+.\nexus-hilbert-edge-installer.exe --manager-url https://<manager> `
   --enrollment-token <token> --server-edge-addr <host>:40012 `
   --tls-insecure --variant auto
 ```
@@ -173,9 +173,9 @@ Windows：
 单独拉取组件（自定义脚本时）：
 
 ```bash
-curl -kfL -o /usr/local/lib/ongrid-edge/node_exporter \
+curl -kfL -o /usr/local/lib/nexus-hilbert-edge/node_exporter \
   https://<manager>/edge/node_exporter-linux-amd64
-chmod 0755 /usr/local/lib/ongrid-edge/node_exporter
+chmod 0755 /usr/local/lib/nexus-hilbert-edge/node_exporter
 ```
 
 ### 7.1 内网 / 外网安装地址（UI 配置）
@@ -184,8 +184,8 @@ chmod 0755 /usr/local/lib/ongrid-edge/node_exporter
 
 | category | key | 含义 |
 | --- | --- | --- |
-| `edge` | `install_internal_url` | 内网主机使用的基地址，例如 `https://ongrid.intra` |
-| `edge` | `install_external_url` | 外网主机使用的基地址，例如 `https://ongrid.example.com` |
+| `edge` | `install_internal_url` | 内网主机使用的基地址，例如 `https://nexus-hilbert.intra` |
+| `edge` | `install_external_url` | 外网主机使用的基地址，例如 `https://nexus-hilbert.example.com` |
 
 - 值必须是 `http(s)://host[:port]`，不允许路径、凭据、query、fragment；空值表示未配置。
 - 两个都配置时，设备页与集群接入弹窗的安装命令会出现“内网 / 外网”切换；只配置一个时直接使用它；都不配置时回退到浏览器当前地址（历史行为）。
@@ -197,21 +197,21 @@ chmod 0755 /usr/local/lib/ongrid-edge/node_exporter
 ```nginx
 server {
     listen 443 ssl;
-    server_name ongrid.intra;          # 内网镜像域名
+    server_name nexus-hilbert.intra;          # 内网镜像域名
     # ssl_certificate / ssl_certificate_key ...
 
     location /edge/ {
-        alias /srv/ongrid-edge/edge/;  # 方案 A 准备的制品树
+        alias /srv/nexus-hilbert-edge/edge/;  # 方案 A 准备的制品树
     }
     location / {
-        proxy_pass https://ongrid.internal;   # Manager 前端
+        proxy_pass https://nexus-hilbert.internal;   # Manager 前端
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 }
 ```
 
-配置完成后把 `install_internal_url` 设为 `https://ongrid.intra`，用该域名打开控制台时安装命令会自动选中“内网”。
+配置完成后把 `install_internal_url` 设为 `https://nexus-hilbert.intra`，用该域名打开控制台时安装命令会自动选中“内网”。
 
 ## 8. 已知差异与约束
 
@@ -251,7 +251,7 @@ server {
 
 在 GNOME Boxes `win2k25`（实际为 Windows Server 2016，10.0.14393）用 modern 变体验证：
 
-- 安装器退出码 0，服务 `ongrid-edge` RUNNING；
+- 安装器退出码 0，服务 `nexus-hilbert-edge` RUNNING；
 - worker 从 `secrets.enc` 成功加载 token；
 - Frontier `edge online, edgeID 8`，Manager `edges` 表 `status=online`、`agent_version=v0.20.0`；
 - 安装过程发现并修复两个代码缺陷：ACL 校验误读 `DACL()` 返回值、DPAPI 机器作用域 flag 写成 `0x1`（应为 `0x4`）。

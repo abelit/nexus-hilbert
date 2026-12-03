@@ -252,7 +252,7 @@ across sections.
 - **G.1.1** `□` Port-conflict preflight
   - `ss -tlnp | grep :443` first
   - auto-bump to `8443` / `8080` on collision
-  - propagate to `ONGRID_PUBLIC_URL`
+  - propagate to `NEXUS_HILBERT_PUBLIC_URL`
 - **G.1.2** `□` Co-tenant vs sole-tenant prompt
   - preflight asks whether this box runs other web services
   - answer drives port and public-URL choice

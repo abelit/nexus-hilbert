@@ -328,7 +328,7 @@ grep -Fq '"$INSTALL_DIR"/nexus-hilbert-v*-linux.tar.xz' "$upgrade_script" \
 grep -Fq '"$INSTALL_DIR"/nexus-hilbert-v*-linux-*.tar.xz' "$upgrade_script" \
     || fail "upgrade.sh no longer includes legacy architecture-specific xz packages in cleanup"
 for persistent_dir in mysql prometheus loki tempo grafana skills pages packet-captures chat-attachments tool-results workspace tools; do
-    if grep -Eq "chown -R .*ONGRID_DATA_DIR/${persistent_dir}" "$upgrade_script"; then
+    if grep -Eq "chown -R .*NEXUS_HILBERT_DATA_DIR/${persistent_dir}" "$upgrade_script"; then
         fail "upgrade.sh directly recurses through $persistent_dir outside the repair helper"
     fi
 done

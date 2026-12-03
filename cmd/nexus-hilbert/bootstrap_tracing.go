@@ -38,7 +38,7 @@ func bootstrapTracing(rootCtx context.Context, log *slog.Logger, cleanup *startu
 		}
 	}
 	otelShutdown, err := tracing.Init(rootCtx, tracing.Config{
-		ServiceName:      "ongrid-manager",
+		ServiceName:      "nexus-hilbert-manager",
 		ServiceNamespace: "nexus-hilbert",
 		Environment:      "internal",
 		Endpoint:         otelEndpoint,

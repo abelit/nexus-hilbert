@@ -21,7 +21,7 @@ import (
 // main process, so both the launcher and simulated OBI run in child processes.
 func TestK8sHostCapabilitiesSurviveJVMAttach(t *testing.T) {
 	if envcompat.Get("TEST_K8S_CAPABILITIES") != "1" {
-		t.Skip("requires Linux node capabilities; set ONGRID_TEST_K8S_CAPABILITIES=1")
+		t.Skip("requires Linux node capabilities; set NEXUS_HILBERT_TEST_K8S_CAPABILITIES=1")
 	}
 	const phaseEnv = "NEXUS_HILBERT_TEST_K8S_CAPABILITIES_PHASE"
 	const uidEnv = "NEXUS_HILBERT_TEST_K8S_CAPABILITIES_UID"

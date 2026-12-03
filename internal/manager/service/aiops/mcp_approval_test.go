@@ -125,7 +125,7 @@ func TestMCPApprovalLifecycle(t *testing.T) {
 				}
 				if decision == "approve" || decision == "failure" {
 					var result struct {
-						Approval struct{ ID, Decision, Status string } `json:"_ongrid_approval"`
+						Approval struct{ ID, Decision, Status string } `json:"_nexus_hilbert_approval"`
 					}
 					if err := json.Unmarshal([]byte(got.result), &result); err != nil {
 						t.Fatal(err)

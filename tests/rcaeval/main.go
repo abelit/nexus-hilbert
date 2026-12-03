@@ -74,7 +74,7 @@ func command() error {
 	if *mode == "live" {
 		key := envFirst("RCA_EVAL_API_KEY", "NEXUS_HILBERT_OPENAI_API_KEY", "OPENAI_API_KEY")
 		if cfg.Model == "" || cfg.BaseURL == "" || key == "" {
-			return fmt.Errorf("live mode needs model, base URL and RCA_EVAL_API_KEY (or ONGRID_OPENAI_API_KEY / OPENAI_API_KEY)")
+			return fmt.Errorf("live mode needs model, base URL and RCA_EVAL_API_KEY (or NEXUS_HILBERT_OPENAI_API_KEY / OPENAI_API_KEY)")
 		}
 		u, err := url.Parse(cfg.BaseURL)
 		if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "https" && u.Scheme != "http") {

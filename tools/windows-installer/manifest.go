@@ -57,11 +57,11 @@ type MinOS struct {
 // File is one artifact within a variant.
 //
 // Path is the flat filename served under /edge/windows/ (for example
-// ongrid-edge-supervisor-windows-amd64.exe). InstallAs is the canonical
+// nexus-hilbert-edge-supervisor-windows-amd64.exe). InstallAs is the canonical
 // filename the installer writes into the destination directory; it defaults
 // to the last path element when omitted. The two differ because the flat
 // distribution names carry the OS/arch (and legacy) tag while the installed
-// service relies on fixed filenames such as ongrid-edge-supervisor.exe.
+// service relies on fixed filenames such as nexus-hilbert-edge-supervisor.exe.
 type File struct {
 	Path      string `json:"path"`
 	SHA256    string `json:"sha256"`

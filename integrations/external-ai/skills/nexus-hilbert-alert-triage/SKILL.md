@@ -1,11 +1,11 @@
 ---
-name: ongrid-alert-triage
-description: 用已配置的 Ongrid MCP 排查指定告警，关联设备、指标和有授权的日志链路，并说明证据与数据缺口。
+name: nexus-hilbert-alert-triage
+description: 用已配置的 Nexus Hilbert MCP 排查指定告警，关联设备、指标和有授权的日志链路，并说明证据与数据缺口。
 ---
 
-# Ongrid 告警排查
+# Nexus Hilbert 告警排查
 
-使用客户端已经配置的 Ongrid MCP；工具名前缀可能随客户端变化，以 tools/list 的实际名称和 schema 为准。缺少工具时说明对应能力未授权或未配置，不绕过服务端调用其他入口。
+使用客户端已经配置的 Nexus Hilbert MCP；工具名前缀可能随客户端变化，以 tools/list 的实际名称和 schema 为准。缺少工具时说明对应能力未授权或未配置，不绕过服务端调用其他入口。
 
 1. 明确事件或时间窗，用 query_incidents 定位候选，再用 get_incident_detail 读取选中 ID 的详情和 revision。
 2. 使用返回的 DeviceID 定位设备；不要把 EdgeID 当成 DeviceID。get_host_summary 需要明确设备列表及设备、告警读取权限。

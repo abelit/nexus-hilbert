@@ -7,10 +7,10 @@ import (
 	"encoding/json"
 )
 
-// BaseTool is ongrid's eino-aligned tool surface. The signature mirrors
+// BaseTool is nexus-hilbert's eino-aligned tool surface. The signature mirrors
 // cloudwego/eino's `tool.BaseTool` + `tool.InvokableTool` (combined here
 // for ergonomic reasons; eino splits them so a tool can advertise its
-// schema without being executable, but every ongrid tool is invokable so
+// schema without being executable, but every nexus-hilbert tool is invokable so
 // we collapse). When PR-N of swaps in cloudwego/eino, this
 // interface becomes a thin alias; callsites do not change.
 //
@@ -69,7 +69,7 @@ type ToolInfo struct {
 	// Class records the tool's effect on the world. Used by the agent
 	// loop / future SOP gating to decide whether double-sign is required.
 	//   - "read" — pure read; default for query_* tools
-	//   - "write" — mutates ongrid state (e.g. silence an alert)
+	//   - "write" — mutates nexus-hilbert state (e.g. silence an alert)
 	//   - "destructive" — mutates external state (e.g. restart a service)
 	Class string
 

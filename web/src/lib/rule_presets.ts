@@ -95,14 +95,14 @@ const PRESET_DEFS: RulePresetDef[] = [
     nameEn: 'Edge agent unreachable',
     hintZh: 'Prom scrape 边缘 agent /metrics 失败。和 edge_last_seen_seconds_ago 互补——前者基于 Prom scrape，后者基于 manager-side last_seen 状态。',
     hintEn: 'Prom scrape of edge agent /metrics fails. Complements edge_last_seen_seconds_ago: scrape vs. manager-side last_seen.',
-    exprPreview: 'up{job="ongrid-edge"} == 0',
+    exprPreview: 'up{job="nexus-hilbert-edge"} == 0',
     group: '平台健康',
     draftBase: {
       kind: 'metric_raw',
       severity: 'critical',
       scope_type: 'global',
       enabled: true,
-      spec: { expr: 'up{job="ongrid-edge"} == 0' },
+      spec: { expr: 'up{job="nexus-hilbert-edge"} == 0' },
     },
   },
   {

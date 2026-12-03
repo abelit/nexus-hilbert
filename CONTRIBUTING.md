@@ -22,8 +22,8 @@ cp deploy/.env.example deploy/.env   # set admin account + one model API key
 make compose-up                      # make compose-down to stop
 
 # Build binaries
-make build              # ongrid + ongrid-edge
-make build-ongrid-edge  # just the edge agent
+make build              # nexus-hilbert + nexus-hilbert-edge
+make build-nexus-hilbert-edge  # just the edge agent
 
 # Frontend
 cd web && npm install && npm run build

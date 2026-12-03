@@ -130,7 +130,7 @@ func TestSSEHandler_TopLevelErrorEmitsError(t *testing.T) {
 	t.Parallel()
 	cap := &captureSSE{}
 	h := NewSSEHandler(cap.emit)
-	graphInfo := &callbacks.RunInfo{Name: "OngridReActAgent", Component: components.Component("Graph")}
+	graphInfo := &callbacks.RunInfo{Name: "NexusHilbertReActAgent", Component: components.Component("Graph")}
 	h.OnError(context.Background(), graphInfo, errors.New("graph went bad"))
 	if !cap.hasType(SSEEventError) {
 		t.Fatalf("expected error event, got %+v", cap.snapshot())
@@ -141,7 +141,7 @@ func TestSSEHandler_GraphEndEmitsDone(t *testing.T) {
 	t.Parallel()
 	cap := &captureSSE{}
 	h := NewSSEHandler(cap.emit)
-	graphInfo := &callbacks.RunInfo{Name: "OngridReActAgent", Component: components.Component("Graph")}
+	graphInfo := &callbacks.RunInfo{Name: "NexusHilbertReActAgent", Component: components.Component("Graph")}
 	h.OnEnd(context.Background(), graphInfo, nil)
 	if !cap.hasType(SSEEventDone) {
 		t.Fatalf("expected done event, got %+v", cap.snapshot())

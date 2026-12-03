@@ -16,7 +16,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/toolcapture"
 )
 
-const AllPagesArgument = "ongrid_all_pages"
+const AllPagesArgument = "nexus_hilbert_all_pages"
 
 // Legacy servers often omit annotations. Only an explicit query verb can
 // opt such a tool into repeated execution; substring classification alone is too broad.
@@ -78,7 +78,7 @@ func (t Tool) ChatInputSchema() json.RawMessage {
 	if json.Unmarshal(schema, &s) != nil || json.Unmarshal(s["properties"], &props) != nil {
 		return schema
 	}
-	props[AllPagesArgument] = json.RawMessage(`{"type":"object","description":"For a complete list or count, pass {} on the first query. Ongrid follows pages of a unique record array and returns the records at /structuredContent/rows. Omit for a single page. Use the returned candidate paths if the source is ambiguous.","properties":{"rows_pointer":{"type":"string","description":"Explicit array path relative to structuredContent or a decoded JSON text block. Use an empty string for the document root."},"text_pointer":{"type":"string","description":"Select a specific /content/N/text block when multiple blocks carry the requested rows."},"total_pointer":{"type":"string","description":"Upstream total if nonstandard; total, totalCount and total_count are detected"},"next_pointer":{"type":"string","description":"Upstream continuation if nonstandard; nextCursor, next_cursor and nextPageToken are detected"},"id_pointer":{"type":"string","description":"Unique row identifier within each record, when known"}},"additionalProperties":false}`)
+	props[AllPagesArgument] = json.RawMessage(`{"type":"object","description":"For a complete list or count, pass {} on the first query. Nexus Hilbert follows pages of a unique record array and returns the records at /structuredContent/rows. Omit for a single page. Use the returned candidate paths if the source is ambiguous.","properties":{"rows_pointer":{"type":"string","description":"Explicit array path relative to structuredContent or a decoded JSON text block. Use an empty string for the document root."},"text_pointer":{"type":"string","description":"Select a specific /content/N/text block when multiple blocks carry the requested rows."},"total_pointer":{"type":"string","description":"Upstream total if nonstandard; total, totalCount and total_count are detected"},"next_pointer":{"type":"string","description":"Upstream continuation if nonstandard; nextCursor, next_cursor and nextPageToken are detected"},"id_pointer":{"type":"string","description":"Unique row identifier within each record, when known"}},"additionalProperties":false}`)
 	s["properties"], _ = json.Marshal(props)
 	out, _ := json.Marshal(s)
 	return out
@@ -102,7 +102,7 @@ func decodePlan(args map[string]any) (collectionPlan, error) {
 	}
 	var fields map[string]json.RawMessage
 	if json.Unmarshal(raw, &fields) != nil || fields == nil {
-		return plan, fmt.Errorf("ongrid_all_pages must be an object")
+		return plan, fmt.Errorf("nexus_hilbert_all_pages must be an object")
 	}
 	plan.discover = fields["rows_pointer"] == nil
 	if string(fields["rows_pointer"]) == "null" {

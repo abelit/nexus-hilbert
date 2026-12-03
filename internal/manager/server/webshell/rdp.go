@@ -246,7 +246,7 @@ func (streamConn) SetWriteDeadline(time.Time) error { return nil }
 
 type streamAddr string
 
-func (a streamAddr) Network() string { return "ongrid-tunnel" }
+func (a streamAddr) Network() string { return "nexus-hilbert-tunnel" }
 func (a streamAddr) String() string  { return string(a) }
 
 // relayRDP pumps plaintext RDP bytes between the browser WebSocket and the

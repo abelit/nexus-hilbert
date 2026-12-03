@@ -17,7 +17,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
-const promTicketCookie = "ongrid_prom_ticket"
+const promTicketCookie = "nexus_hilbert_prom_ticket"
 
 // maxExprBytes caps the PromQL expression so an authenticated user can't
 // pin Prom with a multi-MB query body. 4 KiB matches the existing

@@ -41,7 +41,7 @@ func buildHTTPServers(cfg *config.Config, log *slog.Logger, reg *prometheus.Regi
 	// reused; nil-safe even when tracing.Init returned a no-op tracer
 	// provider (otel global stays as the default no-op).
 	otelhttpmw := func(next http.Handler) http.Handler {
-		return otelhttp.NewHandler(next, "ongrid-manager",
+		return otelhttp.NewHandler(next, "nexus-hilbert-manager",
 			otelhttp.WithFilter(managermiddleware.ShouldTraceHTTPRequest),
 			otelhttp.WithSpanNameFormatter(func(_ string, r *http.Request) string {
 				if route := chi.RouteContext(r.Context()).RoutePattern(); route != "" {

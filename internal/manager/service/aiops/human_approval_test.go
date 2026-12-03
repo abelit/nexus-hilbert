@@ -142,7 +142,7 @@ func TestHumanApprovalBrokerReturnsDecisionEvidenceAfterApproval(t *testing.T) {
 		}
 		var result struct {
 			OK       bool                                  `json:"ok"`
-			Approval struct{ ID, Decision, Status string } `json:"_ongrid_approval"`
+			Approval struct{ ID, Decision, Status string } `json:"_nexus_hilbert_approval"`
 		}
 		if err := json.Unmarshal([]byte(got.value), &result); err != nil {
 			t.Fatal(err)

@@ -24,7 +24,7 @@ var DescribeK8sResourceSchema = json.RawMessage(`{
     "cluster_id": {
       "type": "integer",
       "minimum": 1,
-      "description": "Kubernetes cluster id in ongrid."
+      "description": "Kubernetes cluster id in Nexus Hilbert."
     },
     "kind": {
       "type": "string",

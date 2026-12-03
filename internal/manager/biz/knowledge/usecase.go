@@ -2400,7 +2400,7 @@ func (u *Usecase) buildGitAuthEnv(ctx context.Context, repoURL string) ([]string
 // at them. Returns the env + a cleanup func that removes both files.
 func buildSSHEnv(identity *model.SSHIdentity) ([]string, func(), error) {
 	noop := func() {}
-	keyFile, err := os.CreateTemp("", "ongrid-sshkey-*")
+	keyFile, err := os.CreateTemp("", "nexus-hilbert-sshkey-*")
 	if err != nil {
 		return nil, noop, fmt.Errorf("write ssh key tempfile: %w", err)
 	}
@@ -2423,7 +2423,7 @@ func buildSSHEnv(identity *model.SSHIdentity) ([]string, func(), error) {
 		return nil, noop, fmt.Errorf("chmod ssh key: %w", err)
 	}
 
-	khFile, err := os.CreateTemp("", "ongrid-known_hosts-*")
+	khFile, err := os.CreateTemp("", "nexus-hilbert-known_hosts-*")
 	if err != nil {
 		_ = os.Remove(keyFile.Name())
 		return nil, noop, fmt.Errorf("write known_hosts tempfile: %w", err)

@@ -126,7 +126,7 @@ func toDTO(rt citypemodel.RelationType) relationTypeDTO {
 	return dto
 }
 
-// listResponse follows Ongrid's list convention: {items, total}. cantor
+// listResponse follows Nexus Hilbert's list convention: {items, total}. cantor
 // returned a bare JSON array here; the port uses the house shape because the
 // consumer is being rewritten anyway and AGENTS.md fixes the convention for
 // list endpoints.

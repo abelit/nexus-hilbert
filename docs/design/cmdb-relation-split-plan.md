@@ -5,7 +5,7 @@
 ## 命令
 
 ```bash
-ongrid-cmdb --plan-relation-split
+nexus-hilbert-cmdb --plan-relation-split
 ```
 
 命令会先执行幂等迁移，再输出 JSON 并退出，不启动 HTTP 服务。
@@ -91,10 +91,10 @@ ongrid-cmdb --plan-relation-split
 
 ```bash
 # 只报告，不写
-ongrid-cmdb --split-relations --dry-run
+nexus-hilbert-cmdb --split-relations --dry-run
 
 # 真实执行（单事务）
-ongrid-cmdb --split-relations
+nexus-hilbert-cmdb --split-relations
 ```
 
 执行内容：
@@ -130,10 +130,10 @@ ongrid-cmdb --split-relations
 
 ```bash
 # 只报告缺少哪些类型
-ongrid-cmdb --ensure-relation-vocabulary --dry-run
+nexus-hilbert-cmdb --ensure-relation-vocabulary --dry-run
 
 # 创建缺失的类型（单事务）
-ongrid-cmdb --ensure-relation-vocabulary
+nexus-hilbert-cmdb --ensure-relation-vocabulary
 ```
 
 命令按 `internal/cmdb/biz/ci.TargetRelationTypes()` 创建缺失类型，写入 category、direction、propagates、weight、inverse_of、transitive、显示名和 revision；已存在的行（topocortex 同步、运营编辑或早先拆分创建）不覆盖，可重复执行。

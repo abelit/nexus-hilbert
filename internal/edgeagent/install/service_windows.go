@@ -56,7 +56,7 @@ func (sc *SCServiceController) Create(binPath string) error {
 	cmd := exec.Command(exe, "create", sc.name,
 		"binPath=", binPath,
 		"start=", "auto",
-		"DisplayName=", "Ongrid Edge Agent",
+		"DisplayName=", serviceDisplayName,
 	)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		// Reinstall over an existing service: 1073 / ERROR_SERVICE_EXISTS is
@@ -114,7 +114,7 @@ func (sc *SCServiceController) ConfigureRecovery() error {
 	return nil
 }
 
-// ConfigureDefenderExclusion 为 ongrid 目录添加 Windows Defender exclusion。
+// ConfigureDefenderExclusion 为 nexus-hilbert 目录添加 Windows Defender exclusion。
 // 仅在 Windows Server with Defender 时生效；
 // 第三方 AV 或 Defender 已禁用时返回 error，调用方仅 warn 不阻断。
 //

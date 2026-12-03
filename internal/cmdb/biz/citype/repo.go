@@ -54,7 +54,7 @@ type Repo interface {
 //
 // The batch methods exist because cantor's list path resolved each row's
 // unique/show attribute and inheritance parents through a Redis-backed cache
-// (AttributeCache, CITypeCache). Ongrid has no Redis, so the equivalent work
+// (AttributeCache, CITypeCache). Nexus Hilbert has no Redis, so the equivalent work
 // must be done in a bounded number of queries rather than one per row — see
 // Usecase.List. That is why this port exposes explicit batch reads instead of
 // only the obvious per-entity ones.
@@ -127,7 +127,7 @@ type CreateTypeInput struct {
 	// ParentIDs are the CI types this one inherits from.
 	ParentIDs []model.ID
 
-	// Actor is the Ongrid user id recorded as the type's owner and on the
+	// Actor is the Nexus Hilbert user id recorded as the type's owner and on the
 	// history row.
 	Actor model.ID
 }

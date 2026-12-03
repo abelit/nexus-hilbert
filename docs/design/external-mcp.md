@@ -91,7 +91,7 @@ HTTP 64 KiB，参数 60 KiB，持久写请求 48 KiB；查询 20 秒，HTTP 25 �
 
 拒绝指标分别使用 authentication_rate_limit、identity_concurrency、global_concurrency 和 write_rate_limit，便于区分故障来源。并发拒绝仍返回 429 和 Retry-After；权限、高风险确认、幂等、审计、超时和请求大小限制保持不变。
 
-新增低基数指标：ongrid_external_mcp_calls_total、ongrid_external_mcp_call_duration_seconds、ongrid_external_mcp_rejections_total、ongrid_external_mcp_result_bytes。认证/限流失败不包含请求凭证；数据库整体故障的恢复以持久 Operation 为准。
+新增低基数指标：nexus_hilbert_external_mcp_calls_total、nexus_hilbert_external_mcp_call_duration_seconds、nexus_hilbert_external_mcp_rejections_total、nexus_hilbert_external_mcp_result_bytes。认证/限流失败不包含请求凭证；数据库整体故障的恢复以持久 Operation 为准。
 
 ## 本地验证与发布边界
 

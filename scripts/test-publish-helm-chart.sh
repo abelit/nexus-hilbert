@@ -62,7 +62,7 @@ chmod +x "$tmp_dir/bin/helm"
 
 run_publisher() {
   bash "$publisher" \
-    oci://example.invalid/ongrid-edge 0.10.1 "$tmp_dir/chart.tgz" \
+    oci://example.invalid/nexus-hilbert-edge 0.10.1 "$tmp_dir/chart.tgz" \
     oci://example.invalid example.invalid cnb
 }
 reset_case() {

@@ -602,7 +602,7 @@ func Install(ctx context.Context, c *Client, w Wiring) error {
 
 	// get_plugin_configs: serve the edge its own plugin config snapshot
 	//Optional — only registered when PluginConfigUC is wired
-	// (lets ongrid run without the plugin runtime when no plugins are
+	// (lets nexus-hilbert run without the plugin runtime when no plugins are
 	// in use).
 	if w.PluginConfigUC != nil {
 		if err := c.Register(ctx, tunnel.MethodGetPluginConfigs, func(rpcCtx context.Context, edgeID uint64, body []byte) ([]byte, error) {

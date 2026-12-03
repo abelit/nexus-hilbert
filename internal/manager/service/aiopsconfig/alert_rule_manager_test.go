@@ -239,15 +239,15 @@ func TestNormalizeAlertRuleConfigInputMergesExistingSelector(t *testing.T) {
 		Kind: "metric_raw",
 		Spec: map[string]interface{}{
 			"expr":     `sum(rate(nexus_hilbert_http_requests_total{code=~"5.."}[5m])) / sum(rate(nexus_hilbert_http_requests_total[5m])) > 0.05`,
-			"selector": `job="ongrid-manager"`,
+			"selector": `job="nexus-hilbert-manager"`,
 		},
 	}
 
 	got := alertdraft.NormalizeRuleConfigInput(in)
 	expr, _ := got.Spec["expr"].(string)
 	for _, want := range []string{
-		`nexus_hilbert_http_requests_total{code=~"5..",job="ongrid-manager"}`,
-		`nexus_hilbert_http_requests_total{job="ongrid-manager"}`,
+		`nexus_hilbert_http_requests_total{code=~"5..",job="nexus-hilbert-manager"}`,
+		`nexus_hilbert_http_requests_total{job="nexus-hilbert-manager"}`,
 	} {
 		if !strings.Contains(expr, want) {
 			t.Fatalf("expr = %q, want to contain %q", expr, want)
@@ -260,13 +260,13 @@ func TestNormalizeAlertRuleConfigInputReplacesConflictingExistingSelector(t *tes
 		Kind: "metric_raw",
 		Spec: map[string]interface{}{
 			"expr":     `sum(rate(nexus_hilbert_http_requests_total{job="old",code=~"5.."}[5m])) > 0`,
-			"selector": `job="ongrid-manager"`,
+			"selector": `job="nexus-hilbert-manager"`,
 		},
 	}
 
 	got := alertdraft.NormalizeRuleConfigInput(in)
 	expr, _ := got.Spec["expr"].(string)
-	want := `nexus_hilbert_http_requests_total{code=~"5..",job="ongrid-manager"}`
+	want := `nexus_hilbert_http_requests_total{code=~"5..",job="nexus-hilbert-manager"}`
 	if !strings.Contains(expr, want) {
 		t.Fatalf("expr = %q, want to contain %q", expr, want)
 	}

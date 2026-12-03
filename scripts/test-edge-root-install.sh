@@ -25,7 +25,7 @@ cat > "$tmp_dir/bundle/nexus-hilbert-edge" <<'EOF'
 set -eu
 for arg in "$@"; do
     if [[ $arg == --output=* ]]; then
-        printf 'NEXUS_HILBERT_EDGE_ACCESS_KEY=test\nONGRID_EDGE_SECRET_KEY=test\n' > "${arg#*=}"
+        printf 'NEXUS_HILBERT_EDGE_ACCESS_KEY=test\nNEXUS_HILBERT_EDGE_SECRET_KEY=test\n' > "${arg#*=}"
     fi
 done
 EOF
@@ -145,7 +145,7 @@ for scenario in fresh-yes fresh-no user-only group-only legacy; do
         run_installer
         # Reinstall must preserve data and settings while repairing old ownership.
         printf 'keep\n' > "$target/root/var/lib/nexus-hilbert-edge/keep"
-        printf '\nONGRID_EDGE_METRICS_ADDR=:19101\n' >> "$target/root/etc/nexus-hilbert/nexus-hilbert-edge.env"
+        printf '\nNEXUS_HILBERT_EDGE_METRICS_ADDR=:19101\n' >> "$target/root/etc/nexus-hilbert/nexus-hilbert-edge.env"
         /usr/bin/chown -R 65534:65534 "$target/root/etc/nexus-hilbert" "$target/root/var/lib/nexus-hilbert-edge" "$target/root/var/log/nexus-hilbert-edge"
         EDGE_TEST_RUNTIME_USER=root run_installer
         grep -Fxq keep "$target/root/var/lib/nexus-hilbert-edge/keep" || fail 'reinstall lost state'

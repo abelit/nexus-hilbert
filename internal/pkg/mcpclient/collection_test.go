@@ -133,7 +133,7 @@ func TestCollectionSchemaEligibility(t *testing.T) {
 		{Name: "delete_assets", InputSchema: raw},
 		{Name: "set_target", InputSchema: raw},
 		{Name: "list_assets", InputSchema: raw, Annotations: &ToolAnnotations{ReadOnlyHint: &f}},
-		{Name: "list_assets", InputSchema: json.RawMessage(`{"type":"object","properties":{"cursor":{"type":"string"},"ongrid_all_pages":{"type":"string"}}}`)},
+		{Name: "list_assets", InputSchema: json.RawMessage(`{"type":"object","properties":{"cursor":{"type":"string"},"nexus_hilbert_all_pages":{"type":"string"}}}`)},
 		{Name: "list_assets", InputSchema: json.RawMessage(`{"type":"object"}`)},
 	} {
 		if CanCollect(tool) || string(tool.ChatInputSchema()) != string(tool.InputSchema) {

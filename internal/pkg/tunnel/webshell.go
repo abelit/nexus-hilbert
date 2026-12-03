@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-const webshellSSHClientVersionPrefix = "SSH-2.0-Ongrid-WebShell-"
+const webshellSSHClientVersionPrefix = "SSH-2.0-NexusHilbert-WebShell-"
 
 func WebshellSSHClientVersion(port uint16) string {
 	return webshellSSHClientVersionPrefix + strconv.Itoa(int(port))

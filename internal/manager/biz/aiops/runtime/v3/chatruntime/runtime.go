@@ -568,7 +568,7 @@ func (rt *Runtime) Handle(ctx context.Context, req *Request) (result *Reply, ret
 		basePrompt += "\n\n" + skillCatalog
 	}
 	systemPrompt := ComposeSystemPrompt(basePrompt, activeSkills, nil) + skillLoader.activePrompt()
-	span.SetAttributes(attribute.String("ongrid.skills.active", skillLoader.activePrompt()))
+	span.SetAttributes(attribute.String("nexus_hilbert.skills.active", skillLoader.activePrompt()))
 
 	// 6. Build the eino history slice. Convert persisted rows into
 	//    schema.Message so the graph assembler can replay them.
@@ -1347,7 +1347,7 @@ func (rt *Runtime) calcDynamicHints(history []*aiopsmodel.Message) []string {
 	if alertDraftGuardNeedsDraftRetry(history) {
 		hints = append(hints, "上一轮告警草案被安全闸门拦截：当前用户消息仍在继续创建告警时，直接调用 draft_config_change 生成 config_draft/draft_hash；metric 类规则需要先用 list_metric_catalog 获取当前指标。不要要求用户重新发送，不要输出文字草案，不要仅解释流程")
 	}
-	// "Promise-without-execution" detection — see ongridBasePrompt()
+	// "Promise-without-execution" detection — see BasePrompt
 	// 中等档位的 LLM (e.g. glm-4-plus) 偶尔写 "让我..." / "我先..." 这种
 	// 计划句但没真发出 tool_call，导致 graph 提前 END，用户体验是消息
 	// 戛然而止。这条 hint 在下一轮把 LLM 重新拽回来 — 但只在用户给了
@@ -1592,7 +1592,7 @@ func looksLikeToolFailure(content string) bool {
 // plan句 ("let me...") but did not actually emit a tool_call. Detected
 // in the most recent assistant message; if matched + no tool message
 // follows before the next user, calcDynamicHints injects a nudge for
-// the next turn (see ongridBasePrompt).
+// the next turn (see BasePrompt).
 var promiseMarkers = []string{
 	"让我", "我先", "我来", "我会", "我将", "接下来", "首先", "先让我", "让我先",
 }

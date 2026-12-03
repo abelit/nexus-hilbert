@@ -276,7 +276,7 @@ func TestK8sSecretClientDataKeyRoundTrip(t *testing.T) {
 
 	client := &k8sSecretClient{
 		baseURL:    server.URL,
-		namespace:  "ongrid-system",
+		namespace:  "nexus-hilbert-system",
 		secretName: "nexus-hilbert-edge-credentials",
 		token:      "test-token",
 		client:     server.Client(),

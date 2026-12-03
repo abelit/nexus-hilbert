@@ -1,5 +1,5 @@
 // Package callbacks bundles the eino callbacks.Handler implementations
-// that wire ongrid cross-cutting concerns into the new compose.Graph
+// that wire nexus-hilbert cross-cutting concerns into the new compose.Graph
 // agent kernel: persistence, SSE streaming, audit, metrics, and
 // (carried over from PR-1) budget gating. The handler set is documented
 // in (Callback 链) + (主参考图 — callback chain

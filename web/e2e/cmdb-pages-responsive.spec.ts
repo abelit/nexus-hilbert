@@ -1854,7 +1854,7 @@ test('the model definition can be viewed, copied and downloaded', async ({ page 
 
   await expect(page.getByRole('dialog')).toBeVisible();
   const json = page.getByLabel('模型定义 JSON');
-  await expect(json).toContainText('"format": "ongrid.cmdb.model"');
+  await expect(json).toContainText('"format": "nexus_hilbert.cmdb.model"');
   await expect(json).toContainText('"hostname"');
   await expect(json).toContainText('"unique_constraints"');
   await expect(json).not.toContainText('must-not-leak');
@@ -1864,7 +1864,7 @@ test('the model definition can be viewed, copied and downloaded', async ({ page 
   const copied = await page.evaluate(
     () => (window as unknown as { __copiedModelDefinition?: string }).__copiedModelDefinition ?? '',
   );
-  expect(copied).toContain('"format": "ongrid.cmdb.model"');
+  expect(copied).toContain('"format": "nexus_hilbert.cmdb.model"');
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),

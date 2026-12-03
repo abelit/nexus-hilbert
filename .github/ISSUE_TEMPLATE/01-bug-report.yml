@@ -1,5 +1,5 @@
 name: Bug report / 问题反馈
-description: Report a reproducible failure or unexpected behavior in Ongrid. / 反馈故障或异常行为。
+description: Report a reproducible failure or unexpected behavior in Nexus Hilbert. / 反馈故障或异常行为。
 labels: [bug]
 body:
   - type: markdown

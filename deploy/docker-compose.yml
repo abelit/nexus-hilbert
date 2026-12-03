@@ -37,7 +37,7 @@ services:
       retries: 20
       start_period: 20s
     networks:
-      - ongrid_net
+      - nexus_hilbert_net
 
   nexus-hilbert-manager:
     build:
@@ -72,7 +72,7 @@ services:
       NEXUS_HILBERT_FRONTIER_ADDR: ${NEXUS_HILBERT_FRONTIER_ADDR:-frontier:40011}
       NEXUS_HILBERT_FRONTIER_SERVICE_NAME: ${NEXUS_HILBERT_FRONTIER_SERVICE_NAME:-nexus-hilbert-manager}
       # Database (MySQL by default). Point at the mysql service on the
-      # compose network; the ongrid service waits for the healthcheck.
+      # compose network; the nexus-hilbert-manager service waits for the healthcheck.
       NEXUS_HILBERT_DB_DIALECT: ${NEXUS_HILBERT_DB_DIALECT:-mysql}
       NEXUS_HILBERT_DB_DSN: ${NEXUS_HILBERT_DB_DSN:-nexus_hilbert:nexus_hilbert@tcp(mysql:3306)/nexus_hilbert?parseTime=true&charset=utf8mb4&loc=Local}
       NEXUS_HILBERT_DB_MAX_OPEN_CONNS: ${NEXUS_HILBERT_DB_MAX_OPEN_CONNS:-50}
@@ -121,7 +121,7 @@ services:
       NEXUS_HILBERT_PIP_INDEX_URL: ${NEXUS_HILBERT_PIP_INDEX_URL:-}
       ONNX_PATH: /usr/lib/libonnxruntime.so
       # Embedded Grafana first-boot integration. The manager uses the
-      # dev-only admin creds below to create an ongrid Service Account +
+      # dev-only admin creds below to create a Nexus Hilbert Service Account +
       # token, then stores the token in system_settings.grafana.sa_token.
       # Override/blank the password when pointing at an external Grafana.
       NEXUS_HILBERT_GRAFANA_INTERNAL_URL: ${NEXUS_HILBERT_GRAFANA_INTERNAL_URL:-http://grafana:3000/grafana}
@@ -185,11 +185,11 @@ services:
       # <ver>.tar.gz + .tar.gz.sha256 (placed there by install.sh /
       # upgrade.sh from the release tarball). Manager reads the .sha256
       # at upgrade-trigger time to build the FetchPackageRequest;
-      # nginx (ongrid-web) serves the .tar.gz bytes from the same dir
+      # nginx (nexus-hilbert-web) serves the .tar.gz bytes from the same dir
       # via /edge/<name>.
       - ./edge:/usr/share/nexus-hilbert/edge-bundles:ro
       - ../.cache/embedding-models:/var/lib/nexus-hilbert/embeddings
-      - ongrid_repos:/var/lib/nexus-hilbert/repos
+      - nexus_hilbert_repos:/var/lib/nexus-hilbert/repos
       # HLD-017 cloud skill marketplace: persist user-installed skills so
       # they survive container recreation (bind-mount, not container layer).
       - ../.cache/nexus-hilbert-skills:/var/lib/nexus-hilbert/skills
@@ -209,7 +209,7 @@ services:
     ports:
       - "9100:9100"
     networks:
-      ongrid_net:
+      nexus_hilbert_net:
         aliases:
           - nexus-hilbert-manager
 
@@ -250,7 +250,7 @@ services:
       NEXUS_HILBERT_CMDB_FILE_BACKEND: ${NEXUS_HILBERT_CMDB_FILE_BACKEND:-local}
       NEXUS_HILBERT_CMDB_S3_ENDPOINT_URL: ${NEXUS_HILBERT_CMDB_S3_ENDPOINT_URL:-http://rustfs:9000}
       NEXUS_HILBERT_CMDB_S3_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-minioadmin}
-      NEXUS_HILBERT_CMDB_S3_SECRET_KEY: ${RUSTFS_SECRET_KEY:-ongrid-dev-rustfs-secret}
+      NEXUS_HILBERT_CMDB_S3_SECRET_KEY: ${RUSTFS_SECRET_KEY:-nexus-hilbert-dev-rustfs-secret}
       NEXUS_HILBERT_CMDB_S3_BUCKET_NAME: ${NEXUS_HILBERT_CMDB_S3_BUCKET_NAME:-cmdb-files}
       NEXUS_HILBERT_CMDB_S3_REGION: ${RUSTFS_REGION:-us-east-1}
       NEXUS_HILBERT_CMDB_S3_USE_SSL: "false"
@@ -269,7 +269,7 @@ services:
       # NEXUS_HILBERT_DB_PATH: ${NEXUS_HILBERT_DB_PATH:-/data/nexus_hilbert.db}
     # No host port: nginx and Prometheus reach it on the compose network.
     networks:
-      ongrid_net:
+      nexus_hilbert_net:
         aliases:
           - nexus-hilbert-cmdb
     volumes:
@@ -320,7 +320,7 @@ services:
         reservations:
           memory: 512M
     networks:
-      - ongrid_net
+      - nexus_hilbert_net
 
   # ===== RustFS (S3-compatible object storage) =============================
   # Same shape as deploy/install/docker-compose.yml, backed by a named volume
@@ -352,7 +352,7 @@ services:
       RUSTFS_CONSOLE_ENABLE: "true"
       RUSTFS_CONSOLE_CORS_ALLOWED_ORIGINS: "*"
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-minioadmin}
-      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-ongrid-dev-rustfs-secret}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-nexus-hilbert-dev-rustfs-secret}
       RUSTFS_OBS_LOGGER_LEVEL: info
       RUSTFS_REGION: ${RUSTFS_REGION:-us-east-1}
       RUSTFS_BROWSER: "on"
@@ -378,7 +378,7 @@ services:
         reservations:
           memory: 256M
     networks:
-      - ongrid_net
+      - nexus_hilbert_net
 
   # ADR-008: TLS termination + frontend SPA + /api reverse proxy. Same
   # shape as deploy/install/docker-compose.yml; suitable for local dev.
@@ -411,7 +411,7 @@ services:
     expose:
       - "8081"
     networks:
-      - ongrid_net
+      - nexus_hilbert_net
 
   frontier:
     # Upstream broker (ADR-007), mirrored to the project CNB registry.
@@ -425,7 +425,7 @@ services:
     ports:
       - "${NEXUS_HILBERT_FRONTIER_PORT:-40012}:40012"
     networks:
-      - ongrid_net
+      - nexus_hilbert_net
 
   # ADR-009: cloud-side Prometheus. Core service for the dev stack — same
   # role as in deploy/install/docker-compose.yml (remote_write receiver +
@@ -459,7 +459,7 @@ services:
       - prometheus_data:/prometheus
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     networks:
-      - ongrid_net
+      - nexus_hilbert_net
 
   # Loki (ADR-012). Single-binary log backend, only docker-internal port
   # 3100 — public access flows through nginx /loki/api/v1/push with
@@ -477,7 +477,7 @@ services:
       - loki_data:/loki
       - ./install/loki-config.yaml:/etc/loki/local-config.yaml:ro
     networks:
-      - ongrid_net
+      - nexus_hilbert_net
 
   # Tempo (ADR-013). Single-binary trace backend; OTLP gRPC :4317 and
   # HTTP :4318 are intentionally NOT published — public access flows
@@ -498,7 +498,7 @@ services:
     depends_on:
       - prometheus
     networks:
-      - ongrid_net
+      - nexus_hilbert_net
 
   # Reuse the pinned official Collector for Profiles and the trace decision
   # pipeline. Edge collectors enter through authenticated nginx.
@@ -515,7 +515,7 @@ services:
       - pyroscope
       - tempo
     networks:
-      - ongrid_net
+      - nexus_hilbert_net
 
   pyroscope:
     image: grafana/pyroscope:1.21.1
@@ -531,7 +531,7 @@ services:
     volumes:
       - ./install/pyroscope-config.yaml:/etc/pyroscope.yaml:ro
     networks:
-      - ongrid_net
+      - nexus_hilbert_net
 
   # SearXNG (default backend for the manager-scoped web_search skill).
   # Self-hosted meta-search aggregator — fans out queries to Bing /
@@ -548,7 +548,7 @@ services:
     volumes:
       - ./searxng:/etc/searxng:ro
     networks:
-      - ongrid_net
+      - nexus_hilbert_net
 
   qdrant:
     image: docker.cnb.cool/ongridio/ongrid/qdrant:v1.11.3
@@ -557,7 +557,7 @@ services:
     volumes:
       - qdrant_data:/qdrant/storage
     networks:
-      - ongrid_net
+      - nexus_hilbert_net
 
   grafana:
     image: docker.cnb.cool/ongridio/ongrid/grafana-oss:11.1.4
@@ -582,7 +582,7 @@ services:
       GF_USERS_DEFAULT_THEME: system
       # Default UI language for anonymous viewers. Without this the
       # Grafana picker follows Accept-Language → a CN-zh browser sees
-      # Chinese even when the ongrid product UI is in EN mode. We pin
+      # Chinese even when the Nexus Hilbert product UI is in EN mode. We pin
       # en-US as the fallback; the web/drilldown URL builder also
       # appends ?lang=zh-Hans / en-US so the per-tab locale follows
       # the product UI on Grafana 11.x where the param is honored.
@@ -590,7 +590,7 @@ services:
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_INSTALL_PLUGINS: grafana-pyroscope-app
-      # iframe embedding for ongrid /monitor solo-mode panels. Default
+      # iframe embedding for nexus-hilbert /monitor solo-mode panels. Default
       # Grafana sets X-Frame-Options=deny + frame-ancestors=none which
       # blocks our iframes. We're same-origin (under /grafana on the
       # same nginx) so the security cost is essentially zero, and the
@@ -608,16 +608,16 @@ services:
       - grafana_data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
     networks:
-      - ongrid_net
+      - nexus_hilbert_net
 
 # ---------------------------------------------------------------------------
-# ongrid-edge is intentionally NOT defined here — in real deployments the
+# nexus-hilbert-edge is intentionally NOT defined here — in real deployments the
 # edge agent runs on the user's own host, not on the cloud side. If you want
 # to spin up a local demo edge for development, uncomment the stanza below
 # and make sure NEXUS_HILBERT_EDGE_CLOUD_ADDR points at the frontier service on the
 # compose network (`frontier:40012`).
 #
-#  ongrid-edge:
+#  nexus-hilbert-edge:
 #    build:
 #      context: ..
 #      dockerfile: deploy/Dockerfile.nexus-hilbert-edge
@@ -633,10 +633,10 @@ services:
 #      NEXUS_HILBERT_EDGE_ACCESS_KEY: ${NEXUS_HILBERT_EDGE_ACCESS_KEY:-}
 #      NEXUS_HILBERT_EDGE_SECRET_KEY: ${NEXUS_HILBERT_EDGE_SECRET_KEY:-}
 #    networks:
-#      - ongrid_net
+#      - nexus_hilbert_net
 
 volumes:
-  ongrid_repos:
+  nexus_hilbert_repos:
   mysql_data:
   cmdb_files:
   rustfs_data:
@@ -647,5 +647,5 @@ volumes:
   tempo_data:
 
 networks:
-  ongrid_net:
+  nexus_hilbert_net:
     driver: bridge

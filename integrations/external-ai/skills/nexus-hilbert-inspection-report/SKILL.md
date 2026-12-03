@@ -1,9 +1,9 @@
 ---
-name: ongrid-inspection-report
-description: 基于 Ongrid MCP 为明确对象和时间范围生成巡检报告，逐项列出异常、证据和未覆盖范围。
+name: nexus-hilbert-inspection-report
+description: 基于 Nexus Hilbert MCP 为明确对象和时间范围生成巡检报告，逐项列出异常、证据和未覆盖范围。
 ---
 
-# Ongrid 巡检报告
+# Nexus Hilbert 巡检报告
 
 先确定对象清单与时间范围。没有清单时，可用 query_devices/query_k8s_snapshot 取得候选，但有限候选集不能当作全平台清单。使用实际 tools/list 与 schema。
 

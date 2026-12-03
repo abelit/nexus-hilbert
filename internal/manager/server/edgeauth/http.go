@@ -67,7 +67,7 @@ func (h *Handler) RegisterAt(r chi.Router, path string) {
 func (h *Handler) verify(w http.ResponseWriter, r *http.Request) {
 	user, pass, ok := parseBasicAuth(r.Header.Get("Authorization"))
 	if !ok {
-		w.Header().Set("WWW-Authenticate", `Basic realm="ongrid-data-plane"`)
+		w.Header().Set("WWW-Authenticate", `Basic realm="nexus-hilbert-data-plane"`)
 		http.Error(w, "missing or malformed Authorization header", http.StatusUnauthorized)
 		return
 	}

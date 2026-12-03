@@ -1,12 +1,12 @@
-// Package filetransfer implements the edge side of the OnGrid file channel.
+// Package filetransfer implements the edge side of the Nexus Hilbert file channel.
 //
 // The Manager opens a tunnel stream, writes one control line
 //
-//	ONGRID-FILE {"op":"list"|"get"|"put", ...}\n
+//	NEXUS-HILBERT-FILE {"op":"list"|"get"|"put", ...}\n
 //
 // and the edge answers with
 //
-//	ONGRID-FILE-RESP {"ok":true,...}\n
+//	NEXUS-HILBERT-FILE-RESP {"ok":true,...}\n
 //
 // followed by raw file bytes for get/put. Files live in a dedicated sandbox
 // directory (C:\ProgramData\nexus-hilbert\transfer or /var/lib/nexus-hilbert-edge/transfer)

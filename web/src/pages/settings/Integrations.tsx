@@ -75,7 +75,7 @@ import BuiltInStorageAdvanced from './Advanced';
 //     for the trace signal
 //
 // Empty Loki/Tempo URL falls back to the docker-internal seed (set on
-// first boot from ONGRID_LOG_URL / ONGRID_TRACE_QUERY_URL); a
+// first boot from NEXUS_HILBERT_LOG_URL / NEXUS_HILBERT_TRACE_QUERY_URL); a
 // hostname with a dot or IP is treated as customer-supplied and
 // edges push directly there.
 export default function SettingsIntegrations() {
@@ -1464,7 +1464,7 @@ function ElasticsearchLogsCard({ current, exploreUrl, onBackendChange }: { curre
 
 // LokiCard mirrors PrometheusCard. Admin fills in URL + optional basic
 // auth + TLS-skip; the manager seeds the URL on first boot from the
-// ONGRID_LOG_URL env var (default http://loki:3100, the docker-
+// NEXUS_HILBERT_LOG_URL env var (default http://loki:3100, the docker-
 // internal service). A URL whose hostname has no dot is treated as
 // the docker-internal default — edges fall through to manager nginx
 // /loki/api/v1/push instead. Override with a customer URL (e.g.

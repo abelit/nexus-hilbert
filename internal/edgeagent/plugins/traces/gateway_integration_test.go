@@ -70,7 +70,7 @@ func TestGatewayTempoTiming(t *testing.T) {
 func TestGatewaySDKPreference(t *testing.T) {
 	binary := envcompat.Get("TEST_OTELCOL_BINARY")
 	if binary == "" {
-		t.Skip("set ONGRID_TEST_OTELCOL_BINARY to the bundled Collector")
+		t.Skip("set NEXUS_HILBERT_TEST_OTELCOL_BINARY to the bundled Collector")
 	}
 	config, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "deploy", "install", "profiles-gateway.yaml"))
 	if err != nil {

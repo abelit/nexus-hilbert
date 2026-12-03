@@ -14,7 +14,7 @@
 - 原实现 `cmd/nexus-hilbert-edge/main.go` 把 `:9101` 直接传给 HTTP server；监听错误向 errgroup 返回，导致 Edge 退出。
 - 普通 Edge 的该端口提供 `/metrics` 和 `/healthz`，不是 Manager/Frontier 隧道地址，也不是 host/proc Exporter 地址。
 - Node DaemonSet 为 hostNetwork，共享宿主端口，模板当前未声明 HTTP 健康探针。
-- 独立 Gateway/Scraper 已读取 `ONGRID_EDGE_METRICS_ADDR`，其 Pod 探针固定引用 diagnostics/9101。它们不纳入本次动态切换，保持现有行为。
+- 独立 Gateway/Scraper 已读取 `NEXUS_HILBERT_EDGE_METRICS_ADDR`，其 Pod 探针固定引用 diagnostics/9101。它们不纳入本次动态切换，保持现有行为。
 - 公共 HTTP server 当前只支持 ListenAndServe，且在实际 bind 前记录 listening；实现需支持已绑定 listener 并在成功后记录实际地址。
 
 ## 选择规则
@@ -25,7 +25,7 @@
 | 未指定地址，9101 返回 address already in use | 用相同监听主机绑定 `:0`，由操作系统分配空闲端口 |
 | 9101 失败原因为权限、资源耗尽等 | 明确报错，不当作端口冲突处理 |
 | 自动分配也失败 | 明确报错并保留现有退出行为，不伪报健康 |
-| 显式设置 `ONGRID_EDGE_METRICS_ADDR` | 固定模式，严格使用指定地址，冲突时报错，不自动替换 |
+| 显式设置 `NEXUS_HILBERT_EDGE_METRICS_ADDR` | 固定模式，严格使用指定地址，冲突时报错，不自动替换 |
 
 显式地址的端口限制为 1..65535；空白按未设置处理。固定模式用于外部 Prometheus 抓取或固定防火墙规则。默认监听范围保持现状，不另行扩大暴露范围。
 
@@ -66,7 +66,7 @@
 
 ## 本次验证结果
 
-- Linux（隔离 golang:1.25-bookworm 容器）：`go test -race ./internal/pkg/httpserver ./cmd/nexus-hilbert-edge -count=1`、对应 `go vet` 和 `make build-ongrid-edge` 通过。
+- Linux（隔离 golang:1.25-bookworm 容器）：`go test -race ./internal/pkg/httpserver ./cmd/nexus-hilbert-edge -count=1`、对应 `go vet` 和 `make build-nexus-hilbert-edge` 通过。
 - 安装检查：`make test-edge-metrics-env` 通过，覆盖两个入口的新装、保留、显式覆盖、清空、IPv6 及拒绝换行输入。
 - 真实二进制：默认 `[::]:9101`；预占 9101 后改为 `[::]:34423`，两种情况下 `/healthz`、`/metrics` 均返回 200，正常退出并释放端口；显式固定 9101 遇占用明确失败。测试使用隔离容器，没有连接客户或本地 Manager。
 - 额外检查 IPv4/IPv6、多个并发回退 listener、取消和端口释放；独立数据面固定端口冲突仍失败，不自动回退。

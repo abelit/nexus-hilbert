@@ -224,7 +224,7 @@ METRICS_ENV_LINE=""
 if [[ ${NEXUS_HILBERT_EDGE_METRICS_ADDR+x} ]]; then
     [[ "$NEXUS_HILBERT_EDGE_METRICS_ADDR" != *$'\n'* && "$NEXUS_HILBERT_EDGE_METRICS_ADDR" != *$'\r'* ]] || { log_error "metrics address must be one line"; exit 1; }
     METRICS_ENV_LINE="NEXUS_HILBERT_EDGE_METRICS_ADDR=$NEXUS_HILBERT_EDGE_METRICS_ADDR"
-elif [[ -n "${ONGRID_EDGE_METRICS_ADDR:-}" ]]; then
+elif [[ ${ONGRID_EDGE_METRICS_ADDR+x} ]]; then
     [[ "$ONGRID_EDGE_METRICS_ADDR" != *$'\n'* && "$ONGRID_EDGE_METRICS_ADDR" != *$'\r'* ]] || { log_error "metrics address must be one line"; exit 1; }
     METRICS_ENV_LINE="NEXUS_HILBERT_EDGE_METRICS_ADDR=$ONGRID_EDGE_METRICS_ADDR"
 elif [[ -f "$ENV_FILE" ]]; then

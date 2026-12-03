@@ -95,7 +95,7 @@ for arch in amd64 arm64; do
   EDGE_TARGETS='linux-amd64 linux-arm64' \
   EDGE_BIN_ROOT="$edge_bin_root" \
   NEXUS_HILBERT_EDGE_DEPS_TAG=edge-deps-test \
-  ONGRID_BUNDLE_EMBEDDING_MODEL=0 \
+  NEXUS_HILBERT_BUNDLE_EMBEDDING_MODEL=0 \
     bash "$repo_root/dist/package.sh" vtest "$stage" "$out" \
       >"$package_log" 2>&1 || {
         cat "$package_log" >&2
@@ -210,8 +210,8 @@ mkdir -p "$tmp_dir/empty-edge-bin/linux-amd64"
 if PACKAGE_TARGET=linux-amd64 \
   EDGE_TARGETS=linux-amd64 \
   EDGE_BIN_ROOT="$tmp_dir/empty-edge-bin" \
-  ONGRID_BUNDLE_EDGE_ASSETS=1 \
-  ONGRID_BUNDLE_EMBEDDING_MODEL=0 \
+  NEXUS_HILBERT_BUNDLE_EDGE_ASSETS=1 \
+  NEXUS_HILBERT_BUNDLE_EMBEDDING_MODEL=0 \
     bash "$repo_root/dist/package.sh" vtest \
       "$tmp_dir/offline-stage/nexus-hilbert-vtest-linux-amd64" "$tmp_dir/offline-out" \
       >"$tmp_dir/offline-package.log" 2>&1; then
@@ -224,8 +224,8 @@ offline_out="$tmp_dir/offline-complete-out"
 PACKAGE_TARGET=linux-amd64 \
 EDGE_TARGETS=linux-amd64 \
 EDGE_BIN_ROOT="$edge_bin_root" \
-ONGRID_BUNDLE_EDGE_ASSETS=1 \
-ONGRID_BUNDLE_EMBEDDING_MODEL=0 \
+NEXUS_HILBERT_BUNDLE_EDGE_ASSETS=1 \
+NEXUS_HILBERT_BUNDLE_EMBEDDING_MODEL=0 \
   bash "$repo_root/dist/package.sh" vtest "$offline_stage" "$offline_out" \
     >"$tmp_dir/offline-complete.log" 2>&1 || {
       cat "$tmp_dir/offline-complete.log" >&2

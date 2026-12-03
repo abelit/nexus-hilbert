@@ -21,7 +21,7 @@ import (
 
 // TestRenderedConfigsAcceptedByCollector is an opt-in compatibility gate
 // against the exact release binary. Release/CI jobs set
-// ONGRID_TEST_OTELCOL_BINARY; ordinary unit runs remain hermetic.
+// NEXUS_HILBERT_TEST_OTELCOL_BINARY; ordinary unit runs remain hermetic.
 func TestRenderedConfigsAcceptedByCollector(t *testing.T) {
 	binary := strings.TrimSpace(envcompat.Get("TEST_OTELCOL_BINARY"))
 	if binary == "" {

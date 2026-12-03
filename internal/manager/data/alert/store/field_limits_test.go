@@ -34,7 +34,7 @@ func newDialectTestRepo(t *testing.T, dialect string) *Repo {
 	}
 	dsn := envcompat.Get("TEST_MYSQL_DSN")
 	if dsn == "" {
-		t.Skip("set ONGRID_TEST_MYSQL_DSN to run MySQL alert store tests")
+		t.Skip("set NEXUS_HILBERT_TEST_MYSQL_DSN to run MySQL alert store tests")
 	}
 	cfg, err := driver.ParseDSN(dsn)
 	require.NoError(t, err)

@@ -76,7 +76,7 @@ func TestSenderAdapter_SendText_UsesSessionWebhook(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SendText() error = %v", err)
 	}
-	if messageID == "" || replier.webhook != "https://example.invalid/session" || replier.title != "Ongrid" || replier.text != "final answer" {
+	if messageID == "" || replier.webhook != "https://example.invalid/session" || replier.title != "Nexus Hilbert" || replier.text != "final answer" {
 		t.Fatalf("unexpected reply: message_id=%q webhook=%q text=%q", messageID, replier.webhook, replier.text)
 	}
 }

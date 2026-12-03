@@ -5,8 +5,8 @@
 // usecase picks it up, calls the LLM, and persists a populated
 // investigation_reports row. Flow:
 //
-//   - Start manager with ONGRID_ALERT_EVAL_INTERVAL=2s (E1 pattern) +
-//     ONGRID_INVESTIGATOR_ENABLED=true (default OFF — gates the entire
+//   - Start manager with NEXUS_HILBERT_ALERT_EVAL_INTERVAL=2s (E1 pattern) +
+//     NEXUS_HILBERT_INVESTIGATOR_ENABLED=true (default OFF — gates the entire
 //     investigator usecase, see cmd/nexus-hilbert/main.go:1424).
 //   - Login admin, create a metric_raw global-scope rule + push a
 //     matching FakeProm instant series, exactly as in E1.

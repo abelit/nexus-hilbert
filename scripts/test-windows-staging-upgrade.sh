@@ -91,7 +91,7 @@ printf 'build %s\n' "$*" >> "$CALL_LOG"
 printf 'bundle\n' > "$1/edge-bundle-$3-$2.tar.gz"
 EOF
     chmod 0755 "$package/edge/fetch-edge-assets.sh" "$package/edge/build-edge-bundle.sh"
-    printf 'NEXUS_HILBERT_EDGE_DEPS_TAG=edge-deps-test\nONGRID_EDGE_TARGETS=linux-amd64\n' \
+    printf 'NEXUS_HILBERT_EDGE_DEPS_TAG=edge-deps-test\nNEXUS_HILBERT_EDGE_TARGETS=linux-amd64\n' \
         > "$package/edge/edge-artifacts.env"
     printf 'NEXUS_HILBERT_WINDOWS_EDGE_TARGETS=windows-amd64\n' > "$package/.env.example"
 }

@@ -165,7 +165,7 @@ func (c *Client) post(ctx context.Context, raw []byte, sampleCount int) error {
 	req.Header.Set("Content-Type", "application/x-protobuf")
 	req.Header.Set("Content-Encoding", "snappy")
 	req.Header.Set("X-Prometheus-Remote-Write-Version", "0.1.0")
-	req.Header.Set("User-Agent", "ongrid-promwrite/0.1")
+	req.Header.Set("User-Agent", "nexus-hilbert-promwrite/0.1")
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {

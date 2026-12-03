@@ -20,7 +20,7 @@ import (
 const ToolNameAnalyzeDatabaseStatus = "analyze_database_status"
 const ToolNameListDatabaseSources = "list_database_sources"
 
-const AnalyzeDatabaseStatusDescription = "Analyze database health and performance from ongrid database metrics sources. " +
+const AnalyzeDatabaseStatusDescription = "Analyze database health and performance from Nexus Hilbert database metrics sources. " +
 	"Use this as the first tool for any MySQL, PostgreSQL, Redis, or MongoDB question that exporter metrics can cover, before raw query_promql, query_knowledge, or AgentTool. " +
 	"This includes health, performance, logical database/schema/table/collection/key counts from metrics, cluster/replication, advanced/optional exporter collectors, and metric coverage. " +
 	"For database alert-rule creation, list_metric_catalog must discover the current metric names first; use this afterwards only if source, device, or capability context is still needed before drafting. " +

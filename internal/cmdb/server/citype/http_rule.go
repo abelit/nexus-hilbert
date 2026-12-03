@@ -47,7 +47,7 @@ func (h *Handler) registerRuleRoutes(r chi.Router) {
 	r.With(h.requireAdmin).Post("/v1/cmdb/ci-types/{ref}/triggers/{id}/test", h.testTrigger)
 }
 
-// constraintListResponse is the {items,total} shape used throughout Ongrid.
+// constraintListResponse is the {items,total} shape used throughout Nexus Hilbert.
 type constraintListResponse struct {
 	Items []citypebiz.UniqueConstraint `json:"items"`
 	Total int                          `json:"total"`

@@ -55,7 +55,7 @@ func (h *Handler) registerAttributeRoutes(r chi.Router) {
 	r.With(h.requireAdmin).Post("/v1/cmdb/ci-types/{ref}/attributes/transfer", h.transferAttribute)
 }
 
-// attributeListResponse is the {items,total} shape used throughout Ongrid.
+// attributeListResponse is the {items,total} shape used throughout Nexus Hilbert.
 type attributeListResponse struct {
 	Items []citypebiz.Attribute `json:"items"`
 	Total int64                 `json:"total"`

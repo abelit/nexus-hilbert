@@ -43,7 +43,7 @@ Compose model, pulls every exact image from `docker.cnb.cool/ongridio/ongrid`,
 then runs `docker compose up -d`. Before changing the served `/edge` tree, the
 installer downloads checksum-verified third-party dependencies and the current
 `nexus-hilbert-edge` binary directly from CNB Release attachments. Set
-`ONGRID_BUNDLE_EDGE_ASSETS=1` only for an intentionally offline package.
+`NEXUS_HILBERT_BUNDLE_EDGE_ASSETS=1` only for an intentionally offline package.
 
 ## Release flow
 
@@ -91,7 +91,7 @@ installer downloads checksum-verified third-party dependencies and the current
 On a fresh install, `install.sh` maps `x86_64/amd64` to `linux-amd64` and
 `aarch64/arm64` to `linux-arm64`, then downloads only the matching Edge
 attachments. Upgrades preserve the already installed Edge target set unless
-`ONGRID_EDGE_TARGETS` explicitly overrides it.
+`NEXUS_HILBERT_EDGE_TARGETS` explicitly overrides it.
 
 ## Checksum
 

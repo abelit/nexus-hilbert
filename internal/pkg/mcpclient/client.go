@@ -1,5 +1,5 @@
 // Package mcpclient is a minimal Model Context Protocol (MCP) client over
-// Streamable HTTP — the narrow slice ongrid needs as an MCP *client*
+// Streamable HTTP — the narrow slice nexus-hilbert needs as an MCP *client*
 // (HLD-018): initialize → tools/list → tools/call. JSON-RPC 2.0 framing; the
 // server may answer with application/json or a text/event-stream SSE body, we
 // handle both. No external deps — the protocol surface is small and stable.
@@ -22,7 +22,7 @@ import (
 	"time"
 )
 
-// ProtocolVersion is the MCP revision ongrid advertises at initialize.
+// ProtocolVersion is the MCP revision nexus-hilbert advertises at initialize.
 const ProtocolVersion = "2025-03-26"
 
 // Client is an MCP client bound to one server endpoint.
@@ -115,7 +115,7 @@ func (c *Client) Initialize(ctx context.Context) error {
 	params := map[string]any{
 		"protocolVersion": ProtocolVersion,
 		"capabilities":    map[string]any{},
-		"clientInfo":      map[string]any{"name": "ongrid", "version": "1"},
+		"clientInfo":      map[string]any{"name": "nexus-hilbert", "version": "1"},
 	}
 	raw, err := c.call(ctx, "initialize", params)
 	if err != nil {

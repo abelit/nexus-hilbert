@@ -7,7 +7,7 @@ import (
 )
 
 func TestLoadDefaults(t *testing.T) {
-	// Clear all ONGRID_* vars so we test defaults deterministically.
+	// Clear all NEXUS_HILBERT_* vars so we test defaults deterministically.
 	vars := []string{
 		"NEXUS_HILBERT_HTTP_ADDR", "NEXUS_HILBERT_METRICS_ADDR", "NEXUS_HILBERT_TUNNEL_ADDR",
 		"NEXUS_HILBERT_K8S_EVENT_RETENTION", "NEXUS_HILBERT_K8S_EVENT_MAX_PER_CLUSTER",

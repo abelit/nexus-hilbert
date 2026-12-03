@@ -258,7 +258,7 @@ const (
 // Provider selection (KeyWebSearchProvider): which backend to dispatch to.
 //
 //   - "searxng" (default): self-hosted meta-search aggregator running in
-//     ongrid's docker-compose alongside Loki/Tempo/Prom. Zero key,
+//     nexus-hilbert's docker-compose alongside Loki/Tempo/Prom. Zero key,
 //     zero quota; reachable at http://searxng:8080.
 //   - "tavily": commercial search API with 1000 free calls/month;
 //     requires KeyTavilyAPIKey.

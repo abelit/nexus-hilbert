@@ -1,11 +1,11 @@
 ---
-name: ongrid-host-health
-description: 用 Ongrid MCP 检查用户指定主机的状态与负载，保留 DeviceID、采集时间和未知状态。
+name: nexus-hilbert-host-health
+description: 用 Nexus Hilbert MCP 检查用户指定主机的状态与负载，保留 DeviceID、采集时间和未知状态。
 ---
 
-# Ongrid 主机健康检查
+# Nexus Hilbert 主机健康检查
 
-使用已经配置的 Ongrid MCP。以客户端发现的工具 schema 为准，不在对话中索取 PAT。
+使用已经配置的 Nexus Hilbert MCP。以客户端发现的工具 schema 为准，不在对话中索取 PAT。
 
 - 用户给出 DeviceID 时直接查询；仅有名称时用 query_devices 找到候选，歧义未解决前不扩大检查对象。EdgeID 是连接身份，不可替代 DeviceID。
 - get_host_summary 每次提供 1–10 个明确 DeviceID；需要 devices:read 和 alerts:read。批次多于一次时保持原对象集合。

@@ -144,19 +144,19 @@ test-k8s-capabilities: ## 隔离 Linux 环境验证节点 JVM attach 权限（�
 	@set -eu; tmp_dir=$$(mktemp -d); trap 'rm -rf "$$tmp_dir"' EXIT; \
 	go test -race -c -o "$$tmp_dir/edge.test" ./internal/edgeagent/k8s/hostruntime; \
 	if [ "$$(id -u)" = 0 ]; then \
-		env ONGRID_TEST_K8S_CAPABILITIES=1 "$$tmp_dir/edge.test" -test.v -test.timeout=45s -test.run='^TestK8sHostCapabilitiesSurviveJVMAttach$$'; \
+		env NEXUS_HILBERT_TEST_K8S_CAPABILITIES=1 "$$tmp_dir/edge.test" -test.v -test.timeout=45s -test.run='^TestK8sHostCapabilitiesSurviveJVMAttach$$'; \
 	else \
-		sudo env ONGRID_TEST_K8S_CAPABILITIES=1 "$$tmp_dir/edge.test" -test.v -test.timeout=45s -test.run='^TestK8sHostCapabilitiesSurviveJVMAttach$$'; \
+		sudo env NEXUS_HILBERT_TEST_K8S_CAPABILITIES=1 "$$tmp_dir/edge.test" -test.v -test.timeout=45s -test.run='^TestK8sHostCapabilitiesSurviveJVMAttach$$'; \
 	fi
 
 .PHONY: test-k8s-autoapm
 test-k8s-autoapm: ## 隔离 Linux 环境验证 Chart 权限与非 root OBI 采集（需要 root 和固定版插件）
 	@test "$$(uname -s)" = Linux && test "$$(id -u)" = 0 || { echo 'Run as root in isolated Linux with the Chart capabilities'; exit 1; }
-	@test -x "$${ONGRID_TEST_AUTOAPM_BIN_DIR}/obi" && test -x "$${ONGRID_TEST_AUTOAPM_BIN_DIR}/otelcol-contrib"
+	@test -x "$${NEXUS_HILBERT_TEST_AUTOAPM_BIN_DIR}/obi" && test -x "$${NEXUS_HILBERT_TEST_AUTOAPM_BIN_DIR}/otelcol-contrib"
 	@set -eu; tmp_dir=$$(mktemp -d); trap 'rm -rf "$$tmp_dir"' EXIT; \
 	go test -race -c -o "$$tmp_dir/edge.test" ./internal/edgeagent/k8s/hostruntime; \
 	go test -race -c -o "$$tmp_dir/autoapm.test" ./internal/edgeagent/plugins/autoapm; \
-	env ONGRID_TEST_K8S_AUTOAPM_BINARY="$$tmp_dir/autoapm.test" "$$tmp_dir/edge.test" -test.v -test.timeout=7m -test.run='^TestK8sHostAutoAPMIntegration$$'
+	env NEXUS_HILBERT_TEST_K8S_AUTOAPM_BINARY="$$tmp_dir/autoapm.test" "$$tmp_dir/edge.test" -test.v -test.timeout=7m -test.run='^TestK8sHostAutoAPMIntegration$$'
 
 .PHONY: test-edge-metrics-env
 test-edge-metrics-env: ## Edge 诊断端口安装配置保留检查
@@ -289,8 +289,8 @@ run-nexus-hilbert: ## 本地直接跑 nexus-hilbert
 	go run ./cmd/nexus-hilbert
 
 run-nexus-hilbert-cmdb: ## 本地直接跑 CMDB 独立服务
-	ONGRID_HTTP_ADDR=$${ONGRID_CMDB_HTTP_ADDR:-:8082} \
-	ONGRID_METRICS_ADDR=$${ONGRID_CMDB_METRICS_ADDR:-:9102} \
+	NEXUS_HILBERT_HTTP_ADDR=$${NEXUS_HILBERT_CMDB_HTTP_ADDR:-:8082} \
+	NEXUS_HILBERT_METRICS_ADDR=$${NEXUS_HILBERT_CMDB_METRICS_ADDR:-:9102} \
 	go run ./cmd/nexus-hilbert-cmdb
 
 run-nexus-hilbert-edge: ## 本地直接跑 nexus-hilbert-edge
@@ -582,7 +582,7 @@ FRONTIER_RPC_FIX_IMAGE ?= singchia/frontier:1.2.4-ongrid-rpc.1
 docker-build-broker-rpc-fix: ## [dev] 构建待验收的 Frontier v1.2.4 RPC deadline 补丁镜像
 	test -d "$(FRONTIER_SRC)"
 	docker buildx build --platform $(PLATFORM) \
-		--build-context ongrid-frontier-patches=./deploy/frontier-patches \
+		--build-context nexus-hilbert-frontier-patches=./deploy/frontier-patches \
 		-t "$(FRONTIER_RPC_FIX_IMAGE)" -f deploy/Dockerfile.frontier-rpc-fix \
 		$(DOCKER_BUILD_BROKER_CACHE_ARGS) --load "$(FRONTIER_SRC)"
 
@@ -1012,7 +1012,7 @@ publish-edge-deps-attachments: ## [release] 幂等创建并上传一次性公共
 	CNB_API_ENDPOINT="$(CNB_API_ENDPOINT)" \
 	CNB_RELEASE_TARGET_COMMITISH="$(CNB_RELEASE_TARGET_COMMITISH)" \
 		bash scripts/ensure-cnb-release.sh "$(EDGE_DEPS_TAG)" "$(CNB_REPO_SLUG)" \
-		"Ongrid Edge shared dependencies" \
+		"Nexus Hilbert Edge shared dependencies" \
 		"Immutable third-party Edge runtime dependencies. Source: https://github.com/abelit/nexus-hilbert"; \
 	files=""; for target in $(EDGE_ATTACHMENT_TARGETS); do \
 		files="$$files $(CURDIR)/$(EDGE_ATTACHMENTS_OUT)/edge-deps-$$target.tar.xz $(CURDIR)/$(EDGE_ATTACHMENTS_OUT)/edge-deps-$$target.tar.xz.sha256"; \
@@ -1036,8 +1036,8 @@ publish-edge-version-attachments: ## [release] 自动创建并上传当前 VERSI
 	CNB_API_ENDPOINT="$(CNB_API_ENDPOINT)" \
 	CNB_RELEASE_TARGET_COMMITISH="$(CNB_RELEASE_TARGET_COMMITISH)" \
 		bash scripts/ensure-cnb-release.sh "$(VERSION)" "$(CNB_REPO_SLUG)" \
-		"Ongrid Edge $(VERSION)" \
-		"Ongrid Edge binaries for $(VERSION). Source: https://github.com/abelit/nexus-hilbert" \
+		"Nexus Hilbert Edge $(VERSION)" \
+		"Nexus Hilbert Edge binaries for $(VERSION). Source: https://github.com/abelit/nexus-hilbert" \
 		"$(if $(findstring -,$(VERSION)),true,false)"; \
 	CNB_API_ENDPOINT="$(CNB_API_ENDPOINT)" \
 		bash scripts/publish-cnb-release-attachments.sh "$(VERSION)" "$(CNB_REPO_SLUG)" "$(CNB_RELEASE_BASE_URL)" "$(CNB_ATTACHMENTS_IMAGE)" $$files
@@ -1065,20 +1065,20 @@ test-release-workflow: ## [test] 校验 GitHub Release 必须等待 CNB Edge Rel
 #
 # NB: fetch-embedding-model is intentionally NOT a dep — pulling the BGE
 # model is slow/brittle over CN networks, so it stays a one-off step.
-# For offline RAG (ONGRID_EMBEDDING_PROVIDER=local) run
+# For offline RAG (NEXUS_HILBERT_EMBEDDING_PROVIDER=local) run
 # `make fetch-embedding-model` once before `make package`, otherwise
 # dist/package.sh warns and ships a tarball without the model.
 package: check-release-target ## [release] 打兼容命名的单架构安装包（安装时缓存双架构 Edge 制品）
 	@if [ "$(PACKAGE_CLEAN)" = "1" ]; then rm -rf dist/stage dist/out; fi
 	@mkdir -p dist/stage dist/out
-	@if [ "$(ONGRID_BUNDLE_EDGE_ASSETS)" = "1" ]; then \
+	@if [ "$(NEXUS_HILBERT_BUNDLE_EDGE_ASSETS)" = "1" ]; then \
 		$(MAKE) --no-print-directory \
 			$(addprefix build-edge-,$(PACKAGE_EDGE_TARGETS)) \
 			fetch-obi fetch-otelcol fetch-node-exporter fetch-process-exporter fetch-db-exporters \
 			EDGE_PLUGIN_ARCHES="$(PACKAGE_EDGE_TARGETS)"; \
 	fi
 	PACKAGE_TARGET="$(PACKAGE_TARGET)" \
-	ONGRID_EDGE_DEPS_TAG="$(EDGE_DEPS_TAG)" \
+	NEXUS_HILBERT_EDGE_DEPS_TAG="$(EDGE_DEPS_TAG)" \
 	EDGE_TARGETS="$(PACKAGE_EDGE_TARGETS)" \
 		bash dist/package.sh "$(VERSION)" "$(STAGE)" "$(OUT)"
 	@echo ""

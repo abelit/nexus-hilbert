@@ -256,7 +256,7 @@ func (p *WebSearchProbe) probeSearxng(ctx context.Context, rawURL string, engine
 		return model.ProviderSearxng, "", err
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "ongrid-web-search-probe/1.0")
+	req.Header.Set("User-Agent", "nexus-hilbert-web-search-probe/1.0")
 	resp, err := newHTTPClient(0, false).Do(req)
 	if err != nil {
 		return model.ProviderSearxng, "", fmt.Errorf("dial %s: %w", base, err)

@@ -11,7 +11,7 @@ import (
 
 // TestMergedServiceEnv_DedupCaseInsensitive 验证 base env + service
 // Environment 字段合并 + 大小写去重（Windows env case-insensitive）。
-// service pair ONGRID_EDGE_ACCESS_KEY=new 应覆盖 base 中 lowercase 同名 pair，
+// service pair NEXUS_HILBERT_EDGE_ACCESS_KEY=new 应覆盖 base 中 lowercase 同名 pair，
 // 且最终输出不出现两条 ACCESS_KEY=。
 func TestMergedServiceEnv_DedupCaseInsensitive(t *testing.T) {
 	oldReader := serviceEnvReader

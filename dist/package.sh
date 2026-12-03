@@ -13,11 +13,11 @@
 #
 # Optional env:
 #   PACKAGE_TARGET  linux-amd64 (default) or linux-arm64
-#   ONGRID_BUNDLE_EDGE_ASSETS=1 restores legacy embedded Edge binaries
-#   ONGRID_EDGE_DEPS_TAG immutable CNB Release tag for public dependencies
+#   NEXUS_HILBERT_BUNDLE_EDGE_ASSETS=1 restores legacy embedded Edge binaries
+#   NEXUS_HILBERT_EDGE_DEPS_TAG immutable CNB Release tag for public dependencies
 #   EDGE_TARGETS    Edge targets cached by the Manager package
 #                   (default linux-amd64 + linux-arm64)
-#   ONGRID_BUNDLE_EMBEDDING_MODEL=0 omits the local embedding model
+#   NEXUS_HILBERT_BUNDLE_EMBEDDING_MODEL=0 omits the local embedding model
 #
 # The script is tolerant of missing deploy/install/* files: it warns and
 # continues so the pipeline is testable before the on-target scripts land.
@@ -167,13 +167,13 @@ fi
 # --- bundled local-embedding ONNX model (ADR-027 Phase-2 offline RAG) -------
 # Stage the fastembed-go BGE-small-zh-v1.5 cache so air-gapped installs
 # don't need HuggingFace reach to bring up the local embedder. The
-# manager process reads from $ONGRID_EMBEDDING_CACHE_DIR
+# manager process reads from $NEXUS_HILBERT_EMBEDDING_CACHE_DIR
 # (default /var/lib/nexus-hilbert/embeddings) — install.sh stages this
 # bundle there on first install.
 #
-# Off-switch: ONGRID_BUNDLE_EMBEDDING_MODEL=0 drops the model from
+# Off-switch: NEXUS_HILBERT_BUNDLE_EMBEDDING_MODEL=0 drops the model from
 # the tarball (-97MB) for installs that already have a working API key.
-BUNDLE_EMB="${ONGRID_BUNDLE_EMBEDDING_MODEL:-1}"
+BUNDLE_EMB="${NEXUS_HILBERT_BUNDLE_EMBEDDING_MODEL:-1}"
 if [[ "$BUNDLE_EMB" == "1" ]]; then
     EMB_CACHE_HOST="${REPO_ROOT}/.cache/embedding-models/fast-bge-small-zh-v1.5"
     if [[ ! -f "$EMB_CACHE_HOST/model_optimized.onnx" ]]; then
@@ -193,7 +193,7 @@ fi
 # remains for air-gapped/private rebuilds and keeps the old file layout intact.
 EDGE_TARGETS="${EDGE_TARGETS:-linux-amd64 linux-arm64}"
 EDGE_BIN_ROOT="${EDGE_BIN_ROOT:-${REPO_ROOT}/bin}"
-BUNDLE_EDGE_ASSETS="${ONGRID_BUNDLE_EDGE_ASSETS:-0}"
+BUNDLE_EDGE_ASSETS="${NEXUS_HILBERT_BUNDLE_EDGE_ASSETS:-0}"
 for target in ${EDGE_TARGETS}; do
     case "$target" in
         linux-amd64|linux-arm64) ;;
@@ -292,7 +292,7 @@ for exporter in mysqld_exporter postgres_exporter redis_exporter mongodb_exporte
     done
 done
 else
-    : "${NEXUS_HILBERT_EDGE_DEPS_TAG:=${ONGRID_EDGE_DEPS_TAG:?NEXUS_HILBERT_EDGE_DEPS_TAG (or ONGRID_EDGE_DEPS_TAG) is required for a thin package}}"
+    : "${NEXUS_HILBERT_EDGE_DEPS_TAG:?NEXUS_HILBERT_EDGE_DEPS_TAG is required for a thin package}"
     log "  edge binaries: direct CNB Release attachments (not embedded)"
 fi
 {

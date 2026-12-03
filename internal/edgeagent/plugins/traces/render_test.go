@@ -16,7 +16,7 @@ import (
 
 // TestRenderedStandaloneConfigAcceptedByCollector is an opt-in compatibility
 // check against the exact bundled otelcol-contrib version. Compatibility jobs
-// may set ONGRID_TEST_OTELCOL_BINARY; ordinary unit-test runs skip it.
+// may set NEXUS_HILBERT_TEST_OTELCOL_BINARY; ordinary unit-test runs skip it.
 func TestRenderedStandaloneConfigAcceptedByCollector(t *testing.T) {
 	binary := strings.TrimSpace(envcompat.Get("TEST_OTELCOL_BINARY"))
 	if binary == "" {

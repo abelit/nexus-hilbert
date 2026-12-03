@@ -508,7 +508,7 @@ func TestValueTablesRoundTripOnSQLite(t *testing.T) {
 }
 
 // Soft delete must work through the delete_marker + deleted_at pair on both
-// a fresh Ongrid database and (after the adoption backfill) a cantor one.
+// a fresh Nexus Hilbert database and (after the adoption backfill) a cantor one.
 func TestSoftDeleteHidesCIs(t *testing.T) {
 	db := newTestDB(t)
 	if err := Migrate(db); err != nil {

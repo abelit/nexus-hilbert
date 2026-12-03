@@ -248,9 +248,9 @@ Nexus Hilbert 的护城河是 `geminio` 双向通道 + AI agent 能在客户机�
 - **G.1.1** `□` 端口冲突预检
   - 先 `ss -tlnp | grep :443`
   - 撞了自动 bump 到 `8443` / `8080`
-  - 同步传到 `ONGRID_PUBLIC_URL`
+  - 同步传到 `NEXUS_HILBERT_PUBLIC_URL`
 - **G.1.2** `□` 共存 vs 独占问询
-  - preflight 问："这台机是不是只跑 ongrid"
+  - preflight 问："这台机是不是只跑 nexus-hilbert"
   - 答案决定端口和 public URL
 - **G.1.3** `□` 内网 vs 公网 IP 确认
   - 单机自玩用户其实想要内网 IP

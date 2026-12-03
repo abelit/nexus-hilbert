@@ -43,7 +43,7 @@ const (
 )
 
 // Physical value-table names. Cantor's prefix is preserved so an existing
-// cantor database can be adopted in place, and because Ongrid already owns
+// cantor database can be adopted in place, and because Nexus Hilbert already owns
 // unprefixed "relations"/"relation_types".
 const (
 	TableIndexIntegers = "c_value_index_integers"

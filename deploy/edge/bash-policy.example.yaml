@@ -1,4 +1,4 @@
-# Default ongrid bash skill policy (read-only baseline).
+# Default Nexus Hilbert bash skill policy (read-only baseline).
 #
 # Drop this file at /etc/nexus-hilbert/bash-policy.yaml on the edge host
 # and the bash skill (internal/edgeagent/bash) will merge it on top of

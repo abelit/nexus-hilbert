@@ -51,7 +51,7 @@ sudo ./install.sh
 4. 拷贝 `docker-compose.yml`、`nginx.conf`、`prometheus.yml`、`grafana/`、`edge/`、`VERSION` 到安装目录。
 5. **生成自签 TLS 证书**（首次安装且 `certs/tls.crt` 不存在时）：通过临时 OpenSSL 配置生成 CN=nexus-hilbert、SAN 包含 `nexus-hilbert` / `localhost` / `127.0.0.1` 的 365 天证书，落到 `${INSTALL_DIR}/certs/`，私钥 `chmod 600`。脚本不交互，直接生成；末尾 banner 提示替换真证书。
 6. 若 `/opt/nexus-hilbert/.env` 不存在则从 `.env.example` 创建，并对空字段（`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`NEXUS_HILBERT_JWT_SECRET`、`NEXUS_HILBERT_ADMIN_PASSWORD`）生成随机值，文件权限置 `600`。
-7. 先渲染 Compose 配置并从 `docker.cnb.cool/ongridio/ongrid` 拉取全部精确镜像；任一镜像不可用即停止，不启动半套服务。
+7. 先渲染 Compose 配置并从 `docker.cnb.cool/ongridio/nexus-hilbert-manager` 拉取全部精确镜像；任一镜像不可用即停止，不启动半套服务。
 8. `docker compose up -d` 启动 MySQL + nexus-hilbert + frontier + nginx + prometheus（ADR-009）。
 9. 轮询 `https://localhost:${NEXUS_HILBERT_HTTP_PORT}/healthz`（nginx 透传到 manager，`-k` 跳过自签校验）最多 60 秒。
 10. 打印安装摘要，包括 **Web URL**、**API URL** 与 **管理员初始密码**（只显示一次，务必立即记录）。
@@ -89,7 +89,7 @@ sudo ./upgrade.sh
 
 ### Edge 制品来源
 
-默认安装直接访问 `https://cnb.cool/ongridio/ongrid-edge/-/releases/download/`。公共组件位于安装包锁定的不可变 `edge-deps-*` Release，只有组件版本或布局变化才重新上传；自研 `ongrid-edge` 位于当前 Ongrid 版本（例如 `v0.11.1`）Release。新安装根据宿主机架构只准备 `linux-amd64` 或 `linux-arm64` 中匹配的一种：
+默认安装直接访问 `https://cnb.cool/ongridio/nexus-hilbert-edge/-/releases/download/`。公共组件位于安装包锁定的不可变 `edge-deps-*` Release，只有组件版本或布局变化才重新上传；自研 `nexus-hilbert-edge` 位于当前 Nexus Hilbert 版本（例如 `v0.11.1`）Release。新安装根据宿主机架构只准备 `linux-amd64` 或 `linux-arm64` 中匹配的一种：
 
 | 变量 | 说明 |
 |------|------|
@@ -156,7 +156,7 @@ sudo ./uninstall.sh --purge --yes
 | `MYSQL_PASSWORD` | `nexus-hilbert` 应用库密码 | 空则自动生成 24 位随机 |
 | `NEXUS_HILBERT_JWT_SECRET` | JWT 签名密钥 | 空则自动生成 64 位随机 |
 | `NEXUS_HILBERT_JWT_ACCESS_TTL` / `_REFRESH_TTL` | Token 有效期 | 默认 `15m` / `720h` |
-| `NEXUS_HILBERT_ADMIN_EMAIL` | 首次启动时自动建立的管理员邮箱 | 默认 `admin@ongrid.local` |
+| `NEXUS_HILBERT_ADMIN_EMAIL` | 首次启动时自动建立的管理员邮箱 | 默认 `admin@nexus-hilbert-manager.local` |
 | `NEXUS_HILBERT_ADMIN_PASSWORD` | 首次启动时的管理员密码 | 空则自动生成 20 位随机，安装末尾打印一次 |
 | `OPENAI_API_KEY` | OpenAI 密钥（留空则 AI Chat 接口返回 500） | 可为空 |
 | `OPENAI_MODEL` / `OPENAI_BASE_URL` | OpenAI 模型与自定义 endpoint | 默认 `gpt-4o` |
@@ -245,7 +245,7 @@ for v in nexus-hilbert_mysql_data:mysql prometheus_data:prometheus loki_data:lok
     SRC="${v%%:*}"
     DST="${v##*:}"
     if [[ "$DST" == "nexus-hilbert" ]]; then DSTDIR=/var/log/nexus-hilbert; else DSTDIR=/var/lib/nexus-hilbert/$DST; fi
-    MANAGER_IMAGE="docker.cnb.cool/ongridio/ongrid:$(grep '^NEXUS_HILBERT_VERSION=' /opt/nexus-hilbert/.env | cut -d= -f2-)"
+    MANAGER_IMAGE="docker.cnb.cool/ongridio/nexus-hilbert-manager:$(grep '^NEXUS_HILBERT_VERSION=' /opt/nexus-hilbert/.env | cut -d= -f2-)"
     sudo docker run --rm --user 0 --entrypoint sh \
         -v "$SRC":/src:ro -v "$DSTDIR":/dst "$MANAGER_IMAGE" -c 'cp -a /src/. /dst/'
 done
@@ -261,7 +261,7 @@ sudo docker compose -f /opt/nexus-hilbert/docker-compose.yml up -d
 | **Prometheus** | `.env` 设 `NEXUS_HILBERT_PROM_URL=https://prom.example.com`，需要单独的 remote_write endpoint 再设 `NEXUS_HILBERT_PROM_REMOTE_WRITE_URL=https://prom.example.com/api/v1/write`；如需自签证书绕过设 `NEXUS_HILBERT_PROM_TLS_INSECURE=true` | `docker compose stop prometheus && docker compose rm -f prometheus` |
 | **Loki** | `.env` 设 `NEXUS_HILBERT_LOG_URL=https://loki.example.com`；edge 侧 logs plugin 推送路径在 manager 颁发的 endpoint 上配置 | `docker compose stop loki` |
 | **Tempo** | `.env` 设 `NEXUS_HILBERT_TRACE_QUERY_URL=https://tempo.example.com:3200`、`NEXUS_HILBERT_OTEL_ENDPOINT=tempo.example.com:4318`（manager → Tempo 的 OTLP HTTP） | `docker compose stop tempo` |
-| **Grafana** | `.env` 设 `NEXUS_HILBERT_GRAFANA_INTERNAL_URL=https://grafana.example.com`；ongrid 调 Grafana API 自动创建 ongrid SA，需要管理员账号一次性 bootstrap：`GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` | `docker compose stop grafana` |
+| **Grafana** | `.env` 设 `NEXUS_HILBERT_GRAFANA_INTERNAL_URL=https://grafana.example.com`；nexus-hilbert-manager 调 Grafana API 自动创建 nexus-hilbert-manager SA，需要管理员账号一次性 bootstrap：`GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` | `docker compose stop grafana` |
 | **qdrant** | `.env` 设 `NEXUS_HILBERT_QDRANT_URL=https://qdrant.example.com:6333`；如需 API key 再设 `NEXUS_HILBERT_QDRANT_API_KEY` | `docker compose stop qdrant` |
 
 切完之后内部容器关掉，`/var/lib/nexus-hilbert/<service>` 的数据可以归档备份后删除。
@@ -354,7 +354,7 @@ scp -r /opt/nexus-hilbert/edge user@target:~/nexus-hilbert-edge
 # 2. 在 target 上安装
 ssh user@target
 cd ~/nexus-hilbert-edge
-sudo NEXUS_HILBERT_CLOUD_ADDR=ongrid.example.com:40012 \
+sudo NEXUS_HILBERT_CLOUD_ADDR=nexus-hilbert-manager.example.com:40012 \
      EDGE_ACCESS_KEY=<ak> \
      EDGE_SECRET_KEY=<sk> \
      ./install-edge.sh
@@ -369,7 +369,7 @@ sudo NEXUS_HILBERT_CLOUD_ADDR=ongrid.example.com:40012 \
 
 卸载：`sudo /path/to/install-edge.sh --uninstall`。
 
-> 注：edge 二进制当前通过环境变量读取配置（`NEXUS_HILBERT_EDGE_CLOUD_ADDR` / `_ACCESS_KEY` / `_SECRET_KEY`），因此发布包中使用 `ongrid-edge.env.example` 模板（而非 yaml），systemd unit 通过 `EnvironmentFile=` 注入。
+> 注：edge 二进制当前通过环境变量读取配置（`NEXUS_HILBERT_EDGE_CLOUD_ADDR` / `_ACCESS_KEY` / `_SECRET_KEY`），因此发布包中使用 `nexus-hilbert-edge.env.example` 模板（而非 yaml），systemd unit 通过 `EnvironmentFile=` 注入。
 
 ## Troubleshooting
 
@@ -383,9 +383,9 @@ sudo NEXUS_HILBERT_CLOUD_ADDR=ongrid.example.com:40012 \
 - **`invalid IP address in add-host: "host-gateway"`**：目标机 Docker daemon 太旧，不支持 Docker 20.10 引入的 `host-gateway` 特殊值。新版 `install.sh` / `upgrade.sh` 会自动把 `.env` 里的 `NEXUS_HILBERT_HOST_GATEWAY` 写成 Docker bridge 网关 IP；已经遇到该错误的机器可直接重跑 `sudo ./install.sh`。如仍失败，手动执行 `ip -4 addr show docker0` 查网关（通常是 `172.17.0.1`），写入 `/opt/nexus-hilbert/.env`：`NEXUS_HILBERT_HOST_GATEWAY=<网关IP>` 后再 `cd /opt/nexus-hilbert && sudo docker compose --env-file .env up -d`。
 - **MySQL healthcheck 超时**：首次拉起冷启动慢，observe `docker logs nexus-hilbert-mysql`。安装脚本最多等 60 秒，nexus-hilbert 容器会一直等到 mysql healthy；如 60s 内没进入 healthy，手动看 MySQL 日志。
 - **`/healthz` 不通**：`docker logs nexus-hilbert-manager -n 200`，常见是 `.env` 里 `NEXUS_HILBERT_JWT_SECRET` 为空或 `NEXUS_HILBERT_DB_DSN` 错误。
-- **MySQL `too many connections`**：检查[连接池预算、心跳退避与验证步骤](https://github.com/ongridio/ongrid/blob/main/docs/install/mysql-connection-pool.md)，不要仅提高数据库连接上限。
+- **MySQL `too many connections`**：检查[连接池预算、心跳退避与验证步骤](https://github.com/ongridio/nexus-hilbert-manager/blob/main/docs/install/mysql-connection-pool.md)，不要仅提高数据库连接上限。
 - **AI Chat 接口 500**：`OPENAI_API_KEY` 没填。要么填 key，要么不调用 chat 接口。
-- **Edge 连不上**：检查云端 `NEXUS_HILBERT_TUNNEL_PORT`（默认 40012）防火墙；edge 侧 `journalctl -u ongrid-edge -n 100` 看 `dial tcp ... i/o timeout` 是否路径不通。
+- **Edge 连不上**：检查云端 `NEXUS_HILBERT_TUNNEL_PORT`（默认 40012）防火墙；edge 侧 `journalctl -u nexus-hilbert-edge -n 100` 看 `dial tcp ... i/o timeout` 是否路径不通。
 
 ## Prometheus + AI PromQL（ADR-009）
 

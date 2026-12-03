@@ -29,6 +29,7 @@ for name in ("install.sh", "install-edge.sh"):
             if old is not None:
                 env_file.write_text('OLD_CREDENTIALS=placeholder\nONGRID_EDGE_METRICS_ADDR=' + old + '\n')
             env = dict(os.environ, ENV_FILE=str(env_file))
+            env.pop('NEXUS_HILBERT_EDGE_METRICS_ADDR', None)
             env.pop('ONGRID_EDGE_METRICS_ADDR', None)
             if new is not None:
                 env['ONGRID_EDGE_METRICS_ADDR'] = new
@@ -39,8 +40,8 @@ for name in ("install.sh", "install-edge.sh"):
                 continue
             assert result.returncode == 0, (name, result.stderr)
             lines = env_file.read_text().splitlines()
-            actual = [line for line in lines if line.startswith('ONGRID_EDGE_METRICS_ADDR=')]
-            want = [] if expected is None else ['ONGRID_EDGE_METRICS_ADDR=' + expected]
+            actual = [line for line in lines if line.startswith('NEXUS_HILBERT_EDGE_METRICS_ADDR=')]
+            want = [] if expected is None else ['NEXUS_HILBERT_EDGE_METRICS_ADDR=' + expected]
             assert actual == want, (name, actual, want)
             assert 'OLD_CREDENTIALS=placeholder' not in lines, name
     print(name + ': metrics address install/reinstall checks passed')

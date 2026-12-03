@@ -782,8 +782,8 @@ function errorToast(err: unknown, op: 'install' | 'uninstall'): string {
     case 'invalid':
       if (/allow.*list|allow.list|allowed/i.test(apiMsg)) {
         return tr(
-          '该 source 未在允许列表，开发模式 ONGRID_MARKETPLACE_DEVMODE=true 可放开',
-          'This source is not in the allow-list; set ONGRID_MARKETPLACE_DEVMODE=true for dev mode',
+          '该 source 未在允许列表，开发模式 NEXUS_HILBERT_MARKETPLACE_DEVMODE=true 可放开',
+          'This source is not in the allow-list; set NEXUS_HILBERT_MARKETPLACE_DEVMODE=true for dev mode',
         );
       }
       return apiMsg

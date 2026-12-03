@@ -147,7 +147,7 @@ func (s senderAdapter) SendText(ctx context.Context, _, _ string, text string) (
 	if s.webhook == "" {
 		return "", fmt.Errorf("dingtalk: session webhook required")
 	}
-	if err := s.replier.SimpleReplyMarkdown(ctx, s.webhook, []byte("Ongrid"), []byte(imformat.DingTalk(text))); err != nil {
+	if err := s.replier.SimpleReplyMarkdown(ctx, s.webhook, []byte("Nexus Hilbert"), []byte(imformat.DingTalk(text))); err != nil {
 		return "", fmt.Errorf("dingtalk reply markdown: %w", err)
 	}
 	return "sent", nil

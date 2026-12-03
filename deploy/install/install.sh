@@ -1016,7 +1016,7 @@ fi
 
 echo "${C_BOLD}Next steps:${C_RESET}"
 echo "  1. Service management:"
-echo "       sudo docker compose -f $INSTALL_DIR/docker-compose.yml logs -f ongrid"
+echo "       sudo docker compose -f $INSTALL_DIR/docker-compose.yml logs -f nexus-hilbert-manager"
 echo "       sudo docker compose -f $INSTALL_DIR/docker-compose.yml restart nexus-hilbert-manager"
 echo ""
 echo "${C_BOLD}${C_CYAN}===============================================================${C_RESET}"

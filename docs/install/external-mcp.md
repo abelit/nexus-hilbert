@@ -5,10 +5,10 @@
 ## 启用
 
 ```dotenv
-ONGRID_PUBLIC_URL=https://ongrid.example.com
-ONGRID_EXTERNAL_MCP_ENABLED=true
-ONGRID_EXTERNAL_MCP_WRITES_ENABLED=false
-ONGRID_EXTERNAL_MCP_ALLOWED_ORIGINS=
+NEXUS_HILBERT_PUBLIC_URL=https://nexus-hilbert.example.com
+NEXUS_HILBERT_EXTERNAL_MCP_ENABLED=true
+NEXUS_HILBERT_EXTERNAL_MCP_WRITES_ENABLED=false
+NEXUS_HILBERT_EXTERNAL_MCP_ALLOWED_ORIGINS=
 ```
 
 先开启查询，再按需将 WRITES_ENABLED 设置为 true 并重启 Manager。默认两项均为 false。多个副本使用相同配置和数据库。PUBLIC_URL 必须为 HTTPS；本机 loopback 测试允许 HTTP。ALLOWED_ORIGINS 为精确、逗号分隔的浏览器 Origin（不含路径）；原生客户端可不发送 Origin。不是 CORS 开放配置，不接受通配符。
@@ -23,14 +23,14 @@ PAT 只显示一次，保存到客户端私有配置，不写入项目、Skill �
 
 ## WorkBuddy
 
-在 WorkBuddy 打开「专家·技能·连接器 → 连接器 → 自定义连接器」。部分版本入口为「插件 → MCP 服务器 → 配置 MCP」；官方说明也提供用户级 `~/.workbuddy/mcp.json`。将下方 `ongrid` 项加入 `mcpServers`，保留已有服务，将占位符替换为独立 PAT。保存并启用后，在任务输入框「+ → 连接器」中选择 Nexus Hilbert。
+在 WorkBuddy 打开「专家·技能·连接器 → 连接器 → 自定义连接器」。部分版本入口为「插件 → MCP 服务器 → 配置 MCP」；官方说明也提供用户级 `~/.workbuddy/mcp.json`。将下方 `nexus-hilbert` 项加入 `mcpServers`，保留已有服务，将占位符替换为独立 PAT。保存并启用后，在任务输入框「+ → 连接器」中选择 Nexus Hilbert。
 
 ```json
 {
   "mcpServers": {
-    "ongrid": {
+    "nexus-hilbert": {
       "type": "streamableHttp",
-      "url": "https://ongrid.example.com/api/v1/integrations/mcp",
+      "url": "https://nexus-hilbert.example.com/api/v1/integrations/mcp",
       "headers": { "Authorization": "Bearer <在客户端填写PAT>" },
       "timeout": 30000
     }

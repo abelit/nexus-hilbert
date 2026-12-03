@@ -122,7 +122,7 @@ func newRouter(db *gorm.DB, signer *auth.Signer, h cmdbserver.Handlers, version 
 	// matched a pattern. The manager uses the same shape; without this the
 	// tracing.Init call is dead configuration and logs carry no trace_id.
 	mux.Use(func(next http.Handler) http.Handler {
-		return otelhttp.NewHandler(next, "ongrid-cmdb",
+		return otelhttp.NewHandler(next, "nexus-hilbert-cmdb",
 			otelhttp.WithFilter(shouldTraceCMDBRequest),
 			otelhttp.WithSpanNameFormatter(func(_ string, r *http.Request) string {
 				if route := chi.RouteContext(r.Context()).RoutePattern(); route != "" {
@@ -139,7 +139,7 @@ func newRouter(db *gorm.DB, signer *auth.Signer, h cmdbserver.Handlers, version 
 	mux.Get("/version", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]string{
-			"service": "ongrid-cmdb",
+			"service": "nexus-hilbert-cmdb",
 			"version": version,
 		})
 	})

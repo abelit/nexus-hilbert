@@ -75,9 +75,9 @@ type envConfig struct {
 // Option mutates envConfig before Start spawns the manager.
 type Option func(*envConfig)
 
-// WithEnv sets an additional ONGRID_* env var on the manager process.
+// WithEnv sets an additional NEXUS_HILBERT_* env var on the manager process.
 // Later WithEnv wins on conflict. Useful for tests that need to flip a
-// behavior flag (e.g. ONGRID_ALERT_EVAL_INTERVAL=5s for fast tick).
+// behavior flag (e.g. NEXUS_HILBERT_ALERT_EVAL_INTERVAL=5s for fast tick).
 func WithEnv(k, v string) Option {
 	return func(c *envConfig) {
 		if c.extraEnv == nil {
@@ -606,10 +606,10 @@ func (e *Env) dumpLogs() {
 }
 
 // mergedEnv overlays envMap onto os.Environ() so the child inherits the
-// parent's PATH / HOME / proxy settings, then has its ONGRID_* overridden.
+// parent's PATH / HOME / proxy settings, then has its NEXUS_HILBERT_* overridden.
 func mergedEnv(envMap map[string]string) []string {
 	parent := os.Environ()
-	// Strip any ONGRID_* the test runner happens to have set — we want
+	// Strip any NEXUS_HILBERT_* the test runner happens to have set — we want
 	// a clean slate so the test fully controls config.
 	clean := parent[:0]
 	for _, kv := range parent {

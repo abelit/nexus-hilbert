@@ -1,28 +1,83 @@
-# Paths and line patterns allowed to mention ongrid during the rebrand.
-# Keep this list narrow; every entry is reviewed in the P4 cleanup.
+# Paths and line patterns allowed to mention ongrid.
+# Keep this list narrow. Every entry must be a historical record, an upstream
+# provenance link, a legacy migration source, or a checked legacy fixture.
+#
+# Historical records and generated provenance.
 ^LICENSE$
 ^CHANGELOG\.md$
 ^TRADEMARK\.md$
 ^NOTICE\.md$
 ^docs/superpowers/
+^docs/(test|adr|rfc|requirements)/
+^docs/design/.*-plan\.md$
 ^docs/guides/fork-sync-workflow\.md$
+^internal/manager/biz/aiops/runtime/.*/source\.json$
+^internal/manager/biz/knowledge/builtin_vault/README\.md$
+#
+# Compatibility readers, migration sources and tests that exercise them.
 ^internal/pkg/envcompat/
 ^internal/pkg/protocol/
+^internal/.*_test\.go$
+^internal/.*/testdata/
+^tests/
+^web/e2e/
+^web/src/.*\.test\.(ts|tsx)$
+^web/src/lib/storage\.ts$
+^tools/envcodemod/
+^tools/legacy-spike/
+^tools/windows-installer/.*_test\.go$
+#
+# Scripts whose job is to verify or migrate away from the old name.
 ^scripts/check-brand\.sh$
 ^scripts/brand-allowlist\.txt$
 ^scripts/test-check-brand\.sh$
+^scripts/test-rebrand-integration\.sh$
+^scripts/test-migrate-brand\.sh$
+^scripts/test-make-brand\.sh$
+^scripts/test-ci-brand\.sh$
+^scripts/check-proto-brand\.sh$
+^scripts/test-sync-builtin-vault\.sh$
+^scripts/test-mysql-migrate\.sh$
+^scripts/test-backup-restore\.sh$
+^scripts/test-upgrade-data-permissions\.sh$
+^scripts/test-fetch-embedding-model\.sh$
+^scripts/test-edge-metrics-env\.py$
+^scripts/test-fetch-obi\.sh$
 ^scripts/sync-builtin-vault\.sh$
 ^scripts/check-env-prefix\.sh$
-^tools/envcodemod/
-^tools/legacy-spike/
+^scripts/build-patched-obi\.sh$
+^scripts/fetch-obi\.sh$
+^scripts/apm-test/
+^scripts/agent-observability/
+^scripts/tests/
+^scripts/eval_aiops_full\.py$
+#
+# Install/upgrade paths that must read or clean up pre-rebrand deployments.
+^deploy/install/upgrade\.sh$
+^deploy/install/migrate-brand\.sh$
+^deploy/install/mysql-migrate\.sh$
+^deploy/install/restore\.sh$
+^deploy/install/uninstall\.sh$
+^deploy/install/apply-pending-upgrade\.sh$
+^deploy/install/backup\.sh$
+^deploy/install/env-compat\.sh$
+^deploy/install/edge/install\.sh$
+^deploy/install/edge/install-edge\.sh$
+^deploy/frontier-patches/
+^patches/obi/
+^cmd/nexus-hilbert-edge-supervisor/install_windows\.go$
+#
+# Upstream provenance and third-party artifacts.
 github\.com/ongridio/
 github\.com/singchia/ongrid
 cnb\.cool/ongridio/
-ongridio/vault
+ongridio
+-ongrid-rpc
 ongrid\.cloud
 t\.me/ongridai
-ongrid-co
-ONGRID_
+-ongrid\.
+#
+# Legacy wire, storage and data identifiers kept for existing data/cards.
 ongrid\.shell\.v1
 ONGRID-TARGET
 X-Ongrid-Signature
@@ -36,8 +91,24 @@ ongrid_apm_
 ongrid_instrumentation_source
 ongrid_target_id
 ongrid-official
+ongrid_knowledge
+ongrid-managed-logs-es-
+ongrid_user_id
+ongrid_session_id
+OngridSessionID
+ongrid_token
+ongrid_details
+"ongrid_" \+
+"ongrid_"
+ongrid:anthropic
+ongrid:chat-extras
+ongrid:responses
+ongrid-insecure-default-secret-key
+ongrid-secretbox-v1
+ongrid\.trace\.content
+HasPrefix\(n, "ongrid"\)
+with_ongrid_ext
+nexus_hilbert_ongrid_
+ongrid-edge-linux
 /var/lib/ongrid
-C:\\ProgramData\\ongrid-edge
-ongrid-edge
-ongrid-locale
-ongrid\.
+C:\\ProgramData\\ongrid

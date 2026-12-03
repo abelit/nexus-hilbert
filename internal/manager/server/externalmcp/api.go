@@ -123,7 +123,7 @@ func APITools(router chi.Router, writesEnabled bool) ([]biz.Tool, error) {
 		return nil
 	}
 	tools := []biz.Tool{{
-		Name: "list_api_operations", Description: "Discover Ongrid API operations permitted by this PAT across product modules. Filter by module or search. Then use describe_api_operation for parameter schemas. Missing scopes or unavailable modules are omitted.",
+		Name: "list_api_operations", Description: "Discover Nexus Hilbert API operations permitted by this PAT across product modules. Filter by module or search. Then use describe_api_operation for parameter schemas. Missing scopes or unavailable modules are omitted.",
 		Schema: json.RawMessage(`{"type":"object","properties":{"module":{"type":"string","maxLength":64},"search":{"type":"string","maxLength":128},"offset":{"type":"integer","minimum":0,"maximum":10000},"limit":{"type":"integer","minimum":1,"maximum":100}},"additionalProperties":false}`),
 		Run: func(ctx context.Context, a biz.Arguments) (any, error) {
 			i, _ := integrationauth.From(ctx)
@@ -165,7 +165,7 @@ func APITools(router chi.Router, writesEnabled bool) ([]biz.Tool, error) {
 		if len(scopes) == 0 {
 			continue
 		}
-		tool := biz.Tool{Name: name, Description: "Call a fixed Ongrid API action after discovery. No arbitrary URL, method or headers. Responses are bounded, redacted JSON. Routine writes execute directly. High-risk writes wait for the user to open approval_url and confirm once. Every write requires idempotency_key and reason; dry_run only validates request shape. Poll accepted jobs through their resource API.", ActionScopes: scopes, Mutation: mutation, Sensitive: mutation, Verification: "accepted_by_api", Schema: apiToolSchema(scopes, mutation, false), Validate: validate}
+		tool := biz.Tool{Name: name, Description: "Call a fixed Nexus Hilbert API action after discovery. No arbitrary URL, method or headers. Responses are bounded, redacted JSON. Routine writes execute directly. High-risk writes wait for the user to open approval_url and confirm once. Every write requires idempotency_key and reason; dry_run only validates request shape. Poll accepted jobs through their resource API.", ActionScopes: scopes, Mutation: mutation, Sensitive: mutation, Verification: "accepted_by_api", Schema: apiToolSchema(scopes, mutation, false), Validate: validate}
 		if mutation {
 			tool.Policy = func(a biz.Arguments) (biz.Policy, error) {
 				op, err := lookup(a)

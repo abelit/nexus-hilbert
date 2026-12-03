@@ -98,5 +98,5 @@ cd web && npm test && npm run build && npm run lint
 
 ## 与上游的关系
 
-Nexus Hilbert 是独立 fork，基于 Ongrid（AGPLv3）。上游名称、Logo 和品牌资产
+Nexus Hilbert 是独立 fork，基于 Nexus Hilbert（AGPLv3）。上游名称、Logo 和品牌资产
 仍受 [TRADEMARK.md](../../TRADEMARK.md) 约束；对上游的引用只用于说明来源。

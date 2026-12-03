@@ -1,11 +1,11 @@
 ---
-name: ongrid-resource-management
-description: 用 Ongrid MCP 完成用户明确要求的设备、告警、规则、面板或平台 API、受限主机与 Kubernetes 操作，并核实持久操作状态。
+name: nexus-hilbert-resource-management
+description: 用 Nexus Hilbert MCP 完成用户明确要求的设备、告警、规则、面板或平台 API、受限主机与 Kubernetes 操作，并核实持久操作状态。
 ---
 
-# Ongrid 资源管理
+# Nexus Hilbert 资源管理
 
-使用已经配置的 Ongrid MCP 及实际 tools/list/schema。只操作用户明确指定的目标和变更；目标或关键参数不清楚时先澄清。用户已授权的普通修改无需逐步重复确认。
+使用已经配置的 Nexus Hilbert MCP 及实际 tools/list/schema。只操作用户明确指定的目标和变更；目标或关键参数不清楚时先澄清。用户已授权的普通修改无需逐步重复确认。
 
 1. 读取当前资源：get_device、get_incident_detail、get_alert_rule、get_monitor_panel 或 describe_k8s_resource。使用返回的业务 ID 和 revision，不能猜测 DeviceID/EdgeID 对应关系。
 2. 形成具体变更。设备只支持元信息、角色和 environment；设备删除不会卸载 Agent。规则 update 为完整替换可编辑 payload，保留未要求修改的字段。面板 Grafana 同步是异步的。

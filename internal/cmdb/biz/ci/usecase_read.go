@@ -93,7 +93,7 @@ type InstancePage struct {
 // IT READS THE SNAPSHOT COLUMN, not the value tables. c_cis.props_json holds
 // the rendered document, written in the same transaction as the values, so a
 // page costs ONE query rather than six plus a join per row. The snapshot is
-// what replaces cantor's Redis CI cache, which Ongrid does not have.
+// what replaces cantor's Redis CI cache, which Nexus Hilbert does not have.
 //
 // A REQUESTED FIELD THE SNAPSHOT DOES NOT HOLD FALLS BACK TO THE VALUE TABLES.
 // That happens when a subscription asks for a column the snapshot was rendered

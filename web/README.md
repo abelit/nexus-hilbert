@@ -70,7 +70,7 @@ All requests are relative (`/api/v1/...`):
   - `POST /api/v1/chat/sessions/:id/close`
 
 The auth token is sent as `Authorization: Bearer <jwt>` and persisted in
-localStorage under `ongrid.auth`. On any 401, the client clears the session and
+localStorage under `nexus-hilbert.auth`. On any 401, the client clears the session and
 the router redirects to `/login`.
 
 ## Routes

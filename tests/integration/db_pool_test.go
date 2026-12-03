@@ -33,12 +33,12 @@ import (
 // Opt-in: starts and removes its own MySQL, never uses an existing database.
 func TestMySQLPoolHeartbeatBurst(t *testing.T) {
 	if envcompat.Get("TEST_DB_POOL") != "1" {
-		t.Skip("set ONGRID_TEST_DB_POOL=1 with Docker available")
+		t.Skip("set NEXUS_HILBERT_TEST_DB_POOL=1 with Docker available")
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
 	defer cancel()
 	container, err := tcmysql.Run(ctx, "mysql:8.0",
-		tcmysql.WithDatabase("ongrid_pool_test"),
+		tcmysql.WithDatabase("nexus_hilbert_pool_test"),
 		testcontainers.WithCmdArgs("--max-connections=151"))
 	if container != nil {
 		t.Cleanup(func() {

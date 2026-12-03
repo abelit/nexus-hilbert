@@ -63,7 +63,7 @@ func NewUsecase(repo Repo, log *slog.Logger) *Usecase {
 //
 // The dictionary is bounded (a handful of rows) and cantor returned it whole
 // with no pagination, so there is no limit here. The HTTP layer still reports
-// a total so the shape matches Ongrid's list convention.
+// a total so the shape matches Nexus Hilbert's list convention.
 func (u *Usecase) List(ctx context.Context) ([]citypemodel.RelationType, error) {
 	if u.repo == nil {
 		return nil, errs.ErrNotWiredYet

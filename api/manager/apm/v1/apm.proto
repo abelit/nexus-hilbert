@@ -104,7 +104,7 @@ message Query {
   // Exact resource filters; absent/empty means all versions or instances.
   string service_version = 15;
   string instance_id = 16;
-  // Exact Ongrid resource IDs; absent/empty means all devices or clusters.
+  // Exact Nexus Hilbert resource IDs; absent/empty means all devices or clusters.
   string device_id = 17;
   string cluster_id = 18;
   // Unified topology cluster ID. Resolved to current member devices for

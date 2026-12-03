@@ -288,7 +288,7 @@ func TestTunnelConfigFetcherAppliesKubernetesGatewayTracesDefaults(t *testing.T)
 	t.Setenv("NEXUS_HILBERT_K8S_ROLE", "controller")
 	t.Setenv("NEXUS_HILBERT_K8S_MODE", "full-node")
 	t.Setenv("NEXUS_HILBERT_K8S_CLUSTER_ID", "9")
-	t.Setenv("NEXUS_HILBERT_K8S_POD_NAMESPACE", "ongrid-system")
+	t.Setenv("NEXUS_HILBERT_K8S_POD_NAMESPACE", "nexus-hilbert-system")
 	t.Setenv("NEXUS_HILBERT_K8S_TELEMETRY_GATEWAY_ENABLED", "true")
 	t.Setenv("NEXUS_HILBERT_MANAGER_PUBLIC_URL", "https://manager.example.com/")
 	t.Setenv("NEXUS_HILBERT_K8S_ENROLL_TLS_INSECURE", "true")
@@ -327,8 +327,8 @@ func TestTunnelConfigFetcherAppliesKubernetesGatewayTracesDefaults(t *testing.T)
 	if extra["telemetry_gateway"] != "kubernetes" {
 		t.Fatalf("extra_attrs.telemetry_gateway = %#v, want kubernetes", extra["telemetry_gateway"])
 	}
-	if extra["gateway_namespace"] != "ongrid-system" {
-		t.Fatalf("extra_attrs.gateway_namespace = %#v, want ongrid-system", extra["gateway_namespace"])
+	if extra["gateway_namespace"] != "nexus-hilbert-system" {
+		t.Fatalf("extra_attrs.gateway_namespace = %#v, want nexus-hilbert-system", extra["gateway_namespace"])
 	}
 }
 

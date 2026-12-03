@@ -8,7 +8,7 @@ import (
 )
 
 // Migrate creates the IM bridge tables — im_apps for platform bot
-// credentials, im_threads for the IM-conversation → ongrid-session
+// credentials, im_threads for the IM-conversation → nexus-hilbert-session
 // mapping. cmd/nexus-hilbert wires this through dbx.RunMigrations at boot.
 func Migrate(db *gorm.DB) error {
 	if dbx.NeedsDeleteMarkerMigration(db, model.ImApp{}.TableName()) {

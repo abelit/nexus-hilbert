@@ -1,6 +1,6 @@
 # Windows Edge 远程访问：PowerShell、VNC 与 RDP
 
-> 状态：PowerShell 只读命令、VNC 与 RDP（IronRDP + RDCleanPath）均已实现。VNC 在 Windows Server 2016（`10.0.14393`）测试 VM 验证到 RFB 握手；RDP 已用真实的 IronRDP WASM 客户端连上同一台 Windows VM（HYBRID_EX/NLA），桌面渲染成功。OnGrid 页面内的点击验收仍需登录态。
+> 状态：PowerShell 只读命令、VNC 与 RDP（IronRDP + RDCleanPath）均已实现。VNC 在 Windows Server 2016（`10.0.14393`）测试 VM 验证到 RFB 握手；RDP 已用真实的 IronRDP WASM 客户端连上同一台 Windows VM（HYBRID_EX/NLA），桌面渲染成功。Nexus Hilbert 页面内的点击验收仍需登录态。
 >
 > 关联文档：
 > - [Windows Edge 安装指南](../install/windows.md)：安装、服务、升级与安全声明。
@@ -40,7 +40,7 @@ Edge  internal/edgeagent/webshell
 
 ### 2.1 为什么需要 `NEXUS-HILBERT-TARGET` 前导行
 
-Frontier v1.2.x 在 service→edge 桥接时丢弃 stream Meta，Manager 无法把目标端口写进 Meta 交给 Edge。SSH 路径原本用 `SSH-2.0-ongrid-port-<port>` 识别串兼容；VNC/RDP 不是 SSH 协议，因此新增一条控制行：
+Frontier v1.2.x 在 service→edge 桥接时丢弃 stream Meta，Manager 无法把目标端口写进 Meta 交给 Edge。SSH 路径原本用 `SSH-2.0-nexus-hilbert-port-<port>` 识别串兼容；VNC/RDP 不是 SSH 协议，因此新增一条控制行：
 
 ```text
 NEXUS-HILBERT-TARGET 127.0.0.1:5900\n
@@ -93,18 +93,18 @@ RDP 剪贴板（CLIPRDR）的文件传输在 Server 2016 实测未生效，因�
 ```text
 浏览器 ── HTTP ──> Manager /v1/devices/{id}/files
                        │ OpenStream(edgeID)
-                       │ "ONGRID-FILE {op,name,size}\n"
+                       │ "NEXUS-HILBERT-FILE {op,name,size}\n"
                        ▼
                  Edge streamrouter（按前导行分发）
                        ▼
                  filetransfer.HandleStream
                        ▼
                  设备沙箱目录
-                 Windows: C:\ProgramData\ongrid-edge\transfer
-                 Linux:   /var/lib/ongrid-edge/transfer
+                 Windows: C:\ProgramData\nexus-hilbert-edge\transfer
+                 Linux:   /var/lib/nexus-hilbert-edge/transfer
 ```
 
-- 操作：`list`、`get`、`put`；响应行 `ONGRID-FILE-RESP {json}\n`，`get` 后紧跟文件字节。
+- 操作：`list`、`get`、`put`；响应行 `NEXUS-HILBERT-FILE-RESP {json}\n`，`get` 后紧跟文件字节。
 - 文件名只接受 basename，拒绝路径穿越；单文件上限 2 GiB；写入使用临时文件 + rename。
 - 权限沿用 `device:shell`；上传要求 `Content-Length`，下载带 `Content-Disposition`。
 - 沙箱目录是设备上的普通目录，远端用户可在资源管理器中打开；当前不自动清理，需按运维策略清理。
@@ -120,7 +120,7 @@ RDP 剪贴板（CLIPRDR）的文件传输在 Server 2016 实测未生效，因�
 
 ## 4. 设备侧前置条件
 
-Windows 主机需要自行安装 VNC Server，OnGrid 不分发 VNC 软件。以 TightVNC 2.8.84 为例（Server 2016+；2008 R2 请先在目标机验证）：
+Windows 主机需要自行安装 VNC Server，Nexus Hilbert 不分发 VNC 软件。以 TightVNC 2.8.84 为例（Server 2016+；2008 R2 请先在目标机验证）：
 
 ```powershell
 Invoke-WebRequest -UseBasicParsing `
@@ -150,15 +150,15 @@ Get-NetTCPConnection -LocalPort 5900 -State Listen
 ### 4.1 网络安全
 
 - **不要把 5900 暴露到局域网或公网。** 访问应只来自 Edge 的环回转发。
-- TightVNC 默认监听 `0.0.0.0`（实测 `bind=0.0.0.0`）。环回流量不受 Windows 防火墙影响，因此可以直接阻断入站 5900，既不影响 OnGrid，也避免局域网直连：
+- TightVNC 默认监听 `0.0.0.0`（实测 `bind=0.0.0.0`）。环回流量不受 Windows 防火墙影响，因此可以直接阻断入站 5900，既不影响 Nexus Hilbert，也避免局域网直连：
 
   ```powershell
-  New-NetFirewallRule -DisplayName 'Block VNC 5900 (OnGrid tunnel only)' `
+  New-NetFirewallRule -DisplayName 'Block VNC 5900 (Nexus Hilbert tunnel only)' `
     -Direction Inbound -Protocol TCP -LocalPort 5900 -Action Block
   ```
 
   或者在 VNC 软件中启用“仅允许本机连接 / 限制为环回”。
-- VNC 认证本身是 8 字符定长 DES 挑战，强度有限；把它当作 OnGrid 权限体系之后的一层附加认证，而不是替代品。
+- VNC 认证本身是 8 字符定长 DES 挑战，强度有限；把它当作 Nexus Hilbert 权限体系之后的一层附加认证，而不是替代品。
 
 ## 5. 用户操作路径
 
@@ -200,7 +200,7 @@ Linux 设备不显示 VNC 入口：它们保留 WebSSH 终端。
 | RDP 主机准备（VM） | PASS | `fDenyTSConnections=0`、测试账号加入 Remote Desktop Users、3389 Listen |
 | 设备文件通道（Manager ↔ Edge） | PASS | Go 集成测试：上传、列表、下载、路径穿越拒绝、Content-Length 校验；边缘前导行分发测试 |
 | RDP 浏览器内完整会话（协议栈） | PASS | IronRDP WASM + 本代理 + 反向桥接连真实 Windows Server 2016：`Server confirmed connection selected_protocol=HYBRID_EX`、`Connected with success`，桌面（Server Manager）正常渲染并截图 |
-| RDP OnGrid 页面点击验收 | PENDING | 需要登录会话后在 UI 点击“RDP 桌面”并截图 |
+| RDP Nexus Hilbert 页面点击验收 | PENDING | 需要登录会话后在 UI 点击“RDP 桌面”并截图 |
 
 ## 7.1 设备文件管理
 

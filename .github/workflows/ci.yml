@@ -97,7 +97,7 @@ jobs:
       - name: go test
         if: steps.changes.outputs.docs_only != 'true'
         env:
-          ONGRID_TEST_MYSQL_DSN: root:test@tcp(127.0.0.1:3306)/?parseTime=true
+          NEXUS_HILBERT_TEST_MYSQL_DSN: root:test@tcp(127.0.0.1:3306)/?parseTime=true
         run: go test -race ./...
 
       - name: Kubernetes JVM attach capabilities
@@ -111,7 +111,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Report remaining legacy brand references
-        run: bash scripts/check-brand.sh --report
+        run: bash scripts/check-brand.sh
 
   web-checks:
     name: web (${{ matrix.target }})

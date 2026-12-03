@@ -654,8 +654,8 @@ export function RDPWorkspace() {
         <div className="flex flex-col gap-3">
           <p className="text-xs text-zinc-500">
             {tr(
-              '文件通过 Edge 文件通道写入设备沙箱目录。Windows：C:/ProgramData/ongrid-edge/transfer；Linux：/var/lib/ongrid-edge/transfer。单个文件上限 2 GB。',
-              'Files are written to the edge sandbox over the device file channel. Windows: C:/ProgramData/ongrid-edge/transfer; Linux: /var/lib/ongrid-edge/transfer. Limit: 2 GB per file.',
+              '文件通过 Edge 文件通道写入设备沙箱目录。Windows：C:/ProgramData/nexus-hilbert/transfer；Linux：/var/lib/nexus-hilbert-edge/transfer。单个文件上限 2 GB。',
+              'Files are written to the edge sandbox over the device file channel. Windows: C:/ProgramData/nexus-hilbert/transfer; Linux: /var/lib/nexus-hilbert-edge/transfer. Limit: 2 GB per file.',
             )}
           </p>
           <div className="flex flex-wrap items-center gap-2">

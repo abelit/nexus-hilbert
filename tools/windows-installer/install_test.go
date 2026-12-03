@@ -90,8 +90,8 @@ func (f *fakeRunner) snapshot() []recordedCommand {
 func testDeployPaths(t *testing.T) deployPaths {
 	t.Helper()
 	root := t.TempDir()
-	installRoot := filepath.Join(root, "Program Files", "ongrid-edge")
-	dataDir := filepath.Join(root, "ProgramData", "ongrid-edge")
+	installRoot := filepath.Join(root, "Program Files", "nexus-hilbert-edge")
+	dataDir := filepath.Join(root, "ProgramData", "nexus-hilbert-edge")
 	return deployPaths{
 		InstallRoot:   installRoot,
 		BinDir:        filepath.Join(installRoot, "bin"),
@@ -107,7 +107,7 @@ func testDeployPaths(t *testing.T) deployPaths {
 
 func TestRunSecureDirBuildsIcaclsCommand(t *testing.T) {
 	runner := &fakeRunner{}
-	dir := `C:\Program Files\ongrid-edge\bin`
+	dir := `C:\Program Files\nexus-hilbert-edge\bin`
 	if err := runSecureDir(runner, dir); err != nil {
 		t.Fatalf("runSecureDir() error: %v", err)
 	}
@@ -135,15 +135,15 @@ func TestRunSecureDirPropagatesFailure(t *testing.T) {
 	runner := &fakeRunner{run: func(string, []string) error {
 		return errors.New("access denied")
 	}}
-	if err := runSecureDir(runner, `C:\ProgramData\ongrid-edge`); err == nil {
+	if err := runSecureDir(runner, `C:\ProgramData\nexus-hilbert-edge`); err == nil {
 		t.Fatal("runSecureDir() error = nil, want error")
 	}
 }
 
 func TestInstallServiceInvokesSupervisorConfigFile(t *testing.T) {
 	runner := &fakeRunner{}
-	supervisorPath := `C:\Program Files\ongrid-edge\bin\ongrid-edge-supervisor.exe`
-	configPath := `C:\ProgramData\ongrid-edge\install-123.json`
+	supervisorPath := `C:\Program Files\nexus-hilbert-edge\bin\nexus-hilbert-edge-supervisor.exe`
+	configPath := `C:\ProgramData\nexus-hilbert-edge\install-123.json`
 	if err := installService(runner, supervisorPath, configPath); err != nil {
 		t.Fatalf("installService() error: %v", err)
 	}
@@ -181,7 +181,7 @@ func TestInstallServicePropagatesExitAndStderr(t *testing.T) {
 
 func existingSupervisor(t *testing.T) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "ongrid-edge-supervisor.exe")
+	path := filepath.Join(t.TempDir(), "nexus-hilbert-edge-supervisor.exe")
 	if err := os.WriteFile(path, []byte("supervisor"), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -207,7 +207,7 @@ func TestUninstallServiceToleratesMissingService(t *testing.T) {
 // the desired end state.
 func TestUninstallServiceMissingSupervisorIsSuccess(t *testing.T) {
 	runner := &fakeRunner{}
-	missing := filepath.Join(t.TempDir(), "ongrid-edge-supervisor.exe")
+	missing := filepath.Join(t.TempDir(), "nexus-hilbert-edge-supervisor.exe")
 	if err := uninstallService(runner, missing); err != nil {
 		t.Fatalf("uninstallService() error = %v, want nil for missing supervisor", err)
 	}
@@ -303,14 +303,14 @@ func fixtureManifest(files map[string][]byte, dests map[string]string) string {
 
 func TestInstallSecuresBeforeDownloadAndPlacesArtifacts(t *testing.T) {
 	files := map[string][]byte{
-		"ongrid-edge-supervisor.exe":   []byte("supervisor-binary"),
-		"ongrid-edge-worker.exe":       []byte("worker-binary"),
+		"nexus-hilbert-edge-supervisor.exe":   []byte("supervisor-binary"),
+		"nexus-hilbert-edge-worker.exe":       []byte("worker-binary"),
 		"plugins/windows_exporter.exe": []byte("plugin-binary"),
 		"edge.conf":                    []byte("conf-binary"),
 	}
 	dests := map[string]string{
-		"ongrid-edge-supervisor.exe":   "bin",
-		"ongrid-edge-worker.exe":       "bin",
+		"nexus-hilbert-edge-supervisor.exe":   "bin",
+		"nexus-hilbert-edge-worker.exe":       "bin",
 		"plugins/windows_exporter.exe": "plugins",
 		"edge.conf":                    "etc",
 	}
@@ -495,12 +495,12 @@ func (r *orderingRecorder) snapshot() []string {
 
 func TestInstallSecuresStagingBeforeAgentDownload(t *testing.T) {
 	files := map[string][]byte{
-		"ongrid-edge-supervisor.exe": []byte("supervisor-binary"),
-		"ongrid-edge-worker.exe":     []byte("worker-binary"),
+		"nexus-hilbert-edge-supervisor.exe": []byte("supervisor-binary"),
+		"nexus-hilbert-edge-worker.exe":     []byte("worker-binary"),
 	}
 	dests := map[string]string{
-		"ongrid-edge-supervisor.exe": "bin",
-		"ongrid-edge-worker.exe":     "bin",
+		"nexus-hilbert-edge-supervisor.exe": "bin",
+		"nexus-hilbert-edge-worker.exe":     "bin",
 	}
 	recorder := &orderingRecorder{}
 
@@ -580,12 +580,12 @@ func TestInstallSecuresStagingBeforeAgentDownload(t *testing.T) {
 // the running service (releasing binary locks) before files are replaced.
 func TestInstallStopsExistingServiceBeforePlacement(t *testing.T) {
 	files := map[string][]byte{
-		"ongrid-edge-supervisor.exe": []byte("supervisor-binary"),
-		"ongrid-edge-worker.exe":     []byte("worker-binary"),
+		"nexus-hilbert-edge-supervisor.exe": []byte("supervisor-binary"),
+		"nexus-hilbert-edge-worker.exe":     []byte("worker-binary"),
 	}
 	dests := map[string]string{
-		"ongrid-edge-supervisor.exe": "bin",
-		"ongrid-edge-worker.exe":     "bin",
+		"nexus-hilbert-edge-supervisor.exe": "bin",
+		"nexus-hilbert-edge-worker.exe":     "bin",
 	}
 	fixture := newInstallFixture(t, files, dests)
 	paths := testDeployPaths(t)
@@ -593,7 +593,7 @@ func TestInstallStopsExistingServiceBeforePlacement(t *testing.T) {
 	var (
 		stopCommands     []recordedCommand
 		placedAtStop     bool
-		supervisorPlaced = filepath.Join(paths.BinDir, "ongrid-edge-supervisor.exe")
+		supervisorPlaced = filepath.Join(paths.BinDir, "nexus-hilbert-edge-supervisor.exe")
 	)
 	runner := &fakeRunner{run: func(name string, args []string) error {
 		if name == testSystem32+`\sc.exe` && len(args) > 0 && args[0] == "stop" {
@@ -636,8 +636,8 @@ func TestInstallStopsExistingServiceBeforePlacement(t *testing.T) {
 	if len(stopCommands) != 1 {
 		t.Fatalf("stop commands = %+v, want exactly one", stopCommands)
 	}
-	if strings.Join(stopCommands[0].args, " ") != "stop ongrid-edge" {
-		t.Fatalf("stop args = %v, want [stop ongrid-edge]", stopCommands[0].args)
+	if strings.Join(stopCommands[0].args, " ") != "stop nexus-hilbert-edge" {
+		t.Fatalf("stop args = %v, want [stop nexus-hilbert-edge]", stopCommands[0].args)
 	}
 	if placedAtStop {
 		t.Fatal("supervisor binary was placed before the existing service was stopped")
@@ -669,8 +669,8 @@ func TestStopExistingServiceToleratesNotRunning(t *testing.T) {
 }
 
 func TestInstallRequiresSupervisorArtifact(t *testing.T) {
-	files := map[string][]byte{"ongrid-edge-worker.exe": []byte("worker")}
-	dests := map[string]string{"ongrid-edge-worker.exe": "bin"}
+	files := map[string][]byte{"nexus-hilbert-edge-worker.exe": []byte("worker")}
+	dests := map[string]string{"nexus-hilbert-edge-worker.exe": "bin"}
 	fixture := newInstallFixture(t, files, dests)
 	paths := testDeployPaths(t)
 
@@ -802,7 +802,7 @@ func TestUninstallPreservesDataAndBinariesByDefault(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(paths.BinDir, "ongrid-edge-supervisor.exe"), []byte("bin"), 0755); err != nil {
+	if err := os.WriteFile(filepath.Join(paths.BinDir, "nexus-hilbert-edge-supervisor.exe"), []byte("bin"), 0755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(paths.SecretsFile, []byte("encrypted"), 0600); err != nil {
@@ -827,7 +827,7 @@ func TestUninstallPreservesDataAndBinariesByDefault(t *testing.T) {
 		t.Fatalf("secrets.enc was not removed: %v", err)
 	}
 	for _, path := range []string{
-		filepath.Join(paths.BinDir, "ongrid-edge-supervisor.exe"),
+		filepath.Join(paths.BinDir, "nexus-hilbert-edge-supervisor.exe"),
 		filepath.Join(paths.DataDir, "supervisor.log"),
 	} {
 		if _, err := os.Stat(path); err != nil {
@@ -843,7 +843,7 @@ func TestUninstallPurgeRemovesInstallerArtifactsAndData(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(paths.BinDir, "ongrid-edge-supervisor.exe"), []byte("bin"), 0755); err != nil {
+	if err := os.WriteFile(filepath.Join(paths.BinDir, "nexus-hilbert-edge-supervisor.exe"), []byte("bin"), 0755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(paths.PluginBinDir, "windows_exporter.exe"), []byte("plugin"), 0755); err != nil {
@@ -928,10 +928,10 @@ func TestInstalledName(t *testing.T) {
 		{
 			name: "install_as wins over the flat distribution name",
 			file: File{
-				Path:      "ongrid-edge-supervisor-windows-amd64.exe",
-				InstallAs: "ongrid-edge-supervisor.exe",
+				Path:      "nexus-hilbert-edge-supervisor-windows-amd64.exe",
+				InstallAs: "nexus-hilbert-edge-supervisor.exe",
 			},
-			want: "ongrid-edge-supervisor.exe",
+			want: "nexus-hilbert-edge-supervisor.exe",
 		},
 	}
 

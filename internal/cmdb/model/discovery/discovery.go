@@ -51,8 +51,8 @@ type Rule struct {
 	// which no deployment created.
 	IsInner bool `gorm:"column:is_inner;not null;default:false;index:idx_c_ad_rules_is_inner"`
 
-	// Owner is the Ongrid user id that created the rule. It is what the
-	// ownership rules compare, and it is an Ongrid id — cantor's user table is
+	// Owner is the Nexus Hilbert user id that created the rule. It is what the
+	// ownership rules compare, and it is an Nexus Hilbert id — cantor's user table is
 	// not migrated, so its own uid space is never reused.
 	Owner *cmdbmodel.ID `gorm:"column:owner;index:idx_c_ad_rules_owner"`
 
@@ -155,7 +155,7 @@ type Target struct {
 	cmdbmodel.Base
 
 	// TypeID is the model the discovered instances become. It is a foreign key
-	// into c_ci_types and, like every other CMDB foreign key, is an Ongrid-safe
+	// into c_ci_types and, like every other CMDB foreign key, is an Nexus Hilbert-safe
 	// 32-bit id rather than a declared constraint: the tables must adopt a
 	// cantor database in place, and cantor's constraints are MySQL-only.
 	TypeID *cmdbmodel.ID `gorm:"column:type_id;index:idx_c_ad_ci_types_type_id"`
@@ -204,7 +204,7 @@ type Target struct {
 	// read path does not return them — see the use case.
 	ExtraOption map[string]any `gorm:"column:extra_option;serializer:json"`
 
-	// UID is the Ongrid user the target belongs to. It decides who may replace
+	// UID is the Nexus Hilbert user the target belongs to. It decides who may replace
 	// the target's credential.
 	UID *cmdbmodel.ID `gorm:"column:uid;index:idx_c_ad_ci_types_uid"`
 

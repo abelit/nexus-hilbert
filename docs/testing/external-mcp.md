@@ -17,7 +17,7 @@
 
 ## 已有本机环境更新（历史）
 
-同日按用户要求更新现有 `ongrid-native-deps` Compose 项目的 Manager 和 nginx。当前实际环境为 OrbStack 容器；沿用全部既有配置、数据库、挂载与 Edge，只有两个镜像引用和三个 MCP 环境变量变化。
+同日按用户要求更新现有 `nexus-hilbert-native-deps` Compose 项目的 Manager 和 nginx。当前实际环境为 OrbStack 容器；沿用全部既有配置、数据库、挂载与 Edge，只有两个镜像引用和三个 MCP 环境变量变化。
 
 - 当时 Manager 版本：`dev-external-mcp-20261029.1`；Web 版本：`dev-external-mcp-20261029.3`，Linux ARM64。第二次更新新增 Token 编辑及删除，第三次统一名称为“MCP 访问 / MCP access”；第四次扩展能力目录和权限，第五次修正审批页面窄屏布局及参数可读性。2026-10-29 的 Web 更新增加批量权限选择并区分审批与审计名称；批量选择按用户要求改为单个“全选”复选框。Token 列表移除完整权限字符串，详细权限仍通过编辑弹窗查看和调整。随后单独更新 Manager，修复分页工具的 JSON Schema。
 - 页面：`https://localhost:8443/settings/external-ai`；现有 PUBLIC_URL 对应的 MCP 地址已验证可达。
@@ -103,7 +103,7 @@ go test -race ./internal/iam/... ./internal/manager/biz/externalmcp \
   ./internal/manager/biz/audit ./internal/pkg/dbx ./internal/pkg/config ./cmd/nexus-hilbert
 
 # 使用专用测试数据库账号。测试创建随机库并在退出时删除，不使用生产 DSN。
-ONGRID_MCP_TEST_MYSQL_DSN='<isolated MySQL DSN with parseTime=true>' \
+NEXUS_HILBERT_MCP_TEST_MYSQL_DSN='<isolated MySQL DSN with parseTime=true>' \
   go test -race -count=1 ./internal/manager/biz/externalmcp
 
 cd web
@@ -153,13 +153,13 @@ server/biz externalmcp 与 iam/biz/integrationtoken 三个包的 race 通过。�
 
 10 项前端测试、前端构建通过；lint 为 0 error、43 条既有 warning。16 项真实 Chromium 回归覆盖 390/768/1280/1920px × 中英文 × 深浅主题，每项检查两个客户端页签、长地址、长名称、控件边界和键盘切换，见 [接入指南回归](../../web/e2e/external-mcp-guide.spec.ts)。本机真实页面另核对两个页签和深浅主题，实看截图并恢复显示偏好。
 
-本机仅更新 Web 为 `ongrid-web:dev-external-mcp-guide-20261029`；Manager 仍为 `dev-external-mcp-limits-20261029`，容器未替换。环境、挂载和端口保持一致，healthz/readyz 为 200。证据在本机 `output/deploy/external-mcp-20261028/mcp-client-guides-20261029/`。未新增实际客户端连接或重跑后端测试，未建 PR 或部署生产。
+本机仅更新 Web 为 `nexus-hilbert-web:dev-external-mcp-guide-20261029`；Manager 仍为 `dev-external-mcp-limits-20261029`，容器未替换。环境、挂载和端口保持一致，healthz/readyz 为 200。证据在本机 `output/deploy/external-mcp-20261028/mcp-client-guides-20261029/`。未新增实际客户端连接或重跑后端测试，未建 PR 或部署生产。
 
 ## 接入指南按需展示（2026-10-29）
 
 指南默认隐藏；点击「MCP 访问」页头的「接入指南」按钮后，在公共 Modal 中查看 WorkBuddy / 豆包工作指引。保留配置复制与弹窗内复制反馈。相关回归覆盖默认隐藏、打开、关闭、Escape、焦点返回和客户端切换；布局检查继续覆盖四档宽度、中英文及深浅主题。
 
-10 项前端测试、16 项 Chromium 回归及前端构建通过，lint 0 error、43 条既有 warning；本机页面和弹窗的深浅截图已实看。仅更新 Web 为 `ongrid-web:dev-external-mcp-guide-modal-20261029`，Manager 容器、环境、挂载和端口未变，healthz/readyz 为 200。证据与回滚方式在本机 `output/deploy/external-mcp-20261028/guide-modal-20261029/`。未提交、建 PR 或部署生产，未重跑后端与外部客户端调用。
+10 项前端测试、16 项 Chromium 回归及前端构建通过，lint 0 error、43 条既有 warning；本机页面和弹窗的深浅截图已实看。仅更新 Web 为 `nexus-hilbert-web:dev-external-mcp-guide-modal-20261029`，Manager 容器、环境、挂载和端口未变，healthz/readyz 为 200。证据与回滚方式在本机 `output/deploy/external-mcp-20261028/guide-modal-20261029/`。未提交、建 PR 或部署生产，未重跑后端与外部客户端调用。
 
 ## PR 前验证（2026-10-29）
 

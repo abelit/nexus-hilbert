@@ -38,7 +38,7 @@ du -xh --max-depth=1 /var 2>/dev/null | sort -hr | head -15
 du -xh --max-depth=1 /var/log 2>/dev/null | sort -hr | head -15
 ```
 
-ongrid 用户优先用专用工具（速度快 + 自带覆盖率检查）：
+Nexus Hilbert 用户优先用专用工具（速度快 + 自带覆盖率检查）：
 
 ```
 host_du_summary(device_id=N, paths=["/", "/var", "/opt", "/home"], depth=1)
@@ -54,7 +54,7 @@ host_du_summary(device_id=N, paths=["/", "/var", "/opt", "/home"], depth=1)
 find / -xdev -type f -size +100M -printf '%s\t%p\n' 2>/dev/null \
   | sort -rn | head -20
 
-# ongrid 工具
+# Nexus Hilbert 工具
 # host_find_large_files(device_id=N, paths=["/var"], min_size_bytes=104857600, top_n=20)
 ```
 

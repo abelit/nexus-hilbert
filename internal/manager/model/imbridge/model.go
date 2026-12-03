@@ -1,7 +1,7 @@
 // Package imbridge holds the storage shape for the multi-turn IM
 // bridge. An ImApp is the manager-side registration of a
 // Feishu / DingTalk bot application; an ImThread maps one IM
-// conversation (group chat / DM / reply thread) to an ongrid
+// conversation (group chat / DM / reply thread) to an nexus-hilbert
 // chat_session so messages from the same IM thread flow into the
 // same agent conversation.
 package imbridge
@@ -93,7 +93,7 @@ type ImApp struct {
 func (ImApp) TableName() string { return "im_apps" }
 
 // ImThread maps one IM conversation (Feishu chat_id + optional root_id
-// for reply threads; DingTalk conversationId) to one ongrid
+// for reply threads; DingTalk conversationId) to one nexus-hilbert
 // chat_session. The mapping is owned by the ImApp it was created
 // under, so two apps in the same group don't collide.
 // ImThread is the session-mapping row. Key shape is

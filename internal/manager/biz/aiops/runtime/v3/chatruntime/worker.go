@@ -508,7 +508,7 @@ func (rt *Runtime) runWorker(ctx context.Context, agentDef *Agent, sessID, userT
 	ctx = basetool.WithFilteredTools(ctx, workerTools)
 
 	systemPrompt := ComposeSystemPrompt(rt.cfg.BasePrompt, activeSkills, agentDef) + skillLoader.activePrompt()
-	span.SetAttributes(attribute.String("ongrid.skills.active", skillLoader.activePrompt()))
+	span.SetAttributes(attribute.String("nexus_hilbert.skills.active", skillLoader.activePrompt()))
 	if skillLoader != nil && toolBagContains(workerTools, "load_skill") {
 		systemPrompt += "\n\n" + skillCatalog
 	}
@@ -765,7 +765,7 @@ func filterToolsForAgentRole(bag []basetool.BaseTool, agentDef *Agent, isCoordin
 		//
 		// History: we briefly excluded dynamic tools from the COORDINATOR (idea:
 		// force it to delegate, to stop it rabbit-holing through k8s tools for an
-		// ongrid-device question). The multi-turn sweep showed that BACKFIRED with
+		// nexus-hilbert-device question). The multi-turn sweep showed that BACKFIRED with
 		// the deployed weak model (zhipu): direct tool use is reliable but
 		// delegation is not, so the coordinator never reached the MCP tools at all
 		// — it fell back to `cloud_bash kubectl` (uninstalled) and couldn't answer

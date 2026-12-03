@@ -18,7 +18,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 )
 
-// Config is the top-level runtime configuration shared by ongrid and
+// Config is the top-level runtime configuration shared by nexus-hilbert and
 // nexus-hilbert-edge. Fields unused by one binary are simply ignored.
 type Config struct {
 	ExternalMCP ExternalMCPConfig
@@ -72,7 +72,7 @@ type Config struct {
 // CMDBConfig holds the manager-side connection to the standalone CMDB
 // service. An empty APIURL disables the assistant's CMDB tools.
 type CMDBConfig struct {
-	// APIURL is the CMDB service root (e.g. http://ongrid-cmdb:8082).
+	// APIURL is the CMDB service root (e.g. http://nexus-hilbert-cmdb:8082).
 	// The client appends /api/v1/cmdb. env: NEXUS_HILBERT_CMDB_API_URL.
 	APIURL string
 }
@@ -220,7 +220,7 @@ type GrafanaConfig struct {
 	InternalRootURL string
 
 	// BootstrapUser / BootstrapPassword are the admin credentials the
-	// manager uses ONCE at first boot to auto-create the ongrid SA +
+	// manager uses ONCE at first boot to auto-create the nexus-hilbert SA +
 	// token via the Grafana admin API. Only set for the embedded Grafana
 	// shipped in our compose; for a customer-supplied external Grafana
 	// these stay empty and bootstrap is skipped — the operator pastes
@@ -374,7 +374,7 @@ type DBConfig struct {
 	// An empty string is treated as "mysql" for defensive defaults.
 	Dialect string
 	// DSN is the MySQL Data Source Name used when Dialect == "mysql".
-	// Example: "ongrid:ongrid@tcp(127.0.0.1:3306)/ongrid?parseTime=true&charset=utf8mb4&loc=Local".
+	// Example: "nexus-hilbert:nexus-hilbert@tcp(127.0.0.1:3306)/nexus-hilbert?parseTime=true&charset=utf8mb4&loc=Local".
 	DSN string
 	// Path is the sqlite database file path used when Dialect == "sqlite".
 	// The special value ":memory:" is accepted for tests.

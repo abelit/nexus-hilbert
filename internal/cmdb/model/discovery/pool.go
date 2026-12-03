@@ -49,7 +49,7 @@ type PoolEntry struct {
 	IsAccept bool `gorm:"column:is_accept;not null;default:false"`
 
 	// AcceptBy is the accepting person's identity. cantor stored a nickname;
-	// Ongrid has no nickname, so the port stores the caller's email and falls
+	// Nexus Hilbert has no nickname, so the port stores the caller's email and falls
 	// back to the numeric id. It is TEXT because a cantor database may hold
 	// either.
 	AcceptBy   *string    `gorm:"column:accept_by;size:64;index:idx_c_ad_ci_accept_by"`

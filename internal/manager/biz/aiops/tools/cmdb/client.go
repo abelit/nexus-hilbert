@@ -78,7 +78,7 @@ type Client struct {
 }
 
 // New builds a client for the CMDB service root (e.g.
-// http://ongrid-cmdb:8082). It returns nil when the deployment has not
+// http://nexus-hilbert-cmdb:8082). It returns nil when the deployment has not
 // configured CMDB: the registry treats a nil client as "tools off".
 func New(baseURL string, minter TokenMinter, hc *http.Client, log *slog.Logger) *Client {
 	baseURL = strings.TrimRight(strings.TrimSpace(baseURL), "/")

@@ -4,9 +4,9 @@
 
 ## 配置与灰度
 
-- `ONGRID_PUBLIC_URL=https://<控制台域名>`：复用已有配置，只接受 HTTPS origin，不包含用户信息、路径、查询参数或 fragment。未配置或不合法时不生成链接，日志给出原因。
-- `ONGRID_IM_APPROVAL_DELIVERY=true`：启用持久化通知 worker。默认关闭，关闭时沿用当前运行内的通知与状态更新。启用后不同时运行两套发送逻辑。
-- 钉钉需要有效的 `ONGRID_SECRET_KEY` 或非默认 `ONGRID_JWT_SECRET`，沿用 secretbox 加密；不要在日志、工单或截图中输出密钥或临时 webhook。
+- `NEXUS_HILBERT_PUBLIC_URL=https://<控制台域名>`：复用已有配置，只接受 HTTPS origin，不包含用户信息、路径、查询参数或 fragment。未配置或不合法时不生成链接，日志给出原因。
+- `NEXUS_HILBERT_IM_APPROVAL_DELIVERY=true`：启用持久化通知 worker。默认关闭，关闭时沿用当前运行内的通知与状态更新。启用后不同时运行两套发送逻辑。
+- 钉钉需要有效的 `NEXUS_HILBERT_SECRET_KEY` 或非默认 `NEXUS_HILBERT_JWT_SECRET`，沿用 secretbox 加密；不要在日志、工单或截图中输出密钥或临时 webhook。
 - 上线先在隔离测试 Manager 配置开关，验证四平台真实机器人后再推广；不要在同一数据库中混跑开启和关闭开关的 Manager 并向两者分发 IM 请求。
 
 启动时 IM store.Migrate 增量创建 im_approval_targets、im_approval_notifications。只新增投递数据，不改审批状态枚举和执行器。上线前备份数据库；本轮 SQLite 迁移与并发测试已覆盖，MySQL 集成验收仍须在目标环境执行。
@@ -35,7 +35,7 @@
 
 过期的钉钉 secret_context 会清空；终态消息引用在 30 天后清空。保留最小终态投递记录，防止修复扫描重放历史。审批审计不清理。
 
-关闭 `ONGRID_IM_APPROVAL_DELIVERY` 并重启可回到旧通知路径；新页面和链接可保留。数据库新表不删除，已决定的审批不回滚；旧审批后台状态回写会暂停。再次启用后恢复扫描。停机时未完成的租约最长两分钟后可重新领取。
+关闭 `NEXUS_HILBERT_IM_APPROVAL_DELIVERY` 并重启可回到旧通知路径；新页面和链接可保留。数据库新表不删除，已决定的审批不回滚；旧审批后台状态回写会暂停。再次启用后恢复扫描。停机时未完成的租约最长两分钟后可重新领取。
 
 ## 明确限制
 
@@ -49,12 +49,12 @@
 默认关闭原生决策。仅对已完成验收的平台设置：
 
 ```text
-ONGRID_IM_APPROVAL_DELIVERY=true
-ONGRID_IM_NATIVE_APPROVAL_PROVIDERS=slack,telegram,feishu,dingtalk
-ONGRID_PUBLIC_URL=https://your-ongrid.example
+NEXUS_HILBERT_IM_APPROVAL_DELIVERY=true
+NEXUS_HILBERT_IM_NATIVE_APPROVAL_PROVIDERS=slack,telegram,feishu,dingtalk
+NEXUS_HILBERT_PUBLIC_URL=https://your-ongrid.example
 ```
 
-按平台逗号分隔，小范围启用；需要强加密密钥（已有 ONGRID_SECRET_KEY 或安装生成的 JWT secret）。原生按钮只在 stream 模式启用，webhook 模式继续走 Web 链接。机器人更换凭证会让绑定和已生成动作令牌失效，需重新绑定；旧会话冻结的通知目标不随身份变化迁移，使用 `/new` 创建新会话。
+按平台逗号分隔，小范围启用；需要强加密密钥（已有 NEXUS_HILBERT_SECRET_KEY 或安装生成的 JWT secret）。原生按钮只在 stream 模式启用，webhook 模式继续走 Web 链接。机器人更换凭证会让绑定和已生成动作令牌失效，需重新绑定；旧会话冻结的通知目标不随身份变化迁移，使用 `/new` 创建新会话。
 
 入口：设置 → IM → 我的 IM 审批身份。登录管理员选择机器人发起绑定，在该机器人的私聊中发送一次性口令，回到页面检查并核对不可变平台账号后确认。口令十分钟有效，只存摘要；组织/平台账号加密存储。解绑后，尚未开始的后台决策会重新检查绑定而拒绝执行。不能撤销已经发生的外部副作用。
 
@@ -63,7 +63,7 @@ ONGRID_PUBLIC_URL=https://your-ongrid.example
 - Slack：Socket Mode 开启 Interactivity；配置 `/nexus-hilbert-bind` slash command，绑定步骤发送 `/nexus-hilbert-bind <口令>`。配置的 allow_from 需包括审批人 Slack user ID；身份范围取平台回调中的真实 team ID，不取本地 app_id 标签。卡片在原 thread_ts 下发送。
 - Telegram：getUpdates 接收 message 和 callback_query；审批人的数字 user ID 必须在 allow_from。动作 callback_data 仅为 43 字节随机令牌，不包含审批参数。没有额外公网 webhook。
 - 飞书：长连接订阅 `card.action.trigger`，应用需具备发消息、更新消息卡片权限；使用 open_id + tenant_key 绑定。交互卡片状态更新使用 PATCH，回复线程通过 reply 接口发送。
-- 钉钉：应用需开通卡片创建投放及更新权限。在 IM 机器人编辑页填写本应用的“审批卡片模板 ID”。模板字符串变量：`text`（完整脱敏详情和执行结果，必须用纯文本组件完整展示）、`approve_token`、`reject_token`、`review_url`，可选个人变量 `receipt`（回调接收提示）。批准/拒绝按钮分别在对应 token 非空时显示，回传参数名统一 `ongrid_token`，参数值引用对应 token 变量；`review_url` 为空时隐藏详情链接；原生审批在卡片内完成，不依赖网页。配置 STREAM 回调。不要使用固定 approve/reject 常量代替随机 token。仅支持 userid 模式。没有模板或有效投递目标时使用 Web 审批链接。
+- 钉钉：应用需开通卡片创建投放及更新权限。在 IM 机器人编辑页填写本应用的“审批卡片模板 ID”。模板字符串变量：`text`（完整脱敏详情和执行结果，必须用纯文本组件完整展示）、`approve_token`、`reject_token`、`review_url`，可选个人变量 `receipt`（回调接收提示）。批准/拒绝按钮分别在对应 token 非空时显示，回传参数名统一 `nexus_hilbert_token`，参数值引用对应 token 变量；`review_url` 为空时隐藏详情链接；原生审批在卡片内完成，不依赖网页。配置 STREAM 回调。不要使用固定 approve/reject 常量代替随机 token。仅支持 userid 模式。没有模板或有效投递目标时使用 Web 审批链接。
 
 钉钉卡片主动发送使用应用凭证，不依赖 sessionWebhook 的过期时间；普通聊天仍保留原临时回复机制。群卡片禁止转发，服务端仍校验真实 spaceId、outTrackId 与动作令牌。所有平台在审批完成后移除原生决策按钮。
 
@@ -75,15 +75,15 @@ ONGRID_PUBLIC_URL=https://your-ongrid.example
 - 通用工具内存执行闭包使用持久化 owner + 60 秒租约，存活等待器每 10 秒续约。协调器只使过期的 pending 失效；活跃的其他实例、历史无 owner 记录、approved 记录不被误判。该机制不提供重启续跑或跨实例执行器转发。
 - 动作令牌 30 分钟有效，待审批卡片每 25 分钟换新令牌；最终判断仍以实际审批状态和执行租约为准。过期 challenge/token 每分钟清理，审批事实和决策收件箱保留审计。
 
-指标：`ongrid_im_approval_deliveries_total{provider,outcome}`、`ongrid_im_approval_backlog{provider}`、`ongrid_im_approval_oldest_seconds{provider}`。只有固定平台/结果标签，没有用户、群、审批 ID。告警示例见同目录 `im-approval-alerts.yml`，部署前将 Runbook 地址换成实际文档地址并纳入 Prometheus rule_files。
+指标：`nexus_hilbert_im_approval_deliveries_total{provider,outcome}`、`nexus_hilbert_im_approval_backlog{provider}`、`nexus_hilbert_im_approval_oldest_seconds{provider}`。只有固定平台/结果标签，没有用户、群、审批 ID。告警示例见同目录 `im-approval-alerts.yml`，部署前将 Runbook 地址换成实际文档地址并纳入 Prometheus rule_files。
 
-回滚：先清空 `ONGRID_IM_NATIVE_APPROVAL_PROVIDERS` 并重启，停止原生决策入队；需要时再关闭 `ONGRID_IM_APPROVAL_DELIVERY`。保留增量表和审批审计，不删除或重排 running 命令。新版本继续使用 Web 审批；回滚旧二进制前排空在途请求并核查 approved 操作，避免把不确定副作用当成未执行。
+回滚：先清空 `NEXUS_HILBERT_IM_NATIVE_APPROVAL_PROVIDERS` 并重启，停止原生决策入队；需要时再关闭 `NEXUS_HILBERT_IM_APPROVAL_DELIVERY`。保留增量表和审批审计，不删除或重排 running 命令。新版本继续使用 Web 审批；回滚旧二进制前排空在途请求并核查 approved 操作，避免把不确定副作用当成未执行。
 
 官方接口依据：[Slack block_actions](https://docs.slack.dev/reference/interaction-payloads/block_actions-payload)、[Telegram Bot API](https://core.telegram.org/bots/api)、[飞书消息接口](https://open.feishu.cn/document/uAjLw4CM/ukTMukTMukTM/reference/im-v1)、[钉钉官方卡片回调示例](https://open-dingtalk.github.io/developerpedia/docs/explore/tutorials/stream/bot/go/card-callback/)。
 
 ## 飞书卡片内闭环（2026-11-01）
 
-测试阶段只启用 `ONGRID_IM_APPROVAL_DELIVERY=true` 和 `ONGRID_IM_NATIVE_APPROVAL_PROVIDERS=feishu`。
+测试阶段只启用 `NEXUS_HILBERT_IM_APPROVAL_DELIVERY=true` 和 `NEXUS_HILBERT_IM_NATIVE_APPROVAL_PROVIDERS=feishu`。
 
 - 原生卡片不包含 URL 按钮，也不要求先到 Web 查看。参数使用纯文本组件递归脱敏，批准/拒绝都有卡片内二次确认。
 - payload 无法解析、嵌套过深或脱敏后超过 10 KB 时不显示批准，只保留拒绝；服务端回调再次检查，不能通过旧令牌绕过。

@@ -43,14 +43,14 @@ func getMetricCollectors(reg prometheus.Registerer) *metricCollectors {
 	inv := prometheus.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "nexus_hilbert_tool_invocations_total",
-			Help: "Total ongrid tool invocations, split by name and result.",
+			Help: "Total Nexus Hilbert tool invocations, split by name and result.",
 		},
 		[]string{"name", "result"},
 	)
 	dur := prometheus.NewHistogramVec(
 		prometheus.HistogramOpts{
 			Name:    "nexus_hilbert_tool_duration_seconds",
-			Help:    "ongrid tool invocation duration in seconds.",
+			Help:    "Nexus Hilbert tool invocation duration in seconds.",
 			Buckets: prometheus.ExponentialBuckets(0.05, 2, 10), // ~50ms .. ~25s
 		},
 		[]string{"name"},

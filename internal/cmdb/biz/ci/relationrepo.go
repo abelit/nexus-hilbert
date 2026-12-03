@@ -17,7 +17,7 @@ import (
 // THE WALK METHODS ARE PART OF THE PORT, NOT THE USECASE, and that is the
 // central design decision of this module. cantor kept the child map in Redis —
 // `CMDB_CI_RELATION` keyed by instance, `CMDB_CI_RELATION2` keyed by ancestor
-// path — and its walk was a sequence of hash reads. Ongrid has no Redis, so the
+// path — and its walk was a sequence of hash reads. Nexus Hilbert has no Redis, so the
 // same map is rebuilt from the relation table, and rebuilding it is a QUERY.
 // Exposing "give me this frontier's children" rather than the relation rows
 // keeps the traversal in Go where it can be bounded and tested, and keeps every

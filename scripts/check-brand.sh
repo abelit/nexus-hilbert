@@ -5,7 +5,8 @@
 #   scripts/check-brand.sh [--root DIR] [--strict] [--report]
 #
 # --strict is reserved for the P4 cleanup; it currently uses the same
-# allowlist. The script is intentionally not wired into CI until P2/P4.
+# allowlist. CI runs this script without --report, so a new reference fails
+# the build.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

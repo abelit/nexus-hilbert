@@ -1,5 +1,5 @@
 // Package prom builds the process-wide Prometheus registry and /metrics
-// handler used by ongrid cloud and nexus-hilbert-edge.
+// handler used by nexus-hilbert cloud and nexus-hilbert-edge.
 //
 // Label cardinality red line: NEVER use org_id / user_id / edge_id
 // / URL full-path as labels. Allowed labels: method, code, status, model,

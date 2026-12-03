@@ -8,12 +8,12 @@
 // Usage at process boot:
 //
 //	shutdown, err := tracing.Init(ctx, tracing.Config{
-//	    ServiceName: "ongrid-manager",
+//	    ServiceName: "nexus-hilbert-manager",
 //	    Endpoint: "tempo:4318", // OTLP HTTP receiver
 //	})
 //	defer shutdown(context.Background())
 //
-// All callers then use the global tracer via otel.Tracer("ongrid").
+// All callers then use the global tracer via otel.Tracer("nexus-hilbert").
 // HTTP middleware: wrap the chi router with otelhttp.NewMiddleware
 // (see cmd/nexus-hilbert/main.go for the wiring).
 package tracing

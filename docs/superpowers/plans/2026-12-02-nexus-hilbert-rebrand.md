@@ -1,5 +1,7 @@
 # Nexus Hilbert 品牌与技术标识重命名实施计划
 
+> **状态（2026-12-03）：** 代码实现已完成并落在 `feat/nexus-hilbert-rebrand`；兼容层已按严格改名删除，`scripts/check-brand.sh` 已通过并接入 CI。尚未验证：Windows VM 安装/升级、Helm chart（本机无 `helm`）、真实浏览器 light/dark 截图、发布演练。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 把 `ongrid` 品牌、构建产物、运行标识和源码命名全量迁移为 Nexus Hilbert，同时保证已有 Manager/CMDB/Edge 部署可迁移、混版本可用、Release 可从 GitHub 与客户本地 RustFS 双目标发布。
