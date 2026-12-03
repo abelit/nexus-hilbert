@@ -56,7 +56,7 @@ func TestAssistantChat_UserVisibleLoop(t *testing.T) {
 		}
 
 		const (
-			email    = "assistant-chat-other@ongrid.local"
+			email    = "assistant-chat-other@nexus-hilbert.local"
 			password = "E2E!assistant-chat-other"
 		)
 		mustCreateUser(t, env, admin.AccessToken, email, password, "user")

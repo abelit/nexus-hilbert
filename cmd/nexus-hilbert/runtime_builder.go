@@ -34,13 +34,13 @@ import (
 //
 // Env knobs mirror the values buildAIOpsRuntime used to read inline:
 //
-//	ONGRID_BUILTIN_AGENTS_ROOT  default ./agents
-//	ONGRID_BUILTIN_SKILLS_ROOT  optional extra skills directory (no default)
-//	ONGRID_SKILLS_ROOT          default /var/lib/ongrid/skills (marketplace mutable root)
+//	NEXUS_HILBERT_BUILTIN_AGENTS_ROOT  default ./agents
+//	NEXUS_HILBERT_BUILTIN_SKILLS_ROOT  optional extra skills directory (no default)
+//	NEXUS_HILBERT_SKILLS_ROOT          default /var/lib/nexus-hilbert/skills (marketplace mutable root)
 func loadBootstrapRegistries(log *slog.Logger) (*aiopschatruntime.SkillRegistry, *aiopschatruntime.AgentRegistry) {
 	builtinSkillsRoot := envcompat.Get("BUILTIN_SKILLS_ROOT")
 	builtinAgentsRoot := firstNonEmpty(envcompat.Get("BUILTIN_AGENTS_ROOT"), "./agents")
-	marketplaceSkillsRoot := firstNonEmpty(envcompat.Get("SKILLS_ROOT"), resolveLegacyDir("/var/lib/nexus-hilbert/skills", "/var/lib/ongrid/skills"))
+	marketplaceSkillsRoot := firstNonEmpty(envcompat.Get("SKILLS_ROOT"), "/var/lib/nexus-hilbert/skills")
 	skillReg := aiopschatruntime.NewSkillRegistry()
 	agentReg := aiopschatruntime.NewAgentRegistry()
 	loadRes, loadErr := aiopschatruntime.LoadAll(aiopschatruntime.LoadAllConfig{
@@ -107,7 +107,7 @@ func buildAIOpsRuntime(
 	//    BuildBaseTools now returns a *tools.ToolBag
 	//    (deferred-loading wrapper). When the bag size is below the
 	//    deferral threshold (default 30, override via
-	//    ONGRID_TOOLBAG_DEFERRAL_THRESHOLD) the LLM still sees full
+	//    NEXUS_HILBERT_TOOLBAG_DEFERRAL_THRESHOLD) the LLM still sees full
 	//    schemas for everything; once the marketplace pushes us past
 	//    threshold the specialty tier auto-redacts and the LLM
 	//    fetches schemas via the always-loaded ToolSearch tool.

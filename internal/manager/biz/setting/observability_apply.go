@@ -166,14 +166,14 @@ func (a *ObservabilityApplier) runCompose(ctx context.Context, service string) e
 func observabilityEnvValues(service string, values map[string]string) (map[string]string, error) {
 	keys := map[string]map[string]string{
 		"prometheus": {
-			settingmodel.KeyPrometheusRetentionTime: "ONGRID_PROM_RETENTION_TIME",
-			settingmodel.KeyPrometheusRetentionSize: "ONGRID_PROM_RETENTION_SIZE",
+			settingmodel.KeyPrometheusRetentionTime: "NEXUS_HILBERT_PROM_RETENTION_TIME",
+			settingmodel.KeyPrometheusRetentionSize: "NEXUS_HILBERT_PROM_RETENTION_SIZE",
 		},
 		"loki": {
-			settingmodel.KeyLokiRetentionPeriod: "ONGRID_LOKI_RETENTION_PERIOD",
+			settingmodel.KeyLokiRetentionPeriod: "NEXUS_HILBERT_LOKI_RETENTION_PERIOD",
 		},
 		"tempo": {
-			settingmodel.KeyTempoBlockRetention: "ONGRID_TEMPO_BLOCK_RETENTION",
+			settingmodel.KeyTempoBlockRetention: "NEXUS_HILBERT_TEMPO_BLOCK_RETENTION",
 		},
 	}
 	allowed, ok := keys[service]

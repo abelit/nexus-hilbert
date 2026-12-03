@@ -209,23 +209,6 @@ func TestNormalizeSkillBodyH1_AlreadyTagged(t *testing.T) {
 
 // --- helpers ---
 
-func TestParseSkillMd_AcceptsLegacyOngridExt(t *testing.T) {
-	sk, _, err := ParseSkillMd(fixtureSkill("with_legacy_ongrid_ext"))
-	if err != nil {
-		t.Fatalf("ParseSkillMd: %v", err)
-	}
-	ext := sk.Metadata.Extension()
-	if ext.Scope != "edge" {
-		t.Errorf("Scope = %q, want edge", ext.Scope)
-	}
-	if ext.MinimumVersion() != ">=0.7.30" {
-		t.Errorf("MinimumVersion = %q, want legacy version", ext.MinimumVersion())
-	}
-	if sk.Activation.Mode != "keyword" {
-		t.Errorf("Activation.Mode = %q, want keyword", sk.Activation.Mode)
-	}
-}
-
 func strSliceEq(a, b []string) bool {
 	if len(a) != len(b) {
 		return false

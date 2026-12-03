@@ -31,7 +31,7 @@ func bootstrapTunnel(rootCtx context.Context, cfg *config.Config, log *slog.Logg
 	// installs lifecycle callbacks + reverse-call handlers. aiops tools
 	// reuse fbClient.Call to dispatch back to specific edges.
 	//
-	// ONGRID_FRONTIER_DISABLED=true bypasses the dial entirely — the
+	// NEXUS_HILBERT_FRONTIER_DISABLED=true bypasses the dial entirely — the
 	// resulting Client errors all Call/OpenStream/NotifyX with
 	// frontierbound.ErrDisabled and is a no-op for Register. Used by the
 	// e2e harness so manager can come up without a real broker. The HTTP
@@ -39,7 +39,7 @@ func bootstrapTunnel(rootCtx context.Context, cfg *config.Config, log *slog.Logg
 	// (webssh, edge reverse calls) surface ErrDisabled at the call site.
 	var fbClient *managersvcfb.Client
 	if cfg.FrontierClient.Disabled {
-		log.Warn("frontierbound: disabled (ONGRID_FRONTIER_DISABLED=true) — edge-tunnel features will error at call site")
+		log.Warn("frontierbound: disabled (NEXUS_HILBERT_FRONTIER_DISABLED=true) — edge-tunnel features will error at call site")
 		fbClient = managersvcfb.NewDisabled(log.With(slog.String("comp", "frontierbound")))
 	} else {
 		c, err := managersvcfb.New(managersvcfb.Config{

@@ -205,7 +205,7 @@ func (u *Usecase) TestPreview(ctx context.Context, rawURL string) TestResult {
 	internal := strings.TrimRight(strings.TrimSpace(u.opts.PreviewInternalURL), "/")
 	if strings.HasPrefix(target, "/") {
 		if internal == "" {
-			return TestResult{OK: false, Error: "the preview service is proxied; set ONGRID_CMDB_FILE_PREVIEW_INTERNAL_URL to test it"}
+			return TestResult{OK: false, Error: "the preview service is proxied; set NEXUS_HILBERT_CMDB_FILE_PREVIEW_INTERNAL_URL to test it"}
 		}
 		target = internal + target
 	} else if internal != "" {

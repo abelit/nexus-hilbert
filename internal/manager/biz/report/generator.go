@@ -36,7 +36,7 @@ type GeneratorConfig struct {
 	// DefaultLocale is used when a report has no owner-locale signal
 	// (scheduled reports run headless — there's no Accept-Language).
 	// Empty → "en" per feedback_ai_output_locale (auto-triggered LLM
-	// output follows ONGRID_DEFAULT_LOCALE).
+	// output follows NEXUS_HILBERT_DEFAULT_LOCALE).
 	DefaultLocale string
 	// PublicURL is the manager's externally-reachable base ("https://
 	// host"). Used to build the "view full report" deep link in IM
@@ -339,7 +339,7 @@ func (g *workerGenerator) localeFor(rpt *model.Report) string {
 	// Manual generate / run-now snapshot the requester's Accept-Language
 	// onto rpt.Locale → narrate in the operator's UI language. Scheduled
 	// fires run headless (Locale=""), so the configured default
-	// (ONGRID_DEFAULT_LOCALE) wins. See feedback_ai_output_locale.
+	// (NEXUS_HILBERT_DEFAULT_LOCALE) wins. See feedback_ai_output_locale.
 	if rpt != nil && rpt.Locale != "" {
 		return rpt.Locale
 	}

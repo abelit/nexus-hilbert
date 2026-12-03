@@ -46,8 +46,8 @@ func TestQueryLogQLTool_WhenLokiSelected_PreservesNativeLogQLAndResponse(t *test
 			http.NotFound(w, r)
 			return
 		}
-		if got := r.Header.Get("X-Scope-OrgID"); got != "ongrid" {
-			t.Errorf("X-Scope-OrgID = %q, want ongrid", got)
+		if got := r.Header.Get("X-Scope-OrgID"); got != "nexus-hilbert" {
+			t.Errorf("X-Scope-OrgID = %q, want nexus-hilbert", got)
 		}
 		values := r.URL.Query()
 		if got := values.Get("query"); got != query {

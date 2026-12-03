@@ -40,7 +40,7 @@ type DatabaseMetricsSecretWriter interface {
 
 // EndpointResolver returns the data plane endpoint a given plugin
 // should push to. Implementation lives at the wiring site (cmd/nexus-hilbert)
-// because it composes ONGRID_PUBLIC_URL + the per-plugin path AND
+// because it composes NEXUS_HILBERT_PUBLIC_URL + the per-plugin path AND
 // consults system_settings (loki.url / tempo.url) so an admin edit in
 // the Integrations UI re-targets edges automatically. Stubbed out as
 // an interface so PluginConfigUC stays testable without env.

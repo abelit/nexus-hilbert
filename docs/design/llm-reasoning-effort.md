@@ -185,8 +185,6 @@ Each model span records the request choice in `nexus_hilbert.llm.reasoning_effor
 including `default` when no explicit control is sent. Agent trace inspection
 shows this value in the execution tree and model-step header. It describes the
 request, not the provider's actual compute budget. Historical spans without the
-attribute display `Not recorded`. The UI also reads the pre-rebrand
-`ongrid.llm.reasoning_effort` attribute for historical traces; current session
 settings are never used to
 backfill old runs. The existing span attributes carry this metadata without an
 API or database schema change.

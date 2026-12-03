@@ -25,7 +25,7 @@ import (
 
 func apiFixture(t *testing.T, router chi.Router, writes bool) map[string]*biz.Tool {
 	t.Helper()
-	t.Setenv("ONGRID_SECRET_KEY", "test-only-external-api-encryption-key")
+	t.Setenv("NEXUS_HILBERT_SECRET_KEY", "test-only-external-api-encryption-key")
 	tools, err := APITools(router, writes)
 	require.NoError(t, err)
 	catalog, err := biz.NewCatalog(tools)

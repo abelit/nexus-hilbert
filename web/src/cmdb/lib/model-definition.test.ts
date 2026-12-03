@@ -9,7 +9,6 @@ import type {
   UniqueConstraint,
 } from '../api/citype';
 import {
-  LEGACY_MODEL_DEFINITION_FORMATS,
   MODEL_DEFINITION_FORMAT,
   buildModelDefinition,
 } from './model-definition';
@@ -153,7 +152,6 @@ describe('buildModelDefinition', () => {
 
     expect(doc.format).toBe(MODEL_DEFINITION_FORMAT);
     expect(doc.format).toBe('nexus_hilbert.cmdb.model');
-    expect(LEGACY_MODEL_DEFINITION_FORMATS).toContain('ongrid.cmdb.model');
     expect(doc.format_version).toBe(1);
     expect(doc.exported_at).toBe('2026-10-27T08:00:00.000Z');
     expect(doc.sections_omitted).toEqual([]);

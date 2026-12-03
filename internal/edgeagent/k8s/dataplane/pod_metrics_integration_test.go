@@ -74,8 +74,8 @@ app_requests_total{route="/work"} 9
 			t.Fatal(err)
 		}
 	}
-	t.Setenv("ONGRID_K8S_METRICS_INTERVAL", "1s")
-	t.Setenv("ONGRID_K8S_METRICS_TIMEOUT", "1s")
+	t.Setenv("NEXUS_HILBERT_K8S_METRICS_INTERVAL", "1s")
+	t.Setenv("NEXUS_HILBERT_K8S_METRICS_TIMEOUT", "1s")
 	configs, err := (&podMetricsFetcher{dir: dir}).Fetch(t.Context())
 	if err != nil {
 		t.Fatal(err)

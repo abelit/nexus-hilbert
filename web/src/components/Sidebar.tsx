@@ -461,7 +461,7 @@ export function Sidebar() {
 // persists in localStorage so each operator can keep the sidebar arranged
 // around the areas they use most.
 //
-// Why we have this: ongrid is AIOps-first. The agent + context + chat
+// Why we have this: Nexus Hilbert is AIOps-first. The agent + context + chat
 // flows are the primary surface; observability + device management are
 // data sources for the agent. Keeping them collapsed by default puts
 // visual weight where the product's value is.

@@ -77,15 +77,7 @@ describe('Agent trace inspection', () => {
     expect(container.querySelector('.agent-step-button')).toHaveTextContent(`推理级别 ${label}`);
   });
 
-  it('reads the pre-rebrand effort attribute from old traces', () => {
-    const model = step('model', '', {
-      kind: 'llm', model: 'Fixture-Model',
-      attributes: { 'ongrid.llm.reasoning_effort': 'high' },
-    });
-    const trace: AgentTrace = { trace_id: '1'.repeat(32), issues: [], runs: [], steps: [model] };
-    const { container } = render(<MemoryRouter><AgentTraceDetail trace={trace} onSelectSpan={vi.fn()} onSelectRun={vi.fn()} /></MemoryRouter>);
-    expect(container.querySelector('.agent-step-header')).toHaveTextContent('推理级别 High');
-  });
+
 
   it.each([
     ['ok', 0, ''],

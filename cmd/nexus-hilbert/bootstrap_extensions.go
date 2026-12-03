@@ -77,7 +77,7 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 	mpRepo := managermarketplacedata.NewRepo(storage.db)
 	mpDevMode := strings.EqualFold(envcompat.Get("MARKETPLACE_DEVMODE"), "true") ||
 		envcompat.Get("MARKETPLACE_DEVMODE") == ""
-	mpRequireSigned := []string{"nexus-hilbert-official", "ongrid-official"}
+	mpRequireSigned := []string{"nexus-hilbert-official"}
 	if v := strings.TrimSpace(envcompat.Get("MARKETPLACE_REQUIRE_SIGNED_SOURCES")); v != "" {
 		mpRequireSigned = mpRequireSigned[:0]
 		for _, part := range strings.Split(v, ",") {
@@ -92,7 +92,7 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 	// before that block runs.
 	builtinSkillsRoot := envcompat.Get("BUILTIN_SKILLS_ROOT")
 	builtinAgentsRoot := firstNonEmpty(envcompat.Get("BUILTIN_AGENTS_ROOT"), "./agents")
-	marketplaceSkillsRoot := firstNonEmpty(envcompat.Get("SKILLS_ROOT"), resolveLegacyDir("/var/lib/nexus-hilbert/skills", "/var/lib/ongrid/skills"))
+	marketplaceSkillsRoot := firstNonEmpty(envcompat.Get("SKILLS_ROOT"), "/var/lib/nexus-hilbert/skills")
 	if err := os.MkdirAll(marketplaceSkillsRoot, 0o755); err != nil {
 		log.Warn("create marketplace skills root", slog.String("path", marketplaceSkillsRoot), slog.Any("err", err))
 	}
@@ -101,7 +101,7 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 		BuiltinSkillsRoots:   []string{builtinSkillsRoot},
 		BuiltinAgentsRoots:   []string{builtinAgentsRoot},
 		StagingDir:           filepath.Join(os.TempDir(), "ongrid-marketplace-staging"),
-		AllowedSources:       []string{"nexus-hilbert-official", "ongrid-official", "local"},
+		AllowedSources:       []string{"nexus-hilbert-official", "local"},
 		RequireSignedSources: mpRequireSigned,
 		SignaturePinnedKey:   mpPinnedKey,
 		DevMode:              mpDevMode,
@@ -151,7 +151,7 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 	// a persistent volume; empty disables it (falls back to today's temp dir).
 	workspaceRoot := envcompat.Get("WORKSPACE_ROOT")
 	if workspaceRoot == "" {
-		workspaceRoot = resolveLegacyDir("/var/lib/nexus-hilbert/workspace", "/var/lib/ongrid/workspace")
+		workspaceRoot = "/var/lib/nexus-hilbert/workspace"
 	}
 	wsMgr := workspace.New(workspaceRoot)
 	(managersvcaiops.ApprovalExecutors{
@@ -183,7 +183,7 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 	// serve_page: the assistant can host a generated HTML report at an
 	// internal /pages/<token> URL. Pages live on the persistent volume; the
 	// route is registered on the mux below.
-	pagesDir := resolveLegacyDir("/var/lib/nexus-hilbert/pages", "/var/lib/ongrid/pages")
+	pagesDir := "/var/lib/nexus-hilbert/pages"
 	if d := envcompat.Get("PAGES_DIR"); d != "" {
 		pagesDir = d
 	}
@@ -295,7 +295,7 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 	}
 
 	if secretbox.KeyIsWeak() {
-		log.Warn("secret vault: no strong ONGRID_SECRET_KEY or ONGRID_JWT_SECRET; credentials use the local-development fallback key")
+		log.Warn("secret vault: no strong NEXUS_HILBERT_SECRET_KEY or NEXUS_HILBERT_JWT_SECRET; credentials use the local-development fallback key")
 	}
 	log.Info("marketplace wired",
 		slog.Bool("dev_mode", mpDevMode),

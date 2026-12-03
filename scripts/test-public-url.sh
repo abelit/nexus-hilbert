@@ -27,7 +27,7 @@ for value in \
     http://manager.internal:8443 \
     https://localhost \
     'https://[2001:db8::1]:8443' \
-    https://manager.example.com/ongrid; do
+    https://manager.example.com/nexus-hilbert; do
     nexus_hilbert_is_valid_public_url "$value" || fail "expected valid public URL: $value"
 done
 

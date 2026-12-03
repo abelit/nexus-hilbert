@@ -36,7 +36,7 @@ type Sink interface {
 // without needing a DB hit per request.
 type ActiveSession struct {
 	SessionID    string
-	OngridUserID uint64
+	UserID uint64
 	SSHUser      string
 	SSHPort      uint16
 	DeviceID     uint64
@@ -119,7 +119,7 @@ func (r *Router) CountByUser(userID uint64) int {
 	defer r.mu.RUnlock()
 	n := 0
 	for _, m := range r.meta {
-		if m.OngridUserID == userID {
+		if m.UserID == userID {
 			n++
 		}
 	}

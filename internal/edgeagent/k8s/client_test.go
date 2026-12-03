@@ -16,7 +16,7 @@ func TestNewInClusterAPIClientUsesConfiguredServiceAccountDirectory(t *testing.T
 			t.Fatalf("write %s: %v", name, err)
 		}
 	}
-	t.Setenv("ONGRID_K8S_SERVICE_ACCOUNT_DIR", dir)
+	t.Setenv("NEXUS_HILBERT_K8S_SERVICE_ACCOUNT_DIR", dir)
 	t.Setenv("KUBERNETES_SERVICE_HOST", "10.0.0.1")
 	t.Setenv("KUBERNETES_SERVICE_PORT", "6443")
 

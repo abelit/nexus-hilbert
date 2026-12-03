@@ -25,7 +25,7 @@ describe('normalizeBaseUrl', () => {
       'https://user:pass@nexus-hilbert.example.com',
       'https://nexus-hilbert.example.com?x=1',
       'https://nexus-hilbert.example.com#x',
-      'https://nexus-hilbert.example.com/ongrid',
+      'https://nexus-hilbert.example.com/nexus-hilbert',
     ]) {
       expect(normalizeBaseUrl(value)).toBeNull();
     }

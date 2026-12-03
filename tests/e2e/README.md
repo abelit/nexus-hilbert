@@ -36,7 +36,7 @@ Each test starts a fresh `testenv.Env` (or reuses one via `TestMain`):
 env := testenv.Start(t)
 defer env.Stop()
 
-resp, err := env.Login("admin@ongrid.local", env.AdminPassword)
+resp, err := env.Login("admin@nexus-hilbert.local", env.AdminPassword)
 ```
 
 `testenv.Start` brings up:

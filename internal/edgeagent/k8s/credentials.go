@@ -492,7 +492,7 @@ func dataContainsValues(current, desired map[string][]byte) bool {
 // Manager-origin signals only. External backends keep the TLS policy resolved
 // by Manager from their integration settings.
 func applyManagerTelemetryTLS(in *k8sTelemetryConfig, managerURLs ...string) {
-	if in == nil || !edgeconfig.EnvBool("ONGRID_K8S_ENROLL_TLS_INSECURE", false) {
+	if in == nil || !edgeconfig.EnvBool("NEXUS_HILBERT_K8S_ENROLL_TLS_INSECURE", false) {
 		return
 	}
 	managerOrigins := make([]*url.URL, 0, len(managerURLs))
@@ -550,7 +550,7 @@ func LoadAppMetricsScope(ctx context.Context, info *tunnel.KubernetesInfo) (auto
 	if client == nil {
 		return autoapm.MetricsScope{}, nil
 	}
-	client.secretName = edgeconfig.EnvOr("ONGRID_K8S_TELEMETRY_SECRET", client.secretName)
+	client.secretName = edgeconfig.EnvOr("NEXUS_HILBERT_K8S_TELEMETRY_SECRET", client.secretName)
 	data, _, err := client.getData(ctx)
 	if err != nil {
 		return autoapm.MetricsScope{}, err

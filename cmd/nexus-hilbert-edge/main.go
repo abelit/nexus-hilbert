@@ -25,7 +25,6 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/config"
 	"github.com/abelit/nexus-hilbert/internal/pkg/httpserver"
 	"github.com/abelit/nexus-hilbert/internal/pkg/logger"
-	"github.com/abelit/nexus-hilbert/internal/pkg/pathcompat"
 	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
 	"github.com/abelit/nexus-hilbert/internal/pkg/tunnel"
 
@@ -265,12 +264,12 @@ func run() error {
 	log.Info("upgrade stage dir resolved", slog.String("path", stageDir))
 	packetCaptureDir := envcompat.Get("PACKET_CAPTURE_DIR")
 	if packetCaptureDir == "" {
-		packetCaptureDir, _ = pathcompat.ResolveDir("/var/lib/nexus-hilbert-edge/pcap", "/var/lib/ongrid-edge/pcap")
+		packetCaptureDir = "/var/lib/nexus-hilbert-edge/pcap"
 	}
 	agent := edgebiz.NewAgent(client, collector, edgebiz.Config{
 		MetricsInterval:          cfg.Edge.CollectorInterval,
-		NetworkDiscoveryEnabled:  edgeconfig.EnvBool("ONGRID_NETWORK_DISCOVERY_ENABLED", true),
-		NetworkDiscoveryInterval: edgeconfig.EnvDuration("ONGRID_NETWORK_DISCOVERY_INTERVAL", time.Minute),
+		NetworkDiscoveryEnabled:  edgeconfig.EnvBool("NEXUS_HILBERT_NETWORK_DISCOVERY_ENABLED", true),
+		NetworkDiscoveryInterval: edgeconfig.EnvDuration("NEXUS_HILBERT_NETWORK_DISCOVERY_INTERVAL", time.Minute),
 		AgentVersion:             version,
 		Kubernetes:               k8sInfo,
 		UpgradeStageDir:          stageDir,
@@ -278,8 +277,8 @@ func run() error {
 	}, log)
 
 	if edgek8s.IsController(k8sInfo) {
-		inventoryInterval := edgeconfig.EnvDuration("ONGRID_K8S_INVENTORY_INTERVAL", 10*time.Minute)
-		inventoryWatch := edgeconfig.EnvBool("ONGRID_K8S_INVENTORY_WATCH", true)
+		inventoryInterval := edgeconfig.EnvDuration("NEXUS_HILBERT_K8S_INVENTORY_INTERVAL", 10*time.Minute)
+		inventoryWatch := edgeconfig.EnvBool("NEXUS_HILBERT_K8S_INVENTORY_WATCH", true)
 		pusher, err := edgek8s.NewInventoryPusher(
 			client,
 			*k8sInfo,
@@ -296,11 +295,11 @@ func run() error {
 		}
 		metricsEndpoint := strings.TrimSpace(envcompat.Get("K8S_METRICS_ENDPOINT"))
 		gatewayMetricsEndpoint := strings.TrimSpace(envcompat.Get("K8S_GATEWAY_METRICS_ENDPOINT"))
-		telemetryGatewayMetricsEnabled := edgeconfig.EnvBool("ONGRID_K8S_TELEMETRY_GATEWAY_ENABLED", false)
+		telemetryGatewayMetricsEnabled := edgeconfig.EnvBool("NEXUS_HILBERT_K8S_TELEMETRY_GATEWAY_ENABLED", false)
 		if gatewayMetricsEndpoint == "" && telemetryGatewayMetricsEnabled {
 			gatewayMetricsEndpoint = "http://127.0.0.1:9464/metrics"
 		}
-		appMetricsDiscovery := edgeconfig.EnvBool("ONGRID_K8S_APP_METRICS_DISCOVERY", false)
+		appMetricsDiscovery := edgeconfig.EnvBool("NEXUS_HILBERT_K8S_APP_METRICS_DISCOVERY", false)
 		if metricsEndpoint != "" || gatewayMetricsEndpoint != "" || appMetricsDiscovery {
 			metricsPusher, err := edgek8s.NewMetricsPusher(
 				client,
@@ -309,12 +308,12 @@ func run() error {
 				edgek8s.MetricsConfig{
 					Endpoint:         metricsEndpoint,
 					GatewayEndpoint:  gatewayMetricsEndpoint,
-					Interval:         edgeconfig.EnvDuration("ONGRID_K8S_METRICS_INTERVAL", 30*time.Second),
-					Timeout:          edgeconfig.EnvDuration("ONGRID_K8S_METRICS_TIMEOUT", 15*time.Second),
-					PushTimeout:      edgeconfig.EnvDuration("ONGRID_K8S_METRICS_PUSH_TIMEOUT", 30*time.Second),
-					SampleLimit:      edgeconfig.EnvInt("ONGRID_K8S_METRICS_SAMPLE_LIMIT", 250000),
-					BatchSampleLimit: edgeconfig.EnvInt("ONGRID_K8S_METRICS_BATCH_SAMPLE_LIMIT", 10000),
-					BatchByteLimit:   edgeconfig.EnvInt("ONGRID_K8S_METRICS_BATCH_BYTE_LIMIT", 4<<20),
+					Interval:         edgeconfig.EnvDuration("NEXUS_HILBERT_K8S_METRICS_INTERVAL", 30*time.Second),
+					Timeout:          edgeconfig.EnvDuration("NEXUS_HILBERT_K8S_METRICS_TIMEOUT", 15*time.Second),
+					PushTimeout:      edgeconfig.EnvDuration("NEXUS_HILBERT_K8S_METRICS_PUSH_TIMEOUT", 30*time.Second),
+					SampleLimit:      edgeconfig.EnvInt("NEXUS_HILBERT_K8S_METRICS_SAMPLE_LIMIT", 250000),
+					BatchSampleLimit: edgeconfig.EnvInt("NEXUS_HILBERT_K8S_METRICS_BATCH_SAMPLE_LIMIT", 10000),
+					BatchByteLimit:   edgeconfig.EnvInt("NEXUS_HILBERT_K8S_METRICS_BATCH_BYTE_LIMIT", 4<<20),
 					DiscoverApps:     appMetricsDiscovery,
 					AppMetricsScope: func(ctx context.Context) (autoapm.MetricsScope, error) {
 						return edgek8s.LoadAppMetricsScope(ctx, k8sInfo)

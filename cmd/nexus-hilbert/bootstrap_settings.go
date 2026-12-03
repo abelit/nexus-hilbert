@@ -58,7 +58,7 @@ func bootstrapSettings(rootCtx context.Context, cfg *config.Config, log *slog.Lo
 
 	// HLD-010 audit log — append-only "who did what" trail. Built early
 	// so the auth middleware factory below can capture login attempts.
-	// Retention is 180 days by default; ONGRID_AUDIT_RETENTION_DAYS=0
+	// Retention is 180 days by default; NEXUS_HILBERT_AUDIT_RETENTION_DAYS=0
 	// disables the sweep entirely (operator manages archival externally).
 	auditRepo := manageraudtdata.New(storage.db)
 	auditUC := managerbizaudit.New(auditRepo, log.With(slog.String("comp", "audit")))

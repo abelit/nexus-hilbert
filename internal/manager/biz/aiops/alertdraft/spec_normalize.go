@@ -544,7 +544,7 @@ func normalizeGuessedJournaldLogSelector(selector string) string {
 		switch {
 		case key == "job":
 			continue
-		case key == "nexus_hilbert_source" || key == "ongrid_source":
+		case key == "nexus_hilbert_source":
 			if value != "" {
 				out[0] = formatPromLabelMatcher(key, op, value)
 				hasSource = true
@@ -574,7 +574,7 @@ func looksLikeJournaldJobSelector(selector string) bool {
 
 func isKnownLogSelectorLabel(label string) bool {
 	switch strings.TrimSpace(label) {
-	case "detected_level", "device_id", "filename", "identifier", "level", "nexus_hilbert_source", "ongrid_source", "service_name", "unit":
+	case "detected_level", "device_id", "filename", "identifier", "level", "nexus_hilbert_source", "service_name", "unit":
 		return true
 	default:
 		return false

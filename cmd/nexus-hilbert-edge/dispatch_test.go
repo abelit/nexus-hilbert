@@ -28,7 +28,7 @@ var _ tunnel.StreamConn = (*fakeStream)(nil)
 
 func TestDispatchStreamRoutesFilePreface(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("ONGRID_EDGE_TRANSFER_DIR", dir)
+	t.Setenv("NEXUS_HILBERT_EDGE_TRANSFER_DIR", dir)
 	if err := os.WriteFile(filepath.Join(dir, "report.txt"), []byte("hello"), 0o600); err != nil {
 		t.Fatal(err)
 	}

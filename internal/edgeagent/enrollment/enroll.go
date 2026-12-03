@@ -186,7 +186,7 @@ func writeEnrollmentEnvFile(path string, result edgeEnrollResponse) error {
 		return errors.Join(fmt.Errorf("chmod temporary enrollment output: %w", err), closeErr)
 	}
 	payload := fmt.Sprintf(
-		"ONGRID_EDGE_CLOUD_ADDR=%s\nONGRID_EDGE_ACCESS_KEY=%s\nONGRID_EDGE_SECRET_KEY=%s\nONGRID_MANAGER_PUBLIC_URL=%s\n",
+		"NEXUS_HILBERT_EDGE_CLOUD_ADDR=%s\nNEXUS_HILBERT_EDGE_ACCESS_KEY=%s\nNEXUS_HILBERT_EDGE_SECRET_KEY=%s\nNEXUS_HILBERT_MANAGER_PUBLIC_URL=%s\n",
 		result.CloudAddr,
 		result.AccessKey,
 		result.SecretKey,

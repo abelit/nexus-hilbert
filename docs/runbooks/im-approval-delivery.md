@@ -60,7 +60,7 @@ ONGRID_PUBLIC_URL=https://your-ongrid.example
 
 平台侧配置：
 
-- Slack：Socket Mode 开启 Interactivity；配置 `/ongrid-bind` slash command，绑定步骤发送 `/ongrid-bind <口令>`。配置的 allow_from 需包括审批人 Slack user ID；身份范围取平台回调中的真实 team ID，不取本地 app_id 标签。卡片在原 thread_ts 下发送。
+- Slack：Socket Mode 开启 Interactivity；配置 `/nexus-hilbert-bind` slash command，绑定步骤发送 `/nexus-hilbert-bind <口令>`。配置的 allow_from 需包括审批人 Slack user ID；身份范围取平台回调中的真实 team ID，不取本地 app_id 标签。卡片在原 thread_ts 下发送。
 - Telegram：getUpdates 接收 message 和 callback_query；审批人的数字 user ID 必须在 allow_from。动作 callback_data 仅为 43 字节随机令牌，不包含审批参数。没有额外公网 webhook。
 - 飞书：长连接订阅 `card.action.trigger`，应用需具备发消息、更新消息卡片权限；使用 open_id + tenant_key 绑定。交互卡片状态更新使用 PATCH，回复线程通过 reply 接口发送。
 - 钉钉：应用需开通卡片创建投放及更新权限。在 IM 机器人编辑页填写本应用的“审批卡片模板 ID”。模板字符串变量：`text`（完整脱敏详情和执行结果，必须用纯文本组件完整展示）、`approve_token`、`reject_token`、`review_url`，可选个人变量 `receipt`（回调接收提示）。批准/拒绝按钮分别在对应 token 非空时显示，回传参数名统一 `ongrid_token`，参数值引用对应 token 变量；`review_url` 为空时隐藏详情链接；原生审批在卡片内完成，不依赖网页。配置 STREAM 回调。不要使用固定 approve/reject 常量代替随机 token。仅支持 userid 模式。没有模板或有效投递目标时使用 Web 审批链接。
@@ -100,7 +100,7 @@ ONGRID_PUBLIC_URL=https://your-ongrid.example
 ### 跨平台卡片详情与绑定提示（2026-11-01）
 
 - 原生审批统一从现有审批记录读取并脱敏实际参数和结果；不再仅飞书展示详情。不能完整展示时禁止批准，保留拒绝；回调入口重复校验，不依赖按钮隐藏。
-- Slack 使用 plain_text 分块展示参数，不解释命令中的 Markdown / 用户提及；绑定命令为 `/ongrid-bind`。
+- Slack 使用 plain_text 分块展示参数，不解释命令中的 Markdown / 用户提及；绑定命令为 `/nexus-hilbert-bind`。
 - Telegram 审批正文使用纯文本；详情超过 2500 字节不允许批准，给状态和结果预留空间；较长结果提示在当前会话继续询问。拒绝按钮独立于批准按钮显示。普通助手长回复仍走原有分页。
 - 钉钉模板的 `text` 必须使用可完整显示的纯文本组件，不能折叠或截断操作范围；`receipt` 使用个人反馈区域。批准和拒绝按钮分别根据各自 token 是否为空控制显示。需要在真实应用中核验模板，代码不能替代平台模板配置。
 - 四平台回执区分未绑定、无权限、过期、已处理、参数不完整和暂时故障，支持中英文；不再提示用户用 `/whoami` 完成绑定。

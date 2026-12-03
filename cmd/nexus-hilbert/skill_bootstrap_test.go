@@ -13,9 +13,9 @@ func TestBuiltinDiagnosticAgentsCanUseCMDBTools(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("ONGRID_BUILTIN_AGENTS_ROOT", agents)
-	t.Setenv("ONGRID_BUILTIN_SKILLS_ROOT", "")
-	t.Setenv("ONGRID_SKILLS_ROOT", filepath.Join(t.TempDir(), "missing"))
+	t.Setenv("NEXUS_HILBERT_BUILTIN_AGENTS_ROOT", agents)
+	t.Setenv("NEXUS_HILBERT_BUILTIN_SKILLS_ROOT", "")
+	t.Setenv("NEXUS_HILBERT_SKILLS_ROOT", filepath.Join(t.TempDir(), "missing"))
 
 	_, personas := loadBootstrapRegistries(slog.Default())
 	want := "cmdb_search_ci"
@@ -44,9 +44,9 @@ func TestBuiltinCMDBAssistantsAreDispatchable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("ONGRID_BUILTIN_AGENTS_ROOT", agents)
-	t.Setenv("ONGRID_BUILTIN_SKILLS_ROOT", "")
-	t.Setenv("ONGRID_SKILLS_ROOT", filepath.Join(t.TempDir(), "missing"))
+	t.Setenv("NEXUS_HILBERT_BUILTIN_AGENTS_ROOT", agents)
+	t.Setenv("NEXUS_HILBERT_BUILTIN_SKILLS_ROOT", "")
+	t.Setenv("NEXUS_HILBERT_SKILLS_ROOT", filepath.Join(t.TempDir(), "missing"))
 	_, personas := loadBootstrapRegistries(slog.Default())
 
 	cases := map[string]struct {
@@ -89,7 +89,7 @@ func TestLoadBootstrapRegistriesSkillRoots(t *testing.T) {
 	if err := os.CopyFS("skills", os.DirFS(filepath.Join(fixtures, "skill_parser", "minimal"))); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("ONGRID_BUILTIN_AGENTS_ROOT", agents)
+	t.Setenv("NEXUS_HILBERT_BUILTIN_AGENTS_ROOT", agents)
 
 	for _, tc := range []struct {
 		name        string
@@ -102,8 +102,8 @@ func TestLoadBootstrapRegistriesSkillRoots(t *testing.T) {
 		{"explicit extra root", "skills", filepath.Join(fixtures, "skill_registry", "multi", "always_skill"), []string{"always_skill", "hello_world"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("ONGRID_BUILTIN_SKILLS_ROOT", tc.extraRoot)
-			t.Setenv("ONGRID_SKILLS_ROOT", tc.marketplace)
+			t.Setenv("NEXUS_HILBERT_BUILTIN_SKILLS_ROOT", tc.extraRoot)
+			t.Setenv("NEXUS_HILBERT_SKILLS_ROOT", tc.marketplace)
 			skills, personas := loadBootstrapRegistries(slog.Default())
 			var names []string
 			for _, skill := range skills.All() {

@@ -145,15 +145,14 @@ func TestIngester_Push_AddsCloudLabelsAndSorts(t *testing.T) {
 	}
 }
 
-func TestIngester_Push_NormalizesLegacyEdgeNames(t *testing.T) {
+func TestIngester_Push_DropsLegacyEdgeSamples(t *testing.T) {
 	fw := &fakeWriter{}
 	ing := NewIngester(fw, slog.Default())
 	in := []tunnel.PromSample{{
 		Name: "ongrid_apm_process_cpu_seconds_total",
 		Labels: map[string]string{
-			"ongrid_target_id":              "t1",
-			"ongrid_instrumentation_source": "obi",
-			"ongrid_source":                 "legacy-ignored",
+			"ongrid_target_id": "t1",
+			"ongrid_source":    "legacy-ignored",
 		},
 		Value: 1,
 		TsMs:  1,
@@ -161,21 +160,8 @@ func TestIngester_Push_NormalizesLegacyEdgeNames(t *testing.T) {
 	if err := ing.Push(context.Background(), 9, "edge-source", in); err != nil {
 		t.Fatalf("Push: %v", err)
 	}
-	m := labelMap(fw.last[0].Labels)
-	if m["__name__"] != "nexus_hilbert_apm_process_cpu_seconds_total" {
-		t.Errorf("metric name = %q", m["__name__"])
-	}
-	if m["nexus_hilbert_target_id"] != "t1" {
-		t.Errorf("target id = %q", m["nexus_hilbert_target_id"])
-	}
-	if m["nexus_hilbert_instrumentation_source"] != "obi" {
-		t.Errorf("instrumentation source = %q", m["nexus_hilbert_instrumentation_source"])
-	}
-	if m["nexus_hilbert_source"] != "edge-source" {
-		t.Errorf("source = %q", m["nexus_hilbert_source"])
-	}
-	if _, ok := m["ongrid_source"]; ok {
-		t.Errorf("legacy source label leaked: %v", m)
+	if len(fw.last) != 0 {
+		t.Fatalf("legacy metric sample was forwarded: %+v", fw.last)
 	}
 }
 

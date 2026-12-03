@@ -124,7 +124,7 @@ var ErrNoTransport = errors.New("frontierbound: no transport for edge")
 
 // NewDisabled returns a Client whose svc is nil. All outbound calls
 // fail with ErrDisabled; all reverse-call Registers are no-ops; Close
-// is a no-op. Used by main.go when ONGRID_FRONTIER_DISABLED=true to
+// is a no-op. Used by main.go when NEXUS_HILBERT_FRONTIER_DISABLED=true to
 // bring the manager up without a real geminio broker (e2e harness,
 // degraded-broker recovery testing).
 func NewDisabled(log *slog.Logger) *Client {

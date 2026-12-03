@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	envDeviceFileWriteRoots = "ONGRID_DEVICE_FILE_ROOTS"
+	envDeviceFileWriteRoots = "NEXUS_HILBERT_DEVICE_FILE_ROOTS"
 	maxDeviceFileRoots      = 32
 	maxDeviceFileRootLen    = 512
 	// maxDeviceFileRootsJSON leaves headroom under the Edge's 16 KiB preface

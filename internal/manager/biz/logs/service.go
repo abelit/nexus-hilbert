@@ -45,7 +45,7 @@ const (
 )
 
 var (
-	datasetRE   = regexp.MustCompile(`^(?:nexus_hilbert|ongrid)\.[a-z0-9][a-z0-9._-]{0,83}$`)
+	datasetRE   = regexp.MustCompile(`^(?:nexus_hilbert)\.[a-z0-9][a-z0-9._-]{0,83}$`)
 	namespaceRE = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,99}$`)
 )
 
@@ -1681,7 +1681,7 @@ func normalizeSaveInput(input SaveInput) (SaveInput, error) {
 		input.Dataset = "nexus_hilbert.generic"
 	}
 	if !datasetRE.MatchString(input.Dataset) {
-		return SaveInput{}, fmt.Errorf("%w: dataset must match nexus_hilbert.<safe-slug> or ongrid.<safe-slug>", errs.ErrInvalid)
+		return SaveInput{}, fmt.Errorf("%w: dataset must match nexus_hilbert.<safe-slug>", errs.ErrInvalid)
 	}
 	input.Namespace = strings.ToLower(strings.TrimSpace(input.Namespace))
 	if input.Namespace == "" {

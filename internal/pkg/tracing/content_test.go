@@ -8,11 +8,11 @@ import (
 )
 
 func TestAgentContentPolicy(t *testing.T) {
-	t.Setenv("ONGRID_AGENT_TRACE_CAPTURE_CONTENT", "")
+	t.Setenv("NEXUS_HILBERT_AGENT_TRACE_CAPTURE_CONTENT", "")
 	if got := MaskAgentContent(`"private"`); got != "" {
 		t.Fatal("capture must be opt-in")
 	}
-	t.Setenv("ONGRID_AGENT_TRACE_CAPTURE_CONTENT", "true")
+	t.Setenv("NEXUS_HILBERT_AGENT_TRACE_CAPTURE_CONTENT", "true")
 	if got := MaskAgentContent(`"hello"`); got != `"hello"` {
 		t.Fatalf("small text changed: %s", got)
 	}
@@ -54,7 +54,7 @@ func TestAgentContentPolicy(t *testing.T) {
 }
 
 func TestAgentContentLargeValuesStayBoundedAndValid(t *testing.T) {
-	t.Setenv("ONGRID_AGENT_TRACE_CAPTURE_CONTENT", "true")
+	t.Setenv("NEXUS_HILBERT_AGENT_TRACE_CAPTURE_CONTENT", "true")
 	for _, value := range []any{strings.Repeat("长内容😀", 10000), map[string]any{"result": strings.Repeat("\"\\\n", 50000)}, []string{strings.Repeat("x", 100000)}} {
 		raw, _ := json.Marshal(value)
 		got := MaskAgentContent(string(raw))

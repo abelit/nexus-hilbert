@@ -10,7 +10,7 @@
 // every subscriber refetches its own copy of the data it cares about.
 // No payload — the listener already knows what to fetch.
 
-const DEVICES_CHANGED = 'ongrid:devices-changed';
+const DEVICES_CHANGED = 'nexus-hilbert:devices-changed';
 
 export function notifyDevicesChanged(): void {
   if (typeof window === 'undefined') return;

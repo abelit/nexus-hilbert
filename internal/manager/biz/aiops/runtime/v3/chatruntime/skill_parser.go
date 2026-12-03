@@ -93,7 +93,7 @@ func ParseSkillMd(path string) (*Skill, []LoadWarning, error) {
 	// Body: normalize the leading H1 to [能力: <name>]
 	sk.PromptBody = normalizeSkillBodyH1(body, sk.Name)
 
-	// Reconcile metadata.ongrid.activation vs top-level activation.
+	// Reconcile metadata.nexus_hilbert.activation vs top-level activation.
 	// — both are accepted; ongrid one wins on conflict, with
 	// a warning so the author knows.
 	if sk.Metadata.Extension().Activation.Mode != "" {
@@ -101,7 +101,7 @@ func ParseSkillMd(path string) (*Skill, []LoadWarning, error) {
 			warnings = append(warnings, LoadWarning{
 				Path:   path,
 				Code:   "activation_conflict",
-				Reason: "both top-level activation and metadata.ongrid.activation are set; using metadata.ongrid.activation",
+				Reason: "both top-level activation and metadata.nexus_hilbert.activation are set; using metadata.nexus_hilbert.activation",
 			})
 		}
 		sk.Activation = sk.Metadata.Extension().Activation

@@ -1,6 +1,6 @@
-# ongrid web
+# Nexus Hilbert web
 
-Single-page React + TypeScript app for ongrid AIOps. Production build is a static
+Single-page React + TypeScript app for Nexus Hilbert AIOps. Production build is a static
 `dist/` that nginx serves with SPA fallback to `index.html`.
 
 ## Stack

@@ -317,7 +317,7 @@ grep -Fq 'upgrade health check failed: Nexus Hilbert manager or CMDB did not bec
     || fail "upgrade.sh still reports a failed health check as a warning"
 grep -Fq 'manual Edge rollback: rm -rf --' "$upgrade_script" \
     || fail "upgrade.sh does not print an actionable Edge rollback command"
-grep -Fq 'docker compose --env-file .env up -d --force-recreate ongrid nginx' "$upgrade_script" \
+grep -Fq 'docker compose --env-file .env up -d --force-recreate nexus-hilbert-manager nginx' "$upgrade_script" \
     || fail "manual Edge rollback does not recreate containers with Edge bind mounts"
 grep -Fq 'trap - ERR' "$upgrade_script" \
     || fail "upgrade.sh health failure can trigger a partial automatic Edge-only rollback"

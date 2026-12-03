@@ -60,7 +60,7 @@ type Props = {
   className?: string;
   // Multi-model selector. The dropdown is always interactive — when
   // providers is empty, clicking it opens a panel that points at the
-  // settings/integrations page (no more dead "ongrid" placeholder chip).
+  // settings/integrations page (no more dead "Nexus Hilbert" placeholder chip).
   providers?: LLMProvider[];
   contextEnabled?: boolean;
   contextUsage?: ContextUsage;

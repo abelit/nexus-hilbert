@@ -53,11 +53,11 @@ check "restore still accepts legacy archives" \
 
 # --- install Compose --------------------------------------------------------
 check "install compose uses the new CMDB env var first" \
-  contains deploy/install/docker-compose.yml -- '${NEXUS_HILBERT_CMDB_API_URL:-${ONGRID_CMDB_API_URL-http://nexus-hilbert-cmdb:8082}}'
+  contains deploy/install/docker-compose.yml -- '${NEXUS_HILBERT_CMDB_API_URL:-http://nexus-hilbert-cmdb:8082}'
 check "dev compose uses the new CMDB env var first" \
-  contains deploy/docker-compose.yml -- '${NEXUS_HILBERT_CMDB_API_URL:-${ONGRID_CMDB_API_URL-http://nexus-hilbert-cmdb:8082}}'
+  contains deploy/docker-compose.yml -- '${NEXUS_HILBERT_CMDB_API_URL:-http://nexus-hilbert-cmdb:8082}'
 check "dev compose reads the new Grafana bootstrap password first" \
-  contains deploy/docker-compose.yml -- '${NEXUS_HILBERT_GRAFANA_BOOTSTRAP_PASSWORD:-${ONGRID_GRAFANA_BOOTSTRAP_PASSWORD-'
+  contains deploy/docker-compose.yml -- '${NEXUS_HILBERT_GRAFANA_BOOTSTRAP_PASSWORD:-'
 check "install compose healthchecks /nexus-hilbert-cmdb" \
   contains deploy/install/docker-compose.yml -- '"/nexus-hilbert-cmdb", "--healthcheck"'
 check "install compose no longer healthchecks /ongrid-cmdb" \
@@ -82,6 +82,24 @@ check "Windows install command points at the new installer" \
   contains web/src/lib/installAddresses.ts -- 'nexus-hilbert-edge-installer.exe'
 check "Windows install command no longer points at the old installer" \
   lacks web/src/lib/installAddresses.ts -- 'ongrid-edge-installer.exe'
+
+# --- runtime compatibility removed -----------------------------------------
+check "envcompat no longer reads the legacy prefix" \
+  lacks internal/pkg/envcompat/envcompat.go -- 'ONGRID_'
+check "protocol no longer advertises the legacy subprotocol" \
+  lacks internal/pkg/protocol/protocol.go -- 'ongrid'
+check "webhook no longer sends the legacy signature header" \
+  lacks internal/pkg/notify/webhook.go -- 'X-Ongrid-Signature'
+check "webshell model no longer uses the legacy user column" \
+  lacks internal/manager/model/webshell/model.go -- 'ongrid_user_id'
+check "web no longer uses the legacy webshell user field" \
+  lacks web/src/api/webshell.ts -- 'ongrid_user_id'
+check "Qdrant writes to the rebranded collection" \
+  contains internal/manager/biz/knowledge/usecase.go -- 'nexus_hilbert_knowledge'
+check "CMDB migration lock uses the rebranded name" \
+  contains internal/pkg/dbx/migration_lock.go -- 'nexus_hilbert_cmdb_schema'
+check "Slack binding uses the rebranded command" \
+  contains internal/manager/biz/imbridge/provider/slack/approval.go -- '/nexus-hilbert-bind'
 
 # --- dev Compose build contexts --------------------------------------------
 for dockerfile in deploy/Dockerfile.nexus-hilbert deploy/Dockerfile.nexus-hilbert-cmdb; do
@@ -158,6 +176,12 @@ check "install Compose container names use the nexus-hilbert prefix" \
   contains deploy/install/docker-compose.yml -- 'container_name: nexus-hilbert-manager'
 check "install Compose no longer names a container ongrid" \
   lacks deploy/install/docker-compose.yml -- 'container_name: ongrid'
+check "install Compose no longer has an ongrid service key" \
+  lacks deploy/install/docker-compose.yml -- '  ongrid:'
+check "dev Compose no longer has an ongrid service key" \
+  lacks deploy/docker-compose.yml -- '  ongrid:'
+check "install Compose no longer has an ongrid-cmdb service key" \
+  lacks deploy/install/docker-compose.yml -- '  ongrid-cmdb:'
 check "dev Compose container names use the nexus-hilbert prefix" \
   contains deploy/docker-compose.yml -- 'container_name: nexus-hilbert-manager'
 check "installer no longer execs the old Grafana container" \

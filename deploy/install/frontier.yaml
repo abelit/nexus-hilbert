@@ -9,7 +9,7 @@
 #   40011  servicebound — manager dials in via the dataplane SDK.
 #                         Container-internal only; never published to host.
 #   40012  edgebound    — edges dial in (geminio + Meta JSON).
-#                         Compose maps host ${ONGRID_TUNNEL_PORT:-40012} → 40012
+#                         Compose maps host ${NEXUS_HILBERT_TUNNEL_PORT:-40012} → 40012
 #                         so the public-facing tunnel port stays 40012.
 
 edgebound:

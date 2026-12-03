@@ -10,10 +10,10 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/protocol"
 )
 
-func TestHandlerAdvertisesBothShellSubprotocols(t *testing.T) {
+func TestHandlerAdvertisesShellSubprotocol(t *testing.T) {
 	h := NewHandler(nil, nil, nil, nil, nil, nil, nil, nil)
 	got := h.upgrader.Subprotocols
-	if len(got) != 2 || got[0] != protocol.ShellSubprotocol || got[1] != protocol.ShellSubprotocolLegacy {
+	if len(got) != 1 || got[0] != protocol.ShellSubprotocol {
 		t.Fatalf("upgrader subprotocols = %#v", got)
 	}
 }

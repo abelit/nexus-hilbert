@@ -82,9 +82,9 @@ func TestPrepareUpgradeStopsLegacyControllerMetricsBeforeSplit(t *testing.T) {
 	}
 	for _, want := range []string{
 		`"nexus-hilbert.io/telemetry-backend":"true"`,
-		`"name":"ONGRID_K8S_METRICS_ENDPOINT"`,
+		`"name":"NEXUS_HILBERT_K8S_METRICS_ENDPOINT"`,
 		`"$patch":"delete"`,
-		`"name":"ONGRID_K8S_APP_METRICS_DISCOVERY"`,
+		`"name":"NEXUS_HILBERT_K8S_APP_METRICS_DISCOVERY"`,
 		`"value":"false"`,
 		`"valueFrom":null`,
 	} {
@@ -199,13 +199,13 @@ func legacyUpgradeController(patched bool) map[string]any {
 	labels := map[string]string{"app.kubernetes.io/component": "controller"}
 	env := []map[string]any{
 		{
-			"name": "ONGRID_K8S_METRICS_ENDPOINT",
+			"name": "NEXUS_HILBERT_K8S_METRICS_ENDPOINT",
 			"valueFrom": map[string]any{
 				"configMapKeyRef": map[string]string{"name": "nexus-hilbert-edge-config", "key": "k8s-metrics-endpoint"},
 			},
 		},
 		{
-			"name": "ONGRID_K8S_APP_METRICS_DISCOVERY",
+			"name": "NEXUS_HILBERT_K8S_APP_METRICS_DISCOVERY",
 			"valueFrom": map[string]any{
 				"configMapKeyRef": map[string]string{"name": "nexus-hilbert-edge-config", "key": "k8s-app-metrics-discovery"},
 			},
@@ -214,7 +214,7 @@ func legacyUpgradeController(patched bool) map[string]any {
 	if patched {
 		generation = 2
 		labels[telemetryBackendLabel] = "true"
-		env = []map[string]any{{"name": "ONGRID_K8S_APP_METRICS_DISCOVERY", "value": "false"}}
+		env = []map[string]any{{"name": "NEXUS_HILBERT_K8S_APP_METRICS_DISCOVERY", "value": "false"}}
 	}
 	return upgradeDeploymentObject(generation, labels, []map[string]any{{
 		"name":  "edge-controller",
@@ -229,7 +229,7 @@ func splitUpgradeController() map[string]any {
 		telemetryBackendLabel:         "false",
 	}, []map[string]any{{
 		"name": "edge-controller",
-		"env":  []map[string]any{{"name": "ONGRID_K8S_APP_METRICS_DISCOVERY", "value": "false"}},
+		"env":  []map[string]any{{"name": "NEXUS_HILBERT_K8S_APP_METRICS_DISCOVERY", "value": "false"}},
 	}}, 1)
 }
 

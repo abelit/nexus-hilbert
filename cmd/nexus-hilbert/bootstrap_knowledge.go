@@ -31,7 +31,7 @@ func bootstrapKnowledge(rootCtx context.Context, cfg *config.Config, log *slog.L
 	telemetry.apmService.WithRepositoryBindings(settings.settingSvc, knowledgeRepo)
 	// Embedding provider — defaults to OpenAI-compatible API
 	// (works for OpenAI, GLM, Qwen, DeepSeek). Falls back to the
-	// existing OPENAI_API_KEY when ONGRID_EMBEDDING_API_KEY is empty
+	// existing OPENAI_API_KEY when NEXUS_HILBERT_EMBEDDING_API_KEY is empty
 	// (most operators just have one provider configured).
 	embAPIKey := envcompat.Get("EMBEDDING_API_KEY")
 	if embAPIKey == "" {
@@ -67,7 +67,7 @@ func bootstrapKnowledge(rootCtx context.Context, cfg *config.Config, log *slog.L
 		// and gates write paths (CreateManualDoc/Sync/Search) on
 		// embed != nil so the SPA's 知识库 / 代码仓库 pages render on
 		// fresh install instead of 404'ing. Operator configures
-		// ONGRID_EMBEDDING_API_KEY later → writes unblock without
+		// NEXUS_HILBERT_EMBEDDING_API_KEY later → writes unblock without
 		// restart-of-stack (only the manager needs the key on boot).
 		var maybeEmbedder embedding.Embedder
 		if embErr != nil {
@@ -92,11 +92,11 @@ func bootstrapKnowledge(rootCtx context.Context, cfg *config.Config, log *slog.L
 			// Built-in vault seed (ADR-029) — default-on, source fixed to
 			// the public github.com/ongridio/vault with the embedded
 			// snapshot as the offline fallback. The source is NOT operator-
-			// configurable: the old ONGRID_BUILTIN_VAULT_URL "point it at a
+			// configurable: the old NEXUS_HILBERT_BUILTIN_VAULT_URL "point it at a
 			// git mirror" path was removed because it registered the vault as
 			// a knowledge_repos row and leaked it into the 代码仓库 / Repos
 			// list — Repos is for user code the Agent analyzes, never platform
-			// content. Set ONGRID_BUILTIN_VAULT_SEED=off to skip seeding (tests).
+			// content. Set NEXUS_HILBERT_BUILTIN_VAULT_SEED=off to skip seeding (tests).
 			//
 			// Why default-on: empty knowledge bases at first boot were
 			// repeatedly mistaken for "RAG broke" — the operator expects at

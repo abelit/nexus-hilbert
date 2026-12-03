@@ -6,7 +6,7 @@ import { getLocale } from '@/i18n/locale';
 // openObservabilityUrl opens a Grafana Loki/Tempo Explore deep-link after
 // minting the prometheus-ticket cookie that nginx auth_request gates
 // /grafana/* on (auth_request → manager /api/v1/prometheus/auth, which
-// validates the Cookie). This step is REQUIRED, not optional: ongrid's own
+// validates the Cookie). This step is REQUIRED, not optional: Nexus Hilbert's own
 // auth is a bearer JWT carried in the Authorization header, which a browser
 // popup navigating to /grafana/... cannot send — so without the ticket
 // cookie the popup gets nginx 401. (Removing this call in v0.7.115 caused
@@ -105,7 +105,7 @@ export async function fetchGrafanaRootURL(): Promise<string> {
         const stored = trimTrailingSlash(it.value);
         // Embedded mode stores http://grafana:3000/grafana (docker DNS
         // name) — the browser can't reach it directly. Fall back to
-        // ongrid's same-origin nginx /grafana/ proxy in that case.
+        // Nexus Hilbert's same-origin nginx /grafana/ proxy in that case.
         cachedRoot = isBrowserReachableURL(stored) ? stored : sameOrigin;
         cachedAt = now;
         return cachedRoot;

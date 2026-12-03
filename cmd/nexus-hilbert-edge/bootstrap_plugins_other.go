@@ -26,7 +26,7 @@ import (
 )
 
 func startPlugins(ctx context.Context, cfg *config.Config, log *slog.Logger, client tunnel.Client, agent *edgebiz.Agent, k8sInfo *tunnel.KubernetesInfo, eg *errgroup.Group) {
-	telemetryGatewayEnabled := edgek8s.IsController(k8sInfo) && edgeconfig.EnvBool("ONGRID_K8S_TELEMETRY_GATEWAY_ENABLED", false)
+	telemetryGatewayEnabled := edgek8s.IsController(k8sInfo) && edgeconfig.EnvBool("NEXUS_HILBERT_K8S_TELEMETRY_GATEWAY_ENABLED", false)
 	if edgek8s.IsController(k8sInfo) && !telemetryGatewayEnabled {
 		log.Info("kubernetes controller: plugin runtime disabled",
 			slog.String("role", k8sInfo.Role),
@@ -37,8 +37,8 @@ func startPlugins(ctx context.Context, cfg *config.Config, log *slog.Logger, cli
 		// goroutine (in-process) or supervised subprocess. Kubernetes
 		// controllers do not run this host-oriented plugin set; node-mode
 		// DaemonSet agents keep it so they can reuse edge host capability.
-		pluginBinDir := edgeconfig.EnvOr("ONGRID_EDGE_PLUGIN_BIN_DIR", defaultPluginBinDir())
-		pluginWorkDir := edgeconfig.EnvOr("ONGRID_EDGE_PLUGIN_WORK_DIR", defaultPluginWorkDir())
+		pluginBinDir := edgeconfig.EnvOr("NEXUS_HILBERT_EDGE_PLUGIN_BIN_DIR", defaultPluginBinDir())
+		pluginWorkDir := edgeconfig.EnvOr("NEXUS_HILBERT_EDGE_PLUGIN_WORK_DIR", defaultPluginWorkDir())
 		pluginLog := log.With(slog.String("comp", "plugins"))
 
 		var registered []edgeplugins.Plugin

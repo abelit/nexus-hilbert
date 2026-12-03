@@ -12,7 +12,7 @@
 // Policy file: C:\ProgramData\nexus-hilbert-edge\restart-policy.json
 //
 //	{
-//	  "allowed_services": ["W3SVC", "MySQL", "Redis", "nginx", "ongrid"],
+//	  "allowed_services": ["W3SVC", "MySQL", "Redis", "nginx", "nexus-hilbert-edge"],
 //	  "mocked": false
 //	}
 //
@@ -74,7 +74,7 @@ func DefaultSandboxConfig() *SandboxConfig {
 			"MySQL",
 			"Redis",
 			"nginx",
-			"ongrid",
+			"nexus-hilbert-edge",
 		},
 		Mocked: false,
 	}

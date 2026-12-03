@@ -52,7 +52,7 @@ type RunRepo interface {
 }
 
 // runRetention is how long finished runs are kept before PruneOldRuns
-// reaps them. Overridable via ONGRID_FLOW_RUN_RETENTION_DAYS.
+// reaps them. Overridable via NEXUS_HILBERT_FLOW_RUN_RETENTION_DAYS.
 const defaultRunRetentionDays = 14
 
 // Usecase wires definitions, runs and the engine.

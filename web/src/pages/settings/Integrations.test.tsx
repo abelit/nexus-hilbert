@@ -73,7 +73,7 @@ function backend(status: LogBackend['status'], currentBackend: LogBackend['curre
     current_backend_id: 7,
     write_endpoints: ['https://es.example.com:9200'],
     query_endpoint: 'https://es.example.com:9200',
-    dataset: 'ongrid.system',
+    dataset: 'nexus_hilbert.system',
     namespace: 'prod',
     index_pattern: 'logs-nexus_hilbert.*.otel-prod',
     write_credential_ref: 'write-key',
@@ -306,7 +306,7 @@ describe('SettingsIntegrations log backend presentation', () => {
 
     await waitFor(() => expect(saveLogBackend).toHaveBeenCalledOnce());
     expect(vi.mocked(saveLogBackend).mock.calls[0][0]).toMatchObject({
-      dataset: 'ongrid.system',
+      dataset: 'nexus_hilbert.system',
       namespace: 'prod',
       query_endpoint: 'https://es-query.example.com:9200',
     });

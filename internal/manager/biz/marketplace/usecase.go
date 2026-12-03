@@ -63,7 +63,7 @@ type Config struct {
 	// pubkey that signature.json's pub_key must match (DER-equal).
 	// Empty string disables the pin: any well-formed key passes
 	// signature verification but the gate above still applies. Wired
-	// from ONGRID_MARKETPLACE_PINNED_PUBKEY in cmd/nexus-hilbert.
+	// from NEXUS_HILBERT_MARKETPLACE_PINNED_PUBKEY in cmd/nexus-hilbert.
 	SignaturePinnedKey string
 
 	// DevMode skips the source allowlist + lets unsigned packs
@@ -579,7 +579,7 @@ func (uc *Usecase) checkSourceAllowed(src Source) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("%w: source %q not in allowlist (set ONGRID_MARKETPLACE_DEVMODE=true to override)", errs.ErrForbidden, label)
+	return fmt.Errorf("%w: source %q not in allowlist (set NEXUS_HILBERT_MARKETPLACE_DEVMODE=true to override)", errs.ErrForbidden, label)
 }
 
 // fetchToStaging materialises src into a fresh subdir of cfg.StagingDir
@@ -743,7 +743,7 @@ func rebaseDirs(res *chatruntime.LoadResult, installPath string) {
 
 // buildCapabilityDeclaration is the SPA-facing capability snapshot
 // builder. It walks every skill in the LoadResult, pulls
-// metadata.requires + metadata.ongrid.edge_capabilities + tool
+// metadata.requires + metadata.nexus_hilbert.edge_capabilities + tool
 // classes, and dedupes a summary across them.
 func buildCapabilityDeclaration(packID, version string, res *chatruntime.LoadResult) CapabilityDeclaration {
 	caps := CapabilityDeclaration{
@@ -781,8 +781,8 @@ func buildCapabilityDeclaration(packID, version string, res *chatruntime.LoadRes
 		}
 		rec := SkillCapabilityRecord{
 			Name:             sk.Name,
-			Scope:            sk.Metadata.Ongrid.Scope,
-			EdgeCapabilities: sk.Metadata.Ongrid.EdgeCapabilities,
+			Scope:            sk.Metadata.NexusHilbert.Scope,
+			EdgeCapabilities: sk.Metadata.NexusHilbert.EdgeCapabilities,
 			Requires: RequiresRecord{
 				Bins:        append([]string(nil), sk.Metadata.Requires.Bins...),
 				Config:      append([]string(nil), sk.Metadata.Requires.Config...),

@@ -9,11 +9,11 @@ trap 'rm -rf "$tmp_dir"' EXIT
 render_images() {
     local compose_file="$1" output="$2"
     VERSION=v9.9.9 \
-    ONGRID_VERSION=v9.9.9 \
+    NEXUS_HILBERT_VERSION=v9.9.9 \
     MYSQL_ROOT_PASSWORD=ci-root \
     MYSQL_PASSWORD=ci-user \
-    ONGRID_JWT_SECRET=ci-jwt-secret \
-    ONGRID_PACKET_PARSER_TOKEN_SECRET=ci-packet-parser-token-secret \
+    NEXUS_HILBERT_JWT_SECRET=ci-jwt-secret \
+    NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET=ci-packet-parser-token-secret \
     GRAFANA_ADMIN_PASSWORD=ci-grafana \
     RUSTFS_SECRET_KEY=ci-rustfs \
         docker compose -f "$compose_file" config --images | sort -u >"$output"

@@ -70,7 +70,7 @@ func (s staticBase) ResolveBaseURL(_ context.Context) (string, error) {
 
 // New builds a Client with the default http.Client and a derived logger.
 // baseURL is the Tempo HTTP listener root (e.g. "http://tempo:3200" — the
-// default of $ONGRID_TRACE_QUERY_URL); the /api/* suffix is appended on
+// default of $NEXUS_HILBERT_TRACE_QUERY_URL); the /api/* suffix is appended on
 // each call.
 func New(baseURL string, log *slog.Logger) *Client {
 	hc := &http.Client{Timeout: defaultTimeout}

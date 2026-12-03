@@ -121,7 +121,7 @@ type QueryRangeOptions struct {
 }
 
 // QueryRange runs a /loki/api/v1/query_range. Returns the data block;
-// the X-Scope-OrgID header is hardcoded to "ongrid" (matches what nginx
+// the X-Scope-OrgID header is hardcoded to "nexus-hilbert" (matches what nginx
 // injects on the data plane ingest path) so single-tenant installs work
 // without admin tweaks.
 func (c *Client) QueryRange(ctx context.Context, opts QueryRangeOptions) (*QueryRangeResult, error) {
@@ -246,10 +246,10 @@ func (c *Client) do(ctx context.Context, path string, q url.Values) ([]byte, err
 		return nil, fmt.Errorf("logquery: build request: %w", err)
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "ongrid-logquery/0.1")
-	// Single-tenant install — nginx injects X-Scope-OrgID: ongrid on
+	req.Header.Set("User-Agent", "nexus-hilbert-logquery/0.1")
+	// Single-tenant install — nginx injects X-Scope-OrgID: nexus-hilbert on
 	// the ingest side, so use the same on read.
-	req.Header.Set("X-Scope-OrgID", "ongrid")
+	req.Header.Set("X-Scope-OrgID", "nexus-hilbert")
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {

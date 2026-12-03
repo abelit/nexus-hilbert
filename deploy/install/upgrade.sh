@@ -828,14 +828,14 @@ done
 printf '\n'
 if [[ $HEALTH_OK -eq 0 ]]; then
     log_error "upgrade health check failed: Nexus Hilbert manager or CMDB did not become healthy within 90s"
-    log_error "check: docker compose -f $INSTALL_DIR/docker-compose.yml logs ongrid"
-    log_error "       docker compose -f $INSTALL_DIR/docker-compose.yml logs ongrid-cmdb"
+    log_error "check: docker compose -f $INSTALL_DIR/docker-compose.yml logs nexus-hilbert-manager"
+    log_error "       docker compose -f $INSTALL_DIR/docker-compose.yml logs nexus-hilbert-cmdb"
     if [[ -n "$EDGE_BACKUP_DIR" && -d "$EDGE_BACKUP_DIR/edge" ]]; then
         printf -v rollback_current '%q' "$INSTALL_DIR/edge"
         printf -v rollback_source '%q' "$EDGE_BACKUP_DIR/edge"
         printf -v rollback_install_dir '%q' "$INSTALL_DIR"
         log_warn "previous Edge assets retained at $EDGE_BACKUP_DIR"
-        log_warn "manual Edge rollback: rm -rf -- $rollback_current && mv -- $rollback_source $rollback_current && cd $rollback_install_dir && docker compose --env-file .env up -d --force-recreate ongrid nginx"
+        log_warn "manual Edge rollback: rm -rf -- $rollback_current && mv -- $rollback_source $rollback_current && cd $rollback_install_dir && docker compose --env-file .env up -d --force-recreate nexus-hilbert-manager nginx"
     fi
     # A health timeout needs operator diagnosis, so keep the previous Edge tree
     # available instead of letting the ERR trap perform a partial automatic

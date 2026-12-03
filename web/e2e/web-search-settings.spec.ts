@@ -51,9 +51,9 @@ for (const theme of ['light', 'dark']) {
       await expect.poll(() => saved.request_timeout_seconds).toBe('20');
       await expect(card.getByRole('button', { name: en ? 'Saved' : '已保存', exact: true })).toBeVisible();
       await fallback.scrollIntoViewIfNeeded();
-      await page.screenshot({ path: `/tmp/ongrid-search-${theme}-${width}-top.png` });
+      await page.screenshot({ path: `/tmp/nexus-hilbert-search-${theme}-${width}-top.png` });
       await card.getByLabel('Brave API Key', { exact: false }).scrollIntoViewIfNeeded();
-      await page.screenshot({ path: `/tmp/ongrid-search-${theme}-${width}-bottom.png` });
+      await page.screenshot({ path: `/tmp/nexus-hilbert-search-${theme}-${width}-bottom.png` });
       const box = await card.boundingBox();
       expect(box!.x).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(width);

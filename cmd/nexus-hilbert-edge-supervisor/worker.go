@@ -292,7 +292,7 @@ func runWorkerOnce(ctx context.Context, log *slog.Logger, watchUpgrade bool, wat
 	// exec.Command (CreateProcess with NULL lpEnvironment) inherit the
 	// *current process* env — which on some Windows builds excludes
 	// service-specific pairs (root cause TBD; symptom: worker's
-	// ONGRID_EDGE_ACCESS_KEY comes through empty even though the field
+	// NEXUS_HILBERT_EDGE_ACCESS_KEY comes through empty even though the field
 	// is set in HKLM\...\Services\nexus-hilbert-edge\Environment). Workaround:
 	// read the Environment multi-string straight from the registry and
 	// merge with os.Environ so the worker sees every pair the operator
@@ -513,7 +513,7 @@ func openWorkerLog(name string) (*os.File, error) {
 // service-specific pairs. In practice some Windows builds skip the
 // injection for child processes whose binary path differs from the
 // service's registered BinaryPath (supervisor.exe vs worker.exe), so
-// the worker's ONGRID_EDGE_ACCESS_KEY comes through empty even though
+// the worker's NEXUS_HILBERT_EDGE_ACCESS_KEY comes through empty even though
 // the registry field is set (observed on real Windows Server hosts).
 //
 // Reading the field directly and merging is the surgical fix that keeps

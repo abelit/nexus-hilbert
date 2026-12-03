@@ -24,7 +24,7 @@ func bootstrapTracing(rootCtx context.Context, log *slog.Logger, cleanup *startu
 	// generator on Tempo derives traces_spanmetrics_*_total which the
 	// trace_latency / trace_error_rate evaluators
 	// query. Without this Init() those evaluators read empty matrices.
-	// Endpoint is overridable via ONGRID_OTEL_ENDPOINT (empty disables).
+	// Endpoint is overridable via NEXUS_HILBERT_OTEL_ENDPOINT (empty disables).
 	otelEndpoint := envcompat.Get("OTEL_ENDPOINT")
 	if otelEndpoint == "" {
 		otelEndpoint = "tempo:4318"

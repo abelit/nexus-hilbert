@@ -15,8 +15,8 @@ describe('DashboardPage', () => {
           items: [
             {
               id: 31,
-              name: 'ongrid-k8s-control-plane',
-              hostname: 'ongrid-k8s-control-plane',
+              name: 'nexus-hilbert-k8s-control-plane',
+              hostname: 'nexus-hilbert-k8s-control-plane',
               online: true,
               last_seen_at: '2026-06-29T10:00:00Z',
             },
@@ -40,12 +40,12 @@ describe('DashboardPage', () => {
             },
             {
               id: 24,
-              name: 'k8s:kind-local:ongrid-k8s-control-plane',
+              name: 'k8s:kind-local:nexus-hilbert-k8s-control-plane',
               status: 'online',
               roles: [],
               access_key_id: 'ak-node',
               last_seen_at: '2026-06-29T10:00:00Z',
-              host_info: { hostname: 'ongrid-k8s-control-plane', ip_address: '10.0.0.5' },
+              host_info: { hostname: 'nexus-hilbert-k8s-control-plane', ip_address: '10.0.0.5' },
               device_id: 31,
               agent_version: 'v0.9.0',
             },
@@ -67,9 +67,9 @@ describe('DashboardPage', () => {
       http.get('/api/v1/k8s/edge-attachments', () =>
         HttpResponse.json({
           items: [
-            { edge_id: 23, cluster_id: 1, cluster_name: 'kind-local', cluster_mode: 'full-node', node_name: 'ongrid-k8s-control-plane', kind: 'k8s-controller' },
-            { edge_id: 24, cluster_id: 1, cluster_name: 'kind-local', cluster_mode: 'full-node', node_name: 'ongrid-k8s-control-plane', kind: 'k8s-node' },
-            { edge_id: 24, cluster_id: 1, cluster_name: 'kind-local', cluster_mode: 'full-node', node_name: 'ongrid-k8s-control-plane', kind: 'k8s-controller-runtime' },
+            { edge_id: 23, cluster_id: 1, cluster_name: 'kind-local', cluster_mode: 'full-node', node_name: 'nexus-hilbert-k8s-control-plane', kind: 'k8s-controller' },
+            { edge_id: 24, cluster_id: 1, cluster_name: 'kind-local', cluster_mode: 'full-node', node_name: 'nexus-hilbert-k8s-control-plane', kind: 'k8s-node' },
+            { edge_id: 24, cluster_id: 1, cluster_name: 'kind-local', cluster_mode: 'full-node', node_name: 'nexus-hilbert-k8s-control-plane', kind: 'k8s-controller-runtime' },
           ],
           total: 3,
         }),

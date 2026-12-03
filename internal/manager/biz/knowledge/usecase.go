@@ -32,15 +32,14 @@ import (
 	"time"
 	"unicode/utf8"
 
-	markdownsplitter "github.com/cloudwego/eino-ext/components/document/transformer/splitter/markdown"
-	"github.com/cloudwego/eino-ext/components/document/transformer/splitter/recursive"
-	"github.com/cloudwego/eino/schema"
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/knowledge"
 	"github.com/abelit/nexus-hilbert/internal/pkg/embedding"
 	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
-	"github.com/abelit/nexus-hilbert/internal/pkg/pathcompat"
 	"github.com/abelit/nexus-hilbert/internal/pkg/qdrantx"
+	markdownsplitter "github.com/cloudwego/eino-ext/components/document/transformer/splitter/markdown"
+	"github.com/cloudwego/eino-ext/components/document/transformer/splitter/recursive"
+	"github.com/cloudwego/eino/schema"
 )
 
 // RepoStore is the narrow relational-data surface. *store.Repo
@@ -69,6 +68,7 @@ type RepoStore interface {
 // QdrantClient is the narrow qdrant surface. *qdrantx.Client satisfies
 // it; tests can inject a fake.
 type QdrantClient interface {
+	CollectionExists(ctx context.Context, name string) (bool, error)
 	EnsureCollection(ctx context.Context, name string, dim int) error
 	EnsurePayloadIndex(ctx context.Context, collection, field, schema string) error
 	Upsert(ctx context.Context, collection string, points []qdrantx.Point) error
@@ -79,10 +79,12 @@ type QdrantClient interface {
 	Scroll(ctx context.Context, collection string, opts qdrantx.ScrollOpts) (*qdrantx.ScrollResult, error)
 }
 
-// CollectionName is the qdrant collection knowledge writes to. The name stays
-// ongrid_knowledge so an upgrade keeps reading the vectors already indexed;
-// renaming it requires a Qdrant collection copy, not just a string change.
-const CollectionName = "ongrid_knowledge"
+// CollectionName is the qdrant collection knowledge writes to.
+const CollectionName = "nexus_hilbert_knowledge"
+
+// LegacyCollectionName is the pre-rebrand collection copied into
+// CollectionName on first boot. It is retained as the migration source only.
+const LegacyCollectionName = "ongrid_knowledge"
 
 // Re-exports so external callers stay on the biz alias.
 type (
@@ -124,9 +126,61 @@ func (u *Usecase) WithRepoDeleteHook(h func(ctx context.Context, url string)) *U
 	return u
 }
 
-// New returns a Usecase. cloneDir defaults to /var/lib/nexus-hilbert/repos,
-// falling back to the legacy /var/lib/ongrid/repos when that directory is the
-// only one present.
+// migrateLegacyCollection copies the pre-rebrand qdrant collection into
+// CollectionName the first time the new collection is created. It never
+// overwrites an existing new collection, so a partially copied or already
+// migrated deployment is left alone.
+func migrateLegacyCollection(ctx context.Context, vec QdrantClient, dim int, log *slog.Logger) error {
+	exists, err := vec.CollectionExists(ctx, CollectionName)
+	if err != nil {
+		return fmt.Errorf("knowledge: check collection: %w", err)
+	}
+	if exists {
+		return nil
+	}
+	if err := vec.EnsureCollection(ctx, CollectionName, dim); err != nil {
+		return fmt.Errorf("knowledge: create collection: %w", err)
+	}
+	legacyExists, err := vec.CollectionExists(ctx, LegacyCollectionName)
+	if err != nil {
+		return fmt.Errorf("knowledge: check legacy collection: %w", err)
+	}
+	if !legacyExists {
+		return nil
+	}
+
+	var offset *uint64
+	copied := 0
+	for {
+		res, err := vec.Scroll(ctx, LegacyCollectionName, qdrantx.ScrollOpts{
+			Limit:      128,
+			Offset:     offset,
+			WithVector: true,
+		})
+		if err != nil {
+			return fmt.Errorf("knowledge: read legacy collection: %w", err)
+		}
+		points := make([]qdrantx.Point, 0, len(res.Points))
+		for _, hit := range res.Points {
+			points = append(points, qdrantx.Point{ID: hit.ID, Vector: hit.Vector, Payload: hit.Payload})
+		}
+		if err := vec.Upsert(ctx, CollectionName, points); err != nil {
+			return fmt.Errorf("knowledge: copy legacy collection: %w", err)
+		}
+		copied += len(points)
+		if res.NextOffset == nil {
+			break
+		}
+		offset = res.NextOffset
+	}
+	log.Info("migrated legacy qdrant collection",
+		slog.String("from", LegacyCollectionName),
+		slog.String("to", CollectionName),
+		slog.Int("points", copied))
+	return nil
+}
+
+// New returns a Usecase. cloneDir defaults to /var/lib/nexus-hilbert/repos.
 // Synchronously calls EnsureCollection at boot when an embedder is
 // configured — without one we accept reads against any pre-existing
 // qdrant collection and reject writes (CreateManualDoc / Sync) with
@@ -135,7 +189,7 @@ func (u *Usecase) WithRepoDeleteHook(h func(ctx context.Context, url string)) *U
 // what's there before configuring the embedder.
 func New(ctx context.Context, repo RepoStore, vec QdrantClient, embed embedding.Embedder, cloneDir string, log *slog.Logger) (*Usecase, error) {
 	if cloneDir == "" {
-		cloneDir, _ = pathcompat.ResolveDir("/var/lib/nexus-hilbert/repos", "/var/lib/ongrid/repos")
+		cloneDir = "/var/lib/nexus-hilbert/repos"
 	}
 	if log == nil {
 		log = slog.Default()
@@ -144,7 +198,7 @@ func New(ctx context.Context, repo RepoStore, vec QdrantClient, embed embedding.
 		return nil, errors.New("knowledge: qdrant client required")
 	}
 	// Pick the dim from the embedder when present, else fall back to the
-	// configured ONGRID_EMBEDDING_DIM (sniffed via env here so we don't
+	// configured NEXUS_HILBERT_EMBEDDING_DIM (sniffed via env here so we don't
 	// drag a config struct into the biz layer) so the collection exists
 	// for read paths on a fresh install. The operator's later embedder
 	// MUST match this dim — same env var is read by both code paths.
@@ -155,6 +209,9 @@ func New(ctx context.Context, repo RepoStore, vec QdrantClient, embed embedding.
 		if n, err := strconv.Atoi(v); err == nil && n > 0 {
 			dim = n
 		}
+	}
+	if err := migrateLegacyCollection(ctx, vec, dim, log); err != nil {
+		return nil, fmt.Errorf("knowledge: ensure collection: %w", err)
 	}
 	if err := vec.EnsureCollection(ctx, CollectionName, dim); err != nil {
 		return nil, fmt.Errorf("knowledge: ensure collection: %w", err)
@@ -198,7 +255,7 @@ type CreateManualDocInput struct {
 // CreateManualDoc validates, embeds, upserts to qdrant.
 func (u *Usecase) CreateManualDoc(ctx context.Context, in CreateManualDocInput) (*model.Doc, error) {
 	if u.embed == nil {
-		return nil, fmt.Errorf("%w: embedder not configured (set ONGRID_EMBEDDING_API_KEY)", errs.ErrNotWiredYet)
+		return nil, fmt.Errorf("%w: embedder not configured (set NEXUS_HILBERT_EMBEDDING_API_KEY)", errs.ErrNotWiredYet)
 	}
 	title := strings.TrimSpace(in.Title)
 	content := strings.TrimSpace(in.Content)
@@ -366,7 +423,7 @@ type UpdateManualDocInput struct {
 // (multi-chunk). Vault/repo docs reject — they're regenerated on sync.
 func (u *Usecase) UpdateManualDoc(ctx context.Context, id uint64, in UpdateManualDocInput) (*model.Doc, error) {
 	if u.embed == nil {
-		return nil, fmt.Errorf("%w: embedder not configured (set ONGRID_EMBEDDING_API_KEY)", errs.ErrNotWiredYet)
+		return nil, fmt.Errorf("%w: embedder not configured (set NEXUS_HILBERT_EMBEDDING_API_KEY)", errs.ErrNotWiredYet)
 	}
 	existing, err := u.GetDoc(ctx, id)
 	if err != nil {
@@ -642,7 +699,7 @@ func (u *Usecase) GetDoc(ctx context.Context, id uint64) (*model.Doc, error) {
 // the cost is acceptable). Vault/repo docs reject — they're read-only.
 func (u *Usecase) MoveDoc(ctx context.Context, id uint64, newPath string) (*model.Doc, error) {
 	if u.embed == nil {
-		return nil, fmt.Errorf("%w: embedder not configured (set ONGRID_EMBEDDING_API_KEY)", errs.ErrNotWiredYet)
+		return nil, fmt.Errorf("%w: embedder not configured (set NEXUS_HILBERT_EMBEDDING_API_KEY)", errs.ErrNotWiredYet)
 	}
 	existing, err := u.GetDoc(ctx, id)
 	if err != nil {
@@ -764,7 +821,7 @@ func (u *Usecase) ListPaths(ctx context.Context) (map[string]int, error) {
 // question, or `path=网络/DNS` for a more specific question).
 func (u *Usecase) Search(ctx context.Context, q string, opts SearchOptions) ([]SearchHit, error) {
 	if u.embed == nil {
-		return nil, fmt.Errorf("%w: embedder not configured (set ONGRID_EMBEDDING_API_KEY)", errs.ErrNotWiredYet)
+		return nil, fmt.Errorf("%w: embedder not configured (set NEXUS_HILBERT_EMBEDDING_API_KEY)", errs.ErrNotWiredYet)
 	}
 	q = strings.TrimSpace(q)
 	if q == "" {
@@ -846,7 +903,7 @@ type CreateRepoInput struct {
 // EnsureRepoSeed idempotently registers a repo by URL. Returns the
 // existing row if one already matches (regardless of branch/description
 // drift — the URL is the natural key). Used at manager boot when an
-// operator-set ONGRID_BUILTIN_VAULT_URL points at a platform-vendor
+// operator-set NEXUS_HILBERT_BUILTIN_VAULT_URL points at a platform-vendor
 // vault (their internal mirror, fork, gitee/gitlab/internal git) so
 // the Knowledge page has a pre-registered row with no manual setup.
 // The default — empty env — is no seed; admins add repos via the UI.

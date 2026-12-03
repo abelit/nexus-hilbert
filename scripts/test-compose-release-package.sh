@@ -67,7 +67,7 @@ if bash "$repo_root/deploy/install/uninstall.sh" --mode=systemd >"$tmp_dir/unins
   exit 1
 fi
 grep -Fq 'harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-cmdb:${VERSION_FROM_FILE}' "$repo_root/deploy/install/uninstall.sh" || {
-  echo "uninstall --purge leaves the ongrid-cmdb image on disk" >&2
+  echo "uninstall --purge leaves the nexus-hilbert-cmdb image on disk" >&2
   exit 1
 }
 if [[ -d "$repo_root/deploy/install/systemd" ]] \
@@ -139,9 +139,9 @@ for arch in amd64 arm64; do
   grep -Fqx 'NEXUS_HILBERT_PROM_RETENTION_SIZE=20GB' "$extract_dir/$package_root/.env.example"
   grep -Fqx 'NEXUS_HILBERT_LOKI_RETENTION_PERIOD=720h' "$extract_dir/$package_root/.env.example"
   grep -Fqx 'NEXUS_HILBERT_TEMPO_BLOCK_RETENTION=168h' "$extract_dir/$package_root/.env.example"
-  grep -Fq -- '--storage.tsdb.retention.time=${NEXUS_HILBERT_PROM_RETENTION_TIME:-${ONGRID_PROM_RETENTION_TIME:-2160h}}' \
+  grep -Fq -- '--storage.tsdb.retention.time=${NEXUS_HILBERT_PROM_RETENTION_TIME:-2160h}' \
     "$extract_dir/$package_root/docker-compose.yml"
-  grep -Fq -- '--storage.tsdb.retention.size=${NEXUS_HILBERT_PROM_RETENTION_SIZE:-${ONGRID_PROM_RETENTION_SIZE:-20GB}}' \
+  grep -Fq -- '--storage.tsdb.retention.size=${NEXUS_HILBERT_PROM_RETENTION_SIZE:-20GB}' \
     "$extract_dir/$package_root/docker-compose.yml"
   grep -Fq 'retention_period: "${LOKI_RETENTION_PERIOD:-720h}"' \
     "$extract_dir/$package_root/loki-config.yaml"
@@ -160,12 +160,12 @@ for arch in amd64 arm64; do
   grep -Fq 'EDGE_SWAP_COMPLETE=1' "$extract_dir/$package_root/install.sh"
   grep -Fq 'restored the previous Edge directory after install failure' \
     "$extract_dir/$package_root/install.sh"
-  grep -Fq -- '--no-deps --force-recreate ongrid nginx profiles-gateway' \
+  grep -Fq -- '--no-deps --force-recreate nexus-hilbert-manager nginx profiles-gateway' \
     "$extract_dir/$package_root/install.sh"
   cmp "$repo_root/deploy/install/profiles-gateway.yaml" \
     "$extract_dir/$package_root/profiles-gateway.yaml"
-  grep -Fq 'ongrid-cmdb:' "$extract_dir/$package_root/docker-compose.yml"
-  grep -Fq 'image: harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-cmdb:${NEXUS_HILBERT_VERSION:-${ONGRID_VERSION}}' \
+  grep -Fq 'nexus-hilbert-cmdb:' "$extract_dir/$package_root/docker-compose.yml"
+  grep -Fq 'image: harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-cmdb:${NEXUS_HILBERT_VERSION}' \
     "$extract_dir/$package_root/docker-compose.yml"
   grep -Fq 'NEXUS_HILBERT_CMDB_METRICS_PORT' "$extract_dir/$package_root/.env.example"
   grep -Fq 'pcap-parser:' "$extract_dir/$package_root/docker-compose.yml"
@@ -175,7 +175,7 @@ for arch in amd64 arm64; do
     "$extract_dir/$package_root/docker-compose.yml"
   grep -Fq 'PCAP_PARSER_ALLOW_HTTP_ARTIFACTS: "true"' \
     "$extract_dir/$package_root/docker-compose.yml"
-  grep -Fq 'image: ${NEXUS_HILBERT_PCAP_PARSER_IMAGE:-${ONGRID_PCAP_PARSER_IMAGE:-docker.cnb.cool/ongridio/pcap-parser:v0.12.0@sha256:5b117be302e61cfa1a964ac8649580185cb41868369471001c10d372ac4e9b5a}}' \
+  grep -Fq 'image: ${NEXUS_HILBERT_PCAP_PARSER_IMAGE:-docker.cnb.cool/ongridio/pcap-parser:v0.12.0@sha256:5b117be302e61cfa1a964ac8649580185cb41868369471001c10d372ac4e9b5a}' \
     "$extract_dir/$package_root/docker-compose.yml"
   grep -Fq 'listen 8081;' "$extract_dir/$package_root/nginx.conf"
   parser_service=$(awk '

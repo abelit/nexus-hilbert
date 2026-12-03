@@ -86,7 +86,7 @@ func marshalCollectorConfig(receivers map[string]any, receiverNames []string, at
 	body := map[string]any{
 		"receivers": receivers,
 		"processors": map[string]any{
-			"resource/ongrid": map[string]any{"attributes": attributes},
+			"resource/nexus-hilbert": map[string]any{"attributes": attributes},
 		},
 		"exporters": map[string]any{"otlphttp/manager": exporter},
 		"service": map[string]any{
@@ -97,7 +97,7 @@ func marshalCollectorConfig(receivers map[string]any, receiverNames []string, at
 			"pipelines": map[string]any{
 				"profiles": map[string]any{
 					"receivers":  receiverNames,
-					"processors": []string{"resource/ongrid"},
+					"processors": []string{"resource/nexus-hilbert"},
 					"exporters":  []string{"otlphttp/manager"},
 				},
 			},

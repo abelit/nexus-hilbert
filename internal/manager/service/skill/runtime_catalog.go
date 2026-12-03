@@ -18,7 +18,7 @@ func RuntimeCatalog(registry *chatruntime.SkillRegistry) func() []managerbizskil
 				continue
 			}
 			scope := skillcore.ScopeManager
-			if sk.Metadata.Ongrid.Scope == string(skillcore.ScopeHost) {
+			if sk.Metadata.NexusHilbert.Scope == string(skillcore.ScopeHost) {
 				scope = skillcore.ScopeHost
 			}
 			source := sk.Provenance.Source

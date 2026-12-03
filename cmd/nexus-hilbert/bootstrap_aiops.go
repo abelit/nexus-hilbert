@@ -78,7 +78,7 @@ func bootstrapAIOps(cfg *config.Config, log *slog.Logger, notifyRouter *notify.R
 
 	// manager/aiops biz + service + server.
 	//
-	// BudgetChecker wiring: cfg.LLM.DailyTokenLimit (ONGRID_LLM_DAILY_TOKEN_LIMIT,
+	// BudgetChecker wiring: cfg.LLM.DailyTokenLimit (NEXUS_HILBERT_LLM_DAILY_TOKEN_LIMIT,
 	// default 0=unlimited) drives an llm.InMemoryBudget that the graph-layer
 	// callback chain checks before each ChatModel turn — see Phase 4 cbDeps
 	// build below where the checker is set when the limit > 0.
@@ -92,7 +92,7 @@ func bootstrapAIOps(cfg *config.Config, log *slog.Logger, notifyRouter *notify.R
 			quota = parsed
 		}
 	}
-	resultRepo := resultdata.New(storage.db, firstNonEmpty(envcompat.Get("TOOL_RESULTS_DIR"), resolveLegacyDir("/var/lib/nexus-hilbert/tool-results", "/var/lib/ongrid/tool-results")), quota)
+	resultRepo := resultdata.New(storage.db, firstNonEmpty(envcompat.Get("TOOL_RESULTS_DIR"), "/var/lib/nexus-hilbert/tool-results"), quota)
 	results := resultbiz.New(resultRepo, aiopsRepo, []byte("tool-result-cursors:"+cfg.JWT.Secret), log)
 	results.SetStorageEnabled(settings.settingSvc.AgentToolResultStorageEnabled)
 	analyzer, err := resultanalysis.NewClient()
@@ -202,7 +202,7 @@ func bootstrapAIOps(cfg *config.Config, log *slog.Logger, notifyRouter *notify.R
 	// Subprocess skill loader: walks each allowlist root and registers
 	// SubprocessSkills for every skill.json found. Empty dir list =
 	// nothing loaded; missing dirs are logged and skipped so a fresh
-	// install with no /etc/ongrid/skills boots cleanly.
+	// install with no /etc/nexus-hilbert/skills boots cleanly.
 	if loaded, err := skillcore.LoadDirs(skillcore.LoaderConfig{
 		Dirs: cfg.Skills.ExternalDirs,
 		Logger: func(format string, args ...any) {
@@ -226,7 +226,7 @@ func bootstrapAIOps(cfg *config.Config, log *slog.Logger, notifyRouter *notify.R
 	aiopsUsage := managerbizaiops.NewUsageUsecase(aiopsRepo, log)
 
 	if value := envcompat.Get("AGENT_KERNEL"); value != "" {
-		log.Warn("ONGRID_AGENT_KERNEL is obsolete; unified runtime is always used", slog.String("value", value))
+		log.Warn("NEXUS_HILBERT_AGENT_KERNEL is obsolete; unified runtime is always used", slog.String("value", value))
 	}
 
 	return &aiopsModule{

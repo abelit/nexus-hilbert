@@ -122,7 +122,7 @@ func TestOBISelectiveIntegration(t *testing.T) {
 	startFixture := func(port, instance string) *exec.Cmd {
 		t.Helper()
 		cmd := exec.CommandContext(ctx, exe, "-test.run=^TestOBIFixtureProcess$")
-		cmd.Env = append(os.Environ(), "ONGRID_TEST_AUTOAPM_APP_PORT="+port, "OTEL_RESOURCE_ATTRIBUTES=service.instance.id="+instance)
+		cmd.Env = append(os.Environ(), "NEXUS_HILBERT_TEST_AUTOAPM_APP_PORT="+port, "OTEL_RESOURCE_ATTRIBUTES=service.instance.id="+instance)
 		if err := cmd.Start(); err != nil {
 			t.Fatal(err)
 		}

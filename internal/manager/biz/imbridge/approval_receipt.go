@@ -17,7 +17,7 @@ func ApprovalReceipt(err error, locale, provider string) string {
 	case errors.Is(err, ErrIdentityUnbound):
 		command := "/bind"
 		if provider == "slack" {
-			command = "/ongrid-bind"
+			command = "/nexus-hilbert-bind"
 		}
 		return strings.ReplaceAll(c.Label("尚未绑定账号。在 Nexus Hilbert 设置 → IM → 我的 IM 审批身份生成绑定码，私聊机器人发送 COMMAND 绑定码，再回到页面确认并重试卡片。", "Not bound. In Nexus Hilbert Settings > IM > My IM approval identities, generate a code. DM this bot: COMMAND CODE. Return to confirm the binding, then retry."), "COMMAND", command)
 	case errors.Is(err, errs.ErrNotFound):

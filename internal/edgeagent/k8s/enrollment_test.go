@@ -88,12 +88,12 @@ func TestEnsureEnrollmentReusesStoredIdentity(t *testing.T) {
 			}))
 			defer manager.Close()
 			for key, value := range map[string]string{
-				"ONGRID_EDGE_MODE": "k8s-" + role, "ONGRID_K8S_ROLE": "", "ONGRID_K8S_MODE": "full-node",
-				"ONGRID_K8S_CLUSTER_ID": "7", "ONGRID_K8S_NODE_NAME": "node-a", "ONGRID_K8S_NODE_UID": "node-uid",
-				"ONGRID_K8S_BOOTSTRAP_TOKEN": "bootstrap", "ONGRID_MANAGER_PUBLIC_URL": manager.URL,
-				"ONGRID_K8S_CREDENTIAL_FILE":   filepath.Join(t.TempDir(), "credential.json"),
-				"ONGRID_K8S_CREDENTIAL_SECRET": "", "ONGRID_K8S_TELEMETRY_SECRET": "",
-				"ONGRID_K8S_TELEMETRY_GATEWAY_ENABLED": "true", "ONGRID_K8S_SERVICE_ACCOUNT_DIR": accountDir,
+				"NEXUS_HILBERT_EDGE_MODE": "k8s-" + role, "NEXUS_HILBERT_K8S_ROLE": "", "NEXUS_HILBERT_K8S_MODE": "full-node",
+				"NEXUS_HILBERT_K8S_CLUSTER_ID": "7", "NEXUS_HILBERT_K8S_NODE_NAME": "node-a", "NEXUS_HILBERT_K8S_NODE_UID": "node-uid",
+				"NEXUS_HILBERT_K8S_BOOTSTRAP_TOKEN": "bootstrap", "NEXUS_HILBERT_MANAGER_PUBLIC_URL": manager.URL,
+				"NEXUS_HILBERT_K8S_CREDENTIAL_FILE":   filepath.Join(t.TempDir(), "credential.json"),
+				"NEXUS_HILBERT_K8S_CREDENTIAL_SECRET": "", "NEXUS_HILBERT_K8S_TELEMETRY_SECRET": "",
+				"NEXUS_HILBERT_K8S_TELEMETRY_GATEWAY_ENABLED": "true", "NEXUS_HILBERT_K8S_SERVICE_ACCOUNT_DIR": accountDir,
 				"KUBERNETES_SERVICE_HOST": host, "KUBERNETES_SERVICE_PORT": port,
 			} {
 				t.Setenv(key, value)
@@ -106,7 +106,7 @@ func TestEnsureEnrollmentReusesStoredIdentity(t *testing.T) {
 			if info.ClusterID != 7 || info.ClusterUID != "cluster-uid" || info.Role != role || info.Mode != "full-node" || cfg.Edge.AccessKey != "access" || cfg.Edge.SecretKey != "secret" || cfg.Edge.CloudAddr != "configured-manager:40012" {
 				t.Fatalf("unexpected enrollment: %+v %+v", info, cfg.Edge)
 			}
-			t.Setenv("ONGRID_K8S_BOOTSTRAP_TOKEN", "")
+			t.Setenv("NEXUS_HILBERT_K8S_BOOTSTRAP_TOKEN", "")
 			restored := &config.Config{}
 			if _, _, err := EnsureEnrollment(t.Context(), restored, "test-version", log); err != nil {
 				t.Fatal(err)
@@ -115,12 +115,12 @@ func TestEnsureEnrollmentReusesStoredIdentity(t *testing.T) {
 				t.Fatalf("stored credentials were not reused: calls=%d config=%+v", calls.Load(), restored.Edge)
 			}
 			if role == "controller" {
-				t.Setenv("ONGRID_K8S_TELEMETRY_SECRET", "telemetry")
-				t.Setenv("ONGRID_K8S_TELEMETRY_REQUIRED", "false")
+				t.Setenv("NEXUS_HILBERT_K8S_TELEMETRY_SECRET", "telemetry")
+				t.Setenv("NEXUS_HILBERT_K8S_TELEMETRY_REQUIRED", "false")
 				if _, _, err := EnsureEnrollment(t.Context(), restored, "test-version", log); err != nil {
 					t.Fatalf("optional telemetry blocked control plane: %v", err)
 				}
-				t.Setenv("ONGRID_K8S_TELEMETRY_REQUIRED", "true")
+				t.Setenv("NEXUS_HILBERT_K8S_TELEMETRY_REQUIRED", "true")
 				if _, _, err := EnsureEnrollment(t.Context(), restored, "test-version", log); err == nil || !strings.Contains(err.Error(), "refresh required kubernetes telemetry config") {
 					t.Fatalf("required telemetry error = %v", err)
 				}
@@ -131,15 +131,15 @@ func TestEnsureEnrollmentReusesStoredIdentity(t *testing.T) {
 
 func TestEnsureEnrollmentModeValidationAndCancellation(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	for key, value := range map[string]string{"ONGRID_EDGE_MODE": "", "ONGRID_K8S_CLUSTER_ID": "", "ONGRID_K8S_BOOTSTRAP_TOKEN": ""} {
+	for key, value := range map[string]string{"NEXUS_HILBERT_EDGE_MODE": "", "NEXUS_HILBERT_K8S_CLUSTER_ID": "", "NEXUS_HILBERT_K8S_BOOTSTRAP_TOKEN": ""} {
 		t.Setenv(key, value)
 	}
 	if info, _, err := EnsureEnrollment(t.Context(), &config.Config{}, "test", log); info != nil || err != nil {
 		t.Fatalf("host mode: info=%+v err=%v", info, err)
 	}
-	t.Setenv("ONGRID_EDGE_MODE", "k8s-node")
+	t.Setenv("NEXUS_HILBERT_EDGE_MODE", "k8s-node")
 	for _, id := range []string{"", "0", "bad"} {
-		t.Setenv("ONGRID_K8S_CLUSTER_ID", id)
+		t.Setenv("NEXUS_HILBERT_K8S_CLUSTER_ID", id)
 		if _, _, err := EnsureEnrollment(t.Context(), &config.Config{}, "test", log); err == nil {
 			t.Fatalf("accepted cluster id %q", id)
 		}

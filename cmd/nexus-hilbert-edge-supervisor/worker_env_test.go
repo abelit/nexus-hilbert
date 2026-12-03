@@ -17,8 +17,8 @@ func TestMergedServiceEnv_DedupCaseInsensitive(t *testing.T) {
 	oldReader := serviceEnvReader
 	serviceEnvReader = func() ([]string, error) {
 		return []string{
-			"ONGRID_EDGE_ACCESS_KEY=new-value",
-			"ONGRID_EDGE_CLOUD_ADDR=frontier.example.com:16667",
+			"NEXUS_HILBERT_EDGE_ACCESS_KEY=new-value",
+			"NEXUS_HILBERT_EDGE_CLOUD_ADDR=frontier.example.com:16667",
 		}, nil
 	}
 	defer func() { serviceEnvReader = oldReader }()
@@ -43,13 +43,13 @@ func TestMergedServiceEnv_DedupCaseInsensitive(t *testing.T) {
 		}
 		seen[strings.ToUpper(k)] = v
 	}
-	if seen["ONGRID_EDGE_ACCESS_KEY"] != "new-value" {
-		t.Errorf("ACCESS_KEY = %q; want new-value (service should override base lowercase)", seen["ONGRID_EDGE_ACCESS_KEY"])
+	if seen["NEXUS_HILBERT_EDGE_ACCESS_KEY"] != "new-value" {
+		t.Errorf("ACCESS_KEY = %q; want new-value (service should override base lowercase)", seen["NEXUS_HILBERT_EDGE_ACCESS_KEY"])
 	}
 	if seen["PATH"] != "/usr/bin" {
 		t.Errorf("PATH = %q; want /usr/bin (base preserved)", seen["PATH"])
 	}
-	if seen["ONGRID_EDGE_CLOUD_ADDR"] != "frontier.example.com:16667" {
+	if seen["NEXUS_HILBERT_EDGE_CLOUD_ADDR"] != "frontier.example.com:16667" {
 		t.Errorf("CLOUD_ADDR missing; got %v", seen)
 	}
 	// 无重复（case-insensitive）

@@ -89,12 +89,12 @@ func TestAgentTracingRealGraphModelAndTool(t *testing.T) {
 			name = "content"
 		}
 		t.Run(name, func(t *testing.T) {
-			t.Setenv("ONGRID_AGENT_TRACE_CAPTURE_CONTENT", strconv.FormatBool(capture))
+			t.Setenv("NEXUS_HILBERT_AGENT_TRACE_CAPTURE_CONTENT", strconv.FormatBool(capture))
 			testAgentTracingRealGraphModelAndTool(t, capture, false)
 		})
 	}
 	t.Run("large_content", func(t *testing.T) {
-		t.Setenv("ONGRID_AGENT_TRACE_CAPTURE_CONTENT", "true")
+		t.Setenv("NEXUS_HILBERT_AGENT_TRACE_CAPTURE_CONTENT", "true")
 		testAgentTracingRealGraphModelAndTool(t, true, true)
 	})
 }
@@ -305,7 +305,7 @@ func TestAgentTracingMarksSoftModelFailure(t *testing.T) {
 }
 
 func TestAgentTracingBackgroundWorkerKeepsAncestry(t *testing.T) {
-	t.Setenv("ONGRID_AGENT_TRACE_CAPTURE_CONTENT", "true")
+	t.Setenv("NEXUS_HILBERT_AGENT_TRACE_CAPTURE_CONTENT", "true")
 	recorder := recordAgentSpans(t)
 	store, parentID := newSeededRuntimeStore(t, 7)
 	runtime := newRuntimeWithStore(t, "specialist-sre", newScriptedChatModel(&schema.Message{Role: schema.Assistant, Content: "done"}), nil, store)

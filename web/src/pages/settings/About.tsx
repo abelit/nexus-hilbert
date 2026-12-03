@@ -56,7 +56,7 @@ export default function About() {
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-indigo-600 hover:underline dark:text-indigo-300"
             >
-              github.com/ongridio/ongrid <ExternalLink size={12} />
+              github.com/abelit/nexus-hilbert <ExternalLink size={12} />
             </a>
           </Row>
           <Row icon={<Scale size={14} />} label={tr('许可证', 'License')}>

@@ -44,10 +44,6 @@ nexus_hilbert_value_from() {
 
     [[ -r "$file" ]] || return 1
     line=$(grep -E "^[[:space:]]*(export[[:space:]]+)?${key}=" "$file" | tail -n 1) || true
-    if [[ -z "$line" && "$key" == NEXUS_HILBERT_* ]]; then
-        local legacy="ONGRID_${key#NEXUS_HILBERT_}"
-        line=$(grep -E "^[[:space:]]*(export[[:space:]]+)?${legacy}=" "$file" | tail -n 1) || true
-    fi
     [[ -n "$line" ]] || return 1
     value=${line#*=}
     value=${value%$'\r'}

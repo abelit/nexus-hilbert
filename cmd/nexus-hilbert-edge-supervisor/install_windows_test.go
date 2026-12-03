@@ -171,17 +171,17 @@ func TestInstallOptions_EnvPairs(t *testing.T) {
 	// 必须含 ACCESS_KEY 明文（不加密）
 	foundAccessKey := false
 	for _, p := range pairs {
-		if p == "ONGRID_EDGE_ACCESS_KEY=ak123" {
+		if p == "NEXUS_HILBERT_EDGE_ACCESS_KEY=ak123" {
 			foundAccessKey = true
 		}
 	}
 	if !foundAccessKey {
-		t.Error("envPairs missing ONGRID_EDGE_ACCESS_KEY")
+		t.Error("envPairs missing NEXUS_HILBERT_EDGE_ACCESS_KEY")
 	}
 	// 必须含 SECRETS_FILE 路径（让 worker 知道从哪加载 DPAPI token）
 	foundSecretsFile := false
 	for _, p := range pairs {
-		if strings.HasPrefix(p, "ONGRID_EDGE_SECRETS_FILE=") {
+		if strings.HasPrefix(p, "NEXUS_HILBERT_EDGE_SECRETS_FILE=") {
 			foundSecretsFile = true
 		}
 	}
@@ -190,13 +190,13 @@ func TestInstallOptions_EnvPairs(t *testing.T) {
 	}
 	// 不应含 SECRET_KEY 明文（仅 secrets.enc 提供）
 	for _, p := range pairs {
-		if strings.HasPrefix(p, "ONGRID_EDGE_SECRET_KEY=") {
+		if strings.HasPrefix(p, "NEXUS_HILBERT_EDGE_SECRET_KEY=") {
 			t.Errorf("SECRET_KEY should NOT be in Environment (DPAPI only): %s", p)
 		}
 	}
 	// 默认无 TLS env（用户未传 --tls-ca-file）
 	for _, p := range pairs {
-		if strings.HasPrefix(p, "ONGRID_EDGE_TLS_") {
+		if strings.HasPrefix(p, "NEXUS_HILBERT_EDGE_TLS_") {
 			t.Errorf("TLS env should NOT be set without --tls-ca-file: %s", p)
 		}
 	}
@@ -219,13 +219,13 @@ func TestInstallOptions_TLSEnvPairs(t *testing.T) {
 	wantSN := false
 	wantRequired := false
 	for _, p := range pairs {
-		if p == "ONGRID_EDGE_TLS_CA_FILE=C:\\ongrid-edge\\ca.pem" {
+		if p == "NEXUS_HILBERT_EDGE_TLS_CA_FILE=C:\\ongrid-edge\\ca.pem" {
 			wantCA = true
 		}
-		if p == "ONGRID_EDGE_TLS_SERVER_NAME=broker.example.com" {
+		if p == "NEXUS_HILBERT_EDGE_TLS_SERVER_NAME=broker.example.com" {
 			wantSN = true
 		}
-		if p == "ONGRID_EDGE_TLS_REQUIRED=1" {
+		if p == "NEXUS_HILBERT_EDGE_TLS_REQUIRED=1" {
 			wantRequired = true
 		}
 	}
@@ -251,7 +251,7 @@ func TestInstallOptions_TLSEnvPairs(t *testing.T) {
 		PluginWorkDir: `C:\data`,
 	}
 	for _, p := range noTLS.envPairs() {
-		if strings.HasPrefix(p, "ONGRID_EDGE_TLS_REQUIRED=") {
+		if strings.HasPrefix(p, "NEXUS_HILBERT_EDGE_TLS_REQUIRED=") {
 			t.Errorf("TLS_REQUIRED must not be set without --tls-ca-file; got %q", p)
 		}
 	}
@@ -273,7 +273,7 @@ func TestEnvPairs_IncludesScrapeConfig(t *testing.T) {
 	pairs := o.envPairs()
 	found := false
 	for _, p := range pairs {
-		if p == "ONGRID_EDGE_SCRAPE_CONFIG_FILE=C:\\ProgramData\\ongrid-edge\\scrape.yaml" {
+		if p == "NEXUS_HILBERT_EDGE_SCRAPE_CONFIG_FILE=C:\\ProgramData\\ongrid-edge\\scrape.yaml" {
 			found = true
 		}
 	}

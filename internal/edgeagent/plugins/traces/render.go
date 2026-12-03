@@ -333,7 +333,7 @@ func render(cfg plugins.PluginConfig) ([]byte, error) {
 	}
 	omitDeviceID := boolSpec(cfg.Spec, "omit_device_id")
 	if cfg.EdgeID == 0 && !omitDeviceID {
-		return nil, fmt.Errorf("traces plugin: device_id required (set ONGRID_EDGE_ID)")
+		return nil, fmt.Errorf("traces plugin: device_id required (set NEXUS_HILBERT_EDGE_ID)")
 	}
 
 	grpcEP := stringOr(cfg.Spec, "grpc_endpoint", "127.0.0.1:4317")

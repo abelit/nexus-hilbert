@@ -16,7 +16,7 @@ describe('the kkFileView URL builder', () => {
 
   it('prefers the configured file access address over the build-time base', () => {
     vi.stubEnv('VITE_FILE_API_BASE_URL', 'http://build-base:5000');
-    expect(resolveFileFetchBase('http://ongrid-cmdb:8082/')).toBe('http://ongrid-cmdb:8082');
+    expect(resolveFileFetchBase('http://nexus-hilbert-cmdb:8082/')).toBe('http://nexus-hilbert-cmdb:8082');
     expect(resolveFileFetchBase('  ')).toBe('http://build-base:5000');
     expect(resolveFileFetchBase(null)).toBe('http://build-base:5000');
   });
@@ -25,7 +25,7 @@ describe('the kkFileView URL builder', () => {
     expect(base64UTF8('报告')).toBe(window.btoa(String.fromCharCode(0xe6, 0x8a, 0xa5, 0xe5, 0x91, 0x8a)));
     const url = buildKkFilePreviewURL(
       'http://kk:8012/onlinePreview',
-      'http://ongrid/api/v1/cmdb/ci/files/public/token',
+      'http://nexus-hilbert-cmdb/api/v1/cmdb/ci/files/public/token',
       '季度报告.pdf',
       ['pdf'],
     );

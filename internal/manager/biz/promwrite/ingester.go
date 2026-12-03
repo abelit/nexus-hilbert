@@ -168,31 +168,14 @@ var (
 	}
 )
 
-func normalizeLegacyMetricName(name string) string {
-	if strings.HasPrefix(name, "ongrid_") {
-		return "nexus_hilbert_" + strings.TrimPrefix(name, "ongrid_")
-	}
-	return name
-}
-
-func normalizeLegacyLabelName(name string) string {
-	switch name {
-	case "ongrid_source":
-		return "nexus_hilbert_source"
-	case "ongrid_instrumentation_source":
-		return "nexus_hilbert_instrumentation_source"
-	case "ongrid_target_id":
-		return "nexus_hilbert_target_id"
-	default:
-		return name
-	}
-}
-
 func buildPromSamples(samples []tunnel.PromSample, fixedLabels map[string]string, reserved map[string]struct{}) []pkgpromwrite.Sample {
 	out := make([]pkgpromwrite.Sample, 0, len(samples))
 	for _, s := range samples {
+		if strings.HasPrefix(s.Name, "ongrid_") {
+			continue
+		}
 		labels := make([]pkgpromwrite.Label, 0, len(s.Labels)+1+len(fixedLabels))
-		labels = append(labels, pkgpromwrite.Label{Name: "__name__", Value: normalizeLegacyMetricName(s.Name)})
+		labels = append(labels, pkgpromwrite.Label{Name: "__name__", Value: s.Name})
 		for k, v := range fixedLabels {
 			if v == "" {
 				continue
@@ -200,7 +183,7 @@ func buildPromSamples(samples []tunnel.PromSample, fixedLabels map[string]string
 			labels = append(labels, pkgpromwrite.Label{Name: k, Value: v})
 		}
 		for k, v := range s.Labels {
-			name := normalizeLegacyLabelName(k)
+			name := k
 			if _, ok := reserved[name]; ok {
 				continue
 			}

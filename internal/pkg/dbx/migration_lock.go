@@ -22,7 +22,7 @@ const SQLiteMigrationLockSuffix = ".migrate.lock"
 // replica. MySQL GET_LOCK names are server-wide, not database-scoped, so the
 // actual name appends SELECT DATABASE() — otherwise two deployments on one
 // MySQL server would serialize each other's migrations.
-const mysqlMigrationLockName = "ongrid_cmdb_schema"
+const mysqlMigrationLockName = "nexus_hilbert_cmdb_schema"
 
 // RunMigrationsLocked applies the same migrators as RunMigrations while
 // holding a cross-process lock.

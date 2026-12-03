@@ -32,7 +32,7 @@ func (fmStreamer) OpenStream(ctx context.Context, _ uint64) (io.ReadWriteCloser,
 func newFMTestServer(t *testing.T, writableRoot string) *httptest.Server {
 	t.Helper()
 	sandbox := t.TempDir()
-	t.Setenv("ONGRID_EDGE_TRANSFER_DIR", sandbox)
+	t.Setenv("NEXUS_HILBERT_EDGE_TRANSFER_DIR", sandbox)
 	h := &Handler{
 		tickets:          map[string]shellTicket{},
 		failures:         map[string]authFailures{},
@@ -57,7 +57,7 @@ func newFMTestServer(t *testing.T, writableRoot string) *httptest.Server {
 
 func TestFileManagerRejectsUploadAboveConfiguredLimit(t *testing.T) {
 	root := t.TempDir()
-	t.Setenv("ONGRID_EDGE_TRANSFER_DIR", t.TempDir())
+	t.Setenv("NEXUS_HILBERT_EDGE_TRANSFER_DIR", t.TempDir())
 	var logBuf bytes.Buffer
 	h := &Handler{
 		tickets:          map[string]shellTicket{},

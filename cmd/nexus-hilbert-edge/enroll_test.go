@@ -42,10 +42,10 @@ func TestRunEnrollmentCommandWritesPrivateEnvironmentFile(t *testing.T) {
 	}
 	text := string(contents)
 	for _, want := range []string{
-		"ONGRID_EDGE_CLOUD_ADDR=manager.example.com:40012",
-		"ONGRID_EDGE_ACCESS_KEY=access-9",
-		"ONGRID_EDGE_SECRET_KEY=secret-9",
-		"ONGRID_MANAGER_PUBLIC_URL=https://manager.example.com",
+		"NEXUS_HILBERT_EDGE_CLOUD_ADDR=manager.example.com:40012",
+		"NEXUS_HILBERT_EDGE_ACCESS_KEY=access-9",
+		"NEXUS_HILBERT_EDGE_SECRET_KEY=secret-9",
+		"NEXUS_HILBERT_MANAGER_PUBLIC_URL=https://manager.example.com",
 	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("environment file missing %q: %s", want, text)

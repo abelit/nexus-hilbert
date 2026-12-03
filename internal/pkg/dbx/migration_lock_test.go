@@ -32,7 +32,7 @@ func newMySQLTestPair(t *testing.T) (*gorm.DB, *gorm.DB) {
 	t.Helper()
 	dsn := strings.TrimSpace(envcompat.Get("TEST_MYSQL_DSN"))
 	if dsn == "" {
-		t.Skip("ONGRID_TEST_MYSQL_DSN not set")
+		t.Skip("NEXUS_HILBERT_TEST_MYSQL_DSN not set")
 	}
 	cfg, err := mysqlDriver.ParseDSN(dsn)
 	if err != nil {

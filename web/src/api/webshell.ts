@@ -103,7 +103,7 @@ export type WebshellTerminatedBy =
 
 export type ShellSession = {
   id: string;
-  ongrid_user_id: number;
+  user_id: number;
   ssh_user: string;
   ssh_port?: number;
   device_id: number;

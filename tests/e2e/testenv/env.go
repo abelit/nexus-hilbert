@@ -40,7 +40,7 @@ import (
 //     a tempdir. Each Start re-uses the cached binary.
 //   - each Start spawns a fresh manager process bound to a random
 //     loopback port, with its own DB schema (every container creates
-//     a fresh "ongrid" schema; we serialize Starts so they don't
+//     a fresh "nexus_hilbert" schema; we serialize Starts so they don't
 //     trample each other — see startMu).
 type Env struct {
 	t   *testing.T
@@ -117,7 +117,7 @@ func Start(t *testing.T, opts ...Option) *Env {
 		// tests log in with. Both live inside the ephemeral test MySQL
 		// container so the "known credentials" surface is bounded to
 		// this process.
-		AdminEmail:    "admin@ongrid.local",
+		AdminEmail:    "admin@nexus-hilbert.local",
 		AdminPassword: "E2E!Admin-pass-do-not-reuse",
 	}
 	t.Cleanup(env.Stop)
@@ -440,7 +440,7 @@ func TerminateSharedMySQL() {
 }
 
 // sharedMySQL brings up one MySQL container per `go test` process and
-// returns a DSN pointing at the `ongrid` schema. Tests share the schema
+// returns a DSN pointing at the `nexus_hilbert` schema. Tests share the schema
 // but each Start truncates the cross-test-leaky tables (system_settings,
 // alert_rules, alert_incidents, alert_events) BEFORE the manager spawns —
 // without that, E1's fake-prom URL (random port) lands in
@@ -463,9 +463,9 @@ func sharedMySQL(t *testing.T) string {
 		defer cancel()
 		container, err := tcmysql.Run(ctx,
 			"mysql:8.0",
-			tcmysql.WithDatabase("ongrid"),
-			tcmysql.WithUsername("ongrid"),
-			tcmysql.WithPassword("ongrid"),
+			tcmysql.WithDatabase("nexus_hilbert"),
+			tcmysql.WithUsername("nexus_hilbert"),
+			tcmysql.WithPassword("nexus_hilbert"),
 		)
 		if err != nil {
 			mysqlErr = fmt.Errorf("mysql container: %w", err)
@@ -488,7 +488,7 @@ func sharedMySQL(t *testing.T) string {
 		t.Fatalf("testenv: %v", mysqlErr)
 	}
 
-	dsn := fmt.Sprintf("ongrid:ongrid@tcp(%s)/ongrid?parseTime=true&charset=utf8mb4&loc=Local&multiStatements=true",
+	dsn := fmt.Sprintf("nexus_hilbert:nexus_hilbert@tcp(%s)/nexus_hilbert?parseTime=true&charset=utf8mb4&loc=Local&multiStatements=true",
 		mysqlHostPort)
 	// Reset cross-test-leaky tables. The first Start in a process finds
 	// no tables (AutoMigrate runs on manager bring-up); IGNORE so we
@@ -538,12 +538,12 @@ func managerBinary(t *testing.T) string {
 			binaryErr = errors.New("cannot locate repo root from testenv source")
 			return
 		}
-		dir, err := os.MkdirTemp("", "ongrid-e2e-bin-")
+		dir, err := os.MkdirTemp("", "nexus-hilbert-e2e-bin-")
 		if err != nil {
 			binaryErr = err
 			return
 		}
-		out := filepath.Join(dir, "ongrid-manager")
+		out := filepath.Join(dir, "nexus-hilbert-manager")
 		cmd := exec.Command("go", "build", "-o", out, "./cmd/nexus-hilbert")
 		cmd.Dir = repo
 		var buf bytes.Buffer

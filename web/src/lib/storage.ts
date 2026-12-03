@@ -1,6 +1,6 @@
 /**
  * Legacy localStorage keys copied to their rebranded names at boot.
- * The old entries are kept for one compatibility window; P4 removes them.
+ * The old entries are removed after migration; they are never read afterwards.
  */
 export const LEGACY_STORAGE_KEYS: Record<string, string> = {
   'ongrid-locale': 'nexus-hilbert-locale',
@@ -27,6 +27,7 @@ export function migrateLegacyStorage(): void {
       if (localStorage.getItem(newKey) === null) {
         localStorage.setItem(newKey, value);
       }
+      localStorage.removeItem(legacyKey);
     }
   } catch {
     // Storage unavailable: the app falls back to in-memory defaults.

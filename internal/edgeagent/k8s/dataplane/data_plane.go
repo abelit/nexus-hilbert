@@ -38,12 +38,12 @@ const (
 
 // RunTelemetryGateway supervises standalone telemetry ingestion until cancellation.
 func RunTelemetryGateway(ctx context.Context, log *slog.Logger) error {
-	binDir := edgeconfig.EnvOr("ONGRID_EDGE_PLUGIN_BIN_DIR", "/usr/local/lib/nexus-hilbert-edge")
-	workDir := edgeconfig.EnvOr("ONGRID_EDGE_PLUGIN_WORK_DIR", "/var/lib/nexus-hilbert-edge/plugins")
+	binDir := edgeconfig.EnvOr("NEXUS_HILBERT_EDGE_PLUGIN_BIN_DIR", "/usr/local/lib/nexus-hilbert-edge")
+	workDir := edgeconfig.EnvOr("NEXUS_HILBERT_EDGE_PLUGIN_WORK_DIR", "/var/lib/nexus-hilbert-edge/plugins")
 	plugin := edgeplugintraces.New(binDir, workDir, log.With(slog.String("comp", "telemetry-gateway")))
 	supervisor := edgeplugins.NewSupervisor(edgeplugins.SupervisorOpts{
 		Fetcher:        &k8sTelemetryGatewayFetcher{dir: telemetrySecretDir()},
-		ReloadInterval: edgeconfig.EnvDuration("ONGRID_K8S_TELEMETRY_RELOAD_INTERVAL", 10*time.Second),
+		ReloadInterval: edgeconfig.EnvDuration("NEXUS_HILBERT_K8S_TELEMETRY_RELOAD_INTERVAL", 10*time.Second),
 		Log:            log,
 	})
 	supervisor.Register(plugin)
@@ -89,14 +89,14 @@ func RunMetricsScraper(ctx context.Context, log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	pushTimeout := edgeconfig.EnvDuration("ONGRID_K8S_METRICS_PUSH_TIMEOUT", 30*time.Second)
+	pushTimeout := edgeconfig.EnvDuration("NEXUS_HILBERT_K8S_METRICS_PUSH_TIMEOUT", 30*time.Second)
 	writer := &telemetryRemoteWriteWriter{dir: dir, timeout: pushTimeout, log: log}
 	if _, err := writer.clientFor(config); err != nil {
 		return fmt.Errorf("build k8s metrics remote_write client: %w", err)
 	}
 	registry := prom.NewRegistry()
 	endpoint := strings.TrimSpace(envcompat.Get("K8S_METRICS_ENDPOINT"))
-	discoverApps := edgeconfig.EnvBool("ONGRID_K8S_APP_METRICS_DISCOVERY", false)
+	discoverApps := edgeconfig.EnvBool("NEXUS_HILBERT_K8S_APP_METRICS_DISCOVERY", false)
 	if endpoint == "" && !discoverApps {
 		return errors.New("k8s metrics scraper requires an endpoint or Pod discovery")
 	}
@@ -105,14 +105,14 @@ func RunMetricsScraper(ctx context.Context, log *slog.Logger) error {
 		scraper, err = edgek8s.NewRemoteWriteScraper(writer, edgek8s.RemoteWriteScraperConfig{
 			ClusterID:        config.clusterID,
 			Endpoint:         endpoint,
-			Interval:         edgeconfig.EnvDuration("ONGRID_K8S_METRICS_INTERVAL", 30*time.Second),
-			Timeout:          edgeconfig.EnvDuration("ONGRID_K8S_METRICS_TIMEOUT", 15*time.Second),
+			Interval:         edgeconfig.EnvDuration("NEXUS_HILBERT_K8S_METRICS_INTERVAL", 30*time.Second),
+			Timeout:          edgeconfig.EnvDuration("NEXUS_HILBERT_K8S_METRICS_TIMEOUT", 15*time.Second),
 			PushTimeout:      pushTimeout,
-			SampleLimit:      edgeconfig.EnvInt("ONGRID_K8S_METRICS_SAMPLE_LIMIT", 250000),
-			BatchSampleLimit: edgeconfig.EnvInt("ONGRID_K8S_METRICS_BATCH_SAMPLE_LIMIT", 10000),
-			BatchByteLimit:   edgeconfig.EnvInt("ONGRID_K8S_METRICS_BATCH_BYTE_LIMIT", 4<<20),
-			MaxRetries:       edgeconfig.EnvInt("ONGRID_K8S_METRICS_MAX_RETRIES", 3),
-			RetryBackoff:     edgeconfig.EnvDuration("ONGRID_K8S_METRICS_RETRY_BACKOFF", 500*time.Millisecond),
+			SampleLimit:      edgeconfig.EnvInt("NEXUS_HILBERT_K8S_METRICS_SAMPLE_LIMIT", 250000),
+			BatchSampleLimit: edgeconfig.EnvInt("NEXUS_HILBERT_K8S_METRICS_BATCH_SAMPLE_LIMIT", 10000),
+			BatchByteLimit:   edgeconfig.EnvInt("NEXUS_HILBERT_K8S_METRICS_BATCH_BYTE_LIMIT", 4<<20),
+			MaxRetries:       edgeconfig.EnvInt("NEXUS_HILBERT_K8S_METRICS_MAX_RETRIES", 3),
+			RetryBackoff:     edgeconfig.EnvDuration("NEXUS_HILBERT_K8S_METRICS_RETRY_BACKOFF", 500*time.Millisecond),
 		}, log.With(slog.String("comp", "k8s-metrics-scraper")), registry)
 		if err != nil {
 			return err
@@ -168,7 +168,7 @@ func runDataPlaneDiagnostics(ctx context.Context, registry *prometheus.Registry,
 			log.Debug("write data-plane readiness response", slog.Any("err", err))
 		}
 	})
-	addr := edgeconfig.EnvOr("ONGRID_EDGE_METRICS_ADDR", ":9101")
+	addr := edgeconfig.EnvOr("NEXUS_HILBERT_EDGE_METRICS_ADDR", ":9101")
 	return httpserver.New(addr, router, log.With(slog.String("listener", "data-plane-diagnostics"))).Start(ctx)
 }
 
@@ -211,9 +211,9 @@ func (f *k8sTelemetryGatewayFetcher) Fetch(ctx context.Context) (map[string]edge
 		"metrics_remote_write_bearer":       files.remoteWriteBearer,
 		"metrics_remote_write_tls_insecure": files.remoteWriteTLSInsecure,
 		"bounded_pipelines":                 true,
-		"batch_send_size":                   edgeconfig.EnvInt("ONGRID_K8S_GATEWAY_BATCH_SIZE", 2048),
-		"batch_max_size":                    edgeconfig.EnvInt("ONGRID_K8S_GATEWAY_BATCH_MAX_SIZE", 4096),
-		"queue_size":                        edgeconfig.EnvInt("ONGRID_K8S_GATEWAY_QUEUE_SIZE", 512),
+		"batch_send_size":                   edgeconfig.EnvInt("NEXUS_HILBERT_K8S_GATEWAY_BATCH_SIZE", 2048),
+		"batch_max_size":                    edgeconfig.EnvInt("NEXUS_HILBERT_K8S_GATEWAY_BATCH_MAX_SIZE", 4096),
+		"queue_size":                        edgeconfig.EnvInt("NEXUS_HILBERT_K8S_GATEWAY_QUEUE_SIZE", 512),
 		"collector_metrics_endpoint":        "0.0.0.0:8888",
 		"tls_insecure_skip_verify":          files.tracesTLSInsecure,
 		"extra_attrs":                       attrs,
@@ -344,7 +344,7 @@ func readTelemetrySignalAuth(ctx context.Context, dir, signal, accessKey, secret
 	if err != nil {
 		return telemetrySignalAuth{}, err
 	}
-	tlsInsecure := edgeconfig.EnvBool("ONGRID_K8S_ENROLL_TLS_INSECURE", false)
+	tlsInsecure := edgeconfig.EnvBool("NEXUS_HILBERT_K8S_ENROLL_TLS_INSECURE", false)
 	if tlsRaw != "" {
 		tlsInsecure, err = strconv.ParseBool(tlsRaw)
 		if err != nil {
@@ -562,5 +562,5 @@ func remoteWriteFingerprint(files telemetryFiles) [32]byte {
 }
 
 func telemetrySecretDir() string {
-	return edgeconfig.EnvOr("ONGRID_K8S_TELEMETRY_SECRET_DIR", defaultK8sTelemetrySecretDir)
+	return edgeconfig.EnvOr("NEXUS_HILBERT_K8S_TELEMETRY_SECRET_DIR", defaultK8sTelemetrySecretDir)
 }

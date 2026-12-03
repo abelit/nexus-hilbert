@@ -27,23 +27,23 @@ Windows 不使用 bash/PTY，因此不把 Linux 的 WebSSH 栈平移到 Windows�
 Manager  internal/manager/server/webshell
    │  ① POST /api/v1/devices/{id}/vnc/tickets  → 一次性 ticket（30s）
    │  ② GET  /api/v1/devices/{id}/vnc?ticket=  → WebSocket
-   │  OpenStream(edgeID) + 写 "ONGRID-TARGET 127.0.0.1:5900\n"
+   │  OpenStream(edgeID) + 写 "NEXUS-HILBERT-TARGET 127.0.0.1:5900\n"
    ▼
 Frontier 隧道（stream）
    ▼
 Edge  internal/edgeagent/webshell
-   │  读取并消费 ONGRID-TARGET 前导行
+   │  读取并消费 NEXUS-HILBERT-TARGET 前导行
    │  validateTarget：只允许 127.0.0.1 + 平台端口白名单
    ▼
 设备本机 127.0.0.1:5900（TightVNC 等）
 ```
 
-### 2.1 为什么需要 `ONGRID-TARGET` 前导行
+### 2.1 为什么需要 `NEXUS-HILBERT-TARGET` 前导行
 
 Frontier v1.2.x 在 service→edge 桥接时丢弃 stream Meta，Manager 无法把目标端口写进 Meta 交给 Edge。SSH 路径原本用 `SSH-2.0-ongrid-port-<port>` 识别串兼容；VNC/RDP 不是 SSH 协议，因此新增一条控制行：
 
 ```text
-ONGRID-TARGET 127.0.0.1:5900\n
+NEXUS-HILBERT-TARGET 127.0.0.1:5900\n
 <原始 RFB 字节流>
 ```
 
@@ -68,7 +68,7 @@ RDP 走的是与 VNC 不同的链路：浏览器不能直接打开 TCP，也不�
    ▼
 Manager RDCleanPath 代理（internal/manager/server/webshell/rdp.go）
    │ ① 读取 RDCleanPath PDU（含 X.224 连接请求）
-   │ ② OpenStream + "ONGRID-TARGET 127.0.0.1:3389"
+   │ ② OpenStream + "NEXUS-HILBERT-TARGET 127.0.0.1:3389"
    │ ③ 转发 PCB / X.224，读取 X.224 确认
    │ ④ 与 RDP 服务器完成 TLS 握手，取得证书链
    │ ⑤ 返回 X.224 确认 + 证书链，随后转发明文 RDP 字节

@@ -58,7 +58,7 @@ type LoaderConfig struct {
 	// files. Each directory's tree is walked recursively; we register
 	// every skill.json we find. Non-absolute or non-existent paths are
 	// skipped (with a log line) rather than erroring out — a fresh
-	// install with no /etc/ongrid/skills directory should boot fine.
+	// install with no /etc/nexus-hilbert/skills directory should boot fine.
 	Dirs []string
 
 	// Logger receives one entry per registered / skipped manifest so

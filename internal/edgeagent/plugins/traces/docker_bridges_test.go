@@ -217,7 +217,7 @@ func TestDockerBridgeDiscoveryUsesOnlyLocalSocket(t *testing.T) {
 func TestRenderedDockerBridgeConfigAcceptedByCollector(t *testing.T) {
 	binary := envcompat.Get("TEST_OTELCOL_BINARY")
 	if binary == "" {
-		t.Skip("ONGRID_TEST_OTELCOL_BINARY is not set")
+		t.Skip("NEXUS_HILBERT_TEST_OTELCOL_BINARY is not set")
 	}
 	raw, err := render(plugins.PluginConfig{EdgeID: 42, Endpoint: "https://manager.example.com/v1/traces", Spec: map[string]interface{}{
 		dockerBridgeAddressesKey: []string{"172.17.0.1", "172.18.0.1", "fd00::1"},

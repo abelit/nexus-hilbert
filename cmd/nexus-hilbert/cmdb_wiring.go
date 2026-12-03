@@ -14,7 +14,7 @@ import (
 const cmdbCallerTokenTTL = time.Minute
 
 // newCMDBClient builds the read-only CMDB client used by the assistant's
-// tools. An empty ONGRID_CMDB_API_URL (or a nil signer) disables the tools
+// tools. An empty NEXUS_HILBERT_CMDB_API_URL (or a nil signer) disables the tools
 // instead of leaving a client that fails on every call. See ADR-037.
 func newCMDBClient(cfg *config.Config, signer *auth.Signer, log *slog.Logger) *cmdb.Client {
 	if cfg == nil || signer == nil {

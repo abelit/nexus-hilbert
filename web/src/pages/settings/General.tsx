@@ -416,12 +416,12 @@ function EdgeInstallAddressCard() {
   const onSave = useCallback(async () => {
     const internalValue = internal.trim() === '' ? '' : normalizeBaseUrl(internal);
     if (internalValue === null) {
-      setError(tr('内网地址必须是完整的 http(s) URL，例如 https://ongrid.intra', 'The internal address must be a full http(s) URL, e.g. https://ongrid.intra'));
+      setError(tr('内网地址必须是完整的 http(s) URL，例如 https://nexus-hilbert.intra', 'The internal address must be a full http(s) URL, e.g. https://nexus-hilbert.intra'));
       return;
     }
     const externalValue = external.trim() === '' ? '' : normalizeBaseUrl(external);
     if (externalValue === null) {
-      setError(tr('外网地址必须是完整的 http(s) URL，例如 https://ongrid.example.com', 'The external address must be a full http(s) URL, e.g. https://ongrid.example.com'));
+      setError(tr('外网地址必须是完整的 http(s) URL，例如 https://nexus-hilbert.example.com', 'The external address must be a full http(s) URL, e.g. https://nexus-hilbert.example.com'));
       return;
     }
     setSaving(true);
@@ -467,7 +467,7 @@ function EdgeInstallAddressCard() {
               inputMode="url"
               autoComplete="off"
               spellCheck={false}
-              placeholder="https://ongrid.intra"
+              placeholder="https://nexus-hilbert.intra"
               value={internal}
               onChange={(event) => {
                 setInternal(event.target.value);
@@ -483,7 +483,7 @@ function EdgeInstallAddressCard() {
               inputMode="url"
               autoComplete="off"
               spellCheck={false}
-              placeholder="https://ongrid.example.com"
+              placeholder="https://nexus-hilbert.example.com"
               value={external}
               onChange={(event) => {
                 setExternal(event.target.value);

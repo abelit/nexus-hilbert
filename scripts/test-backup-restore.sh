@@ -38,9 +38,9 @@ mkdir -p "$install_dir/certs" \
 cp "$repo_root/deploy/install/docker-compose.yml" "$install_dir/docker-compose.yml"
 printf 'v9.9.9\n' >"$install_dir/VERSION"
 cat >"$install_dir/.env" <<EOF
-ONGRID_VERSION=v9.9.9
-ONGRID_DATA_DIR=$data_dir
-ONGRID_LOG_DIR=$tmp_dir/log
+NEXUS_HILBERT_VERSION=v9.9.9
+NEXUS_HILBERT_DATA_DIR=$data_dir
+NEXUS_HILBERT_LOG_DIR=$tmp_dir/log
 MYSQL_ROOT_PASSWORD=test-root
 EOF
 printf 'test-cert\n' >"$install_dir/certs/tls.crt"
@@ -82,7 +82,7 @@ case "$sub" in
         printf 'Docker Compose version v2.24.0\n'
         ;;
     ps)
-        printf '%s\n' ${FAKE_RUNNING_SERVICES:-mysql ongrid ongrid-cmdb rustfs qdrant}
+        printf '%s\n' ${FAKE_RUNNING_SERVICES:-mysql nexus-hilbert-manager nexus-hilbert-cmdb rustfs qdrant}
         ;;
     stop|start|down|up)
         ;;
@@ -324,7 +324,7 @@ NEXUS_HILBERT_INSTALL_DIR="$install_dir" bash "$restore_script" "$archive" --yes
 if grep -Fq '# with-config-marker' "$install_dir/.env"; then
     fail "restore --with-config did not replace .env"
 fi
-grep -Fq "ONGRID_DATA_DIR=$data_dir" "$install_dir/.env" \
+grep -Fq "NEXUS_HILBERT_DATA_DIR=$data_dir" "$install_dir/.env" \
     || fail "restore --with-config wrote an .env with the wrong data directory"
 grep -Fq 'CREATE DATABASE nexus_hilbert' "$FAKE_MYSQL_IMPORT" \
     || fail "restore --with-config did not import the MySQL dump"

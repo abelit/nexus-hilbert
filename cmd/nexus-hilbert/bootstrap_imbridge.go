@@ -38,7 +38,7 @@ func bootstrapIMBridge(rootCtx context.Context, cfg *config.Config, log *slog.Lo
 	imbridgeAgentAdapter := managersvcimbridge.NewAiopsAdapter(runtime.aiopsSvc, imBridgeServiceUserID, models.llmSettingsResolver, log, managersvcimbridge.WithApprovals(managerapprovaldata.NewRepo(storage.db)))
 	publicURL, urlErr := managerbizimbridge.ApprovalPublicURL(cfg.PublicURL)
 	if urlErr != nil {
-		log.Warn("IM approval links disabled: invalid ONGRID_PUBLIC_URL", slog.Any("err", urlErr))
+		log.Warn("IM approval links disabled: invalid NEXUS_HILBERT_PUBLIC_URL", slog.Any("err", urlErr))
 	}
 	var interaction *managerbizimbridge.Interaction
 	imbridgeSvc := managerbizimbridge.NewBridge(aiops.imbridgeRepo, imbridgeAgentAdapter, imBridgeServiceUserID, log, managerbizimbridge.WithApprovalPublicURL(publicURL))

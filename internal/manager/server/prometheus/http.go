@@ -39,7 +39,7 @@ type PromQuerier interface {
 
 type Handler struct {
 	svc   Service
-	prom  PromQuerier // may be nil when ONGRID_PROM_ENABLED=false
+	prom  PromQuerier // may be nil when NEXUS_HILBERT_PROM_ENABLED=false
 }
 
 func NewHandler(s Service) *Handler { return &Handler{svc: s} }

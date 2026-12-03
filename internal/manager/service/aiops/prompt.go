@@ -5,7 +5,7 @@ import (
 )
 
 // buildAIOpsRuntime builds the chatruntime.Runtime when
-// ONGRID_AGENT_KERNEL=graph. Returns (nil, err) on failure so the
+// NEXUS_HILBERT_AGENT_KERNEL=graph. Returns (nil, err) on failure so the
 // caller can fall back to the legacy kernel without a panic.
 //
 // Keep the default persona aligned with graph.DefaultConfig's hard ceiling.

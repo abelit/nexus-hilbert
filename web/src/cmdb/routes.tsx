@@ -15,7 +15,7 @@ import { ToastProvider } from './components/Toast';
 //
 // THIS FILE IS THE ISOLATION BOUNDARY. App.tsx, Sidebar.tsx and lib/routes.ts
 // each learn about CMDB through one import here and nothing else, so adding a
-// page, renaming a path or growing a submenu never touches an ongrid file. That
+// page, renaming a path or growing a submenu never touches a Nexus Hilbert file. That
 // is what keeps the CMDB rebaseable onto a newer upstream — the alternative is
 // every new page editing a 750-line sidebar.
 //

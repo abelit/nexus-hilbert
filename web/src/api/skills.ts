@@ -54,7 +54,7 @@ export function getSkill(key: string) {
 }
 
 // BUILTIN_SKILL_I18N: per-skill overrides for the skills shipped with
-// ongrid. `name` is single-string and intentionally always English —
+// Nexus Hilbert. `name` is single-string and intentionally always English —
 // skill keys are technical identifiers (host_bash / query_promql /
 // etc.) and Chinese localisations of the name field made the table
 // inconsistent (some rows in zh, some in en) and the LLM tool routing

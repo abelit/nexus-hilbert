@@ -143,7 +143,7 @@ func walkLoadRoot(root string, wantSkills bool) (*LoadResult, error) {
 		}
 
 		// A symlink at the top of a tree is a common drop pattern (e.g.
-		// /var/lib/ongrid/system/skills/<pack> → real-bundle). filepath.Walk
+		// /var/lib/nexus-hilbert/system/skills/<pack> → real-bundle). filepath.Walk
 		// won't follow it on its own, so we Stat-resolve it: if it lands
 		// inside resolvedRoot AND points to a directory that hosts a
 		// plugin container, treat it as a container.

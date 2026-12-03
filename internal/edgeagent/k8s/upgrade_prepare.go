@@ -98,16 +98,16 @@ func prepareUpgradeWithClient(ctx context.Context, client *apiClient, cfg Upgrad
 		changed = true
 	}
 	if cfg.TargetMetricsMode == "scraper" {
-		if containerHasEnv(container, "ONGRID_K8S_METRICS_ENDPOINT") {
+		if containerHasEnv(container, "NEXUS_HILBERT_K8S_METRICS_ENDPOINT") {
 			envPatches = append(envPatches, map[string]any{
-				"name":   "ONGRID_K8S_METRICS_ENDPOINT",
+				"name":   "NEXUS_HILBERT_K8S_METRICS_ENDPOINT",
 				"$patch": "delete",
 			})
 			changed = true
 		}
-		if value, found := containerEnvValue(container, "ONGRID_K8S_APP_METRICS_DISCOVERY"); found && value != "false" {
+		if value, found := containerEnvValue(container, "NEXUS_HILBERT_K8S_APP_METRICS_DISCOVERY"); found && value != "false" {
 			envPatches = append(envPatches, map[string]any{
-				"name":      "ONGRID_K8S_APP_METRICS_DISCOVERY",
+				"name":      "NEXUS_HILBERT_K8S_APP_METRICS_DISCOVERY",
 				"value":     "false",
 				"valueFrom": nil,
 			})

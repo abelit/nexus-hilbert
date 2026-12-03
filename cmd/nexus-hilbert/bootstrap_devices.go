@@ -117,7 +117,7 @@ func bootstrapDevices(rootCtx context.Context, cfg *config.Config, log *slog.Log
 	// degraded boots without the mount; package-upgrade handlers return 503.
 	edgeBundleDir := envcompat.Get("EDGE_BUNDLE_DIR")
 	if edgeBundleDir == "" {
-		edgeBundleDir = resolveLegacyDir("/usr/share/nexus-hilbert/edge-bundles", "/usr/share/ongrid/edge-bundles")
+		edgeBundleDir = "/usr/share/nexus-hilbert/edge-bundles"
 	}
 	var edgeBundleResolver *managerserveredge.FileBundleResolver
 	if _, err := os.Stat(edgeBundleDir); err == nil {

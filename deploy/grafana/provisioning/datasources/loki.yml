@@ -2,7 +2,7 @@ apiVersion: 1
 
 # Loki datasource provisioning (ADR-012). Built-in Loki defaults to the
 # `loki` docker service; external Loki URL is overridden via env when
-# ONGRID_LOG_BUILTIN=false.
+# NEXUS_HILBERT_LOG_BUILTIN=false.
 datasources:
   - name: nexus-hilbert-loki
     uid: nexus-hilbert-loki
@@ -10,7 +10,7 @@ datasources:
     access: proxy
     # Grafana env interpolation does NOT support shell-style :- defaults
     # (v0.7.40 fix). Default lives in the grafana service compose env.
-    url: ${ONGRID_LOG_URL}
+    url: ${NEXUS_HILBERT_LOG_URL}
     isDefault: false
     # The manager updates this datasource after runtime Loki settings change.
     editable: true

@@ -33,7 +33,7 @@ var (
 	selectedPodLogPattern = regexp.MustCompile(`^/var/log/pods/[a-z0-9][a-z0-9-]*_(\*|[a-zA-Z0-9][a-zA-Z0-9.-]*)_(\*|[a-zA-Z0-9][a-zA-Z0-9.-]*)/(\*|[a-z0-9][a-z0-9-]*)/\*\.log$`)
 	sourceIDPattern       = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$`)
 	resourceKeyRegex      = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9._-]{0,127}$`)
-	datasetPattern        = regexp.MustCompile(`^(?:nexus_hilbert|ongrid)\.[a-z0-9][a-z0-9._-]{0,83}$`)
+	datasetPattern        = regexp.MustCompile(`^nexus_hilbert\.[a-z0-9][a-z0-9._-]{0,83}$`)
 	namespacePattern      = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,99}$`)
 	logsProbeIDPattern    = regexp.MustCompile(`^nexus-hilbert-log-probe-[A-Za-z0-9_-]{20,64}$`)
 )
@@ -382,10 +382,8 @@ func kubernetesReceiver(spec map[string]interface{}, edgeID uint64, clusterID, n
 	}
 	excludes := normalizedStrings(stringSlice(spec, "pod_log_exclude"), maxSourcePatterns)
 	excludes = append(excludes,
-		"/var/log/pods/ongrid-system_ongrid-node-*/*/*.log",
-		"/var/log/pods/ongrid_ongrid-node-*/*/*.log",
+		"/var/log/pods/nexus-hilbert-system_nexus-hilbert-node-*/*/*.log",
 		"/var/log/pods/nexus-hilbert-system_nexus-hilbert-edge-node-*/*/*.log",
-		"/var/log/pods/ongrid_nexus-hilbert-edge-node-*/*/*.log",
 	)
 	if ownPod := stringSpec(spec, "pod_log_self_exclude"); ownPod != "" {
 		excludes = append(excludes, ownPod)
@@ -813,7 +811,7 @@ func parseFileSource(entry map[string]interface{}, defaultStartAt string) (fileS
 		return fileSource{}, errors.New("service_name is too long")
 	}
 	if source.Dataset != "" && !datasetPattern.MatchString(source.Dataset) {
-		return fileSource{}, errors.New("dataset must match nexus_hilbert.<safe-slug> or ongrid.<safe-slug>")
+		return fileSource{}, errors.New("dataset must match nexus_hilbert.<safe-slug>")
 	}
 	source.Include = normalizedStrings(stringSliceOrScalar(entry, "include"), maxSourcePatterns)
 	source.Exclude = normalizedStrings(stringSliceOrScalar(entry, "exclude"), maxSourcePatterns)

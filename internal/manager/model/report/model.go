@@ -128,7 +128,7 @@ type Report struct {
 	// Locale is the output language for the report's prose (narrative +
 	// advice) and the markdown section titles. For a manual generate it's
 	// the requester's Accept-Language (en/zh); for a scheduled fire it's
-	// "" → the generator falls back to ONGRID_DEFAULT_LOCALE. See
+	// "" → the generator falls back to NEXUS_HILBERT_DEFAULT_LOCALE. See
 	// feedback_ai_output_locale.
 	Locale string `gorm:"column:locale;size:8;not null;default:''"`
 

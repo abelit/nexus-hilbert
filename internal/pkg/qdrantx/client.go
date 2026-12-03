@@ -45,6 +45,24 @@ func New(baseURL string, log *slog.Logger) *Client {
 	}
 }
 
+// CollectionExists reports whether a collection is present. A 404 is a
+// normal negative answer; other non-2xx responses are errors.
+func (c *Client) CollectionExists(ctx context.Context, name string) (bool, error) {
+	resp, err := c.do(ctx, http.MethodGet, "/collections/"+name, nil)
+	if err != nil {
+		return false, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return false, nil
+	}
+	if resp.StatusCode/100 != 2 {
+		raw, _ := io.ReadAll(resp.Body)
+		return false, fmt.Errorf("qdrant: get collection: http %d: %s", resp.StatusCode, truncate(string(raw), 256))
+	}
+	return true, nil
+}
+
 // EnsureCollection creates the collection if missing. Idempotent —
 // 409 on existing is treated as success. dim is the vector size; the
 // caller must keep this in sync with the embedding model.
@@ -151,9 +169,9 @@ func (c *Client) EnsurePayloadIndex(ctx context.Context, collection, field, sche
 
 // Point is one record in qdrant.
 type Point struct {
-	ID      uint64                 `json:"id"`
-	Vector  []float32              `json:"vector"`
-	Payload map[string]any         `json:"payload,omitempty"`
+	ID      uint64         `json:"id"`
+	Vector  []float32      `json:"vector"`
+	Payload map[string]any `json:"payload,omitempty"`
 }
 
 // Upsert writes points. Replaces by id.
@@ -250,9 +268,10 @@ func (c *Client) DeleteByID(ctx context.Context, collection string, id uint64) e
 
 // SearchHit is the result row.
 type SearchHit struct {
-	ID      uint64                 `json:"id"`
-	Score   float64                `json:"score"`
-	Payload map[string]any         `json:"payload"`
+	ID      uint64         `json:"id"`
+	Score   float64        `json:"score"`
+	Vector  []float32      `json:"vector,omitempty"`
+	Payload map[string]any `json:"payload"`
 }
 
 // SearchOpts narrows a vector search via server-side payload filters.
@@ -305,9 +324,10 @@ func (c *Client) Search(ctx context.Context, collection string, vector []float32
 // listing endpoint. Returns up to limit; offset advances via the
 // returned next_page_offset.
 type ScrollOpts struct {
-	MustMatch map[string]any
-	Limit     int
-	Offset    *uint64
+	MustMatch  map[string]any
+	Limit      int
+	Offset     *uint64
+	WithVector bool
 }
 
 type ScrollResult struct {
@@ -324,7 +344,7 @@ func (c *Client) Scroll(ctx context.Context, collection string, opts ScrollOpts)
 	body := map[string]any{
 		"limit":        limit,
 		"with_payload": true,
-		"with_vector":  false,
+		"with_vector":  opts.WithVector,
 	}
 	if opts.Offset != nil {
 		body["offset"] = *opts.Offset

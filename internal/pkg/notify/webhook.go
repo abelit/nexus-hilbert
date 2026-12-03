@@ -282,8 +282,6 @@ func signGenericWebhook(endpoint string, secret string, body []byte) (string, ma
 	}
 	signature := "sha256=" + hex.EncodeToString(mac.Sum(nil))
 	headers["X-Nexus-Hilbert-Signature"] = signature
-	// Keep the legacy header for external receivers during the N-1 window.
-	headers["X-Ongrid-Signature"] = signature
 	return endpoint, headers, nil
 }
 

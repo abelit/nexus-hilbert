@@ -17,7 +17,7 @@ import (
 //   - (token, nil)：成功解密
 //   - ("", err)：文件不存在 / 解密失败 / token 为空
 //
-// 调用方应在失败时回退到 ONGRID_EDGE_SECRET_KEY 环境变量（向后兼容）。
+// 调用方应在失败时回退到 NEXUS_HILBERT_EDGE_SECRET_KEY 环境变量（向后兼容）。
 func LoadSecrets(path string) (string, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {

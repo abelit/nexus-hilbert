@@ -40,7 +40,7 @@ func render(cfg plugins.PluginConfig) ([]byte, error) {
 				return nil, fmt.Errorf("auto APM: Kubernetes capture requires a cluster identity")
 			}
 		}
-		ebpf["bpf_fs_path"] = "/sys/fs/bpf/ongrid"
+		ebpf["bpf_fs_path"] = "/sys/fs/bpf/nexus-hilbert"
 		kubernetes["enable"] = "true"
 		kubernetes["disable_informers"] = []string{"service"}
 		// OBI infers its node from os.Hostname, not spec.nodeName.

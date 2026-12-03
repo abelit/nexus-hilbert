@@ -109,7 +109,7 @@ func openMySQL(cfg config.DBConfig, log *slog.Logger) (*gorm.DB, error) {
 // foreign_keys pragmas. Parent directories are created (0o755) if needed.
 //
 // Path may be:
-//   - a plain filesystem path ("./data/nexus_hilbert.db", "/var/lib/ongrid/db")
+//   - a plain filesystem path ("./data/nexus_hilbert.db", "/var/lib/nexus-hilbert/db")
 //   - ":memory:" for an in-memory DB (tests)
 func openSQLite(path string, log *slog.Logger) (*gorm.DB, error) {
 	if path == "" {

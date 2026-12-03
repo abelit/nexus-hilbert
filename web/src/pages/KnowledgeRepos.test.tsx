@@ -21,10 +21,10 @@ describe('Repository cards and SSH summary', () => {
   it('loads credential count while collapsed and shows a short repository heading', async () => {
     let release!: () => void;
     const ready = new Promise<void>((resolve) => { release = resolve; });
-    const url = 'ssh://git@ongrid-demo-git:2222/demo-admin/apm-demo.git';
+    const url = 'ssh://git@nexus-hilbert-demo-git:2222/demo-admin/apm-demo.git';
     server.use(
       http.get('/api/v1/knowledge/repos', () => HttpResponse.json({ items: [{ id: 1, url, branch: '1.1.0-demo', file_count: 4 }] })),
-      http.get('/api/v1/knowledge/ssh-identities', async () => { await ready; return HttpResponse.json({ items: [{ id: 1, name: 'demo-readonly', hosts: ['ongrid-demo-git'] }] }); }),
+      http.get('/api/v1/knowledge/ssh-identities', async () => { await ready; return HttpResponse.json({ items: [{ id: 1, name: 'demo-readonly', hosts: ['nexus-hilbert-demo-git'] }] }); }),
     );
     render(<MemoryRouter><KnowledgeRepos /></MemoryRouter>);
     expect(screen.queryByText('未配置')).not.toBeInTheDocument();

@@ -22,8 +22,8 @@ const podMetricsPlugin = "k8s-pod-metrics"
 
 // One Collector runs in the single-replica Scraper, never in the scaled gateway.
 func newPodMetricsSupervisor(dir string, log *slog.Logger) *plugins.Supervisor {
-	binary := filepath.Join(edgeconfig.EnvOr("ONGRID_EDGE_PLUGIN_BIN_DIR", "/usr/local/lib/nexus-hilbert-edge"), "otelcol-contrib")
-	root := filepath.Join(edgeconfig.EnvOr("ONGRID_EDGE_PLUGIN_WORK_DIR", "/var/lib/nexus-hilbert-edge/plugins"), podMetricsPlugin)
+	binary := filepath.Join(edgeconfig.EnvOr("NEXUS_HILBERT_EDGE_PLUGIN_BIN_DIR", "/usr/local/lib/nexus-hilbert-edge"), "otelcol-contrib")
+	root := filepath.Join(edgeconfig.EnvOr("NEXUS_HILBERT_EDGE_PLUGIN_WORK_DIR", "/var/lib/nexus-hilbert-edge/plugins"), podMetricsPlugin)
 	supervisor := plugins.NewSupervisor(plugins.SupervisorOpts{
 		Fetcher: &podMetricsFetcher{dir: dir}, ReloadInterval: 10 * time.Second, Log: log,
 	})
@@ -78,10 +78,10 @@ func (f *podMetricsFetcher) Fetch(ctx context.Context) (map[string]plugins.Plugi
 		"source_labels": []string{"__meta_kubernetes_namespace", "__meta_kubernetes_pod_uid"},
 		"action":        "keep", "regex": strings.Join(allowed, "|"),
 	}}, scrape["relabel_configs"].([]interface{})...)
-	interval := edgeconfig.EnvDuration("ONGRID_K8S_METRICS_INTERVAL", 30*time.Second)
-	timeout := minmax.Min(edgeconfig.EnvDuration("ONGRID_K8S_METRICS_TIMEOUT", 15*time.Second), interval)
+	interval := edgeconfig.EnvDuration("NEXUS_HILBERT_K8S_METRICS_INTERVAL", 30*time.Second)
+	timeout := minmax.Min(edgeconfig.EnvDuration("NEXUS_HILBERT_K8S_METRICS_TIMEOUT", 15*time.Second), interval)
 	scrape["scrape_interval"], scrape["scrape_timeout"] = interval.String(), timeout.String()
-	scrape["sample_limit"] = edgeconfig.EnvInt("ONGRID_K8S_METRICS_SAMPLE_LIMIT", 250000)
+	scrape["sample_limit"] = edgeconfig.EnvInt("NEXUS_HILBERT_K8S_METRICS_SAMPLE_LIMIT", 250000)
 	labels := []interface{}{
 		map[string]interface{}{"action": "replace", "target_label": "cluster_id", "replacement": strconv.FormatUint(files.clusterID, 10)},
 		map[string]interface{}{"action": "replace", "target_label": "nexus_hilbert_source", "replacement": "k8s:app-metrics"},
@@ -94,7 +94,7 @@ func (f *podMetricsFetcher) Fetch(ctx context.Context) (map[string]plugins.Plugi
 	}
 	exporter := config["exporters"].(map[string]interface{})["prometheusremotewrite"].(map[string]interface{})
 	exporter["endpoint"] = files.remoteWriteEndpoint
-	exporter["timeout"] = edgeconfig.EnvDuration("ONGRID_K8S_METRICS_PUSH_TIMEOUT", 30*time.Second).String()
+	exporter["timeout"] = edgeconfig.EnvDuration("NEXUS_HILBERT_K8S_METRICS_PUSH_TIMEOUT", 30*time.Second).String()
 	auth := ""
 	if files.remoteWriteBearer != "" {
 		auth = "Bearer " + files.remoteWriteBearer

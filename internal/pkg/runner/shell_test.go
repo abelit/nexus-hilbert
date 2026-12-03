@@ -12,7 +12,7 @@ func TestShellRunnerEnvInjectionAndExit(t *testing.T) {
 	r := NewShellRunner()
 	// Env is fully replaced: the injected var is visible, and a manager-only
 	// var (not in Spec.Env) must NOT leak through.
-	t.Setenv("ONGRID_SECRET_KEY", "leaky")
+	t.Setenv("NEXUS_HILBERT_SECRET_KEY", "leaky")
 	res, err := r.Run(context.Background(), Spec{
 		Script: `echo "id=$MY_ID secret=${ONGRID_SECRET_KEY:-none}"; exit 3`,
 		Env:    map[string]string{"MY_ID": "AKID123"},

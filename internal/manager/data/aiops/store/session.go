@@ -31,7 +31,7 @@ type SessionRepo struct {
 func NewSessionRepo(db *gorm.DB) *SessionRepo {
 	root := strings.TrimSpace(envcompat.Get("CHAT_ATTACHMENT_DIR"))
 	if root == "" {
-		root = "/var/lib/ongrid/chat-attachments"
+		root = "/var/lib/nexus-hilbert/chat-attachments"
 	}
 	return &SessionRepo{db: db, attachmentRoot: filepath.Clean(root)}
 }

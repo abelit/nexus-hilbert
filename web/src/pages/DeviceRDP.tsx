@@ -752,8 +752,8 @@ function CredentialsModal({
       <div className="flex flex-col gap-3">
         <p className="text-xs text-zinc-500">
           {tr(
-            '密码通过 CredSSP/NLA 直接发送给设备，不会保存在 OnGrid。',
-            'The password goes to the device through CredSSP/NLA and is never stored by OnGrid.',
+            '密码通过 CredSSP/NLA 直接发送给设备，不会保存在 Nexus Hilbert。',
+            'The password goes to the device through CredSSP/NLA and is never stored by Nexus Hilbert.',
           )}
         </p>
         <div className="flex flex-col gap-1">

@@ -12,8 +12,8 @@ func TestSigningKeyFromEnvUsesADedicatedSeed(t *testing.T) {
 	if _, err := rand.Read(seed); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("ONGRID_CMDB_DISCOVERY_SIGNING_KEY", base64.StdEncoding.EncodeToString(seed))
-	t.Setenv("ONGRID_JWT_SECRET", "some-jwt-secret")
+	t.Setenv("NEXUS_HILBERT_CMDB_DISCOVERY_SIGNING_KEY", base64.StdEncoding.EncodeToString(seed))
+	t.Setenv("NEXUS_HILBERT_JWT_SECRET", "some-jwt-secret")
 
 	key, keyID, err := SigningKeyFromEnv()
 	if err != nil {
@@ -24,16 +24,16 @@ func TestSigningKeyFromEnvUsesADedicatedSeed(t *testing.T) {
 		t.Fatalf("derived key = %v key_id = %q", key, keyID)
 	}
 
-	t.Setenv("ONGRID_CMDB_DISCOVERY_SIGNING_KEY", "not-base64")
+	t.Setenv("NEXUS_HILBERT_CMDB_DISCOVERY_SIGNING_KEY", "not-base64")
 	if _, _, err := SigningKeyFromEnv(); err == nil {
 		t.Fatal("a malformed dedicated seed was silently ignored")
 	}
 }
 
 func TestSigningKeyFromEnvFallsBackToDeploymentSecret(t *testing.T) {
-	t.Setenv("ONGRID_CMDB_DISCOVERY_SIGNING_KEY", "")
-	t.Setenv("ONGRID_SECRET_KEY", "")
-	t.Setenv("ONGRID_JWT_SECRET", "deployment-secret")
+	t.Setenv("NEXUS_HILBERT_CMDB_DISCOVERY_SIGNING_KEY", "")
+	t.Setenv("NEXUS_HILBERT_SECRET_KEY", "")
+	t.Setenv("NEXUS_HILBERT_JWT_SECRET", "deployment-secret")
 	key, keyID, err := SigningKeyFromEnv()
 	if err != nil || key == nil || keyID == "" {
 		t.Fatalf("derived = %v, %q, %v", key, keyID, err)

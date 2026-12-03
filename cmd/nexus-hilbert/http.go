@@ -28,7 +28,7 @@ func buildHTTPServers(cfg *config.Config, log *slog.Logger, reg *prometheus.Regi
 	// Wire the cloud-Prom query client into the proxy handler so the
 	// SPA's Monitor page can issue range queries through the same
 	// /v1/prometheus auth gate launch + auth already use. promQueryClient
-	// is nil when ONGRID_PROM_ENABLED=false; the handler 503s in that
+	// is nil when NEXUS_HILBERT_PROM_ENABLED=false; the handler 503s in that
 	// case rather than crashing.
 	var promProxyQuerier managerserverprom.PromQuerier
 	if telemetry.promQueryClient != nil {

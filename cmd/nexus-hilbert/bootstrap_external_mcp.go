@@ -36,7 +36,7 @@ func bootstrapExternalMCP(cfg *config.Config, log *slog.Logger, reg *prometheus.
 	}
 	u, err := url.Parse(baseURL)
 	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "https" && !(u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1" || u.Hostname() == "::1"))) {
-		return nil, fmt.Errorf("external MCP requires an HTTPS ONGRID_PUBLIC_URL (HTTP loopback is allowed for local tests)")
+		return nil, fmt.Errorf("external MCP requires an HTTPS NEXUS_HILBERT_PUBLIC_URL (HTTP loopback is allowed for local tests)")
 	}
 	for _, origin := range cfg.ExternalMCP.AllowedOrigins {
 		u, err := url.Parse(origin)

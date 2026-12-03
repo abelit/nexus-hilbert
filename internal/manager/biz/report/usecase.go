@@ -88,7 +88,7 @@ type Usecase struct {
 	// defaultLocale stamps scheduled (headless) reports' title + content
 	// language; manual generate/run-now override it with the requester's
 	// Accept-Language. Empty → Chinese title default. Set via
-	// WithDefaultLocale in main.go (ONGRID_DEFAULT_LOCALE).
+	// WithDefaultLocale in main.go (NEXUS_HILBERT_DEFAULT_LOCALE).
 	defaultLocale string
 }
 

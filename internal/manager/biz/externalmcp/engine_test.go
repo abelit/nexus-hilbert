@@ -176,7 +176,7 @@ func panelInput(key string) map[string]any {
 }
 
 func TestAPIMutationWaitsForLinkedConfirmationAndExecutesOnce(t *testing.T) {
-	t.Setenv("ONGRID_SECRET_KEY", "test-only-external-api-encryption-key")
+	t.Setenv("NEXUS_HILBERT_SECRET_KEY", "test-only-external-api-encryption-key")
 	f := newFixture(t)
 	var calls atomic.Int32
 	router := chi.NewRouter()

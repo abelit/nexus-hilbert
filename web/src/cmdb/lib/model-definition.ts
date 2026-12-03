@@ -21,7 +21,6 @@ import type {
 // roles.
 
 export const MODEL_DEFINITION_FORMAT = 'nexus_hilbert.cmdb.model' as const;
-export const LEGACY_MODEL_DEFINITION_FORMATS = ['ongrid.cmdb.model'] as const;
 export const MODEL_DEFINITION_VERSION = 1 as const;
 
 export type DefinitionAttributeRef = {

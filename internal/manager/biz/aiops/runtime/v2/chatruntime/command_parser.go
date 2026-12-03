@@ -128,7 +128,7 @@ func ConvertCommandFile(path string) (*Skill, []LoadWarning, error) {
 		},
 		PromptBody: strings.TrimRight(b.String(), "\n"),
 		Metadata: SkillMetadata{
-			Ongrid: OngridExt{
+			NexusHilbert: NexusHilbertExt{
 				Activation: Activation{
 					Mode:     "keyword",
 					Keywords: keywords,

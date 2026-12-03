@@ -16,6 +16,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/protocol"
 	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
@@ -155,7 +156,7 @@ func (h *Handler) serveRDP(ctx context.Context, conn *websocket.Conn, ticket she
 	}
 	defer stream.Close()
 
-	if _, err := stream.Write([]byte(h.targetPreface(ctx, ticket.EdgeID) + rdpLoopbackTarget + "\n")); err != nil {
+	if _, err := stream.Write([]byte(protocol.TargetPreface + rdpLoopbackTarget + "\n")); err != nil {
 		h.log.Warn("rdp: write target preface", slog.Any("err", err))
 		return
 	}

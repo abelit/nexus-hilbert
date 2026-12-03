@@ -11,7 +11,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/edgeagent/enrollment"
 )
 
-const enrollmentTokenEnv = "ONGRID_ENROLLMENT_TOKEN"
+const enrollmentTokenEnv = "NEXUS_HILBERT_ENROLLMENT_TOKEN"
 
 func runEnrollmentCommand(ctx context.Context, args []string) (bool, error) {
 	if len(args) == 0 || args[0] != "enroll" {

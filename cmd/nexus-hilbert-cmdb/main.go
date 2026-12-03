@@ -139,10 +139,10 @@ func main() {
 	// :8080/:9100. Setting them before config.Load keeps a bare `./ongrid-cmdb`
 	// and `--healthcheck` (which reads the same env) on the same address.
 	if strings.TrimSpace(envcompat.Get("HTTP_ADDR")) == "" {
-		_ = os.Setenv("ONGRID_HTTP_ADDR", defaultHTTPAddr)
+		_ = os.Setenv("NEXUS_HILBERT_HTTP_ADDR", defaultHTTPAddr)
 	}
 	if strings.TrimSpace(envcompat.Get("METRICS_ADDR")) == "" {
-		_ = os.Setenv("ONGRID_METRICS_ADDR", defaultMetricsAddr)
+		_ = os.Setenv("NEXUS_HILBERT_METRICS_ADDR", defaultMetricsAddr)
 	}
 	cfg, err := config.Load()
 	if err != nil {

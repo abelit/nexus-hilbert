@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/glebarez/sqlite"
 	store "github.com/abelit/nexus-hilbert/internal/manager/data/knowledge/store"
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/knowledge"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 )
 

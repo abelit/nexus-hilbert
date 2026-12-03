@@ -86,7 +86,7 @@ func downloadFile(ctx context.Context, client *http.Client, rawURL, dest string,
 	}
 
 	directory := filepath.Dir(dest)
-	temporary, err := os.CreateTemp(directory, ".ongrid-download-*")
+	temporary, err := os.CreateTemp(directory, ".nexus-hilbert-download-*")
 	if err != nil {
 		return fmt.Errorf("download %s: create temporary file: %w", rawURL, err)
 	}

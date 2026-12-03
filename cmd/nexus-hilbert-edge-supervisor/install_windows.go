@@ -69,7 +69,7 @@ type installOptions struct {
 	// CloudAddr 是 IP 字面量时必需（Go TLS 需要显式 ServerName）。
 	TLSServerName string
 	// ScrapeConfigFile 是 worker metrics plugin 加载的 scrape.yaml 路径
-	// （ONGRID_EDGE_SCRAPE_CONFIG_FILE env）。可选；空 = Validate 填
+	// （NEXUS_HILBERT_EDGE_SCRAPE_CONFIG_FILE env）。可选；空 = Validate 填
 	// edgedirs.DataDir/scrape.yaml 默认值。
 	// 必需场景：collector_mode=auto 且有自定义 metrics 需 scrape。
 	// 缺失会导致 worker 用 embedded baseline 只 scrape windows_exporter，
@@ -195,29 +195,29 @@ func (o *installOptions) Validate() error {
 // 必须传 --tls-ca-file C:/nexus-hilbert-edge/ca.pem。
 func (o *installOptions) envPairs() []string {
 	pairs := []string{
-		"ONGRID_EDGE_CLOUD_ADDR=" + o.CloudAddr,
-		"ONGRID_EDGE_ACCESS_KEY=" + o.AccessKey,
+		"NEXUS_HILBERT_EDGE_CLOUD_ADDR=" + o.CloudAddr,
+		"NEXUS_HILBERT_EDGE_ACCESS_KEY=" + o.AccessKey,
 		// SECRET_KEY 由 secrets.enc 提供（DPAPI），不写入 Environment
-		"ONGRID_EDGE_COLLECTOR_MODE=" + o.CollectorMode,
-		"ONGRID_EDGE_PLUGIN_BIN_DIR=" + o.PluginBinDir,
-		"ONGRID_EDGE_PLUGIN_WORK_DIR=" + o.PluginWorkDir,
+		"NEXUS_HILBERT_EDGE_COLLECTOR_MODE=" + o.CollectorMode,
+		"NEXUS_HILBERT_EDGE_PLUGIN_BIN_DIR=" + o.PluginBinDir,
+		"NEXUS_HILBERT_EDGE_PLUGIN_WORK_DIR=" + o.PluginWorkDir,
 		// secrets.enc 路径（让 worker main.go 知道从哪加载 DPAPI token）
-		"ONGRID_EDGE_SECRETS_FILE=" + filepath.Join(edgedirs.DataDir, secretsFileName),
+		"NEXUS_HILBERT_EDGE_SECRETS_FILE=" + filepath.Join(edgedirs.DataDir, secretsFileName),
 		// 升级暂存/健康标记根目录。显式写入避免 worker 依赖编译期默认值；
 		// 缺失时 writeHealthMarker 会跳过，升级会被 supervisor 回滚。
-		"ONGRID_EDGE_UPGRADE_STAGE_DIR=" + edgedirs.StageDir,
+		"NEXUS_HILBERT_EDGE_UPGRADE_STAGE_DIR=" + edgedirs.StageDir,
 		// scrape.yaml 路径（worker metrics plugin 加载自定义 scrape targets；
 		// 缺失会让 worker 用 embedded baseline 只 scrape windows_exporter）
-		"ONGRID_EDGE_SCRAPE_CONFIG_FILE=" + o.ScrapeConfigFile,
+		"NEXUS_HILBERT_EDGE_SCRAPE_CONFIG_FILE=" + o.ScrapeConfigFile,
 	}
 	if o.TLSCAFile != "" {
-		pairs = append(pairs, "ONGRID_EDGE_TLS_CA_FILE="+o.TLSCAFile)
+		pairs = append(pairs, "NEXUS_HILBERT_EDGE_TLS_CA_FILE="+o.TLSCAFile)
 		// TLS 锚点：记录"本机安装时启用过 TLS"。worker 侧据此在 CA 配置丢失时
 		// fail-closed（拒绝明文降级拨号）而非静默回退明文 — 凭证通道不允许无感降级。
-		pairs = append(pairs, "ONGRID_EDGE_TLS_REQUIRED=1")
+		pairs = append(pairs, "NEXUS_HILBERT_EDGE_TLS_REQUIRED=1")
 	}
 	if o.TLSServerName != "" {
-		pairs = append(pairs, "ONGRID_EDGE_TLS_SERVER_NAME="+o.TLSServerName)
+		pairs = append(pairs, "NEXUS_HILBERT_EDGE_TLS_SERVER_NAME="+o.TLSServerName)
 	}
 	return pairs
 }

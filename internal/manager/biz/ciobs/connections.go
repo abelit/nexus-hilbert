@@ -18,7 +18,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
-var ErrWeakSecret = errors.New("ciobs: refusing to store a credential without a strong ONGRID_SECRET_KEY")
+var ErrWeakSecret = errors.New("ciobs: refusing to store a credential without a strong NEXUS_HILBERT_SECRET_KEY")
 
 // Crypto is the at-rest encryption seam; cmd/nexus-hilbert injects secretbox.
 type Crypto interface {

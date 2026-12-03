@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Re-vendor the built-in knowledge vault into the ongrid binary.
+# Re-vendor the built-in knowledge vault into the Nexus Hilbert binary.
 #
 # The vault content lives upstream in github.com/ongridio/vault. It is
 # embedded (go:embed) into the manager binary so a fresh install populates

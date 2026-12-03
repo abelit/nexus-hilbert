@@ -46,8 +46,8 @@ func startPlugins(ctx context.Context, cfg *config.Config, log *slog.Logger, cli
 	// plugin health rather than aborting startup).
 	log.Info("windows: unsupported plugins disabled", slog.Any("plugins", windowsUnsupportedPlugins))
 
-	pluginBinDir := edgeconfig.EnvOr("ONGRID_EDGE_PLUGIN_BIN_DIR", defaultPluginBinDir())
-	pluginWorkDir := edgeconfig.EnvOr("ONGRID_EDGE_PLUGIN_WORK_DIR", defaultPluginWorkDir())
+	pluginBinDir := edgeconfig.EnvOr("NEXUS_HILBERT_EDGE_PLUGIN_BIN_DIR", defaultPluginBinDir())
+	pluginWorkDir := edgeconfig.EnvOr("NEXUS_HILBERT_EDGE_PLUGIN_WORK_DIR", defaultPluginWorkDir())
 	pluginLog := log.With(slog.String("comp", "plugins"))
 
 	edgeplugindatabasemetrics.RegisterSecretHandler(client, pluginLog)

@@ -21,18 +21,18 @@ import (
 
 func TestLocalRuntimeLogPipelines(t *testing.T) {
 	if envcompat.Get("LOGS_RUNTIME_E2E") != "1" {
-		t.Skip("ONGRID_LOGS_RUNTIME_E2E is not set")
+		t.Skip("NEXUS_HILBERT_LOGS_RUNTIME_E2E is not set")
 	}
-	collector := requireEnv(t, "ONGRID_TEST_OTELCOL_BINARY")
-	lokiURL := strings.TrimRight(requireEnv(t, "ONGRID_LOGS_E2E_LOKI_URL"), "/")
+	collector := requireEnv(t, "NEXUS_HILBERT_TEST_OTELCOL_BINARY")
+	lokiURL := strings.TrimRight(requireEnv(t, "NEXUS_HILBERT_LOGS_E2E_LOKI_URL"), "/")
 	lokiIngestEndpoint := strings.TrimSpace(envcompat.Get("LOGS_E2E_LOKI_INGEST_ENDPOINT"))
 	if lokiIngestEndpoint == "" {
 		lokiIngestEndpoint = lokiURL + "/loki/api/v1/push"
 	}
 	lokiAuthUser, lokiAuthPass := runtimeEdgeCredential(t)
-	esURL := strings.TrimRight(requireEnv(t, "ONGRID_LOGS_E2E_ES_URL"), "/")
-	writeKeyFile := requireEnv(t, "ONGRID_LOGS_E2E_ES_WRITE_KEY_FILE")
-	queryKeyRaw, err := os.ReadFile(requireEnv(t, "ONGRID_LOGS_E2E_ES_QUERY_KEY_FILE"))
+	esURL := strings.TrimRight(requireEnv(t, "NEXUS_HILBERT_LOGS_E2E_ES_URL"), "/")
+	writeKeyFile := requireEnv(t, "NEXUS_HILBERT_LOGS_E2E_ES_WRITE_KEY_FILE")
+	queryKeyRaw, err := os.ReadFile(requireEnv(t, "NEXUS_HILBERT_LOGS_E2E_ES_QUERY_KEY_FILE"))
 	if err != nil {
 		t.Fatalf("read Elasticsearch query key: %v", err)
 	}
@@ -84,10 +84,10 @@ func TestLocalRuntimeLogPipelines(t *testing.T) {
 func TestLocalRuntimeElasticsearchBasicAuth(t *testing.T) {
 	credentialFile := envcompat.Get("LOGS_E2E_ES_BASIC_CREDENTIAL_FILE")
 	if credentialFile == "" {
-		t.Skip("ONGRID_LOGS_E2E_ES_BASIC_CREDENTIAL_FILE is not set")
+		t.Skip("NEXUS_HILBERT_LOGS_E2E_ES_BASIC_CREDENTIAL_FILE is not set")
 	}
-	collector := requireEnv(t, "ONGRID_TEST_OTELCOL_BINARY")
-	endpoint := requireEnv(t, "ONGRID_LOGS_E2E_ES_URL")
+	collector := requireEnv(t, "NEXUS_HILBERT_TEST_OTELCOL_BINARY")
+	endpoint := requireEnv(t, "NEXUS_HILBERT_LOGS_E2E_ES_URL")
 	writeEndpoint := envcompat.Get("LOGS_E2E_ES_WRITE_URL")
 	if writeEndpoint == "" {
 		writeEndpoint = endpoint

@@ -92,14 +92,13 @@ func TestFeishuSenderSignsPayload(t *testing.T) {
 	}
 }
 
-func TestGenericWebhookSignsWithBothHeaders(t *testing.T) {
+func TestGenericWebhookSignsWithNewHeader(t *testing.T) {
 	_, headers, err := signGenericWebhook("https://example.test", "secret", []byte(`{"a":1}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	newSig := headers["X-Nexus-Hilbert-Signature"]
-	legacySig := headers["X-Ongrid-Signature"]
-	if !strings.HasPrefix(newSig, "sha256=") || newSig != legacySig {
+	if !strings.HasPrefix(newSig, "sha256=") {
 		t.Fatalf("signature headers = %#v", headers)
 	}
 }

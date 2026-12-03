@@ -56,7 +56,7 @@ func TestEdgeMetricsOccupiedPort(t *testing.T) {
 				}
 			}
 			// Fixed mode must not hide a conflict.
-			t.Setenv("ONGRID_EDGE_METRICS_ADDR", addr)
+			t.Setenv("NEXUS_HILBERT_EDGE_METRICS_ADDR", addr)
 			if err := runEdgeMetrics(ctx, mux, log); err == nil {
 				t.Fatal("fixed edge listener accepted occupied address")
 			}

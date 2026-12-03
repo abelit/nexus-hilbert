@@ -48,7 +48,7 @@ func bootstrapAutomation(rootCtx context.Context, cfg *config.Config, log *slog.
 	//      incident-investigator chatruntime worker, persists the full
 	//      transcript as kind='investigation' session, writes a row to
 	//      investigation_reports for the IncidentDetail page. Gated by
-	//      ONGRID_INVESTIGATOR_ENABLED=true (default off — heavy LLM
+	//      NEXUS_HILBERT_INVESTIGATOR_ENABLED=true (default off — heavy LLM
 	//      cost; only flip when operators want auto-RCA).
 	//
 	// Both share the alert.Investigator interface and chain via
@@ -112,7 +112,7 @@ func bootstrapAutomation(rootCtx context.Context, cfg *config.Config, log *slog.
 				// Fall-back language for auto-fire + backfill (no request
 				// context, no Accept-Language). Manual triggers override per
 				// request. Default "en" so a fresh deployment matches the
-				// English SPA by default; ops sets ONGRID_DEFAULT_LOCALE=zh
+				// English SPA by default; ops sets NEXUS_HILBERT_DEFAULT_LOCALE=zh
 				// for an explicitly Chinese-default install.
 				// See [[feedback_ai_output_locale]].
 				DefaultLocale: firstNonEmpty(envcompat.Get("DEFAULT_LOCALE"), "en"),

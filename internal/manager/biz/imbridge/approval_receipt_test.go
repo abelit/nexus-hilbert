@@ -27,7 +27,7 @@ func TestApprovalReceiptLocalizedSafeAndWithinCallbackLimit(t *testing.T) {
 					if err == ErrIdentityUnbound {
 						command := "/bind"
 						if provider == "slack" {
-							command = "/ongrid-bind"
+							command = "/nexus-hilbert-bind"
 						}
 						require.Contains(t, text, command)
 					}

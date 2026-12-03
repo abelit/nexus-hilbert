@@ -89,7 +89,7 @@ func (q *ScopedQuerier) authorize(ctx context.Context, body []byte) error {
 		manager := false
 		for _, attr := range resource.Resource.Attributes {
 			var name string
-			if attr.Key == "service.name" && json.Unmarshal(attr.Value["stringValue"], &name) == nil && name == "ongrid-manager" {
+			if attr.Key == "service.name" && json.Unmarshal(attr.Value["stringValue"], &name) == nil && name == "nexus-hilbert-manager" {
 				manager = true
 			}
 		}
@@ -345,7 +345,7 @@ func privateAgentTag(tag string) bool {
 	key := strings.TrimPrefix(strings.TrimPrefix(tag, "span."), "resource.")
 	switch key {
 	case "nexus_hilbert.agent.session.id", "nexus_hilbert.agent.worker.id", "gen_ai.conversation.id",
-		"input.value", "output.value", "ongrid.skills.active",
+		"input.value", "output.value", "nexus_hilbert.skills.active",
 		"langfuse.observation.input", "langfuse.observation.output", "langfuse.observation.status_message":
 		return true
 	default:

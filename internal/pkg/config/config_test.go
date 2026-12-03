@@ -9,29 +9,29 @@ import (
 func TestLoadDefaults(t *testing.T) {
 	// Clear all ONGRID_* vars so we test defaults deterministically.
 	vars := []string{
-		"ONGRID_HTTP_ADDR", "ONGRID_METRICS_ADDR", "ONGRID_TUNNEL_ADDR",
-		"ONGRID_K8S_EVENT_RETENTION", "ONGRID_K8S_EVENT_MAX_PER_CLUSTER",
-		"ONGRID_K8S_EVENT_CLEANUP_INTERVAL",
-		"ONGRID_DB_DIALECT", "ONGRID_DB_DSN", "ONGRID_DB_PATH",
-		"ONGRID_DB_MAX_OPEN_CONNS", "ONGRID_DB_MAX_IDLE_CONNS",
-		"ONGRID_JWT_SECRET", "ONGRID_JWT_ACCESS_TTL", "ONGRID_JWT_REFRESH_TTL",
-		"ONGRID_OPENAI_API_KEY", "ONGRID_OPENAI_MODEL", "ONGRID_OPENAI_BASE_URL",
-		"ONGRID_MINIMAX_API_KEY", "ONGRID_MINIMAX_MODEL", "ONGRID_MINIMAX_BASE_URL", "ONGRID_MINIMAX_MODELS",
-		"ONGRID_XIAOMI_API_KEY", "ONGRID_XIAOMI_MODEL", "ONGRID_XIAOMI_BASE_URL", "ONGRID_XIAOMI_MODELS",
-		"ONGRID_ADMIN_EMAIL", "ONGRID_ADMIN_PASSWORD",
-		"ONGRID_EDGE_CLOUD_ADDR", "ONGRID_EDGE_ACCESS_KEY", "ONGRID_EDGE_SECRET_KEY",
-		"ONGRID_EDGE_COLLECTOR_MODE", "ONGRID_EDGE_SCRAPE_CONFIG_FILE", "ONGRID_EDGE_COLLECTOR_INTERVAL",
-		"ONGRID_FRONTIER_ADDR", "ONGRID_FRONTIER_SERVICE_NAME",
-		"ONGRID_PROM_ENABLED", "ONGRID_PROM_URL", "ONGRID_PROM_REMOTE_WRITE_URL", "ONGRID_PROM_QUERY_URL",
-		"ONGRID_LOG_QUERY_URL", "ONGRID_TRACE_QUERY_URL",
-		"ONGRID_NOTIFY_ENABLED", "ONGRID_NOTIFY_DEFAULT_CHANNELS", "ONGRID_NOTIFY_TIMEOUT",
-		"ONGRID_NOTIFY_LOG_ENABLED", "ONGRID_NOTIFY_LOG_NAME",
-		"ONGRID_NOTIFY_WEBHOOK_ENABLED", "ONGRID_NOTIFY_WEBHOOK_NAME", "ONGRID_NOTIFY_WEBHOOK_URL", "ONGRID_NOTIFY_WEBHOOK_SECRET",
-		"ONGRID_NOTIFY_SLACK_ENABLED", "ONGRID_NOTIFY_SLACK_NAME", "ONGRID_NOTIFY_SLACK_WEBHOOK_URL",
-		"ONGRID_NOTIFY_FEISHU_ENABLED", "ONGRID_NOTIFY_FEISHU_NAME", "ONGRID_NOTIFY_FEISHU_WEBHOOK_URL", "ONGRID_NOTIFY_FEISHU_SECRET",
-		"ONGRID_NOTIFY_DINGTALK_ENABLED", "ONGRID_NOTIFY_DINGTALK_NAME", "ONGRID_NOTIFY_DINGTALK_WEBHOOK_URL", "ONGRID_NOTIFY_DINGTALK_SECRET",
-		"ONGRID_ALERT_ENABLED", "ONGRID_ALERT_COOLDOWN", "ONGRID_ALERT_CPU_PERCENT", "ONGRID_ALERT_MEM_PERCENT",
-		"ONGRID_ALERT_DISK_USED_PERCENT", "ONGRID_ALERT_LOAD1",
+		"NEXUS_HILBERT_HTTP_ADDR", "NEXUS_HILBERT_METRICS_ADDR", "NEXUS_HILBERT_TUNNEL_ADDR",
+		"NEXUS_HILBERT_K8S_EVENT_RETENTION", "NEXUS_HILBERT_K8S_EVENT_MAX_PER_CLUSTER",
+		"NEXUS_HILBERT_K8S_EVENT_CLEANUP_INTERVAL",
+		"NEXUS_HILBERT_DB_DIALECT", "NEXUS_HILBERT_DB_DSN", "NEXUS_HILBERT_DB_PATH",
+		"NEXUS_HILBERT_DB_MAX_OPEN_CONNS", "NEXUS_HILBERT_DB_MAX_IDLE_CONNS",
+		"NEXUS_HILBERT_JWT_SECRET", "NEXUS_HILBERT_JWT_ACCESS_TTL", "NEXUS_HILBERT_JWT_REFRESH_TTL",
+		"NEXUS_HILBERT_OPENAI_API_KEY", "NEXUS_HILBERT_OPENAI_MODEL", "NEXUS_HILBERT_OPENAI_BASE_URL",
+		"NEXUS_HILBERT_MINIMAX_API_KEY", "NEXUS_HILBERT_MINIMAX_MODEL", "NEXUS_HILBERT_MINIMAX_BASE_URL", "NEXUS_HILBERT_MINIMAX_MODELS",
+		"NEXUS_HILBERT_XIAOMI_API_KEY", "NEXUS_HILBERT_XIAOMI_MODEL", "NEXUS_HILBERT_XIAOMI_BASE_URL", "NEXUS_HILBERT_XIAOMI_MODELS",
+		"NEXUS_HILBERT_ADMIN_EMAIL", "NEXUS_HILBERT_ADMIN_PASSWORD",
+		"NEXUS_HILBERT_EDGE_CLOUD_ADDR", "NEXUS_HILBERT_EDGE_ACCESS_KEY", "NEXUS_HILBERT_EDGE_SECRET_KEY",
+		"NEXUS_HILBERT_EDGE_COLLECTOR_MODE", "NEXUS_HILBERT_EDGE_SCRAPE_CONFIG_FILE", "NEXUS_HILBERT_EDGE_COLLECTOR_INTERVAL",
+		"NEXUS_HILBERT_FRONTIER_ADDR", "NEXUS_HILBERT_FRONTIER_SERVICE_NAME",
+		"NEXUS_HILBERT_PROM_ENABLED", "NEXUS_HILBERT_PROM_URL", "NEXUS_HILBERT_PROM_REMOTE_WRITE_URL", "NEXUS_HILBERT_PROM_QUERY_URL",
+		"NEXUS_HILBERT_LOG_QUERY_URL", "NEXUS_HILBERT_TRACE_QUERY_URL",
+		"NEXUS_HILBERT_NOTIFY_ENABLED", "NEXUS_HILBERT_NOTIFY_DEFAULT_CHANNELS", "NEXUS_HILBERT_NOTIFY_TIMEOUT",
+		"NEXUS_HILBERT_NOTIFY_LOG_ENABLED", "NEXUS_HILBERT_NOTIFY_LOG_NAME",
+		"NEXUS_HILBERT_NOTIFY_WEBHOOK_ENABLED", "NEXUS_HILBERT_NOTIFY_WEBHOOK_NAME", "NEXUS_HILBERT_NOTIFY_WEBHOOK_URL", "NEXUS_HILBERT_NOTIFY_WEBHOOK_SECRET",
+		"NEXUS_HILBERT_NOTIFY_SLACK_ENABLED", "NEXUS_HILBERT_NOTIFY_SLACK_NAME", "NEXUS_HILBERT_NOTIFY_SLACK_WEBHOOK_URL",
+		"NEXUS_HILBERT_NOTIFY_FEISHU_ENABLED", "NEXUS_HILBERT_NOTIFY_FEISHU_NAME", "NEXUS_HILBERT_NOTIFY_FEISHU_WEBHOOK_URL", "NEXUS_HILBERT_NOTIFY_FEISHU_SECRET",
+		"NEXUS_HILBERT_NOTIFY_DINGTALK_ENABLED", "NEXUS_HILBERT_NOTIFY_DINGTALK_NAME", "NEXUS_HILBERT_NOTIFY_DINGTALK_WEBHOOK_URL", "NEXUS_HILBERT_NOTIFY_DINGTALK_SECRET",
+		"NEXUS_HILBERT_ALERT_ENABLED", "NEXUS_HILBERT_ALERT_COOLDOWN", "NEXUS_HILBERT_ALERT_CPU_PERCENT", "NEXUS_HILBERT_ALERT_MEM_PERCENT",
+		"NEXUS_HILBERT_ALERT_DISK_USED_PERCENT", "NEXUS_HILBERT_ALERT_LOAD1",
 	}
 	for _, k := range vars {
 		t.Setenv(k, "")
@@ -168,8 +168,8 @@ func TestLoadDefaults(t *testing.T) {
 }
 
 func TestLoadTelemetryURLCanBeExplicitlyDisabled(t *testing.T) {
-	t.Setenv("ONGRID_LOG_QUERY_URL", "off")
-	t.Setenv("ONGRID_TRACE_QUERY_URL", "disabled")
+	t.Setenv("NEXUS_HILBERT_LOG_QUERY_URL", "off")
+	t.Setenv("NEXUS_HILBERT_TRACE_QUERY_URL", "disabled")
 
 	cfg, err := Load()
 	if err != nil {
@@ -185,10 +185,10 @@ func TestLoadTelemetryURLCanBeExplicitlyDisabled(t *testing.T) {
 
 // TestLoadPromOverrides exercises the new Prom env vars.
 func TestLoadPromOverrides(t *testing.T) {
-	t.Setenv("ONGRID_PROM_ENABLED", "true")
-	t.Setenv("ONGRID_PROM_URL", "http://prom-staging:9090")
-	t.Setenv("ONGRID_PROM_REMOTE_WRITE_URL", "http://victoriametrics:8428/api/v1/write")
-	t.Setenv("ONGRID_PROM_QUERY_URL", "http://thanos-query:9090")
+	t.Setenv("NEXUS_HILBERT_PROM_ENABLED", "true")
+	t.Setenv("NEXUS_HILBERT_PROM_URL", "http://prom-staging:9090")
+	t.Setenv("NEXUS_HILBERT_PROM_REMOTE_WRITE_URL", "http://victoriametrics:8428/api/v1/write")
+	t.Setenv("NEXUS_HILBERT_PROM_QUERY_URL", "http://thanos-query:9090")
 
 	cfg, err := Load()
 	if err != nil {
@@ -211,9 +211,9 @@ func TestLoadPromOverrides(t *testing.T) {
 // TestLoadEdgeCollectorOverrides exercises the new env vars added for the
 // embedded/scrape mode split.
 func TestLoadEdgeCollectorOverrides(t *testing.T) {
-	t.Setenv("ONGRID_EDGE_COLLECTOR_MODE", "scrape")
-	t.Setenv("ONGRID_EDGE_SCRAPE_CONFIG_FILE", "/opt/nexus-hilbert/scrape.yaml")
-	t.Setenv("ONGRID_EDGE_COLLECTOR_INTERVAL", "30s")
+	t.Setenv("NEXUS_HILBERT_EDGE_COLLECTOR_MODE", "scrape")
+	t.Setenv("NEXUS_HILBERT_EDGE_SCRAPE_CONFIG_FILE", "/opt/nexus-hilbert/scrape.yaml")
+	t.Setenv("NEXUS_HILBERT_EDGE_COLLECTOR_INTERVAL", "30s")
 
 	cfg, err := Load()
 	if err != nil {
@@ -231,9 +231,9 @@ func TestLoadEdgeCollectorOverrides(t *testing.T) {
 }
 
 func TestLoadK8sEventRetentionOverrides(t *testing.T) {
-	t.Setenv("ONGRID_K8S_EVENT_RETENTION", "48h")
-	t.Setenv("ONGRID_K8S_EVENT_MAX_PER_CLUSTER", "10000")
-	t.Setenv("ONGRID_K8S_EVENT_CLEANUP_INTERVAL", "30m")
+	t.Setenv("NEXUS_HILBERT_K8S_EVENT_RETENTION", "48h")
+	t.Setenv("NEXUS_HILBERT_K8S_EVENT_MAX_PER_CLUSTER", "10000")
+	t.Setenv("NEXUS_HILBERT_K8S_EVENT_CLEANUP_INTERVAL", "30m")
 
 	cfg, err := Load()
 	if err != nil {
@@ -251,21 +251,21 @@ func TestLoadK8sEventRetentionOverrides(t *testing.T) {
 }
 
 func TestLoadNotificationOverrides(t *testing.T) {
-	t.Setenv("ONGRID_NOTIFY_ENABLED", "true")
-	t.Setenv("ONGRID_NOTIFY_DEFAULT_CHANNELS", "slack, feishu;webhook")
-	t.Setenv("ONGRID_NOTIFY_TIMEOUT", "15s")
-	t.Setenv("ONGRID_NOTIFY_WEBHOOK_ENABLED", "true")
-	t.Setenv("ONGRID_NOTIFY_WEBHOOK_NAME", "ops-webhook")
-	t.Setenv("ONGRID_NOTIFY_WEBHOOK_URL", "https://example.com/notify")
-	t.Setenv("ONGRID_NOTIFY_WEBHOOK_SECRET", "webhook-secret")
-	t.Setenv("ONGRID_NOTIFY_SLACK_ENABLED", "true")
-	t.Setenv("ONGRID_NOTIFY_SLACK_WEBHOOK_URL", "https://hooks.slack.test/services/xxx")
-	t.Setenv("ONGRID_NOTIFY_FEISHU_ENABLED", "true")
-	t.Setenv("ONGRID_NOTIFY_FEISHU_WEBHOOK_URL", "https://open.feishu.test/hook/xxx")
-	t.Setenv("ONGRID_NOTIFY_FEISHU_SECRET", "feishu-secret")
-	t.Setenv("ONGRID_NOTIFY_DINGTALK_ENABLED", "true")
-	t.Setenv("ONGRID_NOTIFY_DINGTALK_WEBHOOK_URL", "https://oapi.dingtalk.test/robot/send")
-	t.Setenv("ONGRID_NOTIFY_DINGTALK_SECRET", "dingtalk-secret")
+	t.Setenv("NEXUS_HILBERT_NOTIFY_ENABLED", "true")
+	t.Setenv("NEXUS_HILBERT_NOTIFY_DEFAULT_CHANNELS", "slack, feishu;webhook")
+	t.Setenv("NEXUS_HILBERT_NOTIFY_TIMEOUT", "15s")
+	t.Setenv("NEXUS_HILBERT_NOTIFY_WEBHOOK_ENABLED", "true")
+	t.Setenv("NEXUS_HILBERT_NOTIFY_WEBHOOK_NAME", "ops-webhook")
+	t.Setenv("NEXUS_HILBERT_NOTIFY_WEBHOOK_URL", "https://example.com/notify")
+	t.Setenv("NEXUS_HILBERT_NOTIFY_WEBHOOK_SECRET", "webhook-secret")
+	t.Setenv("NEXUS_HILBERT_NOTIFY_SLACK_ENABLED", "true")
+	t.Setenv("NEXUS_HILBERT_NOTIFY_SLACK_WEBHOOK_URL", "https://hooks.slack.test/services/xxx")
+	t.Setenv("NEXUS_HILBERT_NOTIFY_FEISHU_ENABLED", "true")
+	t.Setenv("NEXUS_HILBERT_NOTIFY_FEISHU_WEBHOOK_URL", "https://open.feishu.test/hook/xxx")
+	t.Setenv("NEXUS_HILBERT_NOTIFY_FEISHU_SECRET", "feishu-secret")
+	t.Setenv("NEXUS_HILBERT_NOTIFY_DINGTALK_ENABLED", "true")
+	t.Setenv("NEXUS_HILBERT_NOTIFY_DINGTALK_WEBHOOK_URL", "https://oapi.dingtalk.test/robot/send")
+	t.Setenv("NEXUS_HILBERT_NOTIFY_DINGTALK_SECRET", "dingtalk-secret")
 
 	cfg, err := Load()
 	if err != nil {
@@ -307,12 +307,12 @@ func TestLoadNotificationOverrides(t *testing.T) {
 }
 
 func TestLoadAlertOverrides(t *testing.T) {
-	t.Setenv("ONGRID_ALERT_ENABLED", "false")
-	t.Setenv("ONGRID_ALERT_COOLDOWN", "30m")
-	t.Setenv("ONGRID_ALERT_CPU_PERCENT", "85.5")
-	t.Setenv("ONGRID_ALERT_MEM_PERCENT", "88")
-	t.Setenv("ONGRID_ALERT_DISK_USED_PERCENT", "92")
-	t.Setenv("ONGRID_ALERT_LOAD1", "8")
+	t.Setenv("NEXUS_HILBERT_ALERT_ENABLED", "false")
+	t.Setenv("NEXUS_HILBERT_ALERT_COOLDOWN", "30m")
+	t.Setenv("NEXUS_HILBERT_ALERT_CPU_PERCENT", "85.5")
+	t.Setenv("NEXUS_HILBERT_ALERT_MEM_PERCENT", "88")
+	t.Setenv("NEXUS_HILBERT_ALERT_DISK_USED_PERCENT", "92")
+	t.Setenv("NEXUS_HILBERT_ALERT_LOAD1", "8")
 
 	cfg, err := Load()
 	if err != nil {
@@ -339,13 +339,13 @@ func TestLoadAlertOverrides(t *testing.T) {
 }
 
 func TestLoadOverrides(t *testing.T) {
-	t.Setenv("ONGRID_DB_DIALECT", "sqlite")
-	t.Setenv("ONGRID_DB_DSN", "u:p@tcp(db:3306)/nexus_hilbert")
-	t.Setenv("ONGRID_DB_PATH", "/var/lib/nexus-hilbert/db.sqlite")
-	t.Setenv("ONGRID_ADMIN_EMAIL", "root@example.com")
-	t.Setenv("ONGRID_ADMIN_PASSWORD", "s3cret")
-	t.Setenv("ONGRID_FRONTIER_ADDR", "frontier-staging:31011")
-	t.Setenv("ONGRID_FRONTIER_SERVICE_NAME", "nexus-hilbert-manager-staging")
+	t.Setenv("NEXUS_HILBERT_DB_DIALECT", "sqlite")
+	t.Setenv("NEXUS_HILBERT_DB_DSN", "u:p@tcp(db:3306)/nexus_hilbert")
+	t.Setenv("NEXUS_HILBERT_DB_PATH", "/var/lib/nexus-hilbert/db.sqlite")
+	t.Setenv("NEXUS_HILBERT_ADMIN_EMAIL", "root@example.com")
+	t.Setenv("NEXUS_HILBERT_ADMIN_PASSWORD", "s3cret")
+	t.Setenv("NEXUS_HILBERT_FRONTIER_ADDR", "frontier-staging:31011")
+	t.Setenv("NEXUS_HILBERT_FRONTIER_SERVICE_NAME", "nexus-hilbert-manager-staging")
 
 	cfg, err := Load()
 	if err != nil {
@@ -375,8 +375,8 @@ func TestLoadOverrides(t *testing.T) {
 }
 
 func TestLoadDBPool(t *testing.T) {
-	t.Setenv("ONGRID_DB_MAX_OPEN_CONNS", "20")
-	t.Setenv("ONGRID_DB_MAX_IDLE_CONNS", "5")
+	t.Setenv("NEXUS_HILBERT_DB_MAX_OPEN_CONNS", "20")
+	t.Setenv("NEXUS_HILBERT_DB_MAX_IDLE_CONNS", "5")
 	cfg, err := Load()
 	if err != nil {
 		t.Fatal(err)
@@ -384,7 +384,7 @@ func TestLoadDBPool(t *testing.T) {
 	if cfg.DB.MaxOpenConns != 20 || cfg.DB.MaxIdleConns != 5 {
 		t.Fatalf("DB pool overrides = %d/%d, want 20/5", cfg.DB.MaxOpenConns, cfg.DB.MaxIdleConns)
 	}
-	for _, key := range []string{"ONGRID_DB_MAX_OPEN_CONNS", "ONGRID_DB_MAX_IDLE_CONNS"} {
+	for _, key := range []string{"NEXUS_HILBERT_DB_MAX_OPEN_CONNS", "NEXUS_HILBERT_DB_MAX_IDLE_CONNS"} {
 		for _, value := range []string{"-1", "0", "invalid", "1.5"} {
 			t.Run(key+"/"+value, func(t *testing.T) {
 				t.Setenv(key, value)
@@ -397,7 +397,7 @@ func TestLoadDBPool(t *testing.T) {
 }
 
 func TestLoadCMDBAPIURL(t *testing.T) {
-	t.Setenv("ONGRID_CMDB_API_URL", "http://nexus-hilbert-cmdb:8082")
+	t.Setenv("NEXUS_HILBERT_CMDB_API_URL", "http://nexus-hilbert-cmdb:8082")
 	cfg, err := Load()
 	if err != nil {
 		t.Fatal(err)
@@ -406,7 +406,7 @@ func TestLoadCMDBAPIURL(t *testing.T) {
 		t.Fatalf("CMDB.APIURL = %q, want http://nexus-hilbert-cmdb:8082", cfg.CMDB.APIURL)
 	}
 
-	t.Setenv("ONGRID_CMDB_API_URL", "")
+	t.Setenv("NEXUS_HILBERT_CMDB_API_URL", "")
 	cfg, err = Load()
 	if err != nil {
 		t.Fatal(err)
@@ -416,45 +416,44 @@ func TestLoadCMDBAPIURL(t *testing.T) {
 	}
 }
 
-func TestEnvHelpersReadNewAndLegacyPrefixes(t *testing.T) {
+func TestEnvHelpersReadNewPrefix(t *testing.T) {
 	t.Setenv("NEXUS_HILBERT_CONFIG_STR", "new")
-	t.Setenv("ONGRID_CONFIG_STR", "old")
-	if got := getEnv("ONGRID_CONFIG_STR", "def"); got != "new" {
+	if got := getEnv("NEXUS_HILBERT_CONFIG_STR", "def"); got != "new" {
 		t.Fatalf("getEnv = %q, want new", got)
 	}
 
-	t.Setenv("ONGRID_CONFIG_BOOL", "true")
-	if !getEnvBool("ONGRID_CONFIG_BOOL", false) {
-		t.Fatal("getEnvBool did not read the legacy prefix")
+	t.Setenv("NEXUS_HILBERT_CONFIG_BOOL", "true")
+	if !getEnvBool("NEXUS_HILBERT_CONFIG_BOOL", false) {
+		t.Fatal("getEnvBool did not read the new prefix")
 	}
 
 	t.Setenv("NEXUS_HILBERT_CONFIG_CSV", " a, b; c ")
-	if got := strings.Join(getEnvCSV("ONGRID_CONFIG_CSV", nil), "|"); got != "a|b|c" {
+	if got := strings.Join(getEnvCSV("NEXUS_HILBERT_CONFIG_CSV", nil), "|"); got != "a|b|c" {
 		t.Fatalf("getEnvCSV = %q, want a|b|c", got)
 	}
 
 	t.Setenv("NEXUS_HILBERT_CONFIG_INT", "-3")
-	if got := getEnvInt("ONGRID_CONFIG_INT", 7); got != -3 {
+	if got := getEnvInt("NEXUS_HILBERT_CONFIG_INT", 7); got != -3 {
 		t.Fatalf("getEnvInt = %d, want -3", got)
 	}
 
 	t.Setenv("NEXUS_HILBERT_CONFIG_FLOAT", "1.5")
-	if got := getEnvFloat("ONGRID_CONFIG_FLOAT", 0); got != 1.5 {
+	if got := getEnvFloat("NEXUS_HILBERT_CONFIG_FLOAT", 0); got != 1.5 {
 		t.Fatalf("getEnvFloat = %v, want 1.5", got)
 	}
 
 	t.Setenv("NEXUS_HILBERT_CONFIG_DUR", "30")
-	if got := getEnvDuration("ONGRID_CONFIG_DUR", time.Second); got != 30*time.Second {
+	if got := getEnvDuration("NEXUS_HILBERT_CONFIG_DUR", time.Second); got != 30*time.Second {
 		t.Fatalf("getEnvDuration = %v, want 30s", got)
 	}
 
 	t.Setenv("NEXUS_HILBERT_CONFIG_URL", "off")
-	if got := getOptionalURL("ONGRID_CONFIG_URL", "http://def"); got != "" {
+	if got := getOptionalURL("NEXUS_HILBERT_CONFIG_URL", "http://def"); got != "" {
 		t.Fatalf("getOptionalURL = %q, want empty for off", got)
 	}
 
-	t.Setenv("ONGRID_CONFIG_LEGACY", "legacy")
-	if got := getEnv("ONGRID_CONFIG_LEGACY", "def"); got != "legacy" {
+	t.Setenv("NEXUS_HILBERT_CONFIG_LEGACY", "legacy")
+	if got := getEnv("NEXUS_HILBERT_CONFIG_LEGACY", "def"); got != "legacy" {
 		t.Fatalf("getEnv legacy fallback = %q, want legacy", got)
 	}
 }

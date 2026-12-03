@@ -815,7 +815,7 @@ func (c *ElasticsearchClient) doJSONWithLimit(ctx context.Context, method, path 
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Authorization", c.authorization)
-	req.Header.Set("User-Agent", "ongrid-logquery/0.2")
+	req.Header.Set("User-Agent", "nexus-hilbert-logquery/0.2")
 	if input != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}

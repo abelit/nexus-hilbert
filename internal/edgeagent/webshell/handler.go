@@ -135,7 +135,7 @@ func resolveTarget(stream tunnel.StreamConn) (string, tunnel.StreamConn, error) 
 
 	// Frontier v1.2.4 does not copy stream Meta across its service-to-edge
 	// bridge. Two preface formats are accepted:
-	//   ONGRID-TARGET 127.0.0.1:<port>  (consumed; used by VNC/RDP)
+	//   NEXUS-HILBERT-TARGET 127.0.0.1:<port>  (consumed; used by VNC/RDP)
 	//   SSH-...                          (replayed unchanged to sshd)
 	reader := bufio.NewReaderSize(stream, 257)
 	line, err := reader.ReadSlice('\n')
@@ -158,7 +158,7 @@ func resolveTarget(stream tunnel.StreamConn) (string, tunnel.StreamConn, error) 
 	return net.JoinHostPort("127.0.0.1", strconv.Itoa(int(port))), replay, nil
 }
 
-// parseTargetPreface parses the "ONGRID-TARGET 127.0.0.1:<port>" control line
+// parseTargetPreface parses the "NEXUS-HILBERT-TARGET 127.0.0.1:<port>" control line
 // used by non-SSH forwards (VNC/RDP). The line is not forwarded to the target.
 func parseTargetPreface(line string) (string, bool) {
 	return protocol.ParseTargetPreface(line)

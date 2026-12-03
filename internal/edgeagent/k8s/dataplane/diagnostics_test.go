@@ -20,7 +20,7 @@ func TestDataPlaneDiagnosticsKeepsFixedPort(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer listener.Close()
-			t.Setenv("ONGRID_EDGE_METRICS_ADDR", listener.Addr().String())
+			t.Setenv("NEXUS_HILBERT_EDGE_METRICS_ADDR", listener.Addr().String())
 			log := slog.New(slog.NewTextHandler(io.Discard, nil))
 			if err := runDataPlaneDiagnostics(t.Context(), prometheus.NewRegistry(), nil, log); err == nil {
 				t.Fatal("K8s data plane silently changed its fixed port")

@@ -51,7 +51,7 @@ func (fileFakeEdges) GetByID(context.Context, uint64) (*edgemodel.Edge, error) {
 func newFileTestServer(t *testing.T) (*httptest.Server, string) {
 	t.Helper()
 	dir := t.TempDir()
-	t.Setenv("ONGRID_EDGE_TRANSFER_DIR", dir)
+	t.Setenv("NEXUS_HILBERT_EDGE_TRANSFER_DIR", dir)
 	h := &Handler{
 		tickets:  map[string]shellTicket{},
 		failures: map[string]authFailures{},

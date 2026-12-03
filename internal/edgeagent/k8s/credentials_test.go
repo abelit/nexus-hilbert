@@ -197,7 +197,7 @@ func TestTelemetrySecretDataContainsOnlyPublishedDataPlaneFields(t *testing.T) {
 }
 
 func TestApplyManagerTelemetryTLSIsOriginScoped(t *testing.T) {
-	t.Setenv("ONGRID_K8S_ENROLL_TLS_INSECURE", "true")
+	t.Setenv("NEXUS_HILBERT_K8S_ENROLL_TLS_INSECURE", "true")
 	managerTarget := k8sTelemetryConfig{
 		TracesEndpoint:      "https://manager.example/v1/traces",
 		LogsEndpoint:        "https://manager.example/loki/api/v1/push",
@@ -304,7 +304,7 @@ func TestK8sSecretClientDataKeyRoundTrip(t *testing.T) {
 }
 
 func TestRefreshK8sTelemetryConfigPreservesCurrentCredentialProof(t *testing.T) {
-	t.Setenv("ONGRID_K8S_ENROLL_TLS_INSECURE", "true")
+	t.Setenv("NEXUS_HILBERT_K8S_ENROLL_TLS_INSECURE", "true")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost || r.URL.Path != "/internal/k8s/telemetry-config" {
 			t.Fatalf("request = %s %s", r.Method, r.URL.Path)

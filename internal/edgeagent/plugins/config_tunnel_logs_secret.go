@@ -335,7 +335,7 @@ func atomicWriteRestricted(dir, path string, content []byte, mode os.FileMode) e
 	} else if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	tmp, err := os.CreateTemp(dir, ".ongrid-secret-*")
+	tmp, err := os.CreateTemp(dir, ".nexus-hilbert-secret-*")
 	if err != nil {
 		return err
 	}

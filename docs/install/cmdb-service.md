@@ -79,7 +79,7 @@ curl -fsSk -H "Authorization: Bearer $TOKEN" https://localhost/api/v1/cmdb/healt
 2. 同时 recreate `ongrid` 与 `ongrid-cmdb`。**不要**只升级 CMDB 而保留旧 manager：旧 manager 仍挂载 CMDB 路由，两个进程会竞争同一批表。
 3. 等待 `/healthz` 与 `/cmdb-readyz` 同时通过。`upgrade.sh` 在任一失败时退出 1，并保留上一版 Edge 资产以便诊断。
 
-CMDB 的迁移锁是 MySQL advisory lock `ongrid_cmdb_schema`。多副本启动时只有一个实例执行 AutoMigrate，其余等待；SQLite 本地模式使用数据库文件旁的 `.migrate.lock`。
+CMDB 的迁移锁是 MySQL advisory lock `nexus_hilbert_cmdb_schema`。多副本启动时只有一个实例执行 AutoMigrate，其余等待；SQLite 本地模式使用数据库文件旁的 `.migrate.lock`。
 
 ## 回滚
 

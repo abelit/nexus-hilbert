@@ -337,7 +337,7 @@ func walkSkillsRoot(skillsDir, resolvedRoot string) ([]*Skill, []LoadWarning) {
 		}
 		sk.Dir = filepath.Dir(path)
 		// Default activation = always when neither
-		// top-level nor metadata.ongrid.activation set a mode.
+		// top-level nor metadata.nexus_hilbert.activation set a mode.
 		if sk.Activation.Mode == "" {
 			sk.Activation.Mode = "always"
 		}

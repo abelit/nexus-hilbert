@@ -68,7 +68,7 @@ func TestDiscoverySameBinarySamePortWorkers(t *testing.T) {
 
 func TestDiscoveryFindsListenerInAnotherNetworkNamespace(t *testing.T) {
 	command := exec.Command("unshare", "--net", os.Args[0], "-test.run=^TestDiscoveryListenerChild$")
-	command.Env = append(os.Environ(), "ONGRID_TEST_LISTEN_PORT=0")
+	command.Env = append(os.Environ(), "NEXUS_HILBERT_TEST_LISTEN_PORT=0")
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
 	in, err := command.StdinPipe()
@@ -147,7 +147,7 @@ func testListeningWorkers(t *testing.T, shared bool) {
 			c.ExtraFiles = []*os.File{file}
 			value = "inherited"
 		}
-		c.Env = append(os.Environ(), "ONGRID_TEST_LISTEN_PORT="+value)
+		c.Env = append(os.Environ(), "NEXUS_HILBERT_TEST_LISTEN_PORT="+value)
 		c.Stderr = os.Stderr
 		in, err := c.StdinPipe()
 		if err != nil {

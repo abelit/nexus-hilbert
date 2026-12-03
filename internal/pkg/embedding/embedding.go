@@ -12,11 +12,11 @@
 // Configuration is one of the following triples (env-driven, see
 // cmd/main.go for wiring):
 //
-//	ONGRID_EMBEDDING_PROVIDER  "openai" | "" (default openai)
-//	ONGRID_EMBEDDING_MODEL     model id, e.g. "text-embedding-3-small"
-//	ONGRID_EMBEDDING_BASE_URL  HTTP base; empty = api.openai.com
-//	ONGRID_EMBEDDING_API_KEY   bearer token
-//	ONGRID_EMBEDDING_DIM       expected dimensions (must match qdrant
+//	NEXUS_HILBERT_EMBEDDING_PROVIDER  "openai" | "" (default openai)
+//	NEXUS_HILBERT_EMBEDDING_MODEL     model id, e.g. "text-embedding-3-small"
+//	NEXUS_HILBERT_EMBEDDING_BASE_URL  HTTP base; empty = api.openai.com
+//	NEXUS_HILBERT_EMBEDDING_API_KEY   bearer token
+//	NEXUS_HILBERT_EMBEDDING_DIM       expected dimensions (must match qdrant
 //	                            collection)
 package embedding
 
@@ -66,8 +66,8 @@ type Config struct {
 //	  DeepSeek). Requires APIKey + (usually) BaseURL.
 //	"local" / "fastembed" / "onnx" — in-process ONNX inference via
 //	  fastembed-go. No network, no API key. Model file lives at
-//	  cfg.BaseURL (interpreted as CacheDir) or ONGRID_EMBEDDING_CACHE_DIR
-//	  (default /var/lib/ongrid/embeddings). cfg.Model picks the variant
+//	  cfg.BaseURL (interpreted as CacheDir) or NEXUS_HILBERT_EMBEDDING_CACHE_DIR
+//	  (default /var/lib/nexus-hilbert/embeddings). cfg.Model picks the variant
 //	  (default bge-small-zh-v1.5 — 中英混合 best @ 30MB, dim=512).
 func New(cfg Config) (Embedder, error) {
 	provider := strings.ToLower(strings.TrimSpace(cfg.Provider))
@@ -114,7 +114,7 @@ func newOpenAI(cfg Config) (*openAIEmbedder, error) {
 	}
 	apiKey := strings.TrimSpace(cfg.APIKey)
 	if apiKey == "" {
-		return nil, errors.New("embedding: api_key required (set ONGRID_EMBEDDING_API_KEY)")
+		return nil, errors.New("embedding: api_key required (set NEXUS_HILBERT_EMBEDDING_API_KEY)")
 	}
 	log := cfg.Log
 	if log == nil {

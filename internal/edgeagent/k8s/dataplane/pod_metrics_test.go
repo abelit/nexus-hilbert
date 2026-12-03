@@ -26,9 +26,9 @@ func TestPodMetricsCollectorConfig(t *testing.T) {
 	write("telemetry-remote-write-endpoint", "https://manager.example/prometheus/api/v1/write")
 	write("telemetry-remote-write-basic-user", "test")
 	write("telemetry-remote-write-basic-pass", "test")
-	t.Setenv("ONGRID_K8S_METRICS_INTERVAL", "5s")
-	t.Setenv("ONGRID_K8S_METRICS_TIMEOUT", "15s")
-	t.Setenv("ONGRID_K8S_METRICS_SAMPLE_LIMIT", "123")
+	t.Setenv("NEXUS_HILBERT_K8S_METRICS_INTERVAL", "5s")
+	t.Setenv("NEXUS_HILBERT_K8S_METRICS_TIMEOUT", "15s")
+	t.Setenv("NEXUS_HILBERT_K8S_METRICS_SAMPLE_LIMIT", "123")
 	fetcher := &podMetricsFetcher{dir: dir}
 	configs, err := fetcher.Fetch(context.Background())
 	if err != nil {

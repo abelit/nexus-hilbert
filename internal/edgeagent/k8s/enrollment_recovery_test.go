@@ -49,11 +49,11 @@ func setNodeEnrollmentEnvironment(t *testing.T, managerURL string) string {
 	}
 	file := filepath.Join(t.TempDir(), "credential.json")
 	for key, value := range map[string]string{
-		"ONGRID_EDGE_MODE": "k8s-node", "ONGRID_K8S_ROLE": "node", "ONGRID_K8S_MODE": "full-node",
-		"ONGRID_K8S_CLUSTER_ID": "7", "ONGRID_K8S_NODE_NAME": "node-a", "ONGRID_K8S_NODE_UID": "",
-		"ONGRID_K8S_BOOTSTRAP_TOKEN": "bootstrap", "ONGRID_MANAGER_PUBLIC_URL": managerURL,
-		"ONGRID_K8S_CREDENTIAL_FILE": file, "ONGRID_K8S_CREDENTIAL_SECRET": "",
-		"ONGRID_K8S_SERVICE_ACCOUNT_DIR": accountDir, "KUBERNETES_SERVICE_HOST": host, "KUBERNETES_SERVICE_PORT": port,
+		"NEXUS_HILBERT_EDGE_MODE": "k8s-node", "NEXUS_HILBERT_K8S_ROLE": "node", "NEXUS_HILBERT_K8S_MODE": "full-node",
+		"NEXUS_HILBERT_K8S_CLUSTER_ID": "7", "NEXUS_HILBERT_K8S_NODE_NAME": "node-a", "NEXUS_HILBERT_K8S_NODE_UID": "",
+		"NEXUS_HILBERT_K8S_BOOTSTRAP_TOKEN": "bootstrap", "NEXUS_HILBERT_MANAGER_PUBLIC_URL": managerURL,
+		"NEXUS_HILBERT_K8S_CREDENTIAL_FILE": file, "NEXUS_HILBERT_K8S_CREDENTIAL_SECRET": "",
+		"NEXUS_HILBERT_K8S_SERVICE_ACCOUNT_DIR": accountDir, "KUBERNETES_SERVICE_HOST": host, "KUBERNETES_SERVICE_PORT": port,
 	} {
 		t.Setenv(key, value)
 	}
@@ -135,7 +135,7 @@ func TestEnsureEnrollmentReconcilesNodeCredential(t *testing.T) {
 			defer manager.Close()
 			file = setNodeEnrollmentEnvironment(t, manager.URL)
 			if tc.noBootstrap {
-				t.Setenv("ONGRID_K8S_BOOTSTRAP_TOKEN", "")
+				t.Setenv("NEXUS_HILBERT_K8S_BOOTSTRAP_TOKEN", "")
 			}
 			if tc.persistFailure {
 				t.Cleanup(func() { _ = os.Chmod(filepath.Dir(file), 0700) })

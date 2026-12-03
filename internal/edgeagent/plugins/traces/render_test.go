@@ -20,7 +20,7 @@ import (
 func TestRenderedStandaloneConfigAcceptedByCollector(t *testing.T) {
 	binary := strings.TrimSpace(envcompat.Get("TEST_OTELCOL_BINARY"))
 	if binary == "" {
-		t.Skip("ONGRID_TEST_OTELCOL_BINARY is not set")
+		t.Skip("NEXUS_HILBERT_TEST_OTELCOL_BINARY is not set")
 	}
 	raw, err := render(plugins.PluginConfig{
 		Enabled:  true,

@@ -254,11 +254,11 @@ func (u *Usecase) GenerateSSHIdentity(ctx context.Context, in GenerateSSHIdentit
 
 // pickSSHIdentityForHost picks the SSH identity to use for the given
 // host. Matching order:
-//   1. Exact host present in an identity's Hosts list
-//   2. Glob match (filepath.Match — same semantics as ~/.ssh/config Host)
-//   3. nil → no SSH identity; let git try the container's default
-//      ~/.ssh (almost always fails for non-public hosts; the operator
-//      then knows to add an identity)
+//  1. Exact host present in an identity's Hosts list
+//  2. Glob match (filepath.Match — same semantics as ~/.ssh/config Host)
+//  3. nil → no SSH identity; let git try the container's default
+//     ~/.ssh (almost always fails for non-public hosts; the operator
+//     then knows to add an identity)
 //
 // The match is order-stable: identities are sorted by name in
 // ListSSHIdentities, so two identities both glob-matching `git.acme.*`

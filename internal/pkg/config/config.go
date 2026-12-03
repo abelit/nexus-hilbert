@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
-	"github.com/abelit/nexus-hilbert/internal/pkg/pathcompat"
 )
 
 // Config is the top-level runtime configuration shared by ongrid and
@@ -31,7 +30,7 @@ type Config struct {
 	// manager from outside the docker network. Used to compose data
 	// plane endpoints handed out to edges:
 	// e.g. logs plugin pushes to PublicURL + "/loki/api/v1/push".
-	// env: ONGRID_PUBLIC_URL (no default — empty disables data plane
+	// env: NEXUS_HILBERT_PUBLIC_URL (no default — empty disables data plane
 	// plugin endpoints, which then prevents edges from being able to
 	// push logs/traces).
 	PublicURL string
@@ -40,14 +39,14 @@ type Config struct {
 	// local snapshot store. The event's Kubernetes timestamp is used before
 	// last_seen_at so old Events do not live forever just because the API still
 	// returns them.
-	// env: ONGRID_K8S_EVENT_RETENTION; default 24h.
+	// env: NEXUS_HILBERT_K8S_EVENT_RETENTION; default 24h.
 	K8sEventRetention time.Duration
 	// K8sEventMaxPerCluster caps retained Kubernetes Events per cluster.
-	// env: ONGRID_K8S_EVENT_MAX_PER_CLUSTER; default 5000.
+	// env: NEXUS_HILBERT_K8S_EVENT_MAX_PER_CLUSTER; default 5000.
 	K8sEventMaxPerCluster int
 	// K8sEventCleanupInterval controls how often the manager applies the two
 	// Kubernetes Event retention guards.
-	// env: ONGRID_K8S_EVENT_CLEANUP_INTERVAL; default 1h.
+	// env: NEXUS_HILBERT_K8S_EVENT_CLEANUP_INTERVAL; default 1h.
 	K8sEventCleanupInterval time.Duration
 
 	DB             DBConfig
@@ -74,7 +73,7 @@ type Config struct {
 // service. An empty APIURL disables the assistant's CMDB tools.
 type CMDBConfig struct {
 	// APIURL is the CMDB service root (e.g. http://ongrid-cmdb:8082).
-	// The client appends /api/v1/cmdb. env: ONGRID_CMDB_API_URL.
+	// The client appends /api/v1/cmdb. env: NEXUS_HILBERT_CMDB_API_URL.
 	APIURL string
 }
 
@@ -84,14 +83,14 @@ type CMDBConfig struct {
 // directory and the default kkFileView endpoint.
 type CMDBFileStorageConfig struct {
 	// LocalDir is the directory used when the local backend is selected.
-	// env: ONGRID_CMDB_FILE_DIR; default /var/lib/ongrid/cmdb-files.
+	// env: NEXUS_HILBERT_CMDB_FILE_DIR; default /var/lib/nexus-hilbert/cmdb-files.
 	LocalDir string
 	// Backend is the first-boot storage backend (local or s3). env:
-	// ONGRID_CMDB_FILE_BACKEND; default local.
+	// NEXUS_HILBERT_CMDB_FILE_BACKEND; default local.
 	Backend string
 	// S3* are first-boot S3 defaults. They prefill the admin form even when
 	// the local backend is active, so switching to S3 is one click.
-	// env: ONGRID_CMDB_S3_*.
+	// env: NEXUS_HILBERT_CMDB_S3_*.
 	S3EndpointURL string
 	S3AccessKey   string
 	S3SecretKey   string
@@ -99,18 +98,18 @@ type CMDBFileStorageConfig struct {
 	S3Region      string
 	S3UseSSL      bool
 	// PreviewURL is the browser-facing kkFileView endpoint. env:
-	// ONGRID_CMDB_FILE_PREVIEW_URL; empty derives from ONGRID_PUBLIC_URL.
+	// NEXUS_HILBERT_CMDB_FILE_PREVIEW_URL; empty derives from NEXUS_HILBERT_PUBLIC_URL.
 	PreviewURL string
 	// FileFetchBaseURL is the base kkFileView uses to fetch the signed
-	// capability URL. env: ONGRID_CMDB_FILE_FETCH_BASE_URL; empty falls back
+	// capability URL. env: NEXUS_HILBERT_CMDB_FILE_FETCH_BASE_URL; empty falls back
 	// to the frontend build-time base or the browser origin.
 	FileFetchBaseURL string
 	// PreviewInternalURL is how the CMDB process reaches the bundled
 	// kkFileView for the settings "test connection" action. env:
-	// ONGRID_CMDB_FILE_PREVIEW_INTERNAL_URL.
+	// NEXUS_HILBERT_CMDB_FILE_PREVIEW_INTERNAL_URL.
 	PreviewInternalURL string
 	// MaxFileSizeMB bounds one attachment before the saved setting exists.
-	// env: ONGRID_CMDB_FILE_MAX_MB; default 50.
+	// env: NEXUS_HILBERT_CMDB_FILE_MAX_MB; default 50.
 	MaxFileSizeMB int
 }
 
@@ -125,15 +124,15 @@ type ExternalMCPConfig struct {
 // loader scans each directory for skill.json manifests and registers
 // them as ScopeManager SubprocessSkills (see internal/skill/loader.go).
 //
-// Default ExternalDirs is empty unless ONGRID_SKILLS_EXTERNAL_DIRS is
+// Default ExternalDirs is empty unless NEXUS_HILBERT_SKILLS_EXTERNAL_DIRS is
 // set; on the deployed image the compose env block points it at
-// /etc/ongrid/skills.
+// /etc/nexus-hilbert/skills.
 type SkillsConfig struct {
 	// ExternalDirs is the comma-/colon-separated list of allowlist
 	// roots the loader walks at startup. Each must be an absolute
 	// path; relative or non-existent entries are skipped with a log
 	// line.
-	// env: ONGRID_SKILLS_EXTERNAL_DIRS; default empty.
+	// env: NEXUS_HILBERT_SKILLS_EXTERNAL_DIRS; default empty.
 	ExternalDirs []string
 }
 
@@ -143,7 +142,7 @@ type SkillsConfig struct {
 // http://loki:3100 via the manager docker-compose env block.
 type LogsConfig struct {
 	// URL is the Loki API root the manager talks to for query_range /
-	// labels / label values. env: ONGRID_LOG_QUERY_URL; defaults from
+	// labels / label values. env: NEXUS_HILBERT_LOG_QUERY_URL; defaults from
 	// docker-compose env block to http://loki:3100.
 	URL string
 }
@@ -156,7 +155,7 @@ type LogsConfig struct {
 type TracesConfig struct {
 	// URL is the Tempo HTTP listener root the manager talks to for
 	// /api/search, /api/traces/<id>, and /api/search/tag/<tag>/values.
-	// env: ONGRID_TRACE_QUERY_URL; defaults from docker-compose env
+	// env: NEXUS_HILBERT_TRACE_QUERY_URL; defaults from docker-compose env
 	// block to http://tempo:3200.
 	URL string
 }
@@ -171,39 +170,39 @@ type ProfilesConfig struct {
 // output is a Wireshark-style packet list / protocol tree / hex view.
 type PacketCaptureConfig struct {
 	// RawDir is the manager-owned private raw PCAP directory.
-	// env: ONGRID_PACKET_CAPTURE_RAW_DIR; default inside the container data dir.
+	// env: NEXUS_HILBERT_PACKET_CAPTURE_RAW_DIR; default inside the container data dir.
 	RawDir string
 	// ParserURL is the private pcap-parser HTTP root, for example
 	// http://pcap-parser:8080. Empty disables parser integration.
-	// env: ONGRID_PACKET_PARSER_URL; default empty.
+	// env: NEXUS_HILBERT_PACKET_PARSER_URL; default empty.
 	ParserURL string
 	// PublicArtifactURL is the manager URL that the private parser can call
 	// back to download a short-lived raw PCAP capability. Defaults to
-	// ONGRID_PUBLIC_URL when empty.
-	// env: ONGRID_PACKET_PARSER_ARTIFACT_BASE_URL; default empty.
+	// NEXUS_HILBERT_PUBLIC_URL when empty.
+	// env: NEXUS_HILBERT_PACKET_PARSER_ARTIFACT_BASE_URL; default empty.
 	ParserArtifactBaseURL string
 	// ParserTokenSecret signs short-lived raw download capabilities and
 	// short-lived raw download capabilities. Empty disables parser integration.
-	// env: ONGRID_PACKET_PARSER_TOKEN_SECRET; default empty.
+	// env: NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET; default empty.
 	ParserTokenSecret string
 	// ParserManagerPrivateKeyFile is an Ed25519 PKIX private key PEM file used
 	// to sign the pcap-parser manager_request_token. The parser receives the
 	// corresponding public key.
-	// env: ONGRID_PACKET_PARSER_MANAGER_PRIVATE_KEY_FILE; default empty.
+	// env: NEXUS_HILBERT_PACKET_PARSER_MANAGER_PRIVATE_KEY_FILE; default empty.
 	ParserManagerPrivateKeyFile string
 	// ParserCAFile verifies the private parser service certificate.
-	// env: ONGRID_PACKET_PARSER_CA_FILE; default empty uses system roots.
+	// env: NEXUS_HILBERT_PACKET_PARSER_CA_FILE; default empty uses system roots.
 	ParserCAFile string
 	// ParserTimeout caps a single parser request.
-	// env: ONGRID_PACKET_PARSER_TIMEOUT; default 2m.
+	// env: NEXUS_HILBERT_PACKET_PARSER_TIMEOUT; default 2m.
 	ParserTimeout time.Duration
 	// ParserMaxPackets/ParserMaxBytes cap parser output separately from
 	// capture limits.
-	// env: ONGRID_PACKET_PARSER_MAX_PACKETS / ONGRID_PACKET_PARSER_MAX_BYTES.
+	// env: NEXUS_HILBERT_PACKET_PARSER_MAX_PACKETS / NEXUS_HILBERT_PACKET_PARSER_MAX_BYTES.
 	ParserMaxPackets uint64
 	ParserMaxBytes   uint64
 	// ParserIncludeHex asks pcap-parser for Packet Bytes data.
-	// env: ONGRID_PACKET_PARSER_INCLUDE_HEX; default true.
+	// env: NEXUS_HILBERT_PACKET_PARSER_INCLUDE_HEX; default true.
 	ParserIncludeHex bool
 }
 
@@ -217,7 +216,7 @@ type GrafanaConfig struct {
 	// http://grafana:3000/grafana (the /grafana sub-path comes from
 	// GF_SERVER_SERVE_FROM_SUB_PATH=true). Operators pointing at a
 	// real external Grafana override this in the UI on first run.
-	// env: ONGRID_GRAFANA_INTERNAL_URL; default http://grafana:3000/grafana.
+	// env: NEXUS_HILBERT_GRAFANA_INTERNAL_URL; default http://grafana:3000/grafana.
 	InternalRootURL string
 
 	// BootstrapUser / BootstrapPassword are the admin credentials the
@@ -226,15 +225,15 @@ type GrafanaConfig struct {
 	// shipped in our compose; for a customer-supplied external Grafana
 	// these stay empty and bootstrap is skipped — the operator pastes
 	// a manually-created token into the UI.
-	// env: ONGRID_GRAFANA_BOOTSTRAP_USER (default admin) and
-	//      ONGRID_GRAFANA_BOOTSTRAP_PASSWORD (no default — empty disables).
+	// env: NEXUS_HILBERT_GRAFANA_BOOTSTRAP_USER (default admin) and
+	//      NEXUS_HILBERT_GRAFANA_BOOTSTRAP_PASSWORD (no default — empty disables).
 	BootstrapUser     string
 	BootstrapPassword string
 
 	// TLSInsecure skips cert verification when calling Grafana from the
 	// manager. Symmetric with PromConfig.TLSInsecure — needed when
 	// pointing at an external Grafana behind a self-signed cert.
-	// env: ONGRID_GRAFANA_TLS_INSECURE; default false.
+	// env: NEXUS_HILBERT_GRAFANA_TLS_INSECURE; default false.
 	TLSInsecure bool
 }
 
@@ -246,15 +245,15 @@ type GrafanaConfig struct {
 // client.
 type NotificationConfig struct {
 	// Enabled gates all outbound notification sends.
-	// env: ONGRID_NOTIFY_ENABLED; default true (configured channels deliver
+	// env: NEXUS_HILBERT_NOTIFY_ENABLED; default true (configured channels deliver
 	// out of the box; set false to mute all notifications).
 	Enabled bool
 	// DefaultChannels is the ordered channel name list used when a caller
 	// does not specify explicit destinations.
-	// env: ONGRID_NOTIFY_DEFAULT_CHANNELS; comma-separated; default empty.
+	// env: NEXUS_HILBERT_NOTIFY_DEFAULT_CHANNELS; comma-separated; default empty.
 	DefaultChannels []string
 	// Timeout is the per-channel send timeout.
-	// env: ONGRID_NOTIFY_TIMEOUT; default 10s.
+	// env: NEXUS_HILBERT_NOTIFY_TIMEOUT; default 10s.
 	Timeout time.Duration
 
 	// "log" channel was removed in 2026-05; alert_events table is the
@@ -280,26 +279,26 @@ type NotifyWebhookConfig struct {
 // rules work in both embedded and scrape collector modes.
 type AlertConfig struct {
 	// Enabled gates built-in host alert evaluation.
-	// env: ONGRID_ALERT_ENABLED; default true.
+	// env: NEXUS_HILBERT_ALERT_ENABLED; default true.
 	Enabled bool
 	// Cooldown suppresses duplicate notifications for the same edge+rule.
-	// env: ONGRID_ALERT_COOLDOWN; default 10m.
+	// env: NEXUS_HILBERT_ALERT_COOLDOWN; default 10m.
 	Cooldown time.Duration
 	// CPUPercent fires when cpu_pct >= threshold. 0 disables the rule.
-	// env: ONGRID_ALERT_CPU_PERCENT; default 90.
+	// env: NEXUS_HILBERT_ALERT_CPU_PERCENT; default 90.
 	CPUPercent float64
 	// MemPercent fires when mem_pct >= threshold. 0 disables the rule.
-	// env: ONGRID_ALERT_MEM_PERCENT; default 90.
+	// env: NEXUS_HILBERT_ALERT_MEM_PERCENT; default 90.
 	MemPercent float64
 	// DiskUsedPercent fires when disk_used_pct >= threshold. 0 disables the rule.
-	// env: ONGRID_ALERT_DISK_USED_PERCENT; default 90.
+	// env: NEXUS_HILBERT_ALERT_DISK_USED_PERCENT; default 90.
 	DiskUsedPercent float64
 	// Load1 fires when load1 >= threshold. 0 disables the rule.
-	// env: ONGRID_ALERT_LOAD1; default 0.
+	// env: NEXUS_HILBERT_ALERT_LOAD1; default 0.
 	Load1 float64
 	// EvaluatorInterval is how often the pipeline evaluator scans edges
 	// and queries Prom for `up` / remote_write health.
-	// env: ONGRID_ALERT_EVAL_INTERVAL; default 5m (was 30s pre-2026-05-31 —
+	// env: NEXUS_HILBERT_ALERT_EVAL_INTERVAL; default 5m (was 30s pre-2026-05-31 —
 	// too noisy on long-firing rules, an always-true rule racked up
 	// ~3900 alert_events in 32h). Notification cadence is independently
 	// bounded by Alert.Cooldown so stretching this doesn't multiply
@@ -307,11 +306,11 @@ type AlertConfig struct {
 	EvaluatorInterval time.Duration
 	// EdgeOfflineThreshold is the heartbeat staleness above which an edge
 	// counts as offline.
-	// env: ONGRID_ALERT_EDGE_OFFLINE_THRESHOLD; default 90s.
+	// env: NEXUS_HILBERT_ALERT_EDGE_OFFLINE_THRESHOLD; default 90s.
 	EdgeOfflineThreshold time.Duration
 	// PromIngestFailLimit is the consecutive remote_write failure count at
 	// or above which the prom_ingest_fail rule fires.
-	// env: ONGRID_ALERT_PROM_INGEST_FAIL_LIMIT; default 5.
+	// env: NEXUS_HILBERT_ALERT_PROM_INGEST_FAIL_LIMIT; default 5.
 	PromIngestFailLimit int
 }
 
@@ -324,28 +323,28 @@ type AlertConfig struct {
 // every batch (so edges keep working), and the query_promql AI tool is
 // not registered.
 type PromConfig struct {
-	// Enabled gates all Prom wiring. env: ONGRID_PROM_ENABLED; default false.
+	// Enabled gates all Prom wiring. env: NEXUS_HILBERT_PROM_ENABLED; default false.
 	Enabled bool
 	// URL is the Prom server root, e.g. "http://prometheus:9090".
-	// env: ONGRID_PROM_URL; default "http://prometheus:9090".
+	// env: NEXUS_HILBERT_PROM_URL; default "http://prometheus:9090".
 	URL string
 	// RemoteWriteURL, when set, is the exact remote_write endpoint. This
 	// supports Prometheus-compatible TSDBs whose write path is not rooted at
 	// /api/v1/write (for example Mimir/Cortex-style gateways).
-	// env: ONGRID_PROM_REMOTE_WRITE_URL; default empty.
+	// env: NEXUS_HILBERT_PROM_REMOTE_WRITE_URL; default empty.
 	RemoteWriteURL string
 	// QueryURL is the Prometheus-compatible HTTP API root used by query_promql.
 	// If empty it falls back to URL.
-	// env: ONGRID_PROM_QUERY_URL; default empty.
+	// env: NEXUS_HILBERT_PROM_QUERY_URL; default empty.
 	QueryURL string
 
 	// TLSInsecure skips TLS cert verification when talking to the TSDB.
-	// env: ONGRID_PROM_TLS_INSECURE; default false.
+	// env: NEXUS_HILBERT_PROM_TLS_INSECURE; default false.
 	TLSInsecure bool
 
 	// TLSCAPath is the path to a PEM file with the root CA used to verify
 	// the TSDB's cert. Empty = use system roots.
-	// env: ONGRID_PROM_TLS_CA_FILE; default empty.
+	// env: NEXUS_HILBERT_PROM_TLS_CA_FILE; default empty.
 	TLSCAPath string
 }
 
@@ -360,7 +359,7 @@ type FrontierClientConfig struct {
 	// via fbsvc.OptionServiceName. Defaults to "nexus-hilbert-manager".
 	ServiceName string
 	// Disabled skips the long-lived service-end dial to the frontier
-	// broker entirely. Set by ONGRID_FRONTIER_DISABLED=true. The e2e
+	// broker entirely. Set by NEXUS_HILBERT_FRONTIER_DISABLED=true. The e2e
 	// harness uses it to bring the manager up without a real geminio
 	// broker — features that require fbClient (webssh, edge reverse
 	// calls) error at call site rather than failing manager startup.
@@ -436,7 +435,7 @@ type LLMConfig struct {
 	// historical MVP default). Single-tenant scope — when the platform
 	// goes multi-tenant the limit moves into per-org settings and this
 	// stays as a safety-net global cap.
-	// env: ONGRID_LLM_DAILY_TOKEN_LIMIT; default 0 (unlimited).
+	// env: NEXUS_HILBERT_LLM_DAILY_TOKEN_LIMIT; default 0 (unlimited).
 	DailyTokenLimit int
 }
 
@@ -468,42 +467,42 @@ type EdgeConfig struct {
 	//	embedded — embedded push only
 	//	scrape — multi-target HTTP scraper that polls /metrics
 	//
-	// env: ONGRID_EDGE_COLLECTOR_MODE
+	// env: NEXUS_HILBERT_EDGE_COLLECTOR_MODE
 	CollectorMode string
 
 	// ScrapeConfigFile is the absolute path to the yaml file describing
 	// scrape targets. Only consulted when CollectorMode == "scrape".
 	//
-	// env: ONGRID_EDGE_SCRAPE_CONFIG_FILE; default /etc/nexus-hilbert/scrape.yaml
+	// env: NEXUS_HILBERT_EDGE_SCRAPE_CONFIG_FILE; default /etc/nexus-hilbert/scrape.yaml
 	ScrapeConfigFile string
 
 	// CollectorInterval is how often the embedded collector takes a
 	// snapshot. Scrape mode ignores this — each target carries its own
 	// per-target interval in the yaml.
 	//
-	// env: ONGRID_EDGE_COLLECTOR_INTERVAL; default 10s
+	// env: NEXUS_HILBERT_EDGE_COLLECTOR_INTERVAL; default 10s
 	CollectorInterval time.Duration
 
 	// TLSCAFile is the path to a PEM CA file used to verify the frontier
 	// broker's TLS cert. Empty = plaintext (no TLS). Set when the broker
 	// has tls.enable=true in frontier.yaml.
 	//
-	// env: ONGRID_EDGE_TLS_CA_FILE; default empty.
+	// env: NEXUS_HILBERT_EDGE_TLS_CA_FILE; default empty.
 	TLSCAFile string
 
 	// TLSServerName overrides the TLS SNI / cert verification name.
 	// Set when dialing by IP but the broker cert uses a DNS name.
 	//
-	// env: ONGRID_EDGE_TLS_SERVER_NAME; default empty.
+	// env: NEXUS_HILBERT_EDGE_TLS_SERVER_NAME; default empty.
 	TLSServerName string
 
 	// TLSRequired records that this edge was installed with TLS enabled
-	// (installer writes ONGRID_EDGE_TLS_REQUIRED=1 next to the CA path).
+	// (installer writes NEXUS_HILBERT_EDGE_TLS_REQUIRED=1 next to the CA path).
 	// When true, a missing TLSCAFile is a hard startup error instead of
 	// a silent plaintext fallback — the tunnel credential channel must
 	// never downgrade to cleartext unnoticed.
 	//
-	// env: ONGRID_EDGE_TLS_REQUIRED; default false.
+	// env: NEXUS_HILBERT_EDGE_TLS_REQUIRED; default false.
 	TLSRequired bool
 
 	// SecretsFile is the path to the DPAPI-encrypted secrets.enc. When
@@ -511,7 +510,7 @@ type EdgeConfig struct {
 	// DPAPI. When the file is missing or decryption fails, fall back to
 	// SecretKey (env var).
 	//
-	// env: ONGRID_EDGE_SECRETS_FILE; default empty (the platform default
+	// env: NEXUS_HILBERT_EDGE_SECRETS_FILE; default empty (the platform default
 	// from defaultSecretsFile() in paths_{windows,linux}.go applies).
 	SecretsFile string
 }
@@ -521,44 +520,44 @@ type EdgeConfig struct {
 // for future validation (e.g. required fields).
 func Load() (*Config, error) {
 	c := &Config{
-		HTTPAddr:                getEnv("ONGRID_HTTP_ADDR", ":8080"),
-		MetricsAddr:             getEnv("ONGRID_METRICS_ADDR", ":9100"),
-		TunnelAddr:              getEnv("ONGRID_TUNNEL_ADDR", ":40012"),
-		PublicURL:               getEnv("ONGRID_PUBLIC_URL", ""),
-		K8sEventRetention:       getEnvDuration("ONGRID_K8S_EVENT_RETENTION", 24*time.Hour),
-		K8sEventMaxPerCluster:   getEnvInt("ONGRID_K8S_EVENT_MAX_PER_CLUSTER", 5000),
-		K8sEventCleanupInterval: getEnvDuration("ONGRID_K8S_EVENT_CLEANUP_INTERVAL", time.Hour),
-		Logs:                    LogsConfig{URL: getOptionalURL("ONGRID_LOG_QUERY_URL", "http://loki:3100")},
-		Traces:                  TracesConfig{URL: getOptionalURL("ONGRID_TRACE_QUERY_URL", "http://tempo:3200")},
-		Profiles:                ProfilesConfig{URL: getOptionalURL("ONGRID_PROFILE_QUERY_URL", "http://pyroscope:4040")},
+		HTTPAddr:                getEnv("NEXUS_HILBERT_HTTP_ADDR", ":8080"),
+		MetricsAddr:             getEnv("NEXUS_HILBERT_METRICS_ADDR", ":9100"),
+		TunnelAddr:              getEnv("NEXUS_HILBERT_TUNNEL_ADDR", ":40012"),
+		PublicURL:               getEnv("NEXUS_HILBERT_PUBLIC_URL", ""),
+		K8sEventRetention:       getEnvDuration("NEXUS_HILBERT_K8S_EVENT_RETENTION", 24*time.Hour),
+		K8sEventMaxPerCluster:   getEnvInt("NEXUS_HILBERT_K8S_EVENT_MAX_PER_CLUSTER", 5000),
+		K8sEventCleanupInterval: getEnvDuration("NEXUS_HILBERT_K8S_EVENT_CLEANUP_INTERVAL", time.Hour),
+		Logs:                    LogsConfig{URL: getOptionalURL("NEXUS_HILBERT_LOG_QUERY_URL", "http://loki:3100")},
+		Traces:                  TracesConfig{URL: getOptionalURL("NEXUS_HILBERT_TRACE_QUERY_URL", "http://tempo:3200")},
+		Profiles:                ProfilesConfig{URL: getOptionalURL("NEXUS_HILBERT_PROFILE_QUERY_URL", "http://pyroscope:4040")},
 		FileStorage: CMDBFileStorageConfig{
-			LocalDir:           getEnv("ONGRID_CMDB_FILE_DIR", legacyDir("/var/lib/nexus-hilbert/cmdb-files", "/var/lib/ongrid/cmdb-files")),
-			Backend:            getEnv("ONGRID_CMDB_FILE_BACKEND", "local"),
-			S3EndpointURL:      getEnv("ONGRID_CMDB_S3_ENDPOINT_URL", ""),
-			S3AccessKey:        getEnv("ONGRID_CMDB_S3_ACCESS_KEY", ""),
-			S3SecretKey:        getEnv("ONGRID_CMDB_S3_SECRET_KEY", ""),
-			S3BucketName:       getEnv("ONGRID_CMDB_S3_BUCKET_NAME", "cmdb-files"),
-			S3Region:           getEnv("ONGRID_CMDB_S3_REGION", "us-east-1"),
-			S3UseSSL:           getEnvBool("ONGRID_CMDB_S3_USE_SSL", true),
-			PreviewURL:         getEnv("ONGRID_CMDB_FILE_PREVIEW_URL", ""),
-			FileFetchBaseURL:   getEnv("ONGRID_CMDB_FILE_FETCH_BASE_URL", ""),
-			PreviewInternalURL: getEnv("ONGRID_CMDB_FILE_PREVIEW_INTERNAL_URL", ""),
-			MaxFileSizeMB:      getEnvInt("ONGRID_CMDB_FILE_MAX_MB", 50),
+			LocalDir:           getEnv("NEXUS_HILBERT_CMDB_FILE_DIR", "/var/lib/nexus-hilbert/cmdb-files"),
+			Backend:            getEnv("NEXUS_HILBERT_CMDB_FILE_BACKEND", "local"),
+			S3EndpointURL:      getEnv("NEXUS_HILBERT_CMDB_S3_ENDPOINT_URL", ""),
+			S3AccessKey:        getEnv("NEXUS_HILBERT_CMDB_S3_ACCESS_KEY", ""),
+			S3SecretKey:        getEnv("NEXUS_HILBERT_CMDB_S3_SECRET_KEY", ""),
+			S3BucketName:       getEnv("NEXUS_HILBERT_CMDB_S3_BUCKET_NAME", "cmdb-files"),
+			S3Region:           getEnv("NEXUS_HILBERT_CMDB_S3_REGION", "us-east-1"),
+			S3UseSSL:           getEnvBool("NEXUS_HILBERT_CMDB_S3_USE_SSL", true),
+			PreviewURL:         getEnv("NEXUS_HILBERT_CMDB_FILE_PREVIEW_URL", ""),
+			FileFetchBaseURL:   getEnv("NEXUS_HILBERT_CMDB_FILE_FETCH_BASE_URL", ""),
+			PreviewInternalURL: getEnv("NEXUS_HILBERT_CMDB_FILE_PREVIEW_INTERNAL_URL", ""),
+			MaxFileSizeMB:      getEnvInt("NEXUS_HILBERT_CMDB_FILE_MAX_MB", 50),
 		},
 		CMDB: CMDBConfig{
-			APIURL: strings.TrimSpace(getEnv("ONGRID_CMDB_API_URL", "")),
+			APIURL: strings.TrimSpace(getEnv("NEXUS_HILBERT_CMDB_API_URL", "")),
 		},
 		PacketCapture: PacketCaptureConfig{
-			RawDir:                      getEnv("ONGRID_PACKET_CAPTURE_RAW_DIR", ""),
-			ParserURL:                   getEnv("ONGRID_PACKET_PARSER_URL", ""),
-			ParserArtifactBaseURL:       getEnv("ONGRID_PACKET_PARSER_ARTIFACT_BASE_URL", ""),
-			ParserTokenSecret:           getEnv("ONGRID_PACKET_PARSER_TOKEN_SECRET", ""),
-			ParserManagerPrivateKeyFile: getEnv("ONGRID_PACKET_PARSER_MANAGER_PRIVATE_KEY_FILE", ""),
-			ParserCAFile:                getEnv("ONGRID_PACKET_PARSER_CA_FILE", ""),
-			ParserTimeout:               getEnvDuration("ONGRID_PACKET_PARSER_TIMEOUT", 2*time.Minute),
-			ParserMaxPackets:            uint64(getEnvInt("ONGRID_PACKET_PARSER_MAX_PACKETS", 1000)),
-			ParserMaxBytes:              uint64(getEnvInt("ONGRID_PACKET_PARSER_MAX_BYTES", 64<<20)),
-			ParserIncludeHex:            getEnvBool("ONGRID_PACKET_PARSER_INCLUDE_HEX", true),
+			RawDir:                      getEnv("NEXUS_HILBERT_PACKET_CAPTURE_RAW_DIR", ""),
+			ParserURL:                   getEnv("NEXUS_HILBERT_PACKET_PARSER_URL", ""),
+			ParserArtifactBaseURL:       getEnv("NEXUS_HILBERT_PACKET_PARSER_ARTIFACT_BASE_URL", ""),
+			ParserTokenSecret:           getEnv("NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET", ""),
+			ParserManagerPrivateKeyFile: getEnv("NEXUS_HILBERT_PACKET_PARSER_MANAGER_PRIVATE_KEY_FILE", ""),
+			ParserCAFile:                getEnv("NEXUS_HILBERT_PACKET_PARSER_CA_FILE", ""),
+			ParserTimeout:               getEnvDuration("NEXUS_HILBERT_PACKET_PARSER_TIMEOUT", 2*time.Minute),
+			ParserMaxPackets:            uint64(getEnvInt("NEXUS_HILBERT_PACKET_PARSER_MAX_PACKETS", 1000)),
+			ParserMaxBytes:              uint64(getEnvInt("NEXUS_HILBERT_PACKET_PARSER_MAX_BYTES", 64<<20)),
+			ParserIncludeHex:            getEnvBool("NEXUS_HILBERT_PACKET_PARSER_INCLUDE_HEX", true),
 		},
 	}
 
@@ -569,19 +568,19 @@ func Load() (*Config, error) {
 		}
 	}
 
-	c.DB.Dialect = getEnv("ONGRID_DB_DIALECT", "mysql")
+	c.DB.Dialect = getEnv("NEXUS_HILBERT_DB_DIALECT", "mysql")
 	c.DB.DSN = getEnv(
-		"ONGRID_DB_DSN",
+		"NEXUS_HILBERT_DB_DSN",
 		"nexus_hilbert:nexus_hilbert@tcp(127.0.0.1:3306)/nexus_hilbert?parseTime=true&charset=utf8mb4&loc=Local",
 	)
-	c.DB.Path = getEnv("ONGRID_DB_PATH", legacyFile("./data/nexus_hilbert.db", "./data/ongrid.db"))
+	c.DB.Path = getEnv("NEXUS_HILBERT_DB_PATH", "./data/nexus_hilbert.db")
 	for _, pool := range []struct {
 		key      string
 		value    *int
 		fallback int
 	}{
-		{"ONGRID_DB_MAX_OPEN_CONNS", &c.DB.MaxOpenConns, DefaultDBMaxOpenConns},
-		{"ONGRID_DB_MAX_IDLE_CONNS", &c.DB.MaxIdleConns, DefaultDBMaxIdleConns},
+		{"NEXUS_HILBERT_DB_MAX_OPEN_CONNS", &c.DB.MaxOpenConns, DefaultDBMaxOpenConns},
+		{"NEXUS_HILBERT_DB_MAX_IDLE_CONNS", &c.DB.MaxIdleConns, DefaultDBMaxIdleConns},
 	} {
 		*pool.value = pool.fallback
 		if raw := os.Getenv(pool.key); raw != "" {
@@ -593,119 +592,119 @@ func Load() (*Config, error) {
 		}
 	}
 
-	c.JWT.Secret = getEnv("ONGRID_JWT_SECRET", "dev-insecure-secret-change-me")
-	c.JWT.AccessTTL = getEnvDuration("ONGRID_JWT_ACCESS_TTL", 15*time.Minute)
-	c.JWT.RefreshTTL = getEnvDuration("ONGRID_JWT_REFRESH_TTL", 7*24*time.Hour)
+	c.JWT.Secret = getEnv("NEXUS_HILBERT_JWT_SECRET", "dev-insecure-secret-change-me")
+	c.JWT.AccessTTL = getEnvDuration("NEXUS_HILBERT_JWT_ACCESS_TTL", 15*time.Minute)
+	c.JWT.RefreshTTL = getEnvDuration("NEXUS_HILBERT_JWT_REFRESH_TTL", 7*24*time.Hour)
 
-	c.OpenAI.APIKey = getEnv("ONGRID_OPENAI_API_KEY", "")
-	c.OpenAI.Model = getEnv("ONGRID_OPENAI_MODEL", "gpt-5.4")
-	c.OpenAI.BaseURL = getEnv("ONGRID_OPENAI_BASE_URL", "")
+	c.OpenAI.APIKey = getEnv("NEXUS_HILBERT_OPENAI_API_KEY", "")
+	c.OpenAI.Model = getEnv("NEXUS_HILBERT_OPENAI_MODEL", "gpt-5.4")
+	c.OpenAI.BaseURL = getEnv("NEXUS_HILBERT_OPENAI_BASE_URL", "")
 
 	// Multi-provider LLM config (HLD: ChatInput model selector). Each
 	// provider is gated by its own API key — empty key = provider not
 	// surfaced to the SPA's selector. BaseURL defaults are pre-baked at
 	// the wiring site so operators can drop in just the API key.
-	c.LLM.Anthropic.APIKey = getEnv("ONGRID_ANTHROPIC_API_KEY", "")
-	c.LLM.Anthropic.Model = getEnv("ONGRID_ANTHROPIC_MODEL", "claude-sonnet-4-6")
-	c.LLM.Anthropic.BaseURL = getEnv("ONGRID_ANTHROPIC_BASE_URL", "")
-	c.LLM.Anthropic.Models = splitProviderModels(getEnv("ONGRID_ANTHROPIC_MODELS", "claude-opus-4-7,claude-sonnet-4-6,claude-haiku-4-5"))
-	c.LLM.Zhipu.APIKey = getEnv("ONGRID_ZHIPU_API_KEY", "")
-	c.LLM.Zhipu.Model = getEnv("ONGRID_ZHIPU_MODEL", "glm-4.7")
-	c.LLM.Zhipu.BaseURL = getEnv("ONGRID_ZHIPU_BASE_URL", "")
-	c.LLM.Zhipu.Models = splitProviderModels(getEnv("ONGRID_ZHIPU_MODELS", "glm-5.1,glm-5,glm-4.7,glm-4.7-flash"))
-	c.LLM.Gemini.APIKey = getEnv("ONGRID_GEMINI_API_KEY", "")
-	c.LLM.Gemini.Model = getEnv("ONGRID_GEMINI_MODEL", "gemini-2.5-pro")
-	c.LLM.Gemini.BaseURL = getEnv("ONGRID_GEMINI_BASE_URL", "")
-	c.LLM.Gemini.Models = splitProviderModels(getEnv("ONGRID_GEMINI_MODELS", "gemini-3.5-flash,gemini-2.5-pro,gemini-2.5-flash"))
-	c.LLM.DeepSeek.APIKey = getEnv("ONGRID_DEEPSEEK_API_KEY", "")
-	c.LLM.DeepSeek.Model = getEnv("ONGRID_DEEPSEEK_MODEL", "deepseek-v4-flash")
-	c.LLM.DeepSeek.BaseURL = getEnv("ONGRID_DEEPSEEK_BASE_URL", "")
-	c.LLM.DeepSeek.Models = splitProviderModels(getEnv("ONGRID_DEEPSEEK_MODELS", "deepseek-v4-pro,deepseek-v4-flash,deepseek-reasoner"))
-	c.LLM.Kimi.APIKey = getEnv("ONGRID_KIMI_API_KEY", "")
-	c.LLM.Kimi.Model = getEnv("ONGRID_KIMI_MODEL", "kimi-k2.6")
-	c.LLM.Kimi.BaseURL = getEnv("ONGRID_KIMI_BASE_URL", "")
-	c.LLM.Kimi.Models = splitProviderModels(getEnv("ONGRID_KIMI_MODELS", "kimi-k2.6,kimi-k2.5,moonshot-v1-128k"))
-	c.LLM.MiniMax.APIKey = getEnv("ONGRID_MINIMAX_API_KEY", "")
-	c.LLM.MiniMax.Model = getEnv("ONGRID_MINIMAX_MODEL", "MiniMax-M2.7")
-	c.LLM.MiniMax.BaseURL = getEnv("ONGRID_MINIMAX_BASE_URL", "")
-	c.LLM.MiniMax.Models = splitProviderModels(getEnv("ONGRID_MINIMAX_MODELS", "MiniMax-M2.7,MiniMax-M2.7-highspeed,MiniMax-M2.5"))
-	c.LLM.Xiaomi.APIKey = getEnv("ONGRID_XIAOMI_API_KEY", "")
-	c.LLM.Xiaomi.Model = getEnv("ONGRID_XIAOMI_MODEL", "mimo-v2.5-pro")
-	c.LLM.Xiaomi.BaseURL = getEnv("ONGRID_XIAOMI_BASE_URL", "")
-	c.LLM.Xiaomi.Models = splitProviderModels(getEnv("ONGRID_XIAOMI_MODELS", "mimo-v2.5-pro,mimo-v2.5"))
-	c.LLM.Default = getEnv("ONGRID_LLM_DEFAULT_PROVIDER", "")
-	c.LLM.DailyTokenLimit = getEnvInt("ONGRID_LLM_DAILY_TOKEN_LIMIT", 0)
+	c.LLM.Anthropic.APIKey = getEnv("NEXUS_HILBERT_ANTHROPIC_API_KEY", "")
+	c.LLM.Anthropic.Model = getEnv("NEXUS_HILBERT_ANTHROPIC_MODEL", "claude-sonnet-4-6")
+	c.LLM.Anthropic.BaseURL = getEnv("NEXUS_HILBERT_ANTHROPIC_BASE_URL", "")
+	c.LLM.Anthropic.Models = splitProviderModels(getEnv("NEXUS_HILBERT_ANTHROPIC_MODELS", "claude-opus-4-7,claude-sonnet-4-6,claude-haiku-4-5"))
+	c.LLM.Zhipu.APIKey = getEnv("NEXUS_HILBERT_ZHIPU_API_KEY", "")
+	c.LLM.Zhipu.Model = getEnv("NEXUS_HILBERT_ZHIPU_MODEL", "glm-4.7")
+	c.LLM.Zhipu.BaseURL = getEnv("NEXUS_HILBERT_ZHIPU_BASE_URL", "")
+	c.LLM.Zhipu.Models = splitProviderModels(getEnv("NEXUS_HILBERT_ZHIPU_MODELS", "glm-5.1,glm-5,glm-4.7,glm-4.7-flash"))
+	c.LLM.Gemini.APIKey = getEnv("NEXUS_HILBERT_GEMINI_API_KEY", "")
+	c.LLM.Gemini.Model = getEnv("NEXUS_HILBERT_GEMINI_MODEL", "gemini-2.5-pro")
+	c.LLM.Gemini.BaseURL = getEnv("NEXUS_HILBERT_GEMINI_BASE_URL", "")
+	c.LLM.Gemini.Models = splitProviderModels(getEnv("NEXUS_HILBERT_GEMINI_MODELS", "gemini-3.5-flash,gemini-2.5-pro,gemini-2.5-flash"))
+	c.LLM.DeepSeek.APIKey = getEnv("NEXUS_HILBERT_DEEPSEEK_API_KEY", "")
+	c.LLM.DeepSeek.Model = getEnv("NEXUS_HILBERT_DEEPSEEK_MODEL", "deepseek-v4-flash")
+	c.LLM.DeepSeek.BaseURL = getEnv("NEXUS_HILBERT_DEEPSEEK_BASE_URL", "")
+	c.LLM.DeepSeek.Models = splitProviderModels(getEnv("NEXUS_HILBERT_DEEPSEEK_MODELS", "deepseek-v4-pro,deepseek-v4-flash,deepseek-reasoner"))
+	c.LLM.Kimi.APIKey = getEnv("NEXUS_HILBERT_KIMI_API_KEY", "")
+	c.LLM.Kimi.Model = getEnv("NEXUS_HILBERT_KIMI_MODEL", "kimi-k2.6")
+	c.LLM.Kimi.BaseURL = getEnv("NEXUS_HILBERT_KIMI_BASE_URL", "")
+	c.LLM.Kimi.Models = splitProviderModels(getEnv("NEXUS_HILBERT_KIMI_MODELS", "kimi-k2.6,kimi-k2.5,moonshot-v1-128k"))
+	c.LLM.MiniMax.APIKey = getEnv("NEXUS_HILBERT_MINIMAX_API_KEY", "")
+	c.LLM.MiniMax.Model = getEnv("NEXUS_HILBERT_MINIMAX_MODEL", "MiniMax-M2.7")
+	c.LLM.MiniMax.BaseURL = getEnv("NEXUS_HILBERT_MINIMAX_BASE_URL", "")
+	c.LLM.MiniMax.Models = splitProviderModels(getEnv("NEXUS_HILBERT_MINIMAX_MODELS", "MiniMax-M2.7,MiniMax-M2.7-highspeed,MiniMax-M2.5"))
+	c.LLM.Xiaomi.APIKey = getEnv("NEXUS_HILBERT_XIAOMI_API_KEY", "")
+	c.LLM.Xiaomi.Model = getEnv("NEXUS_HILBERT_XIAOMI_MODEL", "mimo-v2.5-pro")
+	c.LLM.Xiaomi.BaseURL = getEnv("NEXUS_HILBERT_XIAOMI_BASE_URL", "")
+	c.LLM.Xiaomi.Models = splitProviderModels(getEnv("NEXUS_HILBERT_XIAOMI_MODELS", "mimo-v2.5-pro,mimo-v2.5"))
+	c.LLM.Default = getEnv("NEXUS_HILBERT_LLM_DEFAULT_PROVIDER", "")
+	c.LLM.DailyTokenLimit = getEnvInt("NEXUS_HILBERT_LLM_DAILY_TOKEN_LIMIT", 0)
 
-	c.Admin.Email = getEnv("ONGRID_ADMIN_EMAIL", "")
-	c.Admin.Password = getEnv("ONGRID_ADMIN_PASSWORD", "")
+	c.Admin.Email = getEnv("NEXUS_HILBERT_ADMIN_EMAIL", "")
+	c.Admin.Password = getEnv("NEXUS_HILBERT_ADMIN_PASSWORD", "")
 
-	c.Edge.CloudAddr = getEnv("ONGRID_EDGE_CLOUD_ADDR", "127.0.0.1:40012")
-	c.Edge.AccessKey = getEnv("ONGRID_EDGE_ACCESS_KEY", "")
-	c.Edge.SecretKey = getEnv("ONGRID_EDGE_SECRET_KEY", "")
-	c.Edge.CollectorMode = getEnv("ONGRID_EDGE_COLLECTOR_MODE", "off")
-	c.Edge.ScrapeConfigFile = getEnv("ONGRID_EDGE_SCRAPE_CONFIG_FILE", "/etc/nexus-hilbert/scrape.yaml")
-	c.Edge.CollectorInterval = getEnvDuration("ONGRID_EDGE_COLLECTOR_INTERVAL", 10*time.Second)
-	c.Edge.TLSCAFile = getEnv("ONGRID_EDGE_TLS_CA_FILE", "")
-	c.Edge.TLSServerName = getEnv("ONGRID_EDGE_TLS_SERVER_NAME", "")
-	c.Edge.TLSRequired = getEnvBool("ONGRID_EDGE_TLS_REQUIRED", false)
-	c.Edge.SecretsFile = getEnv("ONGRID_EDGE_SECRETS_FILE", "")
+	c.Edge.CloudAddr = getEnv("NEXUS_HILBERT_EDGE_CLOUD_ADDR", "127.0.0.1:40012")
+	c.Edge.AccessKey = getEnv("NEXUS_HILBERT_EDGE_ACCESS_KEY", "")
+	c.Edge.SecretKey = getEnv("NEXUS_HILBERT_EDGE_SECRET_KEY", "")
+	c.Edge.CollectorMode = getEnv("NEXUS_HILBERT_EDGE_COLLECTOR_MODE", "off")
+	c.Edge.ScrapeConfigFile = getEnv("NEXUS_HILBERT_EDGE_SCRAPE_CONFIG_FILE", "/etc/nexus-hilbert/scrape.yaml")
+	c.Edge.CollectorInterval = getEnvDuration("NEXUS_HILBERT_EDGE_COLLECTOR_INTERVAL", 10*time.Second)
+	c.Edge.TLSCAFile = getEnv("NEXUS_HILBERT_EDGE_TLS_CA_FILE", "")
+	c.Edge.TLSServerName = getEnv("NEXUS_HILBERT_EDGE_TLS_SERVER_NAME", "")
+	c.Edge.TLSRequired = getEnvBool("NEXUS_HILBERT_EDGE_TLS_REQUIRED", false)
+	c.Edge.SecretsFile = getEnv("NEXUS_HILBERT_EDGE_SECRETS_FILE", "")
 
-	c.FrontierClient.Addr = getEnv("ONGRID_FRONTIER_ADDR", "frontier:40011")
-	c.FrontierClient.ServiceName = getEnv("ONGRID_FRONTIER_SERVICE_NAME", "nexus-hilbert-manager")
-	c.FrontierClient.Disabled = getEnvBool("ONGRID_FRONTIER_DISABLED", false)
+	c.FrontierClient.Addr = getEnv("NEXUS_HILBERT_FRONTIER_ADDR", "frontier:40011")
+	c.FrontierClient.ServiceName = getEnv("NEXUS_HILBERT_FRONTIER_SERVICE_NAME", "nexus-hilbert-manager")
+	c.FrontierClient.Disabled = getEnvBool("NEXUS_HILBERT_FRONTIER_DISABLED", false)
 
-	c.Prom.Enabled = getEnvBool("ONGRID_PROM_ENABLED", false)
-	c.Prom.URL = getEnv("ONGRID_PROM_URL", "http://prometheus:9090")
-	c.Prom.RemoteWriteURL = getEnv("ONGRID_PROM_REMOTE_WRITE_URL", "")
-	c.Prom.QueryURL = getEnv("ONGRID_PROM_QUERY_URL", "")
-	c.Prom.TLSInsecure = getEnvBool("ONGRID_PROM_TLS_INSECURE", false)
-	c.Prom.TLSCAPath = getEnv("ONGRID_PROM_TLS_CA_FILE", "")
-	c.Grafana.InternalRootURL = getEnv("ONGRID_GRAFANA_INTERNAL_URL", "http://grafana:3000/grafana")
-	c.Grafana.BootstrapUser = getEnv("ONGRID_GRAFANA_BOOTSTRAP_USER", "admin")
-	c.Grafana.BootstrapPassword = getEnv("ONGRID_GRAFANA_BOOTSTRAP_PASSWORD", "")
-	c.Grafana.TLSInsecure = getEnvBool("ONGRID_GRAFANA_TLS_INSECURE", false)
+	c.Prom.Enabled = getEnvBool("NEXUS_HILBERT_PROM_ENABLED", false)
+	c.Prom.URL = getEnv("NEXUS_HILBERT_PROM_URL", "http://prometheus:9090")
+	c.Prom.RemoteWriteURL = getEnv("NEXUS_HILBERT_PROM_REMOTE_WRITE_URL", "")
+	c.Prom.QueryURL = getEnv("NEXUS_HILBERT_PROM_QUERY_URL", "")
+	c.Prom.TLSInsecure = getEnvBool("NEXUS_HILBERT_PROM_TLS_INSECURE", false)
+	c.Prom.TLSCAPath = getEnv("NEXUS_HILBERT_PROM_TLS_CA_FILE", "")
+	c.Grafana.InternalRootURL = getEnv("NEXUS_HILBERT_GRAFANA_INTERNAL_URL", "http://grafana:3000/grafana")
+	c.Grafana.BootstrapUser = getEnv("NEXUS_HILBERT_GRAFANA_BOOTSTRAP_USER", "admin")
+	c.Grafana.BootstrapPassword = getEnv("NEXUS_HILBERT_GRAFANA_BOOTSTRAP_PASSWORD", "")
+	c.Grafana.TLSInsecure = getEnvBool("NEXUS_HILBERT_GRAFANA_TLS_INSECURE", false)
 
 	// Default ON: notifications are allowed out of the box, so any channel
 	// the operator configures (UI or env) delivers without flipping a
 	// master switch. Per-channel env enables (Slack/Feishu/... below) stay
 	// OFF by default on purpose — seeding an enabled-but-URL-less channel
 	// would clutter the UI; UI-created channels carry their own enabled flag.
-	c.Notification.Enabled = getEnvBool("ONGRID_NOTIFY_ENABLED", true)
+	c.Notification.Enabled = getEnvBool("NEXUS_HILBERT_NOTIFY_ENABLED", true)
 	// Default channels list defaults empty — operators can pin specific
 	// channel names per env if desired. The legacy "log" entry was
 	// removed alongside the log channel type.
-	c.Notification.DefaultChannels = getEnvCSV("ONGRID_NOTIFY_DEFAULT_CHANNELS", nil)
-	c.Notification.Timeout = getEnvDuration("ONGRID_NOTIFY_TIMEOUT", 10*time.Second)
-	c.Notification.Webhook.Enabled = getEnvBool("ONGRID_NOTIFY_WEBHOOK_ENABLED", false)
-	c.Notification.Webhook.Name = getEnv("ONGRID_NOTIFY_WEBHOOK_NAME", "webhook")
-	c.Notification.Webhook.URL = getEnv("ONGRID_NOTIFY_WEBHOOK_URL", "")
-	c.Notification.Webhook.Secret = getEnv("ONGRID_NOTIFY_WEBHOOK_SECRET", "")
-	c.Notification.Slack.Enabled = getEnvBool("ONGRID_NOTIFY_SLACK_ENABLED", false)
-	c.Notification.Slack.Name = getEnv("ONGRID_NOTIFY_SLACK_NAME", "slack")
-	c.Notification.Slack.URL = getEnv("ONGRID_NOTIFY_SLACK_WEBHOOK_URL", "")
-	c.Notification.Feishu.Enabled = getEnvBool("ONGRID_NOTIFY_FEISHU_ENABLED", false)
-	c.Notification.Feishu.Name = getEnv("ONGRID_NOTIFY_FEISHU_NAME", "feishu")
-	c.Notification.Feishu.URL = getEnv("ONGRID_NOTIFY_FEISHU_WEBHOOK_URL", "")
-	c.Notification.Feishu.Secret = getEnv("ONGRID_NOTIFY_FEISHU_SECRET", "")
-	c.Notification.DingTalk.Enabled = getEnvBool("ONGRID_NOTIFY_DINGTALK_ENABLED", false)
-	c.Notification.DingTalk.Name = getEnv("ONGRID_NOTIFY_DINGTALK_NAME", "dingtalk")
-	c.Notification.DingTalk.URL = getEnv("ONGRID_NOTIFY_DINGTALK_WEBHOOK_URL", "")
-	c.Notification.DingTalk.Secret = getEnv("ONGRID_NOTIFY_DINGTALK_SECRET", "")
+	c.Notification.DefaultChannels = getEnvCSV("NEXUS_HILBERT_NOTIFY_DEFAULT_CHANNELS", nil)
+	c.Notification.Timeout = getEnvDuration("NEXUS_HILBERT_NOTIFY_TIMEOUT", 10*time.Second)
+	c.Notification.Webhook.Enabled = getEnvBool("NEXUS_HILBERT_NOTIFY_WEBHOOK_ENABLED", false)
+	c.Notification.Webhook.Name = getEnv("NEXUS_HILBERT_NOTIFY_WEBHOOK_NAME", "webhook")
+	c.Notification.Webhook.URL = getEnv("NEXUS_HILBERT_NOTIFY_WEBHOOK_URL", "")
+	c.Notification.Webhook.Secret = getEnv("NEXUS_HILBERT_NOTIFY_WEBHOOK_SECRET", "")
+	c.Notification.Slack.Enabled = getEnvBool("NEXUS_HILBERT_NOTIFY_SLACK_ENABLED", false)
+	c.Notification.Slack.Name = getEnv("NEXUS_HILBERT_NOTIFY_SLACK_NAME", "slack")
+	c.Notification.Slack.URL = getEnv("NEXUS_HILBERT_NOTIFY_SLACK_WEBHOOK_URL", "")
+	c.Notification.Feishu.Enabled = getEnvBool("NEXUS_HILBERT_NOTIFY_FEISHU_ENABLED", false)
+	c.Notification.Feishu.Name = getEnv("NEXUS_HILBERT_NOTIFY_FEISHU_NAME", "feishu")
+	c.Notification.Feishu.URL = getEnv("NEXUS_HILBERT_NOTIFY_FEISHU_WEBHOOK_URL", "")
+	c.Notification.Feishu.Secret = getEnv("NEXUS_HILBERT_NOTIFY_FEISHU_SECRET", "")
+	c.Notification.DingTalk.Enabled = getEnvBool("NEXUS_HILBERT_NOTIFY_DINGTALK_ENABLED", false)
+	c.Notification.DingTalk.Name = getEnv("NEXUS_HILBERT_NOTIFY_DINGTALK_NAME", "dingtalk")
+	c.Notification.DingTalk.URL = getEnv("NEXUS_HILBERT_NOTIFY_DINGTALK_WEBHOOK_URL", "")
+	c.Notification.DingTalk.Secret = getEnv("NEXUS_HILBERT_NOTIFY_DINGTALK_SECRET", "")
 
-	c.Alert.Enabled = getEnvBool("ONGRID_ALERT_ENABLED", true)
-	c.Alert.Cooldown = getEnvDuration("ONGRID_ALERT_COOLDOWN", 10*time.Minute)
-	c.Alert.CPUPercent = getEnvFloat("ONGRID_ALERT_CPU_PERCENT", 90)
-	c.Alert.MemPercent = getEnvFloat("ONGRID_ALERT_MEM_PERCENT", 90)
-	c.Alert.DiskUsedPercent = getEnvFloat("ONGRID_ALERT_DISK_USED_PERCENT", 90)
-	c.Alert.Load1 = getEnvFloat("ONGRID_ALERT_LOAD1", 0)
-	c.Alert.EvaluatorInterval = getEnvDuration("ONGRID_ALERT_EVAL_INTERVAL", 5*time.Minute)
-	c.Alert.EdgeOfflineThreshold = getEnvDuration("ONGRID_ALERT_EDGE_OFFLINE_THRESHOLD", 90*time.Second)
-	c.Alert.PromIngestFailLimit = getEnvInt("ONGRID_ALERT_PROM_INGEST_FAIL_LIMIT", 5)
+	c.Alert.Enabled = getEnvBool("NEXUS_HILBERT_ALERT_ENABLED", true)
+	c.Alert.Cooldown = getEnvDuration("NEXUS_HILBERT_ALERT_COOLDOWN", 10*time.Minute)
+	c.Alert.CPUPercent = getEnvFloat("NEXUS_HILBERT_ALERT_CPU_PERCENT", 90)
+	c.Alert.MemPercent = getEnvFloat("NEXUS_HILBERT_ALERT_MEM_PERCENT", 90)
+	c.Alert.DiskUsedPercent = getEnvFloat("NEXUS_HILBERT_ALERT_DISK_USED_PERCENT", 90)
+	c.Alert.Load1 = getEnvFloat("NEXUS_HILBERT_ALERT_LOAD1", 0)
+	c.Alert.EvaluatorInterval = getEnvDuration("NEXUS_HILBERT_ALERT_EVAL_INTERVAL", 5*time.Minute)
+	c.Alert.EdgeOfflineThreshold = getEnvDuration("NEXUS_HILBERT_ALERT_EDGE_OFFLINE_THRESHOLD", 90*time.Second)
+	c.Alert.PromIngestFailLimit = getEnvInt("NEXUS_HILBERT_ALERT_PROM_INGEST_FAIL_LIMIT", 5)
 
-	c.ExternalMCP.Enabled = getEnvBool("ONGRID_EXTERNAL_MCP_ENABLED", false)
-	c.ExternalMCP.WritesEnabled = getEnvBool("ONGRID_EXTERNAL_MCP_WRITES_ENABLED", false)
-	c.ExternalMCP.AllowedOrigins = getEnvCSV("ONGRID_EXTERNAL_MCP_ALLOWED_ORIGINS", nil)
-	c.Skills.ExternalDirs = getEnvCSV("ONGRID_SKILLS_EXTERNAL_DIRS", nil)
+	c.ExternalMCP.Enabled = getEnvBool("NEXUS_HILBERT_EXTERNAL_MCP_ENABLED", false)
+	c.ExternalMCP.WritesEnabled = getEnvBool("NEXUS_HILBERT_EXTERNAL_MCP_WRITES_ENABLED", false)
+	c.ExternalMCP.AllowedOrigins = getEnvCSV("NEXUS_HILBERT_EXTERNAL_MCP_ALLOWED_ORIGINS", nil)
+	c.Skills.ExternalDirs = getEnvCSV("NEXUS_HILBERT_SKILLS_EXTERNAL_DIRS", nil)
 
 	return c, nil
 }
@@ -718,16 +717,6 @@ func getEnvBool(key string, def bool) bool {
 
 func getEnv(key, def string) string {
 	return envcompat.Or(envcompat.Suffix(key), def)
-}
-
-func legacyDir(newPath, legacyPath string) string {
-	resolved, _ := pathcompat.ResolveDir(newPath, legacyPath)
-	return resolved
-}
-
-func legacyFile(newPath, legacyPath string) string {
-	resolved, _ := pathcompat.ResolveFile(newPath, legacyPath)
-	return resolved
 }
 
 func getOptionalURL(key, def string) string {

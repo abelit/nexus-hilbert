@@ -1,23 +1,12 @@
 package envcompat
 
 import (
-	"bytes"
-	"io"
-	"log/slog"
-	"strings"
 	"testing"
 	"time"
 )
 
-func TestMain(m *testing.M) {
-	slog.SetDefault(slog.New(slog.NewTextHandler(io.Discard, nil)))
-	m.Run()
-}
-
-func TestLookupPrefersNewOverLegacy(t *testing.T) {
-	resetWarningsForTest()
+func TestLookupReadsNewPrefix(t *testing.T) {
 	t.Setenv("NEXUS_HILBERT_PREFER", "new")
-	t.Setenv("ONGRID_PREFER", "old")
 
 	value, ok, source := Lookup("PREFER")
 	if value != "new" || !ok || source != "new" {
@@ -25,38 +14,25 @@ func TestLookupPrefersNewOverLegacy(t *testing.T) {
 	}
 }
 
-func TestLookupFallsBackToLegacy(t *testing.T) {
-	resetWarningsForTest()
+func TestLookupDoesNotReadLegacyPrefix(t *testing.T) {
 	t.Setenv("ONGRID_FALLBACK", "old")
 
 	value, ok, source := Lookup("FALLBACK")
-	if value != "old" || !ok || source != "legacy" {
-		t.Fatalf("Lookup = (%q, %v, %q), want (old, true, legacy)", value, ok, source)
-	}
-}
-
-func TestLookupDefault(t *testing.T) {
-	resetWarningsForTest()
-
-	value, ok, source := Lookup("NOT_SET_ANYWHERE")
 	if value != "" || ok || source != "default" {
 		t.Fatalf("Lookup = (%q, %v, %q), want (\"\", false, default)", value, ok, source)
 	}
 }
 
-func TestEmptyNewFallsBackToLegacy(t *testing.T) {
-	resetWarningsForTest()
+func TestLookupEmptyIsUnset(t *testing.T) {
 	t.Setenv("NEXUS_HILBERT_EMPTY", "")
-	t.Setenv("ONGRID_EMPTY", "old")
 
 	value, ok, source := Lookup("EMPTY")
-	if value != "old" || !ok || source != "legacy" {
-		t.Fatalf("Lookup = (%q, %v, %q), want (old, true, legacy)", value, ok, source)
+	if value != "" || ok || source != "default" {
+		t.Fatalf("Lookup = (%q, %v, %q), want (\"\", false, default)", value, ok, source)
 	}
 }
 
 func TestGetAndOr(t *testing.T) {
-	resetWarningsForTest()
 	t.Setenv("NEXUS_HILBERT_GET", "value")
 
 	if got := Get("GET"); got != "value" {
@@ -71,7 +47,6 @@ func TestGetAndOr(t *testing.T) {
 }
 
 func TestBoolAndBoolLoose(t *testing.T) {
-	resetWarningsForTest()
 	t.Setenv("NEXUS_HILBERT_BOOL", "true")
 	t.Setenv("NEXUS_HILBERT_LOOSE", "enabled")
 
@@ -87,7 +62,6 @@ func TestBoolAndBoolLoose(t *testing.T) {
 }
 
 func TestIntAndPositiveInt(t *testing.T) {
-	resetWarningsForTest()
 	t.Setenv("NEXUS_HILBERT_INT", "0")
 	t.Setenv("NEXUS_HILBERT_POSITIVE", "7")
 
@@ -106,17 +80,15 @@ func TestIntAndPositiveInt(t *testing.T) {
 }
 
 func TestLookupValue(t *testing.T) {
-	resetWarningsForTest()
-	t.Setenv("ONGRID_LOOKUP_VALUE", "legacy")
+	t.Setenv("NEXUS_HILBERT_LOOKUP_VALUE", "value")
 
 	value, ok := LookupValue("LOOKUP_VALUE")
-	if value != "legacy" || !ok {
-		t.Fatalf("LookupValue = (%q, %v), want (legacy, true)", value, ok)
+	if value != "value" || !ok {
+		t.Fatalf("LookupValue = (%q, %v), want (value, true)", value, ok)
 	}
 }
 
 func TestFloat(t *testing.T) {
-	resetWarningsForTest()
 	t.Setenv("NEXUS_HILBERT_FLOAT", "1.25")
 
 	if got := Float("FLOAT", 0); got != 1.25 {
@@ -125,7 +97,6 @@ func TestFloat(t *testing.T) {
 }
 
 func TestDurationAndPositiveDuration(t *testing.T) {
-	resetWarningsForTest()
 	t.Setenv("NEXUS_HILBERT_DUR", "30")
 	t.Setenv("NEXUS_HILBERT_NEG_DUR", "-1s")
 
@@ -138,7 +109,6 @@ func TestDurationAndPositiveDuration(t *testing.T) {
 }
 
 func TestCSV(t *testing.T) {
-	resetWarningsForTest()
 	t.Setenv("NEXUS_HILBERT_CSV", " a, b; c ,, ")
 
 	got := CSV("CSV", []string{"fallback"})
@@ -151,11 +121,13 @@ func TestCSV(t *testing.T) {
 			t.Fatalf("CSV = %#v, want %#v", got, want)
 		}
 	}
+	if got := CSV("MISSING_CSV", []string{"fallback"}); len(got) != 1 || got[0] != "fallback" {
+		t.Fatalf("CSV default = %#v, want [fallback]", got)
+	}
 }
 
 func TestSuffix(t *testing.T) {
 	cases := map[string]string{
-		"ONGRID_DATA_DIR":        "DATA_DIR",
 		"NEXUS_HILBERT_DATA_DIR": "DATA_DIR",
 		"DATA_DIR":               "DATA_DIR",
 	}
@@ -163,21 +135,5 @@ func TestSuffix(t *testing.T) {
 		if got := Suffix(in); got != want {
 			t.Fatalf("Suffix(%q) = %q, want %q", in, got, want)
 		}
-	}
-}
-
-func TestLegacyWarningOnce(t *testing.T) {
-	resetWarningsForTest()
-	var buf bytes.Buffer
-	old := slog.Default()
-	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
-	t.Cleanup(func() { slog.SetDefault(old) })
-
-	t.Setenv("ONGRID_WARN_ONCE", "x")
-	_ = Get("WARN_ONCE")
-	_ = Get("WARN_ONCE")
-
-	if n := strings.Count(buf.String(), "ONGRID_WARN_ONCE"); n != 1 {
-		t.Fatalf("legacy warning count = %d, want 1; log=%q", n, buf.String())
 	}
 }

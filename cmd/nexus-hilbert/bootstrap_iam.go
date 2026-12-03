@@ -31,7 +31,7 @@ func bootstrapIAM(rootCtx context.Context, cfg *config.Config, log *slog.Logger,
 	// iam wiring.
 	const insecureJWTSecret = "dev-insecure-secret-change-me"
 	if cfg.JWT.Secret == insecureJWTSecret {
-		log.Error("FATAL: ONGRID_JWT_SECRET is still the built-in default — refusing to start. Set a strong random secret (e.g. openssl rand -base64 32) in your environment.")
+		log.Error("FATAL: NEXUS_HILBERT_JWT_SECRET is still the built-in default — refusing to start. Set a strong random secret (e.g. openssl rand -base64 32) in your environment.")
 		return nil, fmt.Errorf("insecure JWT secret")
 	}
 	userRepo := iamdatauser.NewRepo(storage.db)
@@ -45,7 +45,7 @@ func bootstrapIAM(rootCtx context.Context, cfg *config.Config, log *slog.Logger,
 			log.Info("admin bootstrap check complete")
 		}
 	} else {
-		log.Warn("ONGRID_ADMIN_EMAIL / ONGRID_ADMIN_PASSWORD not set — no admin will be created on first run")
+		log.Warn("NEXUS_HILBERT_ADMIN_EMAIL / NEXUS_HILBERT_ADMIN_PASSWORD not set — no admin will be created on first run")
 	}
 
 	iamSvc := iamservice.New(userUC, log)

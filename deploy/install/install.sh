@@ -918,7 +918,7 @@ if [[ $EDGE_RECREATE_REQUIRED -eq 1 ]]; then
     log_info "recreating Manager, nginx and Collector to activate replaced assets"
     (
         cd "$INSTALL_DIR"
-        docker compose "${COMPOSE_ARGS[@]}" up -d --no-deps --force-recreate ongrid nginx profiles-gateway
+        docker compose "${COMPOSE_ARGS[@]}" up -d --no-deps --force-recreate nexus-hilbert-manager nginx profiles-gateway
     )
 fi
 
@@ -940,8 +940,8 @@ done
 printf '\n'
 if [[ $HEALTH_OK -eq 0 ]]; then
     log_warn "Nexus Hilbert manager or CMDB did not become healthy within 60s"
-    log_warn "check logs: docker compose -f $INSTALL_DIR/docker-compose.yml logs ongrid"
-    log_warn "             docker compose -f $INSTALL_DIR/docker-compose.yml logs ongrid-cmdb"
+    log_warn "check logs: docker compose -f $INSTALL_DIR/docker-compose.yml logs nexus-hilbert-manager"
+    log_warn "             docker compose -f $INSTALL_DIR/docker-compose.yml logs nexus-hilbert-cmdb"
     log_warn "             docker compose -f $INSTALL_DIR/docker-compose.yml logs nginx"
 fi
 
@@ -1017,6 +1017,6 @@ fi
 echo "${C_BOLD}Next steps:${C_RESET}"
 echo "  1. Service management:"
 echo "       sudo docker compose -f $INSTALL_DIR/docker-compose.yml logs -f ongrid"
-echo "       sudo docker compose -f $INSTALL_DIR/docker-compose.yml restart ongrid"
+echo "       sudo docker compose -f $INSTALL_DIR/docker-compose.yml restart nexus-hilbert-manager"
 echo ""
 echo "${C_BOLD}${C_CYAN}===============================================================${C_RESET}"

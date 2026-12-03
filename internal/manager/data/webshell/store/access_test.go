@@ -16,8 +16,8 @@ import (
 )
 
 func TestCredentialIsolationEncryptionAndHostPin(t *testing.T) {
-	t.Setenv("ONGRID_SECRET_KEY", "")
-	t.Setenv("ONGRID_JWT_SECRET", "test-persisted-random-jwt-secret")
+	t.Setenv("NEXUS_HILBERT_SECRET_KEY", "")
+	t.Setenv("NEXUS_HILBERT_JWT_SECRET", "test-persisted-random-jwt-secret")
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {
 		t.Fatal(err)
