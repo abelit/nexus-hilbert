@@ -63,6 +63,30 @@ func TestDecryptFallsBackToLegacyWhenJWTIsWeak(t *testing.T) {
 	}
 }
 
+// Regression: before the rebrand, the fixed fallback literal still named the
+// legacy ONGRID env prefix. Rows sealed back then (an install that had no real
+// secret yet) went unreadable when the literal was renamed, because Decrypt no
+// longer considers that key. A real dedicated key is configured here, matching
+// an upgraded install whose old rows predate it.
+func TestDecryptFallsBackToPreRebrandLegacyKey(t *testing.T) {
+	t.Setenv("NEXUS_HILBERT_SECRET_KEY", "a-real-dedicated-secret")
+	t.Setenv("NEXUS_HILBERT_JWT_SECRET", "change-me-to-a-long-random-string")
+	resetKeyForTest()
+	t.Cleanup(resetKeyForTest)
+
+	const plaintext = `{"preview_service":"kkfileview"}`
+	preRebrandKey := sha256.Sum256([]byte("ongrid-insecure-default-secret-key-set-ONGRID_SECRET_KEY"))
+	enc := sealWith(t, preRebrandKey, plaintext)
+
+	got, err := Decrypt(enc)
+	if err != nil {
+		t.Fatalf("Decrypt pre-rebrand legacy-key row = %v, want nil", err)
+	}
+	if got != plaintext {
+		t.Fatalf("Decrypt = %q, want %q", got, plaintext)
+	}
+}
+
 func TestEncryptDecryptRoundTrip(t *testing.T) {
 	cases := []string{"", "x", `{"secret_id":"AKID123","secret_key":"abc/def+ghi=="}`}
 	for _, in := range cases {

@@ -29,7 +29,12 @@ var (
 	keyWeak bool // true only when neither configured secret is usable
 )
 
-const legacyFallback = "ongrid-insecure-default-secret-key-set-NEXUS_HILBERT_SECRET_KEY"
+const (
+	legacyFallback = "ongrid-insecure-default-secret-key-set-NEXUS_HILBERT_SECRET_KEY"
+	// preRebrandLegacyFallback is the literal rows were sealed with before the
+	// rebrand renamed it. Decrypt-only: new writes never use this weak key.
+	preRebrandLegacyFallback = "ongrid-insecure-default-secret-key-set-ONGRID_SECRET_KEY"
+)
 
 // loadKey derives the 32-byte AES key from the configured secret source.
 func loadKey() {
@@ -120,11 +125,13 @@ func Decrypt(enc string) (string, error) {
 		// Only offer the JWT-derived key when the JWT secret is real. When it
 		// is weak, deriveKey returns the legacy key itself; adding it twice and
 		// deduping by "is this the JWT key" would skip the legacy candidate too.
-		candidates := make([][32]byte, 0, 2)
+		candidates := make([][32]byte, 0, 3)
 		if !jwtWeak {
 			candidates = append(candidates, jwtKey)
 		}
 		candidates = append(candidates, legacy)
+		// The rebrand renamed the fallback literal; old rows keep their key.
+		candidates = append(candidates, sha256.Sum256([]byte(preRebrandLegacyFallback)))
 		tried := map[[32]byte]bool{keyVal: true}
 		for _, candidate := range candidates {
 			if tried[candidate] {
