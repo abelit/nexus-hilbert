@@ -138,9 +138,10 @@ func (h *Handler) WithRuntime(evaluatorInterval, notifyCooldown time.Duration) *
 }
 
 // WithInvestigations wires the read-only investigation reader used by
-// GET /v1/alerts/incidents/{id}/investigation. nil keeps the endpoint
-// returning 404 — which is the correct "feature off" UX for
-// deployments without the investigator enabled.
+// GET /v1/alerts/incidents/{id}/investigation. It is only useful when
+// the write seam (WithInvestigationTrigger) is also wired: a manager
+// without the trigger reports the feature as disabled, because the SPA
+// could never act on a reader it sees.
 func (h *Handler) WithInvestigations(r InvestigationReader) *Handler {
 	h.investigations = r
 	return h
@@ -346,14 +347,18 @@ func (h *Handler) getIncident(w http.ResponseWriter, r *http.Request) {
 }
 
 // getIncidentInvestigation returns the InvestigationReport bound to
-// the incident. 404 when:
-//   - investigator not wired (h.investigations == nil)
-//   - no report yet for this incident (errs.ErrNotFound from the repo)
+// the incident. When the investigator is not enabled on this manager
+// (either seam unwired) it returns 200 {"status":"feature_disabled"} so
+// the SPA renders the "not enabled" note instead of a manual-trigger
+// CTA. Otherwise:
+//   - no report yet → {"status":"not_started"} (the SPA polls, then
+//     offers the manual trigger)
+//   - a report row → the report
 //
-// The SPA distinguishes the two cases by reading the response body —
-// nil-wired path returns {"status":"feature_disabled"} so the operator
-// sees a clear "投资分析未启用" badge instead of a misleading
-// "尚未生成" / "investigating..." spinner.
+// Both seams must be wired for the feature to count as enabled: the
+// write seam is the authoritative signal, and the read seam alone only
+// proves the table is reachable. Keeping the two endpoints in agreement
+// avoids advertising a trigger whose POST would answer 503.
 func (h *Handler) getIncidentInvestigation(w http.ResponseWriter, r *http.Request) {
 	caller, ok := callerFromRequest(r)
 	if !ok {
@@ -371,7 +376,7 @@ func (h *Handler) getIncidentInvestigation(w http.ResponseWriter, r *http.Reques
 		writeErr(w, err)
 		return
 	}
-	if h.investigations == nil {
+	if h.investigations == nil || h.investigationsTrigger == nil {
 		writeJSON(w, http.StatusOK, map[string]any{
 			"incident_id": id,
 			"status":      "feature_disabled",

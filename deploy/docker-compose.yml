@@ -187,6 +187,7 @@ services:
       HTTP_PROXY: ${HTTP_PROXY:-}
       HTTPS_PROXY: ${HTTPS_PROXY:-}
       NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,::1,mysql,qdrant,rustfs,grafana,prometheus,loki,tempo,pyroscope,kkfileview,searxng,frontier,nexus-hilbert-cmdb}
+      NEXUS_HILBERT_INVESTIGATOR_ENABLED: ${NEXUS_HILBERT_INVESTIGATOR_ENABLED:-true}
     # No ./data bind mount in MySQL mode (data lives in the mysql_data
     # named volume on the mysql service).
     # if switching to sqlite: add bind mount here

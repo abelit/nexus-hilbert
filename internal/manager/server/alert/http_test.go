@@ -11,6 +11,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/alert/investigator"
 	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 	svc "github.com/abelit/nexus-hilbert/internal/manager/service/alert"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
@@ -452,5 +453,75 @@ func TestListChannelsRequiresAuth(t *testing.T) {
 
 	if w.Code != http.StatusUnauthorized {
 		t.Fatalf("status = %d, want 401", w.Code)
+	}
+}
+
+// investigationReaderStub is the read seam used by the GET-investigation
+// handler. A manager built without the write seam (no trigger) must not
+// advertise not_started — the SPA would then offer a manual trigger whose
+// POST always 503s.
+type investigationReaderStub struct {
+	report *alertmodel.InvestigationReport
+	err    error
+}
+
+func (s *investigationReaderStub) GetByIncident(context.Context, uint64) (*alertmodel.InvestigationReport, error) {
+	return s.report, s.err
+}
+
+type investigationTriggerStub struct{}
+
+func (investigationTriggerStub) ForceEnqueue(context.Context, *alertmodel.Incident) error {
+	return nil
+}
+
+func (investigationTriggerStub) ForceEnqueueWith(context.Context, *alertmodel.Incident, investigator.EnqueueOpts) error {
+	return nil
+}
+
+func getInvestigationStatus(t *testing.T, h *Handler) (int, map[string]any) {
+	t.Helper()
+
+	router := buildRouter(h, &tenantctx.Tenant{UserID: 7, Role: "user"})
+	req := httptest.NewRequest(http.MethodGet, "/v1/alerts/incidents/9/investigation", nil)
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+
+	var body map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode body: %v (%s)", err, w.Body.String())
+	}
+	return w.Code, body
+}
+
+func TestGetIncidentInvestigationReportsFeatureDisabledWhenTriggerUnwired(t *testing.T) {
+	t.Parallel()
+
+	f := &fakeService{getIncidentResp: &svc.Incident{ID: 9}}
+	code, body := getInvestigationStatus(t,
+		NewHandler(f, f, f).WithInvestigations(&investigationReaderStub{err: errs.ErrNotFound}))
+
+	if code != http.StatusOK {
+		t.Fatalf("status = %d, body=%v", code, body)
+	}
+	if got := body["status"]; got != "feature_disabled" {
+		t.Fatalf("status = %v, want feature_disabled; body=%v", got, body)
+	}
+}
+
+func TestGetIncidentInvestigationNotStartedWhenEnabled(t *testing.T) {
+	t.Parallel()
+
+	f := &fakeService{getIncidentResp: &svc.Incident{ID: 9}}
+	code, body := getInvestigationStatus(t,
+		NewHandler(f, f, f).
+			WithInvestigations(&investigationReaderStub{err: errs.ErrNotFound}).
+			WithInvestigationTrigger(investigationTriggerStub{}))
+
+	if code != http.StatusOK {
+		t.Fatalf("status = %d, body=%v", code, body)
+	}
+	if got := body["status"]; got != "not_started" {
+		t.Fatalf("status = %v, want not_started; body=%v", got, body)
 	}
 }
