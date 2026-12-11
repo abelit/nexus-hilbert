@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import AccessKeysPage from './AccessKeys';
-import { createAccessKey, deleteAccessKey, listAccessKeys } from '@/api/accessKeys';
+import { createAccessKey, deleteAccessKey, listAccessKeys, updateAccessKey } from '@/api/accessKeys';
 
 vi.mock('@/api/accessKeys', () => ({
   createAccessKey: vi.fn(),
@@ -35,6 +35,7 @@ beforeEach(() => {
     secret_key: 'fixture-only-secret',
   });
   vi.mocked(deleteAccessKey).mockResolvedValue();
+  vi.mocked(updateAccessKey).mockResolvedValue({ item: key });
 });
 
 it('lists the AK, name, scopes and last use without exposing a secret', async () => {
@@ -154,4 +155,58 @@ it('offers creation from the empty state', async () => {
   await user.click(createButtons[createButtons.length - 1]);
   expect(screen.getByRole('dialog', { name: 'Create access key' })).toBeInTheDocument();
   expect(screen.getByRole('checkbox', { name: 'CMDB resources: Read' })).toBeChecked();
+});
+
+const localExpiry = (iso: string) => {
+  const date = new Date(iso);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
+};
+
+it('edits the name, scopes and expiry without rotating or showing a secret', async () => {
+  const user = userEvent.setup();
+  render(<AccessKeysPage />);
+  await screen.findByText('Consul sync');
+
+  await user.click(screen.getByRole('button', { name: 'Edit' }));
+  expect(screen.getByRole('dialog', { name: 'Edit access key' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Name')).toHaveValue('Consul sync');
+  expect(screen.queryByText('fixture-only-secret')).not.toBeInTheDocument();
+
+  await user.clear(screen.getByLabelText('Name'));
+  await user.type(screen.getByLabelText('Name'), 'Renamed sync');
+  await user.click(screen.getByRole('checkbox', { name: 'Logs: Read' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Traces: Read' }));
+  await user.click(screen.getByRole('combobox', { name: 'Expiry' }));
+  await user.click(await screen.findByRole('option', { name: '30 days' }));
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+
+  await waitFor(() => expect(updateAccessKey).toHaveBeenCalledTimes(1));
+  const [id, payload] = vi.mocked(updateAccessKey).mock.calls[0];
+  expect(id).toBe('test-public-id');
+  expect(payload.name).toBe('Renamed sync');
+  expect(payload.scopes).toContain('cmdb:read');
+  expect(payload.scopes).toContain('traces:read');
+  expect(payload.scopes).not.toContain('logs:read');
+  expect(payload.expires_at).not.toBeNull();
+  expect(screen.queryByText('fixture-only-secret')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Secret key (SK)')).not.toBeInTheDocument();
+  expect(await screen.findByRole('status')).toHaveTextContent('Changes saved.');
+  expect(listAccessKeys).toHaveBeenCalledTimes(2);
+});
+
+it('prefills an existing expiry when editing', async () => {
+  const user = userEvent.setup();
+  const expiring = { ...key, expires_at: '2099-01-01T12:00:00Z' };
+  vi.mocked(listAccessKeys).mockResolvedValue({ items: [expiring], total: 1, scopes: list.scopes });
+  render(<AccessKeysPage />);
+  await screen.findByText('Consul sync');
+
+  await user.click(screen.getByRole('button', { name: 'Edit' }));
+  expect(screen.getByRole('combobox', { name: 'Expiry' })).toHaveTextContent('Custom');
+  expect(screen.getByLabelText('Expiry time (local timezone)')).toHaveValue(
+    localExpiry(expiring.expires_at),
+  );
 });

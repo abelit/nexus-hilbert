@@ -18,6 +18,7 @@ import {
   createAccessKey,
   deleteAccessKey,
   listAccessKeys,
+  updateAccessKey,
   type AccessKey,
   type AccessKeyList,
 } from '@/api/accessKeys';
@@ -93,6 +94,17 @@ function groupScopes(scopes: string[]): [string, string[]][] {
 
 type CreatedSecret = { access_key: string; secret_key: string };
 
+// Convert an ISO timestamp to the local-time value a datetime-local input
+// expects, so editing an existing key shows its actual expiry.
+function toLocalInput(iso: string): string {
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return '';
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
+}
+
 export default function AccessKeysPage() {
   const { tr } = useI18n();
   const { confirmAction, dialog } = useDialogs();
@@ -103,6 +115,7 @@ export default function AccessKeysPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<AccessKey | null>(null);
   const [created, setCreated] = useState<CreatedSecret | null>(null);
   const [name, setName] = useState('');
   const [scopes, setScopes] = useState<string[]>(['cmdb:read']);
@@ -131,6 +144,7 @@ export default function AccessKeysPage() {
     availableScopes.length > 0 && availableScopes.every((scope) => scopes.includes(scope));
 
   const startCreate = () => {
+    setEditing(null);
     setName('');
     setScopes(availableScopes.includes('cmdb:read') ? ['cmdb:read'] : availableScopes.slice(0, 1));
     setExpiry('never');
@@ -138,6 +152,31 @@ export default function AccessKeysPage() {
     setFormError('');
     setNotice('');
     setFormOpen(true);
+  };
+
+  // Editing reuses the create form. The secret key is never rotated or
+  // re-displayed: only the name, scopes and expiry are updated.
+  const startEdit = (key: AccessKey) => {
+    setEditing(key);
+    setName(key.name);
+    setScopes(key.scopes.filter((scope) => availableScopes.includes(scope)));
+    if (key.expires_at) {
+      setExpiry('custom');
+      setCustomExpiry(toLocalInput(key.expires_at));
+    } else {
+      setExpiry('never');
+      setCustomExpiry('');
+    }
+    setFormError('');
+    setNotice('');
+    setCreated(null);
+    setFormOpen(true);
+  };
+
+  const closeForm = () => {
+    if (busy) return;
+    setFormOpen(false);
+    setEditing(null);
   };
 
   const toggle = (scope: string, checked: boolean) =>
@@ -184,20 +223,35 @@ export default function AccessKeysPage() {
       expiresAt = at.toISOString();
     }
     if (!name.trim() || scopes.length === 0) return;
+    const isEdit = editing !== null;
     setBusy(true);
     setFormError('');
     setNotice('');
     try {
-      const result = await createAccessKey({ name: name.trim(), scopes, expires_at: expiresAt });
-      setCreated({ access_key: result.access_key, secret_key: result.secret_key });
-      setFormOpen(false);
-      await load();
+      const input = { name: name.trim(), scopes, expires_at: expiresAt };
+      if (editing) {
+        await updateAccessKey(editing.public_id, input);
+        setFormOpen(false);
+        setEditing(null);
+        setNotice(tr('修改已保存。', 'Changes saved.'));
+        await load();
+      } else {
+        const result = await createAccessKey(input);
+        setCreated({ access_key: result.access_key, secret_key: result.secret_key });
+        setFormOpen(false);
+        await load();
+      }
     } catch {
       setFormError(
-        tr(
-          '创建失败，请检查输入和权限后重试。',
-          'Could not create access key. Check input and permissions, then retry.',
-        ),
+        isEdit
+          ? tr(
+              '保存失败，请检查输入和权限后重试。',
+              'Could not save access key. Check input and permissions, then retry.',
+            )
+          : tr(
+              '创建失败，请检查输入和权限后重试。',
+              'Could not create access key. Check input and permissions, then retry.',
+            ),
       );
     } finally {
       setBusy(false);
@@ -208,8 +262,8 @@ export default function AccessKeysPage() {
     if (
       !(await confirmAction(
         tr(
-          `删除“${key.name}”？使用该 AK/SK 的客户端将立即失去访问权限。`,
-          `Delete “${key.name}”? Clients using this AK/SK will lose access immediately.`,
+          `删除“${key.name}”？新的 AK/SK 交换会立即停止；已经签发的机器 JWT 会在 15 分钟内过期。`,
+          `Delete “${key.name}”? New AK/SK exchanges stop immediately; already-issued machine JWTs expire within 15 minutes.`,
         ),
       ))
     )
@@ -335,6 +389,9 @@ export default function AccessKeysPage() {
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
+                  <Button size="sm" disabled={busy} onClick={() => startEdit(key)}>
+                    {tr('编辑', 'Edit')}
+                  </Button>
                   <Button
                     variant="dangerGhost"
                     size="sm"
@@ -363,28 +420,36 @@ export default function AccessKeysPage() {
 
       <Modal
         open={formOpen}
-        onClose={() => {
-          if (!busy) setFormOpen(false);
-        }}
-        title={tr('创建访问密钥', 'Create access key')}
+        onClose={closeForm}
+        title={editing ? tr('编辑访问密钥', 'Edit access key') : tr('创建访问密钥', 'Create access key')}
         size="lg"
         footer={
           <>
-            <Button disabled={busy} onClick={() => setFormOpen(false)}>
+            <Button disabled={busy} onClick={closeForm}>
               {tr('取消', 'Cancel')}
             </Button>
             <Button
               variant="primary"
               type="submit"
-              form="create-access-key"
+              form={editing ? 'edit-access-key' : 'create-access-key'}
               disabled={busy || !name.trim() || scopes.length === 0}
             >
-              {busy ? tr('创建中…', 'Creating…') : tr('创建', 'Create')}
+              {editing
+                ? busy
+                  ? tr('保存中…', 'Saving…')
+                  : tr('保存', 'Save')
+                : busy
+                  ? tr('创建中…', 'Creating…')
+                  : tr('创建', 'Create')}
             </Button>
           </>
         }
       >
-        <form id="create-access-key" onSubmit={(event) => void save(event)} className="space-y-4">
+        <form
+          id={editing ? 'edit-access-key' : 'create-access-key'}
+          onSubmit={(event) => void save(event)}
+          className="space-y-4"
+        >
           {formError && <p role="alert" className="text-xs text-red-500">{formError}</p>}
           <div className="space-y-1">
             <Label htmlFor="access-key-name">{tr('名称', 'Name')}</Label>
@@ -474,6 +539,14 @@ export default function AccessKeysPage() {
               );
             })}
           </fieldset>
+          {editing && (
+            <p className="text-xs text-text-muted">
+              {tr(
+                '保存不会更换密钥（SK）；如需更换密钥，请删除后重新创建。',
+                'Saving does not rotate the secret key (SK); delete and recreate the key to rotate it.',
+              )}
+            </p>
+          )}
           <p className="text-xs text-text-muted">
             {tr(
               '访问密钥只在创建后显示一次。scope 以服务端固定的机器可调用目录为准。',
