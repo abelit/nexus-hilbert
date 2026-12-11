@@ -28,6 +28,13 @@ const (
 	exchangeAKLimit   = 6
 	exchangeAKWindow  = 15 * time.Minute
 	exchangeTouchWait = 2 * time.Second
+
+	// exchangeThrottleMaxEntries bounds each throttle map. The access key is
+	// attacker-controlled (up to the 8 KiB body limit) and the source IP can
+	// be rotated through X-Forwarded-For, so without a cap and a fixed-length
+	// key the maps would grow without bound. Stale slots are dropped and, at
+	// the cap, the oldest slot is evicted.
+	exchangeThrottleMaxEntries = 4096
 )
 
 // accessKeyThrottle caps failed AK/SK exchanges by client IP and by access key,
@@ -43,16 +50,55 @@ func newAccessKeyThrottle() *accessKeyThrottle {
 	return &accessKeyThrottle{byIP: map[string]*throttleSlot{}, byAK: map[string]*throttleSlot{}}
 }
 
+// accessKeyBucketKey is the fixed-length throttle key. It normalizes the
+// optional "ak_" prefix before hashing so "ak_X" and "X" share one bucket, and
+// never retains the raw (possibly multi-kilobyte) access key.
+func accessKeyBucketKey(accessKey string) string {
+	return accessKeyDigest(accessKey)
+}
+
+// pruneThrottleLocked drops expired slots and, when the map is at its cap,
+// evicts the oldest entries until one slot is free for the caller. t.mu must
+// be held.
+func pruneThrottleLocked(m map[string]*throttleSlot, now time.Time, window time.Duration) {
+	if len(m) < exchangeThrottleMaxEntries {
+		return
+	}
+	for key, slot := range m {
+		if slot == nil || now.Sub(slot.windowAt) > window {
+			delete(m, key)
+		}
+	}
+	for len(m) >= exchangeThrottleMaxEntries {
+		oldestKey := ""
+		var oldest time.Time
+		for key, slot := range m {
+			if slot == nil {
+				oldestKey = key
+				break
+			}
+			if oldestKey == "" || slot.windowAt.Before(oldest) {
+				oldestKey, oldest = key, slot.windowAt
+			}
+		}
+		if oldestKey == "" {
+			return
+		}
+		delete(m, oldestKey)
+	}
+}
+
 // check reports ErrTooManyAttempts when either window is exhausted. It does
 // not consume budget; recordFailure runs after the exchange attempt.
 func (t *accessKeyThrottle) check(ip, accessKey string) error {
 	now := time.Now()
+	akKey := accessKeyBucketKey(accessKey)
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if exceeded(t.byIP[ip], now, exchangeIPLimit, exchangeIPWindow) {
 		return errs.ErrTooManyAttempts
 	}
-	if exceeded(t.byAK[accessKey], now, exchangeAKLimit, exchangeAKWindow) {
+	if exceeded(t.byAK[akKey], now, exchangeAKLimit, exchangeAKWindow) {
 		return errs.ErrTooManyAttempts
 	}
 	return nil
@@ -60,10 +106,13 @@ func (t *accessKeyThrottle) check(ip, accessKey string) error {
 
 func (t *accessKeyThrottle) recordFailure(ip, accessKey string) {
 	now := time.Now()
+	akKey := accessKeyBucketKey(accessKey)
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	pruneThrottleLocked(t.byIP, now, exchangeIPWindow)
+	pruneThrottleLocked(t.byAK, now, exchangeAKWindow)
 	t.byIP[ip] = bump(t.byIP[ip], now, exchangeIPWindow)
-	t.byAK[accessKey] = bump(t.byAK[accessKey], now, exchangeAKWindow)
+	t.byAK[akKey] = bump(t.byAK[akKey], now, exchangeAKWindow)
 }
 
 // recordSuccess clears the access-key slot only: a working credential should
@@ -71,7 +120,7 @@ func (t *accessKeyThrottle) recordFailure(ip, accessKey string) {
 // the source in case it is attacking other keys.
 func (t *accessKeyThrottle) recordSuccess(accessKey string) {
 	t.mu.Lock()
-	delete(t.byAK, accessKey)
+	delete(t.byAK, accessKeyBucketKey(accessKey))
 	t.mu.Unlock()
 }
 
@@ -208,9 +257,23 @@ func (h *ExchangeHandler) touchLastUsed(r *http.Request, tokenID, fingerprint st
 	}
 }
 
+// normalizeAccessKey strips surrounding whitespace and the optional "ak_"
+// prefix so the prefixed and bare spellings of the same key are treated
+// identically for throttling and audit correlation.
+func normalizeAccessKey(accessKey string) string {
+	return strings.TrimPrefix(strings.TrimSpace(accessKey), "ak_")
+}
+
+// accessKeyDigest is the full SHA-256 hex digest of the normalized access key.
+// It is fixed length, so it can key the throttle map without retaining raw
+// attacker input.
+func accessKeyDigest(accessKey string) string {
+	sum := sha256.Sum256([]byte(normalizeAccessKey(accessKey)))
+	return hex.EncodeToString(sum[:])
+}
+
 // accessKeyFingerprint is a truncated SHA-256 of the presented access key. It
 // is stable enough to correlate failures and too short to recover the key.
 func accessKeyFingerprint(accessKey string) string {
-	sum := sha256.Sum256([]byte(accessKey))
-	return hex.EncodeToString(sum[:])[:12]
+	return accessKeyDigest(accessKey)[:12]
 }
