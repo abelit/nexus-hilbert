@@ -25,7 +25,7 @@ type limitAuth struct {
 	authenticate func(context.Context, string) (integrationauth.Identity, error)
 }
 
-func (a limitAuth) Authenticate(ctx context.Context, raw string) (integrationauth.Identity, error) {
+func (a limitAuth) Authenticate(ctx context.Context, raw, _ string) (integrationauth.Identity, error) {
 	return a.authenticate(ctx, raw)
 }
 func (a limitAuth) Revalidate(_ context.Context, i integrationauth.Identity) (integrationauth.Identity, error) {

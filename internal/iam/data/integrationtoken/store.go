@@ -3,6 +3,7 @@ package integrationtoken
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/abelit/nexus-hilbert/internal/iam/model"
 	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
@@ -28,8 +29,8 @@ func (s *Store) Get(ctx context.Context, publicID string) (*model.IntegrationTok
 	}
 	return &token, err
 }
-func (s *Store) List(ctx context.Context, ownerID uint64, limit, offset int) ([]model.IntegrationToken, int64, error) {
-	q := dbx.WithContext(ctx, s.db).Model(&model.IntegrationToken{}).Where("owner_user_id = ? AND revoked_at IS NULL", ownerID)
+func (s *Store) List(ctx context.Context, ownerID uint64, audience string, limit, offset int) ([]model.IntegrationToken, int64, error) {
+	q := dbx.WithContext(ctx, s.db).Model(&model.IntegrationToken{}).Where("owner_user_id = ? AND audience = ? AND revoked_at IS NULL", ownerID, audience)
 	var total int64
 	if err := q.Count(&total).Error; err != nil {
 		return nil, 0, err
@@ -38,9 +39,14 @@ func (s *Store) List(ctx context.Context, ownerID uint64, limit, offset int) ([]
 	err := q.Order("id DESC").Limit(limit).Offset(offset).Find(&rows).Error
 	return rows, total, err
 }
-func (s *Store) Update(ctx context.Context, ownerID uint64, publicID string, fields map[string]any) error {
-	return dbx.WithContext(ctx, s.db).Model(&model.IntegrationToken{}).Where("owner_user_id = ? AND public_id = ? AND revoked_at IS NULL", ownerID, publicID).Updates(fields).Error
+func (s *Store) Update(ctx context.Context, ownerID uint64, audience, publicID string, fields map[string]any) error {
+	return dbx.WithContext(ctx, s.db).Model(&model.IntegrationToken{}).Where("owner_user_id = ? AND audience = ? AND public_id = ? AND revoked_at IS NULL", ownerID, audience, publicID).Updates(fields).Error
 }
-func (s *Store) Delete(ctx context.Context, ownerID uint64, publicID string) error {
-	return dbx.WithContext(ctx, s.db).Where("owner_user_id = ? AND public_id = ?", ownerID, publicID).Delete(&model.IntegrationToken{}).Error
+func (s *Store) Delete(ctx context.Context, ownerID uint64, audience, publicID string) error {
+	return dbx.WithContext(ctx, s.db).Where("owner_user_id = ? AND audience = ? AND public_id = ?", ownerID, audience, publicID).Delete(&model.IntegrationToken{}).Error
+}
+func (s *Store) TouchLastUsed(ctx context.Context, publicID string, at time.Time) error {
+	return dbx.WithContext(ctx, s.db).Model(&model.IntegrationToken{}).
+		Where("public_id = ? AND revoked_at IS NULL", publicID).
+		Update("last_used_at", at).Error
 }

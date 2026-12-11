@@ -54,7 +54,7 @@ func (h *TokenHandler) list(w http.ResponseWriter, r *http.Request) {
 		}
 		offset = n
 	}
-	items, total, err := h.tokens.List(r.Context(), t.UserID, limit, offset)
+	items, total, err := h.tokens.List(r.Context(), t.UserID, integrationauth.Audience, limit, offset)
 	if err != nil {
 		tokenError(w, err)
 		return
@@ -81,7 +81,7 @@ func (h *TokenHandler) save(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if id := chi.URLParam(r, "id"); id != "" {
-		item, err := h.tokens.Update(r.Context(), t.UserID, id, in)
+		item, err := h.tokens.Update(r.Context(), t.UserID, integrationauth.Audience, id, in)
 		if err != nil {
 			tokenError(w, err)
 			return
@@ -89,19 +89,19 @@ func (h *TokenHandler) save(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"item": item})
 		return
 	}
-	item, secret, err := h.tokens.Create(r.Context(), t.UserID, in)
+	item, secret, err := h.tokens.Create(r.Context(), t.UserID, integrationauth.Audience, in)
 	if err != nil {
 		tokenError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, map[string]any{"item": item, "token": secret})
+	writeJSON(w, http.StatusCreated, map[string]any{"item": item, "token": "ogmcp_" + item.PublicID + "." + secret})
 }
 
 // DELETE /v1/iam/mcp-tokens/{public_id} deletes only the caller's PAT.
 func (h *TokenHandler) remove(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	t, _ := tenantctx.From(r.Context())
-	if err := h.tokens.Delete(r.Context(), t.UserID, chi.URLParam(r, "id")); err != nil {
+	if err := h.tokens.Delete(r.Context(), t.UserID, integrationauth.Audience, chi.URLParam(r, "id")); err != nil {
 		tokenError(w, err)
 		return
 	}

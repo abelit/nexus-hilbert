@@ -115,9 +115,10 @@ func newFixture(t *testing.T, confirmation ...bool) *fixture {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	audit := &failAudit{inner: auditbiz.New(auditdata.New(db), log)}
 	auth := tokenbiz.New(tokendata.New(db), userdata.NewRepo(db), audit)
-	_, raw, err := auth.Create(context.Background(), user.ID, tokenbiz.CreateInput{Name: "fixture", Scopes: integrationauth.Scopes()})
+	tok, secret, err := auth.Create(context.Background(), user.ID, integrationauth.Audience, tokenbiz.CreateInput{Name: "fixture", Scopes: integrationauth.Scopes()})
 	require.NoError(t, err)
-	id, err := auth.Authenticate(context.Background(), raw)
+	raw := "ogmcp_" + tok.PublicID + "." + secret
+	id, err := auth.Authenticate(context.Background(), raw, integrationauth.Audience)
 	require.NoError(t, err)
 	s := store.New(db)
 	a := approval.NewUsecase(approvaldata.NewRepo(db), log)
@@ -349,7 +350,7 @@ func TestPermissionEditStopsPreviouslyQueuedWrite(t *testing.T) {
 	require.NoError(t, err)
 	op := result.(biz.OperationResult)
 	require.Equal(t, operation.OperationStateQueued, op.State)
-	_, err = f.auth.Update(context.Background(), f.id.Owner.UserID, f.id.TokenID, tokenbiz.CreateInput{Name: "readonly now", Scopes: []string{"monitor:read"}})
+	_, err = f.auth.Update(context.Background(), f.id.Owner.UserID, integrationauth.Audience, f.id.TokenID, tokenbiz.CreateInput{Name: "readonly now", Scopes: []string{"monitor:read"}})
 	require.NoError(t, err)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
@@ -370,9 +371,9 @@ func TestOwnershipScopeAndApprovalRecovery(t *testing.T) {
 	result, err := f.call(t, "manage_monitor_panel", panelInput("owned-panel-01"))
 	require.NoError(t, err)
 	op := result.(biz.OperationResult)
-	_, raw, err := f.auth.Create(ctx, f.id.Owner.UserID, tokenbiz.CreateInput{Name: "other", Scopes: []string{"monitor:read"}})
+	tok, secret, err := f.auth.Create(ctx, f.id.Owner.UserID, integrationauth.Audience, tokenbiz.CreateInput{Name: "other", Scopes: []string{"monitor:read"}})
 	require.NoError(t, err)
-	other, err := f.auth.Authenticate(ctx, raw)
+	other, err := f.auth.Authenticate(ctx, "ogmcp_"+tok.PublicID+"."+secret, integrationauth.Audience)
 	require.NoError(t, err)
 	_, err = f.e.GetOperation(ctx, other, op.OperationID)
 	require.ErrorIs(t, err, errs.ErrNotFound)
@@ -469,8 +470,9 @@ func TestMCPHTTPProtocolAndIsolation(t *testing.T) {
 	require.Equal(t, 200, list.Code, list.Body.String())
 	require.Contains(t, list.Body.String(), "manage_monitor_panel")
 	// A second PAT receives a separate catalog, even on the same HTTP handler.
-	_, raw, err := f.auth.Create(context.Background(), f.id.Owner.UserID, tokenbiz.CreateInput{Name: "readonly", Scopes: []string{"monitor:read"}})
+	tok, secret, err := f.auth.Create(context.Background(), f.id.Owner.UserID, integrationauth.Audience, tokenbiz.CreateInput{Name: "readonly", Scopes: []string{"monitor:read"}})
 	require.NoError(t, err)
+	raw := "ogmcp_" + tok.PublicID + "." + secret
 	list = call("POST", raw, "", `{"jsonrpc":"2.0","id":3,"method":"tools/list"}`)
 	require.Equal(t, 200, list.Code, list.Body.String())
 	require.NotContains(t, list.Body.String(), "manage_monitor_panel")
@@ -480,7 +482,7 @@ func TestMCPHTTPProtocolAndIsolation(t *testing.T) {
 	require.Equal(t, 200, bad.Code, bad.Body.String())
 	require.Contains(t, bad.Body.String(), "INVALID_ARGUMENT")
 	require.Contains(t, bad.Body.String(), `"isError":true`)
-	require.NoError(t, f.auth.Delete(context.Background(), f.id.Owner.UserID, f.id.TokenID))
+	require.NoError(t, f.auth.Delete(context.Background(), f.id.Owner.UserID, integrationauth.Audience, f.id.TokenID))
 	require.Equal(t, 401, call("POST", f.raw, "", `{"jsonrpc":"2.0","id":5,"method":"tools/list"}`).Code)
 }
 

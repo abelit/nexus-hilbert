@@ -100,7 +100,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 	defer cancel()
-	identity, err := h.engine.Auth.Authenticate(ctx, strings.TrimPrefix(values[0], "Bearer "))
+	identity, err := h.engine.Auth.Authenticate(ctx, strings.TrimPrefix(values[0], "Bearer "), integrationauth.Audience)
 	if err != nil {
 		h.authenticationFailure(w, r.WithContext(ctx), err)
 		return

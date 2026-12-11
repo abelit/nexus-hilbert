@@ -24,9 +24,10 @@ type Repo interface {
 	Transaction(context.Context, func(context.Context) error) error
 	Create(context.Context, *model.IntegrationToken) error
 	Get(context.Context, string) (*model.IntegrationToken, error)
-	List(context.Context, uint64, int, int) ([]model.IntegrationToken, int64, error)
-	Update(context.Context, uint64, string, map[string]any) error
-	Delete(context.Context, uint64, string) error
+	List(context.Context, uint64, string, int, int) ([]model.IntegrationToken, int64, error)
+	Update(context.Context, uint64, string, string, map[string]any) error
+	Delete(context.Context, uint64, string, string) error
+	TouchLastUsed(context.Context, string, time.Time) error
 }
 
 type Users interface {
@@ -54,11 +55,12 @@ type CreateInput struct {
 }
 
 type Token struct {
-	PublicID  string     `json:"public_id"`
-	Name      string     `json:"name"`
-	Scopes    []string   `json:"scopes"`
-	CreatedAt time.Time  `json:"created_at"`
-	ExpiresAt *time.Time `json:"expires_at"`
+	PublicID   string     `json:"public_id"`
+	Name       string     `json:"name"`
+	Scopes     []string   `json:"scopes"`
+	CreatedAt  time.Time  `json:"created_at"`
+	ExpiresAt  *time.Time `json:"expires_at"`
+	LastUsedAt *time.Time `json:"last_used_at"`
 }
 
 func (u *Usecase) owner(ctx context.Context, id uint64) (*model.User, error) {
@@ -80,19 +82,27 @@ func describe(t *model.IntegrationToken) (Token, error) {
 	if err := json.Unmarshal([]byte(t.ScopesJSON), &scopes); err != nil {
 		return Token{}, err
 	}
-	return Token{t.PublicID, t.Name, scopes, t.CreatedAt, t.ExpiresAt}, nil
+	return Token{
+		PublicID:   t.PublicID,
+		Name:       t.Name,
+		Scopes:     scopes,
+		CreatedAt:  t.CreatedAt,
+		ExpiresAt:  t.ExpiresAt,
+		LastUsedAt: t.LastUsedAt,
+	}, nil
 }
 
-func normalizeInput(in *CreateInput, previousExpiry *time.Time) error {
+func normalizeInput(in *CreateInput, audience string, previousExpiry *time.Time) error {
+	allowed := integrationauth.ScopesFor(audience)
 	in.Name = strings.TrimSpace(in.Name)
-	if len(in.Name) == 0 || len(in.Name) > 128 || len(in.Scopes) == 0 || len(in.Scopes) > len(integrationauth.Scopes()) {
+	if len(in.Name) == 0 || len(in.Name) > 128 || len(in.Scopes) == 0 || len(in.Scopes) > len(allowed) {
 		return errs.ErrInvalid
 	}
 	if in.ExpiresAt != nil && !in.ExpiresAt.After(time.Now()) && (previousExpiry == nil || !in.ExpiresAt.Equal(*previousExpiry)) {
 		return errs.ErrInvalid
 	}
 	for _, scope := range in.Scopes {
-		if !slices.Contains(integrationauth.Scopes(), scope) {
+		if !slices.Contains(allowed, scope) {
 			return errs.ErrInvalid
 		}
 	}
@@ -115,11 +125,11 @@ func normalizeInput(in *CreateInput, previousExpiry *time.Time) error {
 	return nil
 }
 
-func (u *Usecase) Create(ctx context.Context, ownerID uint64, in CreateInput) (Token, string, error) {
+func (u *Usecase) Create(ctx context.Context, ownerID uint64, audience string, in CreateInput) (Token, string, error) {
 	if _, err := u.owner(ctx, ownerID); err != nil {
 		return Token{}, "", err
 	}
-	if err := normalizeInput(&in, nil); err != nil {
+	if err := normalizeInput(&in, audience, nil); err != nil {
 		return Token{}, "", err
 	}
 	var public [16]byte
@@ -136,7 +146,7 @@ func (u *Usecase) Create(ctx context.Context, ownerID uint64, in CreateInput) (T
 	if err != nil {
 		return Token{}, "", err
 	}
-	row := &model.IntegrationToken{PublicID: hex.EncodeToString(public[:]), OwnerUserID: ownerID, Name: in.Name, SecretHash: digest[:], Audience: integrationauth.Audience, ScopesJSON: string(encodedScopes), ExpiresAt: in.ExpiresAt}
+	row := &model.IntegrationToken{PublicID: hex.EncodeToString(public[:]), OwnerUserID: ownerID, Name: in.Name, SecretHash: digest[:], Audience: audience, ScopesJSON: string(encodedScopes), ExpiresAt: in.ExpiresAt}
 	if u.audit == nil {
 		return Token{}, "", errs.ErrNotWiredYet
 	}
@@ -149,17 +159,17 @@ func (u *Usecase) Create(ctx context.Context, ownerID uint64, in CreateInput) (T
 		return Token{}, "", err
 	}
 	out, err := describe(row)
-	return out, "ogmcp_" + row.PublicID + "." + encodedSecret, err
+	return out, encodedSecret, err
 }
 
-func (u *Usecase) List(ctx context.Context, ownerID uint64, limit, offset int) ([]Token, int64, error) {
+func (u *Usecase) List(ctx context.Context, ownerID uint64, audience string, limit, offset int) ([]Token, int64, error) {
 	if _, err := u.owner(ctx, ownerID); err != nil {
 		return nil, 0, err
 	}
 	if limit < 1 || limit > 100 || offset < 0 {
 		return nil, 0, errs.ErrInvalid
 	}
-	rows, total, err := u.repo.List(ctx, ownerID, limit, offset)
+	rows, total, err := u.repo.List(ctx, ownerID, audience, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -175,7 +185,7 @@ func (u *Usecase) List(ctx context.Context, ownerID uint64, limit, offset int) (
 }
 
 // Update changes metadata and grants without changing the credential secret.
-func (u *Usecase) Update(ctx context.Context, ownerID uint64, publicID string, in CreateInput) (Token, error) {
+func (u *Usecase) Update(ctx context.Context, ownerID uint64, audience, publicID string, in CreateInput) (Token, error) {
 	if _, err := u.owner(ctx, ownerID); err != nil {
 		return Token{}, err
 	}
@@ -188,17 +198,17 @@ func (u *Usecase) Update(ctx context.Context, ownerID uint64, publicID string, i
 		if err != nil {
 			return err
 		}
-		if row.OwnerUserID != ownerID || row.RevokedAt != nil {
+		if row.OwnerUserID != ownerID || row.Audience != audience || row.RevokedAt != nil {
 			return errs.ErrNotFound
 		}
-		if err := normalizeInput(&in, row.ExpiresAt); err != nil {
+		if err := normalizeInput(&in, audience, row.ExpiresAt); err != nil {
 			return err
 		}
 		encoded, err := json.Marshal(in.Scopes)
 		if err != nil {
 			return err
 		}
-		if err := u.repo.Update(tx, ownerID, publicID, map[string]any{"name": in.Name, "scopes_json": string(encoded), "expires_at": in.ExpiresAt}); err != nil {
+		if err := u.repo.Update(tx, ownerID, audience, publicID, map[string]any{"name": in.Name, "scopes_json": string(encoded), "expires_at": in.ExpiresAt}); err != nil {
 			return err
 		}
 		row, err = u.repo.Get(tx, publicID)
@@ -217,7 +227,7 @@ func (u *Usecase) Update(ctx context.Context, ownerID uint64, publicID string, i
 	return out, nil
 }
 
-func (u *Usecase) Delete(ctx context.Context, ownerID uint64, publicID string) error {
+func (u *Usecase) Delete(ctx context.Context, ownerID uint64, audience, publicID string) error {
 	if _, err := u.owner(ctx, ownerID); err != nil {
 		return err
 	}
@@ -228,11 +238,11 @@ func (u *Usecase) Delete(ctx context.Context, ownerID uint64, publicID string) e
 	if err != nil {
 		return err
 	}
-	if row.OwnerUserID != ownerID {
+	if row.OwnerUserID != ownerID || row.Audience != audience {
 		return errs.ErrNotFound
 	}
 	// Delete before auditing: audit downtime must not keep the credential valid.
-	if err := u.repo.Delete(ctx, ownerID, publicID); err != nil {
+	if err := u.repo.Delete(ctx, ownerID, audience, publicID); err != nil {
 		return err
 	}
 	if u.audit == nil {
@@ -241,7 +251,7 @@ func (u *Usecase) Delete(ctx context.Context, ownerID uint64, publicID string) e
 	return u.audit.Record(ctx, auditctx.Event{UserID: &ownerID, Action: auditctx.ActionMCPTokenDelete, ResourceType: "integration_token", ResourceID: publicID, Status: auditctx.StatusSuccess})
 }
 
-func (u *Usecase) Authenticate(ctx context.Context, raw string) (integrationauth.Identity, error) {
+func (u *Usecase) Authenticate(ctx context.Context, raw, audience string) (integrationauth.Identity, error) {
 	if len(raw) != 6+32+1+64 || !strings.HasPrefix(raw, "ogmcp_") {
 		return integrationauth.Identity{}, errs.ErrUnauthorized
 	}
@@ -249,6 +259,21 @@ func (u *Usecase) Authenticate(ctx context.Context, raw string) (integrationauth
 	if !ok {
 		return integrationauth.Identity{}, errs.ErrUnauthorized
 	}
+	return u.authenticate(ctx, public, secret, audience)
+}
+
+// AuthenticateKey verifies an access key and secret key pair scoped to the
+// given audience. The access key may carry the "ak_" prefix used by the API
+// management surface.
+func (u *Usecase) AuthenticateKey(ctx context.Context, accessKey, secretKey, audience string) (integrationauth.Identity, error) {
+	public := strings.TrimPrefix(accessKey, "ak_")
+	if public == "" {
+		return integrationauth.Identity{}, errs.ErrUnauthorized
+	}
+	return u.authenticate(ctx, public, secretKey, audience)
+}
+
+func (u *Usecase) authenticate(ctx context.Context, public, secret, audience string) (integrationauth.Identity, error) {
 	row, err := u.repo.Get(ctx, public)
 	if err != nil {
 		return integrationauth.Identity{}, errs.ErrUnauthorized
@@ -257,7 +282,13 @@ func (u *Usecase) Authenticate(ctx context.Context, raw string) (integrationauth
 	if subtle.ConstantTimeCompare(row.SecretHash, digest[:]) != 1 {
 		return integrationauth.Identity{}, errs.ErrUnauthorized
 	}
-	return u.validate(ctx, row)
+	return u.validate(ctx, row, audience)
+}
+
+// TouchLastUsed records a successful credential use without affecting
+// validation or revocation.
+func (u *Usecase) TouchLastUsed(ctx context.Context, publicID string, at time.Time) error {
+	return u.repo.TouchLastUsed(ctx, publicID, at)
 }
 
 // Revalidate checks durable ownership, current role, grants and expiration
@@ -267,7 +298,7 @@ func (u *Usecase) Revalidate(ctx context.Context, identity integrationauth.Ident
 	if err != nil || row.OwnerUserID != identity.Owner.UserID {
 		return integrationauth.Identity{}, errs.ErrUnauthorized
 	}
-	current, err := u.validate(ctx, row)
+	current, err := u.validate(ctx, row, integrationauth.Audience)
 	if err != nil {
 		return integrationauth.Identity{}, err
 	}
@@ -278,8 +309,8 @@ func (u *Usecase) Revalidate(ctx context.Context, identity integrationauth.Ident
 	return current, nil
 }
 
-func (u *Usecase) validate(ctx context.Context, row *model.IntegrationToken) (integrationauth.Identity, error) {
-	if row.Audience != integrationauth.Audience || row.RevokedAt != nil || (row.ExpiresAt != nil && !row.ExpiresAt.After(time.Now())) {
+func (u *Usecase) validate(ctx context.Context, row *model.IntegrationToken, audience string) (integrationauth.Identity, error) {
+	if row.Audience != audience || row.RevokedAt != nil || (row.ExpiresAt != nil && !row.ExpiresAt.After(time.Now())) {
 		return integrationauth.Identity{}, errs.ErrUnauthorized
 	}
 	owner, err := u.owner(ctx, row.OwnerUserID)
@@ -290,8 +321,9 @@ func (u *Usecase) validate(ctx context.Context, row *model.IntegrationToken) (in
 	if err != nil {
 		return integrationauth.Identity{}, errs.ErrUnauthorized
 	}
+	allowed := integrationauth.ScopesFor(audience)
 	for _, scope := range token.Scopes {
-		if !slices.Contains(integrationauth.Scopes(), scope) {
+		if !slices.Contains(allowed, scope) {
 			return integrationauth.Identity{}, errs.ErrUnauthorized
 		}
 	}

@@ -13,6 +13,7 @@ type IntegrationToken struct {
 	ScopesJSON  string     `gorm:"type:text;not null" json:"-"`
 	CreatedAt   time.Time  `json:"created_at"`
 	ExpiresAt   *time.Time `json:"expires_at"`
+	LastUsedAt  *time.Time `gorm:"column:last_used_at" json:"last_used_at,omitempty"`
 	// Keep legacy revocations invalid when upgrading to token deletion.
 	RevokedAt *time.Time `json:"-"`
 }

@@ -33,7 +33,7 @@ var ErrAuditUnavailable = errors.New("AUDIT_UNAVAILABLE")
 var ErrResultTooLarge = errors.New("RESULT_TOO_LARGE")
 
 type Authenticator interface {
-	Authenticate(context.Context, string) (integrationauth.Identity, error)
+	Authenticate(context.Context, string, string) (integrationauth.Identity, error)
 	Revalidate(context.Context, integrationauth.Identity) (integrationauth.Identity, error)
 }
 type Auditor interface {
