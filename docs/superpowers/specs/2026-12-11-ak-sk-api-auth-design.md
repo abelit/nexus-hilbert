@@ -311,9 +311,12 @@ CMDB 写白名单，新增路由必须审查并更新这些名单。覆盖测试
 
 ## 留给实施
 
-- CMDB 路由目录的完整清单，以及 `machine_callable` 的逐条标注：以 AST 扫描
-  结果为准，逐条归类 read/write；只读 POST 必须标 `:read`。
-- `machine_callable` 的审阅清单：先只读后写，宁缺毋滥；未标记即拒绝。
+- `machine_callable` 由 `apiscope.MachineCallable(op)` 按函数规则判定，而不是目录里的
+  逐条标注字段：manager 的 `*:read` 默认机器可调用，命中管理员/凭据拒绝前缀或子串才
+  拒绝；CMDB 的 `cmdb:read` 可调用；`cmdb:write` 仅限 `cmdbMachineWrites` 显式白名单内
+  的实例/关系写。未登记到目录的路由默认拒绝，只读 POST 必须归为 `:read`。
+- 该函数规则意味着新增 manager 只读路由一旦编入目录就会自动成为机器可调用；新增路由
+  必须审查并更新拒绝前缀/子串与 CMDB 写白名单，不能依赖“未标记即拒绝”。
 - 交换端点的具体限流参数（参考 loginThrottle）。
 - 设置页 scope 分组与默认勾选的最终呈现。
 - 后续若要开放 execute/高危写，先设计审批与幂等通道，再调整

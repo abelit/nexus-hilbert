@@ -21,7 +21,7 @@
 
 机器 JWT 只能调用固定路由目录（[`internal/pkg/apiscope/api_catalog.json`](../../internal/pkg/apiscope/api_catalog.json)）中由 `apiscope.MachineCallable` 判定为可调用的操作，未登记路由默认拒绝：
 
-- 所有模块中经审阅的只读操作（`*:read`），但排除管理员、凭据和会话面：`/v1/iam/*`、用户、组织、审计、审批、设置、凭据、webshell、MCP server、Edge enrollment，以及 `credential`、`system-settings`、`/mcp/servers` 等包含秘密或管理员配置的读取路径。
+- manager 与 CMDB 目录中的只读操作（`*:read`）。manager 只读默认机器可调用，命中下列管理员、凭据和会话拒绝前缀/子串才排除：`/v1/iam/*`、用户、组织、审计、审批、设置、凭据、webshell、MCP server、Edge enrollment、`/v1/im/*`，以及 `credential`、`system-settings`、`/mcp/servers` 等包含秘密或管理员配置的读取路径。
 - CMDB 只额外开放实例与关系的写操作：`POST/PUT/DELETE /v1/cmdb/instances*` 与 `POST/DELETE /v1/cmdb/ci-relations*`（8 条）。CMDB discovery 凭据、模型/属性管理、IPAM/DCIM、导入、回滚、history 等端点保持不可调用。
 - execute 与高危删除、重启、升级（`operator-runs`、`flows run`、edge 执行等）一律不可调用，即使 AK 持有匹配的 scope；CMDB 实例/关系的 DELETE 属于上面的白名单例外，与本条的高危删除不同。
 - 只读搜索即使使用 `POST`（如 `POST /v1/cmdb/ci/s`、`POST /v1/cmdb/ci-relations/path/s`）也只要求 `cmdb:read`，不按写操作拒绝。
