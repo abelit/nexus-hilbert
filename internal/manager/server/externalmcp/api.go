@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -21,15 +20,13 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
 	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
 	service "github.com/abelit/nexus-hilbert/internal/manager/service/externalmcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/apiscope"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
 	"github.com/abelit/nexus-hilbert/internal/pkg/secretbox"
 )
 
 // New HTTP routes stay private until their scope, transport and effects are reviewed.
-//
-//go:embed api_catalog.json
-var apiCatalogJSON []byte
 
 type apiOperation struct {
 	ID          string          `json:"id"`
@@ -60,7 +57,7 @@ func (op apiOperation) scopes() []string {
 // authenticates the PAT and supplies its current owner; no JWT is minted.
 func APITools(router chi.Router, writesEnabled bool) ([]biz.Tool, error) {
 	var entries []apiOperation
-	if err := json.Unmarshal(apiCatalogJSON, &entries); err != nil {
+	if err := json.Unmarshal(apiscope.RawJSON(), &entries); err != nil {
 		return nil, err
 	}
 	routes := map[string]bool{}

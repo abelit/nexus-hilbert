@@ -17,6 +17,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/apiscope"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
 	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
@@ -135,7 +136,7 @@ func TestAPIWritePreviewNeverInvokesHandlerAndDoesNotExposeBody(t *testing.T) {
 
 func TestAPICatalogAccountsForEveryStaticRoute(t *testing.T) {
 	var ops []apiOperation
-	require.NoError(t, json.Unmarshal(apiCatalogJSON, &ops))
+	require.NoError(t, json.Unmarshal(apiscope.RawJSON(), &ops))
 	excludedJSON, err := os.ReadFile("api_exclusions.json")
 	require.NoError(t, err)
 	var excluded []struct{ Method, Path, Reason string }
@@ -208,7 +209,7 @@ func TestAPICatalogAccountsForEveryStaticRoute(t *testing.T) {
 
 func TestAPIRiskPolicyKeepsDestructiveAndMixedChangesGated(t *testing.T) {
 	var ops []apiOperation
-	require.NoError(t, json.Unmarshal(apiCatalogJSON, &ops))
+	require.NoError(t, json.Unmarshal(apiscope.RawJSON(), &ops))
 	byID := map[string]apiOperation{}
 	for _, op := range ops {
 		byID[op.ID] = op
