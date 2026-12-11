@@ -11,6 +11,10 @@ import (
 
 const Audience = "external-mcp"
 
+// AudienceAPI is the audience for PATs that call the HTTP API directly rather
+// than through the external MCP engine.
+const AudienceAPI = "api"
+
 type Identity struct {
 	TokenID string
 	Owner   tenantctx.Tenant
@@ -24,6 +28,22 @@ func (i Identity) Allows(scopes ...string) bool {
 		}
 	}
 	return true
+}
+
+// ScopesFor returns the scope contract for an audience. Unknown audiences keep
+// the external MCP set so existing tokens cannot gain scopes by accident.
+func ScopesFor(audience string) []string {
+	if audience == AudienceAPI {
+		return APIScopes()
+	}
+	return Scopes()
+}
+
+// APIScopes is the MCP scope set plus the CMDB scopes the HTTP API exposes.
+// Scopes returns a new slice, so appending here cannot mutate the MCP contract.
+func APIScopes() []string {
+	out := Scopes()
+	return append(out, "cmdb:read", "cmdb:write")
 }
 
 // Scopes is returned as a new slice so callers cannot mutate the contract.

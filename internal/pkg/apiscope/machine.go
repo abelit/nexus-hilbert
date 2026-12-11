@@ -1,0 +1,80 @@
+package apiscope
+
+import (
+	"sort"
+	"strings"
+)
+
+// managerReadDeniedPrefixes are manager paths a machine token must not reach
+// even when the operation itself only reads. They expose identity, secrets,
+// approvals, session state or administrator-only configuration.
+var managerReadDeniedPrefixes = []string{
+	"/v1/iam/",
+	"/v1/users",
+	"/v1/orgs",
+	"/v1/admin/",
+	"/v1/audit",
+	"/v1/approvals",
+	"/v1/settings",
+	"/v1/secrets",
+	"/v1/credentials",
+	"/v1/webshell",
+	"/v1/mcp-servers",
+	"/v1/edge-enrollment-profiles",
+}
+
+// cmdbMachineWrites is the reviewed write surface for CMDB machine tokens. It
+// is limited to instance and relation changes; discovery, IPAM/DCIM, imports,
+// rollbacks and schema management stay console-only.
+var cmdbMachineWrites = map[string]bool{
+	"POST /v1/cmdb/instances":                       true,
+	"PUT /v1/cmdb/instances":                        true,
+	"PUT /v1/cmdb/instances/{id}":                   true,
+	"DELETE /v1/cmdb/instances/{id}":                true,
+	"POST /v1/cmdb/ci-relations/batch":              true,
+	"POST /v1/cmdb/ci-relations/{first}/{second}":   true,
+	"DELETE /v1/cmdb/ci-relations/{first}/{second}": true,
+	"DELETE /v1/cmdb/ci-relations/{id}":             true,
+}
+
+// MachineCallable reports whether a machine token may call op. Reads are
+// callable unless they expose administrator-only or secret-bearing data;
+// writes are callable only when explicitly reviewed.
+func MachineCallable(op Operation) bool {
+	if op.Service == ServiceCMDB {
+		if strings.HasSuffix(op.Scope, ":read") {
+			return true
+		}
+		return cmdbMachineWrites[op.Method+" "+op.Path]
+	}
+	if !strings.HasSuffix(op.Scope, ":read") {
+		return false
+	}
+	for _, prefix := range managerReadDeniedPrefixes {
+		if strings.HasPrefix(op.Path, prefix) {
+			return false
+		}
+	}
+	return true
+}
+
+// MachineScopes lists the scopes that grant at least one machine-callable
+// operation, sorted and deduplicated.
+func MachineScopes() []string {
+	ops, err := Operations()
+	if err != nil {
+		return nil
+	}
+	seen := make(map[string]bool, len(ops))
+	for _, op := range ops {
+		if MachineCallable(op) {
+			seen[op.Scope] = true
+		}
+	}
+	out := make([]string, 0, len(seen))
+	for scope := range seen {
+		out = append(out, scope)
+	}
+	sort.Strings(out)
+	return out
+}

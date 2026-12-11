@@ -147,7 +147,7 @@ func TestAPICatalogAccountsForEveryStaticRoute(t *testing.T) {
 		key := op.Method + " " + op.Path
 		require.False(t, accounted[key], key)
 		accounted[key] = true
-		require.Contains(t, integrationauth.Scopes(), op.Scope)
+		require.Contains(t, integrationauth.APIScopes(), op.Scope)
 		for _, forbidden := range []string{"/auth/", "/iam/mcp-tokens", "/approve", "/reject", "/reveal", "/internal/", "/rotate-secret", "/rotate-token", "/share"} {
 			require.NotContains(t, op.Path, forbidden)
 		}
@@ -159,8 +159,14 @@ func TestAPICatalogAccountsForEveryStaticRoute(t *testing.T) {
 		require.NotEmpty(t, entry.Reason)
 		accounted[key] = true
 	}
-	for _, bc := range []string{"iam", "manager"} {
+	for _, bc := range []string{"iam", "manager", "cmdb"} {
 		base := filepath.Join("../../../..", "internal", bc, "server")
+		// The CMDB package also mounts the public file capability and relative
+		// agent routes; only the product API under /v1/cmdb/ is catalogued.
+		routePrefix := "/"
+		if bc == "cmdb" {
+			routePrefix = "/v1/cmdb/"
+		}
 		err := filepath.WalkDir(base, func(path string, d os.DirEntry, err error) error {
 			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 				return err
@@ -183,7 +189,7 @@ func TestAPICatalogAccountsForEveryStaticRoute(t *testing.T) {
 					return true
 				}
 				route, _ := strconv.Unquote(literal.Value)
-				if strings.HasPrefix(route, "/") {
+				if strings.HasPrefix(route, routePrefix) {
 					key := strings.ToUpper(selector.Sel.Name) + " " + route
 					require.True(t, accounted[key], "classify new route %s (%s)", key, path)
 				}
@@ -196,6 +202,11 @@ func TestAPICatalogAccountsForEveryStaticRoute(t *testing.T) {
 	catalog := apiFixture(t, router, true)
 	require.Len(t, catalog, 4)
 	for _, op := range ops {
+		if op.Service == apiscope.ServiceCMDB {
+			// CMDB entries are catalogued for the CMDB process, not exposed as
+			// manager external MCP tools.
+			continue
+		}
 		t.Run(op.ID, func(t *testing.T) {
 			tool := catalog["call_api_read"]
 			if op.mutation() {

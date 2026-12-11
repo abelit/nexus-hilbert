@@ -30,6 +30,7 @@ import (
 
 type apiOperation struct {
 	ID          string          `json:"id"`
+	Service     string          `json:"service,omitempty"`
 	Module      string          `json:"module"`
 	Method      string          `json:"method"`
 	Path        string          `json:"path"`
@@ -70,6 +71,11 @@ func APITools(router chi.Router, writesEnabled bool) ([]biz.Tool, error) {
 	ops := map[string]apiOperation{}
 	readScopes, writeScopes, allScopes := map[string][]string{}, map[string][]string{}, map[string][]string{}
 	for _, op := range entries {
+		if op.Service == apiscope.ServiceCMDB {
+			// The CMDB machine surface is served by the CMDB process, not the
+			// manager's external MCP tools.
+			continue
+		}
 		if !routes[op.Method+" "+op.Path] || (op.mutation() && !writesEnabled) {
 			continue
 		}

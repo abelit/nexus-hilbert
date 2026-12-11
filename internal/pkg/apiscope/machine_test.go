@@ -1,0 +1,65 @@
+package apiscope
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestMachineCallable(t *testing.T) {
+	cases := []struct {
+		method, path string
+		want         bool
+	}{
+		{"GET", "/v1/cmdb/ci/s", true},
+		{"POST", "/v1/cmdb/ci/s", true},             // 只读搜索
+		{"POST", "/v1/cmdb/instances", true},        // CMDB 实例写
+		{"DELETE", "/v1/cmdb/instances/{id}", true}, // CMDB 实例写（路由模式）
+		{"POST", "/v1/cmdb/discovery/rules", false}, // discovery 管理
+		{"GET", "/v1/users", false},                 // 管理员读
+		{"POST", "/v1/operator-runs", false},        // 高危执行
+		{"GET", "/v1/apm/services", true},           // 普通只读
+	}
+	for _, tc := range cases {
+		op, ok := Lookup(ServiceManager, tc.method, tc.path)
+		if strings.HasPrefix(tc.path, "/v1/cmdb/") {
+			op, ok = Lookup(ServiceCMDB, tc.method, tc.path)
+		}
+		if !ok {
+			// An unregistered route is denied by the machine surface; only a
+			// case that expects it to be callable is a fixture error.
+			if tc.want {
+				t.Fatalf("lookup %s %s", tc.method, tc.path)
+			}
+			continue
+		}
+		if got := MachineCallable(op); got != tc.want {
+			t.Fatalf("%s %s machine_callable = %v, want %v", tc.method, tc.path, got, tc.want)
+		}
+	}
+}
+
+func TestMachineScopesCoverReviewedSurfaceOnly(t *testing.T) {
+	scopes := MachineScopes()
+	if len(scopes) == 0 {
+		t.Fatal("MachineScopes returned nothing")
+	}
+	for _, want := range []string{"apm:read", "cmdb:read", "cmdb:write"} {
+		found := false
+		for _, scope := range scopes {
+			if scope == want {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("MachineScopes missing %s: %v", want, scopes)
+		}
+	}
+	// Every manager scope must be a read; cmdb:write is the only reviewed
+	// write scope and no execute/delete scope may leak through.
+	for _, scope := range scopes {
+		if !strings.HasSuffix(scope, ":read") && scope != "cmdb:write" {
+			t.Fatalf("MachineScopes contains unreviewed scope %s", scope)
+		}
+	}
+}
