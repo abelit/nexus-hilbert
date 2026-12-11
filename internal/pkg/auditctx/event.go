@@ -57,6 +57,14 @@ const (
 	ActionMCPTokenUpdate  = "mcp_token_update"
 	ActionMCPTokenDelete  = "mcp_token_delete"
 
+	// Access keys are the direct HTTP API credential kind. They share the
+	// integration_token store with MCP tokens but are audited separately so
+	// operators can tell the two credential classes apart.
+	ActionAccessKeyCreate         = "access_key_create"
+	ActionAccessKeyUpdate         = "access_key_update"
+	ActionAccessKeyDelete         = "access_key_delete"
+	ActionAccessKeyExchangeFailed = "access_key_exchange_failed"
+
 	// User CRUD. role / password / profile field changes all surface as
 	// user_update — the payload field carries which field flipped.
 	ActionUserCreate = "user_create"

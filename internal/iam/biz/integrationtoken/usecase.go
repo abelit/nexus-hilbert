@@ -92,6 +92,20 @@ func describe(t *model.IntegrationToken) (Token, error) {
 	}, nil
 }
 
+// auditActions maps an integration-token audience to the credential lifecycle
+// actions recorded for it. MCP tokens and direct HTTP API access keys share
+// storage but are audited as distinct credential kinds.
+func auditActions(audience string) (create, update, remove string, ok bool) {
+	switch audience {
+	case integrationauth.Audience:
+		return auditctx.ActionMCPTokenCreate, auditctx.ActionMCPTokenUpdate, auditctx.ActionMCPTokenDelete, true
+	case integrationauth.AudienceAPI:
+		return auditctx.ActionAccessKeyCreate, auditctx.ActionAccessKeyUpdate, auditctx.ActionAccessKeyDelete, true
+	default:
+		return "", "", "", false
+	}
+}
+
 func normalizeInput(in *CreateInput, audience string, previousExpiry *time.Time) error {
 	allowed := integrationauth.ScopesFor(audience)
 	in.Name = strings.TrimSpace(in.Name)
@@ -129,6 +143,10 @@ func (u *Usecase) Create(ctx context.Context, ownerID uint64, audience string, i
 	if _, err := u.owner(ctx, ownerID); err != nil {
 		return Token{}, "", err
 	}
+	createAction, _, _, ok := auditActions(audience)
+	if !ok {
+		return Token{}, "", errs.ErrInvalid
+	}
 	if err := normalizeInput(&in, audience, nil); err != nil {
 		return Token{}, "", err
 	}
@@ -154,7 +172,7 @@ func (u *Usecase) Create(ctx context.Context, ownerID uint64, audience string, i
 		if err := u.repo.Create(tx, row); err != nil {
 			return err
 		}
-		return u.audit.Record(tx, auditctx.Event{UserID: &ownerID, Action: auditctx.ActionMCPTokenCreate, ResourceType: "integration_token", ResourceID: row.PublicID, Status: auditctx.StatusSuccess})
+		return u.audit.Record(tx, auditctx.Event{UserID: &ownerID, Action: createAction, ResourceType: "integration_token", ResourceID: row.PublicID, Status: auditctx.StatusSuccess})
 	}); err != nil {
 		return Token{}, "", err
 	}
@@ -189,6 +207,10 @@ func (u *Usecase) Update(ctx context.Context, ownerID uint64, audience, publicID
 	if _, err := u.owner(ctx, ownerID); err != nil {
 		return Token{}, err
 	}
+	_, updateAction, _, ok := auditActions(audience)
+	if !ok {
+		return Token{}, errs.ErrInvalid
+	}
 	if u.audit == nil {
 		return Token{}, errs.ErrNotWiredYet
 	}
@@ -219,7 +241,7 @@ func (u *Usecase) Update(ctx context.Context, ownerID uint64, audience, publicID
 		if err != nil {
 			return err
 		}
-		return u.audit.Record(tx, auditctx.Event{UserID: &ownerID, Action: auditctx.ActionMCPTokenUpdate, ResourceType: "integration_token", ResourceID: publicID, Status: auditctx.StatusSuccess, Payload: map[string]any{"name": in.Name, "scopes": in.Scopes, "expires_at": in.ExpiresAt}})
+		return u.audit.Record(tx, auditctx.Event{UserID: &ownerID, Action: updateAction, ResourceType: "integration_token", ResourceID: publicID, Status: auditctx.StatusSuccess, Payload: map[string]any{"name": in.Name, "scopes": in.Scopes, "expires_at": in.ExpiresAt}})
 	})
 	if err != nil {
 		return Token{}, err
@@ -230,6 +252,10 @@ func (u *Usecase) Update(ctx context.Context, ownerID uint64, audience, publicID
 func (u *Usecase) Delete(ctx context.Context, ownerID uint64, audience, publicID string) error {
 	if _, err := u.owner(ctx, ownerID); err != nil {
 		return err
+	}
+	_, _, removeAction, ok := auditActions(audience)
+	if !ok {
+		return errs.ErrInvalid
 	}
 	row, err := u.repo.Get(ctx, publicID)
 	if errors.Is(err, errs.ErrNotFound) {
@@ -248,7 +274,7 @@ func (u *Usecase) Delete(ctx context.Context, ownerID uint64, audience, publicID
 	if u.audit == nil {
 		return errs.ErrNotWiredYet
 	}
-	return u.audit.Record(ctx, auditctx.Event{UserID: &ownerID, Action: auditctx.ActionMCPTokenDelete, ResourceType: "integration_token", ResourceID: publicID, Status: auditctx.StatusSuccess})
+	return u.audit.Record(ctx, auditctx.Event{UserID: &ownerID, Action: removeAction, ResourceType: "integration_token", ResourceID: publicID, Status: auditctx.StatusSuccess})
 }
 
 func (u *Usecase) Authenticate(ctx context.Context, raw, audience string) (integrationauth.Identity, error) {
