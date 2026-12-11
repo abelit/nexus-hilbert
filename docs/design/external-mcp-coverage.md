@@ -60,7 +60,7 @@
 | `traces` | 3 | 0 | 0 | 0 |
 | `webshell` | 2 | 0 | 3 | 0 |
 
-完整方法、路径和参数定义见 [api_catalog.json](../../internal/manager/server/externalmcp/api_catalog.json)。Scopes 及 UI 选项保持同一模块语义，旧 Token 不会自动获得新权限。
+完整方法、路径和参数定义见 [api_catalog.json](../../internal/pkg/apiscope/api_catalog.json)。Scopes 及 UI 选项保持同一模块语义，旧 Token 不会自动获得新权限。
 
 ## 固定工具补充
 
