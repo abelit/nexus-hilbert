@@ -112,7 +112,7 @@ func run() (runErr error) {
 	system := bootstrapSystem(cfg, storage, iam, settings, models, telemetry, aiops, knowledge, automation)
 	extensions := bootstrapExtensions(rootCtx, cfg, log, reg, notifyRouter, storage, settings, devices, alerts, tunnel, aiops, runtime, automation, iam)
 	imbridge := bootstrapIMBridge(rootCtx, cfg, log, storage, models, devices, alerts, telemetry, aiops, runtime, extensions, reg)
-	external, err := bootstrapExternalMCP(cfg, log, reg, storage, settings, devices, tunnel, aiops, extensions)
+	external, err := bootstrapExternalMCP(cfg, log, reg, iam.signer, storage, settings, devices, tunnel, aiops, extensions)
 	if err != nil {
 		return err
 	}

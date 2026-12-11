@@ -416,7 +416,7 @@ func main() {
 		SignerSecret:            cfg.JWT.Secret,
 	})
 	signer := auth.NewSigner(cfg.JWT.Secret, cfg.JWT.AccessTTL, cfg.JWT.RefreshTTL)
-	apiMux := newRouter(db, signer, handlers, version)
+	apiMux := newRouter(db, signer, handlers, version, log)
 
 	apiServer := httpserver.New(cfg.HTTPAddr, apiMux, log.With(slog.String("listener", "api")))
 	metricsMux := chi.NewRouter()

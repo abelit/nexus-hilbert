@@ -39,7 +39,9 @@ import (
 	cmdbservermeta "github.com/abelit/nexus-hilbert/internal/cmdb/server/meta"
 	cmdbserverrelationtype "github.com/abelit/nexus-hilbert/internal/cmdb/server/relationtype"
 	cmdbservertopology "github.com/abelit/nexus-hilbert/internal/cmdb/server/topology"
+	"github.com/abelit/nexus-hilbert/internal/pkg/apiscope"
 	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/authscope"
 )
 
 // buildHandlers constructs the CMDB use cases and handlers in the same order
@@ -116,7 +118,7 @@ func buildHandlers(db *gorm.DB, log *slog.Logger, fileOpts cmdbfilebiz.Options) 
 // EXTERNAL PATHS ARE UNCHANGED: the handlers register `/v1/cmdb/*` and are
 // mounted under `/api`, so nginx can forward `/api/v1/cmdb/*` verbatim to this
 // process without a rewrite.
-func newRouter(db *gorm.DB, signer *auth.Signer, h cmdbserver.Handlers, version string) http.Handler {
+func newRouter(db *gorm.DB, signer *auth.Signer, h cmdbserver.Handlers, version string, log *slog.Logger) http.Handler {
 	mux := chi.NewRouter()
 	// One HTTP span per request, named "{METHOD} {route}" when chi has already
 	// matched a pattern. The manager uses the same shape; without this the
@@ -158,6 +160,9 @@ func newRouter(db *gorm.DB, signer *auth.Signer, h cmdbserver.Handlers, version 
 		})
 		api.Group(func(protected chi.Router) {
 			protected.Use(auth.Middleware(signer))
+			// Machine JWTs (Kind "api") are limited to the reviewed CMDB
+			// catalog; ordinary user tokens pass through unchanged.
+			protected.Use(authscope.Middleware(apiscope.ServiceCMDB, log))
 			cmdbserver.RegisterAll(protected, h)
 		})
 	})

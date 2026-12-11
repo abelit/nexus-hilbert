@@ -9,7 +9,9 @@ import (
 	pagesserver "github.com/abelit/nexus-hilbert/internal/manager/server/pages"
 	managerserverprom "github.com/abelit/nexus-hilbert/internal/manager/server/prometheus"
 	managersvcprom "github.com/abelit/nexus-hilbert/internal/manager/service/prometheus"
+	"github.com/abelit/nexus-hilbert/internal/pkg/apiscope"
 	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/authscope"
 	"github.com/abelit/nexus-hilbert/internal/pkg/config"
 	"github.com/abelit/nexus-hilbert/internal/pkg/httpserver"
 	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
@@ -144,6 +146,9 @@ func buildHTTPServers(cfg *config.Config, log *slog.Logger, reg *prometheus.Regi
 	// chi.Router.Group.
 	mux.Route("/api", func(api chi.Router) {
 		iam.iamHandler.RegisterPublic(api)
+		// Possession of an AK/SK pair is the authentication, so the exchange
+		// sits with login/refresh outside the bearer middleware.
+		external.exchange.RegisterPublic(api)
 		if external.handler != nil {
 			api.Handle("/v1/integrations/mcp", external.handler)
 		}
@@ -163,7 +168,11 @@ func buildHTTPServers(cfg *config.Config, log *slog.Logger, reg *prometheus.Regi
 
 		api.Group(func(protected chi.Router) {
 			protected.Use(auth.Middleware(iam.signer))
+			// Machine JWTs (Kind "api") are limited to the reviewed catalog;
+			// ordinary user tokens pass through unchanged.
+			protected.Use(authscope.Middleware(apiscope.ServiceManager, log))
 			external.tokens.Register(protected)
+			external.accessKeys.Register(protected)
 			registerProtected(protected)
 		})
 	})

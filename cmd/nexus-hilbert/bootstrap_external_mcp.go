@@ -17,20 +17,29 @@ import (
 	data "github.com/abelit/nexus-hilbert/internal/manager/data/externalmcp"
 	server "github.com/abelit/nexus-hilbert/internal/manager/server/externalmcp"
 	service "github.com/abelit/nexus-hilbert/internal/manager/service/externalmcp"
+	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
 	"github.com/abelit/nexus-hilbert/internal/pkg/config"
 	"github.com/prometheus/client_golang/prometheus"
 )
 
 type externalMCPModule struct {
-	tokens  *iamserver.TokenHandler
-	handler *server.Handler
-	engine  *biz.Engine
+	tokens     *iamserver.TokenHandler
+	accessKeys *iamserver.AccessKeyHandler
+	exchange   *iamserver.ExchangeHandler
+	handler    *server.Handler
+	engine     *biz.Engine
 }
 
-func bootstrapExternalMCP(cfg *config.Config, log *slog.Logger, reg *prometheus.Registry, storage *storageModule, settings *settingsModule, devices *devicesModule, tunnel *tunnelModule, aiops *aiopsModule, extensions *extensionsModule) (*externalMCPModule, error) {
-	auth := tokenbiz.New(tokendata.New(storage.db), userdata.NewRepo(storage.db), settings.auditUC)
+func bootstrapExternalMCP(cfg *config.Config, log *slog.Logger, reg *prometheus.Registry, signer *auth.Signer, storage *storageModule, settings *settingsModule, devices *devicesModule, tunnel *tunnelModule, aiops *aiopsModule, extensions *extensionsModule) (*externalMCPModule, error) {
+	tokenUC := tokenbiz.New(tokendata.New(storage.db), userdata.NewRepo(storage.db), settings.auditUC)
 	baseURL := strings.TrimRight(cfg.PublicURL, "/")
-	m := &externalMCPModule{tokens: iamserver.NewTokenHandler(auth, cfg.ExternalMCP.Enabled, cfg.ExternalMCP.WritesEnabled, baseURL+"/api/v1/integrations/mcp")}
+	m := &externalMCPModule{
+		tokens:     iamserver.NewTokenHandler(tokenUC, cfg.ExternalMCP.Enabled, cfg.ExternalMCP.WritesEnabled, baseURL+"/api/v1/integrations/mcp"),
+		accessKeys: iamserver.NewAccessKeyHandler(tokenUC),
+		exchange:   iamserver.NewExchangeHandler(tokenUC, signer),
+	}
+	// The AK/SK exchange and access-key management endpoints exist even when
+	// external MCP is disabled; only the MCP transport itself is gated below.
 	if !cfg.ExternalMCP.Enabled {
 		return m, nil
 	}
@@ -45,7 +54,7 @@ func bootstrapExternalMCP(cfg *config.Config, log *slog.Logger, reg *prometheus.
 		}
 	}
 	store := data.New(storage.db)
-	engine := &biz.Engine{Auth: auth, Audit: settings.auditUC, Store: store, Approvals: extensions.approvalUC, WritesEnabled: cfg.ExternalMCP.WritesEnabled, BaseURL: baseURL, Log: log.With("component", "external-mcp")}
+	engine := &biz.Engine{Auth: tokenUC, Audit: settings.auditUC, Store: store, Approvals: extensions.approvalUC, WritesEnabled: cfg.ExternalMCP.WritesEnabled, BaseURL: baseURL, Log: log.With("component", "external-mcp")}
 	baseTools := aiops.toolsReg.BuildBaseTools().AllTools()
 	catalog, err := service.QueryTools(baseTools)
 	if err != nil {

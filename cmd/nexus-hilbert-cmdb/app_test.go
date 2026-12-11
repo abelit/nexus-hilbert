@@ -53,7 +53,7 @@ func newTestApp(t *testing.T) (http.Handler, *auth.Signer) {
 			t.Logf("close trigger dispatcher: %v", err)
 		}
 	})
-	return newRouter(db, signer, handlers, "test"), signer
+	return newRouter(db, signer, handlers, "test", log), signer
 }
 
 func fileOptions(t *testing.T) cmdbfilebiz.Options {
