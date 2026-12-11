@@ -22,6 +22,7 @@ func TestMachineCallable(t *testing.T) {
 		{"GET", "/v1/credential-types", false},                      // 凭据类型
 		{"GET", "/v1/system-settings", false},                       // 管理员设置
 		{"GET", "/v1/mcp/servers", false},                           // MCP 服务管理
+		{"GET", "/v1/im/apps", false},                               // IM 应用管理（requireAdmin）
 	}
 	for _, tc := range cases {
 		op, ok := Lookup(ServiceManager, tc.method, tc.path)
@@ -69,7 +70,7 @@ func TestMachineScopesCoverReviewedSurfaceOnly(t *testing.T) {
 	}
 	// Credential, shell, settings and MCP-server management must stay
 	// console-only even though their routes are reads.
-	for _, forbidden := range []string{"credentials:read", "webshell:read", "settings:read", "mcp-servers:read"} {
+	for _, forbidden := range []string{"credentials:read", "webshell:read", "settings:read", "mcp-servers:read", "im:read"} {
 		for _, scope := range scopes {
 			if scope == forbidden {
 				t.Fatalf("MachineScopes must not contain %s", forbidden)

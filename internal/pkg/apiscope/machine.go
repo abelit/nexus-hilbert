@@ -21,6 +21,10 @@ var managerReadDeniedPrefixes = []string{
 	"/v1/webshell",
 	"/v1/mcp-servers",
 	"/v1/edge-enrollment-profiles",
+	// IM app management is admin-only at the handler (requireAdmin), so a
+	// machine token can never succeed there; keep im:read out of the
+	// advertised machine surface instead of offering a scope that always 403s.
+	"/v1/im/",
 }
 
 // managerReadDeniedSubstrings catch secret-bearing or administrator-only read
