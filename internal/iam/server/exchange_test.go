@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -17,12 +18,15 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/abelit/nexus-hilbert/internal/iam/biz/integrationtoken"
+	bizuser "github.com/abelit/nexus-hilbert/internal/iam/biz/user"
 	store "github.com/abelit/nexus-hilbert/internal/iam/data/integrationtoken"
 	users "github.com/abelit/nexus-hilbert/internal/iam/data/user/sqlite"
 	"github.com/abelit/nexus-hilbert/internal/iam/model"
 	iamserver "github.com/abelit/nexus-hilbert/internal/iam/server"
+	iamservice "github.com/abelit/nexus-hilbert/internal/iam/service"
 	"github.com/abelit/nexus-hilbert/internal/pkg/auditctx"
 	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
 )
 
@@ -256,4 +260,39 @@ func TestExchangeThrottlesRepeatedFailures(t *testing.T) {
 	require.Equal(t, http.StatusTooManyRequests, rec.Code, rec.Body.String())
 	require.True(t, f.hasEvent)
 	require.Equal(t, auditctx.ActionAccessKeyExchangeFailed, f.lastEvent.Action)
+}
+
+// TestExchangeTokenCannotBeRefreshedIntoAdminSession is the regression test for
+// the critical escalation path: a machine JWT carries the owner admin's user id,
+// so the public refresh endpoint must never turn it into a full admin pair.
+func TestExchangeTokenCannotBeRefreshedIntoAdminSession(t *testing.T) {
+	f := newExchangeFixture(t)
+	_, accessKey, secret := f.createKey(t, integrationauth.AudienceAPI, []string{"cmdb:read"})
+
+	rec := f.exchange(t, accessKey, secret)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var out map[string]any
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &out))
+	machine, _ := out["access_token"].(string)
+	require.NotEmpty(t, machine)
+
+	userUC := bizuser.NewUsecase(users.NewRepo(f.db), f.signer, nil)
+	pair, err := userUC.Refresh(f.ctx, machine)
+	require.ErrorIs(t, err, errs.ErrUnauthorized)
+	require.Nil(t, pair, "machine JWT must not yield a user token pair")
+
+	// Handler-level assertion: POST /v1/auth/refresh returns 401 and leaks no
+	// access or refresh token.
+	handler := iamserver.NewHandler(iamservice.New(userUC, slog.Default()), slog.Default())
+	router := chi.NewRouter()
+	handler.RegisterPublic(router)
+	body, err := json.Marshal(map[string]string{"refresh_token": machine})
+	require.NoError(t, err)
+	req := httptest.NewRequest(http.MethodPost, "/v1/auth/refresh", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	refreshRec := httptest.NewRecorder()
+	router.ServeHTTP(refreshRec, req)
+	require.Equal(t, http.StatusUnauthorized, refreshRec.Code, refreshRec.Body.String())
+	require.NotContains(t, refreshRec.Body.String(), "access_token")
+	require.NotContains(t, refreshRec.Body.String(), "refresh_token")
 }

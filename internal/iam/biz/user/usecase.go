@@ -138,6 +138,14 @@ func (u *Usecase) Refresh(ctx context.Context, refreshToken string) (*TokenPair,
 	if err != nil {
 		return nil, errs.ErrUnauthorized
 	}
+	// Machine JWTs issued by the AK/SK exchange carry Kind="api" and the
+	// owner admin's user id. They are access tokens for the scoped API
+	// surface, not login sessions: refreshing one would mint a full
+	// admin access/refresh pair and defeat the scope restriction. Only
+	// ordinary login tokens (Kind empty) may be refreshed.
+	if claims.Kind != "" {
+		return nil, errs.ErrUnauthorized
+	}
 	user, err := u.repo.GetByID(ctx, claims.UserID)
 	if err != nil {
 		if errors.Is(err, errs.ErrNotFound) {

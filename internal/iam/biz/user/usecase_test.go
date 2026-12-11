@@ -231,11 +231,11 @@ func TestPasswordLengthPolicy(t *testing.T) {
 
 	shortPasswords := []string{
 		"1", "1234567", "a", "short",
-		"密码短",        // 3 Unicode characters, but 9 UTF-8 bytes
-		"密码六个字",      // 5 Unicode characters
-		"七个字符的密码",    // 7 Unicode characters
-		"🔑🔑🔑",         // 3 emojis, 12 UTF-8 bytes
-		"🔑🔑🔑🔑🔑🔑🔑",     // 7 emojis, 28 UTF-8 bytes
+		"密码短",     // 3 Unicode characters, but 9 UTF-8 bytes
+		"密码六个字",   // 5 Unicode characters
+		"七个字符的密码", // 7 Unicode characters
+		"🔑🔑🔑",     // 3 emojis, 12 UTF-8 bytes
+		"🔑🔑🔑🔑🔑🔑🔑", // 7 emojis, 28 UTF-8 bytes
 	}
 	for _, pw := range shortPasswords {
 		// Register rejects short passwords
@@ -279,7 +279,7 @@ func TestPasswordLengthPolicy(t *testing.T) {
 	validNonAscii := []string{
 		"密码至少八个字符",     // 8 Chinese characters
 		"这是一段足够长的安全密码", // 11 Chinese characters
-		"🔑🔑🔑🔑🔑🔑🔑🔑",   // 8 emojis, 32 UTF-8 bytes
+		"🔑🔑🔑🔑🔑🔑🔑🔑",     // 8 emojis, 32 UTF-8 bytes
 	}
 	for i, pw := range validNonAscii {
 		email := fmt.Sprintf("nonascii-%d@example.com", i)
@@ -289,6 +289,44 @@ func TestPasswordLengthPolicy(t *testing.T) {
 		if err := uc.ResetPassword(ctx, u.ID, pw); err != nil {
 			t.Errorf("ResetPassword with valid non-ASCII password %q: unexpected error %v", pw, err)
 		}
+	}
+}
+
+func TestRefreshRejectsMachineToken(t *testing.T) {
+	uc := newTestUsecase(t)
+	ctx := context.Background()
+	if err := uc.BootstrapAdmin(ctx, "root@example.com", "goodpass"); err != nil {
+		t.Fatalf("bootstrap: %v", err)
+	}
+
+	// An AK/SK exchange signs an access token with the owner's user id but
+	// Kind="api" and Role="api". Presenting it to the public refresh endpoint
+	// must not be upgraded into the owner's full admin session.
+	machine, err := uc.signer.SignAccess(auth.Claims{
+		UserID: 1,
+		Email:  "root@example.com",
+		Role:   "api",
+		Kind:   "api",
+		Scopes: []string{"cmdb:read"},
+	})
+	if err != nil {
+		t.Fatalf("sign machine token: %v", err)
+	}
+	pair, err := uc.Refresh(ctx, machine)
+	if !errors.Is(err, errs.ErrUnauthorized) {
+		t.Fatalf("Refresh(machine token): want ErrUnauthorized, got %v", err)
+	}
+	if pair != nil {
+		t.Fatalf("Refresh(machine token) must not return a token pair: %+v", pair)
+	}
+
+	// Ordinary refresh tokens keep working.
+	login, err := uc.Login(ctx, "root@example.com", "goodpass")
+	if err != nil {
+		t.Fatalf("login: %v", err)
+	}
+	if _, err := uc.Refresh(ctx, login.RefreshToken); err != nil {
+		t.Fatalf("Refresh(login token): %v", err)
 	}
 }
 
