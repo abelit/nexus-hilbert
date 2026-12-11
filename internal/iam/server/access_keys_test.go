@@ -223,11 +223,15 @@ func TestAccessKeysRequireAdmin(t *testing.T) {
 
 func TestAccessKeysRejectScopesOutsideMachineSurface(t *testing.T) {
 	f := newAccessKeyFixture(t, model.RoleAdmin)
-	rec := f.do(t, http.MethodPost, "/v1/iam/access-keys", map[string]any{"name": "CI sync", "scopes": []string{"devices:write"}})
+	// devices:read + devices:write is a valid API credential pair (the write
+	// scope's read prerequisite is present), so only the handler's
+	// MachineScopes() narrowing can reject it: devices:write grants no
+	// machine-callable manager operation.
+	rec := f.do(t, http.MethodPost, "/v1/iam/access-keys", map[string]any{"name": "CI sync", "scopes": []string{"devices:read", "devices:write"}})
 	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
 
 	_, publicID, _ := f.create(t, map[string]any{"name": "CI sync", "scopes": []string{"cmdb:read"}})
-	rec = f.do(t, http.MethodPut, "/v1/iam/access-keys/"+publicID, map[string]any{"name": "CI sync", "scopes": []string{"devices:write"}})
+	rec = f.do(t, http.MethodPut, "/v1/iam/access-keys/"+publicID, map[string]any{"name": "CI sync", "scopes": []string{"devices:read", "devices:write"}})
 	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
 }
 
