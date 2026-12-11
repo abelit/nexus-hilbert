@@ -73,6 +73,7 @@ const SettingsLabs = lazy(() => import('@/pages/settings/Labs'));
 const SettingsAgent = lazy(() => import('@/pages/settings/Agent'));
 const SettingsAbout = lazy(() => import('@/pages/settings/About'));
 const SettingsExternalAI = lazy(() => import('@/pages/settings/ExternalAI'));
+const SettingsAccessKeys = lazy(() => import('@/pages/settings/AccessKeys'));
 const SettingsSecrets = lazy(() => import('@/pages/settings/Secrets'));
 const SettingsHealth = lazy(() => import('@/pages/settings/Health'));
 const SettingsUpgrade = lazy(() => import('@/pages/settings/Upgrade'));
@@ -217,6 +218,7 @@ export default function App() {
           <Route path="llm" element={<SettingsLLM />} />
           <Route path="secrets" element={<SettingsSecrets />} />
 <Route path="external-ai" element={<SettingsExternalAI />} />
+          <Route path="access-keys" element={<SettingsAccessKeys />} />
           <Route path="notifications" element={<SettingsNotifications />} />
           <Route path="channels" element={<SettingsChannels />} />
           <Route path="integrations" element={<SettingsIntegrations />} />
