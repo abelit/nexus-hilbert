@@ -11,13 +11,17 @@ func TestMachineCallable(t *testing.T) {
 		want         bool
 	}{
 		{"GET", "/v1/cmdb/ci/s", true},
-		{"POST", "/v1/cmdb/ci/s", true},             // 只读搜索
-		{"POST", "/v1/cmdb/instances", true},        // CMDB 实例写
-		{"DELETE", "/v1/cmdb/instances/{id}", true}, // CMDB 实例写（路由模式）
-		{"POST", "/v1/cmdb/discovery/rules", false}, // discovery 管理
-		{"GET", "/v1/users", false},                 // 管理员读
-		{"POST", "/v1/operator-runs", false},        // 高危执行
-		{"GET", "/v1/apm/services", true},           // 普通只读
+		{"POST", "/v1/cmdb/ci/s", true},                             // 只读搜索
+		{"POST", "/v1/cmdb/instances", true},                        // CMDB 实例写
+		{"DELETE", "/v1/cmdb/instances/{id}", true},                 // CMDB 实例写（路由模式）
+		{"POST", "/v1/cmdb/discovery/rules", false},                 // discovery 管理
+		{"GET", "/v1/users", false},                                 // 管理员读
+		{"POST", "/v1/operator-runs", false},                        // 高危执行
+		{"GET", "/v1/apm/services", true},                           // 普通只读
+		{"GET", "/v1/devices/{device_id}/shell/credentials", false}, // 凭据披露
+		{"GET", "/v1/credential-types", false},                      // 凭据类型
+		{"GET", "/v1/system-settings", false},                       // 管理员设置
+		{"GET", "/v1/mcp/servers", false},                           // MCP 服务管理
 	}
 	for _, tc := range cases {
 		op, ok := Lookup(ServiceManager, tc.method, tc.path)
@@ -25,9 +29,10 @@ func TestMachineCallable(t *testing.T) {
 			op, ok = Lookup(ServiceCMDB, tc.method, tc.path)
 		}
 		if !ok {
-			// An unregistered route is denied by the machine surface; only a
-			// case that expects it to be callable is a fixture error.
-			if tc.want {
+			// An unregistered route is denied by the machine surface. CMDB
+			// exclusions are intentionally absent from the catalog; a manager
+			// path or a case that expects a callable route is a fixture error.
+			if tc.want || !strings.HasPrefix(tc.path, "/v1/cmdb/") {
 				t.Fatalf("lookup %s %s", tc.method, tc.path)
 			}
 			continue
@@ -60,6 +65,15 @@ func TestMachineScopesCoverReviewedSurfaceOnly(t *testing.T) {
 	for _, scope := range scopes {
 		if !strings.HasSuffix(scope, ":read") && scope != "cmdb:write" {
 			t.Fatalf("MachineScopes contains unreviewed scope %s", scope)
+		}
+	}
+	// Credential, shell, settings and MCP-server management must stay
+	// console-only even though their routes are reads.
+	for _, forbidden := range []string{"credentials:read", "webshell:read", "settings:read", "mcp-servers:read"} {
+		for _, scope := range scopes {
+			if scope == forbidden {
+				t.Fatalf("MachineScopes must not contain %s", forbidden)
+			}
 		}
 	}
 }

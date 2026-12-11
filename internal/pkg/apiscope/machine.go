@@ -23,6 +23,16 @@ var managerReadDeniedPrefixes = []string{
 	"/v1/edge-enrollment-profiles",
 }
 
+// managerReadDeniedSubstrings catch secret-bearing or administrator-only read
+// paths whose route spelling does not match the prefix list above, such as
+// /v1/credential-types, /v1/system-settings and /v1/mcp/servers.
+var managerReadDeniedSubstrings = []string{
+	"/shell",
+	"credential",
+	"system-settings",
+	"/mcp/servers",
+}
+
 // cmdbMachineWrites is the reviewed write surface for CMDB machine tokens. It
 // is limited to instance and relation changes; discovery, IPAM/DCIM, imports,
 // rollbacks and schema management stay console-only.
@@ -52,6 +62,11 @@ func MachineCallable(op Operation) bool {
 	}
 	for _, prefix := range managerReadDeniedPrefixes {
 		if strings.HasPrefix(op.Path, prefix) {
+			return false
+		}
+	}
+	for _, fragment := range managerReadDeniedSubstrings {
+		if strings.Contains(op.Path, fragment) {
 			return false
 		}
 	}
