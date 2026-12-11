@@ -83,6 +83,13 @@ func TestMiddlewareGatesMachineTokens(t *testing.T) {
 			want:   http.StatusOK,
 		},
 		{
+			name:   "unknown non-empty kind fails closed even on an allowed route",
+			claims: &auth.Claims{Kind: "edge", Scopes: []string{"cmdb:read"}},
+			method: http.MethodPost,
+			path:   "/api/v1/cmdb/ci/s",
+			want:   http.StatusForbidden,
+		},
+		{
 			name:   "request without claims passes through",
 			claims: nil,
 			method: http.MethodGet,

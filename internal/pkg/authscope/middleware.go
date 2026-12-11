@@ -28,8 +28,19 @@ func Middleware(service string, log *slog.Logger) func(http.Handler) http.Handle
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			claims, ok := auth.ClaimsFrom(r.Context())
-			if !ok || claims == nil || claims.Kind != "api" {
+			if !ok || claims == nil || claims.Kind == "" {
+				// No verified claims, or an ordinary user login token: keep the
+				// historical behavior.
 				next.ServeHTTP(w, r)
+				return
+			}
+			// Fail closed on token kinds this middleware does not know. Only
+			// "api" machine tokens are scope-limited; any future kind must be
+			// explicitly taught here rather than silently inheriting full
+			// user access.
+			if claims.Kind != "api" {
+				log.Warn("authscope: unknown token kind", "kind", claims.Kind, "token_id", claims.TokenID, "method", r.Method)
+				http.Error(w, errs.ErrForbidden.Error(), http.StatusForbidden)
 				return
 			}
 
