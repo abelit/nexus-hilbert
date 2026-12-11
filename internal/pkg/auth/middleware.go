@@ -47,6 +47,7 @@ func Middleware(signer *Signer) func(http.Handler) http.Handler {
 			// though their `r` doesn't carry our deeper WithContext.
 			tenantctx.SetOnSlot(r.Context(), t)
 			ctx := tenantctx.With(r.Context(), t)
+			ctx = WithClaims(ctx, claims)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
