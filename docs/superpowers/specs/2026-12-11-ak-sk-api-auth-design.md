@@ -130,7 +130,8 @@ SK 使用 SHA-256 而不是 argon2id：SK 是 256 位随机值，不存在字典
 
 行为：
 
-1. 按 IP 与 AK 双维度限流（复用 loginThrottle 的模式），失败返回通用 401。
+1. 按 IP 与 AK 双维度限流（复用 loginThrottle 的模式）；认证失败统一返回 401，
+   触发限流返回 429。
 2. 去掉 `ak_` 前缀后按 `public_id` 查行；只接受 `audience=api`。
 3. 校验 `revoked_at`、`expires_at`、owner 仍为 active admin。
 4. `subtle.ConstantTimeCompare` 校验 `SHA-256(secret_key)`。
@@ -176,27 +177,31 @@ TokenID string   `json:"token_id,omitempty"` // 仅 kind=api：AK 的 public_id
 ```go
 type Operation struct {
     ID, Service, Module, Method, Path, Scope string
-    MachineCallable bool
-    // 外部 MCP 需要时通过 Full() 取完整记录
+    // description/query/body_schema/source 等完整记录也保留在 Operation 上
 }
 func Lookup(service, method, routePattern string) (Operation, bool)
-func Scopes(service string) []string // 只返回至少有一个 MachineCallable 操作的 scope
+func MachineCallable(op Operation) bool
+func MachineScopes() []string // 只返回至少有一个 MachineCallable 操作的 scope
 ```
 
 - `service` 区分 `manager` 与 `cmdb`；`manager` 条目沿用现有 289 个操作，
-  `cmdb` 条目新增（CI 搜索/实例/关系/类型/history 等）。
+  `cmdb` 条目新增 23 条（CI 搜索/实例/关系/类型等）。CMDB 的 history 等不开放
+  路由记录在 `api_exclusions.json`，不进入目录。
 - 外部 MCP 继续使用同一份目录里的完整记录（只取 `manager` 且路由存在的条目），
   不复制第二份 JSON。
-- `machine_callable` 默认 false。v1 只把经过审阅的只读操作，以及 CMDB
-  实例/关系写标为 true；管理员专用、execute、删除、重启、升级等高危写保持
-  false。CMDB 的 discovery 凭据、模型/属性管理等管理员端点也不标记。
+- `machine_callable` 不是目录字段，而是 `apiscope.MachineCallable(op)` 的判定：
+  - `manager`：`*:read` 操作默认可调用，除非路径命中管理员/凭据拒绝前缀或子串；
+  - `cmdb`：所有 `cmdb:read` 操作可调用；`cmdb:write` 仅在 `cmdbMachineWrites`
+    显式白名单内的 8 条实例/关系写可调用。
+  execute、删除、重启、升级等高危写，以及 discovery 凭据、模型/属性管理等
+  管理员端点，因不在上述范围而不可调用。
 - 新增 `cmdb:read` / `cmdb:write` 到 `integrationauth.APIScopes()`；
   `integrationauth.Scopes()`（MCP）保持不变，避免 MCP UI 出现无法使用的 CMDB 权限。
   `cmdb:write` 的机器可调用面仅限实例与关系写。
 - 新增 `internal/pkg/authscope` 中间件：
 
 ```go
-func Middleware(catalog *apiscope.Catalog) func(http.Handler) http.Handler
+func Middleware(service string, log *slog.Logger) func(http.Handler) http.Handler
 ```
 
 规则：
@@ -204,7 +209,7 @@ func Middleware(catalog *apiscope.Catalog) func(http.Handler) http.Handler
 1. `auth.ClaimsFrom` 无 claims 或 `Kind != "api"` → 放行（普通用户 JWT）。
 2. 取 `chi.RouteContext(ctx).RoutePattern()`（必要时去掉 `/api` 前缀），
    在 `apiscope` 中查找 `method + route`。
-3. 未登记，或 `machine_callable=false` → 403。这天然挡住 AK/SK 管理、
+3. 未登记，或 `apiscope.MachineCallable(op)` 为 false → 403。这天然挡住 AK/SK 管理、
    MCP PAT 管理、`/v1/auth/*`、审批决定和所有高危写入口。
 4. 只读操作要求 `module:read`；写入/删除/执行操作要求 `module:read` +
    `module:<action>`（与现有 `apiOperation.scopes()` 一致）。
@@ -217,10 +222,12 @@ func Middleware(catalog *apiscope.Catalog) func(http.Handler) http.Handler
 - cmdb：`cmd/nexus-hilbert-cmdb/app.go` 的 `protected` group，同样紧跟
   `auth.Middleware(signer)` 之后。
 
-由于目录是固定清单，**新增受保护路由必须同时登记 scope 和 `machine_callable`**。
-覆盖测试扩展现有的 AST 静态扫描（`TestAPICatalogAccountsForEveryStaticRoute`）到
-CMDB 路由，断言每个受保护路由要么在目录中、要么在显式豁免清单中；不重构
-manager 的运行时装配。
+由于 `manager` 只读默认放行，**新增 manager 只读路由一旦编入目录就会自动成为
+机器可调用**；真正的控制面是 `apiscope.MachineCallable` 中的拒绝前缀/子串，以及
+CMDB 写白名单，新增路由必须审查并更新这些名单。覆盖测试扩展现有的 AST 静态扫描
+（`TestAPICatalogAccountsForEveryStaticRoute`）到 CMDB 路由，断言每个受保护路由
+要么在目录中、要么在显式豁免清单中；它保证路由被归类，**不保证新增只读路由默认
+拒绝**。不重构 manager 的运行时装配。
 
 ### 5. 设置页与管理 API
 
@@ -233,8 +240,9 @@ manager 的运行时装配。
 | PUT | `/v1/iam/access-keys/{id}` | 更新名称、scopes、过期时间 |
 | DELETE | `/v1/iam/access-keys/{id}` | 吊销 |
 
-- scopes 校验用 `integrationauth.APIScopes()`；设置页只展示
-  `apiscope.Scopes()`（至少有一个机器可调用操作）的 scope，避免展示
+- scopes 校验分两层：handler 用 `apiscope.MachineScopes()` 收窄到至少有一个
+  机器可调用操作的 scope（否则 400），usecase 再用 `integrationauth.APIScopes()`
+  校验 audience 契约；设置页只展示 `apiscope.MachineScopes()`，避免展示
   “授了也永远 403”的权限。
 - 创建响应中的 `secret_key` 仅此一次；列表永不返回。
 - 默认 `expires_at=null`（永久，用户选择）；可指定未来时间。
@@ -272,13 +280,14 @@ manager 的运行时装配。
   / `access_key_exchange_failed`；成功交换记 info 日志。`access_key_*` 生命周期
   事件带 AK 的 public_id；`access_key_exchange_failed` 的 payload 只带 12 位
   SHA-256 指纹（`access_key_fingerprint`），日志同样只记该指纹，不记完整 AK/SK。
-- 机器 JWT 访问未登记或 `machine_callable=false` 的路由时返回 403，并记录
+- 机器 JWT 访问未登记或 `apiscope.MachineCallable(op)` 为 false 的路由时返回 403，并记录
   `token_id`、`method`、`route`；不记录 scope 明细。
 - `last_used_at` 用于识别长期未用凭证；设置页展示，便于清理。
 - SK 不进入日志、审计 payload、错误信息或列表响应。
 - 机器 JWT 的 `Role="api"` 使现有 `requireAdmin` 自动拒绝；scope 中间件
   再按目录限制。未登记路由对机器 JWT 默认拒绝。
-- Prometheus 不新增高基数 label；交换计数按结果/原因，不按 AK。
+- Prometheus 不新增高基数 label；本次未新增专用交换计数指标，交换结果通过审计
+  事件与 info/warn 日志观测。
 
 ## 验证
 
@@ -288,7 +297,7 @@ manager 的运行时装配。
 - `apiscope`：目录查找、读写 scope 组合、只读 POST 搜索、`machine_callable`
   过滤、未登记默认拒绝；扩展现有 AST 覆盖测试到 CMDB。
 - `authscope`：机器 JWT 只读允许、CMDB 实例/关系写允许、缺少 scope 拒绝、
-  `machine_callable=false` 拒绝、execute/删除/高危写即使 scope 匹配也拒绝、
+  `MachineCallable` 判 false 拒绝、execute/删除/高危写即使 scope 匹配也拒绝、
   普通 JWT 放行。
 - 交换端点：成功、401、限流、过期、吊销、owner 被禁用、audience 错误；
   签发 JWT 带正确 `kind`/`scopes`/`token_id`。

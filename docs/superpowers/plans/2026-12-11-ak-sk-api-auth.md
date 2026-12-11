@@ -953,7 +953,7 @@ git commit -m "feat(web): add the access-key settings page"
 ### Task 9: 文档、ADR 与整体验证
 
 **Files:**
-- Create: `docs/design/ADR-037-api-access-keys.md`
+- Create: `docs/design/ADR-039-api-access-keys.md`
 - Modify: `docs/superpowers/specs/2026-12-11-ak-sk-api-auth-design.md`（仅补实施差异）
 - Optionally: `docs/design/external-mcp.md` / `docs/install/` 中的认证说明
 
@@ -963,7 +963,7 @@ git commit -m "feat(web): add the access-key settings page"
 
 - [ ] **Step 1: 写 ADR**
 
-`ADR-037-api-access-keys.md` 至少包含：
+`ADR-039-api-access-keys.md` 至少包含：
 
 - 背景与决定：AK/SK 换短期 JWT；复用 IntegrationToken；audience 隔离。
 - 授权面：只读 + CMDB 实例/关系写；固定路由目录；`machine_callable`。
@@ -992,7 +992,7 @@ Expected: PASS。
 - [ ] **Step 5: 提交**
 
 ```bash
-git add docs/design/ADR-037-api-access-keys.md docs/superpowers/specs/2026-12-11-ak-sk-api-auth-design.md
+git add docs/design/ADR-039-api-access-keys.md docs/superpowers/specs/2026-12-11-ak-sk-api-auth-design.md
 git commit -m "docs(auth): document API access keys and their rollback constraint"
 ```
 
