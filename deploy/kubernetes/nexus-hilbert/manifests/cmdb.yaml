@@ -108,10 +108,20 @@ spec:
           volumeMounts:
             - name: cmdb-files
               mountPath: /var/lib/nexus-hilbert/cmdb-files
+            # Trigger webhooks call HTTPS endpoints with the system trust store;
+            # mount the self-signed nxlaplacesd cert into /etc/ssl/certs so Go
+            # picks it up alongside the distroless CA bundle.
+            - name: nxlaplacesd-ca
+              mountPath: /etc/ssl/certs/nxlaplacesd-ca.pem
+              subPath: ca.pem
+              readOnly: true
       volumes:
         - name: cmdb-files
           persistentVolumeClaim:
             claimName: nexus-hilbert-cmdb-files
+        - name: nxlaplacesd-ca
+          configMap:
+            name: nxlaplacesd-ca
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
