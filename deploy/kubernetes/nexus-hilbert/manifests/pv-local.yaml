@@ -162,3 +162,36 @@ spec:
   claimRef:
     namespace: "cgzair-aiops"
     name: "nexus-hilbert-qdrant-data"
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: nexus-hilbert-edge-artifacts-pv
+  labels:
+    app.kubernetes.io/name: nexus-hilbert
+    app.kubernetes.io/instance: nexus-hilbert
+    app.kubernetes.io/version: "dev"
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/component: edge-artifacts
+    app.kubernetes.io/part-of: nexus-hilbert
+spec:
+  capacity:
+    storage: 5Gi
+  accessModes:
+    - ReadWriteOnce
+  volumeMode: Filesystem
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  local:
+    path: "/data/k8s/nexus-hilbert/edge-artifacts"
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - "aiops-node-172030006099"
+  claimRef:
+    namespace: "cgzair-aiops"
+    name: "nexus-hilbert-edge-artifacts"

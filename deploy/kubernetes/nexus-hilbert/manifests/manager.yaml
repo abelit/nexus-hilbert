@@ -157,12 +157,19 @@ spec:
               mountPath: /var/lib/nexus-hilbert
             - name: logs
               mountPath: /var/log/nexus-hilbert
+            - name: edge-bundles
+              mountPath: /usr/share/nexus-hilbert/edge-bundles
+              readOnly: true
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: nexus-hilbert-manager-data
         - name: logs
           emptyDir: {}
+        - name: edge-bundles
+          persistentVolumeClaim:
+            claimName: nexus-hilbert-edge-artifacts
+            readOnly: true
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

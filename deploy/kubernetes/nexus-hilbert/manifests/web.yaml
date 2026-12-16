@@ -296,6 +296,24 @@ data:
         }
     }
 ---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nexus-hilbert-edge-artifacts
+  namespace: cgzair-aiops
+  labels:
+    app.kubernetes.io/name: nexus-hilbert
+    app.kubernetes.io/instance: nexus-hilbert
+    app.kubernetes.io/version: "dev"
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/component: edge-artifacts
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -359,10 +377,19 @@ spec:
               mountPath: /etc/nginx/nginx.conf
               subPath: nginx.conf
               readOnly: true
+            # Edge install assets: /install.sh, /uninstall.sh, /edge/* and
+            # /edge/windows/* are served from this directory by nginx.
+            - name: edge-artifacts
+              mountPath: /usr/share/nginx/html/edge
+              readOnly: true
       volumes:
         - name: nginx-config
           configMap:
             name: nexus-hilbert-web-config
+        - name: edge-artifacts
+          persistentVolumeClaim:
+            claimName: nexus-hilbert-edge-artifacts
+            readOnly: true
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
