@@ -881,7 +881,7 @@ fi
 # Pull every rendered image before starting anything. All production Compose
 # manager/CMDB/web images live under Harbor; rendering first also
 # validates the generated .env and any operator-provided override file.
-log_info "validating and pulling runtime images from CNB"
+log_info "validating and pulling runtime images from Harbor"
 if ! RUNTIME_IMAGES=$(
     cd "$INSTALL_DIR"
     docker compose "${COMPOSE_ARGS[@]}" config --images | sort -u
@@ -894,7 +894,7 @@ while IFS= read -r image; do
     log_info "pulling $image"
     if ! docker pull "$image"; then
         log_error "required runtime image is unavailable: $image"
-        log_error "fix access to docker.cnb.cool and re-run sudo ./install.sh"
+        log_error "fix access to harbor.aiops.cgzair.com/aiopsnexusnova and re-run sudo ./install.sh"
         exit 1
     fi
 done <<<"$RUNTIME_IMAGES"

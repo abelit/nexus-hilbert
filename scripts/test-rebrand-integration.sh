@@ -111,9 +111,9 @@ check "dev compose no longer builds a deleted Dockerfile" \
 
 # --- Helm chart -------------------------------------------------------------
 check "Helm values use the Harbor repository" \
-  contains deploy/kubernetes/nexus-hilbert-edge/values.yaml -- 'harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-edge'
+  contains deploy/kubernetes/nexus-hilbert-edge/values.yaml -- 'harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-edge'
 check "Helm helpers default to the Harbor repository" \
-  contains deploy/kubernetes/nexus-hilbert-edge/templates/_helpers.tpl -- 'harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-edge'
+  contains deploy/kubernetes/nexus-hilbert-edge/templates/_helpers.tpl -- 'harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-edge'
 check "Helm chart has no CNB repository" \
   lacks deploy/kubernetes/nexus-hilbert-edge/values.yaml -- 'docker.cnb.cool/nexus-hilbertio'
 check "Helm helpers have no CNB repository" \

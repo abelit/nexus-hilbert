@@ -97,7 +97,7 @@ cd web && npm test && npm run build && npm run lint
   `HTTPS_PROXY=http://host.docker.internal:7890`，并让代理接受 docker 网桥连接。
 - 每套客户环境把对应 tag 同步到自己的 RustFS：
   `scripts/sync-release-assets.sh --from github --tag <tag> --to rustfs`。
-- 镜像与 Helm Chart 发布到 `harbor.aiops.cgzair.com/nexus-hilbert`。
+- 镜像与 Helm Chart 发布到 `harbor.aiops.cgzair.com/aiopsnexusnova`。
 - 首个改名版本 `v0.23.0` 要求 Edge 重跑安装脚本跨过服务名/路径边界。
 
 ## 与上游的关系

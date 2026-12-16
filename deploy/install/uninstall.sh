@@ -133,9 +133,9 @@ rm -rf "$INSTALL_DIR"
 
 if [[ -n "$VERSION_FROM_FILE" ]]; then
     for image in \
-        "harbor.aiops.cgzair.com/nexus-hilbert:${VERSION_FROM_FILE}" \
-        "harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-web:${VERSION_FROM_FILE}" \
-        "harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-cmdb:${VERSION_FROM_FILE}"; do
+        "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:${VERSION_FROM_FILE}" \
+        "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:${VERSION_FROM_FILE}" \
+        "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:${VERSION_FROM_FILE}"; do
         log_info "removing $image"
         docker image rm "$image" 2>/dev/null || true
     done

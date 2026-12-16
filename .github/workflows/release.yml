@@ -27,7 +27,7 @@ env:
   # from latest.json to build its copy-paste commands.
   MANAGER_RELEASE_BASE_URL: ${{ vars.MANAGER_RELEASE_BASE_URL || 'https://github.com/abelit/nexus-hilbert/releases/download' }}
   IMAGE_REGISTRY: ${{ vars.IMAGE_REGISTRY || 'harbor.aiops.cgzair.com' }}
-  IMAGE_NAMESPACE: ${{ vars.IMAGE_NAMESPACE || 'nexus-hilbert' }}
+  IMAGE_NAMESPACE: ${{ vars.IMAGE_NAMESPACE || 'aiopsnexusnova' }}
 
 jobs:
   manager-image:

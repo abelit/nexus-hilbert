@@ -70,7 +70,7 @@ flowchart LR
 
 1. 用户在 `/kubernetes` 创建集群，manager 生成集群记录和 bootstrap token。
 2. UI 生成远程 Helm 命令，固定从 CNB OCI 制品库 `oci://helm.cnb.cool/ongridio/ongrid-edge` 拉取与当前 Nexus Hilbert 版本一致的 chart；manager 不再分发本地 chart。
-3. Chart 默认从 `docker.cnb.cool/ongridio/ongrid-edge:<appVersion>` 拉取 amd64/arm64 多架构镜像，也允许通过 `image.repository` 和 `image.tag` 覆盖。
+3. Chart 默认从 `harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-edge:<appVersion>` 拉取 amd64/arm64 多架构镜像，也允许通过 `image.repository` 和 `image.tag` 覆盖。
 4. 用户在目标集群执行 Helm 命令，传入：
    - `manager.publicURL`
    - `manager.tunnelAddr`

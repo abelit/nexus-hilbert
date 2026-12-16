@@ -39,7 +39,7 @@ nexus-hilbert-v<VERSION>-linux/
 
 The package supports Compose installation only and does not embed image
 tarballs or Manager systemd binaries. `install.sh` renders the production
-Compose model, pulls every exact image from `docker.cnb.cool/ongridio/ongrid`,
+Compose model, pulls every exact image from `harbor.aiops.cgzair.com/aiopsnexusnova`,
 then runs `docker compose up -d`. Before changing the served `/edge` tree, the
 installer downloads checksum-verified third-party dependencies and the current
 `nexus-hilbert-edge` binary directly from CNB Release attachments. Set

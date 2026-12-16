@@ -66,7 +66,7 @@ if bash "$repo_root/deploy/install/uninstall.sh" --mode=systemd >"$tmp_dir/unins
   echo "uninstall unexpectedly accepted --mode=systemd" >&2
   exit 1
 fi
-grep -Fq 'harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-cmdb:${VERSION_FROM_FILE}' "$repo_root/deploy/install/uninstall.sh" || {
+grep -Fq 'harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:${VERSION_FROM_FILE}' "$repo_root/deploy/install/uninstall.sh" || {
   echo "uninstall --purge leaves the nexus-hilbert-cmdb image on disk" >&2
   exit 1
 }
@@ -165,7 +165,7 @@ for arch in amd64 arm64; do
   cmp "$repo_root/deploy/install/profiles-gateway.yaml" \
     "$extract_dir/$package_root/profiles-gateway.yaml"
   grep -Fq 'nexus-hilbert-cmdb:' "$extract_dir/$package_root/docker-compose.yml"
-  grep -Fq 'image: harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-cmdb:${NEXUS_HILBERT_VERSION}' \
+  grep -Fq 'image: harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:${NEXUS_HILBERT_VERSION}' \
     "$extract_dir/$package_root/docker-compose.yml"
   grep -Fq 'NEXUS_HILBERT_CMDB_METRICS_PORT' "$extract_dir/$package_root/.env.example"
   grep -Fq 'pcap-parser:' "$extract_dir/$package_root/docker-compose.yml"
@@ -175,7 +175,7 @@ for arch in amd64 arm64; do
     "$extract_dir/$package_root/docker-compose.yml"
   grep -Fq 'PCAP_PARSER_ALLOW_HTTP_ARTIFACTS: "true"' \
     "$extract_dir/$package_root/docker-compose.yml"
-  grep -Fq 'image: ${NEXUS_HILBERT_PCAP_PARSER_IMAGE:-docker.cnb.cool/ongridio/pcap-parser:v0.12.0@sha256:5b117be302e61cfa1a964ac8649580185cb41868369471001c10d372ac4e9b5a}' \
+  grep -Fq 'image: ${NEXUS_HILBERT_PCAP_PARSER_IMAGE:-harbor.aiops.cgzair.com/aiopsnexusnova/pcap-parser:v0.12.0@sha256:5b117be302e61cfa1a964ac8649580185cb41868369471001c10d372ac4e9b5a}' \
     "$extract_dir/$package_root/docker-compose.yml"
   grep -Fq 'listen 8081;' "$extract_dir/$package_root/nginx.conf"
   parser_service=$(awk '

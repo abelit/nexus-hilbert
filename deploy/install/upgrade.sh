@@ -135,7 +135,7 @@ ensure_pcap_parser_upgrade_env() {
 
     parser_image=$(grep -E '^NEXUS_HILBERT_PCAP_PARSER_IMAGE=' "$ENV_FILE" 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
     if [[ -z "$parser_image" ]]; then
-        set_env_value NEXUS_HILBERT_PCAP_PARSER_IMAGE 'docker.cnb.cool/ongridio/pcap-parser:v0.12.0@sha256:5b117be302e61cfa1a964ac8649580185cb41868369471001c10d372ac4e9b5a'
+        set_env_value NEXUS_HILBERT_PCAP_PARSER_IMAGE 'harbor.aiops.cgzair.com/aiopsnexusnova/pcap-parser:v0.12.0@sha256:5b117be302e61cfa1a964ac8649580185cb41868369471001c10d372ac4e9b5a'
         log_info "backfilled NEXUS_HILBERT_PCAP_PARSER_IMAGE"
     fi
 
@@ -459,7 +459,7 @@ if [[ -z "$NEW_VERSION" ]]; then
 fi
 [[ -n "$NEW_VERSION" ]] || { log_error "cannot determine new version"; exit 1; }
 log_info "new version: ${NEW_VERSION}"
-MIGRATION_HELPER_IMAGE="harbor.aiops.cgzair.com/nexus-hilbert:${NEW_VERSION}"
+MIGRATION_HELPER_IMAGE="harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:${NEW_VERSION}"
 
 OLD_VERSION=$(grep -E '^NEXUS_HILBERT_VERSION=' "$ENV_FILE" | cut -d= -f2- | tr -d '[:space:]' || true)
 log_info "old version: ${OLD_VERSION:-unknown}"
@@ -850,7 +850,7 @@ fi
 # version bumps and have bitten today (2 disk-full incidents):
 #   1. /tmp/ongrid-vN-linux{,-<arch>}/ — the extracted release tree
 #      (1+ GB per version, never reused after install)
-#   2. Pulled CNB images from old versions (manager + Web)
+#   2. Pulled Harbor images from old versions (manager + Web)
 #      — Docker keeps them forever; one set is ~500 MB
 #   3. The release tarball itself in $INSTALL_DIR (430 MB per version)
 #
@@ -874,6 +874,9 @@ if [[ $HEALTH_OK -eq 1 ]]; then
     # up. `docker image prune -af` would also remove cached build layers
     # for unrelated workloads; filter to this project's repositories.
     for repo in \
+        harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert \
+        harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb \
+        harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web \
         harbor.aiops.cgzair.com/nexus-hilbert \
         harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-cmdb \
         harbor.aiops.cgzair.com/nexus-hilbert/nexus-hilbert-web \

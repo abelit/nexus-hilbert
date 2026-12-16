@@ -8,7 +8,7 @@
 - Docker >= 24.0；Docker Compose v2（即 `docker compose` 子命令，不是旧版 `docker-compose`）。
 - 至少 2 GB 内存、10 GB 可用磁盘。
 - 以 root 身份或具备 sudo 权限的用户执行脚本。
-- 可访问 `docker.cnb.cool` 和 `cnb.cool`；所有容器运行镜像从 CNB 制品库拉取，Edge 安装制品从 CNB Release 附件直链下载。发布包不携带容器镜像、Manager 原生二进制或大型 Edge 二进制。
+- 可访问 `harbor.aiops.cgzair.com` 和 Edge 制品下载地址；所有容器运行镜像从 `harbor.aiops.cgzair.com/aiopsnexusnova` 拉取，Edge 安装制品从发布附件直链下载。发布包不携带容器镜像、Manager 原生二进制或大型 Edge 二进制。
 
 ## 安装形态
 
@@ -51,7 +51,7 @@ sudo ./install.sh
 4. 拷贝 `docker-compose.yml`、`nginx.conf`、`prometheus.yml`、`grafana/`、`edge/`、`VERSION` 到安装目录。
 5. **生成自签 TLS 证书**（首次安装且 `certs/tls.crt` 不存在时）：通过临时 OpenSSL 配置生成 CN=nexus-hilbert、SAN 包含 `nexus-hilbert` / `localhost` / `127.0.0.1` 的 365 天证书，落到 `${INSTALL_DIR}/certs/`，私钥 `chmod 600`。脚本不交互，直接生成；末尾 banner 提示替换真证书。
 6. 若 `/opt/nexus-hilbert/.env` 不存在则从 `.env.example` 创建，并对空字段（`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`NEXUS_HILBERT_JWT_SECRET`、`NEXUS_HILBERT_ADMIN_PASSWORD`）生成随机值，文件权限置 `600`。
-7. 先渲染 Compose 配置并从 `docker.cnb.cool/ongridio/nexus-hilbert-manager` 拉取全部精确镜像；任一镜像不可用即停止，不启动半套服务。
+7. 先渲染 Compose 配置并从 `harbor.aiops.cgzair.com/aiopsnexusnova` 拉取全部精确镜像；任一镜像不可用即停止，不启动半套服务。
 8. `docker compose up -d` 启动 MySQL + nexus-hilbert + frontier + nginx + prometheus（ADR-009）。
 9. 轮询 `https://localhost:${NEXUS_HILBERT_HTTP_PORT}/healthz`（nginx 透传到 manager，`-k` 跳过自签校验）最多 60 秒。
 10. 打印安装摘要，包括 **Web URL**、**API URL** 与 **管理员初始密码**（只显示一次，务必立即记录）。
@@ -245,7 +245,7 @@ for v in nexus-hilbert_mysql_data:mysql prometheus_data:prometheus loki_data:lok
     SRC="${v%%:*}"
     DST="${v##*:}"
     if [[ "$DST" == "nexus-hilbert" ]]; then DSTDIR=/var/log/nexus-hilbert; else DSTDIR=/var/lib/nexus-hilbert/$DST; fi
-    MANAGER_IMAGE="docker.cnb.cool/ongridio/nexus-hilbert-manager:$(grep '^NEXUS_HILBERT_VERSION=' /opt/nexus-hilbert/.env | cut -d= -f2-)"
+    MANAGER_IMAGE="harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:$(grep '^NEXUS_HILBERT_VERSION=' /opt/nexus-hilbert/.env | cut -d= -f2-)"
     sudo docker run --rm --user 0 --entrypoint sh \
         -v "$SRC":/src:ro -v "$DSTDIR":/dst "$MANAGER_IMAGE" -c 'cp -a /src/. /dst/'
 done

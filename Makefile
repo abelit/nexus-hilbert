@@ -31,18 +31,19 @@ PACKAGE_CLEAN ?= 1
 # manifest independently of the manager package architecture.
 CLOUD_IMAGE_PLATFORMS ?= linux/amd64,linux/arm64
 IMAGE_REGISTRY ?= harbor.aiops.cgzair.com
-IMAGE_NAMESPACE ?= nexus-hilbert
-CLOUD_IMAGE_REPO ?= $(IMAGE_REGISTRY)/$(IMAGE_NAMESPACE)
+IMAGE_NAMESPACE ?= aiopsnexusnova
+IMAGE_REPO_ROOT ?= $(IMAGE_REGISTRY)/$(IMAGE_NAMESPACE)
+CLOUD_IMAGE_REPO ?= $(IMAGE_REPO_ROOT)/nexus-hilbert
 CLOUD_MANAGER_IMAGE_REF ?= $(CLOUD_IMAGE_REPO):$(VERSION)
-CLOUD_CMDB_IMAGE_REF ?= $(CLOUD_IMAGE_REPO)/nexus-hilbert-cmdb:$(VERSION)
-CLOUD_WEB_IMAGE_REF ?= $(CLOUD_IMAGE_REPO)/nexus-hilbert-web:$(VERSION)
+CLOUD_CMDB_IMAGE_REF ?= $(IMAGE_REPO_ROOT)/nexus-hilbert-cmdb:$(VERSION)
+CLOUD_WEB_IMAGE_REF ?= $(IMAGE_REPO_ROOT)/nexus-hilbert-web:$(VERSION)
 FRONTIER_VERSION ?= 1.2.6
 FRONTIER_SOURCE_IMAGES ?= docker.io/singchia/frontier:$(FRONTIER_VERSION)
-FRONTIER_MIRROR_IMAGE ?= $(CLOUD_IMAGE_REPO)/frontier:$(FRONTIER_VERSION)
+FRONTIER_MIRROR_IMAGE ?= $(IMAGE_REPO_ROOT)/frontier:$(FRONTIER_VERSION)
 K8S_EDGE_IMAGE_PLATFORM ?= linux/amd64
 K8S_EDGE_IMAGE_PLATFORMS ?= linux/amd64,linux/arm64
 K8S_EDGE_IMAGE_TAG ?= $(VERSION)
-K8S_EDGE_IMAGE_REPO ?= $(IMAGE_REGISTRY)/$(IMAGE_NAMESPACE)/nexus-hilbert-edge
+K8S_EDGE_IMAGE_REPO ?= $(IMAGE_REPO_ROOT)/nexus-hilbert-edge
 K8S_EDGE_IMAGE_REF ?= $(K8S_EDGE_IMAGE_REPO):$(K8S_EDGE_IMAGE_TAG)
 # Edge installer payloads are direct CNB Release attachments. Public
 # dependencies use an immutable tag derived from every upstream version and
@@ -74,8 +75,8 @@ CNB_API_ENDPOINT ?= https://api.cnb.cool
 CNB_RELEASE_TARGET_COMMITISH ?= main
 K8S_CHART_VERSION ?= $(patsubst v%,%,$(VERSION))
 K8S_CHART_PACKAGE ?= $(BIN_DIR)/k8s/nexus-hilbert-edge.tgz
-K8S_CHART_REF ?= oci://$(IMAGE_REGISTRY)/$(IMAGE_NAMESPACE)/charts/nexus-hilbert-edge
-K8S_CHART_PUSH_TARGET ?= oci://$(IMAGE_REGISTRY)/$(IMAGE_NAMESPACE)/charts
+K8S_CHART_REF ?= oci://$(IMAGE_REPO_ROOT)/charts/nexus-hilbert-edge
+K8S_CHART_PUSH_TARGET ?= oci://$(IMAGE_REPO_ROOT)/charts
 CNB_HELM_REGISTRY ?= $(IMAGE_REGISTRY)
 CNB_HELM_USERNAME ?= nexus-hilbert
 RELEASE_MANIFEST_PLATFORM_FILTER ?= $(CURDIR)/scripts/release-manifest-platforms.jq
@@ -533,7 +534,7 @@ test-release-image-publish: test-release-manifest-filter ## [test] 校验 releas
 	bash scripts/test-release-image-platform-publish.sh
 
 .PHONY: verify-compose-images
-verify-compose-images: ## [test] 校验正式安装使用 CNB、开发环境使用固定镜像
+verify-compose-images: ## [test] 校验正式安装使用 Harbor、开发环境使用固定镜像
 	bash scripts/verify-cnb-compose-images.sh
 
 # Optional local-dev fallback for rebuilding the upstream Frontier broker.

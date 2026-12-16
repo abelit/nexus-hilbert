@@ -15,7 +15,7 @@
 
 services:
   mysql:
-    image: docker.cnb.cool/ongridio/ongrid/mysql:8.0
+    image: harbor.aiops.cgzair.com/aiopsnexusnova/mysql:8.0
     container_name: nexus-hilbert-mysql
     restart: unless-stopped
     environment:
@@ -56,7 +56,7 @@ services:
         # own source order (GitHub release, then nuget.org); export this to
         # point at a mirror or a local artifact on an air-gapped host.
         ONNXRUNTIME_TARBALL_URL: ${ONNXRUNTIME_TARBALL_URL:-}
-    image: nexus-hilbert:${VERSION:-dev}
+    image: harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:${VERSION:-dev}
     container_name: nexus-hilbert-manager
     restart: unless-stopped
     depends_on:
@@ -243,7 +243,7 @@ services:
         VERSION: ${VERSION:-dev}
         GOPROXY: ${GOPROXY:-https://goproxy.cn,https://proxy.golang.org,direct}
         RUNTIME_IMAGE: ${NEXUS_HILBERT_CMDB_RUNTIME_IMAGE:-gcr.io/distroless/base-debian12:nonroot}
-    image: nexus-hilbert-cmdb:${VERSION:-dev}
+    image: harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:${VERSION:-dev}
     container_name: nexus-hilbert-cmdb
     restart: unless-stopped
     depends_on:
@@ -300,7 +300,7 @@ services:
   # Docker creates named volumes root-owned. CMDB runs as distroless
   # nonroot (65532), so initialise the attachment volume before it starts.
   cmdb-files-perms:
-    image: alpine:3.20
+    image: harbor.aiops.cgzair.com/aiopsnexusnova/alpine:3.20
     container_name: nexus-hilbert-cmdb-files-perms
     network_mode: none
     restart: "no"
@@ -315,7 +315,7 @@ services:
   # nginx proxies /file-preview/ to this service; KK_CONTEXT_PATH keeps its
   # generated asset URLs under the same prefix.
   kkfileview:
-    image: wangbowen/kkfileview:5.1.0
+    image: harbor.aiops.cgzair.com/aiopsnexusnova/kkfileview:5.1.0
     container_name: nexus-hilbert-kkfileview
     restart: unless-stopped
     environment:
@@ -346,7 +346,7 @@ services:
   # for local development. S3 API/console bind to loopback; CMDB reaches the
   # service as http://rustfs:9000 over the compose network.
   rustfs-perms:
-    image: alpine:3.20
+    image: harbor.aiops.cgzair.com/aiopsnexusnova/alpine:3.20
     container_name: nexus-hilbert-rustfs-perms
     network_mode: none
     restart: "no"
@@ -358,7 +358,7 @@ services:
       - rustfs_data:/data
 
   rustfs:
-    image: ${NEXUS_HILBERT_RUSTFS_IMAGE:-harbor.it.cgzair.com/rustfs/rustfs:latest}
+    image: ${NEXUS_HILBERT_RUSTFS_IMAGE:-harbor.aiops.cgzair.com/aiopsnexusnova/rustfs:latest}
     container_name: nexus-hilbert-rustfs
     restart: unless-stopped
     security_opt:
@@ -407,7 +407,7 @@ services:
       dockerfile: deploy/Dockerfile.web
       args:
         VERSION: ${VERSION:-dev}
-    image: nexus-hilbert-web:${VERSION:-dev}
+    image: harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:${VERSION:-dev}
     container_name: nexus-hilbert-nginx
     restart: unless-stopped
     depends_on:
@@ -436,7 +436,7 @@ services:
     # Upstream broker (ADR-007), mirrored to the project CNB registry.
     # Edge-bound port 40012 is exposed on host:40012 so the tunnel endpoint
     # URL stays identical to pre-split deployments.
-    image: docker.cnb.cool/ongridio/ongrid/frontier:1.2.6
+    image: harbor.aiops.cgzair.com/aiopsnexusnova/frontier:1.2.6
     container_name: nexus-hilbert-frontier
     restart: unless-stopped
     volumes:
@@ -451,7 +451,7 @@ services:
   # query backend for the aiops query_promql tool). Dev publishes 9090 to
   # host so you can poke PromQL from the laptop browser; prod doesn't.
   prometheus:
-    image: docker.cnb.cool/ongridio/ongrid/prometheus:v2.54.0
+    image: harbor.aiops.cgzair.com/aiopsnexusnova/prometheus:v2.54.0
     container_name: nexus-hilbert-prometheus
     restart: unless-stopped
     depends_on:
@@ -484,7 +484,7 @@ services:
   # 3100 — public access flows through nginx /loki/api/v1/push with
   # auth_request → manager edgeauth (ADR-014 §决策).
   loki:
-    image: docker.cnb.cool/ongridio/ongrid/loki:3.4.0
+    image: harbor.aiops.cgzair.com/aiopsnexusnova/loki:3.4.0
     container_name: nexus-hilbert-loki
     restart: unless-stopped
     environment:
@@ -503,7 +503,7 @@ services:
   # through nginx /v1/traces with auth_request → manager edgeauth
   # (ADR-014 §决策第 1 条).
   tempo:
-    image: docker.cnb.cool/ongridio/ongrid/tempo:2.10.0
+    image: harbor.aiops.cgzair.com/aiopsnexusnova/tempo:2.10.0
     container_name: nexus-hilbert-tempo
     restart: unless-stopped
     environment:
@@ -522,7 +522,7 @@ services:
   # Reuse the pinned official Collector for Profiles and the trace decision
   # pipeline. Edge collectors enter through authenticated nginx.
   profiles-gateway:
-    image: otel/opentelemetry-collector-contrib:0.157.0
+    image: harbor.aiops.cgzair.com/aiopsnexusnova/opentelemetry-collector-contrib:0.157.0
     container_name: nexus-hilbert-profiles-gateway
     restart: unless-stopped
     command:
@@ -537,7 +537,7 @@ services:
       - nexus_hilbert_net
 
   pyroscope:
-    image: grafana/pyroscope:1.21.1
+    image: harbor.aiops.cgzair.com/aiopsnexusnova/pyroscope:1.21.1
     container_name: nexus-hilbert-pyroscope
     restart: unless-stopped
     command:
@@ -558,7 +558,7 @@ services:
   # response. Zero API key, zero quota. Only docker-internal port 8080
   # — manager reaches it at http://searxng:8080/search?q=...&format=json.
   searxng:
-    image: docker.cnb.cool/ongridio/ongrid/searxng:latest
+    image: harbor.aiops.cgzair.com/aiopsnexusnova/searxng:latest
     container_name: nexus-hilbert-searxng
     restart: unless-stopped
     environment:
@@ -570,7 +570,7 @@ services:
       - nexus_hilbert_net
 
   qdrant:
-    image: docker.cnb.cool/ongridio/ongrid/qdrant:v1.11.3
+    image: harbor.aiops.cgzair.com/aiopsnexusnova/qdrant:v1.11.3
     container_name: nexus-hilbert-qdrant
     restart: unless-stopped
     volumes:
@@ -579,7 +579,7 @@ services:
       - nexus_hilbert_net
 
   grafana:
-    image: docker.cnb.cool/ongridio/ongrid/grafana-oss:11.1.4
+    image: harbor.aiops.cgzair.com/aiopsnexusnova/grafana-oss:11.1.4
     container_name: nexus-hilbert-grafana
     restart: unless-stopped
     depends_on:
@@ -642,7 +642,7 @@ services:
 #      dockerfile: deploy/Dockerfile.nexus-hilbert-edge
 #      args:
 #        VERSION: ${VERSION:-dev}
-#    image: nexus-hilbert-edge:${VERSION:-dev}
+#    image: harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-edge:${VERSION:-dev}
 #    container_name: nexus-hilbert-edge
 #    restart: unless-stopped
 #    depends_on:

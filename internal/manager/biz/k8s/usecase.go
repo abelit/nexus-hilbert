@@ -35,7 +35,7 @@ const (
 	hpaMetricWarningWindow      = 5 * time.Minute
 	eventRetentionBatchLimit    = 1000
 	bootstrapTokenBytes         = 32
-	defaultK8sChartRef          = "oci://harbor.aiops.cgzair.com/nexus-hilbert/charts/nexus-hilbert-edge"
+	defaultK8sChartRef          = "oci://harbor.aiops.cgzair.com/aiopsnexusnova/charts/nexus-hilbert-edge"
 	telemetryAuthModeTelemetry  = "telemetry"
 	telemetryAuthModeBackend    = "backend"
 )
