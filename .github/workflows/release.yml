@@ -278,11 +278,13 @@ jobs:
           CNB_HELM_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
           CNB_HELM_REGISTRY: ${{ env.IMAGE_REGISTRY }}
           K8S_CHART_REF: oci://${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAMESPACE }}/charts/nexus-hilbert-edge
+          K8S_CLOUD_CHART_REF: oci://${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAMESPACE }}/charts/nexus-hilbert
           K8S_CHART_PUSH_TARGET: oci://${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAMESPACE }}/charts
         shell: bash
         run: |
           set -euo pipefail
           make publish-k8s-chart
+          make publish-k8s-cloud-chart
 
   build:
     name: Build ${{ matrix.arch }} package

@@ -1,0 +1,78 @@
+{{- if .Values.frontier.enabled }}
+{{- $name := include "nexus-hilbert.componentName" (dict "root" . "component" "frontier") -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ include "nexus-hilbert.namespace" . }}
+  labels:
+    {{- include "nexus-hilbert.labels" . | nindent 4 }}
+    app.kubernetes.io/component: frontier
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "nexus-hilbert.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: frontier
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/frontier-configmap.yaml") . | sha256sum }}
+      labels:
+        {{- include "nexus-hilbert.componentLabels" (dict "root" . "component" "frontier") | nindent 8 }}
+    spec:
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.frontier.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.frontier.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.frontier.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: frontier
+          image: {{ include "nexus-hilbert.image" (dict "root" . "component" "frontier") | quote }}
+          imagePullPolicy: {{ default "IfNotPresent" .Values.image.pullPolicy }}
+          ports:
+            - name: servicebound
+              containerPort: {{ .Values.frontier.service.port }}
+              protocol: TCP
+            - name: edgebound
+              containerPort: {{ .Values.frontier.service.edgePort }}
+              protocol: TCP
+          livenessProbe:
+            tcpSocket:
+              port: servicebound
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          readinessProbe:
+            tcpSocket:
+              port: servicebound
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 12
+          resources:
+            {{- toYaml .Values.frontier.resources | nindent 12 }}
+          volumeMounts:
+            - name: frontier-config
+              mountPath: /usr/conf/frontier.yaml
+              subPath: frontier.yaml
+              readOnly: true
+      volumes:
+        - name: frontier-config
+          configMap:
+            name: {{ $name }}-config
+{{- end }}

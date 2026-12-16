@@ -1,0 +1,20 @@
+{{- if and .Values.cmdb.persistence.enabled (not .Values.cmdb.persistence.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "nexus-hilbert.cmdbFilesClaim" . }}
+  namespace: {{ include "nexus-hilbert.namespace" . }}
+  labels:
+    {{- include "nexus-hilbert.labels" . | nindent 4 }}
+    app.kubernetes.io/component: cmdb
+spec:
+  accessModes:
+    {{- toYaml .Values.cmdb.persistence.accessModes | nindent 4 }}
+  {{- $storageClass := default .Values.global.storageClass .Values.cmdb.persistence.storageClass }}
+  {{- with $storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.cmdb.persistence.size }}
+{{- end }}

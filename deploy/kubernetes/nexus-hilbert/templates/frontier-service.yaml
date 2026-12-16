@@ -1,0 +1,52 @@
+{{- if .Values.frontier.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "nexus-hilbert.componentName" (dict "root" . "component" "frontier") }}
+  namespace: {{ include "nexus-hilbert.namespace" . }}
+  labels:
+    {{- include "nexus-hilbert.labels" . | nindent 4 }}
+    app.kubernetes.io/component: frontier
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "nexus-hilbert.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: frontier
+  ports:
+    - name: servicebound
+      port: {{ .Values.frontier.service.port }}
+      targetPort: servicebound
+      protocol: TCP
+    - name: edgebound
+      port: {{ .Values.frontier.service.edgePort }}
+      targetPort: edgebound
+      protocol: TCP
+{{- if .Values.frontier.tunnelService.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "nexus-hilbert.componentName" (dict "root" . "component" "frontier") }}-tunnel
+  namespace: {{ include "nexus-hilbert.namespace" . }}
+  labels:
+    {{- include "nexus-hilbert.labels" . | nindent 4 }}
+    app.kubernetes.io/component: frontier
+  {{- with .Values.frontier.tunnelService.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ default "LoadBalancer" .Values.frontier.tunnelService.type }}
+  {{- with .Values.frontier.tunnelService.loadBalancerIP }}
+  loadBalancerIP: {{ . | quote }}
+  {{- end }}
+  selector:
+    {{- include "nexus-hilbert.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: frontier
+  ports:
+    - name: edgebound
+      port: {{ .Values.frontier.service.edgePort }}
+      targetPort: edgebound
+      protocol: TCP
+{{- end }}
+{{- end }}

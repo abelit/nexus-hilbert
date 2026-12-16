@@ -1,0 +1,408 @@
+{{- $managerHost := include "nexus-hilbert.componentName" (dict "root" . "component" "manager") -}}
+{{- $cmdbHost := include "nexus-hilbert.componentName" (dict "root" . "component" "cmdb") -}}
+{{- $prometheusHost := include "nexus-hilbert.componentName" (dict "root" . "component" "prometheus") -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "nexus-hilbert.componentName" (dict "root" . "component" "web") }}-config
+  namespace: {{ include "nexus-hilbert.namespace" . }}
+  labels:
+    {{- include "nexus-hilbert.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+data:
+  nginx.conf: |
+    user nginx;
+    worker_processes auto;
+    error_log /var/log/nginx/error.log notice;
+    pid /var/run/nginx.pid;
+
+    events { worker_connections 1024; }
+
+    http {
+        include /etc/nginx/mime.types;
+        default_type application/octet-stream;
+        server_tokens off;
+        sendfile on;
+        keepalive_timeout 65;
+
+        gzip on;
+        gzip_min_length 1024;
+        gzip_proxied any;
+        gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
+
+        map $http_upgrade $connection_upgrade {
+            default upgrade;
+            ''      "";
+        }
+        map $http_x_forwarded_proto $forwarded_proto {
+            default $http_x_forwarded_proto;
+            ''      $scheme;
+        }
+
+        upstream nexus_hilbert_backend {
+            server {{ $managerHost }}:8080;
+            keepalive 16;
+        }
+        upstream nexus_hilbert_cmdb_backend {
+            server {{ $cmdbHost }}:8082;
+            keepalive 16;
+        }
+        {{- if .Values.prometheus.enabled }}
+        upstream prometheus_backend {
+            server {{ $prometheusHost }}:9090;
+            keepalive 8;
+        }
+        {{- end }}
+        {{- if .Values.config.ingest.logsUpstream }}
+        upstream loki_backend {
+            server {{ .Values.config.ingest.logsUpstream }};
+            keepalive 8;
+        }
+        {{- end }}
+        {{- if .Values.config.ingest.tracesUpstream }}
+        upstream tempo_backend {
+            server {{ .Values.config.ingest.tracesUpstream }};
+            keepalive 8;
+        }
+        {{- end }}
+        {{- if .Values.config.ingest.profilesUpstream }}
+        upstream profiles_backend {
+            server {{ .Values.config.ingest.profilesUpstream }};
+            keepalive 8;
+        }
+        {{- end }}
+
+        limit_req_zone $http_authorization zone=edge_dataplane:16m rate=100r/s;
+        limit_req_zone $binary_remote_addr zone=k8s_enrollment:10m rate=120r/m;
+        limit_req_zone $binary_remote_addr zone=edge_enrollment:10m rate=60r/m;
+
+        server {
+            listen 8080 default_server;
+            server_name _;
+
+            add_header X-Content-Type-Options nosniff always;
+            add_header X-Frame-Options SAMEORIGIN always;
+            add_header Referrer-Policy strict-origin-when-cross-origin always;
+
+            client_max_body_size 4M;
+
+            location /api/v1/cmdb/ {
+                proxy_pass http://nexus_hilbert_cmdb_backend;
+                proxy_http_version 1.1;
+                client_max_body_size 60M;
+                proxy_set_header Host $http_host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+                proxy_set_header Connection "";
+                proxy_connect_timeout 10s;
+                proxy_send_timeout 300s;
+                proxy_read_timeout 300s;
+                proxy_buffering off;
+                proxy_cache off;
+            }
+
+            location = /cmdb-readyz {
+                proxy_pass http://nexus_hilbert_cmdb_backend/readyz;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+                proxy_connect_timeout 10s;
+                proxy_read_timeout 10s;
+            }
+
+            location /api/ {
+                proxy_pass http://nexus_hilbert_backend;
+                proxy_http_version 1.1;
+                client_max_body_size 70M;
+                proxy_set_header Host $http_host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+                proxy_set_header Upgrade $http_upgrade;
+                proxy_set_header Connection $connection_upgrade;
+                proxy_connect_timeout 10s;
+                proxy_send_timeout 300s;
+                proxy_read_timeout 300s;
+                proxy_buffering off;
+                proxy_cache off;
+                chunked_transfer_encoding on;
+            }
+
+            location = /__auth_prometheus {
+                internal;
+                proxy_pass http://nexus_hilbert_backend/api/v1/prometheus/auth;
+                proxy_pass_request_body off;
+                proxy_set_header Content-Length "";
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+                proxy_set_header X-Original-URI $request_uri;
+                proxy_set_header Cookie $http_cookie;
+            }
+
+            location = /__auth_dataplane {
+                internal;
+                proxy_pass http://nexus_hilbert_backend/internal/auth/dataplane-verify;
+                proxy_pass_request_body off;
+                proxy_set_header Content-Length "";
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header Authorization $http_authorization;
+                proxy_set_header X-Original-URI $request_uri;
+            }
+
+            location = /__auth_edge {
+                internal;
+                proxy_pass http://nexus_hilbert_backend/internal/auth/edge-verify;
+                proxy_pass_request_body off;
+                proxy_set_header Content-Length "";
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header Authorization $http_authorization;
+                proxy_set_header X-Original-URI $request_uri;
+            }
+
+            location = /__auth_telemetry {
+                internal;
+                proxy_pass http://nexus_hilbert_backend/internal/auth/telemetry-verify;
+                proxy_pass_request_body off;
+                proxy_set_header Content-Length "";
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header Authorization $http_authorization;
+                proxy_set_header X-Original-URI $request_uri;
+            }
+
+            location = /internal/k8s/enroll {
+                limit_req zone=k8s_enrollment burst=500 nodelay;
+                limit_req_status 429;
+                proxy_pass http://nexus_hilbert_backend/internal/k8s/enroll;
+                proxy_http_version 1.1;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+            }
+
+            location = /internal/k8s/reconcile-node {
+                limit_req zone=k8s_enrollment burst=500 nodelay;
+                limit_req_status 429;
+                proxy_pass http://nexus_hilbert_backend/internal/k8s/reconcile-node;
+                proxy_http_version 1.1;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+            }
+
+            location = /internal/edge/enroll {
+                limit_req zone=edge_enrollment burst=100 nodelay;
+                limit_req_status 429;
+                client_max_body_size 32k;
+                proxy_pass http://nexus_hilbert_backend/internal/edge/enroll;
+                proxy_http_version 1.1;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+                proxy_set_header Authorization $http_authorization;
+            }
+
+            location = /internal/k8s/telemetry-config {
+                auth_request /__auth_edge;
+                auth_request_set $edge_id $upstream_http_x_edge_id;
+                proxy_pass http://nexus_hilbert_backend/internal/k8s/telemetry-config;
+                proxy_http_version 1.1;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+                proxy_set_header X-Edge-Id $edge_id;
+                proxy_set_header Authorization "";
+            }
+            {{- if .Values.config.ingest.logsUpstream }}
+
+            location = /loki/api/v1/push {
+                auth_request /__auth_dataplane;
+                auth_request_set $edge_id $upstream_http_x_edge_id;
+                limit_req zone=edge_dataplane burst=500 nodelay;
+                client_max_body_size 16M;
+                proxy_pass http://loki_backend/loki/api/v1/push;
+                proxy_http_version 1.1;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+                proxy_set_header X-Edge-Id $edge_id;
+                proxy_set_header X-Scope-OrgID nexus-hilbert;
+                proxy_set_header Authorization "";
+                proxy_set_header Connection "";
+                proxy_connect_timeout 10s;
+                proxy_send_timeout 60s;
+                proxy_read_timeout 60s;
+            }
+
+            location = /loki/otlp/v1/logs {
+                auth_request /__auth_dataplane;
+                auth_request_set $edge_id $upstream_http_x_edge_id;
+                limit_req zone=edge_dataplane burst=500 nodelay;
+                client_max_body_size 16M;
+                proxy_pass http://loki_backend/otlp/v1/logs;
+                proxy_http_version 1.1;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+                proxy_set_header X-Edge-Id $edge_id;
+                proxy_set_header X-Scope-OrgID nexus-hilbert;
+                proxy_set_header Authorization "";
+                proxy_set_header Connection "";
+                proxy_connect_timeout 10s;
+                proxy_send_timeout 60s;
+                proxy_read_timeout 60s;
+            }
+
+            location = /otlp/v1/logs {
+                rewrite ^ /loki/otlp/v1/logs last;
+            }
+            {{- end }}
+            {{- if .Values.config.ingest.tracesUpstream }}
+
+            location = /v1/traces {
+                auth_request /__auth_dataplane;
+                auth_request_set $edge_id $upstream_http_x_edge_id;
+                limit_req zone=edge_dataplane burst=500 nodelay;
+                client_max_body_size 16M;
+                proxy_pass http://tempo_backend/v1/traces;
+                proxy_http_version 1.1;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+                proxy_set_header X-Edge-Id $edge_id;
+                proxy_set_header X-Scope-OrgID nexus-hilbert;
+                proxy_set_header Authorization "";
+                proxy_set_header Connection "";
+                proxy_connect_timeout 10s;
+                proxy_send_timeout 60s;
+                proxy_read_timeout 60s;
+            }
+            {{- end }}
+            {{- if .Values.config.ingest.profilesUpstream }}
+
+            location = /v1development/profiles {
+                auth_request /__auth_dataplane;
+                auth_request_set $edge_id $upstream_http_x_edge_id;
+                limit_req zone=edge_dataplane burst=500 nodelay;
+                client_max_body_size 16M;
+                proxy_pass http://profiles_backend/v1development/profiles;
+                proxy_http_version 1.1;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+                proxy_set_header X-Edge-Id $edge_id;
+                proxy_set_header Authorization "";
+                proxy_set_header Connection "";
+                proxy_connect_timeout 10s;
+                proxy_send_timeout 60s;
+                proxy_read_timeout 60s;
+            }
+            {{- end }}
+            {{- if .Values.prometheus.enabled }}
+
+            location = /prometheus/api/v1/write {
+                auth_request /__auth_telemetry;
+                auth_request_set $cluster_id $upstream_http_x_cluster_id;
+                limit_req zone=edge_dataplane burst=500 nodelay;
+                client_max_body_size 16M;
+                proxy_pass http://prometheus_backend/prometheus/api/v1/write;
+                proxy_http_version 1.1;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+                proxy_set_header X-Cluster-Id $cluster_id;
+                proxy_set_header Authorization "";
+                proxy_set_header Connection "";
+                proxy_connect_timeout 10s;
+                proxy_send_timeout 60s;
+                proxy_read_timeout 60s;
+            }
+
+            location /prometheus/ {
+                auth_request /__auth_prometheus;
+                proxy_pass http://prometheus_backend;
+                proxy_http_version 1.1;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+                proxy_set_header Connection "";
+                proxy_connect_timeout 10s;
+                proxy_send_timeout 120s;
+                proxy_read_timeout 120s;
+            }
+            {{- end }}
+
+            location = /healthz {
+                proxy_pass http://nexus_hilbert_backend/healthz;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+                access_log off;
+            }
+
+            location = /readyz {
+                proxy_pass http://nexus_hilbert_backend/readyz;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+                access_log off;
+            }
+
+            location /assets/ {
+                root /usr/share/nginx/html;
+                expires 1y;
+                access_log off;
+                add_header Cache-Control "public, immutable";
+            }
+
+            location = /install.sh {
+                alias /usr/share/nginx/html/edge/install.sh;
+                default_type text/plain;
+                add_header Cache-Control "no-store" always;
+            }
+
+            location = /uninstall.sh {
+                alias /usr/share/nginx/html/edge/uninstall.sh;
+                default_type text/plain;
+                add_header Cache-Control "no-store" always;
+            }
+
+            location /edge/ {
+                alias /usr/share/nginx/html/edge/;
+                default_type application/octet-stream;
+                add_header Cache-Control "no-store" always;
+                autoindex off;
+            }
+
+            location /edge/windows/ {
+                alias /usr/share/nginx/html/edge/windows/;
+                default_type application/octet-stream;
+                add_header Cache-Control "no-store" always;
+                autoindex off;
+            }
+
+            location / {
+                root /usr/share/nginx/html;
+                try_files $uri $uri/ /index.html;
+                add_header Cache-Control "no-cache" always;
+            }
+        }
+    }

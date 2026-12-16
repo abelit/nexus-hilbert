@@ -1,0 +1,145 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nexus-hilbert-mysql
+  namespace: cgzair-aiops
+  labels:
+    app.kubernetes.io/name: nexus-hilbert
+    app.kubernetes.io/instance: nexus-hilbert
+    app.kubernetes.io/version: "dev"
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/component: mysql
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nexus-hilbert
+      app.kubernetes.io/instance: nexus-hilbert
+      app.kubernetes.io/component: mysql
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nexus-hilbert
+        app.kubernetes.io/instance: nexus-hilbert
+        app.kubernetes.io/component: mysql
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+      containers:
+        - name: mysql
+          image: "harbor.aiops.cgzair.com/aiopsnexusnova/mysql:8.0"
+          imagePullPolicy: IfNotPresent
+          args:
+            - --character-set-server=utf8mb4
+            - --collation-server=utf8mb4_unicode_ci
+          ports:
+            - name: mysql
+              containerPort: 3306
+              protocol: TCP
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: nexus-hilbert-secrets
+                  key: MYSQL_ROOT_PASSWORD
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: nexus-hilbert-secrets
+                  key: MYSQL_PASSWORD
+            - name: MYSQL_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: nexus-hilbert-secrets
+                  key: MYSQL_DATABASE
+            - name: MYSQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: nexus-hilbert-secrets
+                  key: MYSQL_USER
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - mysqladmin ping -h 127.0.0.1 -u root -p"$MYSQL_ROOT_PASSWORD"
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 12
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - mysqladmin ping -h 127.0.0.1 -u root -p"$MYSQL_ROOT_PASSWORD"
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 5
+          resources:
+            limits:
+                cpu: "2"
+                memory: 4Gi
+            requests:
+                cpu: 250m
+                memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: mysql-data
+              mountPath: /var/lib/mysql
+            - name: mysql-run
+              mountPath: /var/run/mysqld
+      volumes:
+        - name: mysql-data
+          persistentVolumeClaim:
+            claimName: nexus-hilbert-mysql-data
+        - name: mysql-run
+          emptyDir: {}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nexus-hilbert-mysql-data
+  namespace: cgzair-aiops
+  labels:
+    app.kubernetes.io/name: nexus-hilbert
+    app.kubernetes.io/instance: nexus-hilbert
+    app.kubernetes.io/version: "dev"
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/component: mysql
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nexus-hilbert-mysql
+  namespace: cgzair-aiops
+  labels:
+    app.kubernetes.io/name: nexus-hilbert
+    app.kubernetes.io/instance: nexus-hilbert
+    app.kubernetes.io/version: "dev"
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/component: mysql
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: nexus-hilbert
+    app.kubernetes.io/instance: nexus-hilbert
+    app.kubernetes.io/component: mysql
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: mysql
+      protocol: TCP

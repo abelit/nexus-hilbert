@@ -1,0 +1,121 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nexus-hilbert-frontier-config
+  namespace: cgzair-aiops
+  labels:
+    app.kubernetes.io/name: nexus-hilbert
+    app.kubernetes.io/instance: nexus-hilbert
+    app.kubernetes.io/version: "dev"
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/component: frontier
+data:
+  frontier.yaml: |
+    edgebound:
+      listen:
+        network: tcp
+        addr: 0.0.0.0:40012
+      edgeid_alloc_when_no_idservice_on: false
+
+    servicebound:
+      listen:
+        network: tcp
+        addr: 0.0.0.0:40011
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nexus-hilbert-frontier
+  namespace: cgzair-aiops
+  labels:
+    app.kubernetes.io/name: nexus-hilbert
+    app.kubernetes.io/instance: nexus-hilbert
+    app.kubernetes.io/version: "dev"
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/component: frontier
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nexus-hilbert
+      app.kubernetes.io/instance: nexus-hilbert
+      app.kubernetes.io/component: frontier
+  template:
+    metadata:
+      annotations:
+        checksum/config: cdf9a40f995cbcae42bfebc12c331102c0f7a1f213ebdd6ebf17cf4479561aa6
+      labels:
+        app.kubernetes.io/name: nexus-hilbert
+        app.kubernetes.io/instance: nexus-hilbert
+        app.kubernetes.io/component: frontier
+    spec:
+      containers:
+        - name: frontier
+          image: "harbor.aiops.cgzair.com/aiopsnexusnova/frontier:1.2.6"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: servicebound
+              containerPort: 40011
+              protocol: TCP
+            - name: edgebound
+              containerPort: 40012
+              protocol: TCP
+          livenessProbe:
+            tcpSocket:
+              port: servicebound
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          readinessProbe:
+            tcpSocket:
+              port: servicebound
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 12
+          resources:
+            limits:
+                cpu: "1"
+                memory: 512Mi
+            requests:
+                cpu: 50m
+                memory: 64Mi
+          volumeMounts:
+            - name: frontier-config
+              mountPath: /usr/conf/frontier.yaml
+              subPath: frontier.yaml
+              readOnly: true
+      volumes:
+        - name: frontier-config
+          configMap:
+            name: nexus-hilbert-frontier-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nexus-hilbert-frontier
+  namespace: cgzair-aiops
+  labels:
+    app.kubernetes.io/name: nexus-hilbert
+    app.kubernetes.io/instance: nexus-hilbert
+    app.kubernetes.io/version: "dev"
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/component: frontier
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: nexus-hilbert
+    app.kubernetes.io/instance: nexus-hilbert
+    app.kubernetes.io/component: frontier
+  ports:
+    - name: servicebound
+      port: 40011
+      targetPort: servicebound
+      protocol: TCP
+    - name: edgebound
+      port: 40012
+      targetPort: edgebound
+      protocol: TCP

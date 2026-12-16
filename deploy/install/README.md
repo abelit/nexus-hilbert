@@ -12,7 +12,7 @@
 
 ## 安装形态
 
-Manager 仅支持 Docker Compose 部署。`install.sh` 拉取版本锁定的容器镜像并启动完整服务栈；`uninstall.sh` 只管理该 Compose 部署。Edge 仍按设备安装流程在目标 Linux 主机上作为 systemd 服务运行。
+本手册描述 Docker Compose 单机部署；`install.sh` 拉取版本锁定的容器镜像并启动完整服务栈，`uninstall.sh` 只管理该 Compose 部署。Kubernetes 集群部署使用 `deploy/kubernetes/nexus-hilbert` Helm Chart，见 [Kubernetes 部署说明](../../docs/install/kubernetes.md)。Edge 仍按设备安装流程在目标 Linux 主机上作为 systemd 服务运行。
 
 ## 安装
 

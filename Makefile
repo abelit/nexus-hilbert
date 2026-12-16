@@ -76,6 +76,9 @@ CNB_RELEASE_TARGET_COMMITISH ?= main
 K8S_CHART_VERSION ?= $(patsubst v%,%,$(VERSION))
 K8S_CHART_PACKAGE ?= $(BIN_DIR)/k8s/nexus-hilbert-edge.tgz
 K8S_CHART_REF ?= oci://$(IMAGE_REPO_ROOT)/charts/nexus-hilbert-edge
+K8S_CLOUD_CHART_VERSION ?= $(patsubst v%,%,$(VERSION))
+K8S_CLOUD_CHART_PACKAGE ?= $(BIN_DIR)/k8s/nexus-hilbert.tgz
+K8S_CLOUD_CHART_REF ?= oci://$(IMAGE_REPO_ROOT)/charts/nexus-hilbert
 K8S_CHART_PUSH_TARGET ?= oci://$(IMAGE_REPO_ROOT)/charts
 CNB_HELM_REGISTRY ?= $(IMAGE_REGISTRY)
 CNB_HELM_USERNAME ?= nexus-hilbert
@@ -935,6 +938,23 @@ test-k8s-chart: package-k8s-chart ## [test] 校验 Kubernetes Helm Chart 的兼�
 
 test-publish-k8s-chart: ## [test] 校验 Helm Chart 幂等发布
 	bash scripts/test-publish-helm-chart.sh
+
+.PHONY: package-k8s-cloud-chart publish-k8s-cloud-chart test-k8s-cloud-chart
+package-k8s-cloud-chart: ## [dev/release] 打云端 Kubernetes Helm chart 到 bin/k8s/nexus-hilbert.tgz
+	@mkdir -p bin/k8s
+	bash dist/package-k8s-cloud-chart.sh deploy/kubernetes/nexus-hilbert $(K8S_CLOUD_CHART_PACKAGE) $(VERSION)
+
+publish-k8s-cloud-chart: package-k8s-cloud-chart ## [release] 发布云端 Kubernetes Helm chart 到 CNB OCI 制品库
+	bash scripts/publish-helm-chart.sh \
+		"$(K8S_CLOUD_CHART_REF)" \
+		"$(K8S_CLOUD_CHART_VERSION)" \
+		"$(K8S_CLOUD_CHART_PACKAGE)" \
+		"$(K8S_CHART_PUSH_TARGET)" \
+		"$(CNB_HELM_REGISTRY)" \
+		"$(CNB_HELM_USERNAME)"
+
+test-k8s-cloud-chart: package-k8s-cloud-chart ## [test] 校验云端 Kubernetes Helm Chart 的默认部署、外部依赖与非法配置
+	bash scripts/test-k8s-cloud-chart.sh deploy/kubernetes/nexus-hilbert $(K8S_CLOUD_CHART_PACKAGE) $(VERSION)
 
 .PHONY: fetch-embedding-model
 fetch-embedding-model: ## [release] 预拉 BGE 离线嵌入模型到 .cache/（幂等；package 会把它打进 tarball）

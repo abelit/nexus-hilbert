@@ -1,0 +1,32 @@
+{{- $namespace := include "nexus-hilbert.namespace" . -}}
+Nexus Hilbert has been deployed to namespace {{ $namespace }}.
+
+Web entrypoint:
+{{- if .Values.web.ingress.enabled }}
+  Ingress is enabled for: {{ range $i, $h := .Values.web.ingress.hosts }}{{ if $i }}, {{ end }}{{ $h.host }}{{ end }}
+  External URL: {{ default "https://<ingress-host>" .Values.config.publicURL }}
+{{- else }}
+  The web Service is {{ .Values.web.service.type }} on port {{ .Values.web.service.port }}.
+  Port-forward for local access:
+    kubectl -n {{ $namespace }} port-forward svc/{{ include "nexus-hilbert.componentName" (dict "root" . "component" "web") }} 8080:{{ .Values.web.service.port }}
+  Then open http://127.0.0.1:8080
+{{- end }}
+
+Admin email: {{ .Values.config.adminEmail }}
+{{- if .Values.secrets.existingSecret }}
+Secrets are read from the existing Secret "{{ .Values.secrets.existingSecret }}".
+{{- else }}
+Retrieve the initial admin password (keep it out of shell history):
+  kubectl -n {{ $namespace }} get secret {{ include "nexus-hilbert.secretName" . }} -o jsonpath='{.data.NEXUS_HILBERT_ADMIN_PASSWORD}' | base64 -d; echo
+{{- end }}
+
+Edge tunnel:
+{{- if and .Values.frontier.enabled .Values.frontier.tunnelService.enabled }}
+  External Service {{ include "nexus-hilbert.componentName" (dict "root" . "component" "frontier") }}-tunnel exposes port {{ .Values.frontier.service.edgePort }}.
+{{- else if .Values.frontier.enabled }}
+  Frontier is only exposed inside the cluster. Enable frontier.tunnelService.enabled
+  or expose port {{ .Values.frontier.service.edgePort }} through your own load balancer.
+{{- end }}
+
+Configure LLM providers and other optional integrations through manager.env,
+manager.extraEnv, and the settings under config. See docs/install/kubernetes.md.

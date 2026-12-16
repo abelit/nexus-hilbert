@@ -69,6 +69,7 @@ verify = image.fetch("steps").find { |step| step["name"] == "Verify multi-arch m
 raise "release images must be verified after manifest merge" unless verify&.fetch("run")&.include?("make verify-release-images")
 helm = image.fetch("steps").find { |step| step["name"] == "Publish Helm chart" }
 raise "Helm publish must call its Make target" unless helm&.fetch("run")&.include?("make publish-k8s-chart")
+raise "cloud Helm publish must call its Make target" unless helm&.fetch("run")&.include?("make publish-k8s-cloud-chart")
 
 [manager, cmdb, web, k8s_edge_image, image].each do |job|
   qemu = job.fetch("steps").any? { |step| step["uses"]&.start_with?("docker/setup-qemu-action@") }

@@ -1,0 +1,350 @@
+# Kubernetes 部署说明
+
+Nexus Hilbert 云端控制面提供两种 Kubernetes 部署方式，默认参数一致：
+
+- **Helm Chart**：`deploy/kubernetes/nexus-hilbert`，推荐用于持续升级和差异化配置。
+- **原生 Kubernetes 清单**：`deploy/kubernetes/nexus-hilbert/manifests`，可用 `kubectl apply -k` 直接应用，适合不想引入 Helm 的集群。
+
+两种方式的默认约定：
+
+| 项 | 默认值 |
+| --- | --- |
+| 命名空间 | `cgzair-aiops` |
+| 域名 / Public URL | `https://nxhilbert.aiops.cgzair.com` |
+| Web Ingress | 默认启用，host 为 `nxhilbert.aiops.cgzair.com` |
+| 镜像仓库 | `harbor.aiops.cgzair.com/aiopsnexusnova` |
+| Edge 隧道端口 | `40012`（需额外暴露） |
+
+`nexus-hilbert` 控制面 Chart 和面向被监控集群的 `nexus-hilbert-edge` Chart 是两个独立制品：
+
+- `nexus-hilbert`：部署控制面（本文）。
+- `nexus-hilbert-edge`：部署到被监控集群的 Edge Agent / Controller / Telemetry Gateway（见 [Kubernetes Edge](../rfc/RFC-001-kubernetes-edge-adaptation.md) 及相关安装说明）。
+
+## 包含的组件
+
+| 组件 | 默认状态 | 说明 |
+| --- | --- | --- |
+| `nexus-hilbert-manager` | 启用 | 核心 API、设备/告警/AIOps、Edge 隧道控制面。单副本，Recreate 策略 |
+| `nexus-hilbert-cmdb` | 启用 | 独立 CMDB API，与 manager 共享数据库和 JWT 密钥 |
+| `nexus-hilbert-web` | 启用 | SPA 静态资源 + nginx 反向代理，ConfigMap 内配置 `nginx.conf` |
+| `nexus-hilbert-mysql` | 启用 | 单实例 MySQL 8.0，适合简单部署；也可关闭并连接外部 MySQL |
+| `nexus-hilbert-frontier` | 启用 | Edge 隧道 broker（内部 40011，Edge 接入 40012） |
+| `nexus-hilbert-prometheus` | 启用 | 云端 Prometheus，接收 remote_write 并提供 `query_promql` |
+| `nexus-hilbert-qdrant` | 启用 | 知识库/向量检索存储 |
+
+以下 Compose 安装中的可选服务**没有**内置到 Chart/清单中，可通过外部服务和 `config` 中的地址接入：
+
+- Loki / Tempo / Pyroscope / profiles-gateway：查询地址用 `config.logsQueryURL`、`config.tracesQueryURL`、`config.profilesQueryURL` 配置（默认 `off`）；Edge 数据面推送路由可通过 `config.ingest.*Upstream` 配置到 nginx。
+- Grafana：通过 `config.grafanaInternalURL` 指向外部 Grafana。
+- kkFileView：通过 `config.cmdb.filePreviewURL` / `filePreviewInternalURL` 指定外部预览服务；nginx 不内置 `/file-preview/` 代理路由。
+- RustFS 或其他 S3：CMDB 文件存储可在首次部署后通过管理页「设置 → 文件存储」配置；默认使用本地 PVC（`cmdb-files`）。
+- SearXNG：在管理页「设置 → 网页搜索」配置地址。
+- pcap-parser：通过 `config.packetParser.*` 配置地址、回调地址和私钥文件路径；需要自行提供私钥卷并挂载（`manager.extraVolumes` / `manager.extraVolumeMounts`）。
+
+## 前置条件
+
+- Kubernetes 1.24+。当前 `aiops` 集群没有 StorageClass，默认使用静态本地 PV（节点 `aiops-node-172030006099`，目录 `/data/k8s/nexus-hilbert`）；使用动态供给或接管已有 PVC 时关闭 `storage.localPV.enabled` 并配置 `storageClass` / `existingClaim`。
+- Helm 3.x（Helm 方式）或 `kubectl`（清单方式）。
+- 节点可以拉取 `harbor.aiops.cgzair.com/aiopsnexusnova` 下的镜像，或通过 `image.registry` / 清单中的 image 指向镜像仓库。当前 Harbor 中 `nexus-hilbert`、`nexus-hilbert-cmdb`、`nexus-hilbert-web` 的可用 tag 为 `dev`：源码 Chart 默认 `appVersion=dev`，原生清单也固定为 `dev`。若使用版本化镜像（如 `v0.23.0`），Helm 传入 `--set image.tag=<tag>`，原生清单修改各 Deployment 的 image tag 或在 `kustomization.yaml` 增加 `images:` 覆盖。
+- 节点 containerd 必须信任 Harbor 的 TLS 证书，否则 kubelet 拉取镜像会报 `x509: certificate signed by unknown authority`（常见于后加入的节点，如 `aiops-node-172030006099`）。在每个运行 Pod 的节点执行（CA 文件来自集群 Harbor 部署，例如 `cgzair-devops/harbor/k8s/certs/ca.crt`）：
+
+  ```bash
+  mkdir -p /etc/containerd/certs.d/harbor.aiops.cgzair.com
+  cp ca.crt /etc/containerd/certs.d/harbor.aiops.cgzair.com/ca.crt
+  systemctl restart containerd
+  ```
+
+  如果节点无法解析 `harbor.aiops.cgzair.com`，同时在 `/etc/hosts` 中指向入口地址（如 `172.30.6.220 harbor.aiops.cgzair.com`）。修复后 kubelet 会自动重试拉取，无需重新 apply 清单。
+- 若集群需要私有镜像拉取凭据，Helm 设置 `global.imagePullSecrets`；原生清单在 ServiceAccount/Deployment 中按需增加 `imagePullSecrets`。
+- 域名 `nxhilbert.aiops.cgzair.com` 的 DNS 解析到集群入口，或通过 `web.ingress.hosts` / 清单 `web.yaml` 修改为实际域名。
+
+## 方式一：Helm Chart 部署
+
+本地源码安装：
+
+```bash
+helm upgrade --install nexus-hilbert deploy/kubernetes/nexus-hilbert \
+  --namespace cgzair-aiops --create-namespace \
+  --set manager.env.NEXUS_HILBERT_OPENAI_API_KEY=sk-...
+```
+
+`--namespace cgzair-aiops` 是推荐写法。如果不传 `--namespace`，Chart 会把默认命名空间（`default`）映射到 `cgzair-aiops` 并创建对应的 Namespace 资源；也可用 `namespaceOverride` 强制指定命名空间。要使用其他命名空间，直接传 `--namespace <ns>` 即可。
+
+若使用已发布到 OCI 的 Chart：
+
+```bash
+helm registry login harbor.aiops.cgzair.com \
+  --username <user> --password-stdin
+
+helm upgrade --install nexus-hilbert \
+  oci://harbor.aiops.cgzair.com/aiopsnexusnova/charts/nexus-hilbert \
+  --version 0.23.0 \
+  --namespace cgzair-aiops --create-namespace
+```
+
+默认域名已配置为 `nxhilbert.aiops.cgzair.com`，`config.publicURL` 默认为 `https://nxhilbert.aiops.cgzair.com`，Ingress 默认启用。需要更换域名时：
+
+```bash
+helm upgrade --install nexus-hilbert deploy/kubernetes/nexus-hilbert \
+  --namespace cgzair-aiops --reuse-values \
+  --set config.publicURL=https://another.aiops.cgzair.com \
+  --set-string 'web.ingress.hosts[0].host=another.aiops.cgzair.com'
+```
+
+安装完成后，初始管理员账号由 `config.adminEmail` 指定（默认 `admin@nexus-hilbert.local`）。首次安装时若未显式提供密码，Chart 会生成随机密码并写入 Secret：
+
+```bash
+kubectl -n cgzair-aiops get secret nexus-hilbert-secrets \
+  -o jsonpath='{.data.NEXUS_HILBERT_ADMIN_PASSWORD}' | base64 -d; echo
+```
+
+LLM 密钥、通知渠道等运行时配置可通过 `manager.env`（写入 ConfigMap）或 `manager.extraEnv`（标准 Kubernetes `env` 结构，可引用其他 Secret）注入。生产环境建议把敏感值放在自建 Secret 中并用 `manager.extraEnv` 引用，而不是写入 Helm values。
+
+## 方式二：原生 Kubernetes 清单部署
+
+原生清单位于 `deploy/kubernetes/nexus-hilbert/manifests/`，已包含：
+
+- `namespace.yaml`（`cgzair-aiops`）
+- `pv-local.yaml`（5 个静态本地 PV，绑定默认 PVC）
+- `manager.yaml`、`cmdb.yaml`、`web.yaml`（含默认域名 Ingress 和默认 TLS Secret 引用）
+- `mysql.yaml`、`frontier.yaml`、`prometheus.yaml`、`qdrant.yaml`
+- `kustomization.yaml`
+
+清单镜像 tag 默认为 `dev`（与当前 Harbor 可用镜像一致）。
+
+清单不包含 Secret，部署前需要在 `cgzair-aiops` 命名空间创建 `nexus-hilbert-secrets`，其中必须包含以下 10 个键：
+
+`NEXUS_HILBERT_JWT_SECRET`、`NEXUS_HILBERT_SECRET_KEY`、`NEXUS_HILBERT_ADMIN_EMAIL`、`NEXUS_HILBERT_ADMIN_PASSWORD`、`NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET`、`NEXUS_HILBERT_DB_DSN`、`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`MYSQL_DATABASE`、`MYSQL_USER`。
+
+先在节点 `aiops-node-172030006099` 上准备本地 PV 目录（节点名或路径不同时同步修改 `pv-local.yaml` 和 `storage.localPV`）：
+
+```bash
+mkdir -p /data/k8s/nexus-hilbert/{manager,cmdb-files,mysql,prometheus,qdrant}
+chown 65532:65532 /data/k8s/nexus-hilbert/manager /data/k8s/nexus-hilbert/cmdb-files
+chown 999:999     /data/k8s/nexus-hilbert/mysql
+chown 65534:65534 /data/k8s/nexus-hilbert/prometheus
+# qdrant 容器以 root 运行，目录保持 root 属主即可
+```
+
+然后执行脚本创建运行所需 Secret（应用 Secret + 默认域名的 Ingress TLS Secret），再应用清单：
+
+```bash
+# 生成并创建 nexus-hilbert-secrets 与 nxhilbert-aiops-cgzair-tls
+# 已存在的 Secret 会跳过；生成的初始管理员密码只会打印一次，请妥善保存
+./deploy/kubernetes/nexus-hilbert/manifests/create-secrets.sh
+
+# 如需使用内部 CA 签发的证书，可先准备证书文件后执行：
+# TLS_CERT=nxhilbert.aiops.cgzair.com.pem \
+# TLS_KEY=nxhilbert.aiops.cgzair.com.key \
+#   ./deploy/kubernetes/nexus-hilbert/manifests/create-secrets.sh
+
+# 应用全部清单
+kubectl apply -k deploy/kubernetes/nexus-hilbert/manifests
+
+# 查看状态；如忘记管理员密码可重新读取 Secret
+kubectl -n cgzair-aiops get pods,pvc,svc,ingress
+kubectl -n cgzair-aiops get secret nexus-hilbert-secrets \
+  -o jsonpath='{.data.NEXUS_HILBERT_ADMIN_PASSWORD}' | base64 -d; echo
+```
+
+脚本默认读取仓库根目录的 `deploy/.env`（通过 `--env-file <path>` 可指定其他文件；同名环境变量优先）填充 Secret 中对应的键：
+
+| Secret 键 | 对应 `deploy/.env` 键 / 行为 |
+| --- | --- |
+| `NEXUS_HILBERT_JWT_SECRET` | `NEXUS_HILBERT_JWT_SECRET`，缺省随机生成 |
+| `NEXUS_HILBERT_SECRET_KEY` | `NEXUS_HILBERT_SECRET_KEY`，缺省随机生成 |
+| `NEXUS_HILBERT_ADMIN_PASSWORD` | `NEXUS_HILBERT_ADMIN_PASSWORD`，缺省随机生成 |
+| `NEXUS_HILBERT_ADMIN_EMAIL` | `NEXUS_HILBERT_ADMIN_EMAIL`，缺省 `admin@nexus-hilbert.local` |
+| `NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET` | `NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET`，缺省随机生成 |
+| `NEXUS_HILBERT_DB_DSN` | `NEXUS_HILBERT_DB_DSN`，缺省用 `MYSQL_USER` / `MYSQL_PASSWORD` / `MYSQL_DATABASE` 和集群内 MySQL Service 拼接 |
+| `MYSQL_ROOT_PASSWORD` | `MYSQL_ROOT_PASSWORD`，缺省随机生成 |
+| `MYSQL_DATABASE` | `MYSQL_DATABASE`，缺省 `nexus_hilbert` |
+| `MYSQL_USER` | `MYSQL_USER`，缺省 `nexus_hilbert` |
+| `MYSQL_PASSWORD` | `MYSQL_PASSWORD`，缺省随机生成 |
+
+`deploy/.env` 中的 `MYSQL_USER`、`MYSQL_PASSWORD`、`MYSQL_DATABASE`、`MYSQL_ROOT_PASSWORD`、`NEXUS_HILBERT_ADMIN_EMAIL` 会同步写入 Secret，并由 MySQL Deployment 与 manager 读取；`deploy/.env.example` 已补充本地开发默认的 `MYSQL_*` 配置，`deploy/docker-compose.yml` 也改为从同一组 `.env` 变量读取。未在 `.env` 中给出的 `NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET`、`NEXUS_HILBERT_DB_DSN` 或数据库密码会自动生成/拼接。
+
+脚本支持 `--skip-tls` 跳过 TLS Secret，使用 `--force` 重建已存在的应用 Secret（注意 MySQL 已初始化后轮换数据库密码需要同步更新数据库用户）。脚本在 `manifests/create-secrets.sh`，不会把任何密钥或证书提交到仓库；Secret 的具体键同样适用于下方「密钥」章节。如需手工创建或自定义证书，命令见下文「Web 入口与 TLS」。
+
+原生清单中的 `manager.yaml` 已包含默认 `NEXUS_HILBERT_PUBLIC_URL=https://nxhilbert.aiops.cgzair.com`，`web.yaml` 已包含 host 为 `nxhilbert.aiops.cgzair.com`、IngressClass 为 `nginx` 的 Ingress，并引用 TLS Secret `nxhilbert-aiops-cgzair-tls`。修改域名时同步修改这两处（以及 TLS Secret/hosts）；如果同时存在多种配置需求，建议改用 Helm Chart 管理。清单升级时重新应用新版本清单即可；升级前先备份数据和 Secret 定义。
+
+## 密钥
+
+Helm 默认创建 `<fullname>-secrets` Secret（默认 release 名 `nexus-hilbert` 时为 `nexus-hilbert-secrets`），包含以下键：
+
+| 键 | 用途 | 缺省行为 |
+| --- | --- | --- |
+| `NEXUS_HILBERT_JWT_SECRET` | manager / CMDB 共用的 JWT 签名密钥 | 随机生成，升级时通过 `lookup` 复用已有值 |
+| `NEXUS_HILBERT_SECRET_KEY` | 凭据 vault 静态加密密钥 | 随机生成，升级时复用 |
+| `NEXUS_HILBERT_ADMIN_EMAIL` | 首次启动的管理员邮箱 | 取 `config.adminEmail` |
+| `NEXUS_HILBERT_ADMIN_PASSWORD` | 首次启动的管理员密码 | 随机生成，升级时复用 |
+| `NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET` | packet parser 下载能力签名密钥 | 随机生成，升级时复用 |
+| `NEXUS_HILBERT_DB_DSN` | 完整 MySQL DSN | 由 `database` 与 `secrets.mysqlPassword` 拼出，或使用 `secrets.databaseDSN` |
+| `MYSQL_ROOT_PASSWORD` | 内置 MySQL root 密码 | 随机生成，升级时复用 |
+| `MYSQL_PASSWORD` | 应用库密码 | 随机生成，升级时复用 |
+| `MYSQL_DATABASE` | 内置 MySQL 数据库名 | 取 `database.name` |
+| `MYSQL_USER` | 内置 MySQL 应用账号 | 取 `database.username` |
+
+Helm 也可以通过 `secrets.existingSecret` 指定已有 Secret。此时 Chart 不再创建 Secret，且上述 10 个键都必须存在于该 Secret 中。原生清单部署始终使用预先创建的 `nexus-hilbert-secrets`。修改密钥后需要重启相关 Pod（`kubectl rollout restart`）；轮换 JWT 密钥时 manager 和 CMDB 要同时更新。
+
+## 数据库
+
+默认部署单实例 MySQL 8.0。生产环境如需高可用或托管数据库，Helm 可关闭内置实例：
+
+```bash
+helm upgrade --install nexus-hilbert deploy/kubernetes/nexus-hilbert \
+  --namespace cgzair-aiops --reuse-values \
+  --set mysql.enabled=false \
+  --set database.host=mysql.example.internal \
+  --set database.port=3306 \
+  --set database.name=nexus_hilbert \
+  --set database.username=nexus_hilbert \
+  --set-string secrets.mysqlPassword='<password>'
+```
+
+也可以在 `secrets.databaseDSN` 中给出完整 DSN（包含密码时同样会写入 Chart 管理的 Secret）：
+
+```bash
+--set-string secrets.databaseDSN='nexus_hilbert:<password>@tcp(mysql.example.internal:3306)/nexus_hilbert?parseTime=true&charset=utf8mb4&loc=Local'
+```
+
+`mysql.enabled=false` 时必须设置 `database.host` 或 `secrets.databaseDSN`，否则模板渲染会失败。原生清单如需改用外部数据库，删除 `mysql.yaml`、更新 `kustomization.yaml`，并在 Secret 中修改 `NEXUS_HILBERT_DB_DSN` 后，将 `manager.yaml` / `cmdb.yaml` 的 `NEXUS_HILBERT_DB_DIALECT` 一并确认。注意数据库连接预算：manager 默认 `NEXUS_HILBERT_DB_MAX_OPEN_CONNS=50`、CMDB 默认 `20`，需计入所有 manager/CMDB 副本及其他客户端，低于 MySQL `max_connections` 并留有余量。可分别通过 `manager.env` 和 `cmdb.env` 覆盖连接池参数。
+
+## 存储与持久化
+
+默认启用的 PVC：
+
+| PVC 名称 | 挂载路径 | 默认大小 |
+| --- | --- | --- |
+| `<fullname>-manager-data` | `/var/lib/nexus-hilbert`（技能、工作区、生成页面、附件、tool results 等） | 20Gi |
+| `<fullname>-cmdb-files` | `/var/lib/nexus-hilbert/cmdb-files` | 10Gi |
+| `<fullname>-mysql-data` | `/var/lib/mysql` | 20Gi |
+| `<fullname>-prometheus-data` | `/prometheus` | 20Gi |
+| `<fullname>-qdrant-data` | `/qdrant/storage` | 10Gi |
+
+当前集群没有 StorageClass，因此 Chart 默认启用 `storage.localPV` 并渲染 5 个与 PVC 预绑定的本地静态 PV（`manifests/pv-local.yaml` 等价）；没有对应 PV 时 PVC 会一直 Pending，Pod 会报 `unbound immediate PersistentVolumeClaims`。在目标节点准备目录并设置属主：
+
+```bash
+mkdir -p /data/k8s/nexus-hilbert/{manager,cmdb-files,mysql,prometheus,qdrant}
+chown 65532:65532 /data/k8s/nexus-hilbert/manager /data/k8s/nexus-hilbert/cmdb-files
+chown 999:999     /data/k8s/nexus-hilbert/mysql
+chown 65534:65534 /data/k8s/nexus-hilbert/prometheus
+```
+
+Helm 可通过 `--set storage.localPV.nodeName=<节点>`、`--set storage.localPV.basePath=<路径>` 调整；使用动态供给集群时设置 `--set storage.localPV.enabled=false` 并配置各组件 `*.persistence.storageClass`。使用已有 PVC 时设置 `*.persistence.existingClaim`（对应 PV 不再渲染）。
+
+Helm 各组件通过 `*.persistence.storageClass`（缺省回退到 `global.storageClass`）、`size`、`existingClaim`、`accessModes` 调整；`persistence.enabled=false` 会改用 `emptyDir`，仅适合临时验证。多个组件都有 `persistence.existingClaim` 时可复用已有 PVC。PVC 使用 `ReadWriteOnce` 与 `Recreate` 策略，扩容或迁移前先备份数据；MySQL 数据卷、manager 数据卷和 CMDB 附件需要纳入备份。原生清单中直接修改 `pv-local.yaml` 和对应 PVC 的 `storageClassName` / `storage` 字段（或先创建对应 PVC 并改为引用）。
+
+Edge 安装制品目录可通过 `edgeArtifacts.existingClaim` 挂载一个包含 `install.sh`、`nexus-hilbert-edge-*`、`edge-bundles` 等内容的 PVC，manager 会只读挂载到 `/usr/share/nexus-hilbert/edge-bundles`，Web 会只读挂载到 `/usr/share/nginx/html/edge`。不提供时 Web 不会提供 `/install.sh` 与 `/edge/*` 下载路径，但控制面其余功能正常。
+
+## Web 入口与 TLS
+
+默认 `web.ingress.enabled=true`，IngressClass 为集群现有的 `nginx`，host 为 `nxhilbert.aiops.cgzair.com`，并默认引用 TLS Secret `nxhilbert-aiops-cgzair-tls`（`web.ingress.annotations` 使用 `nginx.org/*` 调整请求体上限和超时）。`web.service.type=ClusterIP`，Service 监听 80 转发到 nginx 的 8080（HTTP，TLS 由入口层终止）。
+
+部署前创建 TLS Secret（优先使用内部 CA 签发证书；下面为自签名示例，自签名证书需要客户端信任）：
+
+```bash
+# 生成私钥与自签名证书（文件：nxhilbert.aiops.cgzair.com.key / .pem）
+openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+  -keyout nxhilbert.aiops.cgzair.com.key \
+  -out nxhilbert.aiops.cgzair.com.pem \
+  -subj "/CN=nxhilbert.aiops.cgzair.com" \
+  -addext "subjectAltName=DNS:nxhilbert.aiops.cgzair.com" \
+  -addext "keyUsage=digitalSignature,keyEncipherment" \
+  -addext "extendedKeyUsage=serverAuth"
+chmod 600 nxhilbert.aiops.cgzair.com.key
+
+# 校验证书 SAN 和有效期
+openssl x509 -in nxhilbert.aiops.cgzair.com.pem -noout -subject -dates -ext subjectAltName
+
+# 创建 TLS Secret（续期时可在命令末尾加 --dry-run=client -o yaml | kubectl apply -f -）
+kubectl -n cgzair-aiops create secret tls nxhilbert-aiops-cgzair-tls \
+  --cert=nxhilbert.aiops.cgzair.com.pem \
+  --key=nxhilbert.aiops.cgzair.com.key
+```
+
+如果集群没有安装 Ingress Controller，可设置 `web.ingress.enabled=false` 并改用 `web.service.type=NodePort` / `LoadBalancer`，或本地验证端口转发：
+
+```bash
+kubectl -n cgzair-aiops port-forward svc/nexus-hilbert-web 8080:80
+# 访问 http://127.0.0.1:8080
+```
+
+如需修改 Ingress 注解或 TLS Secret 名称，可在 Helm values 中覆盖；使用 cert-manager 的集群可以改为签发证书注解：
+
+```yaml
+web:
+  ingress:
+    enabled: true
+    className: nginx
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt
+    hosts:
+      - host: nxhilbert.aiops.cgzair.com
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: nxhilbert-aiops-cgzair-tls
+        hosts:
+          - nxhilbert.aiops.cgzair.com
+```
+
+nginx 使用 `X-Forwarded-Proto` 保留入口层传递的协议，API/WS/SSE、CMDB、Prometheus 代理与 `/healthz`、`/readyz` 路由均由 Web 的 nginx ConfigMap 提供。原生清单的 Ingress 在 `manifests/web.yaml` 中，可按需调整 `tls` / annotations。
+
+## Edge 隧道
+
+Frontier 在集群内提供 `40011`（manager 连接）和 `40012`（Edge 连接）。默认只创建 ClusterIP Service，Edge 无法直接访问。对外暴露可选方式：
+
+- 打开 `frontier.tunnelService.enabled=true`（默认类型 `LoadBalancer`，可改为 `NodePort`，并通过 `annotations` / `loadBalancerIP` 适配云厂商或 MetalLB）。
+- 或自行用 LoadBalancer / NodePort / 四层转发暴露 `40012`。
+
+Edge 安装命令中的 `--server-edge-addr=<外部地址>:40012` 应指向该入口，`--server-http-addr` 指向 `https://nxhilbert.aiops.cgzair.com`（或实际域名）。manager 的 `NEXUS_HILBERT_PUBLIC_URL` 取 `config.publicURL`。
+
+## 可选观测与数据面
+
+- `config.logsQueryURL` / `config.tracesQueryURL` / `config.profilesQueryURL`：manager 查询 Loki / Tempo / Pyroscope 的地址；默认 `off` 时对应页面停用而不是持续报错。
+- `config.ingest.logsUpstream` / `tracesUpstream` / `profilesUpstream`：填写 `host:port`（如 `loki.monitoring.svc:3100`）后，Web 的 nginx ConfigMap 会启用对应的 Edge 数据面路由（`/loki/api/v1/push`、`/v1/traces`、`/v1development/profiles`）。留空时不渲染这些路由。
+- `config.grafanaInternalURL`：外部 Grafana 内部地址。Chart 不代理 `/grafana/`。
+- `prometheus.enabled=false` 时，需要通过 `prometheus.external.url` 指向外部 Prometheus；若两者都未配置，manager 的 `NEXUS_HILBERT_PROM_ENABLED` 会自动设为 `false`。
+- `qdrant.enabled=false` 时可设置 `qdrant.external.url`；否则不向 manager 注入 `NEXUS_HILBERT_QDRANT_URL`。
+- `config.otelEndpoint`：manager 与 CMDB 的 OTLP/HTTP 导出地址（`host:port`）。
+
+原生清单部署时，相应配置在 `manifests/manager.yaml` 的 ConfigMap 和 `manifests/web.yaml` 的 nginx ConfigMap 中修改。
+
+Telemetry Gateway / Kubernetes Edge 的部署使用 `nexus-hilbert-edge` Chart，与本 Chart 独立升级。
+
+## 验证、升级与回滚
+
+```bash
+# 首次部署或升级后查看状态
+kubectl -n cgzair-aiops get pods,pvc,svc,ingress
+kubectl -n cgzair-aiops rollout status deploy/nexus-hilbert-manager
+kubectl -n cgzair-aiops rollout status deploy/nexus-hilbert-cmdb
+
+# 集群内探活
+kubectl -n cgzair-aiops port-forward svc/nexus-hilbert-manager 8080:8080
+curl -fsS http://127.0.0.1:8080/healthz
+curl -fsS http://127.0.0.1:8080/readyz
+```
+
+- Helm 升级使用相同 release 名执行 `helm upgrade`；原生清单升级重新执行 `kubectl apply -k deploy/kubernetes/nexus-hilbert/manifests`。manager 和 CMDB 应作为同一版本一起升级。数据库 schema 由启动时的 GORM AutoMigrate 管理（CMDB 使用 MySQL advisory lock 协调迁移），没有独立 migrate 步骤。
+- Helm 回滚前先备份 MySQL 与数据卷，再执行 `helm rollback nexus-hilbert <revision>`；原生清单回滚需恢复上一版本清单文件后重新 apply。旧版本可忽略新增表；如果新版本已写入旧代码不理解的字段数据，回滚前需恢复数据库备份。
+- 修改 `config` / `manager.env` 后 Helm Deployment 会因 ConfigMap checksum 变化自动滚动更新；原生清单修改 ConfigMap 后需手动 `kubectl rollout restart`；修改 Secret 后同样需要手动 `kubectl rollout restart`。
+
+本地校验 Chart 打包与模板渲染：
+
+```bash
+make test-k8s-cloud-chart
+# 发布前（需 Helm 与 registry 登录）
+make publish-k8s-cloud-chart
+```
+
+`scripts/test-k8s-cloud-chart.sh` 会校验默认渲染（包含默认命名空间 `cgzair-aiops` 与默认域名）、Secret 行为、外部依赖组合、Ingress/NodePort/Edge 端口、数据面路由、原生清单与非法参数；同时检查 Chart 内的 `files/prometheus-rules.yml` 与 `deploy/install/prometheus-rules.yml` 保持一致。
+
+## 限制
+
+- 内置 MySQL、Prometheus、Qdrant、Frontier 均为单副本，不提供高可用；生产环境的外部依赖通过上述配置接入。
+- manager 固定为单副本（Chart 会拒绝 `manager.replicas != 1`），因为本地状态目录和后台 worker 没有多副本协调。
+- Chart/清单不包含 Compose 安装中的可选观测/文件预览组件，所需页面和 Edge 数据面路由需要按上面配置外部服务。
+- 原生清单是当前版本的静态渲染结果，版本升级或参数调整较多的场景优先使用 Helm Chart。

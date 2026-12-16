@@ -1,0 +1,38 @@
+{{- if .Values.prometheus.enabled }}
+{{- $managerHost := include "nexus-hilbert.componentName" (dict "root" . "component" "manager") -}}
+{{- $cmdbHost := include "nexus-hilbert.componentName" (dict "root" . "component" "cmdb") -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "nexus-hilbert.componentName" (dict "root" . "component" "prometheus") }}-config
+  namespace: {{ include "nexus-hilbert.namespace" . }}
+  labels:
+    {{- include "nexus-hilbert.labels" . | nindent 4 }}
+    app.kubernetes.io/component: prometheus
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 30s
+      evaluation_interval: 30s
+
+    rule_files:
+      - /etc/prometheus/rules.yml
+
+    scrape_configs:
+      - job_name: 'prometheus'
+        metrics_path: /prometheus/metrics
+        static_configs:
+          - targets: ['localhost:9090']
+
+      - job_name: 'nexus-hilbert-manager'
+        static_configs:
+          - targets: ['{{ $managerHost }}:9100']
+        scrape_interval: 15s
+
+      - job_name: 'nexus-hilbert-cmdb'
+        static_configs:
+          - targets: ['{{ $cmdbHost }}:9102']
+        scrape_interval: 15s
+  rules.yml: |
+{{ .Files.Get "files/prometheus-rules.yml" | indent 4 }}
+{{- end }}

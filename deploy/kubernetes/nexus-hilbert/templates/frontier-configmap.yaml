@@ -1,0 +1,22 @@
+{{- if .Values.frontier.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "nexus-hilbert.componentName" (dict "root" . "component" "frontier") }}-config
+  namespace: {{ include "nexus-hilbert.namespace" . }}
+  labels:
+    {{- include "nexus-hilbert.labels" . | nindent 4 }}
+    app.kubernetes.io/component: frontier
+data:
+  frontier.yaml: |
+    edgebound:
+      listen:
+        network: tcp
+        addr: 0.0.0.0:{{ .Values.frontier.service.edgePort }}
+      edgeid_alloc_when_no_idservice_on: {{ .Values.frontier.config.edgeIDAllocWhenNoIDsServiceOn }}
+
+    servicebound:
+      listen:
+        network: tcp
+        addr: 0.0.0.0:{{ .Values.frontier.service.port }}
+{{- end }}

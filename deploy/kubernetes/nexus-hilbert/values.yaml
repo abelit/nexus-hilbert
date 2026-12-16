@@ -1,0 +1,318 @@
+# Values for the Nexus Hilbert cloud control-plane chart.
+#
+# Defaults mirror the Compose install layout closely enough for a single
+# cluster deployment: the chart runs manager, CMDB, web/nginx, MySQL, Frontier,
+# Prometheus, and Qdrant. External or optional services (Loki, Tempo, Pyroscope,
+# Grafana, kkFileView, RustFS, pcap-parser) are wired through the endpoint
+# settings under `config` instead of being bundled here.
+
+# Namespace used by every rendered resource. When empty, the Helm release
+# namespace (--namespace) is used; a plain `helm install` uses release namespace
+# "default" and therefore falls back to cgzair-aiops. Set this value to force a
+# specific namespace for resources.
+namespaceOverride: ""
+
+namespace:
+  # Create the target Namespace when it differs from the release namespace
+  # (for example a plain `helm install` without --namespace).
+  create: true
+
+global:
+  imagePullSecrets: []
+  storageClass: ""
+
+# Static local PersistentVolumes for clusters without a dynamic StorageClass
+# (including the cgzair aiops cluster). Before applying, create the data
+# directories on nodeName:
+#   mkdir -p <basePath>/{manager,cmdb-files,mysql,prometheus,qdrant}
+#   chown 65532:65532 <basePath>/manager <basePath>/cmdb-files
+#   chown 999:999 <basePath>/mysql
+#   chown 65534:65534 <basePath>/prometheus
+# Set enabled=false when using a dynamic provisioner or existingClaim.
+storage:
+  localPV:
+    enabled: true
+    nodeName: aiops-node-172030006099
+    basePath: /data/k8s/nexus-hilbert
+    reclaimPolicy: Retain
+
+image:
+  registry: harbor.aiops.cgzair.com/aiopsnexusnova
+  pullPolicy: IfNotPresent
+  # Overrides the app image tag for components with an empty tag below.
+  # Empty falls back to .Chart.AppVersion.
+  tag: ""
+  manager:
+    repository: nexus-hilbert
+    tag: ""
+  cmdb:
+    repository: nexus-hilbert-cmdb
+    tag: ""
+  web:
+    repository: nexus-hilbert-web
+    tag: ""
+  mysql:
+    repository: mysql
+    tag: "8.0"
+  frontier:
+    repository: frontier
+    tag: "1.2.6"
+  prometheus:
+    repository: prometheus
+    tag: "v2.54.0"
+  qdrant:
+    repository: qdrant
+    tag: "v1.11.3"
+
+# Sensitive settings. Leave a value empty to have Helm generate a random value
+# on first install and preserve it from the existing release Secret on later
+# upgrades. Supplying `existingSecret` disables creation of the chart-managed
+# Secret; that Secret must contain the keys NEXUS_HILBERT_JWT_SECRET,
+# NEXUS_HILBERT_SECRET_KEY, NEXUS_HILBERT_ADMIN_PASSWORD,
+# NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET, NEXUS_HILBERT_DB_DSN,
+# MYSQL_ROOT_PASSWORD, and MYSQL_PASSWORD.
+secrets:
+  existingSecret: ""
+  jwtSecret: ""
+  secretKey: ""
+  adminPassword: ""
+  packetParserTokenSecret: ""
+  mysqlRootPassword: ""
+  mysqlPassword: ""
+  # Optional full MySQL DSN. When set it overrides the DSN assembled from
+  # `database` and `secrets.mysqlPassword`.
+  databaseDSN: ""
+
+database:
+  dialect: mysql
+  # Required when mysql.enabled=false unless secrets.databaseDSN is set.
+  host: ""
+  port: 3306
+  name: nexus_hilbert
+  username: nexus_hilbert
+
+config:
+  # Public URL used by edges and browsers. Defaults to the product ingress
+  # hostname; override when the deployment has a different external domain.
+  publicURL: "https://nxhilbert.aiops.cgzair.com"
+  adminEmail: "admin@nexus-hilbert.local"
+  jwtAccessTTL: "15m"
+  jwtRefreshTTL: "720h"
+  # Optional OTLP/HTTP endpoint for manager and CMDB spans (host:port).
+  otelEndpoint: ""
+  otelSamplingRatio: "1"
+  # Optional external query endpoints. "off" keeps those pages disabled.
+  logsQueryURL: "off"
+  tracesQueryURL: "off"
+  profilesQueryURL: "off"
+  grafanaInternalURL: ""
+  qdrant:
+    embeddingProvider: "openai"
+    embeddingModel: "text-embedding-3-small"
+    embeddingDim: "1536"
+    embeddingBaseURL: ""
+  cmdb:
+    fileBackend: "local"
+    fileMaxMB: "50"
+    filePreviewURL: ""
+    fileFetchBaseURL: ""
+    filePreviewInternalURL: ""
+  # Optional nginx data-plane upstreams (host:port). Leave empty to omit the
+  # corresponding routes from the web ConfigMap.
+  ingest:
+    logsUpstream: ""
+    tracesUpstream: ""
+    profilesUpstream: ""
+  packetParser:
+    url: ""
+    artifactBaseURL: ""
+    managerPrivateKeyFile: ""
+
+# Optional PersistentVolumeClaim containing the staged Edge distribution tree.
+# When set it is mounted read-only into web (/usr/share/nginx/html/edge) and
+# manager (/usr/share/nexus-hilbert/edge-bundles).
+edgeArtifacts:
+  existingClaim: ""
+
+manager:
+  replicas: 1
+  podAnnotations: {}
+  podLabels: {}
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 4Gi
+  persistence:
+    enabled: true
+    existingClaim: ""
+    size: 20Gi
+    accessModes:
+      - ReadWriteOnce
+    storageClass: ""
+  # Extra environment variables rendered into the manager ConfigMap.
+  env: {}
+  extraEnv: []
+  extraVolumes: []
+  extraVolumeMounts: []
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  terminationGracePeriodSeconds: 45
+
+cmdb:
+  replicas: 1
+  podAnnotations: {}
+  podLabels: {}
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+  persistence:
+    enabled: true
+    existingClaim: ""
+    size: 10Gi
+    accessModes:
+      - ReadWriteOnce
+    storageClass: ""
+  env: {}
+  extraEnv: []
+  extraVolumes: []
+  extraVolumeMounts: []
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  terminationGracePeriodSeconds: 30
+
+mysql:
+  enabled: true
+  persistence:
+    enabled: true
+    existingClaim: ""
+    size: 20Gi
+    accessModes:
+      - ReadWriteOnce
+    storageClass: ""
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 4Gi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+frontier:
+  enabled: true
+  config:
+    edgeIDAllocWhenNoIDsServiceOn: false
+  service:
+    port: 40011
+    edgePort: 40012
+  # Optional dedicated Service for the public edge tunnel port (40012).
+  tunnelService:
+    enabled: false
+    type: LoadBalancer
+    annotations: {}
+    loadBalancerIP: ""
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+prometheus:
+  enabled: true
+  external:
+    url: ""
+  retentionTime: "2160h"
+  retentionSize: "20GB"
+  persistence:
+    enabled: true
+    existingClaim: ""
+    size: 20Gi
+    accessModes:
+      - ReadWriteOnce
+    storageClass: ""
+  podAnnotations: {}
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+qdrant:
+  enabled: true
+  external:
+    url: ""
+  persistence:
+    enabled: true
+    existingClaim: ""
+    size: 10Gi
+    accessModes:
+      - ReadWriteOnce
+    storageClass: ""
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "2"
+      memory: 4Gi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+web:
+  replicas: 1
+  podAnnotations: {}
+  podLabels: {}
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+  service:
+    type: ClusterIP
+    port: 80
+  ingress:
+    enabled: true
+    className: "nginx"
+    annotations:
+      nginx.org/client-max-body-size: "100m"
+      nginx.org/proxy-connect-timeout: "30s"
+      nginx.org/proxy-read-timeout: "600s"
+      nginx.org/proxy-send-timeout: "600s"
+    hosts:
+      - host: nxhilbert.aiops.cgzair.com
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: nxhilbert-aiops-cgzair-tls
+        hosts:
+          - nxhilbert.aiops.cgzair.com
+  extraVolumes: []
+  extraVolumeMounts: []
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
