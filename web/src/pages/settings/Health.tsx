@@ -96,7 +96,10 @@ const DETAIL_LABELS: Record<string, { zh: string; en: string }> = {
   addr: { zh: '地址', en: 'Address' },
   collection: { zh: '集合', en: 'Collection' },
   default_provider: { zh: '默认模型源', en: 'Default provider' },
+  dim: { zh: '向量维度', en: 'Vector dimension' },
   enabled: { zh: '已启用', en: 'Enabled' },
+  model: { zh: '模型', en: 'Model' },
+  provider: { zh: '来源', en: 'Provider' },
   providers: { zh: '模型源', en: 'Providers' },
   version: { zh: '版本', en: 'Version' },
 };

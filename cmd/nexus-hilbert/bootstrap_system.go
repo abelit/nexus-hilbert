@@ -43,12 +43,13 @@ func bootstrapSystem(cfg *config.Config, storage *storageModule, iam *iamModule,
 		QdrantURL:           knowledge.qdrantURL,
 		QdrantCollection:    managerbizknowledge.CollectionName,
 	}, managersvcsystemhealth.Dependencies{
-		DB:      healthDB,
-		Prom:    telemetry.promTester,
-		Grafana: settings.grafanaSvc,
-		Loki:    telemetry.lokiProbe,
-		Tempo:   telemetry.tempoReadinessProbe,
-		LLM:     models.llmSettingsResolver,
+		DB:        healthDB,
+		Prom:      telemetry.promTester,
+		Grafana:   settings.grafanaSvc,
+		Loki:      telemetry.lokiProbe,
+		Tempo:     telemetry.tempoReadinessProbe,
+		LLM:       models.llmSettingsResolver,
+		Embedding: knowledge.embeddingResolver,
 	})
 	systemHealthHandler := managerserversystemhealth.NewHandler(systemHealthSvc)
 	systemUpgradeSvc := managersvcsystemupgrade.New(managersvcsystemupgrade.Config{

@@ -2,6 +2,7 @@ import { useAssistantPage } from '@/lib/assistantPage';
 import { Input, Label } from '@/components/ui';
 import { listModels, type ReasoningCapability } from '@/api/chat';
 import { ReasoningSettings } from './ReasoningSettings';
+import EmbeddingSettings from './EmbeddingSettings';
 // LLM 模型配置页 — 每个 provider 一张子卡，含 API key / Base URL /
 // 模型列表 / 默认模型。改完保存自动让 manager 失效缓存（≤1 秒生效）。
 //
@@ -305,6 +306,7 @@ export default function SettingsLLM() {
           ))}
         </>
       )}
+      <EmbeddingSettings />
     </div>
   );
 }

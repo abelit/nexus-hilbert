@@ -50,7 +50,7 @@ const RAIL_ITEMS: RailItem[] = [
   // marketplace entry retired 2026-05-19 — install/uninstall moved to
   // /skills?tab=install so the whole skill story (loaded + installed)
   // lives on one page. The Settings route still redirects bookmarks.
-  { to: 'llm', icon: KeyRound, labelZh: '模型', labelEn: 'LLM', hintZh: 'OpenAI / 兼容服务', hintEn: 'OpenAI / compatible providers' },
+  { to: 'llm', icon: KeyRound, labelZh: '模型', labelEn: 'LLM', hintZh: 'LLM / Embedding 模型', hintEn: 'LLM / embedding models' },
   { to: 'external-ai', icon: Cable, labelZh: 'MCP 访问', labelEn: 'MCP access', hintZh: '客户端访问 Token 与权限', hintEn: 'Client access tokens and permissions' },
   { to: 'access-keys', icon: KeyRound, labelZh: '访问密钥', labelEn: 'Access keys', hintZh: 'AK/SK 机器凭证', hintEn: 'AK/SK machine credentials' },
   { to: 'secrets', icon: Lock, labelZh: '凭证', labelEn: 'Credentials', hintZh: '技能 / MCP 注入的凭据（env / 文件）', hintEn: 'Credentials injected into skills / MCP (env / files)' },

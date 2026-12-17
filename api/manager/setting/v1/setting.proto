@@ -38,6 +38,14 @@ service SettingService {
     // POST /api/v1/integrations/websearch/validate-and-save; admin only.
     // Validates primary and backup, then atomically saves the complete draft.
     rpc ValidateAndSaveWebSearchConfiguration(ValidateAndSaveWebSearchConfigurationRequest) returns (ValidateAndSaveWebSearchConfigurationResponse);
+    // ValidateEmbeddingConfiguration 使用未落库的 embedding 模型草稿执行最小向量请求，
+    // 返回实际向量维度与稳定错误码，不保存配置。
+    // HTTP 实现：POST /api/v1/integrations/embedding/test。
+    rpc ValidateEmbeddingConfiguration(ValidateEmbeddingConfigurationRequest) returns (ValidateEmbeddingConfigurationResponse);
+    // ValidateAndSaveEmbeddingConfiguration 校验草稿、检查向量库维度兼容性，并在
+    // 通过后原子保存；修改后无需重启 Manager。
+    // HTTP 实现：POST /api/v1/integrations/embedding/validate-and-save; admin only.
+    rpc ValidateAndSaveEmbeddingConfiguration(ValidateAndSaveEmbeddingConfigurationRequest) returns (ValidateAndSaveEmbeddingConfigurationResponse);
     // ValidateLLMConfiguration 使用未落库的草稿配置发起最小模型请求，
     // 返回可机器识别的失败原因。HTTP 实现：
     // POST /api/v1/integrations/llm/test。
@@ -141,6 +149,53 @@ message ValidateAndSaveWebSearchConfigurationResponse {
     string status = 1 [json_name = "status"];
     string provider = 2 [json_name = "provider"];
     string sample = 3 [json_name = "sample"];
+}
+
+// provider accepts "openai" (any OpenAI-compatible /embeddings endpoint such as
+// Alibaba Bailian or self-hosted Ollama/vLLM/TEI) or "local" (bundled fastembed).
+// dim is optional; when omitted the probe detects the provider's actual vector
+// dimension and saves that detected value.
+message ValidateEmbeddingConfigurationRequest {
+    string provider = 1 [json_name = "provider"];
+    string base_url = 2 [json_name = "base_url"];
+    string api_key = 3 [json_name = "api_key"];
+    string model = 4 [json_name = "model"];
+    // 0 means detect from the provider response.
+    uint32 dim = 5 [json_name = "dim"];
+    bool tls_insecure = 6 [json_name = "tls_insecure"];
+}
+
+message ValidateEmbeddingConfigurationResponse {
+    bool valid = 1 [json_name = "valid"];
+    // Stable error code; "ok" on success. The SPA maps codes to localized copy.
+    string code = 2 [json_name = "code"];
+    string provider = 3 [json_name = "provider"];
+    string model = 4 [json_name = "model"];
+    // Bounded upstream detail; never contains the API key.
+    string detail = 5 [json_name = "detail"];
+    uint32 dim = 6 [json_name = "dim"];
+    int64 latency_ms = 7 [json_name = "latency_ms"];
+    bool saved = 8 [json_name = "saved"];
+}
+
+message ValidateAndSaveEmbeddingConfigurationRequest {
+    string provider = 1 [json_name = "provider"];
+    string base_url = 2 [json_name = "base_url"];
+    string api_key = 3 [json_name = "api_key"];
+    string model = 4 [json_name = "model"];
+    uint32 dim = 5 [json_name = "dim"];
+    bool tls_insecure = 6 [json_name = "tls_insecure"];
+}
+
+message ValidateAndSaveEmbeddingConfigurationResponse {
+    bool valid = 1 [json_name = "valid"];
+    string code = 2 [json_name = "code"];
+    string provider = 3 [json_name = "provider"];
+    string model = 4 [json_name = "model"];
+    string detail = 5 [json_name = "detail"];
+    uint32 dim = 6 [json_name = "dim"];
+    int64 latency_ms = 7 [json_name = "latency_ms"];
+    bool saved = 8 [json_name = "saved"];
 }
 
 message ValidateLLMConfigurationRequest {

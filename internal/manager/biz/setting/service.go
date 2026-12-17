@@ -225,6 +225,8 @@ func validateSetting(category, key, value string) error {
 		return nil
 	case model.CategoryWebSearch:
 		return validateWebSearchSetting(key, value)
+	case model.CategoryEmbedding:
+		return validateEmbeddingSetting(key, value)
 	case model.CategoryAgent:
 		return validateAgentSetting(key, value)
 	case model.CategoryObservability:

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	managerbizknowledge "github.com/abelit/nexus-hilbert/internal/manager/biz/knowledge"
+	managerbizsetting "github.com/abelit/nexus-hilbert/internal/manager/biz/setting"
 	managerknowledgedata "github.com/abelit/nexus-hilbert/internal/manager/data/knowledge/store"
 	"github.com/abelit/nexus-hilbert/internal/pkg/config"
 	"github.com/abelit/nexus-hilbert/internal/pkg/embedding"
@@ -15,9 +16,54 @@ import (
 )
 
 type knowledgeModule struct {
-	embErr      error
-	qdrantURL   string
-	knowledgeUC *managerbizknowledge.Usecase
+	embErr            error
+	qdrantURL         string
+	knowledgeUC       *managerbizknowledge.Usecase
+	embeddingResolver *managerbizsetting.EmbeddingResolver
+}
+
+// embeddingEnvDefaults preserves the legacy NEXUS_HILBERT_EMBEDDING_* env
+// fallback chain while allowing system_settings.embedding.* to override it.
+func embeddingEnvDefaults(cfg *config.Config) managerbizsetting.EmbeddingEnvDefaults {
+	provider := strings.ToLower(strings.TrimSpace(envcompat.Get("EMBEDDING_PROVIDER")))
+	switch provider {
+	case "fastembed", "onnx":
+		provider = "local"
+	case "":
+		provider = "openai"
+	}
+	modelName := strings.TrimSpace(envcompat.Get("EMBEDDING_MODEL"))
+	if modelName == "" {
+		if provider == "local" {
+			modelName = "bge-small-zh-v1.5"
+		} else {
+			modelName = "text-embedding-3-small"
+		}
+	}
+	apiKey := envcompat.Get("EMBEDDING_API_KEY")
+	if apiKey == "" {
+		apiKey = cfg.OpenAI.APIKey
+	}
+	baseURL := envcompat.Get("EMBEDDING_BASE_URL")
+	if baseURL == "" {
+		baseURL = cfg.OpenAI.BaseURL
+	}
+	dim := 0
+	if v := envcompat.Get("EMBEDDING_DIM"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			dim = n
+		}
+	}
+	if dim == 0 && provider != "local" {
+		dim = 1536
+	}
+	return managerbizsetting.EmbeddingEnvDefaults{
+		Provider: provider,
+		BaseURL:  baseURL,
+		APIKey:   apiKey,
+		Model:    modelName,
+		Dim:      dim,
+	}
 }
 
 func bootstrapKnowledge(rootCtx context.Context, cfg *config.Config, log *slog.Logger, storage *storageModule, settings *settingsModule, telemetry *telemetryModule, aiops *aiopsModule) *knowledgeModule {
@@ -29,32 +75,23 @@ func bootstrapKnowledge(rootCtx context.Context, cfg *config.Config, log *slog.L
 	}
 	knowledgeRepo := managerknowledgedata.New(storage.db)
 	telemetry.apmService.WithRepositoryBindings(settings.settingSvc, knowledgeRepo)
-	// Embedding provider — defaults to OpenAI-compatible API
-	// (works for OpenAI, GLM, Qwen, DeepSeek). Falls back to the
-	// existing OPENAI_API_KEY when NEXUS_HILBERT_EMBEDDING_API_KEY is empty
-	// (most operators just have one provider configured).
-	embAPIKey := envcompat.Get("EMBEDDING_API_KEY")
-	if embAPIKey == "" {
-		embAPIKey = cfg.OpenAI.APIKey
+	// Embedding provider is DB-configurable (Settings → Models) with the
+	// legacy NEXUS_HILBERT_EMBEDDING_* env values as fallbacks. The dynamic
+	// runtime rebuilds when settings change; missing config keeps read paths
+	// enabled and gates writes until an administrator saves a verified model.
+	embeddingDefaults := embeddingEnvDefaults(cfg)
+	embeddingResolver := managerbizsetting.NewEmbeddingResolver(settings.settingSvc, embeddingDefaults)
+	fallbackDim := embeddingDefaults.Dim
+	if fallbackDim <= 0 {
+		fallbackDim = 1536
 	}
-	embBaseURL := envcompat.Get("EMBEDDING_BASE_URL")
-	if embBaseURL == "" {
-		embBaseURL = cfg.OpenAI.BaseURL
+	embedBearer := embedding.NewDynamic(embeddingResolver, fallbackDim, log.With(slog.String("comp", "embedding")))
+	var embErr error
+	if _, err := embedBearer.Current(rootCtx); err != nil {
+		embErr = err
+		log.Warn("knowledge: embedder unavailable — reads enabled, writes disabled",
+			slog.Any("err", err))
 	}
-	embDim := 1536
-	if v := envcompat.Get("EMBEDDING_DIM"); v != "" {
-		if n, err := strconv.Atoi(v); err == nil && n > 0 {
-			embDim = n
-		}
-	}
-	embedder, embErr := embedding.New(embedding.Config{
-		Provider: envcompat.Get("EMBEDDING_PROVIDER"),
-		Model:    envcompat.Get("EMBEDDING_MODEL"),
-		BaseURL:  embBaseURL,
-		APIKey:   embAPIKey,
-		Dim:      embDim,
-		Log:      log.With(slog.String("comp", "embedding")),
-	})
 	qdrantURL := envcompat.Get("QDRANT_URL")
 	if qdrantURL == "" {
 		qdrantURL = "http://qdrant:6333"
@@ -62,21 +99,10 @@ func bootstrapKnowledge(rootCtx context.Context, cfg *config.Config, log *slog.L
 	var knowledgeUC *managerbizknowledge.Usecase
 	{
 		qdrantClient := qdrantx.New(qdrantURL, log.With(slog.String("comp", "qdrant")))
-		// Build with a nil embedder when one isn't configured — the
-		// usecase exposes read paths (ListDocs/Repos/GetDoc/ListPaths)
-		// and gates write paths (CreateManualDoc/Sync/Search) on
-		// embed != nil so the SPA's 知识库 / 代码仓库 pages render on
-		// fresh install instead of 404'ing. Operator configures
-		// NEXUS_HILBERT_EMBEDDING_API_KEY later → writes unblock without
-		// restart-of-stack (only the manager needs the key on boot).
-		var maybeEmbedder embedding.Embedder
-		if embErr != nil {
-			log.Warn("knowledge: embedder unavailable — reads enabled, writes disabled",
-				slog.Any("err", embErr))
-		} else {
-			maybeEmbedder = embedder
-		}
-		uc, kErr := managerbizknowledge.New(rootCtx, knowledgeRepo, qdrantClient, maybeEmbedder,
+		// The dynamic embedder is always wired: unconfigured writes fail with
+		// ErrNotWiredYet while read paths stay available, and saving verified
+		// settings unblocks writes without restarting the manager.
+		uc, kErr := managerbizknowledge.New(rootCtx, knowledgeRepo, qdrantClient, embedBearer,
 			envcompat.Get("KNOWLEDGE_REPO_DIR"),
 			log.With(slog.String("comp", "knowledge")))
 		if kErr != nil {
@@ -120,9 +146,20 @@ func bootstrapKnowledge(rootCtx context.Context, cfg *config.Config, log *slog.L
 		}
 	}
 
+	embeddingConfig := managerbizsetting.NewEmbeddingConfigurationService(settings.settingSvc)
+	var guard managerbizsetting.EmbeddingDimensionGuard
+	if knowledgeUC != nil {
+		guard = knowledgeUC
+	}
+	embeddingConfig.SetEmbeddingRuntime(guard, embedBearer)
+	if telemetry.integrationHandler != nil {
+		telemetry.integrationHandler.SetEmbeddingProbe(embeddingConfig)
+	}
+
 	return &knowledgeModule{
-		embErr:      embErr,
-		qdrantURL:   qdrantURL,
-		knowledgeUC: knowledgeUC,
+		embErr:            embErr,
+		qdrantURL:         qdrantURL,
+		knowledgeUC:       knowledgeUC,
+		embeddingResolver: embeddingResolver,
 	}
 }

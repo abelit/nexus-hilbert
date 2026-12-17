@@ -48,6 +48,86 @@ type stubWebSearchConfigProbe struct {
 	probe func(context.Context, bizsetting.WebSearchProbeInput) (string, string, error)
 }
 
+type stubEmbeddingConfigProbe struct {
+	probe func(context.Context, bizsetting.EmbeddingProbeInput) (bizsetting.EmbeddingProbeResult, error)
+	save  func(context.Context, bizsetting.EmbeddingProbeInput) (bizsetting.EmbeddingProbeResult, error)
+}
+
+func (s stubEmbeddingConfigProbe) Probe(ctx context.Context, in bizsetting.EmbeddingProbeInput) (bizsetting.EmbeddingProbeResult, error) {
+	return s.probe(ctx, in)
+}
+
+func (s stubEmbeddingConfigProbe) Save(ctx context.Context, in bizsetting.EmbeddingProbeInput) (bizsetting.EmbeddingProbeResult, error) {
+	if s.save == nil {
+		return bizsetting.EmbeddingProbeResult{}, errors.New("unexpected embedding save")
+	}
+	return s.save(ctx, in)
+}
+
+func TestEmbeddingConfigurationHTTPValidationAndSave(t *testing.T) {
+	var got bizsetting.EmbeddingProbeInput
+	h := NewHandler(nil, nil, nil, nil, nil)
+	h.SetEmbeddingProbe(stubEmbeddingConfigProbe{
+		probe: func(_ context.Context, in bizsetting.EmbeddingProbeInput) (bizsetting.EmbeddingProbeResult, error) {
+			got = in
+			return bizsetting.EmbeddingProbeResult{
+				Valid: true, Code: "ok", Provider: in.Provider, Model: in.Model, Dim: 1024,
+			}, nil
+		},
+		save: func(_ context.Context, in bizsetting.EmbeddingProbeInput) (bizsetting.EmbeddingProbeResult, error) {
+			got = in
+			return bizsetting.EmbeddingProbeResult{
+				Valid: true, Code: "ok", Provider: in.Provider, Model: in.Model, Dim: 1024, Saved: true,
+			}, nil
+		},
+	})
+	body := `{"provider":"openai","base_url":"https://dashscope.aliyuncs.com/compatible-mode/v1","api_key":"test-secret","model":"qwen3.7-text-embedding","tls_insecure":false}`
+
+	req := httptest.NewRequest(http.MethodPost, "/v1/integrations/embedding/test", strings.NewReader(body))
+	req = req.WithContext(tenantctx.With(context.Background(), tenantctx.Tenant{UserID: 7, Role: "admin"}))
+	rec := httptest.NewRecorder()
+	newRouter(h).ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("probe status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if got.BaseURL != "https://dashscope.aliyuncs.com/compatible-mode/v1" || got.APIKey != "test-secret" ||
+		got.Model != "qwen3.7-text-embedding" || got.TLSInsecure {
+		t.Fatalf("probe draft=%+v", got)
+	}
+	if strings.Contains(rec.Body.String(), "test-secret") || !strings.Contains(rec.Body.String(), `"dim":1024`) {
+		t.Fatalf("probe response=%s", rec.Body.String())
+	}
+
+	req = httptest.NewRequest(http.MethodPost, "/v1/integrations/embedding/validate-and-save", strings.NewReader(body))
+	req = req.WithContext(tenantctx.With(context.Background(), tenantctx.Tenant{UserID: 7, Role: "admin"}))
+	rec = httptest.NewRecorder()
+	newRouter(h).ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"saved":true`) {
+		t.Fatalf("save status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if strings.Contains(rec.Body.String(), "test-secret") {
+		t.Fatal("save response echoed credential")
+	}
+
+	for _, tc := range []struct {
+		role string
+		body string
+		code int
+	}{
+		{"viewer", body, http.StatusForbidden},
+		{"admin", `{"provider":"openai","unknown":1}`, http.StatusBadRequest},
+		{"admin", `{} {}`, http.StatusBadRequest},
+	} {
+		req = httptest.NewRequest(http.MethodPost, "/v1/integrations/embedding/test", strings.NewReader(tc.body))
+		req = req.WithContext(tenantctx.With(context.Background(), tenantctx.Tenant{UserID: 7, Role: tc.role}))
+		rec = httptest.NewRecorder()
+		newRouter(h).ServeHTTP(rec, req)
+		if rec.Code != tc.code {
+			t.Fatalf("role=%s body=%s status=%d want %d", tc.role, tc.body, rec.Code, tc.code)
+		}
+	}
+}
+
 func (s stubPromConfigProbe) Probe(ctx context.Context, in bizsetting.PromProbeInput) error {
 	return s.probe(ctx, in)
 }

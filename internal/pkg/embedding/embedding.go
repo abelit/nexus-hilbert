@@ -23,6 +23,7 @@ package embedding
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -30,10 +31,16 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/abelit/nexus-hilbert/internal/pkg/zhipuauth"
 )
+
+// ErrNotConfigured reports that no usable embedding provider is configured.
+// Callers may surface it as a soft "not wired" state and allow writes after
+// an administrator saves settings.
+var ErrNotConfigured = errors.New("embedding: not configured")
 
 // Embedder is the narrow interface the knowledge service consumes.
 // Embed returns one float32 vector per input text, in the same order.
@@ -49,12 +56,13 @@ type Embedder interface {
 
 // Config bundles the env-driven inputs.
 type Config struct {
-	Provider string // "openai" (default) — only one for now
-	Model    string
-	BaseURL  string
-	APIKey   string
-	Dim      int
-	Log      *slog.Logger
+	Provider    string // "openai" (default) or "local"/"fastembed"/"onnx"
+	Model       string
+	BaseURL     string
+	APIKey      string
+	Dim         int
+	TLSInsecure bool // opt-in for self-signed self-hosted endpoints
+	Log         *slog.Logger
 }
 
 // New builds an Embedder from cfg. Unknown provider returns an error.
@@ -88,12 +96,12 @@ func New(cfg Config) (Embedder, error) {
 
 const defaultOpenAIBase = "https://api.openai.com"
 const defaultModel = "text-embedding-3-small"
-const defaultDim = 1536
 
 type openAIEmbedder struct {
 	base   string
 	model  string
 	apiKey string
+	dimMu  sync.RWMutex
 	dim    int
 	hc     *http.Client
 	log    *slog.Logger
@@ -108,29 +116,41 @@ func newOpenAI(cfg Config) (*openAIEmbedder, error) {
 	if model == "" {
 		model = defaultModel
 	}
+	// Dim > 0 is an explicit expectation; 0 means "unknown until the upstream
+	// responds" (probe/dynamic initialization detects the real dimension).
 	dim := cfg.Dim
-	if dim <= 0 {
-		dim = defaultDim
-	}
 	apiKey := strings.TrimSpace(cfg.APIKey)
-	if apiKey == "" {
-		return nil, errors.New("embedding: api_key required (set NEXUS_HILBERT_EMBEDDING_API_KEY)")
-	}
 	log := cfg.Log
 	if log == nil {
 		log = slog.Default()
+	}
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	if cfg.TLSInsecure {
+		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // operator opt-in
 	}
 	return &openAIEmbedder{
 		base:   base,
 		model:  model,
 		apiKey: apiKey,
 		dim:    dim,
-		hc:     &http.Client{Timeout: 30 * time.Second},
+		hc:     &http.Client{Timeout: 30 * time.Second, Transport: transport},
 		log:    log,
 	}, nil
 }
 
-func (e *openAIEmbedder) Dim() int { return e.dim }
+func (e *openAIEmbedder) Dim() int {
+	e.dimMu.RLock()
+	defer e.dimMu.RUnlock()
+	return e.dim
+}
+
+func (e *openAIEmbedder) recordDim(dim int) {
+	e.dimMu.Lock()
+	if e.dim == 0 && dim > 0 {
+		e.dim = dim
+	}
+	e.dimMu.Unlock()
+}
 
 type embedReq struct {
 	Model string   `json:"model"`
@@ -145,6 +165,18 @@ type embedResp struct {
 	Error *struct {
 		Message string `json:"message"`
 	} `json:"error,omitempty"`
+}
+
+// HTTPError is a non-2xx response from the embedding upstream. Body is a
+// bounded snippet suitable for operator diagnostics (never echoes secrets
+// unless the upstream itself did).
+type HTTPError struct {
+	StatusCode int
+	Body       string
+}
+
+func (e *HTTPError) Error() string {
+	return fmt.Sprintf("embedding: http %d: %s", e.StatusCode, e.Body)
 }
 
 // Embed POSTs /v1/embeddings.
@@ -172,14 +204,16 @@ func (e *openAIEmbedder) Embed(ctx context.Context, texts []string) ([][]float32
 	// URL + key shape and sign on every request (TTL=1h is plenty). All
 	// other OpenAI-compatible endpoints continue to use raw Bearer.
 	authToken := e.apiKey
-	if zhipuauth.LooksLikeZhipuURL(e.base) && zhipuauth.LooksLikeZhipuKey(e.apiKey) {
+	if e.apiKey != "" && zhipuauth.LooksLikeZhipuURL(e.base) && zhipuauth.LooksLikeZhipuKey(e.apiKey) {
 		signed, sErr := zhipuauth.SignJWT(e.apiKey, time.Hour)
 		if sErr != nil {
 			return nil, fmt.Errorf("embedding: sign zhipu jwt: %w", sErr)
 		}
 		authToken = signed
 	}
-	req.Header.Set("Authorization", "Bearer "+authToken)
+	if authToken != "" {
+		req.Header.Set("Authorization", "Bearer "+authToken)
+	}
 	resp, err := e.hc.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("embedding: http: %w", err)
@@ -187,7 +221,7 @@ func (e *openAIEmbedder) Embed(ctx context.Context, texts []string) ([][]float32
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode/100 != 2 {
-		return nil, fmt.Errorf("embedding: http %d: %s", resp.StatusCode, truncate(string(raw), 256))
+		return nil, &HTTPError{StatusCode: resp.StatusCode, Body: truncate(string(raw), 256)}
 	}
 	var er embedResp
 	if err := json.Unmarshal(raw, &er); err != nil {
@@ -200,13 +234,18 @@ func (e *openAIEmbedder) Embed(ctx context.Context, texts []string) ([][]float32
 		return nil, fmt.Errorf("embedding: provider returned %d vectors, want %d", len(er.Data), len(texts))
 	}
 	out := make([][]float32, len(texts))
+	expectedDim := e.Dim()
 	for _, d := range er.Data {
 		if d.Index < 0 || d.Index >= len(texts) {
 			return nil, fmt.Errorf("embedding: out-of-range index %d", d.Index)
 		}
-		if e.dim > 0 && len(d.Embedding) != e.dim {
+		if expectedDim > 0 && len(d.Embedding) != expectedDim {
 			return nil, fmt.Errorf("embedding: provider returned %d-dim vector, want %d (model %q)",
-				len(d.Embedding), e.dim, e.model)
+				len(d.Embedding), expectedDim, e.model)
+		}
+		if expectedDim == 0 && len(d.Embedding) > 0 {
+			expectedDim = len(d.Embedding)
+			e.recordDim(expectedDim)
 		}
 		out[d.Index] = d.Embedding
 	}

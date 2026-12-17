@@ -56,6 +56,13 @@ type WebSearchProbe interface {
 	ProbeConfiguration(ctx context.Context, in bizsetting.WebSearchProbeInput) (provider, sample string, err error)
 }
 
+// EmbeddingConfigProbe is the narrow surface for embedding-model test and
+// validate-and-save endpoints.
+type EmbeddingConfigProbe interface {
+	Probe(ctx context.Context, in bizsetting.EmbeddingProbeInput) (bizsetting.EmbeddingProbeResult, error)
+	Save(ctx context.Context, in bizsetting.EmbeddingProbeInput) (bizsetting.EmbeddingProbeResult, error)
+}
+
 // LLMRouterInvalidator drops the in-process LLM provider catalog cache
 // so the next chat call re-reads system_settings.llm.* rows. Wired to
 // *llm.MultiClient — used by the LLM settings UI's save flow so admin
@@ -77,13 +84,14 @@ type LLMConfigProbe interface {
 
 // Handler bundles the integration routes.
 type Handler struct {
-	grafana   GrafanaService
-	prom      PromConfigProbe
-	loki      URLProbe
-	tempo     URLProbe
-	webSearch WebSearchProbe
-	llmRouter LLMRouterInvalidator
-	llmProbe  LLMConfigProbe
+	grafana        GrafanaService
+	prom           PromConfigProbe
+	loki           URLProbe
+	tempo          URLProbe
+	webSearch      WebSearchProbe
+	embeddingProbe EmbeddingConfigProbe
+	llmRouter      LLMRouterInvalidator
+	llmProbe       LLMConfigProbe
 }
 
 // NewHandler builds the handler. prom may be nil when NEXUS_HILBERT_PROM_ENABLED=false;
@@ -101,6 +109,9 @@ func (h *Handler) SetLLMRouter(r LLMRouterInvalidator) { h.llmRouter = r }
 // SetLLMProbe wires draft validation without widening NewHandler's existing
 // integration dependencies.
 func (h *Handler) SetLLMProbe(p LLMConfigProbe) { h.llmProbe = p }
+
+// SetEmbeddingProbe wires embedding-model draft validation/save.
+func (h *Handler) SetEmbeddingProbe(p EmbeddingConfigProbe) { h.embeddingProbe = p }
 
 // Register attaches routes:
 //
@@ -126,6 +137,8 @@ func (h *Handler) Register(r chi.Router) {
 	r.Post("/v1/integrations/tempo/test", h.testTempo)
 	r.Post("/v1/integrations/websearch/test", h.testWebSearch)
 	r.Post("/v1/integrations/websearch/validate-and-save", h.saveWebSearch)
+	r.Post("/v1/integrations/embedding/test", h.testEmbeddingConfiguration)
+	r.Post("/v1/integrations/embedding/validate-and-save", h.saveEmbeddingConfiguration)
 	r.Post("/v1/integrations/llm/test", h.testLLMConfiguration)
 	r.Post("/v1/integrations/llm/models", h.fetchLLMModels)
 	r.Post("/v1/integrations/llm/validate-and-save", h.validateAndSaveLLMConfiguration)
@@ -269,6 +282,108 @@ func (h *Handler) validateAndSaveLLMConfiguration(w http.ResponseWriter, r *http
 		})
 	}
 	writeJSON(w, http.StatusOK, result)
+}
+
+// testEmbeddingConfiguration validates one unsaved embedding-model draft.
+//
+// @Summary Validate an unsaved embedding model configuration
+// @Tags integrations
+// @Accept json
+// @Produce json
+// @Param request body bizsetting.EmbeddingProbeInput true "Embedding model draft"
+// @Success 200 {object} bizsetting.EmbeddingProbeResult
+// @Failure 400 {object} errorBody
+// @Failure 401 {object} errorBody
+// @Failure 403 {object} errorBody
+// @Failure 503 {object} errorBody
+// @Router /api/v1/integrations/embedding/test [post]
+func (h *Handler) testEmbeddingConfiguration(w http.ResponseWriter, r *http.Request) {
+	if !h.requireAdmin(w, r) {
+		return
+	}
+	if h.embeddingProbe == nil {
+		writeJSON(w, http.StatusServiceUnavailable, errorBody{
+			Error: "embedding configuration probe not wired",
+			Code:  "embedding-probe-disabled",
+		})
+		return
+	}
+	in, ok := decodeEmbeddingConfigurationRequest(w, r)
+	if !ok {
+		return
+	}
+	result, err := h.embeddingProbe.Probe(r.Context(), in)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+// saveEmbeddingConfiguration validates one draft, checks vector-store
+// compatibility, and atomically persists the exact tuple.
+//
+// @Summary Validate and atomically save an embedding model configuration
+// @Tags integrations
+// @Accept json
+// @Produce json
+// @Param request body bizsetting.EmbeddingProbeInput true "Embedding model configuration"
+// @Success 200 {object} bizsetting.EmbeddingProbeResult
+// @Failure 400 {object} errorBody
+// @Failure 401 {object} errorBody
+// @Failure 403 {object} errorBody
+// @Failure 503 {object} errorBody
+// @Router /api/v1/integrations/embedding/validate-and-save [post]
+func (h *Handler) saveEmbeddingConfiguration(w http.ResponseWriter, r *http.Request) {
+	if !h.requireAdmin(w, r) {
+		return
+	}
+	if h.embeddingProbe == nil {
+		writeJSON(w, http.StatusServiceUnavailable, errorBody{
+			Error: "embedding configuration service not wired",
+			Code:  "embedding-probe-disabled",
+		})
+		return
+	}
+	in, ok := decodeEmbeddingConfigurationRequest(w, r)
+	if !ok {
+		return
+	}
+	result, err := h.embeddingProbe.Save(r.Context(), in)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	if result.Saved {
+		auditmw.SetAuditEvent(r, bizaudit.Event{
+			Action:       auditmodel.ActionSettingUpdate,
+			ResourceType: auditmodel.ResourceSetting,
+			ResourceID:   "embedding/" + result.Provider,
+			Status:       auditmodel.StatusSuccess,
+			Payload: map[string]any{
+				"provider": result.Provider,
+				"model":    result.Model,
+				"dim":      result.Dim,
+			},
+		})
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func decodeEmbeddingConfigurationRequest(w http.ResponseWriter, r *http.Request) (bizsetting.EmbeddingProbeInput, bool) {
+	r.Body = http.MaxBytesReader(w, r.Body, 32<<10)
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	var in bizsetting.EmbeddingProbeInput
+	if err := dec.Decode(&in); err != nil {
+		writeErr(w, errors.Join(errs.ErrInvalid, err))
+		return bizsetting.EmbeddingProbeInput{}, false
+	}
+	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		writeErr(w, errors.Join(errs.ErrInvalid, errors.New("request body must contain one JSON object")))
+		return bizsetting.EmbeddingProbeInput{}, false
+	}
+	return in, true
 }
 
 func decodeLLMConfigurationRequest(w http.ResponseWriter, r *http.Request) (bizsetting.LLMProbeInput, bool) {

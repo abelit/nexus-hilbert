@@ -36,6 +36,7 @@ func (Setting) TableName() string { return "system_settings" }
 // DB-backed config.
 const (
 	CategoryLLM       = "llm"
+	CategoryEmbedding = "embedding" // knowledge-base embedding model / endpoint
 	CategoryProm      = "prom"      // external Prometheus / VictoriaMetrics / Mimir / Thanos
 	CategoryGrafana   = "grafana"   // external Grafana root URL + service-account token
 	CategoryLoki      = "loki"      // external Loki / VictoriaLogs URL + auth
@@ -194,6 +195,25 @@ const (
 	// KeyLLMDefaultProvider stores the cluster-wide default provider id.
 	// Empty → first provider (alphabetical) is used.
 	KeyLLMDefaultProvider = "default_provider"
+)
+
+// Well-known keys under CategoryEmbedding. The knowledge service resolves
+// these on every embed call through setting.Service's cache, so administrator
+// edits take effect without a manager restart.
+const (
+	KeyEmbeddingProvider    = "provider"     // "openai" | "local"
+	KeyEmbeddingBaseURL     = "base_url"     // OpenAI-compatible endpoint root
+	KeyEmbeddingAPIKey      = "api_key"      // sensitive
+	KeyEmbeddingModel       = "model"        // e.g. qwen3.7-text-embedding / text-embedding-3-small
+	KeyEmbeddingDim         = "dim"          // detected vector dimension, stored as decimal
+	KeyEmbeddingTLSInsecure = "tls_insecure" // "true" / "false"
+)
+
+// Embedding provider names. "openai" means any OpenAI-compatible
+// /embeddings endpoint (Alibaba Bailian, OpenAI, Zhipu, Ollama, vLLM, TEI).
+const (
+	EmbeddingProviderOpenAI = "openai"
+	EmbeddingProviderLocal  = "local"
 )
 
 // LLMProviderID enumerates the providers the multi-provider router

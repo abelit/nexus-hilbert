@@ -26,7 +26,7 @@
 - execute 与高危删除、重启、升级（`operator-runs`、`flows run`、edge 执行等）一律不可调用，即使 AK 持有匹配的 scope；CMDB 实例/关系的 DELETE 属于上面的白名单例外，与本条的高危删除不同。
 - 只读搜索即使使用 `POST`（如 `POST /v1/cmdb/ci/s`、`POST /v1/cmdb/ci-relations/path/s`）也只要求 `cmdb:read`，不按写操作拒绝。
 
-目录共 312 条：manager 289、CMDB 23。控制面是 `apiscope.MachineCallable`：manager 只读默认放行，命中拒绝前缀/子串才拦截；CMDB 写只有显式白名单。AST 覆盖测试（`TestAPICatalogAccountsForEveryStaticRoute`）只保证每个受保护路由被归类到目录或豁免清单，**不保证新增只读路由默认拒绝**；新增 manager 只读路由一旦编入目录即自动机器可调用，必须审查并更新拒绝名单。
+目录共 314 条：manager 291、CMDB 23。控制面是 `apiscope.MachineCallable`：manager 只读默认放行，命中拒绝前缀/子串才拦截；CMDB 写只有显式白名单。AST 覆盖测试（`TestAPICatalogAccountsForEveryStaticRoute`）只保证每个受保护路由被归类到目录或豁免清单，**不保证新增只读路由默认拒绝**；新增 manager 只读路由一旦编入目录即自动机器可调用，必须审查并更新拒绝名单。
 
 ## 代价与限制
 

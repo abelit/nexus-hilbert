@@ -216,6 +216,38 @@ export function saveWebSearchConfiguration(input: WebSearchConfigurationProbeInp
   return request<WebSearchProbeResult>('POST', '/integrations/websearch/validate-and-save', input);
 }
 
+export type EmbeddingConfigurationProbeInput = {
+  provider: string;
+  base_url: string;
+  api_key: string;
+  model: string;
+  dim?: number;
+  tls_insecure: boolean;
+};
+
+export type EmbeddingConfigurationProbeResult = {
+  valid: boolean;
+  code: string;
+  provider: string;
+  model: string;
+  detail?: string;
+  dim: number;
+  latency_ms: number;
+  saved: boolean;
+};
+
+export function testEmbeddingConfiguration(
+  input: EmbeddingConfigurationProbeInput,
+): Promise<EmbeddingConfigurationProbeResult> {
+  return request<EmbeddingConfigurationProbeResult>('POST', '/integrations/embedding/test', input);
+}
+
+export function saveEmbeddingConfiguration(
+  input: EmbeddingConfigurationProbeInput,
+): Promise<EmbeddingConfigurationProbeResult> {
+  return request<EmbeddingConfigurationProbeResult>('POST', '/integrations/embedding/validate-and-save', input);
+}
+
 export function saveLLMDefault(selection: import('./chat').ModelSelection) {
   return request<import('./chat').ModelSelection>('PUT', '/integrations/llm/default', { ...selection, reasoning_effort: selection.reasoning_effort || '' });
 }

@@ -102,14 +102,19 @@ type (
 // once SSH identities (P1+P2) covered the realistic use cases. Until
 // P3 lands, private HTTPS repos cannot be cloned — use SSH (git@host:)
 // for any non-public source.
+type embedderProvider interface {
+	Current(ctx context.Context) (embedding.Embedder, error)
+}
+
 type Usecase struct {
-	repo     RepoStore
-	vec      QdrantClient
-	embed    embedding.Embedder
-	active   sync.Map // Per-repository mutation guard, including manual sync and deletion.
-	syncWake chan struct{}
-	cloneDir string
-	log      *slog.Logger
+	repo          RepoStore
+	vec           QdrantClient
+	embed         embedding.Embedder
+	embedProvider embedderProvider
+	active        sync.Map // Per-repository mutation guard, including manual sync and deletion.
+	syncWake      chan struct{}
+	cloneDir      string
+	log           *slog.Logger
 
 	// onRepoDelete fires AFTER a successful DeleteRepo with the
 	// deleted repo's URL. Used by main.go to persist a
@@ -235,7 +240,50 @@ func New(ctx context.Context, repo RepoStore, vec QdrantClient, embed embedding.
 				slog.Any("err", err))
 		}
 	}
-	return &Usecase{repo: repo, vec: vec, embed: embed, cloneDir: cloneDir, log: log, syncWake: make(chan struct{}, 1)}, nil
+	uc := &Usecase{repo: repo, vec: vec, embed: embed, cloneDir: cloneDir, log: log, syncWake: make(chan struct{}, 1)}
+	if provider, ok := embed.(interface {
+		Current(context.Context) (embedding.Embedder, error)
+	}); ok {
+		uc.embedProvider = provider
+	}
+	return uc, nil
+}
+
+func (u *Usecase) currentEmbedder(ctx context.Context) (embedding.Embedder, error) {
+	if u.embedProvider != nil {
+		emb, err := u.embedProvider.Current(ctx)
+		if err != nil {
+			if errors.Is(err, embedding.ErrNotConfigured) {
+				return nil, fmt.Errorf("%w: embedder not configured (configure it in Settings → Models)", errs.ErrNotWiredYet)
+			}
+			return nil, fmt.Errorf("knowledge: embedder unavailable: %w", err)
+		}
+		if emb == nil {
+			return nil, fmt.Errorf("%w: embedder not configured (configure it in Settings → Models)", errs.ErrNotWiredYet)
+		}
+		return emb, nil
+	}
+	if u.embed == nil {
+		return nil, fmt.Errorf("%w: embedder not configured (configure it in Settings → Models)", errs.ErrNotWiredYet)
+	}
+	return u.embed, nil
+}
+
+// EnsureEmbeddingDimension makes the vector collection compatible with a
+// newly configured embedding dimension before settings are persisted. Qdrant
+// refuses a dimension change while points exist, returning an actionable error
+// that the settings save surfaces to the administrator.
+func (u *Usecase) EnsureEmbeddingDimension(ctx context.Context, dim int) error {
+	if u == nil || u.vec == nil {
+		return errors.New("knowledge: vector store not wired")
+	}
+	if dim <= 0 {
+		return fmt.Errorf("knowledge: invalid embedding dimension %d", dim)
+	}
+	if err := u.vec.EnsureCollection(ctx, CollectionName, dim); err != nil {
+		return fmt.Errorf("knowledge: vector collection dimension: %w", err)
+	}
+	return nil
 }
 
 // ----- Doc CRUD -----
@@ -254,8 +302,8 @@ type CreateManualDocInput struct {
 
 // CreateManualDoc validates, embeds, upserts to qdrant.
 func (u *Usecase) CreateManualDoc(ctx context.Context, in CreateManualDocInput) (*model.Doc, error) {
-	if u.embed == nil {
-		return nil, fmt.Errorf("%w: embedder not configured (set NEXUS_HILBERT_EMBEDDING_API_KEY)", errs.ErrNotWiredYet)
+	if _, err := u.currentEmbedder(ctx); err != nil {
+		return nil, err
 	}
 	title := strings.TrimSpace(in.Title)
 	content := strings.TrimSpace(in.Content)
@@ -304,8 +352,8 @@ type UploadDocInput struct {
 // make re-uploads idempotent (handles a file that got shorter). A vault
 // re-sync never touches these — its delete is scoped to source_type=vault.
 func (u *Usecase) UploadDoc(ctx context.Context, in UploadDocInput) (*model.Doc, error) {
-	if u.embed == nil {
-		return nil, fmt.Errorf("%w: embedder not configured", errs.ErrNotWiredYet)
+	if _, err := u.currentEmbedder(ctx); err != nil {
+		return nil, err
 	}
 	url := strings.TrimSpace(in.Filename)
 	content := strings.TrimSpace(in.Content)
@@ -345,6 +393,10 @@ func (u *Usecase) UploadDoc(ctx context.Context, in UploadDocInput) (*model.Doc,
 // docs, and a vault re-sync never touches these (its delete is scoped to
 // source_type=vault). Returns the logical doc (head chunk id).
 func (u *Usecase) ingestUpload(ctx context.Context, d model.Doc) (*model.Doc, error) {
+	emb, err := u.currentEmbedder(ctx)
+	if err != nil {
+		return nil, err
+	}
 	parts := make([]string, 0)
 
 	ext := strings.ToLower(filepath.Ext(d.URL))
@@ -385,7 +437,7 @@ func (u *Usecase) ingestUpload(ctx context.Context, d model.Doc) (*model.Doc, er
 			}
 			texts = append(texts, truncateForEmbedding(body))
 		}
-		vectors, err := u.embed.Embed(ctx, texts)
+		vectors, err := emb.Embed(ctx, texts)
 		if err != nil {
 			return nil, fmt.Errorf("knowledge: embed upload batch %d: %w", i, err)
 		}
@@ -422,8 +474,8 @@ type UpdateManualDocInput struct {
 // (ADR-028 组织CRUD): both manual-paste (single point) and uploaded files
 // (multi-chunk). Vault/repo docs reject — they're regenerated on sync.
 func (u *Usecase) UpdateManualDoc(ctx context.Context, id uint64, in UpdateManualDocInput) (*model.Doc, error) {
-	if u.embed == nil {
-		return nil, fmt.Errorf("%w: embedder not configured (set NEXUS_HILBERT_EMBEDDING_API_KEY)", errs.ErrNotWiredYet)
+	if _, err := u.currentEmbedder(ctx); err != nil {
+		return nil, err
 	}
 	existing, err := u.GetDoc(ctx, id)
 	if err != nil {
@@ -698,8 +750,8 @@ func (u *Usecase) GetDoc(ctx context.Context, id uint64) (*model.Doc, error) {
 // payload, so it's a full re-embed — moves are user-initiated and rare, so
 // the cost is acceptable). Vault/repo docs reject — they're read-only.
 func (u *Usecase) MoveDoc(ctx context.Context, id uint64, newPath string) (*model.Doc, error) {
-	if u.embed == nil {
-		return nil, fmt.Errorf("%w: embedder not configured (set NEXUS_HILBERT_EMBEDDING_API_KEY)", errs.ErrNotWiredYet)
+	if _, err := u.currentEmbedder(ctx); err != nil {
+		return nil, err
 	}
 	existing, err := u.GetDoc(ctx, id)
 	if err != nil {
@@ -820,8 +872,9 @@ func (u *Usecase) ListPaths(ctx context.Context) (map[string]int, error) {
 // knows the domain (e.g. LLM passes `path_prefix=网络/` for a network
 // question, or `path=网络/DNS` for a more specific question).
 func (u *Usecase) Search(ctx context.Context, q string, opts SearchOptions) ([]SearchHit, error) {
-	if u.embed == nil {
-		return nil, fmt.Errorf("%w: embedder not configured (set NEXUS_HILBERT_EMBEDDING_API_KEY)", errs.ErrNotWiredYet)
+	emb, err := u.currentEmbedder(ctx)
+	if err != nil {
+		return nil, err
 	}
 	q = strings.TrimSpace(q)
 	if q == "" {
@@ -831,7 +884,7 @@ func (u *Usecase) Search(ctx context.Context, q string, opts SearchOptions) ([]S
 	if limit <= 0 {
 		limit = 10
 	}
-	vecs, err := u.embed.Embed(ctx, []string{q})
+	vecs, err := emb.Embed(ctx, []string{q})
 	if err != nil {
 		return nil, fmt.Errorf("knowledge: embed query: %w", err)
 	}
@@ -1129,8 +1182,9 @@ func (u *Usecase) syncRepo(ctx context.Context, id uint64, onlyIfDue bool) (*mod
 			return u.repo.GetRepo(ctx, id)
 		}
 	}
-	if u.embed == nil {
-		return u.recordSyncFailure(ctx, repo, fmt.Errorf("%w: embedder not configured", errs.ErrNotWiredYet))
+	emb, err := u.currentEmbedder(ctx)
+	if err != nil {
+		return u.recordSyncFailure(ctx, repo, err)
 	}
 
 	files, err := scanRepoFiles(dir)
@@ -1200,7 +1254,7 @@ func (u *Usecase) syncRepo(ctx context.Context, id uint64, onlyIfDue bool) (*mod
 		for _, c := range chunks[i:end] {
 			texts = append(texts, truncateForEmbedding(c.body))
 		}
-		vectors, err := u.embed.Embed(ctx, texts)
+		vectors, err := emb.Embed(ctx, texts)
 		if err != nil {
 			return u.recordSyncFailure(ctx, repo, fmt.Errorf("embed batch %d: %w", i, err))
 		}
@@ -1256,8 +1310,9 @@ func (u *Usecase) syncRepo(ctx context.Context, id uint64, onlyIfDue bool) (*mod
 // clone succeeded) or "embedded" (offline fallback) — the source lets the UI
 // tell the operator whether the click actually reached the cloud.
 func (u *Usecase) SyncBuiltinVault(ctx context.Context) (int, string, error) {
-	if u.embed == nil {
-		return 0, "", fmt.Errorf("%w: embedder not configured", errs.ErrNotWiredYet)
+	emb, err := u.currentEmbedder(ctx)
+	if err != nil {
+		return 0, "", err
 	}
 	dir := filepath.Join(u.cloneDir, "builtin-vault")
 	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
@@ -1318,7 +1373,7 @@ func (u *Usecase) SyncBuiltinVault(ctx context.Context) (int, string, error) {
 		for _, c := range chunks[i:end] {
 			texts = append(texts, truncateForEmbedding(c.body))
 		}
-		vectors, err := u.embed.Embed(ctx, texts)
+		vectors, err := emb.Embed(ctx, texts)
 		if err != nil {
 			return 0, "", fmt.Errorf("knowledge: embed vault batch %d: %w", i, err)
 		}
@@ -1485,7 +1540,11 @@ func truncateForEmbedding(s string) string {
 }
 
 func (u *Usecase) upsertDoc(ctx context.Context, d *model.Doc) error {
-	vecs, err := u.embed.Embed(ctx, []string{truncateForEmbedding(d.Title + "\n\n" + d.Content)})
+	emb, err := u.currentEmbedder(ctx)
+	if err != nil {
+		return err
+	}
+	vecs, err := emb.Embed(ctx, []string{truncateForEmbedding(d.Title + "\n\n" + d.Content)})
 	if err != nil {
 		return fmt.Errorf("knowledge: embed: %w", err)
 	}

@@ -3,6 +3,7 @@ package systemhealth
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/abelit/nexus-hilbert/internal/pkg/embedding"
 	"github.com/abelit/nexus-hilbert/internal/pkg/llm"
 )
 
@@ -66,14 +68,19 @@ type LLMProviderResolver interface {
 	ResolveProviders(ctx context.Context) ([]llm.ProviderConfig, string, error)
 }
 
+type EmbeddingProviderResolver interface {
+	Resolve(ctx context.Context) (embedding.Config, error)
+}
+
 type Dependencies struct {
-	DB      DBPinger
-	Prom    PromQuerier
-	Grafana GrafanaTester
-	Loki    URLProbe
-	Tempo   URLProbe
-	LLM     LLMProviderResolver
-	HTTP    *http.Client
+	DB        DBPinger
+	Prom      PromQuerier
+	Grafana   GrafanaTester
+	Loki      URLProbe
+	Tempo     URLProbe
+	LLM       LLMProviderResolver
+	Embedding EmbeddingProviderResolver
+	HTTP      *http.Client
 }
 
 type Config struct {
@@ -273,7 +280,24 @@ func (s *Service) checkLLM(ctx context.Context) Check {
 }
 
 func (s *Service) checkEmbedding(ctx context.Context) Check {
-	return s.probe(ctx, "embedding", "ai", "Embedding provider", func(context.Context) (Status, string, map[string]any) {
+	return s.probe(ctx, "embedding", "ai", "Embedding provider", func(ctx context.Context) (Status, string, map[string]any) {
+		if s.deps.Embedding != nil {
+			cfg, err := s.deps.Embedding.Resolve(ctx)
+			if errors.Is(err, embedding.ErrNotConfigured) {
+				return StatusDegraded, "embedding provider is not configured", nil
+			}
+			if err != nil {
+				return StatusFailed, "embedding provider resolver failed: " + err.Error(), nil
+			}
+			details := map[string]any{
+				"provider": cfg.Provider,
+				"model":    cfg.Model,
+			}
+			if cfg.Dim > 0 {
+				details["dim"] = cfg.Dim
+			}
+			return StatusOK, "embedding provider is configured", details
+		}
 		if !s.cfg.EmbeddingConfigured {
 			return StatusDegraded, "embedding provider is not configured", nil
 		}

@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	"github.com/abelit/nexus-hilbert/internal/pkg/embedding"
 )
 
 type fakeDB struct{ err error }
@@ -141,6 +143,72 @@ func TestCheckReportsGrafanaMissingCredentialAsDegraded(t *testing.T) {
 	grafana := findCheck(report, "grafana")
 	if grafana == nil || grafana.Status != StatusDegraded {
 		t.Fatalf("grafana check = %+v, want degraded", grafana)
+	}
+}
+
+type fakeEmbeddingResolver struct {
+	cfg embedding.Config
+	err error
+}
+
+func (f fakeEmbeddingResolver) Resolve(context.Context) (embedding.Config, error) {
+	return f.cfg, f.err
+}
+
+func TestCheckEmbeddingUsesLiveResolver(t *testing.T) {
+	t.Parallel()
+	qdrant := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(qdrant.Close)
+
+	for _, tc := range []struct {
+		name     string
+		resolver fakeEmbeddingResolver
+		status   Status
+	}{
+		{
+			name: "configured",
+			resolver: fakeEmbeddingResolver{cfg: embedding.Config{
+				Provider: "openai", Model: "qwen3.7-text-embedding", Dim: 1024,
+			}},
+			status: StatusOK,
+		},
+		{
+			name:     "not configured",
+			resolver: fakeEmbeddingResolver{err: embedding.ErrNotConfigured},
+			status:   StatusDegraded,
+		},
+		{
+			name:     "resolver failure",
+			resolver: fakeEmbeddingResolver{err: errors.New("invalid base url")},
+			status:   StatusFailed,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := New(Config{
+				Version:             "v-test",
+				ProbeTimeout:        time.Second,
+				FrontierDisabled:    true,
+				QdrantURL:           qdrant.URL,
+				QdrantCollection:    "nexus_hilbert_knowledge",
+				EmbeddingConfigured: true,
+			}, Dependencies{
+				DB:        fakeDB{},
+				Embedding: tc.resolver,
+			})
+			report, err := svc.Check(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			check := findCheck(report, "embedding")
+			if check == nil || check.Status != tc.status {
+				t.Fatalf("embedding check=%+v want %s", check, tc.status)
+			}
+			if tc.status == StatusOK && (check.Details["provider"] != "openai" || check.Details["dim"] != 1024) {
+				t.Fatalf("details=%v", check.Details)
+			}
+		})
 	}
 }
 

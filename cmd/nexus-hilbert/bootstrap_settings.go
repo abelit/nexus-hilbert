@@ -128,6 +128,32 @@ func bootstrapSettings(rootCtx context.Context, cfg *config.Config, log *slog.Lo
 	if err := settingSvc.SetIfAbsent(rootCtx, settingmodel.CategoryWebSearch, settingmodel.KeySearxngURL, settingmodel.DefaultSearxngURL, false); err != nil {
 		log.Warn("seed searxng url", slog.Any("err", err))
 	}
+	// Embedding seeds from the legacy env chain; SetIfAbsent preserves
+	// administrator edits in Settings → Models across restarts.
+	embDefaults := embeddingEnvDefaults(cfg)
+	for _, seed := range []struct {
+		key       string
+		value     string
+		sensitive bool
+	}{
+		{settingmodel.KeyEmbeddingProvider, embDefaults.Provider, false},
+		{settingmodel.KeyEmbeddingBaseURL, embDefaults.BaseURL, false},
+		{settingmodel.KeyEmbeddingModel, embDefaults.Model, false},
+		{settingmodel.KeyEmbeddingDim, func() string {
+			if embDefaults.Dim > 0 {
+				return strconv.Itoa(embDefaults.Dim)
+			}
+			return ""
+		}(), false},
+		{settingmodel.KeyEmbeddingAPIKey, embDefaults.APIKey, true},
+	} {
+		if seed.value == "" {
+			continue
+		}
+		if err := settingSvc.SetIfAbsent(rootCtx, settingmodel.CategoryEmbedding, seed.key, seed.value, seed.sensitive); err != nil {
+			log.Warn("seed embedding setting", slog.String("key", seed.key), slog.Any("err", err))
+		}
+	}
 	// Resolvers used by PluginConfigUC and integration test endpoints.
 	// They route through settingSvc.Get (60s cache), so admin UI saves
 	// take effect on the edge's next reload (push or 60s safety-net poll).
