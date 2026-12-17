@@ -9,8 +9,9 @@ repo_root=$(cd "$script_dir/../../../.." && pwd)
 
 namespace=${NAMESPACE:-cgzair-aiops}
 secret_name=${SECRET_NAME:-nexus-hilbert-secrets}
-tls_secret_name=${TLS_SECRET_NAME:-nxhilbert-aiops-cgzair-tls}
-domain=${DOMAIN:-nxhilbert.aiops.cgzair.com}
+tls_secret_name=${TLS_SECRET_NAME:-aiops-wildcard-tls}
+# 统一使用共享通配符证书 *.aiops.cgzair.com
+domain=${DOMAIN:-*.aiops.cgzair.com}
 mysql_db=${MYSQL_DATABASE:-nexus_hilbert}
 mysql_user=${MYSQL_USER:-nexus_hilbert}
 mysql_host=${MYSQL_HOST:-nexus-hilbert-mysql}
@@ -25,7 +26,7 @@ usage() {
 Usage: create-secrets.sh [--force] [--skip-tls] [--env-file PATH]
 
 Creates namespace cgzair-aiops (if needed), nexus-hilbert-secrets, and the
-Ingress TLS Secret nxhilbert-aiops-cgzair-tls.
+shared wildcard Ingress TLS Secret aiops-wildcard-tls (*.aiops.cgzair.com).
 
 Secret values are taken from environment variables when set, otherwise from the
 env file (default deploy/.env from the repository root when it exists), and
@@ -196,7 +197,8 @@ if [[ "$skip_tls" != true ]]; then
         -keyout "$key_file" \
         -out "$cert_file" \
         -subj "/CN=${domain}" \
-        -addext "subjectAltName=DNS:${domain}" \
+        -addext "subjectAltName=DNS:${domain},DNS:aiops.cgzair.com" \
+        -addext "basicConstraints=critical,CA:TRUE" \
         -addext "keyUsage=digitalSignature,keyEncipherment" \
         -addext "extendedKeyUsage=serverAuth" >/dev/null 2>&1
       echo "Generated self-signed certificate for ${domain}; clients must trust it or replace the Secret with an internal CA certificate." >&2

@@ -129,13 +129,13 @@ chown 65534:65534 /data/k8s/nexus-hilbert/prometheus
 然后执行脚本创建运行所需 Secret（应用 Secret + 默认域名的 Ingress TLS Secret），再应用清单：
 
 ```bash
-# 生成并创建 nexus-hilbert-secrets 与 nxhilbert-aiops-cgzair-tls
+# 生成并创建 nexus-hilbert-secrets 与共享通配符 TLS Secret aiops-wildcard-tls
 # 已存在的 Secret 会跳过；生成的初始管理员密码只会打印一次，请妥善保存
 ./deploy/kubernetes/nexus-hilbert/manifests/create-secrets.sh
 
-# 如需使用内部 CA 签发的证书，可先准备证书文件后执行：
-# TLS_CERT=nxhilbert.aiops.cgzair.com.pem \
-# TLS_KEY=nxhilbert.aiops.cgzair.com.key \
+# 如需使用已有证书（通配符 *.aiops.cgzair.com），可先准备证书文件后执行：
+# TLS_CERT=aiops.cgzair.com.crt \
+# TLS_KEY=aiops.cgzair.com.key \
 #   ./deploy/kubernetes/nexus-hilbert/manifests/create-secrets.sh
 
 # 应用全部清单
@@ -166,7 +166,7 @@ kubectl -n cgzair-aiops get secret nexus-hilbert-secrets \
 
 脚本支持 `--skip-tls` 跳过 TLS Secret，使用 `--force` 重建已存在的应用 Secret（注意 MySQL 已初始化后轮换数据库密码需要同步更新数据库用户）。脚本在 `manifests/create-secrets.sh`，不会把任何密钥或证书提交到仓库；Secret 的具体键同样适用于下方「密钥」章节。如需手工创建或自定义证书，命令见下文「Web 入口与 TLS」。
 
-原生清单中的 `manager.yaml` 已包含默认 `NEXUS_HILBERT_PUBLIC_URL=https://nxhilbert.aiops.cgzair.com`，`web.yaml` 已包含 host 为 `nxhilbert.aiops.cgzair.com`、IngressClass 为 `nginx` 的 Ingress，并引用 TLS Secret `nxhilbert-aiops-cgzair-tls`。修改域名时同步修改这两处（以及 TLS Secret/hosts）；如果同时存在多种配置需求，建议改用 Helm Chart 管理。清单升级时重新应用新版本清单即可；升级前先备份数据和 Secret 定义。
+原生清单中的 `manager.yaml` 已包含默认 `NEXUS_HILBERT_PUBLIC_URL=https://nxhilbert.aiops.cgzair.com`，`web.yaml` 已包含 host 为 `nxhilbert.aiops.cgzair.com`、IngressClass 为 `nginx` 的 Ingress，并引用共享通配符 TLS Secret `aiops-wildcard-tls`。修改域名时同步修改这两处（以及 TLS Secret/hosts）；如果同时存在多种配置需求，建议改用 Helm Chart 管理。清单升级时重新应用新版本清单即可；升级前先备份数据和 Secret 定义。
 
 ## 密钥
 
@@ -239,29 +239,30 @@ Edge 安装制品目录可通过 `edgeArtifacts.existingClaim` 挂载一个包�
 
 ## Web 入口与 TLS
 
-默认 `web.ingress.enabled=true`，IngressClass 为集群现有的 `nginx`，host 为 `nxhilbert.aiops.cgzair.com`，并默认引用 TLS Secret `nxhilbert-aiops-cgzair-tls`（`web.ingress.annotations` 使用 `nginx.org/*` 调整请求体上限和超时）。`web.service.type=ClusterIP`，Service 监听 80 转发到 nginx 的 8080（HTTP，TLS 由入口层终止）。
+默认 `web.ingress.enabled=true`，IngressClass 为集群现有的 `nginx`，host 为 `nxhilbert.aiops.cgzair.com`，并默认引用共享通配符 TLS Secret `aiops-wildcard-tls`（`web.ingress.annotations` 使用 `nginx.org/*` 调整请求体上限和超时）。`web.service.type=ClusterIP`，Service 监听 80 转发到 nginx 的 8080（HTTP，TLS 由入口层终止）。
 
-部署前创建 TLS Secret（优先使用内部 CA 签发证书；下面为自签名示例，自签名证书需要客户端信任）：
+`cgzair-aiops` 命名空间统一使用共享通配符自签证书 Secret **`aiops-wildcard-tls`**
+（证书 SAN：`*.aiops.cgzair.com`、`aiops.cgzair.com`），`nxhilbert.aiops.cgzair.com` 与同命名空间的
+grafana / prometheus / alertmanager / pushgateway / nexus-laplace / nexus-laplace-dingtalk /
+nexus-morse / vaultwarden 共用该 Secret。证书文件统一放在 cgzair-devops 仓库
+`monitor/v4.0/chart/files/certs/aiops.cgzair.com.crt` / `aiops.cgzair.com.key`，由 monitor chart 创建 Secret；
+若需单独创建/更新（优先替换为正式通配符证书；下面为自签证书创建示例，自签名证书需要客户端信任）：
 
 ```bash
-# 生成私钥与自签名证书（文件：nxhilbert.aiops.cgzair.com.key / .pem）
-openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
-  -keyout nxhilbert.aiops.cgzair.com.key \
-  -out nxhilbert.aiops.cgzair.com.pem \
-  -subj "/CN=nxhilbert.aiops.cgzair.com" \
-  -addext "subjectAltName=DNS:nxhilbert.aiops.cgzair.com" \
-  -addext "keyUsage=digitalSignature,keyEncipherment" \
-  -addext "extendedKeyUsage=serverAuth"
-chmod 600 nxhilbert.aiops.cgzair.com.key
+# 使用统一通配符自签证书（文件来自 cgzair-devops monitor/v4.0/chart/files/certs/）
+kubectl -n cgzair-aiops create secret tls aiops-wildcard-tls \
+  --cert=aiops.cgzair.com.crt \
+  --key=aiops.cgzair.com.key \
+  --dry-run=client -o yaml | kubectl apply -f -
 
-# 校验证书 SAN 和有效期
-openssl x509 -in nxhilbert.aiops.cgzair.com.pem -noout -subject -dates -ext subjectAltName
-
-# 创建 TLS Secret（续期时可在命令末尾加 --dry-run=client -o yaml | kubectl apply -f -）
-kubectl -n cgzair-aiops create secret tls nxhilbert-aiops-cgzair-tls \
-  --cert=nxhilbert.aiops.cgzair.com.pem \
-  --key=nxhilbert.aiops.cgzair.com.key
+# 校验证书 SAN 和有效期（需包含 DNS:*.aiops.cgzair.com）
+openssl x509 -in aiops.cgzair.com.crt -noout -subject -dates -ext subjectAltName
 ```
+
+后期替换为正式证书时，用覆盖 `*.aiops.cgzair.com` 的正式证书覆盖同一对文件，
+重新执行 `monitor/v4.0/apply-config.sh`（或上面的 Secret 更新命令）即可，无需修改 Ingress。
+`manifests/create-secrets.sh` 在 Secret 不存在且未提供 `TLS_CERT`/`TLS_KEY` 时也会默认生成
+`*.aiops.cgzair.com` 自签证书；`TLS_CERT` / `TLS_KEY` 可指向任意通配符正式证书文件。
 
 如果集群没有安装 Ingress Controller，可设置 `web.ingress.enabled=false` 并改用 `web.service.type=NodePort` / `LoadBalancer`，或本地验证端口转发：
 
@@ -285,7 +286,7 @@ web:
           - path: /
             pathType: Prefix
     tls:
-      - secretName: nxhilbert-aiops-cgzair-tls
+      - secretName: aiops-wildcard-tls
         hosts:
           - nxhilbert.aiops.cgzair.com
 ```

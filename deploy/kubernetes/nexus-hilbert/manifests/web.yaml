@@ -412,7 +412,8 @@ spec:
   tls:
     - hosts:
         - nxhilbert.aiops.cgzair.com
-      secretName: nxhilbert-aiops-cgzair-tls
+      # 共享通配符证书 Secret（*.aiops.cgzair.com），见 docs/install/kubernetes.md
+      secretName: aiops-wildcard-tls
   rules:
     - host: "nxhilbert.aiops.cgzair.com"
       http:

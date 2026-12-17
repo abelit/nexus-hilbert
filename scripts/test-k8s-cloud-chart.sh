@@ -56,7 +56,7 @@ for file in namespace.yaml kustomization.yaml pv-local.yaml manager.yaml cmdb.ya
 done
 test -x "$manifests_dir/create-secrets.sh"
 grep -Fq 'NEXUS_HILBERT_DB_DSN=' "$manifests_dir/create-secrets.sh"
-grep -Fq 'nxhilbert-aiops-cgzair-tls' "$manifests_dir/create-secrets.sh"
+grep -Fq 'aiops-wildcard-tls' "$manifests_dir/create-secrets.sh"
 grep -Fq 'name: cgzair-aiops' "$manifests_dir/namespace.yaml"
 grep -Fq 'namespace: cgzair-aiops' "$manifests_dir/kustomization.yaml"
 grep -Fq 'namespace: cgzair-aiops' "$manifests_dir/manager.yaml"
@@ -67,7 +67,7 @@ grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:dev"' "$m
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:dev"' "$manifests_dir/cmdb.yaml"
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:dev"' "$manifests_dir/web.yaml"
 grep -Fq 'ingressClassName: nginx' "$manifests_dir/web.yaml"
-grep -Fq 'secretName: nxhilbert-aiops-cgzair-tls' "$manifests_dir/web.yaml"
+grep -Fq 'secretName: aiops-wildcard-tls' "$manifests_dir/web.yaml"
 grep -Fq 'path: "/data/k8s/nexus-hilbert/manager"' "$manifests_dir/pv-local.yaml"
 grep -Fq 'name: "nexus-hilbert-manager-data"' "$manifests_dir/pv-local.yaml"
 grep -Fq 'storageClassName: ""' "$manifests_dir/pv-local.yaml"
@@ -107,7 +107,7 @@ for source in \
 done
 grep -Fq 'host: "nxhilbert.aiops.cgzair.com"' "$tmp_dir/default.yaml"
 grep -Fq 'ingressClassName: nginx' "$tmp_dir/default.yaml"
-grep -Fq 'secretName: nxhilbert-aiops-cgzair-tls' "$tmp_dir/default.yaml"
+grep -Fq 'secretName: aiops-wildcard-tls' "$tmp_dir/default.yaml"
 ! grep -q 'ssl_certificate' "$tmp_dir/default.yaml"
 test "$(grep -F -c 'kind: PersistentVolume$' "$tmp_dir/default.yaml")" -eq 5
 grep -Fq 'path: "/data/k8s/nexus-hilbert/manager"' "$tmp_dir/default.yaml"

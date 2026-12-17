@@ -308,7 +308,8 @@ web:
           - path: /
             pathType: Prefix
     tls:
-      - secretName: nxhilbert-aiops-cgzair-tls
+      # 共享通配符证书 Secret（*.aiops.cgzair.com），与同命名空间其他 aiops 服务共用
+      - secretName: aiops-wildcard-tls
         hosts:
           - nxhilbert.aiops.cgzair.com
   extraVolumes: []

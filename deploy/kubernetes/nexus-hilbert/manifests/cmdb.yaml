@@ -109,8 +109,8 @@ spec:
             - name: cmdb-files
               mountPath: /var/lib/nexus-hilbert/cmdb-files
             # Trigger webhooks call HTTPS endpoints with the system trust store;
-            # mount the self-signed nxlaplacesd cert into /etc/ssl/certs so Go
-            # picks it up alongside the distroless CA bundle.
+            # mount the shared wildcard (*.aiops.cgzair.com) self-signed cert into
+            # /etc/ssl/certs so Go picks it up alongside the distroless CA bundle.
             - name: nxlaplacesd-ca
               mountPath: /etc/ssl/certs/nxlaplacesd-ca.pem
               subPath: ca.pem
