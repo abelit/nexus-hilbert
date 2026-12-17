@@ -317,3 +317,36 @@ describe('the results', () => {
     expect(await screen.findByText('没有匹配的资源')).toBeInTheDocument();
   });
 });
+
+
+describe('enum labels in search results', () => {
+  it('renders a stored choice value as its configured label', async () => {
+    handlers({
+      numfound: 1,
+      total: 1,
+      page: 1,
+      counter: {},
+      result: [{ _id: 5, ci_type: 'host', ci_type_alias: '主机', hostname: 'web-01', environment: 'prod' }],
+    });
+    server.use(
+      http.get('/api/v1/cmdb/ci-types/host/attributes', () =>
+        HttpResponse.json({
+          type_id: 1,
+          unique_id: 10,
+          unique: 'hostname',
+          attributes: [
+            attribute(10, 'hostname'),
+            attribute(13, 'environment', {
+              is_choice: true,
+              choice_value: [{ value: 'prod', option: { label: '生产' } }],
+            }),
+          ],
+        }),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByText('生产')).toBeInTheDocument();
+    expect(screen.queryByText('prod')).not.toBeInTheDocument();
+  });
+});

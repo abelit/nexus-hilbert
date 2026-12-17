@@ -237,6 +237,9 @@ func planSingleValued(
 		// string) is treated as absent, matching cantor's falsy check.
 		return ValuePlan{}, nil, nil
 	}
+	if err := spec.ValidateChoiceValue(stored); err != nil {
+		return ValuePlan{}, nil, err
+	}
 
 	var plan ValuePlan
 	// A row already holding the new value is KEPT, not replaced. The old code
@@ -299,6 +302,9 @@ func planMultiValued(
 				return nil, fmt.Errorf("attr_id=%d (%s): %w", spec.ID, spec.Name, err)
 			}
 			if stored != nil {
+				if err := spec.ValidateChoiceValue(stored); err != nil {
+					return nil, err
+				}
 				out = append(out, stored)
 			}
 		}

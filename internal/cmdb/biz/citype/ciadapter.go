@@ -3,6 +3,7 @@ package citype
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	discoverybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery"
@@ -98,6 +99,11 @@ func (r *CIResolver) setFromView(ctx context.Context, view *View) (*cibiz.Attrib
 			IsComputed:       item.IsComputed,
 			HasComputeScript: item.HasComputeScript,
 
+			IsChoice:         item.IsChoice,
+			HasChoiceWebHook: item.HasChoiceWebHook,
+			HasChoiceOther:   item.HasChoiceOther,
+			Choices:          choiceSpecs(item.ChoiceValue),
+
 			Default: item.Default,
 		}
 		set.Specs[spec.ID] = spec
@@ -179,4 +185,27 @@ func (r *CIResolver) RelationBetween(ctx context.Context, parentTypeID, childTyp
 // HierarchyLevels answers the instance side's question about the model graph.
 func (r *CIResolver) HierarchyLevels(ctx context.Context, rootTypeID model.ID, maxLevel int, reverse bool) (cibiz.HierarchyLevels, error) {
 	return r.uc.HierarchyLevels(ctx, rootTypeID, maxLevel, reverse)
+}
+
+// choiceSpecs projects the model-configuration choice views into the instance
+// side's plain value type. Labels keep the same trim/fallback rule the console
+// uses, so repair matching and display agree.
+func choiceSpecs(values []ChoiceValue) []cibiz.Choice {
+	if len(values) == 0 {
+		return nil
+	}
+	out := make([]cibiz.Choice, 0, len(values))
+	for _, v := range values {
+		label := ""
+		if raw, ok := v.Option["label"]; ok {
+			if s, ok := raw.(string); ok {
+				label = strings.TrimSpace(s)
+			}
+		}
+		if label == "" {
+			label = strings.TrimSpace(fmt.Sprint(v.Value))
+		}
+		out = append(out, cibiz.Choice{Value: v.Value, Label: label})
+	}
+	return out
 }

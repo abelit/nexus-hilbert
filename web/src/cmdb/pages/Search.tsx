@@ -60,6 +60,7 @@ import { SearchInstanceDrawer } from '../components/SearchInstanceDrawer';
 import { useToast } from '../components/Toast';
 import type { ExportColumn } from '../lib/export';
 import { useCMDBAssistantFacts } from '../lib/assistantFacts';
+import { choiceText } from '../lib/choice-labels';
 import { displayValue, isValueTypeCode } from '../lib/valuetype';
 
 // 资源搜索 — a keyword-first search over every readable model.
@@ -244,6 +245,8 @@ export default function SearchPage() {
               label: attr.alias || attr.name,
               type: isValueTypeCode(attr.value_type) ? attr.value_type : ('2' as const),
               matchable: !password && !json,
+              is_choice: Boolean(attr.is_choice),
+              choice_value: attr.is_choice ? (attr.choice_value ?? []) : [],
             }))
             .sort((left, right) => left.label.localeCompare(right.label)),
         );
@@ -413,6 +416,10 @@ export default function SearchPage() {
     () => new Map(attributes.map((attribute) => [attribute.ref, attribute.label])),
     [attributes],
   );
+  const attributeChoices = useMemo(
+    () => new Map(attributes.map((attribute) => [attribute.ref, attribute])),
+    [attributes],
+  );
 
   const dynamicNames = useMemo(() => {
     const names: string[] = [];
@@ -443,11 +450,19 @@ export default function SearchPage() {
         key: name,
         header: attributeLabels.get(name) ?? name,
         width: dynamicNames.length === 1 ? 'w-full' : undefined,
-        cell: (row: SearchRow) => (
-          <span className="block min-w-0 truncate" title={displayValue(row[name])}>
-            {displayValue(row[name]) || '—'}
-          </span>
-        ),
+        cell: (row: SearchRow) => {
+          const attr = attributeChoices.get(name);
+          const raw = displayValue(row[name]);
+          const label = attr ? choiceText({ is_choice: Boolean(attr.is_choice), choice_value: attr.choice_value ?? [] }, row[name]) : undefined;
+          return (
+            <span
+              className="block min-w-0 truncate"
+              title={label && label !== raw ? `${label} (${raw})` : raw}
+            >
+              {label ?? (raw || '—')}
+            </span>
+          );
+        },
       })),
       {
         key: '_updated_at',
@@ -456,7 +471,7 @@ export default function SearchPage() {
         cell: (row) => <span className="whitespace-nowrap text-[11px] text-text-muted">{row._updated_at || '—'}</span>,
       },
     ];
-  }, [attributeLabels, dynamicNames, tr]);
+  }, [attributeChoices, attributeLabels, dynamicNames, tr]);
 
   // The results header owns the column picker: a separate row above the table
   // separated it from the controls it belongs to.

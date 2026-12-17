@@ -7,7 +7,9 @@ import { PaginationFooter } from '@/components/ui/PaginationFooter';
 import { useI18n } from '@/i18n/locale';
 import { fullDateTime } from '@/lib/format';
 
+import type { TypeAttribute } from '../../api/citype';
 import { describeError } from '../../api/http';
+import { choiceText } from '../../lib/choice-labels';
 import { listCIHistory, type AttributeChange } from '../../api/history';
 import { DataTable, type Column } from '../DataTable';
 import { RollbackDialog } from './RollbackDialog';
@@ -24,11 +26,14 @@ function operateTone(value?: string): 'success' | 'warning' | 'danger' | 'defaul
 export function InstanceHistory({
   ciID,
   userLabel,
+  attributes = [],
   canRollback = false,
   onRolledBack,
 }: {
   ciID: number;
   userLabel(uid?: number): string;
+  /** Model attribute metadata for rendering enum values as labels. */
+  attributes?: TypeAttribute[];
   /** The viewer may write this instance; a read-only peek stays read-only. */
   canRollback?: boolean;
   /** Lets the detail drawer and the list behind refresh after a rollback. */
@@ -78,6 +83,21 @@ export function InstanceHistory({
     void load();
   }, [load, retryKey]);
 
+  const attributesByID = useMemo(
+    () => new Map(attributes.map((attribute) => [attribute.id, attribute])),
+    [attributes],
+  );
+  const attributesByName = useMemo(
+    () => new Map(attributes.map((attribute) => [attribute.name, attribute])),
+    [attributes],
+  );
+  const changeValue = (row: AttributeChange, raw?: string): { label: string; raw: string } => {
+    const attr = (row.attr_id ? attributesByID.get(row.attr_id) : undefined) ?? (row.attr_name ? attributesByName.get(row.attr_name) : undefined);
+    const text = raw ?? '';
+    const label = attr ? choiceText(attr, text) : undefined;
+    return { label: label ?? (text || '—'), raw: text || '—' };
+  };
+
   const operateLabel = (value?: string): string => {
     switch (value) {
       case '0': return tr('新增', 'Added');
@@ -119,17 +139,27 @@ export function InstanceHistory({
       key: 'change',
       header: tr('变更前 → 变更后', 'Before → after'),
       width: 'w-full',
-      cell: (row) => (
-        <span className="flex min-w-0 flex-wrap items-center gap-1.5 font-mono text-[11px]">
-          <code className="max-w-[10rem] truncate rounded bg-bg/60 px-1.5 py-0.5 text-text-muted" title={row.old || '—'}>
-            {row.old || '—'}
-          </code>
-          <span className="text-text-faint" aria-hidden="true">→</span>
-          <code className="max-w-[10rem] truncate rounded bg-emerald-500/10 px-1.5 py-0.5 text-emerald-600 dark:text-emerald-300" title={row.new || '—'}>
-            {row.new || '—'}
-          </code>
-        </span>
-      ),
+      cell: (row) => {
+        const before = changeValue(row, row.old);
+        const after = changeValue(row, row.new);
+        return (
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5 font-mono text-[11px]">
+            <code
+              className="max-w-[10rem] truncate rounded bg-bg/60 px-1.5 py-0.5 text-text-muted"
+              title={before.raw}
+            >
+              {before.label}
+            </code>
+            <span className="text-text-faint" aria-hidden="true">→</span>
+            <code
+              className="max-w-[10rem] truncate rounded bg-emerald-500/10 px-1.5 py-0.5 text-emerald-600 dark:text-emerald-300"
+              title={after.raw}
+            >
+              {after.label}
+            </code>
+          </span>
+        );
+      },
     },
   ];
 

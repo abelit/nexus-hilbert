@@ -1,8 +1,9 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { TypeAttribute } from '../../api/citype';
+import { selectOption } from '../../../test/select-option';
 import { AttributeInlineEditor } from './AttributeInlineEditor';
 
 const booleanAttribute = {
@@ -46,5 +47,43 @@ describe('the inline attribute editor', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(true));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByText('保存中…')).not.toBeInTheDocument());
+  });
+
+  it('edits a multi-valued choice with selects and saves on blur', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onDone = vi.fn();
+    const choiceAttribute = {
+      ...booleanAttribute,
+      id: 303,
+      name: 'environment',
+      alias: '环境',
+      value_type: '2',
+      is_bool: false,
+      is_choice: true,
+      is_list: true,
+      choice_value: [
+        { value: 'prod', option: { label: '生产' } },
+        { value: 'dev', option: { label: '研发' } },
+      ],
+    } as TypeAttribute;
+    render(
+      <AttributeInlineEditor
+        attribute={choiceAttribute}
+        value={['prod']}
+        models={[]}
+        labels={new Map()}
+        onSave={onSave}
+        onDone={onDone}
+        onCancel={() => undefined}
+      />,
+    );
+
+    const trigger = screen.getByRole('combobox', { name: '环境 1' });
+    expect(trigger).toHaveTextContent('生产');
+    await selectOption(trigger, '研发');
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.blur(trigger, { relatedTarget: null });
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(['dev']));
   });
 });

@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type FocusEvent } from 'react';
+import { useEffect, useRef, useState, type FocusEvent } from 'react';
 
-import { Select } from '@/components/ui/Select';
 import { useI18n } from '@/i18n/locale';
 
 import type { CIType, TypeAttribute } from '../../api/citype';
 import { describeError } from '../../api/http';
-import { displayValue, isValueTypeCode, type ValueTypeCode } from '../../lib/valuetype';
+import { isValueTypeCode, type ValueTypeCode } from '../../lib/valuetype';
 import { AttributeControl } from '../AttributeControl';
+import { ChoiceControl } from '../ChoiceControl';
 import { ReferencePicker } from '../ReferencePicker';
 
 // One attribute, edited in place.
@@ -62,28 +62,13 @@ export function AttributeInlineEditor({
     : undefined;
   // Cantor edits a choice as a select of the configured options, not as a box
   // where the operator has to know the stored code.
-  const singleChoice = Boolean(attribute.is_choice) && !attribute.is_list;
+  const isChoice = Boolean(attribute.is_choice) && (attribute.choice_value?.length ?? 0) > 0;
+  const singleChoice = isChoice && !attribute.is_list;
   // These controls commit from the selection itself; the rest commit on blur.
   const instant = type === '7' || singleChoice || Boolean(referenceModel);
   // A multi-reference keeps accumulating picks; it closes when the operator
   // leaves the row instead of after the first one.
   const keepOpen = Boolean(attribute.is_reference) && attribute.is_list;
-
-  const choiceOptions = useMemo(() => {
-    if (!singleChoice) return [];
-    const options = (attribute.choice_value ?? []).map((choice) => ({
-      value: displayValue(choice.value),
-      label:
-        typeof choice.option?.label === 'string' && choice.option.label.trim()
-          ? choice.option.label.trim()
-          : displayValue(choice.value),
-    }));
-    const current = displayValue(value);
-    if (current && !options.some((option) => option.value === current)) {
-      options.unshift({ value: current, label: current });
-    }
-    return [{ value: '', label: tr('未设置', 'Not set') }, ...options];
-  }, [attribute.choice_value, singleChoice, tr, value]);
 
   // Opening the row is the operator's click; move the caret to the control so
   // the value can be replaced by typing, not by clicking a second time.
@@ -163,13 +148,15 @@ export function AttributeInlineEditor({
     <p className="text-[11px] text-red-500 dark:text-red-300">
       {tr('找不到引用的模型，暂时无法编辑。', 'The referenced model is unavailable, so this value cannot be edited.')}
     </p>
-  ) : singleChoice ? (
-    <Select
-      value={displayValue(draft)}
-      onValueChange={choose}
-      options={choiceOptions}
-      aria-label={label}
+  ) : isChoice ? (
+    <ChoiceControl
+      id={`cmdb-inline-${attribute.id}`}
+      attribute={attribute}
+      value={draft}
+      onChange={singleChoice ? choose : setDraft}
       disabled={saving}
+      placeholder={label}
+      aria-label={label}
       className="w-full"
     />
   ) : (

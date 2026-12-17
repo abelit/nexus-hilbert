@@ -88,6 +88,30 @@ describe('the full attribute editor', () => {
     expect(onSaved).toHaveBeenCalled();
   });
 
+  it('selects a choice attribute default value from its options', async () => {
+    const user = userEvent.setup();
+    let posted: Record<string, unknown> | null = null;
+    server.use(
+      http.post('/api/v1/cmdb/attributes', async ({ request }) => {
+        posted = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ id: 100, ...posted });
+      }),
+    );
+    renderForm();
+
+    await user.type(screen.getByLabelText('属性名'), 'data_status');
+    await user.click(screen.getByLabelText('静态选项'));
+    await user.click(screen.getByRole('button', { name: '添加选项' }));
+    await user.type(screen.getByLabelText('值'), 'active');
+    await user.type(screen.getByLabelText('标签'), '使用中');
+    const defaultControl = screen.getByRole('combobox', { name: '默认值' });
+    await selectOption(defaultControl, '使用中');
+    await user.click(screen.getByRole('button', { name: '保存' }));
+
+    await waitFor(() => expect(posted).not.toBeNull());
+    expect(posted).toMatchObject({ default: { default: 'active' } });
+  });
+
   it('stores a file attribute as text and clears incompatible flags', async () => {
     const user = userEvent.setup();
     let posted: Record<string, unknown> | null = null;

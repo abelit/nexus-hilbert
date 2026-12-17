@@ -234,6 +234,20 @@ export function AttributeForm({
     if (!choiceSupported && choiceMode !== 'none') setChoiceMode('none');
   }, [choiceMode, choiceSupported]);
 
+  const defaultChoiceOptions = useMemo(() => {
+    if (choiceMode !== 'static') return [];
+    const options: Array<{ value: string; label: string }> = [{ value: '', label: tr('无默认值', 'No default') }];
+    const seen = new Set<string>(['']);
+    for (const row of choices) {
+      if (row.value.trim() === '' || seen.has(row.value)) continue;
+      seen.add(row.value);
+      options.push({ value: row.value, label: row.label.trim() || row.value });
+    }
+    const current = defaultValue === null || defaultValue === undefined ? '' : String(defaultValue);
+    if (current && !seen.has(current)) options.push({ value: current, label: current });
+    return options;
+  }, [choiceMode, choices, defaultValue, tr]);
+
   const setFlag = (key: FlagKey, next: boolean) => setFlags((current) => ({ ...current, [key]: next }));
 
   // File attributes are stored as TEXT and are single-valued, unindexed and
@@ -494,14 +508,25 @@ export function AttributeForm({
           {!fileAttribute && (
             <div className="flex flex-col gap-1">
               <Label htmlFor="cmdb-attr-default">{tr('默认值', 'Default')}</Label>
-              <AttributeControl
-                id="cmdb-attr-default"
-                type={storageType}
-                value={defaultValue}
-                onChange={setDefaultValue}
-                isList={flags.is_list}
-                aria-label={tr('默认值', 'Default')}
-              />
+              {defaultChoiceOptions.length > 1 ? (
+                <Select
+                  id="cmdb-attr-default"
+                  label={tr('默认值', 'Default')}
+                  value={defaultValue === null || defaultValue === undefined ? '' : String(defaultValue)}
+                  onValueChange={(next) => setDefaultValue(next === '' ? null : toWireValue(storageType, next))}
+                  options={defaultChoiceOptions}
+                  className="mt-1 w-full"
+                />
+              ) : (
+                <AttributeControl
+                  id="cmdb-attr-default"
+                  type={storageType}
+                  value={defaultValue}
+                  onChange={setDefaultValue}
+                  isList={flags.is_list}
+                  aria-label={tr('默认值', 'Default')}
+                />
+              )}
               <p className="text-[11px] text-text-faint">
                 {tr('留空表示没有默认值。', 'Leave it empty for no default.')}
               </p>

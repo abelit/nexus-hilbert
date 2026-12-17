@@ -54,6 +54,12 @@ var (
 	// value is more useful.
 	ErrAttributeChoiceValueInvalid = fmt.Errorf("%w: a chosen value does not match the attribute's type", errs.ErrInvalid)
 
+	// ErrAttributeChoiceValueInUse refuses removing or renaming a choice value
+	// while instances still store it. Updating the choice list must not leave
+	// existing values outside the configured set; a rename is an explicit data
+	// migration, not a side effect of saving the attribute form.
+	ErrAttributeChoiceValueInUse = fmt.Errorf("%w: a choice value is still used by instances", errs.ErrConflict)
+
 	// ErrAttributeIndexMigration refuses an is_index change that would have to
 	// move stored values into a table too narrow to hold them.
 	//

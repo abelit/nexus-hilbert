@@ -16,6 +16,7 @@ import { EmptyStateCard } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Select } from '@/components/ui/Select';
+import { choiceOptions } from '../lib/choice-labels';
 import { useDialogs } from '@/components/ui/useDialogs';
 import { useI18n } from '@/i18n/locale';
 
@@ -113,12 +114,7 @@ function DcimShell() {
   const typeAttribute = rackAttributes.find((attribute) => attribute.name === 'rack_type');
   const typeOptions = [
     { value: 'all', label: tr('全部机柜', 'All racks') },
-    ...(typeAttribute?.choice_value ?? []).map((choice) => ({
-      value: String(choice.value ?? ''),
-      label: typeof choice.option?.label === 'string' && choice.option.label
-        ? choice.option.label
-        : String(choice.value ?? ''),
-    })),
+    ...choiceOptions(typeAttribute ?? { is_choice: false, choice_value: [] }),
     { value: 'unitAbnormal', label: tr('U 位异常', 'U conflict') },
   ];
 

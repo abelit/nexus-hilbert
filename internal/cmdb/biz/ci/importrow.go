@@ -380,9 +380,13 @@ func buildImportRow(set *AttributeSet, columns []ImportColumn, cells []any, numb
 
 // appendCellIssue checks one cell against its attribute's type.
 func appendCellIssue(issues []ImportIssue, col ImportColumn, spec AttributeSpec, raw any) []ImportIssue {
-	if _, err := spec.ValueType.Validate(raw); err != nil {
+	stored, err := spec.ValueType.Validate(raw)
+	if err != nil {
 		// The value layer's message names the type and the offending text,
 		// which is what a person needs to fix the cell.
+		return append(issues, ImportIssue{Column: col.Header, Message: trimValuePrefix(err.Error())})
+	}
+	if err := spec.ValidateChoiceValue(stored); err != nil {
 		return append(issues, ImportIssue{Column: col.Header, Message: trimValuePrefix(err.Error())})
 	}
 	return issues

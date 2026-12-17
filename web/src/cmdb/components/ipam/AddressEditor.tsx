@@ -9,6 +9,7 @@ import { useI18n } from '@/i18n/locale';
 
 import { listTypeAttributes } from '../../api/citype';
 import { describeError } from '../../api/http';
+import { choiceOptions as buildChoiceOptions } from '../../lib/choice-labels';
 import {
   ADDRESS_ASSIGNED,
   ADDRESS_RESERVED,
@@ -105,17 +106,9 @@ export function AddressEditor({
         setAvailable(new Set(got.attributes.map((item) => item.name)));
         const attribute = got.attributes.find((item) => item.name === 'use_obj');
         setUseObjIsChoice(Boolean(attribute?.is_choice));
-        const options = (attribute?.choice_value ?? []).map((choice) => ({
-          value: String(choice.value),
-          label:
-            typeof choice.option?.label === 'string'
-              ? choice.option.label
-              : String(choice.value),
-        }));
-        const stored = single?.useObj;
-        if (stored && !options.some((option) => option.value === stored)) {
-          options.push({ value: stored, label: stored });
-        }
+        const options = attribute
+          ? buildChoiceOptions(attribute, { includeCurrent: single?.useObj })
+          : [];
         setUseObjOptions(options);
       })
       .catch(() => live && setUseObjOptions([]));

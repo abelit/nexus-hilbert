@@ -401,3 +401,39 @@ func toJSON(raw any) (any, error) {
 //
 // Callers must apply this to EVERY denormalisation, not only to c_cis.
 func (m StorageModifiers) IsPasswordSafe() bool { return !m.forcesUnindexed() }
+
+// StoredKey renders an already-validated value in a canonical string form, so
+// choice membership can compare values independently of whether they arrived
+// as JSON numbers, text read back from a choice table, or a time.Time.
+func StoredKey(v ValueType, stored StoredValue) string {
+	switch t := stored.(type) {
+	case int32:
+		return strconv.FormatInt(int64(t), 10)
+	case int64:
+		return strconv.FormatInt(t, 10)
+	case float64:
+		return strconv.FormatFloat(t, 'g', -1, 64)
+	case time.Time:
+		if v == TypeDate {
+			return t.Format("2006-01-02")
+		}
+		return t.Format("2006-01-02 15:04:05")
+	case string:
+		return t
+	default:
+		return fmt.Sprint(stored)
+	}
+}
+
+// CanonicalKey validates raw as v and returns its canonical string key. An
+// absent value (nil) produces an empty key.
+func CanonicalKey(v ValueType, raw any) (string, error) {
+	stored, err := v.Validate(raw)
+	if err != nil {
+		return "", err
+	}
+	if stored == nil {
+		return "", nil
+	}
+	return StoredKey(v, stored), nil
+}

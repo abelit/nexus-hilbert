@@ -43,6 +43,7 @@ import { instanceSearchQuery } from '../../lib/instance-search';
 import { referenceLabel, useReferenceLabels } from '../../lib/reference-labels';
 import { isEmptyValue, isValueTypeCode, type ValueTypeCode } from '../../lib/valuetype';
 import { AttributeControl } from '../AttributeControl';
+import { choiceOptions as buildChoiceOptions } from '../../lib/choice-labels';
 import { ReferencePicker } from '../ReferencePicker';
 import { useDCIM } from './context';
 
@@ -249,15 +250,7 @@ function NodeField({
       ? attribute.value_type
       : '2';
   const choiceOptions = attribute.is_choice
-    ? [
-        { value: '', label: tr('未设置', 'Not set') },
-        ...(attribute.choice_value ?? []).map((choice) => ({
-          value: String(choice.value ?? ''),
-          label: typeof choice.option?.label === 'string' && choice.option.label
-            ? choice.option.label
-            : String(choice.value ?? ''),
-        })),
-      ]
+    ? buildChoiceOptions(attribute, { includeEmpty: true, emptyLabel: tr('未设置', 'Not set'), includeCurrent: value })
     : [];
 
   return (

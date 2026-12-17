@@ -210,3 +210,20 @@ func TestBuildImportRowReportsEveryBadCell(t *testing.T) {
 		t.Fatalf("a short row was refused: %+v", short)
 	}
 }
+
+func TestAppendCellIssueRejectsChoiceLabel(t *testing.T) {
+	spec := specWithChoice(value.TypeText, Choice{Value: "active", Label: "使用中"})
+	col := ImportColumn{Header: "数据状态", Name: "data_status"}
+	issues := appendCellIssue(nil, col, spec, "使用中")
+	if len(issues) != 1 || issues[0].Column != "数据状态" || !strings.Contains(issues[0].Message, "choices") {
+		t.Fatalf("issues = %+v, want one actionable choice error", issues)
+	}
+	if issues := appendCellIssue(nil, col, spec, "active"); len(issues) != 0 {
+		t.Fatalf("configured code rejected: %+v", issues)
+	}
+}
+
+func specWithChoice(vt value.ValueType, choices ...Choice) AttributeSpec {
+	s := AttributeSpec{ID: 9, Name: "data_status", Alias: "数据状态", ValueType: vt, IsIndex: true, IsChoice: true, Choices: choices}
+	return s
+}

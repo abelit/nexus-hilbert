@@ -48,7 +48,7 @@ const (
 )
 
 func main() {
-	var cleanupRelations, dryRun, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers bool
+	var cleanupRelations, dryRun, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair bool
 	var serviceDecisionsPath, ingestCallEdgesPath string
 	args := os.Args[1:]
 	for i := 0; i < len(args); i++ {
@@ -103,6 +103,10 @@ func main() {
 			applyServiceEdges = true
 		case "--rollback-service-layers":
 			rollbackServiceLayers = true
+		case "--plan-choice-repair":
+			planChoiceRepair = true
+		case "--apply-choice-repair":
+			applyChoiceRepair = true
 		default:
 			if strings.HasPrefix(arg, "--service-decisions=") {
 				serviceDecisionsPath = strings.TrimPrefix(arg, "--service-decisions=")
@@ -120,18 +124,18 @@ func main() {
 		fmt.Fprintln(os.Stderr, "--service-decisions is only valid with --apply-service-layers")
 		os.Exit(1)
 	}
-	if dryRun && !cleanupRelations && !splitRelations && !ensureVocabulary && !applyServiceLayers && !applyServiceEdges && !rollbackServiceLayers && ingestCallEdgesPath == "" {
-		fmt.Fprintln(os.Stderr, "--dry-run is only valid with --cleanup-relations, --split-relations, --ensure-relation-vocabulary, --apply-service-layers, --apply-service-edges, --rollback-service-layers or --ingest-call-edges")
+	if dryRun && !cleanupRelations && !splitRelations && !ensureVocabulary && !applyServiceLayers && !applyServiceEdges && !rollbackServiceLayers && !planChoiceRepair && !applyChoiceRepair && ingestCallEdgesPath == "" {
+		fmt.Fprintln(os.Stderr, "--dry-run is only valid with --cleanup-relations, --split-relations, --ensure-relation-vocabulary, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair or --ingest-call-edges")
 		os.Exit(1)
 	}
 	commands := 0
-	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureBuiltinModels, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, ingestCallEdgesPath != ""} {
+	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureBuiltinModels, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, ingestCallEdgesPath != ""} {
 		if on {
 			commands++
 		}
 	}
 	if commands > 1 {
-		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-builtin-models, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --ingest-call-edges")
+		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-builtin-models, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --ingest-call-edges")
 		os.Exit(1)
 	}
 
@@ -243,6 +247,32 @@ func main() {
 		enc.SetIndent("", "  ")
 		if err := enc.Encode(report); err != nil {
 			fatal(log, "encode relation split plan", err)
+		}
+		return
+	}
+	// Choice label normalization is an explicit operator command: plan prints
+	// every unambiguous rewrite plus unmatched/ambiguous values; apply writes
+	// the code back through the ordinary CI update path and updates the
+	// props_json snapshot. Both are idempotent.
+	if planChoiceRepair || applyChoiceRepair {
+		citypeUC := cmdbcitypebiz.NewUsecase(cmdbcitypedata.NewRepo(db), log)
+		ciRepo := cistore.NewRepo(db)
+		ciUC := cibiz.NewUsecase(ciRepo, cmdbcitypebiz.NewCIResolver(citypeUC), log).
+			WithChoiceRepair(ciRepo)
+		report, err := ciUC.RepairChoiceValues(rootCtx, cibiz.ChoiceRepairInput{
+			DryRun: planChoiceRepair || dryRun,
+		})
+		if err != nil {
+			fatal(log, "repair choice values", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode choice repair report", err)
+		}
+		if len(report.Failed) > 0 {
+			fmt.Fprintf(os.Stderr, "choice repair: %d CI write(s) failed\n", len(report.Failed))
+			os.Exit(1)
 		}
 		return
 	}

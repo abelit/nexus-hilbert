@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { server } from '@/test/msw-server';
+import { selectOption } from '@/test/select-option';
 import { useAuth } from '@/store/auth';
 import InstancesPage from './Instances';
 import { ToastProvider } from '../components/Toast';
@@ -1012,6 +1013,48 @@ describe('the form in the drawer', () => {
       hostname: 'web-02',
       note: 'rack A',
     });
+  });
+
+  it('edits a choice field by configured label and posts the stored value', async () => {
+    const user = userEvent.setup();
+    handlers([]);
+    const posted: unknown[] = [];
+    server.use(
+      http.get('/api/v1/cmdb/ci-types/host/attributes', () =>
+        HttpResponse.json({
+          type_id: 1,
+          unique_id: 10,
+          unique: 'hostname',
+          attributes: [
+            attribute(10, 'hostname'),
+            attribute(13, 'environment', {
+              alias: '环境',
+              is_choice: true,
+              choice_value: [
+                { value: 'prod', option: { label: '生产' } },
+                { value: 'test', option: { label: '测试' } },
+              ],
+            }),
+          ],
+        }),
+      ),
+      http.post('/api/v1/cmdb/instances', async ({ request }) => {
+        posted.push(await request.json());
+        return HttpResponse.json({ ci_id: 6, created: true }, { status: 201 });
+      }),
+    );
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: /新建实例/ }));
+    const drawer = await screen.findByRole('dialog');
+    await user.type(within(drawer).getByLabelText('hostname'), 'web-02');
+    const environment = within(drawer).getByRole('combobox', { name: '环境' });
+    expect(environment).toHaveTextContent('未设置');
+    await selectOption(environment, '生产');
+    await user.click(within(drawer).getByRole('button', { name: '保存' }));
+
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ ci_type: 1, hostname: 'web-02', environment: 'prod' });
   });
 
   it('groups the form into counted section cards', async () => {

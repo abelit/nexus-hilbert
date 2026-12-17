@@ -166,6 +166,9 @@ func (r *Repo) UpdateAttribute(ctx context.Context, in citypebiz.AttributeUpdate
 		}
 
 		if in.ReplaceChoices {
+			if err := ensureChoiceValuesNotInUse(ctx, tx, row, in.ChoiceValues); err != nil {
+				return err
+			}
 			if err := replaceChoiceValues(tx, row.ID, row.ValueType, in.ChoiceValues); err != nil {
 				return err
 			}
@@ -340,15 +343,19 @@ func (r *Repo) ChoiceValues(ctx context.Context, attrIDs []model.ID) (map[model.
 }
 
 func (r *Repo) choiceValuesFrom(ctx context.Context, table string, ids []model.ID) (map[model.ID][]citypebiz.ChoiceValue, error) {
+	return choiceValuesFromDB(ctx, r.db, table, ids)
+}
+
+func choiceValuesFromDB(ctx context.Context, db *gorm.DB, table string, ids []model.ID) (map[model.ID][]citypebiz.ChoiceValue, error) {
 	type row struct {
 		AttrID model.ID
 		Value  string
 		Option map[string]any `gorm:"serializer:json"`
 	}
 	var rows []row
-	if err := r.db.WithContext(ctx).Table(table).
+	if err := db.WithContext(ctx).Table(table).
 		Select("attr_id", "value", "option").
-		Where("attr_id IN ?", ids).
+		Where("attr_id IN ? AND delete_marker = 0 AND deleted_at IS NULL", ids).
 		Order("attr_id, id").
 		Find(&rows).Error; err != nil {
 		return nil, fmt.Errorf("cmdb attribute: choice values from %s: %w", table, err)

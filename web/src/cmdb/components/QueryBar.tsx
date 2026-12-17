@@ -43,6 +43,9 @@ export type QueryAttribute = {
   type: ValueTypeCode;
   /** A JSON attribute is not matchable — the backend refuses it. */
   matchable?: boolean;
+  /** Choice metadata used to render stored enum values as labels. */
+  is_choice?: boolean;
+  choice_value?: Array<{ value: unknown; option?: Record<string, unknown> }>;
 };
 
 type Props = {

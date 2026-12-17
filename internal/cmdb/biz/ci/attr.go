@@ -4,9 +4,11 @@ package ci
 
 import (
 	"errors"
+	"fmt"
 
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 // Errors surfaced by value planning. The HTTP layer maps these onto
@@ -22,7 +24,17 @@ var (
 	// derived from cantor's user-supplied Python script. The port does not
 	// execute Python; see AttributeSpec.HasComputeScript.
 	ErrComputedScriptUnsupported = errors.New("cmdb: computed-script attributes are not supported")
+	// ErrValueNotInChoices is returned when a write supplies a value that is
+	// not one of the attribute's configured choices. Labels are rejected too:
+	// the stored value and the API contract are the choice VALUES.
+	ErrValueNotInChoices = fmt.Errorf("%w: value is not one of the attribute's choices", errs.ErrInvalid)
 )
+
+// Choice is one configured static choice value and its display label.
+type Choice struct {
+	Value any
+	Label string
+}
 
 // AttributeSpec is the resolved definition of one attribute as bound to a CI
 // type — enough for the value planner to decide a storage table and validate a
@@ -54,6 +66,14 @@ type AttributeSpec struct {
 	// rule, not a storage one — but the set carries it so the write path does
 	// not need a second lookup.
 	Default map[string]any
+
+	// Choice metadata is carried so the write planner can reject values that
+	// are not configured choices. Static choices are validated; webhook- and
+	// reference-backed choices resolve elsewhere and are skipped.
+	IsChoice         bool
+	HasChoiceWebHook bool
+	HasChoiceOther   bool
+	Choices          []Choice
 
 	IsComputed bool
 	// HasComputeScript reports that the attribute carries user-supplied Python.

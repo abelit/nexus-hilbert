@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { TypeAttribute } from '../api/citype';
-import { choiceLabel, choiceText } from './choice-labels';
+import { choiceLabel, choiceOptions, choiceText } from './choice-labels';
 
 const attribute = (choice_value: TypeAttribute['choice_value']): TypeAttribute => ({
   id: 1,
@@ -67,5 +67,31 @@ describe('choice labels', () => {
     const env = attribute([{ value: 'prod', option: { label: '' } }]);
     expect(choiceLabel(env, 'prod')).toBeUndefined();
     expect(choiceLabel({ ...env, is_choice: false }, 'prod')).toBeUndefined();
+  });
+
+  it('builds selectable options in stored-value form with label fallback', () => {
+    const attr = attribute([
+      { value: 'prod', option: { label: ' 生产 ' } },
+      { value: 'test', option: { label: '' } },
+      { value: 3, option: {} },
+    ]);
+    expect(choiceOptions(attr)).toEqual([
+      { value: 'prod', label: '生产' },
+      { value: 'test', label: 'test' },
+      { value: '3', label: '3' },
+    ]);
+  });
+
+  it('prepends an unset option and keeps an unknown current value selectable', () => {
+    const attr = attribute([{ value: 'prod', option: { label: '生产' } }]);
+    expect(choiceOptions(attr, { includeEmpty: true, emptyLabel: '未设置', includeCurrent: ['prod', 'legacy'] })).toEqual([
+      { value: '', label: '未设置' },
+      { value: 'prod', label: '生产' },
+      { value: 'legacy', label: 'legacy' },
+    ]);
+  });
+
+  it('returns no options for a non-choice attribute', () => {
+    expect(choiceOptions({ ...attribute([{ value: 'prod', option: { label: '生产' } }]), is_choice: false })).toEqual([]);
   });
 });

@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { TypeAttribute } from '../../api/citype';
 import type { AttributeChange, BaselinePreview } from '../../api/history';
 import { ToastProvider } from '../Toast';
 import { InstanceHistory } from './InstanceHistory';
@@ -76,7 +77,7 @@ const PREVIEW: BaselinePreview = {
   skipped: [],
 };
 
-function renderHistory(props: { canRollback?: boolean; onRolledBack?: () => void } = {}) {
+function renderHistory(props: { canRollback?: boolean; onRolledBack?: () => void; attributes?: TypeAttribute[] } = {}) {
   render(
     <ToastProvider>
       <InstanceHistory ciID={5} userLabel={() => 'alice'} {...props} />
@@ -145,5 +146,47 @@ describe('InstanceHistory rollback entry', () => {
     await waitFor(() => expect(rollbackMock).toHaveBeenCalledTimes(1));
     expect(onRolledBack).toHaveBeenCalled();
     await waitFor(() => expect(listMock).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe('enum labels in change history', () => {
+  it('resolves stored choice values through the model attribute metadata', async () => {
+    listMock.mockResolvedValue({
+      items: [
+        {
+          id: 9,
+          record_id: 30,
+          uid: 7,
+          operate_type: '2',
+          ci_id: 5,
+          attr_id: 20,
+          attr_name: 'environment',
+          attr_alias: '环境',
+          old: 'prod',
+          new: 'test',
+          created_at: '2026-10-01T10:00:00Z',
+        },
+      ],
+      total: 1,
+      page: 1,
+      page_size: 20,
+    });
+    renderHistory({
+      attributes: [
+        {
+          id: 20,
+          name: 'environment',
+          alias: '环境',
+          is_choice: true,
+          choice_value: [
+            { value: 'prod', option: { label: '生产' } },
+            { value: 'test', option: { label: '测试' } },
+          ],
+        } as unknown as TypeAttribute,
+      ],
+    });
+
+    expect(await screen.findByText('生产')).toBeInTheDocument();
+    expect(screen.getByText('测试')).toBeInTheDocument();
   });
 });

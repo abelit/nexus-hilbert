@@ -591,6 +591,7 @@ export function InstanceDetailDrawer({
             <InstanceHistory
               ciID={subject.id}
               userLabel={userLabel}
+              attributes={subject.attributes}
               canRollback={canEdit && canMutate}
               onRolledBack={afterRollback}
             />

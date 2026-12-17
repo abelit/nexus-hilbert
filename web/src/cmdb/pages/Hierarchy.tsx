@@ -15,6 +15,7 @@ import { AttributeValue } from '../components/AttributeControl';
 import { InstanceTree } from '../components/InstanceTree';
 import { useToast } from '../components/Toast';
 import { describeError } from '../api/http';
+import { choiceText } from '../lib/choice-labels';
 import { displayValue, isValueTypeCode } from '../lib/valuetype';
 
 // 资源层级 — one model's instances and what sits under them.
@@ -186,6 +187,7 @@ export default function HierarchyPage() {
                       <AttributeValue
                         type={isValueTypeCode(attribute.value_type) ? attribute.value_type : '2'}
                         value={detail?.[attribute.name]}
+                        label={choiceText(attribute, detail?.[attribute.name])}
                       />
                     </dd>
                   </div>

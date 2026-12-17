@@ -8,6 +8,44 @@ import { displayValue, isEmptyValue } from './valuetype';
 
 type ChoiceAttribute = Pick<Attribute, 'is_choice' | 'choice_value'>;
 
+export type ChoiceOption = { value: string; label: string };
+
+export type ChoiceOptionsConfig = {
+  /** Prepend an empty option for clearing an optional value. */
+  includeEmpty?: boolean;
+  emptyLabel?: string;
+  /** Current stored value(s) to keep selectable even when no longer configured. */
+  includeCurrent?: unknown;
+};
+
+/** Build selectable options whose values are the stored choice codes. */
+export function choiceOptions(attribute: ChoiceAttribute, config: ChoiceOptionsConfig = {}): ChoiceOption[] {
+  if (!attribute.is_choice) return [];
+  const options: ChoiceOption[] = [];
+  if (config.includeEmpty) options.push({ value: '', label: config.emptyLabel ?? '' });
+  const seen = new Set<string>();
+  for (const choice of attribute.choice_value ?? []) {
+    const value = displayValue(choice.value);
+    if (seen.has(value)) continue;
+    seen.add(value);
+    const label = typeof choice.option?.label === 'string' ? choice.option.label.trim() : '';
+    options.push({ value, label: label || value });
+  }
+  const current = Array.isArray(config.includeCurrent)
+    ? config.includeCurrent
+    : config.includeCurrent == null
+      ? []
+      : [config.includeCurrent];
+  for (const item of current) {
+    if (isEmptyValue(item)) continue;
+    const value = displayValue(item);
+    if (!value || seen.has(value)) continue;
+    seen.add(value);
+    options.push({ value, label: value });
+  }
+  return options;
+}
+
 export function choiceLabel(attribute: ChoiceAttribute, value: unknown): string | undefined {
   if (!attribute.is_choice) return undefined;
   const code = displayValue(value);

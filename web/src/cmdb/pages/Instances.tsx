@@ -72,6 +72,7 @@ import {
   type ModelGroup,
 } from '../api/preferences';
 import { AttributeControl, AttributeValue } from '../components/AttributeControl';
+import { ChoiceControl } from '../components/ChoiceControl';
 import { AppliedCondition, ConditionFilter } from '../components/ConditionFilter';
 import { CMDBIcon } from '../components/CMDBIcon';
 import { DataTable, type Column } from '../components/DataTable';
@@ -1043,10 +1044,7 @@ export default function InstancesPage() {
         return [{
           key: attribute.name,
           header: attribute.alias || attribute.name,
-          value: (row) => {
-            const value = row.values?.[attribute.name];
-            return choiceText(attribute, value) ?? displayValue(value);
-          },
+          value: (row) => displayValue(row.values?.[attribute.name]),
         }];
       }),
     [orderedColumns, tr],
@@ -2492,6 +2490,7 @@ function InstanceDrawer({
                       !attribute.is_list &&
                       !attribute.is_file &&
                       !attribute.is_reference &&
+                      !attribute.is_choice &&
                       !attribute.is_computed &&
                       isUuidAttribute(attribute);
                     return (
@@ -2544,6 +2543,17 @@ function InstanceDrawer({
                               disabled={attribute.is_computed}
                               required={attribute.is_required}
                               placeholder={attribute.alias || attribute.name}
+                            />
+                          ) : attribute.is_choice && (attribute.choice_value?.length ?? 0) > 0 ? (
+                            <ChoiceControl
+                              id={id}
+                              attribute={attribute}
+                              disabled={attribute.is_computed}
+                              required={attribute.is_required}
+                              value={values[attribute.name]}
+                              onChange={(next) => setValues((current) => ({ ...current, [attribute.name]: next }))}
+                              placeholder={attribute.alias || attribute.name}
+                              className="w-full"
                             />
                           ) : (
                             <AttributeControl

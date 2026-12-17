@@ -5,6 +5,7 @@ import { Button } from '@/components/ui';
 import { Input } from '@/components/ui/Input';
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/Popover';
 import { Select } from '@/components/ui/Select';
+import { choiceOptions as buildChoiceOptions } from '../lib/choice-labels';
 import { useI18n } from '@/i18n/locale';
 import { cn } from '@/lib/cn';
 
@@ -202,13 +203,7 @@ function inputTypeFor(attribute?: TypeAttribute): 'text' | 'number' | 'date' | '
 }
 
 function choiceOptions(attribute: TypeAttribute): Array<{ value: string; label: string }> {
-  return (attribute.choice_value ?? []).map((choice) => {
-    const label = choice.option?.label;
-    return {
-      value: String(choice.value),
-      label: typeof label === 'string' && label.trim() ? label.trim() : String(choice.value),
-    };
-  });
+  return buildChoiceOptions(attribute);
 }
 
 export function ConditionFilter({
