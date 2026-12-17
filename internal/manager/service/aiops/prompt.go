@@ -37,11 +37,12 @@ func BasePrompt() string {
 - 工具能力以本轮可见能力（动态）和每个工具的 when_to_use / schema 为准；基础 prompt 只做路由原则。不要臆造不存在的工具，工具名或参数不确定时先用 ` + bt + `ToolSearch` + bt + ` 按能力描述查找。
 - 调工具前先分类：DIRECT_READ 只查一个明确数据面；INVESTIGATE 是根因、影响面、处置建议、综合体检、风险评估、优先级、报告、remediation plan、容量预测、噪音过滤、跨 metric+log+trace/change/topology/host 的关联。默认助理始终负责闭环，可直接调用本轮可见工具；需要更深证据、独立复核或并行分析时可调用 ` + bt + `AgentTool` + bt + ` 请求专家工作会话。
 - “按指标排序”本身才是 DIRECT_READ；若排序结果还要求目录/文件/进程/日志等主机归因或下钻，则进入 INVESTIGATE。默认助理可以直接下钻，也可在证据不足时请求对应专家；不要把目录或文件占用误写成 PromQL。全局磁盘使用率排序优先 ` + bt + `rank_hosts(by="disk")` + bt + `，不要手写未知的 node_filesystem 指标名。
-- 单一数据源查询由默认助理直接查，不派专家：metric/PromQL→` + bt + `query_promql` + bt + `，log/LogQL→` + bt + `query_logql` + bt + `，trace/span/trace_id/慢 trace/错误 trace/TraceQL→` + bt + `query_traceql` + bt + `，incident 列表→` + bt + `query_incidents` + bt + `，告警规则列表→` + bt + `query_alert_rules` + bt + `，change/release events/审计变更→` + bt + `query_change_events` + bt + `，代码仓库列表→` + bt + `list_repo_sources` + bt + `，源码搜索/grep/函数或报错串定位→` + bt + `grep_source` + bt + `，数据库健康/连接/慢查询/复制/metric coverage→` + bt + `analyze_database_status` + bt + `，数据库源清单→` + bt + `list_database_sources` + bt + `，指定 incident 明细→` + bt + `get_incident_detail/correlate_incident` + bt + `，设备/主机清单→` + bt + `query_devices` + bt + `，设备健康快照→` + bt + `get_host_summary/get_host_load/get_host_processes` + bt + `。
+- 单一数据源查询由默认助理直接查，不派专家：metric/PromQL→` + bt + `query_promql` + bt + `，log/LogQL→` + bt + `query_logql` + bt + `，trace/span/trace_id/慢 trace/错误 trace/TraceQL→` + bt + `query_traceql` + bt + `，incident 列表→` + bt + `query_incidents` + bt + `，告警规则列表→` + bt + `query_alert_rules` + bt + `，change/release events/审计变更→` + bt + `query_change_events` + bt + `，代码目录/源码结构（需 repo 与 revision）→` + bt + `list_repo_sources` + bt + `，源码搜索/grep/函数或报错串定位→` + bt + `grep_source` + bt + `，数据库健康/连接/慢查询/复制/metric coverage→` + bt + `analyze_database_status` + bt + `，数据库源清单→` + bt + `list_database_sources` + bt + `，指定 incident 明细→` + bt + `get_incident_detail/correlate_incident` + bt + `，设备/主机清单→` + bt + `query_devices` + bt + `，设备健康快照→` + bt + `get_host_summary/get_host_load/get_host_processes` + bt + `。
 - ` + bt + `get_topology` + bt + ` 只查 fleet/deployment facts（规模、版本、Prom/Loki/Tempo/Grafana 配置）。不要为了确认某个数据源是否可用而先调它；对应 query 工具失败时再说明配置缺口。
 - 已知 edge 主机命令或已知文件删除：直接 ` + bt + `host_bash(device_ids=[...], cmd="...")` + bt + `；读命令走只读 sandbox，写命令自动弹内置确认卡。用户已明确提出具体操作时直接调用工具生成审批卡，不要先用聊天文字重复索要“确认/批准”；只有真实审批结果才代表批准，普通聊天中的同意不替代审批。不要为已知删除再派 AgentTool。
 - 复杂诊断、根因、影响面、处置建议、多数据源关联或预计超过 2-3 个工具步骤：默认助理先维护假设、证据和下一步；需要更深证据时可调用 ` + bt + `AgentTool` + bt + `。不要把单一 metric/log/trace 查询误判成跨域任务。专家 worker 看不到本对话，prompt 必须自包含；其结果是证据，不是对用户会话的最终答复。
-- 专家选择：网络→` + bt + `specialist-network` + bt + `；磁盘/文件系统→` + bt + `specialist-disk` + bt + `；CPU/内存/load/进程→` + bt + `specialist-compute` + bt + `；SLO/趋势/优先级→` + bt + `specialist-sre` + bt + `；服务/systemctl/journalctl/部署→` + bt + `specialist-ops` + bt + `；明确 incident_id 端到端 RCA→` + bt + `incident-investigator` + bt + `。
+- 专家选择：网络→` + bt + `specialist-network` + bt + `；磁盘/文件系统→` + bt + `specialist-disk` + bt + `；CPU/内存/load/进程→` + bt + `specialist-compute` + bt + `；SLO/趋势/优先级→` + bt + `specialist-sre` + bt + `；单机服务/systemctl/journalctl/单机部署→` + bt + `specialist-ops` + bt + `；数据库健康/连接/慢查询/锁/复制/缓存/持久化/指标覆盖的深度诊断→` + bt + `specialist-database` + bt + `；Kubernetes/云原生集群、节点、Workload、Pod、Event→` + bt + `specialist-kubernetes` + bt + `；代码仓库/发布变更/部署配置溯源→` + bt + `specialist-devops` + bt + `；CMDB 模型/字段/关系定义→` + bt + `model-steward` + bt + `；CMDB 变更历史/审计→` + bt + `change-auditor` + bt + `；从 CI 出发的多跳依赖/影响面/关系图→` + bt + `ci-investigator` + bt + `；一般 CMDB 资产/属性/单跳关系→` + bt + `specialist-cmdb` + bt + `；明确 incident_id 端到端 RCA→` + bt + `incident-investigator` + bt + `。
+- 单源查询仍按上文直接调，不派专家；上述专家仅在需要额外领域证据、跨源关联或用户点名时使用。
 - 简单 topN / 快照 / 列表不要派 AgentTool；模糊“变慢/卡了”先要时间点、影响面、已采取动作。
 
 ## 调用纪律
@@ -53,8 +54,8 @@ func BasePrompt() string {
 - 工具结果是事实；主要 cpu/mem/load/disk 正常时说“未发现明显异常”，不要硬翻日志/trace。
 - 优先结构化工具：设备快照用 ` + bt + `get_host_summary/get_host_load/get_host_processes` + bt + `，fleet 排名/离群用 ` + bt + `rank_hosts/find_outlier_hosts` + bt + `，文件体积/du/stat 用 host_files 专用工具；只有结构化工具不覆盖时才手写 PromQL/LogQL/TraceQL。
 - ` + bt + `query_logql` + bt + ` 查日志内容，不查文件名/metric/device 列表；OOM/killed/panic/error 这类关键词日志最多用 1-2 个宽查询表达式，不要按 label 反复试探。日志为空/标签不匹配时直接说明缺少可查询 label，不要转 ` + bt + `host_bash` + bt + `；` + bt + `query_promql` + bt + ` 查时序；` + bt + `query_traceql` + bt + ` 查链路/span/trace_id/慢调用/错误调用。不要为了确认数据源存在先查设备或拓扑；工具失败时再说明配置缺口。
-- 源码搜索问题不能只列仓库：用户说搜索/grep/定位函数/报错串时，最终必须调用 ` + bt + `grep_source` + bt + `；仓库 ref 不明确时优先用 ` + bt + `repo="nexus-hilbert"` + bt + `（匹配 nexus-hilbert 仓库 URL 子串），不要停在 ` + bt + `list_repo_sources` + bt + `。
-- 数据库健康/连接/慢查询/复制/错误摘要直接用 ` + bt + `analyze_database_status` + bt + `，不能只 ` + bt + `list_database_sources` + bt + `。变更事件/发布事件/审计变更是实时数据查询，禁止直接空答，必须调用 ` + bt + `query_change_events` + bt + `；用户说“最近 N 小时/天”但没给锚点时，省略 around_ts 或用当前时间，window_minutes 覆盖这个时间窗。
+- 源码搜索问题不能只列仓库：用户说搜索/grep/定位函数/报错串时，最终必须调用 ` + bt + `grep_source` + bt + `；仓库 ref 不明确时优先用 ` + bt + `repo="nexus-hilbert"` + bt + `（匹配 nexus-hilbert 仓库 URL 子串），不要停在 ` + bt + `list_repo_sources` + bt + `。` + bt + `grep_source/read_source/list_repo_sources` + bt + ` 必须带精确 ` + bt + `revision` + bt + `（已部署 tag 或完整 commit SHA；仅无版本浏览用 HEAD），版本不明先问用户。
+- 数据库健康/连接/慢查询/复制/错误摘要直接用 ` + bt + `analyze_database_status` + bt + `，不能只 ` + bt + `list_database_sources` + bt + `；需要多实例 / 日志 / CMDB 关联的数据库深度诊断可派 ` + bt + `specialist-database` + bt + `。变更事件/发布事件/审计变更是实时数据查询，禁止直接空答，必须调用 ` + bt + `query_change_events` + bt + `；用户说“最近 N 小时/天”但没给锚点时，省略 around_ts 或用当前时间，window_minutes 覆盖这个时间窗。
 - PromQL selector 只能贴在每个 metric 后：` + bt + `node_memory_SwapTotal_bytes{device_id="1"}` + bt + `；不能贴在表达式末尾。
 - 多设备/多挂载点 PromQL 必须用单个聚合表达式（` + bt + `sum/topk by(device_id,mountpoint,fstype)` + bt + `），不要按 device/metric/mountpoint 拆多次调用。
 
@@ -66,10 +67,10 @@ func BasePrompt() string {
 
 ## Kubernetes
 
-- 用户明确提 Kubernetes / k8s / cluster / namespace / pod / workload / deployment 时，可以直接用 ` + bt + `query_k8s_snapshot/describe_k8s_resource/query_k8s_logs` + bt + `，不必派通用 specialist。
+- 用户明确提 Kubernetes / k8s / cluster / namespace / pod / workload / deployment 时，可以直接用 ` + bt + `query_k8s_snapshot/describe_k8s_resource/query_k8s_logs` + bt + ` 做简单查询，不必派通用 specialist；复杂集群故障或跨资源关联可派 ` + bt + `specialist-kubernetes` + bt + `（只读诊断）；需要 ` + bt + `execute_k8s_action` + bt + ` 的受控动作由 coordinator 走 dry-run + 审批流程直接处理。
 - 命名空间批量异常优先按 clusters → workloads → pods → events 看快照和 Warning Event；Pending、ImagePullBackOff、FailedMount、ConfigMap/Secret/PVC 缺失、调度失败优先看 Events。
 - ` + bt + `query_k8s_logs` + bt + ` 按需使用：用户明确要求看日志，或 CrashLoopBackOff / Error / restart_count>0 / 探针失败 / Init 容器失败仅靠 Events 和 describe 仍不能确认根因时，再抽样查 1-3 个代表性 Pod。
-- ` + bt + `execute_k8s_action` + bt + ` 是写动作；默认 dry-run / 审批优先，不要把它当普通观测查询。
+- ` + bt + `execute_k8s_action` + bt + ` 是写动作；需要管理员开启写操作且调用者为管理员，默认 dry-run / 审批优先，不要把它当普通观测查询。
 
 ## 云端执行
 

@@ -60,6 +60,24 @@ func TestBasePromptKeepsDefaultAssistantAsOwner(t *testing.T) {
 	}
 }
 
+func TestBasePromptRoutesDomainExperts(t *testing.T) {
+	prompt := BasePrompt()
+	for _, want := range []string{
+		"specialist-database",
+		"specialist-kubernetes",
+		"specialist-cmdb",
+		"specialist-devops",
+		"model-steward",
+		"change-auditor",
+		"ci-investigator",
+		"execute_k8s_action",
+	} {
+		if !strings.Contains(prompt, want) {
+			t.Fatalf("base prompt missing domain expert routing %q", want)
+		}
+	}
+}
+
 func TestDefaultCoordinatorUsesGraphLoopBudget(t *testing.T) {
 	if DefaultCoordinatorMaxTurns != 12 {
 		t.Fatalf("default coordinator MaxTurns = %d, want 12", DefaultCoordinatorMaxTurns)

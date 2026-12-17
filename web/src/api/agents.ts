@@ -44,7 +44,15 @@ const AGENT_LABELS_ZH: Record<string, string> = {
   'specialist-compute': '计算专家',
   'specialist-network': '网络专家',
   'specialist-disk': '磁盘专家',
+  'specialist-database': '数据库专家',
+  'specialist-kubernetes': 'Kubernetes 专家',
+  'specialist-cmdb': 'CMDB 专家',
+  'specialist-devops': 'DevOps 专家',
+  'model-steward': 'CMDB 模型专家',
+  'change-auditor': 'CMDB 变更审计',
+  'ci-investigator': 'CMDB 资源排查',
   reviewer: '审核员',
+  reporter: '运维报告',
 };
 const AGENT_LABELS_EN: Record<string, string> = {
   default: 'Default',
@@ -54,7 +62,15 @@ const AGENT_LABELS_EN: Record<string, string> = {
   'specialist-compute': 'Compute specialist',
   'specialist-network': 'Network specialist',
   'specialist-disk': 'Disk specialist',
+  'specialist-database': 'Database specialist',
+  'specialist-kubernetes': 'Kubernetes specialist',
+  'specialist-cmdb': 'CMDB specialist',
+  'specialist-devops': 'DevOps specialist',
+  'model-steward': 'CMDB model specialist',
+  'change-auditor': 'CMDB change auditor',
+  'ci-investigator': 'CMDB resource investigator',
   reviewer: 'Reviewer',
+  reporter: 'Ops reporter',
 };
 
 export function agentLabel(name: string) {
@@ -106,6 +122,48 @@ const BUILTIN_AGENT_I18N: Record<string, { desc: { zh: string; en: string }; whe
     desc: {
       zh: '磁盘专家：处理空间不足 / inode 耗尽 / I/O 瓶颈 / 文件系统异常等磁盘相关问题。',
       en: 'Disk specialist: handles low space / inode exhaustion / I/O bottlenecks / filesystem anomalies and related disk issues.',
+    },
+  },
+  'specialist-database': {
+    desc: {
+      zh: '数据库专家：处理 MySQL / PostgreSQL / Redis / MongoDB 的健康、连接、慢查询、锁等待、复制、缓存与指标覆盖问题。',
+      en: 'Database specialist: handles health, connections, slow queries, lock waits, replication, caching, and metric coverage for MySQL / PostgreSQL / Redis / MongoDB.',
+    },
+  },
+  'specialist-kubernetes': {
+    desc: {
+      zh: 'Kubernetes / 云原生专家：处理集群 / 节点 / 工作负载 / Pod / Event / 日志，覆盖 Pod 异常、调度失败、节点 NotReady 与资源压力排查。',
+      en: 'Kubernetes / cloud-native specialist: handles clusters / nodes / workloads / pods / events / logs, covering pod failures, scheduling issues, node NotReady, and resource-pressure diagnosis.',
+    },
+  },
+  'specialist-cmdb': {
+    desc: {
+      zh: 'CMDB 专家：按名称 / IP / 属性查询配置项与模型定义，查看关系、依赖图与变更历史。',
+      en: 'CMDB specialist: looks up configuration items and model definitions by name / IP / attribute, and inspects relations, dependency graphs, and change history.',
+    },
+  },
+  'specialist-devops': {
+    desc: {
+      zh: 'DevOps 专家：把代码仓库、发布变更与告警事件串起来，定位版本 / 改动 / 部署影响。',
+      en: 'DevOps specialist: connects source repositories, release changes, and incidents to trace versions / changes / deployment impact.',
+    },
+  },
+  'model-steward': {
+    desc: {
+      zh: 'CMDB 模型专家：解释模型定义、属性、关系类型与查询语法，说明哪些字段必填、两个模型如何关联。',
+      en: 'CMDB model specialist: explains model definitions, attributes, relation types, and query syntax — which fields are required and how two models relate.',
+    },
+  },
+  'change-auditor': {
+    desc: {
+      zh: 'CMDB 变更审计：从审计轨迹与平台变更事件回答“谁在什么时候改了哪个 CI 字段”，只报记录、不推断根因。',
+      en: 'CMDB change auditor: reports who changed which CI field and when from the audit trail and platform change events; records only, never infers root cause.',
+    },
+  },
+  'ci-investigator': {
+    desc: {
+      zh: 'CMDB 资源排查：从指定配置项沿关系图追踪上下游依赖、影响面与拓扑，不负责告警根因。',
+      en: 'CMDB resource investigator: traces upstream / downstream dependencies, blast radius, and topology from a given CI; does not own alert root-cause analysis.',
     },
   },
   reviewer: {

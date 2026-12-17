@@ -8,13 +8,15 @@ import { Checkbox } from '@/components/ui/Checkbox';
 // What's here:
 //   - List every persona the chatruntime AgentRegistry has loaded —
 //     `default` (virtual) + specialist personas (`incident-investigator`,
-//     `specialist-sre`, `specialist-ops`, `specialist-network`,
-//     `specialist-disk`) + `reviewer` from agents/*.md
+//     `specialist-sre`, `specialist-ops`, `specialist-database`,
+//     `specialist-kubernetes`, `specialist-cmdb`, `specialist-devops`,
+//     etc.) + `reviewer` from agents/*.md
 //     (Source="disk", read-only), plus user-created ones
 //     (Source="user", editable + deletable).
-//   - Display order: default → specialists → reviewer → user-defined,
+//   - Display order: default → specialists and domain experts →
+//     CMDB deep-dive personas → reviewer → reporter → user-defined,
 //     so the top of the page reads like a triage rail (start here →
-//     specialists → SOP guard → custom).
+//     specialists → SOP guard → scheduled reporting → custom).
 //   - "新建助理" button → modal with form for name / description /
 //     system_prompt / allowed_tools (multi-select from /v1/skills).
 //   - Delete button on user-defined cards (confirm modal).
@@ -39,6 +41,7 @@ import { cn } from '@/lib/cn';
 import { Modal } from '@/components/Modal';
 import { Button, Card, EmptyStateCard, PageHeader } from '@/components/ui';
 import {
+  agentLabel,
   createUserAgent,
   deleteAgent,
   listAgents,
@@ -52,7 +55,7 @@ import { listSkills } from '@/api/skills';
 import { listMcpServers, parseToolsCache } from '@/api/mcp';
 import { createSession } from '@/api/chat';
 import { ApiError } from '@/api/client';
-import { tr as trInline, useI18n } from '@/i18n/locale';
+import { useI18n } from '@/i18n/locale';
 
 export default function AgentsPage() {
   const { tr } = useI18n();
@@ -224,36 +227,15 @@ export default function AgentsPage() {
   );
 }
 
-// SHORT_LABELS — short Chinese display name per built-in persona id.
-// Mirrors web/src/components/AgentBadge.tsx so card titles + sidebar
-// chips stay aligned. Add new entries when shipping new personas.
-const SHORT_LABELS_ZH: Record<string, string> = {
-  default: '默认助理',
-  'incident-investigator': '故障诊断',
-  'specialist-sre': 'SRE 专家',
-  'specialist-ops': '运维专家',
-  'specialist-compute': '计算专家',
-  'specialist-network': '网络专家',
-  'specialist-disk': '磁盘专家',
-  reviewer: '审核员',
-};
-
-const SHORT_LABELS_EN: Record<string, string> = {
-  default: 'Default',
-  'incident-investigator': 'Incident investigator',
-  'specialist-sre': 'SRE specialist',
-  'specialist-ops': 'Ops specialist',
-  'specialist-compute': 'Compute specialist',
-  'specialist-network': 'Network specialist',
-  'specialist-disk': 'Disk specialist',
-  reviewer: 'Reviewer',
-};
-
-// BUILTIN_ORDER drives the display order on /agents. The three
-// resource-domain specialists (compute / network / disk) cluster
-// together after the SRE / Ops "what's the situation" pair, so a
-// scroll-pass reads like a triage rail: triage → ops decision →
-// resource drilldown → SOP guard.
+// BUILTIN_ORDER drives the display order on /agents. The resource-domain
+// specialists (compute / network / disk) cluster after the SRE / Ops
+// "what's the situation" pair, followed by the domain specialists
+// (database / Kubernetes / CMDB / DevOps), the CMDB deep-dive personas,
+// the SOP guard, and finally the report worker. A scroll-pass reads like a
+// triage rail: triage → ops decision → resource drilldown → domain
+// drilldown → SOP guard → scheduled reporting.
+// Display names come from agentLabel() in @/api/agents so cards, badges,
+// and chat pickers share one label map.
 const BUILTIN_ORDER: string[] = [
   'default',
   'incident-investigator',
@@ -262,21 +244,21 @@ const BUILTIN_ORDER: string[] = [
   'specialist-compute',
   'specialist-network',
   'specialist-disk',
+  'specialist-database',
+  'specialist-kubernetes',
+  'specialist-cmdb',
+  'specialist-devops',
+  'model-steward',
+  'change-auditor',
+  'ci-investigator',
   'reviewer',
+  'reporter',
 ];
 
 function builtinRank(name: string): number {
   const idx = BUILTIN_ORDER.indexOf(name);
   return idx === -1 ? BUILTIN_ORDER.length : idx;
 }
-
-const SHORT_LABELS = new Proxy({} as Record<string, string>, {
-  get: (_t, key: string) => {
-    const zh = SHORT_LABELS_ZH[key];
-    if (zh == null) return undefined;
-    return trInline(zh, SHORT_LABELS_EN[key] ?? zh);
-  },
-});
 
 function AgentCard({
   agent,
@@ -301,7 +283,7 @@ function AgentCard({
   // Description was used as the title before but it's a full sentence
   // and made cards look noisy — we now show a short label and let the
   // description live in the card body as a 2-line teaser.
-  const displayName = SHORT_LABELS[agent.name] ?? agent.name;
+  const displayName = agentLabel(agent.name);
 
   const onUse = useCallback(async () => {
     if (busy) return;
@@ -428,7 +410,7 @@ function AgentDetailModal({
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const displayName = SHORT_LABELS[agent.name] ?? agent.name;
+  const displayName = agentLabel(agent.name);
   const isUser = agent.source === 'user';
   const toolCount = agent.tools?.length ?? 0;
 

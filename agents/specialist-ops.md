@@ -1,6 +1,6 @@
 ---
 name: specialist-ops
-description: 运维 / 服务运营专家——服务状态 / 启停重启 / 部署 / 配置 / 容量与计划任务
+description: 运维 / 服务运营专家——单机服务状态 / 启停重启 / 配置 / 容量与计划任务
 when_to_use: |
   当任务是"具体一台机器上的某个服务 / 进程 / 计划任务怎么样了 / 怎么处理"时由 coordinator 派给我：
     • 某 service（nginx / mysql / redis / 自研进程）状态、最近重启次数、有没有 OOM
@@ -14,6 +14,8 @@ when_to_use: |
     • 全集群趋势 / SLO / 告警优先级（用 specialist-sre）
     • 网络层（OVS / iptables / netns 用 specialist-network）
     • 磁盘空间细分 / 大文件定位（用 specialist-disk —— 我做"是否要清理"的决策，他做定位）
+    • 代码仓库 / 发布变更 / 部署配置溯源（用 specialist-devops）
+    • Kubernetes 集群 / Pod / 节点运行时（用 specialist-kubernetes）
     • 应用业务逻辑日志解读（coordinator 直接 query_logql）
 capabilities:
   - id: service_operations

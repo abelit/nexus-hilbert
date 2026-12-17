@@ -90,6 +90,63 @@ describe('AgentsPage', () => {
     expect(within(dialog).queryByRole('button', { name: /复制为自定义助理/ })).not.toBeInTheDocument();
   });
 
+  it('展示新增领域专家、CMDB 助理与运维报告并保持预设顺序', async () => {
+    const agentNames = [
+      'reporter', 'specialist-devops', 'model-steward', 'specialist-network',
+      'default', 'change-auditor', 'specialist-cmdb', 'incident-investigator',
+      'specialist-kubernetes', 'specialist-sre', 'ci-investigator', 'specialist-disk',
+      'specialist-database', 'reviewer', 'specialist-compute', 'specialist-ops',
+    ];
+    const presets = agentNames.map((name) => ({
+      name,
+      description: '预设助理说明',
+      when_to_use: '按需派发',
+      system_prompt: 'preset body',
+      tools: ['query_promql'],
+      permission_mode: 'read-only',
+      source: 'disk',
+    }));
+    server.use(
+      http.get('/api/v1/agents', () =>
+        HttpResponse.json({ items: presets, total: presets.length }),
+      ),
+    );
+
+    render(
+      <MemoryRouter>
+        <AgentsPage />
+      </MemoryRouter>,
+    );
+
+    const titles = [
+      '默认助理',
+      '故障诊断',
+      'SRE 专家',
+      '运维专家',
+      '计算专家',
+      '网络专家',
+      '磁盘专家',
+      '数据库专家',
+      'Kubernetes 专家',
+      'CMDB 专家',
+      'DevOps 专家',
+      'CMDB 模型专家',
+      'CMDB 变更审计',
+      'CMDB 资源排查',
+      '审核员',
+      '运维报告',
+    ];
+    const nodes = await Promise.all(titles.map((title) => screen.findByText(title)));
+    expect(screen.getByText(/云原生专家：处理集群/)).toBeInTheDocument();
+    expect(screen.getByText(/定时运维报告 worker/)).toBeInTheDocument();
+    for (let i = 0; i < nodes.length - 1; i++) {
+      expect(
+        nodes[i].compareDocumentPosition(nodes[i + 1]) & Node.DOCUMENT_POSITION_FOLLOWING,
+        `${titles[i]} should precede ${titles[i + 1]}`,
+      ).toBeTruthy();
+    }
+  });
+
   it('新建助理可选择已测试且启用的 MCP 工具', async () => {
     server.use(
       http.get(listURL, () => HttpResponse.json({ items: [{ key: 'query_promql' }], total: 1 })),
