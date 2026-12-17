@@ -60,7 +60,7 @@ func (s *webSearchSkill) searchWithPolicy(ctx context.Context, client *http.Clie
 		return nil, errors.New("web_search: invalid timeout policy")
 	}
 	for _, provider := range providers {
-		if provider != providerSearxng && provider != providerTavily && provider != providerBrave {
+		if provider != providerSearxng && provider != providerTavily && provider != providerBrave && provider != providerDeepSeek {
 			return nil, fmt.Errorf("web_search: unknown provider %q", provider)
 		}
 	}
@@ -76,7 +76,7 @@ func (s *webSearchSkill) searchWithPolicy(ctx context.Context, client *http.Clie
 		}
 		config := provider + "|" + engines + "|" + tavilyURL + "|" + braveURL
 		if resolver != nil {
-			config += "|" + resolver.SearxngURL(ctx) + "|" + resolver.TavilyAPIKey(ctx) + "|" + resolver.BraveAPIKey(ctx)
+			config += "|" + resolver.SearxngURL(ctx) + "|" + resolver.TavilyAPIKey(ctx) + "|" + resolver.BraveAPIKey(ctx) + "|" + resolver.DeepSeekAPIKey(ctx) + "|" + resolver.DeepSeekBaseURL(ctx)
 		}
 		fingerprint := sha256.Sum256([]byte(config))
 		if !s.allowSearch(provider, fingerprint, time.Now()) {
@@ -94,6 +94,8 @@ func (s *webSearchSkill) searchWithPolicy(ctx context.Context, client *http.Clie
 			raw, err = s.searchTavily(cctx, client, tavilyURL, resolver, p)
 		case providerBrave:
 			raw, err = s.searchBrave(cctx, client, braveURL, resolver, p)
+		case providerDeepSeek:
+			raw, err = s.searchDeepSeek(cctx, client, resolver, p)
 		}
 		stop()
 		if ctx.Err() != nil {

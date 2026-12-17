@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SettingsIntegrations from './Integrations';
-import { listSettings, revealSetting, setSetting, testGrafanaConnection, testPromConnection } from '@/api/settings';
+import { listSettings, revealSetting, saveWebSearchConfiguration, setSetting, testGrafanaConnection, testPromConnection, testWebSearchConnection } from '@/api/settings';
 import {
   getLogBackend,
   getLogBackendConnectionCheck,
@@ -29,6 +29,7 @@ vi.mock('@/api/settings', () => ({
   testLokiConnection: vi.fn(async () => ({})),
   testTempoConnection: vi.fn(async () => ({})),
   testWebSearchConnection: vi.fn(async () => ({})),
+  saveWebSearchConfiguration: vi.fn(async () => ({})),
 }));
 
 vi.mock('@/api/logs', async (importOriginal) => {
@@ -588,6 +589,56 @@ describe('SettingsIntegrations log backend presentation', () => {
     })));
     expect(selectLogBackend).not.toHaveBeenCalled();
     expect(screen.getByText(/连接测试通过；查询\/写入端点及凭证权限有效（Elasticsearch 8\.16\.3）/)).toBeVisible();
+  });
+
+  it('tests and saves the DeepSeek web search provider', async () => {
+    vi.mocked(testWebSearchConnection).mockResolvedValue({
+      status: 'ok',
+      provider: 'deepseek',
+      sample: 'Kubernetes',
+    });
+    vi.mocked(saveWebSearchConfiguration).mockResolvedValue({
+      status: 'saved',
+      provider: 'deepseek',
+      sample: 'Kubernetes',
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/settings/integrations']}>
+        <SettingsIntegrations />
+      </MemoryRouter>,
+    );
+
+    const user = userEvent.setup();
+    const radio = await screen.findByRole('radio', { name: /DeepSeek/ });
+    await act(async () => user.click(radio));
+    const backup = screen.getByRole('combobox', { name: '备用搜索来源' });
+    await act(async () => user.click(backup));
+    expect(await screen.findByRole('option', { name: 'DeepSeek' })).toBeInTheDocument();
+    await act(async () => user.keyboard('{Escape}'));
+
+    const key = screen.getByPlaceholderText('sk-...');
+    const baseURL = screen.getByPlaceholderText('https://api.deepseek.com');
+    expect(baseURL).toHaveValue('https://api.deepseek.com');
+    fireEvent.change(key, { target: { value: 'ds-key' } });
+    fireEvent.change(baseURL, { target: { value: 'https://api.deepseek.com/v1' } });
+
+    const card = screen.getByRole('heading', { name: '联网搜索（web_search skill）' }).parentElement!.parentElement!;
+    await act(async () => user.click(within(card).getByRole('button', { name: '测试连接' })));
+    await waitFor(() => expect(testWebSearchConnection).toHaveBeenCalledWith(expect.objectContaining({
+      provider: 'deepseek',
+      deepseek_api_key: 'ds-key',
+      deepseek_base_url: 'https://api.deepseek.com/v1',
+    })));
+
+    const save = within(card).getByRole('button', { name: '保存' });
+    await waitFor(() => expect(save).toBeEnabled());
+    await act(async () => user.click(save));
+    await waitFor(() => expect(saveWebSearchConfiguration).toHaveBeenCalledWith(expect.objectContaining({
+      provider: 'deepseek',
+      deepseek_api_key: 'ds-key',
+      deepseek_base_url: 'https://api.deepseek.com/v1',
+    })));
   });
 
   it('keeps shared log actions ordered and exposes device checks for both backends', async () => {

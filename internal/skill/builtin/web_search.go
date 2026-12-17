@@ -22,9 +22,10 @@ func init() { skill.Register(WebSearch) }
 // the skill package depending on the manager-side model package
 // (layering rule, see TavilyKeyResolver comment).
 const (
-	providerSearxng = "searxng"
-	providerTavily  = "tavily"
-	providerBrave   = "brave"
+	providerSearxng  = "searxng"
+	providerTavily   = "tavily"
+	providerBrave    = "brave"
+	providerDeepSeek = "deepseek"
 )
 
 // defaultSearxngURL is the docker-internal address the SearXNG service
@@ -32,6 +33,10 @@ const (
 // resolver is wired (e.g. unit tests) or when the operator left the
 // URL row empty.
 const defaultSearxngURL = "http://searxng:8080"
+
+// defaultDeepSeekBaseURL is the public DeepSeek API origin. The Search API
+// lives at /v1/tools/search (see DeepSeek API docs: 网页搜索与抓取).
+const defaultDeepSeekBaseURL = "https://api.deepseek.com"
 
 // WebSearch is the manager-side singleton instance — exported so
 // cmd/main.go can call SetWebSearchConfigResolver / SetHTTPClient at
@@ -53,7 +58,7 @@ var WebSearch = &webSearchSkill{
 // cache-backed (Service does this) so the round-trip is cheap.
 type WebSearchConfigResolver interface {
 	// Provider returns the user-selected backend ("searxng" | "tavily"
-	// | "brave"). Unknown / empty values are treated as "searxng".
+	// | "brave" | "deepseek"). Unknown / empty values are treated as "searxng".
 	Provider(ctx context.Context) string
 	// SearxngURL returns the SearXNG base URL (no trailing slash).
 	// Empty falls back to defaultSearxngURL.
@@ -62,6 +67,11 @@ type WebSearchConfigResolver interface {
 	TavilyAPIKey(ctx context.Context) string
 	// BraveAPIKey returns the Brave Search key, "" when unset.
 	BraveAPIKey(ctx context.Context) string
+	// DeepSeekAPIKey returns the DeepSeek API key, "" when unset.
+	DeepSeekAPIKey(ctx context.Context) string
+	// DeepSeekBaseURL returns the DeepSeek API base URL (no trailing slash).
+	// Empty falls back to defaultDeepSeekBaseURL.
+	DeepSeekBaseURL(ctx context.Context) string
 }
 
 // TavilyKeyResolver is the legacy subset of WebSearchConfigResolver
@@ -116,7 +126,9 @@ func (l legacyTavilyResolver) TavilyAPIKey(ctx context.Context) string {
 	}
 	return l.inner.TavilyAPIKey(ctx)
 }
-func (l legacyTavilyResolver) BraveAPIKey(_ context.Context) string { return "" }
+func (l legacyTavilyResolver) BraveAPIKey(_ context.Context) string     { return "" }
+func (l legacyTavilyResolver) DeepSeekAPIKey(_ context.Context) string  { return "" }
+func (l legacyTavilyResolver) DeepSeekBaseURL(_ context.Context) string { return "" }
 
 // SetWebSearchHTTPClient is a test seam for injecting an httptest server
 // roundtripper or a fake client. nil resets to the default 30s client.
@@ -163,7 +175,7 @@ func (s *webSearchSkill) Metadata() skill.Metadata {
 	return skill.Metadata{
 		Key:         "web_search",
 		Name:        "联网搜索",
-		Description: "Search the public web and return top results with title + url + snippet. Check status and engine_failures: failed is not no_results; partial results remain usable. Cite returned URLs, prefer official sources, and use context to disambiguate short acronyms. Do not claim no public information exists after a failed search. Default provider is SearXNG (self-hosted, zero-key); operators may switch to Tavily or Brave Search via Settings → Integrations. When the provider supports it (Tavily) an auto-generated `answer` field is also returned.",
+		Description: "Search the public web and return top results with title + url + snippet. Check status and engine_failures: failed is not no_results; partial results remain usable. Cite returned URLs, prefer official sources, and use context to disambiguate short acronyms. Do not claim no public information exists after a failed search. Default provider is SearXNG (self-hosted, zero-key); operators may switch to Tavily, Brave Search, or DeepSeek Search API via Settings → Integrations. When the provider supports it (Tavily) an auto-generated `answer` field is also returned.",
 		Class:       skill.ClassSafe,
 		Scope:       skill.ScopeManager,
 		Category:    "web",
@@ -186,7 +198,7 @@ func (s *webSearchSkill) Metadata() skill.Metadata {
 			}},
 			{Name: "provider", Param: skill.Param{
 				Type: "enum", Default: "",
-				Enum: []string{"", providerSearxng, providerTavily, providerBrave},
+				Enum: []string{"", providerSearxng, providerTavily, providerBrave, providerDeepSeek},
 				Desc: "强制使用哪个 provider；留空 = 走系统设置选择",
 			}},
 		},
@@ -274,6 +286,17 @@ func (s *webSearchSkill) Execute(ctx context.Context, params json.RawMessage) (j
 	}
 
 	return s.searchWithPolicy(ctx, client, resolver, provider, tavilyURL, braveURL, p)
+}
+
+func deepSeekSearchEndpoint(baseURL string) string {
+	base := strings.TrimRight(strings.TrimSpace(baseURL), "/")
+	if base == "" {
+		base = defaultDeepSeekBaseURL
+	}
+	if strings.HasSuffix(base, "/v1") {
+		return base + "/tools/search"
+	}
+	return base + "/v1/tools/search"
 }
 
 // ---- SearXNG sub-fn -------------------------------------------------
@@ -574,6 +597,97 @@ type braveResponse struct {
 			Age         string `json:"age"`
 		} `json:"results"`
 	} `json:"web"`
+}
+
+// ---- DeepSeek Search sub-fn -----------------------------------------
+
+// searchDeepSeek calls DeepSeek's standalone Search API:
+// POST {base}/v1/tools/search with Bearer auth. Results carry both a
+// short `snippet` (for UI) and a longer `summary` (written for models);
+// we prefer summary for the model-facing Snippet field.
+func (s *webSearchSkill) searchDeepSeek(
+	ctx context.Context,
+	client *http.Client,
+	resolver WebSearchConfigResolver,
+	p webSearchParams,
+) (json.RawMessage, error) {
+	apiKey := ""
+	baseURL := ""
+	if resolver != nil {
+		apiKey = strings.TrimSpace(resolver.DeepSeekAPIKey(ctx))
+		baseURL = resolver.DeepSeekBaseURL(ctx)
+	}
+	if apiKey == "" {
+		return json.Marshal(webSearchResponse{
+			Provider:      providerDeepSeek,
+			SkippedReason: "DeepSeek API key 未配置。前往 设置 → 集成 → 联网搜索 选择 DeepSeek 并填入 API key，或改用默认的 SearXNG。",
+			Results:       []WebSearchResult{},
+		})
+	}
+
+	body, _ := json.Marshal(map[string]any{
+		"query":        p.Query,
+		"count":        p.MaxResults,
+		"need_content": false,
+	})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, deepSeekSearchEndpoint(baseURL), bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("web_search: build deepseek request: %w", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+apiKey)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("web_search: DeepSeek transport: %w", safeSearchError(err))
+	}
+	defer resp.Body.Close()
+	respBody, readErr := io.ReadAll(io.LimitReader(resp.Body, 4*1024*1024+1))
+	if readErr != nil {
+		return nil, fmt.Errorf("web_search: read response: %w", readErr)
+	}
+	if len(respBody) > 4*1024*1024 {
+		return nil, errors.New("web_search: response exceeds 4 MiB")
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("web_search: DeepSeek returned HTTP %d", resp.StatusCode)
+	}
+
+	var dr deepSeekSearchResponse
+	if err := json.Unmarshal(respBody, &dr); err != nil {
+		return nil, fmt.Errorf("web_search: decode DeepSeek response: %w", err)
+	}
+	out := webSearchResponse{
+		Provider: providerDeepSeek,
+		Results:  make([]WebSearchResult, 0, len(dr.Results)),
+	}
+	for _, r := range dr.Results {
+		snippet := r.Summary
+		if snippet == "" {
+			snippet = r.Snippet
+		}
+		out.Results = append(out.Results, WebSearchResult{
+			Title:         r.Title,
+			URL:           r.URL,
+			Snippet:       snippet,
+			PublishedDate: r.Date,
+		})
+	}
+	return json.Marshal(out)
+}
+
+// deepSeekSearchResponse is the subset of DeepSeek's Search API response
+// we consume. `date` is RFC 3339 UTC or null; `summary` is the long
+// model-facing abstract, `snippet` the short UI-facing one.
+type deepSeekSearchResponse struct {
+	Results []struct {
+		Title   string `json:"title"`
+		URL     string `json:"url"`
+		Snippet string `json:"snippet"`
+		Summary string `json:"summary"`
+		Date    string `json:"date"`
+	} `json:"results"`
 }
 
 // ---- shared helpers ------------------------------------------------

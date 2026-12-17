@@ -1,6 +1,7 @@
 package setting
 
 import (
+	"encoding/json"
 	"fmt"
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
 	"net/http"
@@ -53,6 +54,7 @@ func TestSearchSettingsValidateAndResolve(t *testing.T) {
 		valid      bool
 	}{
 		{model.KeyWebSearchFallbackProvider, "brave", true},
+		{model.KeyWebSearchFallbackProvider, "deepseek", true},
 		{model.KeyWebSearchFallbackProvider, "unknown", false},
 		{model.KeySearxngEngines, "360search,sogou", true},
 		{model.KeySearxngEngines, "bing&other=1", false},
@@ -67,7 +69,7 @@ func TestSearchSettingsValidateAndResolve(t *testing.T) {
 		}
 	}
 	per, total = resolver.SearchTimeouts(t.Context())
-	if per != 30*time.Second || total != 60*time.Second || resolver.FallbackProvider(t.Context()) != "brave" {
+	if per != 30*time.Second || total != 60*time.Second || resolver.FallbackProvider(t.Context()) != "deepseek" {
 		t.Fatal("saved policy not used")
 	}
 }
@@ -90,7 +92,68 @@ func TestSearchConfigurationSaveRejectsFailedBackupWithoutPartialWrites(t *testi
 	if _, _, err := p.ValidateAndSaveConfiguration(t.Context(), in); err != nil {
 		t.Fatal(err)
 	}
-	if rows, err := svc.List(t.Context(), model.CategoryWebSearch); err != nil || len(rows) != 8 {
+	if rows, err := svc.List(t.Context(), model.CategoryWebSearch); err != nil || len(rows) != 10 {
 		t.Fatal("configuration not saved atomically")
+	}
+}
+
+func TestDeepSeekSearchProbeAndSave(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/v1/tools/search" {
+			t.Fatalf("unexpected request %s %s", r.Method, r.URL.Path)
+		}
+		if r.Header.Get("Authorization") != "Bearer ds-key" {
+			t.Fatalf("Authorization=%q", r.Header.Get("Authorization"))
+		}
+		var body struct {
+			Query string `json:"query"`
+			Count int    `json:"count"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatal(err)
+		}
+		if body.Query != "Kubernetes" || body.Count != 1 {
+			t.Fatalf("probe body=%+v", body)
+		}
+		fmt.Fprint(w, `{"results":[{"title":"Kubernetes","url":"https://kubernetes.io","summary":"overview"}]}`)
+	}))
+	defer srv.Close()
+
+	probe := NewWebSearchProbe(nil)
+	provider, sample, err := probe.ProbeConfiguration(t.Context(), WebSearchProbeInput{
+		Provider: "deepseek", DeepSeekAPIKey: "ds-key", DeepSeekBaseURL: srv.URL,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if provider != "deepseek" || sample != "Kubernetes" {
+		t.Fatalf("provider=%q sample=%q", provider, sample)
+	}
+	if _, _, err := probe.ProbeConfiguration(t.Context(), WebSearchProbeInput{
+		Provider: "deepseek", DeepSeekBaseURL: srv.URL,
+	}); err == nil || !strings.Contains(strings.ToLower(err.Error()), "deepseek api key") {
+		t.Fatalf("missing key error=%v", err)
+	}
+
+	svc := New(newFakeRepo(), nil)
+	saver := NewWebSearchProbe(NewWebSearchResolver(svc))
+	if _, _, err := saver.ValidateAndSaveConfiguration(t.Context(), WebSearchProbeInput{
+		Provider: "deepseek", DeepSeekAPIKey: "ds-key", DeepSeekBaseURL: srv.URL,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := svc.List(t.Context(), model.CategoryWebSearch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]bool{}
+	for _, row := range rows {
+		got[row.Key] = row.Sensitive
+	}
+	if sensitive, ok := got[model.KeyDeepSeekSearchAPIKey]; !ok || !sensitive {
+		t.Fatal("deepseek api key not saved as sensitive")
+	}
+	if _, ok := got[model.KeyDeepSeekSearchBaseURL]; !ok {
+		t.Fatal("deepseek base url not saved")
 	}
 }

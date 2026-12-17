@@ -23,10 +23,12 @@ func (s stubKeyResolver) TavilyAPIKey(_ context.Context) string { return s.key }
 // WebSearchConfigResolver. Each field maps to one resolver method;
 // providerOverride lets tests pin a specific backend.
 type stubConfigResolver struct {
-	provider    string
-	searxngURL  string
-	tavilyKey   string
-	braveKey    string
+	provider        string
+	searxngURL      string
+	tavilyKey       string
+	braveKey        string
+	deepseekKey     string
+	deepseekBaseURL string
 }
 
 func (s stubConfigResolver) Provider(_ context.Context) string {
@@ -41,8 +43,12 @@ func (s stubConfigResolver) SearxngURL(_ context.Context) string {
 	}
 	return s.searxngURL
 }
-func (s stubConfigResolver) TavilyAPIKey(_ context.Context) string { return s.tavilyKey }
-func (s stubConfigResolver) BraveAPIKey(_ context.Context) string  { return s.braveKey }
+func (s stubConfigResolver) TavilyAPIKey(_ context.Context) string   { return s.tavilyKey }
+func (s stubConfigResolver) BraveAPIKey(_ context.Context) string    { return s.braveKey }
+func (s stubConfigResolver) DeepSeekAPIKey(_ context.Context) string { return s.deepseekKey }
+func (s stubConfigResolver) DeepSeekBaseURL(_ context.Context) string {
+	return s.deepseekBaseURL
+}
 
 // resetWebSearch puts the package singleton back into a known state
 // after a test mutates it. Subtests that override the resolver /
@@ -565,5 +571,108 @@ func TestWebSearch_Brave_NoKey_ReturnsSkippedReason(t *testing.T) {
 	}
 	if resp.Provider != providerBrave {
 		t.Errorf("provider=%q, want brave", resp.Provider)
+	}
+}
+
+// TestWebSearch_DeepSeek_HappyPath verifies DeepSeek Search API dispatch:
+// POST /v1/tools/search with Bearer auth, count and need_content fields,
+// and results[].summary/snippet/date mapping.
+func TestWebSearch_DeepSeek_HappyPath(t *testing.T) {
+	defer resetWebSearch()
+
+	var capturedAuth string
+	var captured map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			t.Errorf("method=%s, want POST", r.Method)
+		}
+		if r.URL.Path != "/v1/tools/search" {
+			t.Errorf("path=%q, want /v1/tools/search", r.URL.Path)
+		}
+		capturedAuth = r.Header.Get("Authorization")
+		body, _ := io.ReadAll(r.Body)
+		if err := json.Unmarshal(body, &captured); err != nil {
+			t.Errorf("decode request: %v", err)
+		}
+		_, _ = w.Write([]byte(`{
+			"results": [
+				{"title":"DeepSeek Search","url":"https://api-docs.deepseek.com/guides/search","snippet":"short","summary":"long model summary","date":"2026-06-01T00:00:00+00:00"},
+				{"title":"Short Only","url":"https://example.com/short","snippet":"only snippet"}
+			]
+		}`))
+	}))
+	defer srv.Close()
+
+	SetWebSearchConfigResolver(stubConfigResolver{provider: providerDeepSeek, deepseekKey: "ds-key", deepseekBaseURL: srv.URL})
+	SetWebSearchHTTPClient(srv.Client())
+
+	out, err := WebSearch.Execute(context.Background(),
+		json.RawMessage(`{"query":"DeepSeek search api","max_results":5}`))
+	if err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	if capturedAuth != "Bearer ds-key" {
+		t.Errorf("Authorization=%q, want Bearer ds-key", capturedAuth)
+	}
+	if captured["query"] != "DeepSeek search api" || captured["count"].(float64) != 5 {
+		t.Errorf("request body=%v", captured)
+	}
+	if captured["need_content"] != false {
+		t.Errorf("need_content=%v, want false", captured["need_content"])
+	}
+
+	var resp webSearchResponse
+	if err := json.Unmarshal(out, &resp); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if resp.Provider != providerDeepSeek {
+		t.Errorf("provider=%q, want deepseek", resp.Provider)
+	}
+	if len(resp.Results) != 2 {
+		t.Fatalf("results=%d, want 2", len(resp.Results))
+	}
+	if resp.Results[0].Title != "DeepSeek Search" || resp.Results[0].URL != "https://api-docs.deepseek.com/guides/search" {
+		t.Errorf("first result mis-mapped: %+v", resp.Results[0])
+	}
+	if resp.Results[0].Snippet != "long model summary" {
+		t.Errorf("summary should take precedence, got %q", resp.Results[0].Snippet)
+	}
+	if resp.Results[0].PublishedDate != "2026-06-01T00:00:00+00:00" {
+		t.Errorf("date not mapped: %q", resp.Results[0].PublishedDate)
+	}
+	if resp.Results[1].Snippet != "only snippet" {
+		t.Errorf("snippet fallback broken: %q", resp.Results[1].Snippet)
+	}
+}
+
+func TestWebSearch_DeepSeek_BaseURLWithV1AndNoKey(t *testing.T) {
+	defer resetWebSearch()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/tools/search" {
+			t.Errorf("path=%q, want /v1/tools/search", r.URL.Path)
+		}
+		_, _ = w.Write([]byte(`{"results":[]}`))
+	}))
+	defer srv.Close()
+
+	SetWebSearchConfigResolver(stubConfigResolver{provider: providerDeepSeek, deepseekKey: "k", deepseekBaseURL: srv.URL + "/v1/"})
+	SetWebSearchHTTPClient(srv.Client())
+	if _, err := WebSearch.Execute(context.Background(), json.RawMessage(`{"query":"x"}`)); err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+
+	SetWebSearchConfigResolver(stubConfigResolver{provider: providerDeepSeek, deepseekKey: ""})
+	out, err := WebSearch.Execute(context.Background(), json.RawMessage(`{"query":"x"}`))
+	if err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	var resp webSearchResponse
+	_ = json.Unmarshal(out, &resp)
+	if !strings.Contains(resp.SkippedReason, "DeepSeek") {
+		t.Fatalf("skipped_reason should mention DeepSeek, got %q", resp.SkippedReason)
+	}
+	if resp.Provider != providerDeepSeek {
+		t.Errorf("provider=%q, want deepseek", resp.Provider)
 	}
 }
