@@ -19,6 +19,7 @@ import (
 
 	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/alertbinding"
 	store "github.com/abelit/nexus-hilbert/internal/manager/data/alertbinding/store"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alertbinding"
 	server "github.com/abelit/nexus-hilbert/internal/manager/server/alertbinding"
 	svc "github.com/abelit/nexus-hilbert/internal/manager/service/alertbinding"
 	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
@@ -373,6 +374,47 @@ func TestSyncEndpointRequiresMachineScope(t *testing.T) {
 	handler.Register(bare)
 	if rec := doSyncRequest(t, bare, "", ""); rec.Code != http.StatusForbidden {
 		t.Fatalf("no-claims status = %d body=%s, want 403", rec.Code, rec.Body)
+	}
+}
+
+func TestSyncEndpointReturns500OnCorruptStoredDefinition(t *testing.T) {
+	router, _, service, repo, signer := newSyncTestRouter(t)
+	seedSyncData(t, service, repo)
+	token := signSyncToken(t, signer, auth.Claims{
+		UserID: 42, Role: "user", Kind: "api", Scopes: []string{"alert-bindings:read"},
+	})
+
+	// Sanity check: the healthy snapshot still returns 200 with a JSON body.
+	healthy := doSyncRequest(t, router, token, "")
+	if healthy.Code != http.StatusOK {
+		t.Fatalf("healthy sync status = %d body=%s", healthy.Code, healthy.Body)
+	}
+	if !json.Valid(healthy.Body.Bytes()) {
+		t.Fatalf("healthy sync body is not JSON: %s", healthy.Body)
+	}
+
+	if err := repo.DB().Model(&model.Version{}).
+		Where("binding_key = ? AND version = ?", "prod-alerts", 1).
+		Update("definition_json", "{corrupt").Error; err != nil {
+		t.Fatalf("corrupt stored definition: %v", err)
+	}
+
+	rec := doSyncRequest(t, router, token, "")
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("corrupt sync status = %d body=%s, want 500", rec.Code, rec.Body)
+	}
+	if etag := rec.Header().Get("ETag"); etag != "" {
+		t.Fatalf("corrupt sync ETag = %q, want empty", etag)
+	}
+	var envelope struct {
+		Error string `json:"error"`
+		Code  string `json:"code"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &envelope); err != nil {
+		t.Fatalf("corrupt sync body = %q, want JSON error envelope: %v", rec.Body.String(), err)
+	}
+	if envelope.Error == "" || envelope.Code != "internal" {
+		t.Fatalf("corrupt sync envelope = %+v, want error and code internal", envelope)
 	}
 }
 

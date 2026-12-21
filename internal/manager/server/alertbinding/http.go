@@ -293,13 +293,21 @@ func (h *Handler) syncBindings(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	// Marshal before setting ETag or writing headers so a malformed stored
+	// definition surfaces as a 500 error envelope rather than a 200 with an
+	// empty or partial body.
+	payload, err := marshalJSON(snapshot)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
 	etag := `"` + strconv.FormatInt(snapshot.Revision, 10) + `"`
 	w.Header().Set("ETag", etag)
 	if ifNoneMatchMatches(r.Header.Get("If-None-Match"), etag) {
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
-	writeJSON(w, http.StatusOK, snapshot)
+	writeJSONPayload(w, http.StatusOK, payload)
 }
 
 func ifNoneMatchMatches(header, etag string) bool {
@@ -376,13 +384,30 @@ type errorBody struct {
 	Errors []model.FieldError `json:"errors,omitempty"`
 }
 
-func writeJSON(w http.ResponseWriter, status int, body any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
+func marshalJSON(body any) ([]byte, error) {
 	if body == nil {
+		return nil, nil
+	}
+	return json.Marshal(body)
+}
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	payload, err := marshalJSON(body)
+	if err != nil {
+		writeErr(w, err)
 		return
 	}
-	_ = json.NewEncoder(w).Encode(body)
+	writeJSONPayload(w, status, payload)
+}
+
+func writeJSONPayload(w http.ResponseWriter, status int, payload []byte) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if len(payload) == 0 {
+		return
+	}
+	payload = append(payload, '\n')
+	_, _ = w.Write(payload)
 }
 
 func writeErr(w http.ResponseWriter, err error) {
