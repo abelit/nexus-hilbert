@@ -40,17 +40,27 @@ func NewHandler(s *svc.Service, log *slog.Logger) *Handler {
 
 // Register attaches routes:
 //
-//	GET    /v1/observability/ci-links                    (admin)
-//	PUT    /v1/observability/ci-links/{provider}/{typeId} (admin)
-//	DELETE /v1/observability/ci-links/{provider}/{typeId} (admin)
-//	POST   /v1/observability/ci-links/preview             (admin)
-//	GET    /v1/observability/ci-types/{typeId}/linkage    (any auth)
-//	GET    /v1/observability/ci/{ciId}/grafana            (any auth)
-//	GET    /v1/observability/ci/{ciId}/alerts             (any auth)
+//	GET    /v1/observability/ci-links                          (admin)
+//	POST   /v1/observability/ci-links                          (admin)
+//	PUT    /v1/observability/ci-links/{id}                     (admin)
+//	DELETE /v1/observability/ci-links/{id}                     (admin)
+//	PUT    /v1/observability/ci-links/{provider}/{typeId}      (admin, legacy default link)
+//	DELETE /v1/observability/ci-links/{provider}/{typeId}      (admin, legacy default link)
+//	GET    /v1/observability/ci-links/options/grafana-vars     (admin)
+//	GET    /v1/observability/ci-links/options/prom-labels      (admin)
+//	POST   /v1/observability/ci-links/preview                  (admin)
+//	GET    /v1/observability/ci-types/{typeId}/linkage         (any auth)
+//	GET    /v1/observability/ci/{ciId}/grafana                 (any auth)
+//	GET    /v1/observability/ci/{ciId}/alerts                  (any auth)
 func (h *Handler) Register(r chi.Router) {
 	r.Get("/v1/observability/ci-links", h.listLinks)
+	r.Post("/v1/observability/ci-links", h.createLink)
+	r.Put("/v1/observability/ci-links/{id}", h.updateLink)
+	r.Delete("/v1/observability/ci-links/{id}", h.deleteLinkByID)
 	r.Put("/v1/observability/ci-links/{provider}/{typeId}", h.saveLink)
 	r.Delete("/v1/observability/ci-links/{provider}/{typeId}", h.deleteLink)
+	r.Get("/v1/observability/ci-links/options/grafana-vars", h.grafanaDashboardVars)
+	r.Get("/v1/observability/ci-links/options/prom-labels", h.promLabels)
 	r.Post("/v1/observability/ci-links/preview", h.previewLink)
 	r.Get("/v1/observability/ci-types/{typeId}/linkage", h.linkage)
 	r.Get("/v1/observability/ci/{ciId}/grafana", h.ciGrafana)
@@ -93,9 +103,114 @@ func (h *Handler) saveLink(w http.ResponseWriter, r *http.Request) {
 	auditmw.SetAuditEvent(r, bizaudit.Event{
 		Action: auditmodel.ActionSettingUpdate, ResourceType: auditmodel.ResourceSetting,
 		ResourceID: provider + "/" + strconv.FormatUint(typeID, 10), Status: auditmodel.StatusSuccess,
-		Payload: map[string]any{"provider": provider, "ci_type_id": typeID, "enabled": view.Enabled},
+		Payload: map[string]any{"provider": provider, "ci_type_id": typeID, "enabled": view.Enabled, "link_id": view.ID},
 	})
 	writeJSON(w, http.StatusOK, view)
+}
+
+func (h *Handler) createLink(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireAdmin(w, r); !ok {
+		return
+	}
+	var body struct {
+		Provider string `json:"provider"`
+		CITypeID uint64 `json:"ci_type_id"`
+		biz.LinkInput
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	view, err := h.svc.CreateLink(r.Context(), body.Provider, body.CITypeID, body.LinkInput)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	auditmw.SetAuditEvent(r, bizaudit.Event{
+		Action: auditmodel.ActionSettingUpdate, ResourceType: auditmodel.ResourceSetting,
+		ResourceID: body.Provider + "/" + strconv.FormatUint(view.ID, 10), Status: auditmodel.StatusSuccess,
+		Payload: map[string]any{"provider": body.Provider, "ci_type_id": view.CITypeID, "enabled": view.Enabled, "link_id": view.ID},
+	})
+	writeJSON(w, http.StatusCreated, view)
+}
+
+func (h *Handler) updateLink(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireAdmin(w, r); !ok {
+		return
+	}
+	id, err := pathID(w, r, "id")
+	if err != nil {
+		return
+	}
+	var in biz.LinkInput
+	if !decode(w, r, &in) {
+		return
+	}
+	view, err := h.svc.UpdateLink(r.Context(), id, in)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	auditmw.SetAuditEvent(r, bizaudit.Event{
+		Action: auditmodel.ActionSettingUpdate, ResourceType: auditmodel.ResourceSetting,
+		ResourceID: view.Provider + "/" + strconv.FormatUint(view.ID, 10), Status: auditmodel.StatusSuccess,
+		Payload: map[string]any{"provider": view.Provider, "ci_type_id": view.CITypeID, "enabled": view.Enabled, "link_id": view.ID},
+	})
+	writeJSON(w, http.StatusOK, view)
+}
+
+func (h *Handler) deleteLinkByID(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireAdmin(w, r); !ok {
+		return
+	}
+	id, err := pathID(w, r, "id")
+	if err != nil {
+		return
+	}
+	if err := h.svc.DeleteLinkByID(r.Context(), id); err != nil {
+		writeErr(w, err)
+		return
+	}
+	auditmw.SetAuditEvent(r, bizaudit.Event{
+		Action: auditmodel.ActionSettingDelete, ResourceType: auditmodel.ResourceSetting,
+		ResourceID: strconv.FormatUint(id, 10), Status: auditmodel.StatusSuccess,
+		Payload: map[string]any{"link_id": id},
+	})
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) grafanaDashboardVars(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireAdmin(w, r); !ok {
+		return
+	}
+	connectionID, err := queryID(r.URL.Query().Get("connection_id"), "connection_id")
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	uid := strings.TrimSpace(r.URL.Query().Get("uid"))
+	names, err := h.svc.DashboardVars(r.Context(), connectionID, uid)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": names, "total": len(names)})
+}
+
+func (h *Handler) promLabels(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireAdmin(w, r); !ok {
+		return
+	}
+	connectionID, err := queryID(r.URL.Query().Get("connection_id"), "connection_id")
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	labels, err := h.svc.PromLabels(r.Context(), connectionID)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": labels, "total": len(labels)})
 }
 
 func (h *Handler) deleteLink(w http.ResponseWriter, r *http.Request) {
@@ -218,6 +333,18 @@ func pathID(w http.ResponseWriter, r *http.Request, param string) (uint64, error
 		err := errors.Join(errs.ErrInvalid, errors.New(param+" must be a positive integer"))
 		writeErr(w, err)
 		return 0, err
+	}
+	return id, nil
+}
+
+func queryID(raw, name string) (uint64, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return 0, nil
+	}
+	id, err := strconv.ParseUint(raw, 10, 64)
+	if err != nil {
+		return 0, errors.Join(errs.ErrInvalid, errors.New(name+" must be a non-negative integer"))
 	}
 	return id, nil
 }

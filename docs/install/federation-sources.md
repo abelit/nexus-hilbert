@@ -61,9 +61,17 @@
      外部凭据由 `secretbox` 加密；被 CI 链接引用的连接不能删除（返回 409）。
    - Grafana 与 Prometheus 各有一张完整卡片：连接、平台内部配置和监控链接在同一张卡片内完成。
    - 链接对话框选择「平台内部」或某个已启用的外部连接。
-   - Grafana：CI 类型 → Dashboard UID / slug / 变量映射；深链由浏览器用所选连接的根地址组合。
-   - Prometheus：CI 类型 → 标签映射 + 额外 matcher；只展示所选连接匹配的活动告警。
-   - 「预览」需要一个真实 CI ID；CMDB 不可达时允许直接填写数字 CI 类型 ID。
+   - 每个 CI 类型可配置多条链接，按「匹配条件」（CI 实例属性 `eq`/`ne`/`regex`，多条全部满足）和
+     优先级（数字越小越先）路由，命中第一条启用的链接；未填条件的链接作为该类型默认兜底，每个
+     CI 类型每种 provider 最多一条默认链接。实例未命中任何规则时返回 `no_matching_link`。
+   - Grafana：链接 → Dashboard UID / slug / 变量映射；变量映射的来源可选 CI 属性或固定值
+     （如主题 `dark`），目标可从所选连接对应看板的变量名中选择，也可手输。深链由浏览器用所选
+     连接的根地址组合，固定值同样以 `var-<name>=<value>` 传入。`open_mode=embed` 时，CMDB 实例
+     详情「监控」页签通过 iframe 内嵌仪表盘；外部 Grafana 需开启 `allow_embedding=true`，且浏览器
+     需已登录 Grafana 或该 Grafana 配置匿名 Viewer 只读访问。
+   - Prometheus：链接 → 标签映射 + 额外 matcher；标签来源可从 CI 类型属性中选择，目标可从
+     Prometheus 标签列表中选择；只展示所选连接匹配的活动告警。固定标签过滤用额外 matcher。
+   - 「预览」需要一个真实 CI ID，并返回条件是否命中；CMDB 不可达时允许直接填写数字 CI 类型 ID。
 5. **使用**
    - `/alerts` →「外部告警」tab：范围、时间窗、状态/级别/关键字、统计、CSV/JSON 导出。
    - `/tickets`：工单管理 → 事件中心；ITSM 状态按 `form_data.instanceStatus` 过滤。
@@ -93,7 +101,7 @@
 ## 不包含
 
 - 不导入 Cantor 的 `common_data` 配置；需要重新录入。
-- 不提供 Grafana 反向代理或多连接；不做 Grafana 内嵌渲染（`open_mode=embed` 已存储，待运维启用
-  Grafana 嵌入后再接入）。
+- 不提供 Grafana 反向代理或多连接；`open_mode=embed` 只通过前端 iframe 直接加载所选连接的地址，
+  不代管 Grafana 登录态。
 - 不回写上游（无 ack/关闭），不做本地告警/工单同步；这些需要单独的 ADR。
 - 不在 Hilbert 保存宜搭凭据；binding 只引用 Morse 配置中的 `target.app` 名称。

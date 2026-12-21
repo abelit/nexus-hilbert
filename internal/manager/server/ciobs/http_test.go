@@ -32,9 +32,19 @@ func (c testCMDB) GetInstance(context.Context, uint64) (*federationbiz.CMDBInsta
 	return c.instance, nil
 }
 
-type testProm struct{ alerts []promquery.Alert }
+type testProm struct {
+	alerts []promquery.Alert
+	labels []string
+}
 
 func (p testProm) Alerts(context.Context) ([]promquery.Alert, error) { return p.alerts, nil }
+func (p testProm) Labels(context.Context) ([]string, error)          { return p.labels, nil }
+
+type testDashboard struct{}
+
+func (testDashboard) FetchDashboardJSON(context.Context, string) ([]byte, error) {
+	return []byte(`{"dashboard":{"templating":{"list":[{"name":"host"},{"name":"theme"}]}}}`), nil
+}
 
 type testToggles struct{ values map[string]string }
 
@@ -68,12 +78,16 @@ func newRouter(t *testing.T, role string) (*chi.Mux, *ciobsservice.Service) {
 	uc := ciobsbiz.NewUsecase(
 		ciobsdata.NewRepo(db),
 		testCMDB{instance: &federationbiz.CMDBInstance{ID: 7, TypeID: 3, Values: map[string]any{"hostname": "web-1"}}},
-		testProm{alerts: []promquery.Alert{
-			{Labels: map[string]string{"host": "web-1", "severity": "critical"}, State: "firing"},
-		}},
+		testProm{
+			alerts: []promquery.Alert{
+				{Labels: map[string]string{"host": "web-1", "severity": "critical"}, State: "firing"},
+			},
+			labels: []string{"host", "severity"},
+		},
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 	)
 	uc.SetCrypto(testCrypto{})
+	uc.SetGlobalDashboardReader(testDashboard{})
 	uc.SetPlatformToggles(&testToggles{values: map[string]string{}})
 	service := ciobsservice.New(uc)
 	handler := ciobsserver.NewHandler(service, slog.New(slog.NewTextHandler(io.Discard, nil)))
@@ -260,4 +274,125 @@ func TestPlatformConnectionCanBeToggled(t *testing.T) {
 
 func formatID(id uint64) string {
 	return strconv.FormatUint(id, 10)
+}
+
+func TestLinkCRUDByIDAndLegacyCompat(t *testing.T) {
+	admin, _ := newRouter(t, "admin")
+	rec := do(t, admin, http.MethodPost, "/v1/observability/ci-links", map[string]any{
+		"provider": "grafana", "ci_type_id": 3, "dashboard_uid": "linux", "priority": 20,
+		"conditions":  []map[string]any{{"attribute": "os", "op": "eq", "value": "linux"}},
+		"var_mapping": []map[string]any{{"value": "dark", "var_name": "theme"}},
+	})
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create status = %d body=%s", rec.Code, rec.Body)
+	}
+	created := decode[ciobsbiz.LinkView](t, rec)
+	if created.ID == 0 || created.Priority != 20 || len(created.Conditions) != 1 {
+		t.Fatalf("created = %+v", created)
+	}
+
+	rec = do(t, admin, http.MethodPost, "/v1/observability/ci-links", map[string]any{
+		"provider": "grafana", "ci_type_id": 3, "dashboard_uid": "default",
+	})
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create default status = %d body=%s", rec.Code, rec.Body)
+	}
+	defaultLink := decode[ciobsbiz.LinkView](t, rec)
+
+	rec = do(t, admin, http.MethodPost, "/v1/observability/ci-links", map[string]any{
+		"provider": "grafana", "ci_type_id": 3, "dashboard_uid": "second-default",
+	})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("second default status = %d body=%s", rec.Code, rec.Body)
+	}
+
+	rec = do(t, admin, http.MethodPut, "/v1/observability/ci-links/"+formatID(created.ID), map[string]any{
+		"dashboard_uid": "linux-2", "priority": 10,
+		"conditions": []map[string]any{{"attribute": "os", "op": "eq", "value": "linux"}},
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("update status = %d body=%s", rec.Code, rec.Body)
+	}
+	updated := decode[ciobsbiz.LinkView](t, rec)
+	if updated.ID != created.ID || updated.DashboardUID != "linux-2" || updated.Priority != 10 {
+		t.Fatalf("updated = %+v", updated)
+	}
+
+	// Legacy PUT still updates the default link, not a conditional one.
+	rec = do(t, admin, http.MethodPut, "/v1/observability/ci-links/grafana/3", map[string]any{"dashboard_uid": "default-2"})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("legacy put status = %d body=%s", rec.Code, rec.Body)
+	}
+	if got := decode[ciobsbiz.LinkView](t, rec); got.ID != defaultLink.ID || got.DashboardUID != "default-2" {
+		t.Fatalf("legacy put view = %+v", got)
+	}
+
+	rec = do(t, admin, http.MethodDelete, "/v1/observability/ci-links/"+formatID(created.ID), nil)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("delete status = %d body=%s", rec.Code, rec.Body)
+	}
+	rec = do(t, admin, http.MethodDelete, "/v1/observability/ci-links/"+formatID(created.ID), nil)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("second delete status = %d body=%s", rec.Code, rec.Body)
+	}
+
+	user, _ := newRouter(t, "user")
+	rec = do(t, user, http.MethodPost, "/v1/observability/ci-links", map[string]any{
+		"provider": "grafana", "ci_type_id": 3, "dashboard_uid": "x",
+	})
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("user create status = %d body=%s", rec.Code, rec.Body)
+	}
+}
+
+func TestLinkPreviewConditionNotMatched(t *testing.T) {
+	admin, _ := newRouter(t, "admin")
+	rec := do(t, admin, http.MethodPost, "/v1/observability/ci-links/preview?provider=grafana", map[string]any{
+		"ci_id": 7, "dashboard_uid": "dash",
+		"conditions":  []map[string]any{{"attribute": "hostname", "op": "eq", "value": "other"}},
+		"var_mapping": []map[string]any{{"value": "dark", "var_name": "theme"}},
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("preview status = %d body=%s", rec.Code, rec.Body)
+	}
+	got := decode[ciobsbiz.PreviewResult](t, rec)
+	if got.ConditionMatched || got.Reason != "condition_not_matched" || got.Vars != nil {
+		t.Fatalf("preview = %+v", got)
+	}
+}
+
+func TestLinkOptionsEndpoints(t *testing.T) {
+	admin, _ := newRouter(t, "admin")
+	rec := do(t, admin, http.MethodGet, "/v1/observability/ci-links/options/grafana-vars?connection_id=0&uid=dash", nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("grafana vars status = %d body=%s", rec.Code, rec.Body)
+	}
+	vars := decode[struct {
+		Items []string `json:"items"`
+		Total int      `json:"total"`
+	}](t, rec)
+	if vars.Total != 2 || strings.Join(vars.Items, ",") != "host,theme" {
+		t.Fatalf("grafana vars = %+v", vars)
+	}
+	rec = do(t, admin, http.MethodGet, "/v1/observability/ci-links/options/grafana-vars?uid=", nil)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("missing uid status = %d body=%s", rec.Code, rec.Body)
+	}
+
+	rec = do(t, admin, http.MethodGet, "/v1/observability/ci-links/options/prom-labels?connection_id=0", nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("prom labels status = %d body=%s", rec.Code, rec.Body)
+	}
+	labels := decode[struct {
+		Items []string `json:"items"`
+	}](t, rec)
+	if strings.Join(labels.Items, ",") != "host,severity" {
+		t.Fatalf("prom labels = %+v", labels)
+	}
+
+	user, _ := newRouter(t, "user")
+	rec = do(t, user, http.MethodGet, "/v1/observability/ci-links/options/prom-labels?connection_id=0", nil)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("user options status = %d body=%s", rec.Code, rec.Body)
+	}
 }

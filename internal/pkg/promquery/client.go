@@ -189,6 +189,56 @@ func (c *Client) Alerts(ctx context.Context) ([]Alert, error) {
 	return wrapped.Alerts, nil
 }
 
+// Labels returns the label names known to Prometheus from /api/v1/labels.
+// It uses the same resolver and HTTP client as Alerts so the global auth/TLS
+// settings apply.
+func (c *Client) Labels(ctx context.Context) ([]string, error) {
+	base, rerr := c.base.ResolveBaseURL(ctx)
+	if rerr != nil {
+		return nil, fmt.Errorf("promquery: resolve baseURL: %w", rerr)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/api/v1/labels", nil)
+	if err != nil {
+		return nil, fmt.Errorf("promquery: build labels request: %w", err)
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", "nexus-hilbert-promquery/0.1")
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("promquery: labels: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 8*1024*1024))
+	if err != nil {
+		return nil, fmt.Errorf("promquery: read labels body: %w", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("promquery: labels returned %d: %s", resp.StatusCode, string(body))
+	}
+	var env struct {
+		Status string          `json:"status"`
+		Data   json.RawMessage `json:"data"`
+		Error  string          `json:"error"`
+	}
+	if err := json.Unmarshal(body, &env); err != nil {
+		return nil, fmt.Errorf("promquery: decode labels: %w", err)
+	}
+	if env.Status != "success" {
+		return nil, fmt.Errorf("promquery: labels status=%s error=%s", env.Status, env.Error)
+	}
+	if len(env.Data) == 0 || string(env.Data) == "null" {
+		return []string{}, nil
+	}
+	var labels []string
+	if err := json.Unmarshal(env.Data, &labels); err != nil {
+		return nil, fmt.Errorf("promquery: decode labels data: %w", err)
+	}
+	if labels == nil {
+		return []string{}, nil
+	}
+	return labels, nil
+}
+
 // do builds the GET, decodes the wire envelope, and returns the InstantResult.
 func (c *Client) do(ctx context.Context, path string, q url.Values) (*InstantResult, error) {
 	base, rerr := c.base.ResolveBaseURL(ctx)

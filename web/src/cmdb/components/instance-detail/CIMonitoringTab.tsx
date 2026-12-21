@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ExternalLink, MonitorPlay, RefreshCw } from 'lucide-react';
+import { ExternalLink, Loader2, MonitorPlay, RefreshCw } from 'lucide-react';
 
 import { Button, Chip, EmptyState } from '@/components/ui';
 import { useI18n } from '@/i18n/locale';
@@ -12,6 +12,17 @@ import {
   type PromCI,
 } from '@/api/ciMonitoring';
 
+function buildDashboardURL(base: string, grafana: GrafanaCI): string {
+  const params = new URLSearchParams();
+  params.set('from', 'now-6h');
+  params.set('to', 'now');
+  for (const [key, value] of Object.entries(grafana.vars ?? {})) {
+    if (value) params.set(`var-${key}`, value);
+  }
+  const slug = grafana.slug?.trim() || 'detail';
+  return `${base.replace(/\/+$/, '')}/d/${grafana.uid}/${slug}?${params.toString()}`;
+}
+
 export function CIMonitoringTab({ ciID }: { ciID: number }) {
   const { tr } = useI18n();
   const [grafana, setGrafana] = useState<GrafanaCI | null>(null);
@@ -19,6 +30,7 @@ export function CIMonitoringTab({ ciID }: { ciID: number }) {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
+  const [embedURL, setEmbedURL] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -45,19 +57,30 @@ export function CIMonitoringTab({ ciID }: { ciID: number }) {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    if (!grafana?.configured || !grafana.uid || grafana.open_mode !== 'embed') {
+      setEmbedURL(null);
+      return;
+    }
+    let alive = true;
+    setEmbedURL(null);
+    void (async () => {
+      const base = grafana.root_url?.trim() || await fetchGrafanaRootURL();
+      if (alive) setEmbedURL(buildDashboardURL(base, grafana));
+    })().catch(() => {
+      if (alive) setEmbedURL(null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [grafana]);
+
   async function openDashboard() {
     if (!grafana?.configured || !grafana.uid) return;
     setOpening(true);
     try {
       const base = grafana.root_url?.trim() || await fetchGrafanaRootURL();
-      const params = new URLSearchParams();
-      params.set('from', 'now-6h');
-      params.set('to', 'now');
-      for (const [key, value] of Object.entries(grafana.vars ?? {})) {
-        if (value) params.set(`var-${key}`, value);
-      }
-      const slug = grafana.slug?.trim() || 'detail';
-      await openObservabilityUrl(`${base}/d/${grafana.uid}/${slug}?${params.toString()}`);
+      await openObservabilityUrl(buildDashboardURL(base, grafana));
     } finally {
       setOpening(false);
     }
@@ -79,17 +102,23 @@ export function CIMonitoringTab({ ciID }: { ciID: number }) {
 
   const hasGrafana = Boolean(grafana?.configured);
   const hasProm = Boolean(prom?.configured);
+  const embedGrafana = hasGrafana && Boolean(grafana?.uid) && grafana?.open_mode === 'embed';
   const connectionDisabled = grafana?.reason === 'connection_disabled' || prom?.reason === 'connection_disabled';
+  const noMatchingRule = grafana?.reason === 'no_matching_link' || prom?.reason === 'no_matching_link';
   if (!hasGrafana && !hasProm) {
     return (
       <EmptyState
         icon={MonitorPlay}
         title={connectionDisabled
           ? tr('监控连接已停用', 'Monitoring connection disabled')
-          : tr('该模型未配置监控链接', 'No monitoring link for this model')}
+          : noMatchingRule
+            ? tr('当前实例未匹配监控规则', 'No monitoring rule matches this instance')
+            : tr('该模型未配置监控链接', 'No monitoring link for this model')}
         hint={connectionDisabled
           ? tr('管理员可在 设置 → CI 监控 中启用平台连接，或检查外部连接。', 'An admin can enable the platform connection in Settings → CI monitoring, or check the external connection.')
-          : tr('管理员可在设置 → CI 监控中绑定全局 Grafana 仪表盘或 Prometheus 标签。', 'An admin can bind the global Grafana dashboard or Prometheus labels in Settings → CI monitoring.')}
+          : noMatchingRule
+            ? tr('管理员可在 设置 → CI 监控 中检查匹配条件、优先级或默认链接。', 'An admin can check the match conditions, priority, or default link in Settings → CI monitoring.')
+            : tr('管理员可在设置 → CI 监控中绑定 Grafana 仪表盘或 Prometheus 标签。', 'An admin can bind a Grafana dashboard or Prometheus labels in Settings → CI monitoring.')}
       />
     );
   }
@@ -97,24 +126,54 @@ export function CIMonitoringTab({ ciID }: { ciID: number }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between text-[11px] text-text-faint">
-        <span>{tr('只读 · 复用全局 Grafana / Prometheus 集成', 'Read-only · reuses the global Grafana / Prometheus integrations')}</span>
+        <span>{tr('只读 · 使用 CI 监控中配置的 Grafana / Prometheus 连接', 'Read-only · uses the Grafana / Prometheus connections configured in CI monitoring')}</span>
         <Button variant="subtle" size="sm" type="button" onClick={() => void load()}>
           <RefreshCw size={12} /> {tr('刷新', 'Refresh')}
         </Button>
       </div>
 
       {hasGrafana && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2">
-          <div className="min-w-0">
-            <div className="text-xs font-medium text-text">{tr('Grafana 仪表盘', 'Grafana dashboard')}</div>
-            <div className="mt-0.5 truncate font-mono text-[11px] text-text-muted">
-              {grafana?.uid}
-              {grafana?.slug ? ` / ${grafana.slug}` : ''}
+        <div className="overflow-hidden rounded-lg border border-border">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+            <div className="min-w-0">
+              <div className="text-xs font-medium text-text">{tr('Grafana 仪表盘', 'Grafana dashboard')}</div>
+              <div className="mt-0.5 truncate font-mono text-[11px] text-text-muted">
+                {grafana?.uid}
+                {grafana?.slug ? ` / ${grafana.slug}` : ''}
+              </div>
             </div>
+            <Button
+              variant={embedGrafana ? 'outline' : 'primary'}
+              size="sm"
+              type="button"
+              onClick={() => void openDashboard()}
+              disabled={opening}
+            >
+              <ExternalLink size={12} />{' '}
+              {opening
+                ? tr('打开中…', 'Opening…')
+                : embedGrafana
+                  ? tr('新窗口打开', 'Open in new tab')
+                  : tr('打开监控看板', 'Open dashboard')}
+            </Button>
           </div>
-          <Button variant="primary" size="sm" type="button" onClick={() => void openDashboard()} disabled={opening}>
-            <ExternalLink size={12} /> {opening ? tr('打开中…', 'Opening…') : tr('打开监控看板', 'Open dashboard')}
-          </Button>
+          {embedGrafana && (
+            <div className="relative h-[68vh] min-h-[360px] border-t border-border bg-card">
+              {embedURL ? (
+                <iframe
+                  src={embedURL}
+                  title={tr('Grafana 仪表盘', 'Grafana dashboard')}
+                  className="h-full w-full border-0"
+                  allowFullScreen
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center gap-2 text-xs text-text-muted">
+                  <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                  {tr('仪表盘加载中…', 'Loading dashboard…')}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -161,6 +220,16 @@ export function CIMonitoringTab({ ciID }: { ciID: number }) {
       {!hasGrafana && grafana?.reason === 'connection_disabled' && (
         <p className="text-[11px] text-text-faint">
           {tr('Grafana 监控连接已停用；请检查 设置 → CI 监控。', 'The Grafana monitoring connection is disabled; check Settings → CI monitoring.')}
+        </p>
+      )}
+      {!hasGrafana && grafana?.reason === 'no_matching_link' && (
+        <p className="text-[11px] text-text-faint">
+          {tr('当前实例未匹配任何 Grafana 监控规则。', 'No Grafana monitoring rule matches this instance.')}
+        </p>
+      )}
+      {!hasProm && prom?.reason === 'no_matching_link' && (
+        <p className="text-[11px] text-text-faint">
+          {tr('当前实例未匹配任何 Prometheus 监控规则。', 'No Prometheus monitoring rule matches this instance.')}
         </p>
       )}
       {!hasProm && (prom?.reason === 'prometheus_unavailable' || prom?.reason === 'connection_disabled') && (

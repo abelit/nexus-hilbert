@@ -165,3 +165,34 @@ func TestClient_AlertsWrappedData(t *testing.T) {
 		t.Fatalf("alerts = %+v", alerts)
 	}
 }
+
+func TestClient_Labels(t *testing.T) {
+	var gotPath string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"status":"success","data":["__name__","host","severity"]}`))
+	}))
+	defer srv.Close()
+
+	labels, err := New(srv.URL, slog.Default()).Labels(context.Background())
+	if err != nil {
+		t.Fatalf("Labels: %v", err)
+	}
+	if gotPath != "/api/v1/labels" {
+		t.Fatalf("path = %s", gotPath)
+	}
+	if len(labels) != 3 || labels[0] != "__name__" || labels[1] != "host" || labels[2] != "severity" {
+		t.Fatalf("labels = %+v", labels)
+	}
+}
+
+func TestClient_LabelsNonSuccess(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"status":"error","error":"boom"}`))
+	}))
+	defer srv.Close()
+	if _, err := New(srv.URL, slog.Default()).Labels(context.Background()); err == nil || !strings.Contains(err.Error(), "boom") {
+		t.Fatalf("err = %v", err)
+	}
+}

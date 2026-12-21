@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { MonitorPlay, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 
 import {
+  Autocomplete,
   Button,
   Card,
   Chip,
@@ -17,22 +18,27 @@ import { useDialogs } from '@/components/ui/useDialogs';
 import { ApiError } from '@/api/client';
 import { useI18n } from '@/i18n/locale';
 import { listCITypes, type CIType } from '@/api/federation';
+import { listTypeAttributes } from '@/cmdb/api/citype';
 import {
+  createCILink,
   createMonitoringConnection,
   deleteCILink,
   deleteMonitoringConnection,
   listCILinks,
+  listGrafanaDashboardVariables,
   listMonitoringConnections,
+  listPrometheusLabels,
   monitoringConnectionsHealth,
   previewCILink,
-  saveCILink,
   setPlatformConnectionEnabled,
   testMonitoringConnection,
   testSavedMonitoringConnection,
+  updateCILink,
   updateMonitoringConnection,
   type CILink,
   type CILinkInput,
   type CIPreview,
+  type Condition,
   type ConnectionHealth,
   type LabelMapping,
   type Matcher,
@@ -260,7 +266,7 @@ function ProviderSection({
   async function removeLink(link: CILink) {
     if (!(await confirmAction(tr('删除该监控链接？', 'Delete this monitoring link?')))) return;
     try {
-      await deleteCILink(provider, link.ci_type_id);
+      await deleteCILink(link.id);
       await loadLinks();
     } catch (e) {
       await alertAction(e instanceof ApiError ? e.message : (e as Error).message);
@@ -481,10 +487,11 @@ function ProviderSection({
           />
         ) : (
           <div className="og-resource-table overflow-x-auto" data-variant="quiet">
-            <table className="w-full min-w-[720px] text-xs">
+            <table className="w-full min-w-[860px] text-xs">
               <thead>
                 <tr>
                   <th>{tr('CI 类型', 'CI type')}</th>
+                  <th>{tr('匹配条件', 'Conditions')}</th>
                   <th>{tr('连接', 'Connection')}</th>
                   <th>{provider === 'grafana' ? tr('仪表盘 / 变量映射', 'Dashboard / variables') : tr('标签 / 匹配条件', 'Labels / matchers')}</th>
                   <th>{tr('状态', 'Status')}</th>
@@ -493,7 +500,7 @@ function ProviderSection({
               </thead>
               <tbody>
                 {visibleLinks.map((link) => (
-                  <tr key={link.ci_type_id}>
+                  <tr key={link.id}>
                     <td>
                       <div className="flex flex-col gap-0.5">
                         <span className="text-text">{typeName(link.ci_type_id)}</span>
@@ -501,6 +508,28 @@ function ProviderSection({
                           {ciTypes.find((ciType) => ciType.id === link.ci_type_id)?.name ?? 'ci'} · #{link.ci_type_id}
                         </span>
                       </div>
+                    </td>
+                    <td className="max-w-[16rem]">
+                      {link.conditions?.length ? (
+                        <div className="min-w-0">
+                          <div
+                            className="truncate font-mono text-[11px] text-text-muted"
+                            title={conditionSummary(link.conditions)}
+                          >
+                            {conditionSummary(link.conditions)}
+                          </div>
+                          <div className="text-[10.5px] text-text-faint">
+                            {tr(`优先级 ${link.priority ?? 100}`, `Priority ${link.priority ?? 100}`)}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-1">
+                          <Chip dense>{tr('默认', 'Default')}</Chip>
+                          <span className="text-[10.5px] text-text-faint">
+                            {tr(`优先级 ${link.priority ?? 100}`, `Priority ${link.priority ?? 100}`)}
+                          </span>
+                        </div>
+                      )}
                     </td>
                     <td>
                       {link.connection_id ? (
@@ -520,7 +549,7 @@ function ProviderSection({
                           </div>
                           {link.var_mapping?.length ? (
                             <div className="mt-0.5 truncate text-[10.5px] text-text-faint">
-                              {link.var_mapping.map((mapping) => `var-${mapping.var_name} ← ${mapping.ci_attribute}`).join(' · ')}
+                              {link.var_mapping.map((mapping) => `var-${mapping.var_name} ← ${mapping.value ?? mapping.ci_attribute ?? ''}`).join(' · ')}
                             </div>
                           ) : (
                             <Chip tone="warning" dense className="mt-1">{tr('变量未映射', 'No variables')}</Chip>
@@ -656,6 +685,11 @@ function matcherSymbol(op: string) {
   if (op === 'ne') return '!=';
   if (op === 'regex') return '=~';
   return '=';
+}
+
+function conditionSummary(conditions: Condition[] | undefined) {
+  if (!conditions?.length) return '';
+  return conditions.map((condition) => `${condition.attribute} ${matcherSymbol(condition.op)} ${condition.value}`).join(' · ');
 }
 
 function ConnectionDialog({
@@ -1105,6 +1139,13 @@ function PlatformConnectionDialog({
   );
 }
 
+type VarRow = {
+  source: 'attribute' | 'fixed';
+  ci_attribute: string;
+  value: string;
+  var_name: string;
+};
+
 function LinkDialog({
   provider,
   link,
@@ -1126,31 +1167,148 @@ function LinkDialog({
   const [ciTypeID, setCITypeID] = useState(String(link?.ci_type_id ?? ciTypes[0]?.id ?? ''));
   const [connectionID, setConnectionID] = useState(String(link?.connection_id ?? 0));
   const [enabled, setEnabled] = useState(link?.enabled ?? true);
+  const [priority, setPriority] = useState(String(link?.priority ?? 100));
   const [dashboardUID, setDashboardUID] = useState(link?.dashboard_uid ?? '');
   const [dashboardSlug, setDashboardSlug] = useState(link?.dashboard_slug ?? '');
   const [openMode, setOpenMode] = useState<'link' | 'embed'>(link?.open_mode ?? 'link');
-  const [vars, setVars] = useState<VarMapping[]>(link?.var_mapping ?? [{ ci_attribute: '', var_name: '' }]);
+  const [conditions, setConditions] = useState<Condition[]>(link?.conditions ?? []);
+  const [vars, setVars] = useState<VarRow[]>(() => {
+    const existing = link?.var_mapping ?? [];
+    if (existing.length === 0) return [{ source: 'attribute', ci_attribute: '', value: '', var_name: '' }];
+    return existing.map((mapping) => ({
+      source: mapping.value && !mapping.ci_attribute ? 'fixed' : 'attribute',
+      ci_attribute: mapping.ci_attribute ?? '',
+      value: mapping.value ?? '',
+      var_name: mapping.var_name,
+    }));
+  });
   const [labels, setLabels] = useState<LabelMapping[]>(link?.label_mapping ?? [{ ci_attribute: '', prom_label: '' }]);
   const [matchers, setMatchers] = useState<Matcher[]>(link?.extra_matchers ?? []);
+  const [attributeOptions, setAttributeOptions] = useState<string[]>([]);
+  const [dashboardVarOptions, setDashboardVarOptions] = useState<string[]>([]);
+  const [labelOptions, setLabelOptions] = useState<string[]>([]);
   const [ciID, setCIID] = useState('');
   const [preview, setPreview] = useState<CIPreview | null>(null);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const input: CILinkInput = {
-    enabled,
-    connection_id: Number(connectionID) || 0,
-    dashboard_uid: provider === 'grafana' ? dashboardUID : undefined,
-    dashboard_slug: provider === 'grafana' ? dashboardSlug : undefined,
-    open_mode: provider === 'grafana' ? openMode : undefined,
-    var_mapping: provider === 'grafana' ? vars.filter((v) => v.ci_attribute && v.var_name) : undefined,
-    label_mapping: provider === 'prometheus' ? labels.filter((l) => l.ci_attribute && l.prom_label) : undefined,
-    extra_matchers: provider === 'prometheus' ? matchers.filter((m) => m.label && m.value) : undefined,
-  };
+  // CI attribute suggestions come from the model's effective attribute set;
+  // the Autocomplete still accepts typed values when CMDB is unavailable.
+  useEffect(() => {
+    const id = Number(ciTypeID);
+    if (!Number.isFinite(id) || id <= 0) {
+      setAttributeOptions([]);
+      return;
+    }
+    let alive = true;
+    void listTypeAttributes(id)
+      .then((response) => {
+        if (alive) setAttributeOptions((response.attributes ?? []).map((attribute) => attribute.name).filter(Boolean));
+      })
+      .catch(() => {
+        if (alive) setAttributeOptions([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [ciTypeID]);
+
+  // Dashboard variable names are best-effort suggestions; typing still works
+  // when the dashboard is new or Grafana is unreachable.
+  useEffect(() => {
+    if (provider !== 'grafana') return;
+    const uid = dashboardUID.trim();
+    if (!uid) {
+      setDashboardVarOptions([]);
+      return;
+    }
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      void listGrafanaDashboardVariables(Number(connectionID) || 0, uid)
+        .then((response) => {
+          if (alive) setDashboardVarOptions(response.items ?? []);
+        })
+        .catch(() => {
+          if (alive) setDashboardVarOptions([]);
+        });
+    }, 400);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [provider, connectionID, dashboardUID]);
+
+  useEffect(() => {
+    if (provider !== 'prometheus') return;
+    let alive = true;
+    void listPrometheusLabels(Number(connectionID) || 0)
+      .then((response) => {
+        if (alive) setLabelOptions(response.items ?? []);
+      })
+      .catch(() => {
+        if (alive) setLabelOptions([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [provider, connectionID]);
+
+  function buildInput(): CILinkInput | null {
+    const incomplete = conditions.some(
+      (condition) =>
+        (condition.attribute.trim() || condition.value.trim()) &&
+        !(condition.attribute.trim() && condition.value.trim()),
+    );
+    if (incomplete) {
+      setErr(tr('每条匹配条件都需要填写属性和值。', 'Each match condition needs both an attribute and a value.'));
+      return null;
+    }
+    const parsedPriority = Number.parseInt(priority, 10);
+    const mappings: VarMapping[] = vars
+      .map((row) =>
+        row.source === 'fixed'
+          ? { value: row.value.trim(), var_name: row.var_name.trim() }
+          : { ci_attribute: row.ci_attribute.trim(), var_name: row.var_name.trim() },
+      )
+      .filter((mapping) => Boolean(mapping.var_name) && Boolean(mapping.value || mapping.ci_attribute));
+    return {
+      enabled,
+      priority: Number.isFinite(parsedPriority) ? parsedPriority : 100,
+      connection_id: Number(connectionID) || 0,
+      dashboard_uid: provider === 'grafana' ? dashboardUID.trim() : undefined,
+      dashboard_slug: provider === 'grafana' ? dashboardSlug.trim() : undefined,
+      open_mode: provider === 'grafana' ? openMode : undefined,
+      conditions: conditions
+        .filter((condition) => condition.attribute.trim() && condition.value.trim())
+        .map((condition) => ({
+          attribute: condition.attribute.trim(),
+          op: condition.op,
+          value: condition.value.trim(),
+        })),
+      var_mapping: provider === 'grafana' ? mappings : undefined,
+      label_mapping:
+        provider === 'prometheus'
+          ? labels
+              .filter((label) => label.ci_attribute.trim() && label.prom_label.trim())
+              .map((label) => ({
+                ci_attribute: label.ci_attribute.trim(),
+                prom_label: label.prom_label.trim(),
+              }))
+          : undefined,
+      extra_matchers:
+        provider === 'prometheus'
+          ? matchers
+              .filter((matcher) => matcher.label.trim() && matcher.value.trim())
+              .map((matcher) => ({ ...matcher, label: matcher.label.trim(), value: matcher.value.trim() }))
+          : undefined,
+    };
+  }
 
   async function runPreview() {
     setErr(null);
     setPreview(null);
+    const input = buildInput();
+    if (!input) return;
     try {
       setPreview(await previewCILink(provider, Number(ciID), input));
     } catch (e) {
@@ -1162,7 +1320,16 @@ function LinkDialog({
     setSaving(true);
     setErr(null);
     try {
-      await saveCILink(provider, Number(ciTypeID), input);
+      const input = buildInput();
+      if (!input) {
+        setSaving(false);
+        return;
+      }
+      if (link?.id) {
+        await updateCILink(link.id, input);
+      } else {
+        await createCILink(provider, Number(ciTypeID), input);
+      }
       await onSaved();
     } catch (e) {
       setErr(e instanceof ApiError ? e.message : (e as Error).message);
@@ -1195,7 +1362,12 @@ function LinkDialog({
         {err && <div role="alert" className="rounded-md border border-red-500/40 bg-red-500/5 px-3 py-2 text-xs text-red-300">{err}</div>}
         {preview && (
           <div className="rounded-md border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-xs text-text-muted">
-            <div>{tr('命中：', 'Matched: ')}{preview.matched}{preview.reason ? ` · ${preview.reason}` : ''}</div>
+            <div>
+              {preview.condition_matched === false
+                ? tr('条件未命中', 'Condition not matched')
+                : tr('条件已命中', 'Condition matched')}
+              {' · '}{tr('命中：', 'Matched: ')}{preview.matched}{preview.reason ? ` · ${preview.reason}` : ''}
+            </div>
             {preview.vars && Object.keys(preview.vars).length > 0 && (
               <div className="mt-1 font-mono text-[11px]">{Object.entries(preview.vars).map(([k, v]) => `var-${k}=${v}`).join(' ')}</div>
             )}
@@ -1205,20 +1377,27 @@ function LinkDialog({
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div>
             <Label>{tr('CI 类型', 'CI type')}</Label>
             {ciTypes.length > 0 ? (
               <Select
                 label={tr('CI 类型', 'CI type')}
                 value={ciTypeID}
+                disabled={Boolean(link)}
                 onValueChange={setCITypeID}
                 options={ciTypes.map((ciType) => ({ value: String(ciType.id), label: ciType.alias || ciType.name }))}
                 className="w-full"
                 searchable
               />
             ) : (
-              <Input aria-label={tr('CI 类型 ID', 'CI type ID')} type="number" value={ciTypeID} onChange={(e) => setCITypeID(e.target.value)} />
+              <Input
+                aria-label={tr('CI 类型 ID', 'CI type ID')}
+                type="number"
+                value={ciTypeID}
+                disabled={Boolean(link)}
+                onChange={(e) => setCITypeID(e.target.value)}
+              />
             )}
           </div>
           <div>
@@ -1242,6 +1421,16 @@ function LinkDialog({
             />
           </div>
           <div>
+            <Label htmlFor="ciobs-priority">{tr('优先级', 'Priority')}</Label>
+            <Input
+              id="ciobs-priority"
+              type="number"
+              value={priority}
+              onChange={(e) => setPriority(e.target.value)}
+              title={tr('数字越小越先匹配；无条件链接始终兜底。', 'Lower matches first; the unconditional link is always the fallback.')}
+            />
+          </div>
+          <div>
             <Label htmlFor="ciobs-preview-ci">{tr('预览用 CI ID', 'CI ID for preview')}</Label>
             <Input id="ciobs-preview-ci" type="number" value={ciID} onChange={(e) => setCIID(e.target.value)} />
           </div>
@@ -1260,6 +1449,12 @@ function LinkDialog({
           </p>
         )}
 
+        <ConditionEditor
+          rows={conditions}
+          onChange={setConditions}
+          attributeOptions={attributeOptions}
+        />
+
         {provider === 'grafana' ? (
           <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -1276,28 +1471,20 @@ function LinkDialog({
                 <Select label={tr('打开方式', 'Open mode')} value={openMode} onValueChange={(v) => setOpenMode(v as 'link' | 'embed')} options={OPEN_MODES} className="w-full" />
               </div>
             </div>
-            <RowEditor
-              title={tr('变量映射', 'Variable mappings')}
+            <VarMappingEditor
               rows={vars}
               onChange={setVars}
-              fields={[
-                { key: 'ci_attribute', placeholder: 'hostname' },
-                { key: 'var_name', placeholder: 'device_id' },
-              ]}
-              empty={{ ci_attribute: '', var_name: '' }}
+              attributeOptions={attributeOptions}
+              variableOptions={dashboardVarOptions}
             />
           </>
         ) : (
           <>
-            <RowEditor
-              title={tr('标签映射', 'Label mappings')}
+            <LabelMappingEditor
               rows={labels}
               onChange={setLabels}
-              fields={[
-                { key: 'ci_attribute', placeholder: 'hostname' },
-                { key: 'prom_label', placeholder: 'host' },
-              ]}
-              empty={{ ci_attribute: '', prom_label: '' }}
+              attributeOptions={attributeOptions}
+              labelOptions={labelOptions}
             />
             <MatcherEditor rows={matchers} onChange={setMatchers} />
           </>
@@ -1307,44 +1494,241 @@ function LinkDialog({
   );
 }
 
-function RowEditor<T extends Record<string, string>>({
-  title,
+function ConditionEditor({
   rows,
   onChange,
-  fields,
-  empty,
+  attributeOptions,
 }: {
-  title: string;
-  rows: T[];
-  onChange(rows: T[]): void;
-  fields: { key: keyof T & string; placeholder: string }[];
-  empty: T;
+  rows: Condition[];
+  onChange(rows: Condition[]): void;
+  attributeOptions: string[];
 }) {
   const { tr } = useI18n();
   return (
     <div className="rounded-lg border border-zinc-800 p-3">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <span className="text-xs font-medium text-text">{tr('匹配条件', 'Match conditions')}</span>
+          <span className="ml-2 text-[10.5px] text-text-faint">
+            {tr('全部满足才命中；留空表示默认兜底。', 'All must match; leave empty for the default fallback.')}
+          </span>
+        </div>
+        <Button variant="subtle" size="sm" type="button" onClick={() => onChange([...rows, { attribute: '', op: 'eq', value: '' }])}>
+          <Plus size={12} /> {tr('添加条件', 'Add condition')}
+        </Button>
+      </div>
+      {rows.length === 0 ? (
+        <p className="text-[10.5px] text-text-faint">
+          {tr('无条件：作为该 CI 类型的默认链接。', 'No conditions: this link is the default for the CI type.')}
+        </p>
+      ) : (
+        <div className="space-y-2">
+          {rows.map((row, index) => (
+            <div key={index} className="grid grid-cols-12 gap-2">
+              <div className="col-span-4">
+                <Autocomplete
+                  aria-label={tr('条件属性', 'Condition attribute')}
+                  placeholder={tr('CI 属性，如 os', 'CI attribute, e.g. os')}
+                  value={row.attribute}
+                  options={attributeOptions}
+                  onValueChange={(value) => onChange(rows.map((item, i) => (i === index ? { ...item, attribute: value } : item)))}
+                  className="font-mono"
+                />
+              </div>
+              <div className="col-span-3">
+                <Select
+                  label={tr('操作符', 'Operator')}
+                  value={row.op}
+                  onValueChange={(value) => onChange(rows.map((item, i) => (i === index ? { ...item, op: value } : item)))}
+                  options={MATCHER_OPS}
+                  className="w-full"
+                />
+              </div>
+              <div className="col-span-4">
+                <Input
+                  aria-label={tr('条件值', 'Condition value')}
+                  placeholder="linux"
+                  value={row.value}
+                  onChange={(e) => onChange(rows.map((item, i) => (i === index ? { ...item, value: e.target.value } : item)))}
+                />
+              </div>
+              <div className="col-span-1 flex items-center">
+                <Button
+                  variant="dangerGhost"
+                  size="sm"
+                  type="button"
+                  aria-label={tr('删除条件', 'Remove condition')}
+                  onClick={() => onChange(rows.filter((_, i) => i !== index))}
+                >
+                  <Trash2 size={12} />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function VarMappingEditor({
+  rows,
+  onChange,
+  attributeOptions,
+  variableOptions,
+}: {
+  rows: VarRow[];
+  onChange(rows: VarRow[]): void;
+  attributeOptions: string[];
+  variableOptions: string[];
+}) {
+  const { tr } = useI18n();
+  const sources = [
+    { value: 'attribute', label: tr('CI 属性', 'CI attribute') },
+    { value: 'fixed', label: tr('固定值', 'Fixed value') },
+  ];
+  return (
+    <div className="rounded-lg border border-zinc-800 p-3">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-medium text-text">{title}</span>
-        <Button variant="subtle" size="sm" type="button" onClick={() => onChange([...rows, empty])}>
+        <span className="text-xs font-medium text-text">{tr('变量映射', 'Variable mappings')}</span>
+        <Button
+          variant="subtle"
+          size="sm"
+          type="button"
+          onClick={() => onChange([...rows, { source: 'attribute', ci_attribute: '', value: '', var_name: '' }])}
+        >
           <Plus size={12} /> {tr('添加行', 'Add row')}
         </Button>
       </div>
       <div className="space-y-2">
         {rows.map((row, index) => (
-          <div key={index} className="flex items-center gap-2">
-            {fields.map((field) => (
-              <Input
-                key={field.key}
-                aria-label={field.placeholder}
-                placeholder={field.placeholder}
-                value={row[field.key] ?? ''}
-                onChange={(e) => onChange(rows.map((item, i) => (i === index ? { ...item, [field.key]: e.target.value } : item)))}
+          <div key={index} className="grid grid-cols-12 gap-2">
+            <div className="col-span-2">
+              <Select
+                label={tr('映射来源', 'Mapping source')}
+                value={row.source}
+                onValueChange={(value) =>
+                  onChange(rows.map((item, i) => (i === index ? { ...item, source: value as VarRow['source'] } : item)))
+                }
+                options={sources}
+                className="w-full"
+              />
+            </div>
+            <div className="col-span-4">
+              {row.source === 'fixed' ? (
+                <Input
+                  aria-label={tr('固定值', 'Fixed value')}
+                  placeholder="dark"
+                  value={row.value}
+                  onChange={(e) => onChange(rows.map((item, i) => (i === index ? { ...item, value: e.target.value } : item)))}
+                  className="font-mono"
+                />
+              ) : (
+                <Autocomplete
+                  aria-label={tr('CI 属性', 'CI attribute')}
+                  placeholder="hostname"
+                  value={row.ci_attribute}
+                  options={attributeOptions}
+                  onValueChange={(value) =>
+                    onChange(rows.map((item, i) => (i === index ? { ...item, ci_attribute: value } : item)))
+                  }
+                  className="font-mono"
+                />
+              )}
+            </div>
+            <div className="col-span-5">
+              <Autocomplete
+                aria-label={tr('变量名', 'Variable name')}
+                placeholder="device_id"
+                value={row.var_name}
+                options={variableOptions}
+                onValueChange={(value) =>
+                  onChange(rows.map((item, i) => (i === index ? { ...item, var_name: value } : item)))
+                }
                 className="font-mono"
               />
-            ))}
-            <Button variant="dangerGhost" size="sm" type="button" aria-label={tr('删除行', 'Remove row')} onClick={() => onChange(rows.filter((_, i) => i !== index))}>
-              <Trash2 size={12} />
-            </Button>
+            </div>
+            <div className="col-span-1 flex items-center">
+              <Button
+                variant="dangerGhost"
+                size="sm"
+                type="button"
+                aria-label={tr('删除行', 'Remove row')}
+                onClick={() => onChange(rows.filter((_, i) => i !== index))}
+              >
+                <Trash2 size={12} />
+              </Button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function LabelMappingEditor({
+  rows,
+  onChange,
+  attributeOptions,
+  labelOptions,
+}: {
+  rows: LabelMapping[];
+  onChange(rows: LabelMapping[]): void;
+  attributeOptions: string[];
+  labelOptions: string[];
+}) {
+  const { tr } = useI18n();
+  return (
+    <div className="rounded-lg border border-zinc-800 p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="text-xs font-medium text-text">{tr('标签映射', 'Label mappings')}</span>
+        <Button
+          variant="subtle"
+          size="sm"
+          type="button"
+          onClick={() => onChange([...rows, { ci_attribute: '', prom_label: '' }])}
+        >
+          <Plus size={12} /> {tr('添加行', 'Add row')}
+        </Button>
+      </div>
+      <div className="space-y-2">
+        {rows.map((row, index) => (
+          <div key={index} className="grid grid-cols-12 gap-2">
+            <div className="col-span-5">
+              <Autocomplete
+                aria-label={tr('CI 属性', 'CI attribute')}
+                placeholder="hostname"
+                value={row.ci_attribute}
+                options={attributeOptions}
+                onValueChange={(value) =>
+                  onChange(rows.map((item, i) => (i === index ? { ...item, ci_attribute: value } : item)))
+                }
+                className="font-mono"
+              />
+            </div>
+            <div className="col-span-6">
+              <Autocomplete
+                aria-label={tr('Prometheus 标签', 'Prometheus label')}
+                placeholder="host"
+                value={row.prom_label}
+                options={labelOptions}
+                onValueChange={(value) =>
+                  onChange(rows.map((item, i) => (i === index ? { ...item, prom_label: value } : item)))
+                }
+                className="font-mono"
+              />
+            </div>
+            <div className="col-span-1 flex items-center">
+              <Button
+                variant="dangerGhost"
+                size="sm"
+                type="button"
+                aria-label={tr('删除行', 'Remove row')}
+                onClick={() => onChange(rows.filter((_, i) => i !== index))}
+              >
+                <Trash2 size={12} />
+              </Button>
+            </div>
           </div>
         ))}
       </div>

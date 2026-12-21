@@ -2,18 +2,22 @@ import { request } from './client';
 
 export type Provider = 'grafana' | 'prometheus';
 
-export type VarMapping = { ci_attribute: string; var_name: string };
+export type VarMapping = { ci_attribute?: string; value?: string; var_name: string };
 export type LabelMapping = { ci_attribute: string; prom_label: string };
 export type Matcher = { label: string; op: string; value: string };
+export type Condition = { attribute: string; op: string; value: string };
 
 export type CILink = {
+  id: number;
   ci_type_id: number;
   provider: Provider;
   enabled: boolean;
+  priority?: number;
   connection_id?: number;
   dashboard_uid?: string;
   dashboard_slug?: string;
   open_mode?: 'link' | 'embed';
+  conditions?: Condition[];
   var_mapping?: VarMapping[];
   label_mapping?: LabelMapping[];
   extra_matchers?: Matcher[];
@@ -21,10 +25,12 @@ export type CILink = {
 
 export type CILinkInput = {
   enabled?: boolean;
+  priority?: number;
   connection_id?: number;
   dashboard_uid?: string;
   dashboard_slug?: string;
   open_mode?: 'link' | 'embed';
+  conditions?: Condition[];
   var_mapping?: VarMapping[];
   label_mapping?: LabelMapping[];
   extra_matchers?: Matcher[];
@@ -153,6 +159,7 @@ export type PromCI = {
 };
 
 export type CIPreview = {
+  condition_matched?: boolean;
   vars?: Record<string, string>;
   labels?: Record<string, string>;
   matched: number;
@@ -166,16 +173,34 @@ export function listCILinks(provider: Provider) {
   );
 }
 
-export function saveCILink(provider: Provider, ciTypeID: number, input: CILinkInput) {
-  return request<CILink>(
-    'PUT',
-    `/observability/ci-links/${provider}/${ciTypeID}`,
-    input,
+export function createCILink(provider: Provider, ciTypeID: number, input: CILinkInput) {
+  return request<CILink>('POST', '/observability/ci-links', {
+    ...input,
+    provider,
+    ci_type_id: ciTypeID,
+  });
+}
+
+export function updateCILink(id: number, input: CILinkInput) {
+  return request<CILink>('PUT', `/observability/ci-links/${id}`, input);
+}
+
+export function deleteCILink(id: number) {
+  return request<void>('DELETE', `/observability/ci-links/${id}`);
+}
+
+export function listGrafanaDashboardVariables(connectionID: number, dashboardUID: string) {
+  return request<{ items: string[]; total: number }>(
+    'GET',
+    `/observability/ci-links/options/grafana-vars?connection_id=${connectionID}&uid=${encodeURIComponent(dashboardUID)}`,
   );
 }
 
-export function deleteCILink(provider: Provider, ciTypeID: number) {
-  return request<void>('DELETE', `/observability/ci-links/${provider}/${ciTypeID}`);
+export function listPrometheusLabels(connectionID: number) {
+  return request<{ items: string[]; total: number }>(
+    'GET',
+    `/observability/ci-links/options/prom-labels?connection_id=${connectionID}`,
+  );
 }
 
 export function previewCILink(provider: Provider, ciID: number, input: CILinkInput) {

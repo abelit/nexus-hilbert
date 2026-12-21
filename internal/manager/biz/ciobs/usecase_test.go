@@ -35,17 +35,14 @@ func (f fakeCrypto) Decrypt(cipher string) (string, error) {
 func (f fakeCrypto) Weak() bool { return f.weak }
 
 type fakeRepo struct {
-	links  map[string]model.Link
-	conns  map[uint64]model.Connection
-	nextID uint64
+	links      map[uint64]model.Link
+	conns      map[uint64]model.Connection
+	nextLinkID uint64
+	nextID     uint64
 }
 
 func newFakeRepo() *fakeRepo {
-	return &fakeRepo{links: map[string]model.Link{}, conns: map[uint64]model.Connection{}, nextID: 1}
-}
-
-func key(provider string, typeID uint64) string {
-	return fmt.Sprintf("%s/%d", provider, typeID)
+	return &fakeRepo{links: map[uint64]model.Link{}, conns: map[uint64]model.Connection{}, nextLinkID: 1, nextID: 1}
 }
 
 func (f *fakeRepo) List(_ context.Context, provider string) ([]model.Link, error) {
@@ -58,25 +55,44 @@ func (f *fakeRepo) List(_ context.Context, provider string) ([]model.Link, error
 	return out, nil
 }
 
-func (f *fakeRepo) Get(_ context.Context, provider string, typeID uint64) (*model.Link, error) {
-	link, ok := f.links[key(provider, typeID)]
+func (f *fakeRepo) ListByType(_ context.Context, provider string, ciTypeID uint64) ([]model.Link, error) {
+	out := []model.Link{}
+	for _, link := range f.links {
+		if link.Provider == provider && link.CITypeID == ciTypeID {
+			out = append(out, link)
+		}
+	}
+	return out, nil
+}
+
+func (f *fakeRepo) GetByID(_ context.Context, id uint64) (*model.Link, error) {
+	link, ok := f.links[id]
 	if !ok {
-		return nil, fmt.Errorf("%w: link", errs.ErrNotFound)
+		return nil, fmt.Errorf("%w: link %d", errs.ErrNotFound, id)
 	}
 	return &link, nil
 }
 
-func (f *fakeRepo) Upsert(_ context.Context, link *model.Link) error {
-	f.links[key(link.Provider, link.CITypeID)] = *link
+func (f *fakeRepo) Create(_ context.Context, link *model.Link) error {
+	link.ID = f.nextLinkID
+	f.nextLinkID++
+	f.links[link.ID] = *link
 	return nil
 }
 
-func (f *fakeRepo) Delete(_ context.Context, provider string, typeID uint64) error {
-	k := key(provider, typeID)
-	if _, ok := f.links[k]; !ok {
-		return fmt.Errorf("%w: link", errs.ErrNotFound)
+func (f *fakeRepo) Update(_ context.Context, link *model.Link) error {
+	if _, ok := f.links[link.ID]; !ok {
+		return fmt.Errorf("%w: link %d", errs.ErrNotFound, link.ID)
 	}
-	delete(f.links, k)
+	f.links[link.ID] = *link
+	return nil
+}
+
+func (f *fakeRepo) DeleteByID(_ context.Context, id uint64) error {
+	if _, ok := f.links[id]; !ok {
+		return fmt.Errorf("%w: link %d", errs.ErrNotFound, id)
+	}
+	delete(f.links, id)
 	return nil
 }
 
@@ -135,12 +151,18 @@ func (f fakeCMDB) GetInstance(context.Context, uint64) (*federationbiz.CMDBInsta
 }
 
 type fakeProm struct {
-	alerts []promquery.Alert
-	err    error
+	alerts    []promquery.Alert
+	err       error
+	labels    []string
+	labelsErr error
 }
 
 func (f fakeProm) Alerts(context.Context) ([]promquery.Alert, error) {
 	return f.alerts, f.err
+}
+
+func (f fakeProm) Labels(context.Context) ([]string, error) {
+	return f.labels, f.labelsErr
 }
 
 func newUsecase(t *testing.T, cmdb *federationbiz.CMDBInstance, prom ciobsbiz.PromAlerts) (*ciobsbiz.Usecase, *fakeRepo) {
@@ -534,5 +556,251 @@ func TestSaveLinkRejectsWrongProviderConnection(t *testing.T) {
 	})
 	if !errors.Is(err, errs.ErrInvalid) {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+type fakeDashboard struct {
+	raw []byte
+	err error
+}
+
+func (f fakeDashboard) FetchDashboardJSON(context.Context, string) ([]byte, error) {
+	return f.raw, f.err
+}
+
+func intPtr(v int) *int    { return &v }
+func boolPtr(v bool) *bool { return &v }
+
+func TestConditionRoutingPriorityAndDefaultFallback(t *testing.T) {
+	ci := &federationbiz.CMDBInstance{ID: 7, TypeID: 3, Values: map[string]any{"hostname": "web-1", "os": "linux"}}
+	uc, _ := newUsecase(t, ci, nil)
+	ctx := context.Background()
+	mustCreate := func(in ciobsbiz.LinkInput) *ciobsbiz.LinkView {
+		t.Helper()
+		view, err := uc.CreateLink(ctx, model.ProviderGrafana, 3, in)
+		if err != nil {
+			t.Fatalf("CreateLink: %v", err)
+		}
+		return view
+	}
+	mustCreate(ciobsbiz.LinkInput{
+		DashboardUID: "windows", Priority: intPtr(10),
+		Conditions: []ciobsbiz.Condition{{Attribute: "os", Op: "eq", Value: "windows"}},
+	})
+	mustCreate(ciobsbiz.LinkInput{
+		DashboardUID: "linux", Priority: intPtr(20),
+		Conditions: []ciobsbiz.Condition{{Attribute: "os", Op: "eq", Value: "linux"}},
+	})
+	mustCreate(ciobsbiz.LinkInput{DashboardUID: "default"})
+
+	got, err := uc.GrafanaForCI(ctx, 7)
+	if err != nil || !got.Configured || got.UID != "linux" {
+		t.Fatalf("linux route = %+v, %v", got, err)
+	}
+
+	// A higher-priority linux rule wins over the lower-priority one.
+	mustCreate(ciobsbiz.LinkInput{
+		DashboardUID: "linux-preferred", Priority: intPtr(5),
+		Conditions: []ciobsbiz.Condition{{Attribute: "os", Op: "regex", Value: "^lin"}},
+	})
+	got, err = uc.GrafanaForCI(ctx, 7)
+	if err != nil || got.UID != "linux-preferred" {
+		t.Fatalf("priority route = %+v, %v", got, err)
+	}
+
+	// Unknown attribute value falls through to the unconditional default.
+	ci.Values["os"] = "solaris"
+	got, err = uc.GrafanaForCI(ctx, 7)
+	if err != nil || got.UID != "default" {
+		t.Fatalf("default fallback = %+v, %v", got, err)
+	}
+
+	// Missing attribute fails every operator, including ne.
+	delete(ci.Values, "os")
+	only, _ := newUsecase(t, ci, nil)
+	if _, err := only.CreateLink(ctx, model.ProviderGrafana, 3, ciobsbiz.LinkInput{
+		DashboardUID: "not-windows",
+		Conditions:   []ciobsbiz.Condition{{Attribute: "os", Op: "ne", Value: "windows"}},
+	}); err != nil {
+		t.Fatalf("CreateLink ne: %v", err)
+	}
+	got, err = only.GrafanaForCI(ctx, 7)
+	if err != nil || got.Configured || got.Reason != "no_matching_link" {
+		t.Fatalf("missing attribute ne = %+v, %v", got, err)
+	}
+}
+
+func TestValidationRulesForLinks(t *testing.T) {
+	uc, _ := newUsecase(t, nil, nil)
+	ctx := context.Background()
+	if _, err := uc.CreateLink(ctx, model.ProviderGrafana, 3, ciobsbiz.LinkInput{DashboardUID: "d"}); err != nil {
+		t.Fatalf("create default: %v", err)
+	}
+	if _, err := uc.CreateLink(ctx, model.ProviderGrafana, 3, ciobsbiz.LinkInput{DashboardUID: "d2"}); !errors.Is(err, errs.ErrInvalid) {
+		t.Fatalf("second default err = %v", err)
+	}
+	if _, err := uc.CreateLink(ctx, model.ProviderGrafana, 3, ciobsbiz.LinkInput{
+		DashboardUID: "d3",
+		Conditions:   []ciobsbiz.Condition{{Attribute: "os", Op: "regex", Value: "("}},
+	}); !errors.Is(err, errs.ErrInvalid) {
+		t.Fatalf("bad regex err = %v", err)
+	}
+	if _, err := uc.CreateLink(ctx, model.ProviderGrafana, 3, ciobsbiz.LinkInput{
+		DashboardUID: "d4",
+		Conditions:   []ciobsbiz.Condition{{Attribute: "os", Op: "eq", Value: "linux"}},
+		VarMapping:   []ciobsbiz.VarMapping{{CIAttribute: "hostname", Value: "fixed", VarName: "host"}},
+	}); !errors.Is(err, errs.ErrInvalid) {
+		t.Fatalf("both attr and value err = %v", err)
+	}
+	if _, err := uc.CreateLink(ctx, model.ProviderGrafana, 3, ciobsbiz.LinkInput{
+		DashboardUID: "d5",
+		Conditions:   []ciobsbiz.Condition{{Attribute: "os", Op: "eq", Value: "linux"}},
+		VarMapping:   []ciobsbiz.VarMapping{{Value: "  ", VarName: "theme"}},
+	}); !errors.Is(err, errs.ErrInvalid) {
+		t.Fatalf("empty fixed value err = %v", err)
+	}
+
+	// Legacy upsert updates the default and leaves conditional siblings alone.
+	cond, err := uc.CreateLink(ctx, model.ProviderGrafana, 3, ciobsbiz.LinkInput{
+		DashboardUID: "linux",
+		Conditions:   []ciobsbiz.Condition{{Attribute: "os", Op: "eq", Value: "linux"}},
+	})
+	if err != nil {
+		t.Fatalf("create conditional: %v", err)
+	}
+	legacy, err := uc.SaveLink(ctx, model.ProviderGrafana, 3, ciobsbiz.LinkInput{
+		DashboardUID: "default-v2",
+		Conditions:   []ciobsbiz.Condition{{Attribute: "os", Op: "eq", Value: "ignored"}},
+	})
+	if err != nil {
+		t.Fatalf("legacy SaveLink: %v", err)
+	}
+	if legacy.DashboardUID != "default-v2" || len(legacy.Conditions) != 0 {
+		t.Fatalf("legacy view = %+v", legacy)
+	}
+	rows, err := uc.ListLinks(ctx, model.ProviderGrafana)
+	if err != nil || len(rows) != 2 {
+		t.Fatalf("links = %+v, %v", rows, err)
+	}
+	var sibling *ciobsbiz.LinkView
+	for i := range rows {
+		if rows[i].ID == cond.ID {
+			sibling = &rows[i]
+		}
+	}
+	if sibling == nil || len(sibling.Conditions) != 1 {
+		t.Fatalf("conditional sibling changed: %+v", rows)
+	}
+}
+
+func TestFixedVarMappingAndPresence(t *testing.T) {
+	ci := &federationbiz.CMDBInstance{ID: 7, TypeID: 3, Values: map[string]any{"hostname": "web-1"}}
+	uc, _ := newUsecase(t, ci, nil)
+	ctx := context.Background()
+	if _, err := uc.CreateLink(ctx, model.ProviderGrafana, 3, ciobsbiz.LinkInput{
+		DashboardUID: "dash",
+		VarMapping: []ciobsbiz.VarMapping{
+			{CIAttribute: "hostname", VarName: "host"},
+			{Value: "dark", VarName: "theme"},
+		},
+	}); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	got, err := uc.GrafanaForCI(ctx, 7)
+	if err != nil || !got.Configured {
+		t.Fatalf("grafana = %+v, %v", got, err)
+	}
+	if got.Vars["host"] != "web-1" || got.Vars["theme"] != "dark" {
+		t.Fatalf("vars = %+v", got.Vars)
+	}
+}
+
+func TestPreviewConditionAndUpdateDelete(t *testing.T) {
+	ci := &federationbiz.CMDBInstance{ID: 7, TypeID: 3, Values: map[string]any{"hostname": "web-1", "os": "linux"}}
+	uc, _ := newUsecase(t, ci, nil)
+	ctx := context.Background()
+	mismatch, err := uc.PreviewLink(ctx, model.ProviderGrafana, 7, ciobsbiz.LinkInput{
+		DashboardUID: "dash",
+		Conditions:   []ciobsbiz.Condition{{Attribute: "os", Op: "eq", Value: "windows"}},
+		VarMapping:   []ciobsbiz.VarMapping{{Value: "dark", VarName: "theme"}},
+	})
+	if err != nil || mismatch.ConditionMatched || mismatch.Reason != "condition_not_matched" || mismatch.Vars != nil {
+		t.Fatalf("mismatch preview = %+v, %v", mismatch, err)
+	}
+	match, err := uc.PreviewLink(ctx, model.ProviderGrafana, 7, ciobsbiz.LinkInput{
+		DashboardUID: "dash",
+		Conditions:   []ciobsbiz.Condition{{Attribute: "os", Op: "eq", Value: "linux"}},
+		VarMapping:   []ciobsbiz.VarMapping{{Value: "dark", VarName: "theme"}},
+	})
+	if err != nil || !match.ConditionMatched || match.Vars["theme"] != "dark" {
+		t.Fatalf("match preview = %+v, %v", match, err)
+	}
+
+	created, err := uc.CreateLink(ctx, model.ProviderGrafana, 3, ciobsbiz.LinkInput{
+		DashboardUID: "dash",
+		Conditions:   []ciobsbiz.Condition{{Attribute: "os", Op: "eq", Value: "linux"}},
+	})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	updated, err := uc.UpdateLink(ctx, created.ID, ciobsbiz.LinkInput{
+		Enabled: boolPtr(false), DashboardUID: "dash-2", Priority: intPtr(42),
+		Conditions: []ciobsbiz.Condition{{Attribute: "os", Op: "eq", Value: "linux"}},
+	})
+	if err != nil || updated.ID != created.ID || updated.DashboardUID != "dash-2" || updated.Priority != 42 || updated.Enabled {
+		t.Fatalf("update = %+v, %v", updated, err)
+	}
+	if err := uc.DeleteLinkByID(ctx, created.ID); err != nil {
+		t.Fatalf("DeleteLinkByID: %v", err)
+	}
+	if err := uc.DeleteLinkByID(ctx, created.ID); !errors.Is(err, errs.ErrNotFound) {
+		t.Fatalf("double delete err = %v", err)
+	}
+
+	if _, err := uc.CreateLink(ctx, model.ProviderGrafana, 3, ciobsbiz.LinkInput{DashboardUID: "default"}); err != nil {
+		t.Fatalf("create default: %v", err)
+	}
+	if err := uc.DeleteLink(ctx, model.ProviderGrafana, 3); err != nil {
+		t.Fatalf("legacy DeleteLink: %v", err)
+	}
+	if err := uc.DeleteLink(ctx, model.ProviderGrafana, 3); !errors.Is(err, errs.ErrNotFound) {
+		t.Fatalf("legacy delete missing err = %v", err)
+	}
+}
+
+func TestDashboardVarsAndPromLabels(t *testing.T) {
+	uc, _ := newUsecase(t, nil, fakeProm{labels: []string{"host", "__name__", "host", " "}})
+	ctx := context.Background()
+	uc.SetGlobalDashboardReader(fakeDashboard{raw: []byte(`{
+		"dashboard": {"templating": {"list": [{"name": "host"}, {"name": "theme"}, {"name": "host"}, {"name": ""}]}}
+	}`)})
+	vars, err := uc.DashboardVars(ctx, 0, "dash")
+	if err != nil || len(vars) != 2 || vars[0] != "host" || vars[1] != "theme" {
+		t.Fatalf("DashboardVars = %v, %v", vars, err)
+	}
+	if _, err := uc.DashboardVars(ctx, 0, ""); !errors.Is(err, errs.ErrInvalid) {
+		t.Fatalf("empty uid err = %v", err)
+	}
+	labels, err := uc.PromLabels(ctx, 0)
+	if err != nil || len(labels) != 2 || labels[0] != "__name__" || labels[1] != "host" {
+		t.Fatalf("PromLabels = %v, %v", labels, err)
+	}
+}
+
+func TestLegacyDefaultDeleteDoesNotRemoveConditional(t *testing.T) {
+	uc, _ := newUsecase(t, nil, nil)
+	ctx := context.Background()
+	if _, err := uc.CreateLink(ctx, model.ProviderGrafana, 3, ciobsbiz.LinkInput{
+		DashboardUID: "linux",
+		Conditions:   []ciobsbiz.Condition{{Attribute: "os", Op: "eq", Value: "linux"}},
+	}); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if err := uc.DeleteLink(ctx, model.ProviderGrafana, 3); !errors.Is(err, errs.ErrNotFound) {
+		t.Fatalf("delete default with only conditional err = %v", err)
+	}
+	rows, err := uc.ListLinks(ctx, model.ProviderGrafana)
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("conditional link was removed: %+v, %v", rows, err)
 	}
 }
