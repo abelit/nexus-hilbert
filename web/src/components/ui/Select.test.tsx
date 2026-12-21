@@ -61,6 +61,30 @@ it('搜索按显示名称过滤，有空态，Escape 不提交选择且回到触
   await waitFor(() => expect(screen.getByTestId('value')).toHaveTextContent('orders'));
 });
 
+it('搜索同时匹配显示名称和 keywords，且不改写显示标签', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <Select
+      label="模型"
+      value=""
+      onValueChange={onChange}
+      searchable
+      options={[
+        { value: 'region', label: '区域', keywords: 'region 区域' },
+        { value: 'rack', label: '机柜', keywords: 'rack 机柜' },
+      ]}
+    />,
+  );
+  const trigger = screen.getByRole('combobox', { name: '模型' });
+  await act(async () => { await user.click(trigger); });
+  const input = await screen.findByRole('combobox', { name: '搜索 模型' });
+  await act(async () => { await user.type(input, 'rack'); });
+  expect(screen.queryByRole('option', { name: '区域' })).not.toBeInTheDocument();
+  await act(async () => { await user.click(await screen.findByRole('option', { name: '机柜' })); });
+  expect(onChange).toHaveBeenCalledWith('rack');
+});
+
 it('禁用下拉不可打开，公共角色选择保留未分类选项和隐藏标签时的名称', async () => {
   const user = userEvent.setup();
   const onChange = vi.fn();

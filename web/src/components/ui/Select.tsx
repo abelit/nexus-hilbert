@@ -7,7 +7,7 @@ import { Check, ChevronDown, Search } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useI18n } from '@/i18n/locale';
 
-type Option = { value: string; label: string; disabled?: boolean; icon?: ReactNode };
+type Option = { value: string; label: string; disabled?: boolean; icon?: ReactNode; /** Extra text matched by search without changing the displayed label. */ keywords?: string };
 
 type Props = {
   value: string | number;
@@ -46,6 +46,12 @@ function collectOptions(children: ReactNode): Option[] {
   });
 }
 
+function matchesOption(option: Option, query: string) {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return true;
+  return [option.label, option.keywords ?? ''].some((text) => text.toLowerCase().includes(needle));
+}
+
 export function Select({ value: rawValue, onValueChange, options: suppliedOptions, children, label, disabled, searchable, className, variant = 'default', id, name, required, placeholder, 'aria-label': ariaLabel, 'aria-labelledby': labelledBy, open, onOpenChange }: Props) {
   const value = String(rawValue);
   const options = suppliedOptions ?? collectOptions(children);
@@ -64,6 +70,7 @@ export function Select({ value: rawValue, onValueChange, options: suppliedOption
         value={selected ?? null}
         onValueChange={(option) => { if (option) onValueChange(option.value); }}
         isItemEqualToValue={(a, b) => a.value === b.value}
+        filter={options.some((option) => option.keywords) ? matchesOption : undefined}
         disabled={disabled}
         autoHighlight
       >

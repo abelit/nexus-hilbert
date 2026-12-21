@@ -238,6 +238,44 @@ describe('the batch import page', () => {
     expect(screen.getByRole('button', { name: '导入' })).toBeDisabled();
   });
 
+  it('filters models by model name and alias', async () => {
+    const area = {
+      ...host,
+      id: 3,
+      name: 'area',
+      alias: '区域',
+      unique_key: 'area_code',
+    };
+    server.use(
+      http.get('/api/v1/cmdb/ci-types', () => HttpResponse.json({ items: [host, rack, area], total: 3 })),
+      http.get('/api/v1/cmdb/ci-types/3/attributes', () =>
+        HttpResponse.json({
+          type_id: 3,
+          unique_id: 30,
+          unique: 'area_code',
+          attributes: [{ id: 30, name: 'area_code', alias: '区域编码', value_type: '2', is_unique: true }],
+        }),
+      ),
+      http.get('/api/v1/cmdb/ci-types/3/relation-parents', () => HttpResponse.json({ items: [], total: 0 })),
+    );
+    renderPage();
+
+    const trigger = await screen.findByLabelText('模型');
+    await userEvent.click(trigger);
+    const search = await screen.findByRole('combobox', { name: '搜索 模型' });
+    await userEvent.type(search, 'area');
+    expect(screen.queryByRole('option', { name: '机柜' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: '主机' })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('option', { name: '区域' }));
+    await waitFor(() => expect(trigger).toHaveTextContent('区域'));
+
+    await userEvent.click(trigger);
+    const aliasSearch = await screen.findByRole('combobox', { name: '搜索 模型' });
+    await userEvent.type(aliasSearch, '机柜');
+    await userEvent.click(await screen.findByRole('option', { name: '机柜' }));
+    await waitFor(() => expect(trigger).toHaveTextContent('机柜'));
+  });
+
   it('hides the wizard from a read-only role', () => {
     useAuth.setState({ token: null, role: 'viewer' });
     renderPage();

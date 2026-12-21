@@ -140,6 +140,7 @@ export default function BatchImportPage() {
       models.map((model) => ({
         value: String(model.id),
         label: model.alias || model.name,
+        keywords: `${model.name} ${model.alias ?? ''}`,
       })),
     [models],
   );
@@ -433,6 +434,7 @@ export default function BatchImportPage() {
                       options={modelOptions}
                       placeholder={tr('选择一个模型', 'Choose a model')}
                       className="mt-1 w-full"
+                      searchable
                       disabled={modelLoading}
                     />
                   </div>
