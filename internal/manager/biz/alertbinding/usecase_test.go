@@ -133,7 +133,7 @@ func TestCreateRejectsReservedKeys(t *testing.T) {
 	uc, _ := newTestUsecase(t)
 	ctx := context.Background()
 
-	for _, key := range []string{"sync", "preview", "capabilities"} {
+	for _, key := range []string{"sync", "preview", "capabilities", "fired", "resolved"} {
 		_, err := uc.Create(ctx, biz.CreateInput{Key: key, Draft: json.RawMessage(`{"match":{}}`)}, 7)
 		if !errors.Is(err, errs.ErrInvalid) {
 			t.Errorf("Create reserved key %q err = %v, want ErrInvalid", key, err)
@@ -145,8 +145,10 @@ func TestCreateRejectsReservedKeys(t *testing.T) {
 	}
 
 	// A key that merely starts with a reserved word remains allowed.
-	if _, err := uc.Create(ctx, biz.CreateInput{Key: "sync-prod", Draft: json.RawMessage(`{"match":{}}`)}, 7); err != nil {
-		t.Fatalf("Create sync-prod: %v", err)
+	for _, key := range []string{"sync-prod", "fired-prod", "resolved-prod"} {
+		if _, err := uc.Create(ctx, biz.CreateInput{Key: key, Draft: json.RawMessage(`{"match":{}}`)}, 7); err != nil {
+			t.Fatalf("Create %s: %v", key, err)
+		}
 	}
 }
 

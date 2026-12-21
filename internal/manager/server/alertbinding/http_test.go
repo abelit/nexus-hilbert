@@ -172,7 +172,7 @@ func TestAlertBindingRoutesRequireAdmin(t *testing.T) {
 func TestCreateRejectsReservedKeys(t *testing.T) {
 	router, _, _ := newTestRouter(t, "admin")
 
-	for _, key := range []string{"sync", "preview", "capabilities"} {
+	for _, key := range []string{"sync", "preview", "capabilities", "fired", "resolved"} {
 		rec := do(t, router, http.MethodPost, "/v1/alert-bindings", map[string]any{
 			"key": key, "name": key, "enabled": true, "priority": 1,
 			"draft": json.RawMessage(`{"match":{}}`),
@@ -187,6 +187,17 @@ func TestCreateRejectsReservedKeys(t *testing.T) {
 		}](t, rec)
 		if body.Code != "invalid" || !strings.Contains(body.Error, "reserved") {
 			t.Errorf("create reserved key %q body = %+v, want code invalid and reserved message", key, body)
+		}
+	}
+
+	// A key that merely starts with a reserved word remains allowed.
+	for _, key := range []string{"fired-prod", "resolved-prod"} {
+		rec := do(t, router, http.MethodPost, "/v1/alert-bindings", map[string]any{
+			"key": key, "name": key, "enabled": true, "priority": 1,
+			"draft": json.RawMessage(`{"match":{}}`),
+		})
+		if rec.Code != http.StatusCreated {
+			t.Errorf("create allowed key %q status = %d body=%s, want 201", key, rec.Code, rec.Body)
 		}
 	}
 }

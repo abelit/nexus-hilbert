@@ -26,13 +26,18 @@ const (
 
 var keyRE = regexp.MustCompile(keyPattern)
 
-// reservedBindingKeys collide with static routes registered before /{key}
-// (preview, capabilities, sync), so a binding with one of these keys could be
-// created but never fetched or edited through the admin API.
+// reservedBindingKeys are binding keys that cannot be used:
+//   - sync, preview and capabilities collide with static routes registered
+//     before /{key}, so a binding with one of these keys could be created but
+//     never fetched or edited through the admin API;
+//   - fired and resolved collide with legacy Morse delivery_claims keys
+//     (delivery_claims.yida_flow.fired / .resolved).
 var reservedBindingKeys = map[string]bool{
 	"sync":         true,
 	"preview":      true,
 	"capabilities": true,
+	"fired":        true,
+	"resolved":     true,
 }
 
 func validateBindingKey(key string) error {
