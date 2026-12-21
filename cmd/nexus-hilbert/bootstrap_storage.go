@@ -15,6 +15,7 @@ import (
 	managerbizskill "github.com/abelit/nexus-hilbert/internal/manager/biz/skill"
 	manageraiopsdata "github.com/abelit/nexus-hilbert/internal/manager/data/aiops/store"
 	manageralertdata "github.com/abelit/nexus-hilbert/internal/manager/data/alert/store"
+	managerbindingdata "github.com/abelit/nexus-hilbert/internal/manager/data/alertbinding/store"
 	managerapprovaldata "github.com/abelit/nexus-hilbert/internal/manager/data/approval/store"
 	manageraudtdata "github.com/abelit/nexus-hilbert/internal/manager/data/audit/store"
 	managerciobsdata "github.com/abelit/nexus-hilbert/internal/manager/data/ciobs/store"
@@ -65,6 +66,7 @@ func bootstrapStorage(rootCtx context.Context, cfg *config.Config, log *slog.Log
 		iamdataorg.Migrate,
 		iamdatamembership.Migrate,
 		manageralertdata.Migrate,
+		managerbindingdata.Migrate,
 		managerfederationdata.Migrate,
 		managerciobsdata.Migrate,
 		managerdevicedata.Migrate,
