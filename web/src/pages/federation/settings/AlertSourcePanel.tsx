@@ -19,6 +19,17 @@ const GROUPS: { key: AlertFieldGroup; zh: string; en: string }[] = [
   { key: 'other', zh: '其他', en: 'Other' },
 ];
 
+function sourceKindLabel(kind: string): string {
+  switch (kind) {
+    case 'alertmanager':
+      return 'Alertmanager';
+    case 'latest_alert':
+      return 'Morse';
+    default:
+      return 'Prometheus';
+  }
+}
+
 export function AlertSourcePanel({
   payloadText,
   onPayloadChange,
@@ -63,7 +74,7 @@ export function AlertSourcePanel({
   const selectedSource = sampleSources.find((source) => source.id === selectedSourceID) ?? sampleSources[0];
   const sourceOptions = sampleSources.map((source) => ({
     value: source.id,
-    label: `${source.name} · ${source.kind === 'alertmanager' ? 'Alertmanager' : 'Prometheus'}`,
+    label: `${source.name} · ${sourceKindLabel(source.kind)}`,
     keywords: `${source.name} ${source.kind} ${source.id}`,
   }));
 
@@ -131,8 +142,8 @@ export function AlertSourcePanel({
           </div>
           <p className="text-[10px] text-text-faint">
             {tr(
-              '从已配置的 Prometheus / Alertmanager 拉取活动告警并转换为 Alertmanager 载荷填入下方。',
-              'Fetch active alerts from a configured Prometheus / Alertmanager source and fill an Alertmanager-shaped payload below.',
+              '从已配置的 Prometheus / Alertmanager 拉取活动告警，或从 Morse 告警库取最新告警，并转换为 Alertmanager 载荷填入下方。',
+              'Fetch active alerts from a configured Prometheus / Alertmanager source, or the latest alerts from the Morse alert store, and fill an Alertmanager-shaped payload below.',
             )}
           </p>
           {sampleFetchError && (

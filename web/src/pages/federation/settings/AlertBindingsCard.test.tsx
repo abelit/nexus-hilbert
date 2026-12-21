@@ -1212,13 +1212,24 @@ it('fetches a live sample payload from a configured Prometheus or Alertmanager s
           { kind: 'prometheus', id: 'prometheus', name: '平台 Prometheus', connection_id: 0 },
           { kind: 'prometheus', id: 'prometheus:7', name: '外部 Prometheus', connection_id: 7 },
           { kind: 'alertmanager', id: 'alertmanager', name: 'Alertmanager' },
+          { kind: 'latest_alert', id: 'latest_alert', name: '最新告警' },
         ],
-        total: 3,
+        total: 4,
       }),
     ),
     http.post('/api/v1/alert-bindings/sample-payload', async ({ request }) => {
       sampleBody = await request.json();
       const body = sampleBody as { source: string };
+      if (body.source === 'latest_alert') {
+        return HttpResponse.json({
+          source: { kind: 'latest_alert', id: 'latest_alert', name: '最新告警' },
+          fetched_at: '2026-12-22T09:30:00Z',
+          alert_count: 1,
+          total_alert_count: 1,
+          truncated: 0,
+          payload: alertmanagerPayload,
+        });
+      }
       if (body.source === 'alertmanager') {
         return HttpResponse.json({
           source: { kind: 'alertmanager', id: 'alertmanager', name: 'Alertmanager' },
@@ -1272,6 +1283,16 @@ it('fetches a live sample payload from a configured Prometheus or Alertmanager s
   expect(await screen.findByRole('button', { name: '使用告警字段 labels.alertname' })).toHaveTextContent(
     'NodeDown',
   );
+
+  await selectOption(sourceSelect, '最新告警 · Morse');
+  await user.click(screen.getByRole('button', { name: '获取告警' }));
+  expect(await screen.findByText('已从 最新告警 获取 1 条最新告警')).toBeInTheDocument();
+  expect(sampleBody).toEqual({
+    source: 'latest_alert',
+    connection_id: 0,
+    receiver: 'yida-cgzair',
+  });
+  expect(JSON.parse(textarea.value)).toEqual(alertmanagerPayload);
 });
 
 it('shows a readable error when sample alert source fetching fails', async () => {

@@ -29,10 +29,12 @@
      label 条件）；目标（宜搭应用、表单 UUID、默认消息模板）；字段映射（字段 ID、标签、类型、取值来源、
      默认值与必填）；恢复事件动作；展示列。应用、模板、字段类型等选项由 Morse capabilities 自动加载。
    - **样例载荷来源**：编辑器「告警数据源」可从已配置来源获取活动告警并填入 Alertmanager 格式样例：
-     平台 Prometheus（设置 → 集成）、已启用的外部 Prometheus 连接（设置 → CI 监控），以及配置了
-     `NEXUS_HILBERT_ALERTMANAGER_URL` 后的 Alertmanager（`/api/v2/alerts`）。获取由 Hilbert 后端完成，
-     凭据不下发浏览器；`receiver` 使用当前 binding 的 `match.receiver`，Prometheus `state/activeAt`
-     会转换为 Alertmanager webhook 的 `status/startsAt/endsAt/fingerprint`。仍可填入静态示例或手动粘贴。
+     平台 Prometheus（设置 → 集成）、已启用的外部 Prometheus 连接（设置 → CI 监控）、配置了
+     `NEXUS_HILBERT_ALERTMANAGER_URL` 后的 Alertmanager（`/api/v2/alerts`），以及配置了启用的
+     `external_alert` 连接后从 Morse 告警库读取的最新告警（取最近 7 天按入库时间倒序的前 50 条）。
+     获取由 Hilbert 后端完成，凭据不下发浏览器；`receiver` 使用当前 binding 的 `match.receiver`，
+     Prometheus `state/activeAt` 与 Morse 入库告警都会转换为 Alertmanager webhook 的
+     `status/startsAt/endsAt/fingerprint`。仍可填入静态示例或手动粘贴。
    - **预览**：粘贴或获取 Alertmanager webhook JSON 样例后点击「预览」，Hilbert 将草稿 definition 与样例载荷
      转发 Morse 计算并返回逐条 `form_data_json` 或字段错误；预览不落库。未配置 Morse 告警源连接时提示
      先在外部数据源配置连接。

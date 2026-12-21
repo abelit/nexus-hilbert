@@ -19,9 +19,12 @@ type fakeSampleProvider struct {
 	promErr    error
 	amAlerts   []alertbinding.AlertmanagerAlert
 	amErr      error
+	latest     *alertbinding.LatestAlertsResult
+	latestErr  error
 	gotPromID  uint64
 	promCalled bool
 	amCalled   bool
+	latestCall bool
 }
 
 func (f *fakeSampleProvider) ListSampleSources(context.Context) ([]alertbinding.SampleSource, error) {
@@ -43,6 +46,14 @@ func (f *fakeSampleProvider) AlertmanagerAlerts(context.Context) ([]alertbinding
 		return nil, f.amErr
 	}
 	return f.amAlerts, nil
+}
+
+func (f *fakeSampleProvider) LatestAlerts(context.Context) (*alertbinding.LatestAlertsResult, error) {
+	f.latestCall = true
+	if f.latestErr != nil {
+		return nil, f.latestErr
+	}
+	return f.latest, nil
 }
 
 func sampleUsecase(provider alertbinding.SampleAlertProvider) *alertbinding.Usecase {
@@ -236,6 +247,87 @@ func TestFetchSamplePayloadFromAlertmanager(t *testing.T) {
 	}
 	if len(payload.Alerts[1].Fingerprint) != 16 {
 		t.Errorf("computed fingerprint = %q", payload.Alerts[1].Fingerprint)
+	}
+}
+
+func TestFetchSamplePayloadFromLatestAlert(t *testing.T) {
+	provider := &fakeSampleProvider{
+		sources: []alertbinding.SampleSource{
+			{Kind: alertbinding.SampleSourceLatestAlert, ID: "latest_alert", Name: "最新告警"},
+		},
+		latest: &alertbinding.LatestAlertsResult{
+			Total: 3,
+			Items: []json.RawMessage{
+				json.RawMessage(`{"_id":"newest","alert":{"status":"firing","labels":{"alertname":"DiskFull","mon_type":"prometheus"},"annotations":{"title":"Disk full"},"startsAt":"2026-12-22T09:00:00Z","endsAt":"0001-01-01T00:00:00Z","generatorURL":"http://prometheus/graph"}}`),
+				json.RawMessage(`{"_id":"legacy-without-alert"}`),
+				json.RawMessage(`{"_id":"older","alert":{"status":"resolved","labels":{"alertname":"NodeDown"},"annotations":{},"startsAt":"2026-12-22T08:00:00Z","endsAt":"2026-12-22T08:30:00Z","fingerprint":"abc123"}}`),
+			},
+		},
+	}
+	uc := sampleUsecase(provider)
+
+	result, err := uc.FetchSamplePayload(context.Background(), alertbinding.FetchSamplePayloadInput{
+		Source:   alertbinding.SampleSourceLatestAlert,
+		Receiver: "yida-cgzair",
+	})
+	if err != nil {
+		t.Fatalf("FetchSamplePayload: %v", err)
+	}
+	if !provider.latestCall || provider.promCalled || provider.amCalled {
+		t.Fatalf("provider calls = latest:%v prom:%v am:%v", provider.latestCall, provider.promCalled, provider.amCalled)
+	}
+	if result.Source.Name != "最新告警" || result.AlertCount != 2 || result.TotalAlertCount != 3 || result.Truncated != 1 {
+		t.Fatalf("result metadata = %+v", result)
+	}
+	payload := decodeSamplePayload(t, result.Payload)
+	if payload.Receiver != "yida-cgzair" || len(payload.Alerts) != 2 {
+		t.Fatalf("payload envelope = %+v", payload)
+	}
+	newest := payload.Alerts[0]
+	if newest.Status != "firing" || newest.Labels["mon_type"] != "prometheus" || newest.Annotations["title"] != "Disk full" {
+		t.Errorf("newest alert = %+v", newest)
+	}
+	if newest.StartsAt != "2026-12-22T09:00:00Z" || newest.EndsAt != "0001-01-01T00:00:00Z" {
+		t.Errorf("newest times = %q / %q", newest.StartsAt, newest.EndsAt)
+	}
+	if len(newest.Fingerprint) != 16 {
+		t.Errorf("computed fingerprint = %q, want 16 hex chars", newest.Fingerprint)
+	}
+	older := payload.Alerts[1]
+	if older.Status != "resolved" || older.Fingerprint != "abc123" {
+		t.Errorf("older alert = %+v", older)
+	}
+}
+
+func TestFetchSamplePayloadLatestAlertErrors(t *testing.T) {
+	provider := &fakeSampleProvider{
+		sources: []alertbinding.SampleSource{
+			{Kind: alertbinding.SampleSourceLatestAlert, ID: "latest_alert", Name: "最新告警"},
+		},
+	}
+	uc := sampleUsecase(provider)
+	provider.latestErr = alertbinding.ErrSampleSourceTimeout
+	if _, err := uc.FetchSamplePayload(context.Background(), alertbinding.FetchSamplePayloadInput{Source: alertbinding.SampleSourceLatestAlert}); !errors.Is(err, alertbinding.ErrSampleSourceTimeout) {
+		t.Fatalf("timeout err = %v, want ErrSampleSourceTimeout", err)
+	}
+
+	provider.latestErr = nil
+	provider.latest = &alertbinding.LatestAlertsResult{Items: []json.RawMessage{json.RawMessage(`{"alert":"not-an-object"}`)}}
+	if _, err := uc.FetchSamplePayload(context.Background(), alertbinding.FetchSamplePayloadInput{Source: alertbinding.SampleSourceLatestAlert}); !errors.Is(err, alertbinding.ErrSampleSourceUpstream) {
+		t.Fatalf("malformed alert err = %v, want ErrSampleSourceUpstream", err)
+	}
+
+	provider.latest = &alertbinding.LatestAlertsResult{Items: []json.RawMessage{json.RawMessage(`{"_id":"no-alert"}`)}}
+	result, err := uc.FetchSamplePayload(context.Background(), alertbinding.FetchSamplePayloadInput{Source: alertbinding.SampleSourceLatestAlert})
+	if err != nil {
+		t.Fatalf("empty stored alerts: %v", err)
+	}
+	if result.AlertCount != 0 || result.TotalAlertCount != 1 || result.Truncated != 1 {
+		t.Fatalf("empty stored alerts metadata = %+v", result)
+	}
+	payload := decodeSamplePayload(t, result.Payload)
+	if payload.Receiver != "latest_alert" || len(payload.Alerts) != 0 {
+		t.Fatalf("empty stored alerts payload = %+v", payload)
 	}
 }
 

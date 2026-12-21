@@ -1,6 +1,7 @@
 package alertbinding
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -18,6 +19,7 @@ import (
 const (
 	SampleSourcePrometheus   = "prometheus"
 	SampleSourceAlertmanager = "alertmanager"
+	SampleSourceLatestAlert  = "latest_alert"
 
 	sampleMaxAlerts      = 50
 	sampleEndsAtSentinel = "0001-01-01T00:00:00Z"
@@ -45,6 +47,15 @@ type SampleAlertProvider interface {
 	ListSampleSources(ctx context.Context) ([]SampleSource, error)
 	PrometheusAlerts(ctx context.Context, connectionID uint64) ([]promquery.Alert, error)
 	AlertmanagerAlerts(ctx context.Context) ([]AlertmanagerAlert, error)
+	LatestAlerts(ctx context.Context) (*LatestAlertsResult, error)
+}
+
+// LatestAlertsResult is one page of newest-first alert documents from the
+// external alert store. Each document carries the delivered alert under its
+// "alert" field.
+type LatestAlertsResult struct {
+	Items []json.RawMessage
+	Total int
 }
 
 type FetchSamplePayloadInput struct {
@@ -90,7 +101,7 @@ func (u *Usecase) FetchSamplePayload(ctx context.Context, in FetchSamplePayloadI
 	if kind == "" {
 		return nil, fmt.Errorf("%w: source is required", errs.ErrInvalid)
 	}
-	if kind != SampleSourcePrometheus && kind != SampleSourceAlertmanager {
+	if kind != SampleSourcePrometheus && kind != SampleSourceAlertmanager && kind != SampleSourceLatestAlert {
 		return nil, fmt.Errorf("%w: unknown sample source %q", errs.ErrInvalid, kind)
 	}
 
@@ -133,6 +144,18 @@ func (u *Usecase) FetchSamplePayload(ctx context.Context, in FetchSamplePayloadI
 			return nil, wrapSampleSourceError(err)
 		}
 		return buildAlertmanagerSample(*source, receiver, alerts)
+	case SampleSourceLatestAlert:
+		if receiver == "" {
+			receiver = "latest_alert"
+		}
+		page, err := u.sampleProvider.LatestAlerts(ctx)
+		if err != nil {
+			return nil, wrapSampleSourceError(err)
+		}
+		if page == nil {
+			page = &LatestAlertsResult{}
+		}
+		return buildLatestAlertSample(*source, receiver, page.Items, page.Total)
 	default:
 		return nil, ErrSampleSourceNotConfigured
 	}
@@ -234,6 +257,57 @@ func buildAlertmanagerSample(source SampleSource, receiver string, alerts []Aler
 			GeneratorURL: strings.TrimSpace(alert.GeneratorURL),
 			Fingerprint:  fingerprint,
 		})
+	}
+	return newSampleResult(source, receiver, out, total)
+}
+
+type storedAlertDocument struct {
+	Alert json.RawMessage `json:"alert"`
+}
+
+func buildLatestAlertSample(source SampleSource, receiver string, documents []json.RawMessage, total int) (*SamplePayloadResult, error) {
+	if total < len(documents) {
+		total = len(documents)
+	}
+	limited := documents
+	if len(limited) > sampleMaxAlerts {
+		limited = limited[:sampleMaxAlerts]
+	}
+	out := make([]sampleWebhookAlert, 0, len(limited))
+	for i, rawDocument := range limited {
+		var doc storedAlertDocument
+		if err := json.Unmarshal(rawDocument, &doc); err != nil {
+			return nil, fmt.Errorf("%w: decode alert document %d: %v", ErrSampleSourceUpstream, i, err)
+		}
+		rawAlert := bytes.TrimSpace(doc.Alert)
+		if len(rawAlert) == 0 || bytes.Equal(rawAlert, []byte("null")) {
+			continue
+		}
+		var alert sampleWebhookAlert
+		if err := json.Unmarshal(rawAlert, &alert); err != nil {
+			return nil, fmt.Errorf("%w: decode stored alert %d: %v", ErrSampleSourceUpstream, i, err)
+		}
+		alert.Status = strings.ToLower(strings.TrimSpace(alert.Status))
+		if alert.Status == "" {
+			alert.Status = "firing"
+		}
+		if alert.Labels == nil {
+			alert.Labels = map[string]string{}
+		}
+		if alert.Annotations == nil {
+			alert.Annotations = map[string]string{}
+		}
+		alert.StartsAt = normalizeAlertTime(alert.StartsAt)
+		alert.EndsAt = normalizeAlertTime(alert.EndsAt)
+		if alert.EndsAt == "" {
+			alert.EndsAt = sampleEndsAtSentinel
+		}
+		alert.GeneratorURL = strings.TrimSpace(alert.GeneratorURL)
+		alert.Fingerprint = strings.TrimSpace(alert.Fingerprint)
+		if alert.Fingerprint == "" {
+			alert.Fingerprint = alertFingerprint(alert.Labels)
+		}
+		out = append(out, alert)
 	}
 	return newSampleResult(source, receiver, out, total)
 }

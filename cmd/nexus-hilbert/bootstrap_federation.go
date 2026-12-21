@@ -16,6 +16,7 @@ import (
 // credentials use the platform secret box.
 type federationModule struct {
 	handler *federationserver.Handler
+	uc      *federationbiz.Usecase
 }
 
 // secretboxCrypto is the production at-rest crypto for federation
@@ -35,5 +36,6 @@ func bootstrapFederation(log *slog.Logger, storage *storageModule, iam *iamModul
 	uc.SetCMDBReader(cmdbFederationReader{client: cmdbClient})
 	return &federationModule{
 		handler: federationserver.NewHandler(federationservice.New(uc), logger),
+		uc:      uc,
 	}
 }

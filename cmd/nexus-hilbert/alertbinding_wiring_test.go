@@ -26,7 +26,7 @@ func alertBindingRouter(t *testing.T) map[string]bool {
 	if err := alertbindingdata.Migrate(db); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
-	mod := bootstrapAlertBinding(slog.New(slog.NewTextHandler(io.Discard, nil)), &storageModule{db: db}, nil, nil)
+	mod := bootstrapAlertBinding(slog.New(slog.NewTextHandler(io.Discard, nil)), &storageModule{db: db}, nil, nil, nil)
 	if mod == nil || mod.handler == nil {
 		t.Fatal("bootstrapAlertBinding returned no handler")
 	}

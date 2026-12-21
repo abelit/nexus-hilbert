@@ -445,26 +445,42 @@ export function AlertBindingEditor({
       const count = Number(res?.alert_count ?? 0);
       const truncated = Number(res?.truncated ?? 0);
       const sourceName = res?.source?.name || source.name;
+      const latest = (res?.source?.kind || source.kind) === 'latest_alert';
       if (count === 0) {
         setSampleFetchNotice(
-          tr(
-            `已从 ${sourceName} 获取，但当前没有活动告警`,
-            `Fetched from ${sourceName}, but no active alerts were returned`,
-          ),
+          latest
+            ? tr(
+                `已从 ${sourceName} 获取，但告警库中没有告警`,
+                `Fetched from ${sourceName}, but the alert store returned no alerts`,
+              )
+            : tr(
+                `已从 ${sourceName} 获取，但当前没有活动告警`,
+                `Fetched from ${sourceName}, but no active alerts were returned`,
+              ),
         );
       } else if (truncated > 0) {
         setSampleFetchNotice(
-          tr(
-            `已从 ${sourceName} 获取 ${count} 条活动告警（已截断 ${truncated} 条）`,
-            `Fetched ${count} active alert(s) from ${sourceName} (${truncated} truncated)`,
-          ),
+          latest
+            ? tr(
+                `已从 ${sourceName} 获取 ${count} 条最新告警（已截断 ${truncated} 条）`,
+                `Fetched ${count} latest alert(s) from ${sourceName} (${truncated} truncated)`,
+              )
+            : tr(
+                `已从 ${sourceName} 获取 ${count} 条活动告警（已截断 ${truncated} 条）`,
+                `Fetched ${count} active alert(s) from ${sourceName} (${truncated} truncated)`,
+              ),
         );
       } else {
         setSampleFetchNotice(
-          tr(
-            `已从 ${sourceName} 获取 ${count} 条活动告警`,
-            `Fetched ${count} active alert(s) from ${sourceName}`,
-          ),
+          latest
+            ? tr(
+                `已从 ${sourceName} 获取 ${count} 条最新告警`,
+                `Fetched ${count} latest alert(s) from ${sourceName}`,
+              )
+            : tr(
+                `已从 ${sourceName} 获取 ${count} 条活动告警`,
+                `Fetched ${count} active alert(s) from ${sourceName}`,
+              ),
         );
       }
     } catch (e) {

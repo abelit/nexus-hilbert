@@ -14,10 +14,12 @@ import (
 
 	alertbindingbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/alertbinding"
 	ciobsbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/ciobs"
+	federationbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/federation"
 	alertbindingdata "github.com/abelit/nexus-hilbert/internal/manager/data/alertbinding/store"
 	ciobsdata "github.com/abelit/nexus-hilbert/internal/manager/data/ciobs/store"
 	federationdata "github.com/abelit/nexus-hilbert/internal/manager/data/federation/store"
 	ciobsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/ciobs"
+	federationmodel "github.com/abelit/nexus-hilbert/internal/manager/model/federation"
 	alertbindingserver "github.com/abelit/nexus-hilbert/internal/manager/server/alertbinding"
 	alertbindingservice "github.com/abelit/nexus-hilbert/internal/manager/service/alertbinding"
 )
@@ -33,6 +35,8 @@ type sampleSourceProvider struct {
 	prom         *promquery.Client
 	ciobs        *ciobsbiz.Usecase
 	alertmanager *alertbindingbiz.AlertmanagerClient
+	federation   *federationbiz.Usecase
+	connections  alertbindingbiz.ConnectionSource
 }
 
 func (p *sampleSourceProvider) ListSampleSources(ctx context.Context) ([]alertbindingbiz.SampleSource, error) {
@@ -72,6 +76,22 @@ func (p *sampleSourceProvider) ListSampleSources(ctx context.Context) ([]alertbi
 			Name: "Alertmanager",
 		})
 	}
+	if p.federation != nil && p.connections != nil {
+		conns, err := p.connections.ListConnections(ctx, federationmodel.KindExternalAlert)
+		if err != nil {
+			return nil, err
+		}
+		for i := range conns {
+			if conns[i].Enabled {
+				out = append(out, alertbindingbiz.SampleSource{
+					Kind: alertbindingbiz.SampleSourceLatestAlert,
+					ID:   "latest_alert",
+					Name: "最新告警",
+				})
+				break
+			}
+		}
+	}
 	return out, nil
 }
 
@@ -97,6 +117,23 @@ func (p *sampleSourceProvider) AlertmanagerAlerts(ctx context.Context) ([]alertb
 	return alerts, nil
 }
 
+func (p *sampleSourceProvider) LatestAlerts(ctx context.Context) (*alertbindingbiz.LatestAlertsResult, error) {
+	if p.federation == nil {
+		return nil, alertbindingbiz.ErrSampleSourceNotConfigured
+	}
+	result, err := p.federation.ListItems(ctx, federationmodel.KindExternalAlert, federationbiz.ListRequest{
+		Page:     1,
+		PageSize: 50,
+	})
+	if err != nil {
+		return nil, mapSampleSourceProviderError(err)
+	}
+	if result == nil || !result.Configured {
+		return nil, alertbindingbiz.ErrSampleSourceNotConfigured
+	}
+	return &alertbindingbiz.LatestAlertsResult{Items: result.Items, Total: result.Total}, nil
+}
+
 func mapSampleSourceProviderError(err error) error {
 	if err == nil {
 		return nil
@@ -119,10 +156,11 @@ func mapSampleSourceProviderError(err error) error {
 	return fmt.Errorf("%w: %v", alertbindingbiz.ErrSampleSourceUpstream, err)
 }
 
-func bootstrapAlertBinding(log *slog.Logger, storage *storageModule, cfg *config.Config, prom *promquery.Client) *alertbindingModule {
+func bootstrapAlertBinding(log *slog.Logger, storage *storageModule, cfg *config.Config, prom *promquery.Client, federation *federationbiz.Usecase) *alertbindingModule {
 	logger := log.With(slog.String("comp", "alert-binding"))
 	repo := alertbindingdata.NewRepo(storage.db)
-	resolver := alertbindingbiz.NewMorseConnectionResolver(federationdata.NewRepo(storage.db), secretboxCrypto{})
+	federationRepo := federationdata.NewRepo(storage.db)
+	resolver := alertbindingbiz.NewMorseConnectionResolver(federationRepo, secretboxCrypto{})
 	forwarder := alertbindingbiz.NewHTTPForwarder(resolver, nil)
 	uc := alertbindingbiz.NewUsecase(repo, forwarder, logger)
 	if cfg != nil {
@@ -157,6 +195,8 @@ func bootstrapAlertBinding(log *slog.Logger, storage *storageModule, cfg *config
 		prom:         prom,
 		ciobs:        ciobsUC,
 		alertmanager: alertmanagerClient,
+		federation:   federation,
+		connections:  federationRepo,
 	})
 
 	return &alertbindingModule{

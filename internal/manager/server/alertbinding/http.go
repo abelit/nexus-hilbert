@@ -354,8 +354,10 @@ func (h *Handler) sampleSources(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"items": sources, "total": len(sources)})
 }
 
-// samplePayload fetches active alerts from one configured source and converts
-// them to an Alertmanager webhook-shaped payload for the editor and preview.
+// samplePayload fetches alerts from one configured source (active
+// Prometheus/Alertmanager alerts or the latest stored alerts from Morse) and
+// converts them to an Alertmanager webhook-shaped payload for the editor and
+// preview.
 func (h *Handler) samplePayload(w http.ResponseWriter, r *http.Request) {
 	if _, ok := requireAdmin(w, r); !ok {
 		return
