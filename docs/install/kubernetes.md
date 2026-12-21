@@ -204,7 +204,9 @@ helm upgrade --install nexus-hilbert deploy/kubernetes/nexus-hilbert \
 
 1. 升级 manager 与 web 镜像到 `v0.24.0`；manager 启动时 AutoMigrate 自动创建
    `alert_form_bindings`、`alert_form_binding_versions`、`alert_form_binding_meta` 表。
-2. 在「设置 → 外部数据源」确认已配置默认启用的 `nexus-morse` 告警源连接（Bearer Key 至少含 `read` scope），预览/能力探测复用它。
+2. 在「设置 → 外部数据源 → 告警源」确认已配置默认启用的 `nexus-morse` 连接（预览/能力探测复用它）：`base_url` 填
+   `http://nexus-morse.cgzair-aiops.svc.cluster.local:8062`，`api_path` 填
+   `/api/v1/webhook/dingtalk/database/alerts`，认证选择 Bearer 并填入至少有 `read` scope 的 Morse API Key，保存后点「测试连接」。
 3. 在「设置 → 外部数据源 → 告警表单映射」创建并发布 `key=default` 的绑定（与 Morse 现有
    `fields_mapping.json` 等价），再上线 Morse，避免 Morse 首次同步后无建单。
 4. 在用户管理中为 Morse 创建 Access Key（AK/SK），scope 仅授予 `alert-bindings:read`；把
