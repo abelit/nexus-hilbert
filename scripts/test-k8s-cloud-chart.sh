@@ -65,7 +65,7 @@ grep -Fq 'host: "nxhilbert.aiops.cgzair.com"' "$manifests_dir/web.yaml"
 ! grep -Eq 'kind: Secret|helm\.sh/chart' "$manifests_dir"/*.yaml
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:v0.24.2"' "$manifests_dir/manager.yaml"
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:dev"' "$manifests_dir/cmdb.yaml"
-grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:v0.24.2"' "$manifests_dir/web.yaml"
+grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:v0.24.3"' "$manifests_dir/web.yaml"
 grep -Fq 'ingressClassName: nginx' "$manifests_dir/web.yaml"
 grep -Fq 'secretName: aiops-wildcard-tls' "$manifests_dir/web.yaml"
 grep -Fq 'path: "/data/k8s/nexus-hilbert/manager"' "$manifests_dir/pv-local.yaml"
