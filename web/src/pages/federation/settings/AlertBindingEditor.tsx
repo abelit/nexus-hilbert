@@ -462,6 +462,20 @@ export function AlertBindingEditor({
     });
   }
 
+  function applyYidaFieldToRow(index: number, fieldID: string) {
+    const match = formFields.find((item) => item.field === fieldID);
+    if (!match) {
+      updateField(index, { field: fieldID });
+      return;
+    }
+    updateField(index, {
+      field: match.field,
+      label: match.label || match.field,
+      label_en: match.label || match.field,
+      type: match.type || 'text',
+    });
+  }
+
   function addAlertPathToMatch(path: string) {
     setLabels((prev) => [...prev, { ...emptyLabelRow(), path }]);
   }
@@ -748,6 +762,18 @@ export function AlertBindingEditor({
     label: `${field.label || field.field} (${field.field})`,
     keywords: `${field.field} ${field.label || ''} ${field.type || ''}`,
   }));
+  const yidaFieldOptionsFor = (current: string) => {
+    if (current && !formFields.some((item) => item.field === current)) {
+      return [{ value: current, label: current }, ...yidaFieldSelectOptions];
+    }
+    return yidaFieldSelectOptions;
+  };
+  const alertPathOptionsFor = (current: string) => {
+    if (current && !alertPathOptions.includes(current)) {
+      return [{ value: current, label: current }, ...alertPathSelectOptions];
+    }
+    return alertPathSelectOptions;
+  };
   const fieldChoices = Array.from(
     new Map(fields.filter((field) => field.field.trim()).map((field) => [field.field.trim(), field])).entries(),
   );
@@ -923,8 +949,19 @@ export function AlertBindingEditor({
             <div className="space-y-2">
               {labels.map((row, index) => (
                 <div key={index} className="flex flex-wrap items-end gap-2 rounded-md border border-zinc-800 p-2">
-                  <div className="min-w-[10rem] flex-1">
+                  <div className="min-w-[10rem] flex-1 space-y-1">
                     <Label>{tr('字段路径', 'Field path')}</Label>
+                    {alertPathOptions.length > 0 && (
+                      <Select
+                        aria-label={tr(`选择条件告警字段 ${index + 1}`, `Pick condition alert field ${index + 1}`)}
+                        value={row.path}
+                        onValueChange={(value) => updateLabel(index, { path: value })}
+                        options={alertPathOptionsFor(row.path)}
+                        placeholder={tr('选择告警字段', 'Select alert field')}
+                        searchable
+                        className="w-full"
+                      />
+                    )}
                     <Input
                       aria-label={tr(`条件路径 ${index + 1}`, `Condition path ${index + 1}`)}
                       value={row.path}
@@ -1160,6 +1197,17 @@ export function AlertBindingEditor({
                     return (
                       <tr key={index}>
                         <td className="align-top">
+                          {yidaFieldSelectOptions.length > 0 && (
+                            <Select
+                              aria-label={tr(`选择宜搭字段 ${index + 1}`, `Pick Yida field ${index + 1}`)}
+                              value={field.field}
+                              onValueChange={(value) => applyYidaFieldToRow(index, value)}
+                              options={yidaFieldOptionsFor(field.field)}
+                              placeholder={tr('选择宜搭字段', 'Select Yida field')}
+                              searchable
+                              className="mb-1 w-full"
+                            />
+                          )}
                           <Input
                             aria-label={tr(`字段 ID ${index + 1}`, `Field ID ${index + 1}`)}
                             value={field.field}
@@ -1221,6 +1269,17 @@ export function AlertBindingEditor({
                                 value={field.action}
                                 onValueChange={(value) => updateField(index, { action: value })}
                                 options={timestampActionOptions}
+                                className="w-full"
+                              />
+                            )}
+                            {!isNow && alertPathOptions.length > 0 && (
+                              <Select
+                                aria-label={tr(`选择告警字段路径 ${index + 1}`, `Pick alert field path ${index + 1}`)}
+                                value={field.path}
+                                onValueChange={(value) => updateField(index, { path: value })}
+                                options={alertPathOptionsFor(field.path)}
+                                placeholder={tr('选择告警字段', 'Select alert field')}
+                                searchable
                                 className="w-full"
                               />
                             )}
