@@ -260,9 +260,9 @@ export function AlertBindingEditor({
   onSaved(): void | Promise<void>;
 }) {
   const { tr } = useI18n();
-  const isCreate = !bindingKey;
 
   const [loading, setLoading] = useState(Boolean(bindingKey));
+  const [createdKey, setCreatedKey] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [capabilities, setCapabilities] = useState<AlertBindingCapabilities>({
     apps: [],
@@ -293,6 +293,8 @@ export function AlertBindingEditor({
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [versionsOpen, setVersionsOpen] = useState(false);
+  const editingKey = bindingKey ?? createdKey;
+  const isCreate = !editingKey;
 
   useEffect(() => {
     let cancelled = false;
@@ -466,14 +468,14 @@ export function AlertBindingEditor({
     const cleanName = name.trim();
     const parsedPriority = Number(priority);
     const cleanPriority = Number.isFinite(parsedPriority) ? parsedPriority : 0;
-    if (bindingKey) {
-      await updateAlertBinding(bindingKey, {
+    if (editingKey) {
+      await updateAlertBinding(editingKey, {
         name: cleanName,
         enabled,
         priority: cleanPriority,
         draft,
       });
-      return bindingKey;
+      return editingKey;
     }
     const cleanKey = key.trim();
     if (!cleanKey) throw new Error(tr('绑定 Key 不能为空。', 'Binding key is required.'));
@@ -484,6 +486,10 @@ export function AlertBindingEditor({
       priority: cleanPriority,
       draft,
     });
+    // Create succeeded: switch the editor to edit mode so retries (e.g. a
+    // failed publish after draft creation) update the existing binding
+    // instead of re-POSTing and hitting a key conflict.
+    setCreatedKey(cleanKey);
     return cleanKey;
   }
 
@@ -690,7 +696,7 @@ export function AlertBindingEditor({
         size="xl"
         footer={
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {bindingKey && (
+            {editingKey && (
               <Button
                 variant="outline"
                 size="sm"
@@ -1289,9 +1295,9 @@ export function AlertBindingEditor({
           </section>
         </div>
       </Modal>
-      {versionsOpen && bindingKey && (
+      {versionsOpen && editingKey && (
         <AlertBindingVersionsDialog
-          bindingKey={bindingKey}
+          bindingKey={editingKey}
           bindingName={name}
           onClose={() => setVersionsOpen(false)}
           onRolledBack={onSaved}

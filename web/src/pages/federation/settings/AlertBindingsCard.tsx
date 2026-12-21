@@ -39,6 +39,9 @@ export function AlertBindingsCard() {
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [syncAvailability, setSyncAvailability] = useState<
+    Record<string, { loaded: boolean; hasColumns: boolean }>
+  >({});
   const [editor, setEditor] = useState<{ key: string | null } | null>(null);
   const [versionsFor, setVersionsFor] = useState<AlertBindingView | null>(null);
 
@@ -46,8 +49,27 @@ export function AlertBindingsCard() {
     setLoading(true);
     try {
       const res = await listAlertBindings();
-      setRows(res.items ?? []);
+      const items = res.items ?? [];
+      setRows(items);
       setErr(null);
+      // The list DTO has no display summary, so resolve display.columns
+      // availability in the background to disable/hint the sync action.
+      void Promise.all(
+        items.map(async (row) => {
+          try {
+            const detail = await getAlertBinding(row.key);
+            const definition =
+              detail.draft && Object.keys(detail.draft).length > 0 ? detail.draft : detail.definition;
+            const hasColumns = Boolean(definition?.display?.columns?.length);
+            setSyncAvailability((prev) => ({
+              ...prev,
+              [row.key]: { loaded: true, hasColumns },
+            }));
+          } catch {
+            // Fall back to fetching the detail on click.
+          }
+        }),
+      );
     } catch (e) {
       setErr(e instanceof ApiError ? e.message : (e as Error).message);
     } finally {
@@ -239,6 +261,16 @@ export function AlertBindingsCard() {
                   </td>
                   <td className="text-text-muted">{formatTime(row.updated_at)}</td>
                   <td className="text-right">
+                    {(() => {
+                      const availability = syncAvailability[row.key];
+                      const syncBlocked = Boolean(availability?.loaded && !availability.hasColumns);
+                      const syncHint = syncBlocked
+                        ? tr(
+                            'display.columns 为空，请先在编辑器中勾选要派生的展示列。',
+                            'display.columns is empty; select columns to derive in the editor first.',
+                          )
+                        : undefined;
+                      return (
                     <div className="flex flex-wrap justify-end gap-1">
                       <Button
                         variant="subtle"
@@ -270,7 +302,8 @@ export function AlertBindingsCard() {
                         size="sm"
                         type="button"
                         aria-label={tr('从告警映射同步展示列', 'Sync display columns from binding')}
-                        disabled={busyKey === row.key}
+                        disabled={busyKey === row.key || syncBlocked}
+                        title={syncHint}
                         onClick={() => void syncColumns(row)}
                       >
                         {tr('同步展示列', 'Sync columns')}
@@ -294,7 +327,12 @@ export function AlertBindingsCard() {
                       >
                         <Trash2 size={12} />
                       </Button>
+                      {syncHint && (
+                        <p className="mt-1 w-full text-right text-[11px] text-text-faint">{syncHint}</p>
+                      )}
                     </div>
+                      );
+                    })()}
                   </td>
                 </tr>
               ))}

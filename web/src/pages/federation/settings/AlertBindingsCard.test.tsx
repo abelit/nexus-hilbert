@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it } from 'vitest';
 import { http, HttpResponse } from 'msw';
@@ -55,6 +55,13 @@ function existingColumns(): DisplayColumn[] {
 
 beforeEach(() => {
   localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+  // Default detail response so background sync-availability probes stay quiet;
+  // individual tests override this with server.use when they need a detail.
+  server.use(
+    http.get('/api/v1/alert-bindings/:key', () =>
+      HttpResponse.json({ error: 'not found' }, { status: 404 }),
+    ),
+  );
 });
 
 it('computes sha1 and deterministic alert column keys with lowercase and 64-char bound', () => {
@@ -510,4 +517,158 @@ it('opens the structured editor, loads capabilities and saves a draft definition
     position: 0,
   });
   expect(body.draft.display?.columns?.[0].column_key).toMatch(/^alert_default_textfield_title[0-9a-f]{8}$/);
+});
+
+
+it('disables sync with a hint when display.columns is empty without column API calls', async () => {
+  const definition: AlertBindingDefinition = {
+    ...sampleDefinition(),
+    display: { federation_kind: 'external_alert', path_prefix: '', columns: [] },
+  };
+  let detailCalls = 0;
+  let columnCalls = 0;
+
+  server.use(
+    http.get('/api/v1/alert-bindings', () => HttpResponse.json({ items: [bindingRow()], total: 1 })),
+    http.get('/api/v1/alert-bindings/default', () => {
+      detailCalls += 1;
+      return HttpResponse.json({ ...bindingRow(), draft: definition, definition, versions: [] });
+    }),
+    http.get('/api/v1/federation/columns', () => {
+      columnCalls += 1;
+      return HttpResponse.json({ items: [], total: 0 });
+    }),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('生产告警工单');
+
+  const syncButton = screen.getByRole('button', { name: '从告警映射同步展示列' });
+  await waitFor(() => expect(syncButton).toBeDisabled());
+  expect(screen.getByText(/display\.columns 为空/)).toBeInTheDocument();
+  expect(detailCalls).toBe(1);
+
+  await user.click(syncButton);
+  expect(detailCalls).toBe(1);
+  expect(columnCalls).toBe(0);
+});
+
+it('updates instead of recreating after create succeeds and publish fails', async () => {
+  const existing = bindingRow({ key: 'existing', name: '已有映射', active_version: 0 });
+  let createCalls = 0;
+  let putCalls = 0;
+  let publishCalls = 0;
+
+  server.use(
+    http.get('/api/v1/alert-bindings', () => HttpResponse.json({ items: [existing], total: 1 })),
+    http.get('/api/v1/alert-bindings/existing', () =>
+      HttpResponse.json({ ...existing, draft: {}, definition: null, versions: [] }),
+    ),
+    http.get('/api/v1/alert-bindings/capabilities', () =>
+      HttpResponse.json({
+        apps: ['cgzair_prod'],
+        templates: [],
+        field_types: ['text', 'timestamp'],
+        timestamp_actions: ['now', 'offset_now'],
+      }),
+    ),
+    http.post('/api/v1/alert-bindings', async ({ request }) => {
+      createCalls += 1;
+      const body = (await request.json()) as { key: string; name: string };
+      return HttpResponse.json(
+        bindingRow({ key: body.key, name: body.name, active_version: 0 }),
+        { status: 201 },
+      );
+    }),
+    http.post('/api/v1/alert-bindings/new-binding/publish', () => {
+      publishCalls += 1;
+      if (publishCalls === 1) {
+        return HttpResponse.json(
+          { error: 'invalid alert binding definition: target.app is required' },
+          { status: 400 },
+        );
+      }
+      return HttpResponse.json({ key: 'new-binding', version: 1 });
+    }),
+    http.put('/api/v1/alert-bindings/new-binding', async ({ request }) => {
+      putCalls += 1;
+      const body = (await request.json()) as { name?: string };
+      return HttpResponse.json(
+        bindingRow({ key: 'new-binding', name: body.name ?? '新映射', active_version: 1 }),
+      );
+    }),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('已有映射');
+
+  await user.click(screen.getByRole('button', { name: '新建' }));
+  const dialog = await screen.findByRole('dialog');
+  await user.type(within(dialog).getByLabelText('Key'), 'new-binding');
+  await user.type(within(dialog).getByLabelText('名称'), '新映射');
+
+  await user.click(within(dialog).getByRole('button', { name: '发布' }));
+  await waitFor(() => expect(publishCalls).toBe(1));
+  expect(createCalls).toBe(1);
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent('target.app is required');
+
+  // The first create already succeeded, so retrying publish must PUT the
+  // created key instead of POSTing createAlertBinding again.
+  await user.click(within(dialog).getByRole('button', { name: '发布' }));
+  await waitFor(() => expect(publishCalls).toBe(2));
+  expect(createCalls).toBe(1);
+  expect(putCalls).toBe(1);
+});
+
+it('sends PUT not POST when saving a draft after create succeeded and publish failed', async () => {
+  const existing = bindingRow({ key: 'existing', name: '已有映射', active_version: 0 });
+  let createCalls = 0;
+  let putCalls = 0;
+
+  server.use(
+    http.get('/api/v1/alert-bindings', () => HttpResponse.json({ items: [existing], total: 1 })),
+    http.get('/api/v1/alert-bindings/existing', () =>
+      HttpResponse.json({ ...existing, draft: {}, definition: null, versions: [] }),
+    ),
+    http.get('/api/v1/alert-bindings/capabilities', () =>
+      HttpResponse.json({ apps: [], templates: [], field_types: ['text'], timestamp_actions: ['now'] }),
+    ),
+    http.post('/api/v1/alert-bindings', async ({ request }) => {
+      createCalls += 1;
+      const body = (await request.json()) as { key: string; name: string };
+      return HttpResponse.json(
+        bindingRow({ key: body.key, name: body.name, active_version: 0 }),
+        { status: 201 },
+      );
+    }),
+    http.post('/api/v1/alert-bindings/new-binding/publish', () =>
+      HttpResponse.json({ error: 'validation failed' }, { status: 400 }),
+    ),
+    http.put('/api/v1/alert-bindings/new-binding', async ({ request }) => {
+      putCalls += 1;
+      const body = (await request.json()) as { name?: string };
+      return HttpResponse.json(
+        bindingRow({ key: 'new-binding', name: body.name ?? '新映射', active_version: 0 }),
+      );
+    }),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('已有映射');
+
+  await user.click(screen.getByRole('button', { name: '新建' }));
+  const dialog = await screen.findByRole('dialog');
+  await user.type(within(dialog).getByLabelText('Key'), 'new-binding');
+  await user.type(within(dialog).getByLabelText('名称'), '新映射');
+
+  await user.click(within(dialog).getByRole('button', { name: '发布' }));
+  await waitFor(() => expect(createCalls).toBe(1));
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent('validation failed');
+
+  await user.click(within(dialog).getByRole('button', { name: '保存草稿' }));
+  await waitFor(() => expect(putCalls).toBe(1));
+  expect(createCalls).toBe(1);
 });
