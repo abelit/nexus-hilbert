@@ -9,27 +9,9 @@ import {
   type AlertBindingPreviewAlertError,
   type AlertBindingPreviewResult,
 } from '@/api/alertBindings';
+import { SAMPLE_ALERT_PAYLOAD } from './alertPaths';
 
 type FieldError = { field?: string; reason: string };
-
-const SAMPLE_PLACEHOLDER = JSON.stringify(
-  {
-    receiver: 'yida-cgzair',
-    status: 'firing',
-    alerts: [
-      {
-        status: 'firing',
-        labels: { alertname: 'HighCPU', severity: 'critical', host: 'node-1' },
-        annotations: { title: 'CPU usage high', summary: 'CPU > 90%', details: '...' },
-        startsAt: '2026-12-21T08:00:00Z',
-        endsAt: '0001-01-01T00:00:00Z',
-        fingerprint: 'abc123',
-      },
-    ],
-  },
-  null,
-  2,
-);
 
 function extractFieldErrors(payload: unknown): FieldError[] {
   if (!payload || typeof payload !== 'object') return [];
@@ -75,10 +57,14 @@ export function AlertBindingPreview({
   definition,
   payloadText: controlledPayloadText,
   onPayloadChange,
+  hidePayloadInput = false,
+  onResultChange,
 }: {
   definition: AlertBindingDefinition;
   payloadText?: string;
   onPayloadChange?(value: string): void;
+  hidePayloadInput?: boolean;
+  onResultChange?(result: AlertBindingPreviewResult | null): void;
 }) {
   const { tr } = useI18n();
   const [localPayloadText, setLocalPayloadText] = useState('');
@@ -102,12 +88,14 @@ export function AlertBindingPreview({
       setError(tr('载荷必须是合法 JSON。', 'Payload must be valid JSON.'));
       setFieldErrors([]);
       setResult(null);
+      onResultChange?.(null);
       return;
     }
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
       setError(tr('载荷必须是 Alertmanager webhook JSON 对象。', 'Payload must be an Alertmanager webhook JSON object.'));
       setFieldErrors([]);
       setResult(null);
+      onResultChange?.(null);
       return;
     }
 
@@ -115,13 +103,18 @@ export function AlertBindingPreview({
     setError(null);
     setFieldErrors([]);
     setResult(null);
+    onResultChange?.(null);
     try {
       const res = await previewAlertBinding(definition, payload);
-      setResult({
+      const normalized: AlertBindingPreviewResult = {
         results: Array.isArray(res?.results) ? res.results : [],
         warnings: Array.isArray(res?.warnings) ? res.warnings : [],
-      });
+      };
+      setResult(normalized);
+      onResultChange?.(normalized);
     } catch (e) {
+      setResult(null);
+      onResultChange?.(null);
       if (e instanceof ApiError) {
         if (e.status === 409 || e.code === 'morse_connection_not_configured') {
           setNotConfigured(true);
@@ -153,17 +146,19 @@ export function AlertBindingPreview({
 
   return (
     <div className="space-y-3">
-      <div>
-        <Label htmlFor="ab-preview-payload">{tr('Alertmanager 载荷 JSON', 'Alertmanager payload JSON')}</Label>
-        <Textarea
-          id="ab-preview-payload"
-          rows={8}
-          value={payloadText}
-          onChange={(e) => setPayloadText(e.target.value)}
-          placeholder={SAMPLE_PLACEHOLDER}
-          className="mt-1 font-mono text-[11px]"
-        />
-      </div>
+      {!hidePayloadInput && (
+        <div>
+          <Label htmlFor="ab-preview-payload">{tr('Alertmanager 载荷 JSON', 'Alertmanager payload JSON')}</Label>
+          <Textarea
+            id="ab-preview-payload"
+            rows={8}
+            value={payloadText}
+            onChange={(e) => setPayloadText(e.target.value)}
+            placeholder={SAMPLE_ALERT_PAYLOAD}
+            className="mt-1 font-mono text-[11px]"
+          />
+        </div>
+      )}
       <div className="flex items-center gap-2">
         <Button
           variant="primary"

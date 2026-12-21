@@ -17,35 +17,33 @@ import {
   updateAlertBinding,
   type AlertBindingCapabilities,
   type AlertBindingDefinition,
-  type AlertBindingField,
   type AlertBindingLabelCondition,
+  type AlertBindingPreviewResult,
   type AlertBindingVersion,
   type YidaFormField,
 } from '@/api/alertBindings';
 import { AlertBindingPreview } from './AlertBindingPreview';
+import { AlertMappingRow } from './AlertMappingRow';
+import { AlertSourcePanel } from './AlertSourcePanel';
+import { buildAlertFieldOptions, formatSampleValue } from './alertPaths';
+import {
+  applyFieldType,
+  applySourceKind,
+  buildBindingField,
+  emptyFieldRow,
+  fieldRowFrom,
+  isBlankField,
+  splitList,
+  type FieldRow,
+  type FieldSourceKind,
+} from './alertMappingModel';
 import { generateAlertColumnKey } from './alertColumns';
-import { extractAlertPaths } from './alertPaths';
 
 const DEFAULT_FIELD_TYPES = ['text', 'number', 'employee', 'multi_select', 'table', 'timestamp', 'json', 'rich_text', 'uuid'];
-const DEFAULT_TIMESTAMP_ACTIONS = ['now', 'offset_now'];
 const LABEL_OPS = ['eq', 'ne', 'in', 'not_in', 'regex', 'exists'];
 const EVENT_ACTIONS = ['start_instance', 'update_instance'];
 
 type LabelRow = { path: string; op: string; value: string; values: string };
-type FieldRow = {
-  field: string;
-  label: string;
-  label_en: string;
-  type: string;
-  path: string;
-  pathList: boolean;
-  value: string;
-  value_template: string;
-  default: string;
-  required: boolean;
-  action: string;
-  template: string;
-};
 type DisplayColumnRow = {
   field: string;
   column_key: string;
@@ -57,79 +55,6 @@ type DisplayColumnRow = {
 
 function emptyLabelRow(): LabelRow {
   return { path: '', op: 'eq', value: '', values: '' };
-}
-
-function emptyFieldRow(): FieldRow {
-  return {
-    field: '',
-    label: '',
-    label_en: '',
-    type: 'text',
-    path: '',
-    pathList: false,
-    value: '',
-    value_template: '',
-    default: '',
-    required: false,
-    action: '',
-    template: '',
-  };
-}
-
-// Field value/default are edited as raw JSON text so their JSON type and
-// presence round-trip exactly (e.g. "" vs absent, 0 vs "0", false vs "false").
-// Blank input means the key is unset.
-function jsonToFieldText(value: unknown): string {
-  if (value === undefined) return '';
-  const text = JSON.stringify(value);
-  return text === undefined ? '' : text;
-}
-
-function parseFieldText(text: string): unknown {
-  const trimmed = text.trim();
-  if (trimmed === '') return undefined;
-  try {
-    return JSON.parse(trimmed);
-  } catch {
-    // Fall back to a plain string so free-form typing stays usable.
-    return text;
-  }
-}
-
-function splitList(text: string): string[] {
-  return text
-    .split(/[\n,]/)
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
-
-function fieldRowFrom(field: AlertBindingField): FieldRow {
-  return {
-    field: field.field ?? '',
-    label: field.label ?? '',
-    label_en: field.label_en ?? '',
-    type: field.type || 'text',
-    path: Array.isArray(field.path) ? field.path.join(', ') : typeof field.path === 'string' ? field.path : '',
-    pathList: Array.isArray(field.path),
-    value: jsonToFieldText(field.value),
-    value_template: field.value_template ?? '',
-    default: jsonToFieldText(field.default),
-    required: Boolean(field.required),
-    action: field.action ?? '',
-    template: field.template ?? '',
-  };
-}
-
-function isBlankField(field: FieldRow): boolean {
-  return (
-    !field.field.trim() &&
-    !field.label.trim() &&
-    !field.path.trim() &&
-    !field.value.trim() &&
-    !field.value_template.trim() &&
-    !field.default.trim() &&
-    !field.template.trim()
-  );
 }
 
 function isBlankLabel(label: LabelRow): boolean {
@@ -294,6 +219,8 @@ export function AlertBindingEditor({
   const [formFieldsError, setFormFieldsError] = useState<string | null>(null);
   const [formFieldsLoadedFor, setFormFieldsLoadedFor] = useState('');
   const [samplePayloadText, setSamplePayloadText] = useState('');
+  const [previewResult, setPreviewResult] = useState<AlertBindingPreviewResult | null>(null);
+  const [unmappedOpen, setUnmappedOpen] = useState(false);
 
   const [key, setKey] = useState('');
   const [name, setName] = useState('');
@@ -307,8 +234,10 @@ export function AlertBindingEditor({
   const [fields, setFields] = useState<FieldRow[]>([emptyFieldRow()]);
   const [firedAction, setFiredAction] = useState('');
   const [firedFields, setFiredFields] = useState('');
+  const [firedMode, setFiredMode] = useState<'all' | 'selected'>('all');
   const [resolvedAction, setResolvedAction] = useState('');
   const [resolvedFields, setResolvedFields] = useState('');
+  const [resolvedMode, setResolvedMode] = useState<'all' | 'selected'>('all');
   const [displayKind, setDisplayKind] = useState<'external_alert' | 'itsm_ticket'>('external_alert');
   const [displayPathPrefix, setDisplayPathPrefix] = useState('');
   const [displayPathPrefixSet, setDisplayPathPrefixSet] = useState(false);
@@ -320,6 +249,11 @@ export function AlertBindingEditor({
   const [versionsOpen, setVersionsOpen] = useState(false);
   const editingKey = bindingKey ?? createdKey;
   const isCreate = !editingKey;
+
+  const alertFieldOptions = buildAlertFieldOptions(samplePayloadText);
+  const alertPathOptions = alertFieldOptions.map((option) => option.path);
+  const activeFormFields = formFieldsLoadedFor === formUUID.trim() ? formFields : [];
+  const formFieldsStale = formFieldsLoadedFor !== '' && formFieldsLoadedFor !== formUUID.trim();
 
   useEffect(() => {
     let cancelled = false;
@@ -379,10 +313,14 @@ export function AlertBindingEditor({
         if (loadedFormUUID.trim()) void loadFormFields(loadedFormUUID);
         setMessageTemplate(definition.target?.message_template ?? '');
         setFields((definition.fields ?? []).map(fieldRowFrom));
+        const loadedFiredFields = definition.events?.fired?.fields ?? [];
         setFiredAction(definition.events?.fired?.action ?? '');
-        setFiredFields((definition.events?.fired?.fields ?? []).join(', '));
+        setFiredFields(loadedFiredFields.join(', '));
+        setFiredMode(loadedFiredFields.length > 0 ? 'selected' : 'all');
+        const loadedResolvedFields = definition.events?.resolved?.fields ?? [];
         setResolvedAction(definition.events?.resolved?.action ?? '');
-        setResolvedFields((definition.events?.resolved?.fields ?? []).join(', '));
+        setResolvedFields(loadedResolvedFields.join(', '));
+        setResolvedMode(loadedResolvedFields.length > 0 ? 'selected' : 'all');
         setDisplayKind(
           definition.display?.federation_kind === 'itsm_ticket' ? 'itsm_ticket' : 'external_alert',
         );
@@ -399,6 +337,7 @@ export function AlertBindingEditor({
             position: typeof column.position === 'number' ? column.position : undefined,
           })),
         );
+        setPreviewResult(null);
         setLoadError(null);
       } catch (e) {
         if (cancelled) return;
@@ -410,6 +349,9 @@ export function AlertBindingEditor({
     return () => {
       cancelled = true;
     };
+    // Reload the binding only when the selected key changes; loadFormFields is
+    // read from the current render and must not retrigger this effect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bindingKey]);
 
   async function loadFormFields(uuid = formUUID) {
@@ -446,8 +388,13 @@ export function AlertBindingEditor({
     }
   }
 
+  function handlePayloadChange(value: string) {
+    setSamplePayloadText(value);
+    setPreviewResult(null);
+  }
+
   function addYidaField(fieldID: string) {
-    const match = formFields.find((item) => item.field === fieldID);
+    const match = activeFormFields.find((item) => item.field === fieldID);
     if (!match) return;
     const row: FieldRow = {
       ...emptyFieldRow(),
@@ -462,18 +409,24 @@ export function AlertBindingEditor({
     });
   }
 
-  function applyYidaFieldToRow(index: number, fieldID: string) {
-    const match = formFields.find((item) => item.field === fieldID);
-    if (!match) {
-      updateField(index, { field: fieldID });
-      return;
-    }
-    updateField(index, {
-      field: match.field,
-      label: match.label || match.field,
-      label_en: match.label || match.field,
-      type: match.type || 'text',
-    });
+  function applyYidaFieldToRow(index: number, fieldID: string, manual = false) {
+    const match = activeFormFields.find((item) => item.field === fieldID);
+    setFields((prev) =>
+      prev.map((row, i) => {
+        if (i !== index) return row;
+        if (!match) {
+          return { ...row, field: fieldID, targetManual: manual };
+        }
+        const next: FieldRow = {
+          ...row,
+          field: match.field,
+          label: match.label || match.field,
+          label_en: match.label || match.field,
+          targetManual: manual,
+        };
+        return applyFieldType(next, match.type || 'text');
+      }),
+    );
   }
 
   function addAlertPathToMatch(path: string) {
@@ -482,7 +435,7 @@ export function AlertBindingEditor({
 
   function addAlertPathField(path: string) {
     setFields((prev) => {
-      const row = { ...emptyFieldRow(), path };
+      const row: FieldRow = { ...emptyFieldRow(), sourceKind: 'alert_path', path };
       if (prev.length === 1 && isBlankField(prev[0])) return [row];
       return [...prev, row];
     });
@@ -512,40 +465,20 @@ export function AlertBindingEditor({
     };
     if (messageTemplate.trim()) target.message_template = messageTemplate.trim();
 
-    const builtFields: AlertBindingField[] = fields
-      .filter((field) => !isBlankField(field))
-      .map((field) => {
-        const type = field.type || 'text';
-        const action = type === 'timestamp' ? field.action.trim() : '';
-        const isNow = action === 'now';
-        const isOffset = action === 'offset_now';
-        const out: AlertBindingField = { field: field.field.trim(), type };
-        if (field.label.trim()) out.label = field.label.trim();
-        if (field.label_en.trim()) out.label_en = field.label_en.trim();
-        if (!isNow && field.path.trim()) {
-          out.path = type === 'uuid' && field.pathList ? splitList(field.path) : field.path.trim();
-        }
-        if (!isNow && !isOffset) {
-          const value = parseFieldText(field.value);
-          if (value !== undefined) out.value = value;
-        }
-        if (!isNow && !isOffset && field.value_template.trim()) out.value_template = field.value_template;
-        const defaultValue = parseFieldText(field.default);
-        if (defaultValue !== undefined) out.default = defaultValue;
-        if (field.required) out.required = true;
-        if (action) out.action = action;
-        if (type === 'rich_text' && field.template.trim()) out.template = field.template.trim();
-        return out;
-      });
+    const builtFields = fields.filter((field) => !isBlankField(field)).map(buildBindingField);
 
     const fired: { action?: string; fields?: string[] } = {};
     if (firedAction) fired.action = firedAction;
-    const firedFieldList = splitList(firedFields);
-    if (firedFieldList.length > 0) fired.fields = firedFieldList;
+    if (firedMode === 'selected') {
+      const firedFieldList = splitList(firedFields);
+      if (firedFieldList.length > 0) fired.fields = firedFieldList;
+    }
     const resolvedSpec: { action?: string; fields?: string[] } = {};
     if (resolvedAction) resolvedSpec.action = resolvedAction;
-    const resolvedFieldList = splitList(resolvedFields);
-    if (resolvedFieldList.length > 0) resolvedSpec.fields = resolvedFieldList;
+    if (resolvedMode === 'selected') {
+      const resolvedFieldList = splitList(resolvedFields);
+      if (resolvedFieldList.length > 0) resolvedSpec.fields = resolvedFieldList;
+    }
 
     const visibleColumns = displayColumns.filter((column) => column.field.trim());
     const usedPositions = new Set<number>();
@@ -702,19 +635,6 @@ export function AlertBindingEditor({
     ]),
   ).map((value) => ({ value, label: value }));
 
-  const actionOptions = Array.from(
-    new Set([
-      ...(capabilities.timestamp_actions.length > 0
-        ? capabilities.timestamp_actions
-        : DEFAULT_TIMESTAMP_ACTIONS),
-      ...fields.map((field) => field.action).filter(Boolean),
-    ]),
-  );
-  const timestampActionOptions = [
-    { value: '', label: tr('默认', 'Default') },
-    ...actionOptions.map((value) => ({ value, label: value })),
-  ];
-
   const appOptions = Array.from(new Set([...capabilities.apps, app].filter(Boolean))).map((value) => ({
     value,
     label: value,
@@ -755,19 +675,13 @@ export function AlertBindingEditor({
     { value: 'true', label: 'true' },
     { value: 'false', label: 'false' },
   ];
-  const alertPathOptions = extractAlertPaths(samplePayloadText);
-  const alertPathSelectOptions = alertPathOptions.map((path) => ({ value: path, label: path }));
-  const yidaFieldSelectOptions = formFields.map((field) => ({
-    value: field.field,
-    label: `${field.label || field.field} (${field.field})`,
-    keywords: `${field.field} ${field.label || ''} ${field.type || ''}`,
+  const alertPathSelectOptions = alertFieldOptions.map((option) => ({
+    value: option.path,
+    label: option.path === '.' ? tr('整条告警 (.)', 'Whole alert (.)') : option.path,
+    keywords: `${option.path === '.' ? 'whole alert' : option.path} ${
+      option.hasSample ? formatSampleValue(option.sampleValue, 120) : ''
+    }`,
   }));
-  const yidaFieldOptionsFor = (current: string) => {
-    if (current && !formFields.some((item) => item.field === current)) {
-      return [{ value: current, label: current }, ...yidaFieldSelectOptions];
-    }
-    return yidaFieldSelectOptions;
-  };
   const alertPathOptionsFor = (current: string) => {
     if (current && !alertPathOptions.includes(current)) {
       return [{ value: current, label: current }, ...alertPathSelectOptions];
@@ -777,6 +691,45 @@ export function AlertBindingEditor({
   const fieldChoices = Array.from(
     new Map(fields.filter((field) => field.field.trim()).map((field) => [field.field.trim(), field])).entries(),
   );
+
+  const nonBlankFields = fields.filter((field) => !isBlankField(field));
+  const mappedTargetIDs = new Set(nonBlankFields.map((field) => field.field.trim()).filter(Boolean));
+  const targetCounts = new Map<string, number>();
+  for (const field of nonBlankFields) {
+    const fieldID = field.field.trim();
+    if (fieldID) targetCounts.set(fieldID, (targetCounts.get(fieldID) ?? 0) + 1);
+  }
+  const duplicateTargetIDs = new Set(
+    Array.from(targetCounts.entries())
+      .filter(([, count]) => count > 1)
+      .map(([fieldID]) => fieldID),
+  );
+  const unmappedFields = activeFormFields.filter((field) => !mappedTargetIDs.has(field.field));
+  const usedPaths = new Set<string>();
+  for (const field of nonBlankFields) {
+    if (field.sourceKind !== 'alert_path' && field.sourceKind !== 'offset_now') continue;
+    if (field.type === 'uuid' && field.pathList) {
+      for (const path of splitList(field.path)) usedPaths.add(path);
+    } else if (field.path.trim()) {
+      usedPaths.add(field.path.trim());
+    }
+  }
+  const definitionIndexByRow = new Map<number, number>();
+  let builtIndex = 0;
+  fields.forEach((field, rowIndex) => {
+    if (!isBlankField(field)) {
+      definitionIndexByRow.set(rowIndex, builtIndex);
+      builtIndex += 1;
+    }
+  });
+  const previewItem = previewResult?.results.find((item) => item.matched) ?? previewResult?.results[0] ?? null;
+  const mappingSummary =
+    activeFormFields.length > 0
+      ? tr(
+          `已映射 ${mappedTargetIDs.size} / ${activeFormFields.length}`,
+          `Mapped ${mappedTargetIDs.size} / ${activeFormFields.length}`,
+        )
+      : tr(`共 ${nonBlankFields.length} 条映射`, `${nonBlankFields.length} mapping(s)`);
 
   function updateLabel(index: number, patch: Partial<LabelRow>) {
     setLabels((prev) => prev.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -794,6 +747,14 @@ export function AlertBindingEditor({
 
   function updateField(index: number, patch: Partial<FieldRow>) {
     setFields((prev) => prev.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  }
+
+  function changeFieldSourceKind(index: number, kind: FieldSourceKind) {
+    setFields((prev) => prev.map((row, i) => (i === index ? applySourceKind(row, kind) : row)));
+  }
+
+  function changeFieldType(index: number, type: string) {
+    setFields((prev) => prev.map((row, i) => (i === index ? applyFieldType(row, type) : row)));
   }
 
   function moveField(index: number, delta: number) {
@@ -833,13 +794,131 @@ export function AlertBindingEditor({
     setDisplayColumns((prev) => prev.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   }
 
+  function handleEventModeChange(
+    mode: 'all' | 'selected',
+    setMode: (mode: 'all' | 'selected') => void,
+    currentFields: string,
+    setFieldsValue: (value: string) => void,
+  ) {
+    if (mode === 'selected') {
+      const existing = splitList(currentFields);
+      if (existing.length === 0 && fieldChoices.length > 0) {
+        setFieldsValue(fieldChoices.map(([fieldID]) => fieldID).join(', '));
+      }
+    }
+    setMode(mode);
+  }
+
+  function toggleEventField(
+    fieldID: string,
+    checked: boolean,
+    value: string,
+    onChange: (next: string) => void,
+  ) {
+    const next = new Set(splitList(value));
+    if (checked) next.add(fieldID);
+    else next.delete(fieldID);
+    onChange(Array.from(next).join(', '));
+  }
+
+  function renderEventEditor(
+    eventKey: 'fired' | 'resolved',
+    titleZh: string,
+    titleEn: string,
+    action: string,
+    setAction: (value: string) => void,
+    mode: 'all' | 'selected',
+    setMode: (mode: 'all' | 'selected') => void,
+    fieldsValue: string,
+    setFieldsValue: (value: string) => void,
+  ) {
+    const selected = new Set(splitList(fieldsValue));
+    const actionLabel =
+      eventKey === 'fired' ? tr('触发事件动作', 'Fired action') : tr('恢复事件动作', 'Resolved action');
+    const scopeLabel =
+      eventKey === 'fired'
+        ? tr('触发事件字段范围', 'Fired field scope')
+        : tr('恢复事件字段范围', 'Resolved field scope');
+    return (
+      <div className="space-y-2 rounded-md border border-zinc-800 bg-zinc-900/30 p-3">
+        <h5 className="text-xs font-semibold text-text-muted">{tr(titleZh, titleEn)}</h5>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div>
+            <Label>{actionLabel}</Label>
+            <Select
+              aria-label={actionLabel}
+              value={action}
+              onValueChange={setAction}
+              options={eventActionOptions}
+              className="w-full"
+            />
+          </div>
+          <div>
+            <Label>{scopeLabel}</Label>
+            <Select
+              aria-label={scopeLabel}
+              value={mode}
+              onValueChange={(value) =>
+                handleEventModeChange(
+                  value as 'all' | 'selected',
+                  setMode,
+                  fieldsValue,
+                  setFieldsValue,
+                )
+              }
+              options={[
+                { value: 'all', label: tr('全部字段', 'All fields') },
+                { value: 'selected', label: tr('仅指定字段', 'Selected fields') },
+              ]}
+              className="w-full"
+            />
+          </div>
+        </div>
+        {mode === 'selected' && (
+          <div className="space-y-1">
+            {fieldChoices.length === 0 ? (
+              <p className="text-[11px] text-text-faint">
+                {tr('请先在字段映射中添加目标字段', 'Add mapped target fields first')}
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {fieldChoices.map(([fieldID, field]) => (
+                  <label key={fieldID} className="flex items-center gap-1.5 text-[11px] text-text-muted">
+                    <Checkbox
+                      aria-label={tr(
+                        `${eventKey === 'fired' ? '触发' : '恢复'}事件字段 ${fieldID}`,
+                        `${eventKey === 'fired' ? 'Fired' : 'Resolved'} event field ${fieldID}`,
+                      )}
+                      checked={selected.has(fieldID)}
+                      onCheckedChange={(checked) =>
+                        toggleEventField(fieldID, checked, fieldsValue, setFieldsValue)
+                      }
+                    />
+                    <span className="font-mono">{fieldID}</span>
+                    {field.label && <span>· {field.label}</span>}
+                  </label>
+                ))}
+              </div>
+            )}
+            {fieldChoices.length > 0 && selected.size === 0 && (
+              <p className="text-[11px] text-amber-300">
+                {tr('未选择字段时按全部字段处理', 'No fields selected; all fields will be used')}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <>
       <Modal
         open
         onClose={onClose}
         title={title}
-        size="xl"
+        size="2xl"
+        resizable
         footer={
           <div className="flex flex-wrap items-center justify-end gap-2">
             {editingKey && (
@@ -894,6 +973,17 @@ export function AlertBindingEditor({
               {capabilitiesError}
             </div>
           )}
+
+          <datalist id="ab-alert-paths">
+            {alertPathOptions.map((path) => (
+              <option key={path} value={path} />
+            ))}
+          </datalist>
+          <datalist id="ab-yida-form-fields">
+            {activeFormFields.map((field) => (
+              <option key={field.field} value={field.field}>{field.label}</option>
+            ))}
+          </datalist>
 
           <section className="space-y-3">
             <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
@@ -1047,7 +1137,7 @@ export function AlertBindingEditor({
                 </div>
               ))}
               <div className="flex flex-wrap items-center gap-2">
-                {alertPathOptions.length > 0 && (
+                {alertPathSelectOptions.length > 0 && (
                   <Select
                     aria-label={tr('从样例载荷选择告警字段', 'Pick alert field from sample')}
                     value=""
@@ -1068,329 +1158,198 @@ export function AlertBindingEditor({
             </div>
           </section>
 
-          <datalist id="ab-alert-paths">
-            {alertPathOptions.map((path) => (
-              <option key={path} value={path} />
-            ))}
-          </datalist>
-          <datalist id="ab-yida-form-fields">
-            {formFields.map((field) => (
-              <option key={field.field} value={field.field}>{field.label}</option>
-            ))}
-          </datalist>
-
           <section className="space-y-3">
             <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-              {tr('目标', 'Target')}
+              {tr('目标与字段映射', 'Target & field mappings')}
             </h4>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <Label>{tr('宜搭应用', 'Yida app')}</Label>
-                <Select
-                  aria-label={tr('宜搭应用', 'Yida app')}
-                  value={app}
-                  onValueChange={setApp}
-                  options={appOptions}
-                  placeholder={tr('选择应用', 'Select app')}
-                  className="w-full"
-                />
-              </div>
-              <div>
-                <Label htmlFor="ab-form-uuid">{tr('表单 UUID', 'Form UUID')}</Label>
-                <div className="flex gap-2">
-                  <Input
-                    id="ab-form-uuid"
-                    value={formUUID}
-                    onChange={(e) => setFormUUID(e.target.value)}
-                    className="font-mono"
-                    placeholder="FORM-XXXX"
-                  />
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    type="button"
-                    disabled={formFieldsLoading}
-                    onClick={() => void loadFormFields()}
-                  >
-                    {formFieldsLoading
-                      ? tr('加载中…', 'Loading…')
-                      : tr('加载表单字段', 'Load form fields')}
-                  </Button>
-                </div>
-                {formFieldsError && (
-                  <p role="alert" className="mt-1 text-[11px] text-amber-300">{formFieldsError}</p>
-                )}
-                {!formFieldsError && formFieldsLoadedFor && formFieldsLoadedFor === formUUID.trim() && (
-                  <p className="mt-1 text-[11px] text-text-muted">
-                    {tr(`已加载 ${formFields.length} 个表单字段`, `Loaded ${formFields.length} form fields`)}
-                  </p>
-                )}
-              </div>
-              <div className="sm:col-span-2">
-                <Label>{tr('默认消息模板', 'Default message template')}</Label>
-                <Select
-                  aria-label={tr('默认消息模板', 'Default message template')}
-                  value={messageTemplate}
-                  onValueChange={setMessageTemplate}
-                  options={templateOptions}
-                  className="w-full"
-                />
-              </div>
-            </div>
-          </section>
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-[270px_minmax(0,1fr)]">
+              <AlertSourcePanel
+                payloadText={samplePayloadText}
+                onPayloadChange={handlePayloadChange}
+                fieldOptions={alertFieldOptions}
+                usedPaths={usedPaths}
+                onPickField={addAlertPathField}
+              />
 
-          <section className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-                {tr('字段映射', 'Field mappings')}
-              </h4>
-              <div className="flex flex-wrap items-center gap-2">
-                {yidaFieldSelectOptions.length > 0 && (
-                  <Select
-                    aria-label={tr('选择宜搭表单字段', 'Select Yida form field')}
-                    value=""
-                    onValueChange={(value) => {
-                      if (value) addYidaField(value);
-                    }}
-                    options={yidaFieldSelectOptions}
-                    placeholder={tr('选择宜搭表单字段', 'Select Yida form field')}
-                    searchable
-                    className="w-64"
-                  />
-                )}
-                {alertPathOptions.length > 0 && (
-                  <Select
-                    aria-label={tr('从样例载荷选择字段路径', 'Pick alert path from sample')}
-                    value=""
-                    onValueChange={(value) => {
-                      if (value) addAlertPathField(value);
-                    }}
-                    options={alertPathSelectOptions}
-                    placeholder={tr('从样例载荷选择字段路径', 'Pick alert path from sample')}
-                    searchable
-                    className="w-64"
-                  />
-                )}
-                <Button variant="outline" size="sm" type="button" onClick={() => setFields([...fields, emptyFieldRow()])}>
-                  <Plus size={12} />
-                  {tr('新增字段', 'Add field')}
-                </Button>
-              </div>
-            </div>
-            <div className="og-resource-table" data-variant="quiet">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr>
-                    <th>{tr('字段', 'Field')}</th>
-                    <th>{tr('标签', 'Labels')}</th>
-                    <th>{tr('类型', 'Type')}</th>
-                    <th>{tr('取值来源', 'Source')}</th>
-                    <th>{tr('默认 / 必填', 'Default / required')}</th>
-                    <th className="text-right">{tr('操作', 'Actions')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {fields.map((field, index) => {
-                    const isTimestamp = field.type === 'timestamp';
-                    const isNow = isTimestamp && field.action === 'now';
-                    const isOffset = isTimestamp && field.action === 'offset_now';
-                    return (
-                      <tr key={index}>
-                        <td className="align-top">
-                          {yidaFieldSelectOptions.length > 0 && (
-                            <Select
-                              aria-label={tr(`选择宜搭字段 ${index + 1}`, `Pick Yida field ${index + 1}`)}
-                              value={field.field}
-                              onValueChange={(value) => applyYidaFieldToRow(index, value)}
-                              options={yidaFieldOptionsFor(field.field)}
-                              placeholder={tr('选择宜搭字段', 'Select Yida field')}
-                              searchable
-                              className="mb-1 w-full"
-                            />
-                          )}
-                          <Input
-                            aria-label={tr(`字段 ID ${index + 1}`, `Field ID ${index + 1}`)}
-                            value={field.field}
-                            list="ab-yida-form-fields"
-                            onChange={(e) => {
-                              const value = e.target.value;
-                              const match = formFields.find((item) => item.field === value);
-                              if (match && value !== field.field) {
-                                updateField(index, {
-                                  field: value,
-                                  label: match.label || value,
-                                  label_en: match.label || value,
-                                  type: match.type || 'text',
-                                });
-                              } else {
-                                updateField(index, { field: value });
-                              }
-                            }}
-                            placeholder="textField_xxx"
-                            className="font-mono"
-                          />
-                        </td>
-                        <td className="align-top">
-                          <div className="space-y-1">
-                            <Input
-                              aria-label={tr(`中文标签 ${index + 1}`, `Chinese label ${index + 1}`)}
-                              value={field.label}
-                              onChange={(e) => updateField(index, { label: e.target.value })}
-                              placeholder="告警标题"
-                            />
-                            <Input
-                              aria-label={tr(`英文标签 ${index + 1}`, `English label ${index + 1}`)}
-                              value={field.label_en}
-                              onChange={(e) => updateField(index, { label_en: e.target.value })}
-                              placeholder="Alert title"
-                            />
-                          </div>
-                        </td>
-                        <td className="align-top">
-                          <Select
-                            aria-label={tr(`字段类型 ${index + 1}`, `Field type ${index + 1}`)}
-                            value={field.type}
-                            onValueChange={(value) =>
-                              updateField(index, {
-                                type: value,
-                                action: value === 'timestamp' ? field.action : '',
-                                template: value === 'rich_text' ? field.template : '',
-                              })
+              <div className="min-w-0 space-y-3">
+                <section className="space-y-3 rounded-md border border-zinc-800 bg-zinc-900/30 p-3">
+                  <h5 className="text-xs font-semibold text-text-muted">{tr('目标表单', 'Target form')}</h5>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <Label>{tr('宜搭应用', 'Yida app')}</Label>
+                      <Select
+                        aria-label={tr('宜搭应用', 'Yida app')}
+                        value={app}
+                        onValueChange={setApp}
+                        options={appOptions}
+                        placeholder={tr('选择应用', 'Select app')}
+                        className="w-full"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="ab-form-uuid">{tr('表单 UUID', 'Form UUID')}</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          id="ab-form-uuid"
+                          value={formUUID}
+                          onChange={(e) => setFormUUID(e.target.value)}
+                          onBlur={() => {
+                            const trimmed = formUUID.trim();
+                            if (trimmed && trimmed !== formFieldsLoadedFor && !formFieldsLoading) {
+                              void loadFormFields(trimmed);
                             }
-                            options={typeOptions}
-                            className="w-32"
-                          />
-                        </td>
-                        <td className="align-top">
-                          <div className="space-y-1">
-                            {isTimestamp && (
-                              <Select
-                                aria-label={tr(`时间动作 ${index + 1}`, `Timestamp action ${index + 1}`)}
-                                value={field.action}
-                                onValueChange={(value) => updateField(index, { action: value })}
-                                options={timestampActionOptions}
-                                className="w-full"
-                              />
-                            )}
-                            {!isNow && alertPathOptions.length > 0 && (
-                              <Select
-                                aria-label={tr(`选择告警字段路径 ${index + 1}`, `Pick alert field path ${index + 1}`)}
-                                value={field.path}
-                                onValueChange={(value) => updateField(index, { path: value })}
-                                options={alertPathOptionsFor(field.path)}
-                                placeholder={tr('选择告警字段', 'Select alert field')}
-                                searchable
-                                className="w-full"
-                              />
-                            )}
-                            {!isNow && (
-                              <Input
-                                aria-label={tr(`路径 ${index + 1}`, `Path ${index + 1}`)}
-                                value={field.path}
-                                list="ab-alert-paths"
-                                onChange={(e) => updateField(index, { path: e.target.value })}
-                                placeholder={field.pathList ? 'fingerprint, startsAt' : 'annotations.title'}
-                                className="font-mono"
-                              />
-                            )}
-                            {field.type === 'uuid' && (
-                              <label className="flex items-center gap-1.5 text-[11px] text-text-muted">
-                                <Checkbox
-                                  aria-label={tr(`路径列表 ${index + 1}`, `Path list ${index + 1}`)}
-                                  checked={field.pathList}
-                                  onCheckedChange={(checked) => updateField(index, { pathList: checked })}
-                                />
-                                {tr('路径列表', 'Path list')}
-                              </label>
-                            )}
-                            {!isNow && !isOffset && (
-                              <>
-                                <Input
-                                  aria-label={tr(`常量值 ${index + 1}`, `Constant value ${index + 1}`)}
-                                  value={field.value}
-                                  onChange={(e) => updateField(index, { value: e.target.value })}
-                                  placeholder={tr('JSON 常量值（与路径互斥）', 'Constant value as JSON (exclusive with path)')}
-                                  className="font-mono"
-                                />
-                                <Input
-                                  aria-label={tr(`值模板 ${index + 1}`, `Value template ${index + 1}`)}
-                                  value={field.value_template}
-                                  onChange={(e) => updateField(index, { value_template: e.target.value })}
-                                  placeholder="{{ alert | labels_annotations_kv }}"
-                                  className="font-mono"
-                                />
-                              </>
-                            )}
-                            {field.type === 'rich_text' && (
-                              <Select
-                                aria-label={tr(`富文本模板 ${index + 1}`, `Rich text template ${index + 1}`)}
-                                value={field.template}
-                                onValueChange={(value) => updateField(index, { template: value })}
-                                options={fieldTemplateOptions}
-                                className="w-full"
-                              />
-                            )}
-                          </div>
-                        </td>
-                        <td className="align-top">
-                          <div className="space-y-1">
-                            <Input
-                              aria-label={tr(`默认值 ${index + 1}`, `Default ${index + 1}`)}
-                              value={field.default}
-                              onChange={(e) => updateField(index, { default: e.target.value })}
-                              placeholder={tr('JSON 值，如 "No Summary Provided"', 'JSON value, e.g. "No Summary Provided"')}
-                              className="font-mono"
-                            />
-                            <label className="flex items-center gap-1.5 text-[11px] text-text-muted">
-                              <Checkbox
-                                aria-label={tr(`必填 ${index + 1}`, `Required ${index + 1}`)}
-                                checked={field.required}
-                                onCheckedChange={(checked) => updateField(index, { required: checked })}
-                              />
-                              {tr('必填', 'Required')}
-                            </label>
-                          </div>
-                        </td>
-                        <td className="align-top text-right">
-                          <div className="flex flex-col items-end gap-1">
-                            <div className="flex gap-1">
-                              <Button
-                                variant="ghost"
-                                size="sm"
+                          }}
+                          className="font-mono"
+                          placeholder="FORM-XXXX"
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          type="button"
+                          disabled={formFieldsLoading}
+                          onClick={() => void loadFormFields()}
+                        >
+                          {formFieldsLoading
+                            ? tr('加载中…', 'Loading…')
+                            : tr('加载表单字段', 'Load form fields')}
+                        </Button>
+                      </div>
+                      {formFieldsError && (
+                        <p className="mt-1 text-[11px] text-amber-300">{formFieldsError}</p>
+                      )}
+                      {!formFieldsError && formFieldsLoadedFor && formFieldsLoadedFor === formUUID.trim() && (
+                        <p className="mt-1 text-[11px] text-text-muted">
+                          {tr(
+                            `已加载 ${formFields.length} 个表单字段`,
+                            `Loaded ${formFields.length} form fields`,
+                          )}
+                        </p>
+                      )}
+                      {!formFieldsError && formFieldsStale && (
+                        <p className="mt-1 text-[11px] text-amber-300">
+                          {tr('表单 UUID 已变化，请重新加载字段', 'Form UUID changed; reload fields')}
+                        </p>
+                      )}
+                    </div>
+                    <div className="sm:col-span-2">
+                      <Label>{tr('默认消息模板', 'Default message template')}</Label>
+                      <Select
+                        aria-label={tr('默认消息模板', 'Default message template')}
+                        value={messageTemplate}
+                        onValueChange={setMessageTemplate}
+                        options={templateOptions}
+                        className="w-full"
+                      />
+                    </div>
+                  </div>
+                </section>
+
+                <section className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-baseline gap-2">
+                      <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                        {tr('字段映射', 'Field mappings')}
+                      </h4>
+                      <span className="text-[11px] text-text-faint">{mappingSummary}</span>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      type="button"
+                      onClick={() => setFields([...fields, emptyFieldRow()])}
+                    >
+                      <Plus size={12} />
+                      {tr('新增映射', 'Add mapping')}
+                    </Button>
+                  </div>
+                  <div className="space-y-2">
+                    {fields.length === 0 ? (
+                      <p className="rounded-md border border-dashed border-zinc-800 px-3 py-4 text-center text-xs text-text-faint">
+                        {tr(
+                          '还没有字段映射。点击左侧告警字段或右上角“新增映射”开始配置。',
+                          'No field mappings yet. Click an alert field on the left or use “Add mapping”.',
+                        )}
+                      </p>
+                    ) : (
+                      fields.map((field, index) => (
+                        <AlertMappingRow
+                          key={index}
+                          index={index}
+                          field={field}
+                          formFields={activeFormFields}
+                          alertFieldOptions={alertFieldOptions}
+                          samplePayloadText={samplePayloadText}
+                          previewItem={previewItem}
+                          definitionIndex={definitionIndexByRow.get(index) ?? null}
+                          duplicateTarget={Boolean(
+                            field.field.trim() && duplicateTargetIDs.has(field.field.trim()),
+                          )}
+                          typeOptions={typeOptions}
+                          templateOptions={fieldTemplateOptions}
+                          onChange={(patch) => updateField(index, patch)}
+                          onSourceKindChange={(kind) => changeFieldSourceKind(index, kind)}
+                          onTypeChange={(type) => changeFieldType(index, type)}
+                          onPickYidaField={(fieldID, manual) =>
+                            applyYidaFieldToRow(index, fieldID, Boolean(manual))
+                          }
+                          onMove={(delta) => moveField(index, delta)}
+                          onRemove={() => setFields((prev) => prev.filter((_, i) => i !== index))}
+                          isFirst={index === 0}
+                          isLast={index === fields.length - 1}
+                        />
+                      ))
+                    )}
+                  </div>
+                  {activeFormFields.length > 0 && (
+                    <div className="rounded-md border border-zinc-800 bg-zinc-900/20 p-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[11px] text-text-muted">
+                          {tr(
+                            `未映射的宜搭字段 (${unmappedFields.length})`,
+                            `Unmapped Yida fields (${unmappedFields.length})`,
+                          )}
+                        </p>
+                        {unmappedFields.length > 0 && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            type="button"
+                            aria-expanded={unmappedOpen}
+                            onClick={() => setUnmappedOpen((value) => !value)}
+                          >
+                            {unmappedOpen ? tr('收起', 'Hide') : tr('展开', 'Show')}
+                          </Button>
+                        )}
+                      </div>
+                      {unmappedFields.length === 0 ? (
+                        <p className="mt-1 text-[11px] text-text-faint">
+                          {tr('全部字段已映射', 'All fields mapped')}
+                        </p>
+                      ) : (
+                        unmappedOpen && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {unmappedFields.map((field) => (
+                              <button
+                                key={field.field}
                                 type="button"
-                                aria-label={tr('上移字段', 'Move field up')}
-                                disabled={index === 0}
-                                onClick={() => moveField(index, -1)}
+                                onClick={() => addYidaField(field.field)}
+                                aria-label={tr(
+                                  `添加未映射字段 ${field.field}`,
+                                  `Add unmapped field ${field.field}`,
+                                )}
+                                className="rounded border border-zinc-700 px-2 py-1 text-[11px] hover:bg-zinc-800"
                               >
-                                <ArrowUp size={12} />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                type="button"
-                                aria-label={tr('下移字段', 'Move field down')}
-                                disabled={index === fields.length - 1}
-                                onClick={() => moveField(index, 1)}
-                              >
-                                <ArrowDown size={12} />
-                              </Button>
-                              <Button
-                                variant="dangerGhost"
-                                size="sm"
-                                type="button"
-                                aria-label={tr('删除字段', 'Remove field')}
-                                onClick={() => setFields((prev) => prev.filter((_, i) => i !== index))}
-                              >
-                                <Trash2 size={12} />
-                              </Button>
-                            </div>
+                                + {field.label || field.field}{' '}
+                                <span className="font-mono text-text-faint">{field.field}</span>
+                              </button>
+                            ))}
                           </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                        )
+                      )}
+                    </div>
+                  )}
+                </section>
+              </div>
             </div>
           </section>
 
@@ -1398,170 +1357,154 @@ export function AlertBindingEditor({
             <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
               {tr('事件', 'Events')}
             </h4>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <Label>{tr('触发事件动作', 'Fired action')}</Label>
-                <Select
-                  aria-label={tr('触发事件动作', 'Fired action')}
-                  value={firedAction}
-                  onValueChange={setFiredAction}
-                  options={eventActionOptions}
-                  className="w-full"
-                />
-              </div>
-              <div>
-                <Label htmlFor="ab-fired-fields">{tr('触发事件字段（逗号分隔）', 'Fired fields (comma separated)')}</Label>
-                <Input
-                  id="ab-fired-fields"
-                  value={firedFields}
-                  onChange={(e) => setFiredFields(e.target.value)}
-                  placeholder={tr('留空=全部字段', 'Blank = all fields')}
-                  className="font-mono"
-                />
-              </div>
-              <div>
-                <Label>{tr('恢复事件动作', 'Resolved action')}</Label>
-                <Select
-                  aria-label={tr('恢复事件动作', 'Resolved action')}
-                  value={resolvedAction}
-                  onValueChange={setResolvedAction}
-                  options={eventActionOptions}
-                  className="w-full"
-                />
-              </div>
-              <div>
-                <Label htmlFor="ab-resolved-fields">{tr('恢复事件字段（逗号分隔）', 'Resolved fields (comma separated)')}</Label>
-                <Input
-                  id="ab-resolved-fields"
-                  value={resolvedFields}
-                  onChange={(e) => setResolvedFields(e.target.value)}
-                  placeholder={tr('留空=全部字段', 'Blank = all fields')}
-                  className="font-mono"
-                />
-              </div>
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+              {renderEventEditor(
+                'fired',
+                '触发事件',
+                'Fired event',
+                firedAction,
+                setFiredAction,
+                firedMode,
+                setFiredMode,
+                firedFields,
+                setFiredFields,
+              )}
+              {renderEventEditor(
+                'resolved',
+                '恢复事件',
+                'Resolved event',
+                resolvedAction,
+                setResolvedAction,
+                resolvedMode,
+                setResolvedMode,
+                resolvedFields,
+                setResolvedFields,
+              )}
             </div>
           </section>
 
-          <section className="space-y-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-              {tr('展示列', 'Display columns')}
-            </h4>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <Label>{tr('联邦类型', 'Federation kind')}</Label>
-                <Select
-                  aria-label={tr('联邦类型', 'Federation kind')}
-                  value={displayKind}
-                  onValueChange={(value) => setDisplayKind(value as 'external_alert' | 'itsm_ticket')}
-                  options={displayKindOptions}
-                  className="w-full"
-                />
+          <details className="rounded-md border border-zinc-800 bg-zinc-900/20 p-3">
+            <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-text-muted">
+              {tr('展示列与联邦信息（高级）', 'Display columns & federation (advanced)')}
+            </summary>
+            <div className="mt-3 space-y-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <Label>{tr('联邦类型', 'Federation kind')}</Label>
+                  <Select
+                    aria-label={tr('联邦类型', 'Federation kind')}
+                    value={displayKind}
+                    onValueChange={(value) => setDisplayKind(value as 'external_alert' | 'itsm_ticket')}
+                    options={displayKindOptions}
+                    className="w-full"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="ab-display-prefix">{tr('路径前缀（可选）', 'Path prefix (optional)')}</Label>
+                  <Input
+                    id="ab-display-prefix"
+                    value={displayPathPrefix}
+                    onChange={(e) => setDisplayPathPrefix(e.target.value)}
+                    placeholder="notify_data.yida_flow.data"
+                    className="font-mono"
+                  />
+                </div>
               </div>
-              <div>
-                <Label htmlFor="ab-display-prefix">{tr('路径前缀（可选）', 'Path prefix (optional)')}</Label>
-                <Input
-                  id="ab-display-prefix"
-                  value={displayPathPrefix}
-                  onChange={(e) => setDisplayPathPrefix(e.target.value)}
-                  placeholder="notify_data.yida_flow.data"
-                  className="font-mono"
-                />
-              </div>
-            </div>
 
-            <div>
-              <p className="mb-1 text-[11px] text-text-muted">
-                {tr('从字段中选择要派生的展示列：', 'Select fields to derive display columns from:')}
-              </p>
-              {fieldChoices.length === 0 ? (
-                <p className="text-[11px] text-text-faint">
-                  {tr('请先填写字段 ID，再勾选展示列。', 'Enter a field ID first, then choose display columns.')}
+              <div>
+                <p className="mb-1 text-[11px] text-text-muted">
+                  {tr('从字段中选择要派生的展示列：', 'Select fields to derive display columns from:')}
                 </p>
-              ) : (
-                <div className="flex flex-wrap gap-3">
-                  {fieldChoices.map(([fieldID, field]) => (
-                    <label key={fieldID} className="flex items-center gap-1.5 text-xs text-text-muted">
-                      <Checkbox
-                        aria-label={tr(`展示列 ${fieldID}`, `Display column ${fieldID}`)}
-                        checked={displayColumns.some((column) => column.field === fieldID)}
-                        onCheckedChange={(checked) => toggleDisplayField(field, checked)}
-                      />
-                      <span className="font-mono text-[11px]">{fieldID}</span>
-                      {field.label && <span>· {field.label}</span>}
-                    </label>
-                  ))}
+                {fieldChoices.length === 0 ? (
+                  <p className="text-[11px] text-text-faint">
+                    {tr('请先填写字段 ID，再勾选展示列。', 'Enter a field ID first, then choose display columns.')}
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-3">
+                    {fieldChoices.map(([fieldID, field]) => (
+                      <label key={fieldID} className="flex items-center gap-1.5 text-xs text-text-muted">
+                        <Checkbox
+                          aria-label={tr(`展示列 ${fieldID}`, `Display column ${fieldID}`)}
+                          checked={displayColumns.some((column) => column.field === fieldID)}
+                          onCheckedChange={(checked) => toggleDisplayField(field, checked)}
+                        />
+                        <span className="font-mono text-[11px]">{fieldID}</span>
+                        {field.label && <span>· {field.label}</span>}
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {displayColumns.length > 0 && (
+                <div className="og-resource-table" data-variant="quiet">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr>
+                        <th>{tr('字段', 'Field')}</th>
+                        <th>{tr('列 Key', 'Column key')}</th>
+                        <th>{tr('标签', 'Labels')}</th>
+                        <th>{tr('渲染', 'Render')}</th>
+                        <th className="text-right">{tr('操作', 'Actions')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {displayColumns.map((column, index) => (
+                        <tr key={`${column.field}-${index}`}>
+                          <td className="font-mono text-[11px] text-text">{column.field || '—'}</td>
+                          <td>
+                            <Input
+                              aria-label={tr(`展示列 Key ${index + 1}`, `Display column key ${index + 1}`)}
+                              value={column.column_key}
+                              onChange={(e) => updateDisplayColumn(index, { column_key: e.target.value })}
+                              placeholder={tr('留空自动生成', 'Blank = auto')}
+                              className="font-mono"
+                            />
+                          </td>
+                          <td>
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <Input
+                                aria-label={tr(`展示列中文标签 ${index + 1}`, `Display column Chinese label ${index + 1}`)}
+                                value={column.label_zh}
+                                onChange={(e) => updateDisplayColumn(index, { label_zh: e.target.value })}
+                                placeholder="中文"
+                              />
+                              <Input
+                                aria-label={tr(`展示列英文标签 ${index + 1}`, `Display column English label ${index + 1}`)}
+                                value={column.label_en}
+                                onChange={(e) => updateDisplayColumn(index, { label_en: e.target.value })}
+                                placeholder="English"
+                              />
+                            </div>
+                          </td>
+                          <td>
+                            <Select
+                              aria-label={tr(`展示列渲染 ${index + 1}`, `Display column render ${index + 1}`)}
+                              value={column.render}
+                              onValueChange={(value) => updateDisplayColumn(index, { render: value })}
+                              options={renderOptions}
+                              className="w-28"
+                            />
+                          </td>
+                          <td className="text-right">
+                            <Button
+                              variant="dangerGhost"
+                              size="sm"
+                              type="button"
+                              aria-label={tr('删除展示列', 'Remove display column')}
+                              onClick={() => setDisplayColumns((prev) => prev.filter((_, i) => i !== index))}
+                            >
+                              <Trash2 size={12} />
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </div>
-
-            {displayColumns.length > 0 && (
-              <div className="og-resource-table" data-variant="quiet">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr>
-                      <th>{tr('字段', 'Field')}</th>
-                      <th>{tr('列 Key', 'Column key')}</th>
-                      <th>{tr('标签', 'Labels')}</th>
-                      <th>{tr('渲染', 'Render')}</th>
-                      <th className="text-right">{tr('操作', 'Actions')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {displayColumns.map((column, index) => (
-                      <tr key={`${column.field}-${index}`}>
-                        <td className="font-mono text-[11px] text-text">{column.field || '—'}</td>
-                        <td>
-                          <Input
-                            aria-label={tr(`展示列 Key ${index + 1}`, `Display column key ${index + 1}`)}
-                            value={column.column_key}
-                            onChange={(e) => updateDisplayColumn(index, { column_key: e.target.value })}
-                            placeholder={tr('留空自动生成', 'Blank = auto')}
-                            className="font-mono"
-                          />
-                        </td>
-                        <td>
-                          <div className="grid grid-cols-2 gap-1.5">
-                            <Input
-                              aria-label={tr(`展示列中文标签 ${index + 1}`, `Display column Chinese label ${index + 1}`)}
-                              value={column.label_zh}
-                              onChange={(e) => updateDisplayColumn(index, { label_zh: e.target.value })}
-                              placeholder="中文"
-                            />
-                            <Input
-                              aria-label={tr(`展示列英文标签 ${index + 1}`, `Display column English label ${index + 1}`)}
-                              value={column.label_en}
-                              onChange={(e) => updateDisplayColumn(index, { label_en: e.target.value })}
-                              placeholder="English"
-                            />
-                          </div>
-                        </td>
-                        <td>
-                          <Select
-                            aria-label={tr(`展示列渲染 ${index + 1}`, `Display column render ${index + 1}`)}
-                            value={column.render}
-                            onValueChange={(value) => updateDisplayColumn(index, { render: value })}
-                            options={renderOptions}
-                            className="w-28"
-                          />
-                        </td>
-                        <td className="text-right">
-                          <Button
-                            variant="dangerGhost"
-                            size="sm"
-                            type="button"
-                            aria-label={tr('删除展示列', 'Remove display column')}
-                            onClick={() => setDisplayColumns((prev) => prev.filter((_, i) => i !== index))}
-                          >
-                            <Trash2 size={12} />
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
+          </details>
 
           <section className="space-y-2">
             <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
@@ -1569,14 +1512,16 @@ export function AlertBindingEditor({
             </h4>
             <p className="text-[11px] text-text-muted">
               {tr(
-                '粘贴 Alertmanager webhook JSON 样例，调用 Morse 预览当前草稿的映射结果（不落库）。',
-                'Paste an Alertmanager webhook JSON sample to preview the current draft through Morse (nothing is stored).',
+                '在左侧粘贴 Alertmanager webhook JSON 样例，调用 Morse 预览当前草稿的映射结果（不落库）。每行会显示对应的预览值或错误。',
+                'Paste an Alertmanager webhook JSON sample on the left to preview the current draft through Morse (nothing is stored). Each row shows its preview value or errors.',
               )}
             </p>
             <AlertBindingPreview
               definition={buildDefinition()}
               payloadText={samplePayloadText}
-              onPayloadChange={setSamplePayloadText}
+              onPayloadChange={handlePayloadChange}
+              hidePayloadInput
+              onResultChange={setPreviewResult}
             />
           </section>
         </div>

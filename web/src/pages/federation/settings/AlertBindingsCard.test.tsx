@@ -4,6 +4,7 @@ import { beforeEach, expect, it } from 'vitest';
 import { http, HttpResponse } from 'msw';
 
 import { server } from '@/test/msw-server';
+import { selectOption } from '@/test/select-option';
 import { AlertBindingsCard, generateAlertColumnKey, planAlertColumnSync, sha1Hex } from './AlertBindingsCard';
 import { AlertBindingPreview } from './AlertBindingPreview';
 import type { AlertBindingDefinition, AlertBindingView } from '@/api/alertBindings';
@@ -913,4 +914,247 @@ it('loads Yida form fields and derives alert paths from the preview sample', asy
     (option) => (option as HTMLOptionElement).value,
   );
   expect(formFieldOptions).toContain('textField_new');
+});
+
+it('selects alert sources and Yida targets, adds unmapped fields, chooses event fields and saves', async () => {
+  const definition: AlertBindingDefinition = {
+    match: { receiver: 'yida-cgzair', labels: [] },
+    target: { app: 'cgzair_prod', form_uuid: 'FORM-XXXX' },
+    fields: [],
+    events: { fired: { action: 'start_instance' }, resolved: { action: 'update_instance' } },
+    display: { federation_kind: 'external_alert', path_prefix: '', columns: [] },
+  };
+  let putBody: { draft?: AlertBindingDefinition } | null = null;
+  server.use(
+    http.get('/api/v1/alert-bindings', () => HttpResponse.json({ items: [bindingRow()], total: 1 })),
+    http.get('/api/v1/alert-bindings/default', () =>
+      HttpResponse.json({ ...bindingRow(), draft: definition, definition, versions: [] }),
+    ),
+    http.get('/api/v1/alert-bindings/capabilities', () =>
+      HttpResponse.json({
+        apps: ['cgzair_prod'],
+        templates: [],
+        field_types: ['text', 'timestamp', 'employee'],
+        timestamp_actions: ['now', 'offset_now'],
+      }),
+    ),
+    http.get('/api/v1/alert-bindings/forms/:formUuid/fields', () =>
+      HttpResponse.json({
+        form_uuid: 'FORM-XXXX',
+        fields: [
+          { field: 'textField_title', label: '告警标题', type: 'text' },
+          { field: 'dateField_time', label: '告警时间', type: 'timestamp' },
+          { field: 'employeeField_owner', label: '负责人', type: 'employee' },
+        ],
+      }),
+    ),
+    http.put('/api/v1/alert-bindings/default', async ({ request }) => {
+      putBody = (await request.json()) as typeof putBody;
+      return HttpResponse.json(bindingRow());
+    }),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('生产告警工单');
+  await user.click(screen.getByRole('button', { name: '编辑' }));
+  expect(await screen.findByText('已加载 3 个表单字段')).toBeInTheDocument();
+
+  // Standard alert fields are selectable before a sample payload exists.
+  expect(screen.getByRole('button', { name: '使用告警字段 status' })).toBeInTheDocument();
+
+  const samplePayload = JSON.stringify({
+    receiver: 'yida-cgzair',
+    alerts: [
+      {
+        status: 'firing',
+        labels: { severity: 'critical', alertname: 'HighCPU' },
+        annotations: { title: 'CPU high' },
+      },
+    ],
+  });
+  fireEvent.change(screen.getByLabelText('Alertmanager 载荷 JSON'), {
+    target: { value: samplePayload },
+  });
+
+  const titleFieldButton = await screen.findByRole('button', { name: '使用告警字段 annotations.title' });
+  expect(titleFieldButton).toHaveTextContent('CPU high');
+  await user.click(titleFieldButton);
+
+  const row1 = await screen.findByRole('group', { name: '字段映射 1' });
+  expect(within(row1).getByRole('combobox', { name: '选择告警字段路径 1' })).toHaveTextContent(
+    'annotations.title',
+  );
+  expect(within(row1).getByText('示例：CPU high')).toBeInTheDocument();
+
+  await selectOption(
+    within(row1).getByRole('combobox', { name: '选择告警字段路径 1' }),
+    'labels.severity',
+  );
+  expect(await within(row1).findByText('示例：critical')).toBeInTheDocument();
+
+  await selectOption(
+    within(row1).getByRole('combobox', { name: '选择宜搭字段 1' }),
+    '告警标题 (textField_title)',
+  );
+
+  // Unmapped Yida fields are listed and can be added with one click.
+  expect(screen.getByText('未映射的宜搭字段 (2)')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '展开' }));
+  await user.click(screen.getByRole('button', { name: '添加未映射字段 dateField_time' }));
+
+  const row2 = await screen.findByRole('group', { name: '字段映射 2' });
+  expect(within(row2).getByRole('combobox', { name: '选择宜搭字段 2' })).toHaveTextContent(
+    '告警时间 (dateField_time)',
+  );
+
+  // Source kind is selectable per row; choosing Now clears the alert field.
+  await selectOption(within(row2).getByRole('combobox', { name: '来源类型 2' }), '当前时间');
+  expect(within(row2).getByText('写入当前时间（毫秒时间戳）')).toBeInTheDocument();
+
+  // Event fields are chosen from mapped target fields via checkboxes.
+  await selectOption(screen.getByRole('combobox', { name: '触发事件字段范围' }), '仅指定字段');
+  const dateEventCheckbox = await screen.findByRole('checkbox', {
+    name: '触发事件字段 dateField_time',
+  });
+  expect(dateEventCheckbox).toBeChecked();
+  await user.click(dateEventCheckbox);
+
+  await user.click(screen.getByRole('button', { name: '保存草稿' }));
+  await waitFor(() => expect(putBody).not.toBeNull());
+  const draft = (putBody as unknown as { draft: AlertBindingDefinition }).draft;
+  expect(draft.fields).toEqual([
+    {
+      field: 'textField_title',
+      type: 'text',
+      label: '告警标题',
+      label_en: '告警标题',
+      path: 'labels.severity',
+    },
+    {
+      field: 'dateField_time',
+      type: 'timestamp',
+      label: '告警时间',
+      label_en: '告警时间',
+      action: 'now',
+    },
+  ]);
+  expect(draft.events?.fired).toEqual({
+    action: 'start_instance',
+    fields: ['textField_title'],
+  });
+});
+
+it('shows row-level preview values/errors and keeps advanced settings collapsed', async () => {
+  const definition: AlertBindingDefinition = {
+    match: { receiver: 'yida-cgzair', labels: [] },
+    target: { app: 'cgzair_prod', form_uuid: 'FORM-XXXX' },
+    fields: [
+      { field: 'textField_title', label: '告警标题', type: 'text', path: 'annotations.title' },
+      { field: 'dateField_time', label: '告警时间', type: 'timestamp', path: 'startsAt' },
+    ],
+    events: { fired: { action: 'start_instance' }, resolved: { action: 'update_instance' } },
+    display: { federation_kind: 'external_alert', path_prefix: '', columns: [] },
+  };
+  server.use(
+    http.get('/api/v1/alert-bindings', () => HttpResponse.json({ items: [bindingRow()], total: 1 })),
+    http.get('/api/v1/alert-bindings/default', () =>
+      HttpResponse.json({ ...bindingRow(), draft: definition, definition, versions: [] }),
+    ),
+    http.get('/api/v1/alert-bindings/capabilities', () =>
+      HttpResponse.json({
+        apps: ['cgzair_prod'],
+        templates: [],
+        field_types: ['text', 'timestamp'],
+        timestamp_actions: ['now', 'offset_now'],
+      }),
+    ),
+    http.get('/api/v1/alert-bindings/forms/:formUuid/fields', () =>
+      HttpResponse.json({
+        form_uuid: 'FORM-XXXX',
+        fields: [
+          { field: 'textField_title', label: '告警标题', type: 'text' },
+          { field: 'dateField_time', label: '告警时间', type: 'timestamp' },
+        ],
+      }),
+    ),
+    http.post('/api/v1/alert-bindings/preview', () =>
+      HttpResponse.json({
+        results: [
+          {
+            alert_index: 0,
+            fingerprint: 'fp-1',
+            matched: true,
+            form_data_json: '{"textField_title":"CPU high"}',
+            errors: [{ field: 'dateField_time', reason: 'required value missing' }],
+          },
+        ],
+        warnings: [],
+      }),
+    ),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('生产告警工单');
+  await user.click(screen.getByRole('button', { name: '编辑' }));
+  expect(await screen.findByText('已加载 2 个表单字段')).toBeInTheDocument();
+
+  const row1 = await screen.findByRole('group', { name: '字段映射 1' });
+  expect(within(row1).queryByLabelText('中文标签 1')).not.toBeInTheDocument();
+  await user.click(within(row1).getByRole('button', { name: '高级设置' }));
+  expect(within(row1).getByLabelText('中文标签 1')).toHaveValue('告警标题');
+
+  const samplePayload = JSON.stringify({
+    alerts: [
+      {
+        status: 'firing',
+        labels: { severity: 'critical' },
+        annotations: { title: 'CPU high' },
+        startsAt: '2026-01-01T00:00:00Z',
+      },
+    ],
+  });
+  fireEvent.change(screen.getByLabelText('Alertmanager 载荷 JSON'), {
+    target: { value: samplePayload },
+  });
+  await user.click(screen.getByRole('button', { name: '预览' }));
+
+  expect(await screen.findByText(/预览值：.*CPU high/)).toBeInTheDocument();
+  expect(await screen.findByText(/预览错误：required value missing/)).toBeInTheDocument();
+});
+
+it('auto-loads Yida form fields when a new binding form UUID loses focus', async () => {
+  const existing = bindingRow({ key: 'existing', name: '已有映射', active_version: 0 });
+  let fieldCalls = 0;
+  server.use(
+    http.get('/api/v1/alert-bindings', () => HttpResponse.json({ items: [existing], total: 1 })),
+    http.get('/api/v1/alert-bindings/capabilities', () =>
+      HttpResponse.json({
+        apps: ['cgzair_prod'],
+        templates: [],
+        field_types: ['text'],
+        timestamp_actions: [],
+      }),
+    ),
+    http.get('/api/v1/alert-bindings/forms/:formUuid/fields', () => {
+      fieldCalls += 1;
+      return HttpResponse.json({
+        form_uuid: 'FORM-NEW',
+        fields: [{ field: 'textField_new', label: '新字段', type: 'text' }],
+      });
+    }),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('已有映射');
+  await user.click(screen.getByRole('button', { name: '新建' }));
+  const dialog = await screen.findByRole('dialog');
+  const formUUIDInput = within(dialog).getByLabelText('表单 UUID');
+  fireEvent.change(formUUIDInput, { target: { value: 'FORM-NEW' } });
+  fireEvent.blur(formUUIDInput);
+
+  await waitFor(() => expect(fieldCalls).toBe(1));
+  expect(await within(dialog).findByText('已加载 1 个表单字段')).toBeInTheDocument();
 });

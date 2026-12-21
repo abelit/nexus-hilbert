@@ -17,7 +17,7 @@ type Props = {
   title?: string;
   children: ReactNode;
   footer?: ReactNode;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
   /** 允许用户拖动面板左右边缘调整宽度（长文阅读类弹窗用）。 */
   resizable?: boolean;
   /** 叠在另一个弹窗之上时使用，保证遮罩和面板都高于底层弹窗。 */
@@ -67,7 +67,8 @@ export function Modal({ open, onClose, title, children, footer, size = 'md', res
           size === 'sm' && 'max-w-sm',
           size === 'md' && 'max-w-md',
           size === 'lg' && 'max-w-2xl',
-          size === 'xl' && 'max-w-4xl'
+          size === 'xl' && 'max-w-4xl',
+          size === '2xl' && 'max-w-6xl'
         )}
       >
         <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 px-5 py-3.5">
