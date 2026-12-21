@@ -208,7 +208,9 @@ helm upgrade --install nexus-hilbert deploy/kubernetes/nexus-hilbert \
 3. 在「设置 → 外部数据源 → 告警表单映射」创建并发布 `key=default` 的绑定（与 Morse 现有
    `fields_mapping.json` 等价），再上线 Morse，避免 Morse 首次同步后无建单。
 4. 在用户管理中为 Morse 创建 Access Key（AK/SK），scope 仅授予 `alert-bindings:read`；把
-   AK/SK 与 `https://nxhilbert.aiops.cgzair.com` 写入 Morse Secret 的 `HILBERT_BASE_URL`、
+   AK/SK 与 Hilbert API 根地址（**需以 `/api` 结尾**，集群内推荐
+   `http://nexus-hilbert-manager.cgzair-aiops.svc.cluster.local:8080/api`，或
+   `https://nxhilbert.aiops.cgzair.com/api`）写入 Morse Secret 的 `HILBERT_BASE_URL`、
    `HILBERT_ACCESS_KEY`、`HILBERT_ACCESS_KEY_SECRET`。
 5. Morse 侧用 `GET /api/v1/webhook/dingtalk/yida/bindings/status` 确认 `source=synced`。
 
