@@ -72,6 +72,8 @@ func (h *Handler) SetCapabilitiesClock(now func() time.Time) {
 //	POST   /v1/alert-bindings                      (admin)
 //	POST   /v1/alert-bindings/preview              (admin)
 //	GET    /v1/alert-bindings/capabilities         (admin)
+//	GET    /v1/alert-bindings/sample-sources       (admin)
+//	POST   /v1/alert-bindings/sample-payload       (admin)
 //	GET    /v1/alert-bindings/forms/{form_uuid}/fields (admin)
 //	GET    /v1/alert-bindings/sync                 (machine scope alert-bindings:read)
 //	GET    /v1/alert-bindings/{key}                (admin)
@@ -86,6 +88,8 @@ func (h *Handler) Register(r chi.Router) {
 	r.Post("/v1/alert-bindings", h.create)
 	r.Post("/v1/alert-bindings/preview", h.preview)
 	r.Get("/v1/alert-bindings/capabilities", h.capabilities)
+	r.Get("/v1/alert-bindings/sample-sources", h.sampleSources)
+	r.Post("/v1/alert-bindings/sample-payload", h.samplePayload)
 	r.Get("/v1/alert-bindings/forms/{form_uuid}/fields", h.formFields)
 	r.Get("/v1/alert-bindings/sync", h.syncBindings)
 	r.Get("/v1/alert-bindings/{key}", h.get)
@@ -119,6 +123,12 @@ type rollbackRequest struct {
 type previewRequest struct {
 	Binding json.RawMessage `json:"binding"`
 	Payload json.RawMessage `json:"payload"`
+}
+
+type samplePayloadRequest struct {
+	Source       string `json:"source"`
+	ConnectionID uint64 `json:"connection_id"`
+	Receiver     string `json:"receiver"`
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
@@ -328,6 +338,42 @@ func (h *Handler) preview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeRawJSON(w, http.StatusOK, out)
+}
+
+// sampleSources lists configured live sources for the editor's sample payload
+// picker (platform/external Prometheus and optional Alertmanager).
+func (h *Handler) sampleSources(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireAdmin(w, r); !ok {
+		return
+	}
+	sources, err := h.svc.SampleSources(r.Context())
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": sources, "total": len(sources)})
+}
+
+// samplePayload fetches active alerts from one configured source and converts
+// them to an Alertmanager webhook-shaped payload for the editor and preview.
+func (h *Handler) samplePayload(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireAdmin(w, r); !ok {
+		return
+	}
+	var in samplePayloadRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	result, err := h.svc.FetchSamplePayload(r.Context(), biz.FetchSamplePayloadInput{
+		Source:       in.Source,
+		ConnectionID: in.ConnectionID,
+		Receiver:     in.Receiver,
+	})
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
 }
 
 // formFields proxies selectable Yida form fields from the dingtalk service.
@@ -609,6 +655,18 @@ func writeErr(w http.ResponseWriter, err error) {
 	case errors.Is(err, biz.ErrYidaFormsUpstream):
 		status = http.StatusBadGateway
 		code = "yida_forms_upstream_error"
+		body = errorBody{Error: err.Error(), Code: code}
+	case errors.Is(err, biz.ErrSampleSourceNotConfigured):
+		status = http.StatusConflict
+		code = "sample_source_not_configured"
+		body = errorBody{Error: err.Error(), Code: code}
+	case errors.Is(err, biz.ErrSampleSourceTimeout):
+		status = http.StatusGatewayTimeout
+		code = "sample_source_timeout"
+		body = errorBody{Error: err.Error(), Code: code}
+	case errors.Is(err, biz.ErrSampleSourceUpstream):
+		status = http.StatusBadGateway
+		code = "sample_source_upstream_error"
 		body = errorBody{Error: err.Error(), Code: code}
 	}
 	w.Header().Set("Content-Type", "application/json")

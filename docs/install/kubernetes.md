@@ -45,7 +45,7 @@ Nexus Hilbert 云端控制面提供两种 Kubernetes 部署方式，默认参数
 
 - Kubernetes 1.24+。当前 `aiops` 集群没有 StorageClass，默认使用静态本地 PV（节点 `aiops-node-172030006099`，目录 `/data/k8s/nexus-hilbert`）；使用动态供给或接管已有 PVC 时关闭 `storage.localPV.enabled` 并配置 `storageClass` / `existingClaim`。
 - Helm 3.x（Helm 方式）或 `kubectl`（清单方式）。
-- 节点可以拉取 `harbor.aiops.cgzair.com/aiopsnexusnova` 下的镜像，或通过 `image.registry` / 清单中的 image 指向镜像仓库。原生清单中的 `nexus-hilbert` 固定为 `v0.24.2`（告警表单绑定配置版本），`nexus-hilbert-web` 固定为 `v0.24.3`（告警表单映射编辑器优化）；`nexus-hilbert-cmdb` 等其余镜像仍为 `dev`。使用 Helm 时分别传 `--set image.manager.tag=v0.24.2 --set image.web.tag=v0.24.3`，或在 `kustomization.yaml` 增加 `images:` 覆盖。
+- 节点可以拉取 `harbor.aiops.cgzair.com/aiopsnexusnova` 下的镜像，或通过 `image.registry` / 清单中的 image 指向镜像仓库。原生清单中的 `nexus-hilbert` 与 `nexus-hilbert-web` 固定为 `v0.25.0`（告警表单映射编辑器与实时样例告警来源）；`nexus-hilbert-cmdb` 等其余镜像仍为 `dev`。使用 Helm 时传 `--set image.manager.tag=v0.25.0 --set image.web.tag=v0.25.0`，或在 `kustomization.yaml` 增加 `images:` 覆盖。
 - 节点 containerd 必须信任 Harbor 的 TLS 证书，否则 kubelet 拉取镜像会报 `x509: certificate signed by unknown authority`（常见于后加入的节点，如 `aiops-node-172030006099`）。在每个运行 Pod 的节点执行（CA 文件来自集群 Harbor 部署，例如 `cgzair-devops/harbor/k8s/certs/ca.crt`）：
 
   ```bash
@@ -168,27 +168,19 @@ kubectl -n cgzair-aiops get secret nexus-hilbert-secrets \
 
 原生清单中的 `manager.yaml` 已包含默认 `NEXUS_HILBERT_PUBLIC_URL=https://nxhilbert.aiops.cgzair.com`，`web.yaml` 已包含 host 为 `nxhilbert.aiops.cgzair.com`、IngressClass 为 `nginx` 的 Ingress，并引用共享通配符 TLS Secret `aiops-wildcard-tls`。修改域名时同步修改这两处（以及 TLS Secret/hosts）；如果同时存在多种配置需求，建议改用 Helm Chart 管理。清单升级时重新应用新版本清单即可；升级前先备份数据和 Secret 定义。
 
-## 告警表单绑定配置（manager v0.24.2 / web v0.24.3）
+## 告警表单绑定配置（v0.25.0）
 
-v0.24.2 起 Hilbert 是 Alertmanager→宜搭表单映射的权威存储，nexus-morse 定时拉取已发布配置；web `v0.24.3` 优化映射编辑器（双栏数据源/映射、两端字段选择、样例值与行级预览、折叠高级设置），manager 无需变更。
+v0.24.2 起 Hilbert 是 Alertmanager→宜搭表单映射的权威存储，nexus-morse 定时拉取已发布配置；web `v0.24.3` 优化映射编辑器；`v0.25.0` 起编辑器可从已配置的 Prometheus / Alertmanager 获取活动告警作为 Alertmanager 格式样例载荷（manager 与 web 需一起升级）。
 
 构建并推送 manager 与 web 镜像：
 
 ```bash
-make docker-build VERSION=v0.24.2
-make docker-build-web VERSION=v0.24.3
-docker tag nexus-hilbert:v0.24.2 harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:v0.24.2
-docker tag nexus-hilbert-web:v0.24.3 harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:v0.24.3
-docker push harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:v0.24.2
-docker push harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:v0.24.3
-```
-
-仅升级 web（manager 已在 `v0.24.2`）时：
-
-```bash
-docker push harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:v0.24.3
-kubectl apply -k deploy/kubernetes/nexus-hilbert/manifests
-kubectl -n cgzair-aiops rollout status deployment/nexus-hilbert-web --timeout=300s
+make docker-build VERSION=v0.25.0
+make docker-build-web VERSION=v0.25.0
+docker tag nexus-hilbert:v0.25.0 harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:v0.25.0
+docker tag nexus-hilbert-web:v0.25.0 harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:v0.25.0
+docker push harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:v0.25.0
+docker push harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:v0.25.0
 ```
 
 部署升级（原生清单；manager 为 Recreate 策略，会有短暂中断）：
@@ -204,14 +196,15 @@ Helm 方式：
 ```bash
 helm upgrade --install nexus-hilbert deploy/kubernetes/nexus-hilbert \
   --namespace cgzair-aiops --reuse-values \
-  --set image.manager.tag=v0.24.2 \
-  --set image.web.tag=v0.24.3
+  --set image.manager.tag=v0.25.0 \
+  --set image.web.tag=v0.25.0
 ```
 
 配置步骤：
 
-1. 升级 manager 到 `v0.24.2`、web 到 `v0.24.3`；manager 启动时 AutoMigrate 自动创建
+1. 升级 manager 与 web 到 `v0.25.0`；manager 启动时 AutoMigrate 自动创建
    `alert_form_bindings`、`alert_form_binding_versions`、`alert_form_binding_meta` 表。
+   - 编辑器「告警数据源」的实时获取来源：平台 Prometheus 复用「设置 → 集成」；外部 Prometheus 复用「设置 → CI 监控」中已启用的连接；Alertmanager 由 manager 环境变量配置：`NEXUS_HILBERT_ALERTMANAGER_URL`（原生清单 ConfigMap 默认指向 `http://kps-kube-prometheus-stack-alertmanager.cgzair-aiops.svc.cluster.local:9093`），可选 `NEXUS_HILBERT_ALERTMANAGER_BEARER_TOKEN` / `_BASIC_USER` / `_BASIC_PASSWORD` / `_TLS_INSECURE` / `_TLS_CA_FILE`。未配置 URL 时不展示 Alertmanager 来源。
 2. 在「设置 → 外部数据源 → 告警源」确认已配置默认启用的 `nexus-morse` 连接（预览/能力探测复用它）：`base_url` 填
    `http://nexus-morse.cgzair-aiops.svc.cluster.local:8062`，`api_path` 填
    `/api/v1/webhook/dingtalk/database/alerts`，认证选择 Bearer 并填入至少有 `read` scope 的 Morse API Key，保存后点「测试连接」。

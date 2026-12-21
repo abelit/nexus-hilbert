@@ -57,6 +57,7 @@ type Config struct {
 	Edge           EdgeConfig
 	FrontierClient FrontierClientConfig
 	Prom           PromConfig
+	Alertmanager   AlertmanagerConfig
 	Grafana        GrafanaConfig
 	Notification   NotificationConfig
 	Alert          AlertConfig
@@ -380,6 +381,28 @@ type PromConfig struct {
 	TLSCAPath string
 }
 
+// AlertmanagerConfig configures the optional Alertmanager API used by the
+// alert-binding editor to fetch active alerts as a sample payload. Leaving URL
+// empty disables the Alertmanager sample source; Prometheus sample sources do
+// not depend on this struct.
+type AlertmanagerConfig struct {
+	// URL is the Alertmanager root, e.g. http://alertmanager:9093.
+	// env: NEXUS_HILBERT_ALERTMANAGER_URL; default empty.
+	URL string
+	// BearerToken and BasicUser/BasicPassword are optional API auth values.
+	// env: NEXUS_HILBERT_ALERTMANAGER_BEARER_TOKEN,
+	// NEXUS_HILBERT_ALERTMANAGER_BASIC_USER,
+	// NEXUS_HILBERT_ALERTMANAGER_BASIC_PASSWORD.
+	BearerToken   string
+	BasicUser     string
+	BasicPassword string
+	// TLSInsecure and TLSCAPath mirror PromConfig for self-signed endpoints.
+	// env: NEXUS_HILBERT_ALERTMANAGER_TLS_INSECURE,
+	// NEXUS_HILBERT_ALERTMANAGER_TLS_CA_FILE.
+	TLSInsecure bool
+	TLSCAPath   string
+}
+
 // FrontierClientConfig drives the manager-side service-end SDK that dials
 // the upstream github.com/singchia/frontier broker. The broker itself is
 // a separate docker container; this struct only describes how to reach it.
@@ -700,6 +723,12 @@ func Load() (*Config, error) {
 	c.Prom.QueryURL = getEnv("NEXUS_HILBERT_PROM_QUERY_URL", "")
 	c.Prom.TLSInsecure = getEnvBool("NEXUS_HILBERT_PROM_TLS_INSECURE", false)
 	c.Prom.TLSCAPath = getEnv("NEXUS_HILBERT_PROM_TLS_CA_FILE", "")
+	c.Alertmanager.URL = strings.TrimRight(strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_URL", "")), "/")
+	c.Alertmanager.BearerToken = strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_BEARER_TOKEN", ""))
+	c.Alertmanager.BasicUser = strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_BASIC_USER", ""))
+	c.Alertmanager.BasicPassword = getEnv("NEXUS_HILBERT_ALERTMANAGER_BASIC_PASSWORD", "")
+	c.Alertmanager.TLSInsecure = getEnvBool("NEXUS_HILBERT_ALERTMANAGER_TLS_INSECURE", false)
+	c.Alertmanager.TLSCAPath = strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_TLS_CA_FILE", ""))
 	c.Grafana.InternalRootURL = getEnv("NEXUS_HILBERT_GRAFANA_INTERNAL_URL", "http://grafana:3000/grafana")
 	c.Grafana.BootstrapUser = getEnv("NEXUS_HILBERT_GRAFANA_BOOTSTRAP_USER", "admin")
 	c.Grafana.BootstrapPassword = getEnv("NEXUS_HILBERT_GRAFANA_BOOTSTRAP_PASSWORD", "")

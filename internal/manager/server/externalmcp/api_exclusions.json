@@ -12,6 +12,8 @@
   {"method":"GET","path":"/v1/alert-bindings","reason":"Administrator-only alert binding configuration; machine tokens sync through GET /v1/alert-bindings/sync instead."},
   {"method":"GET","path":"/v1/alert-bindings/capabilities","reason":"Administrator-only alert binding configuration; machine tokens sync through GET /v1/alert-bindings/sync instead."},
   {"method":"GET","path":"/v1/alert-bindings/forms/{form_uuid}/fields","reason":"Admin-only alert binding configuration route."},
+  {"method":"GET","path":"/v1/alert-bindings/sample-sources","reason":"Admin-only alert binding configuration route for listing sample alert sources."},
+  {"method":"POST","path":"/v1/alert-bindings/sample-payload","reason":"Admin-only alert binding configuration route for reading active sample alerts."},
   {"method":"GET","path":"/v1/alert-bindings/{key}","reason":"Administrator-only alert binding configuration; machine tokens sync through GET /v1/alert-bindings/sync instead."},
   {"method":"GET","path":"/v1/alert-bindings/{key}/versions","reason":"Administrator-only alert binding configuration; machine tokens sync through GET /v1/alert-bindings/sync instead."},
   {"method":"GET","path":"/v1/alert-bindings/{key}/versions/{version}","reason":"Administrator-only alert binding configuration; machine tokens sync through GET /v1/alert-bindings/sync instead."},

@@ -43,7 +43,7 @@ type PlatformToggles interface {
 
 const (
 	platformSettingsCategory = "ci_monitoring"
-	reasonConnectionDisabled  = "connection_disabled"
+	reasonConnectionDisabled = "connection_disabled"
 )
 
 func internalEnabledKey(provider string) string {
@@ -315,6 +315,31 @@ func (u *Usecase) promAlertsForConnection(ctx context.Context, conn *model.Conne
 		return nil, err
 	}
 	return promquery.NewWithHTTPClient(conn.BaseURL, hc, u.log).Alerts(ctx)
+}
+
+// PrometheusAlerts returns active alerts from the platform Prometheus
+// integration (connectionID 0) or one enabled external Prometheus connection.
+// It is used by alert-binding sample payload fetching in addition to CI
+// monitoring links.
+func (u *Usecase) PrometheusAlerts(ctx context.Context, connectionID uint64) ([]promquery.Alert, error) {
+	if connectionID == 0 {
+		internalOn, err := u.internalEnabled(ctx, model.ProviderPrometheus)
+		if err != nil {
+			return nil, err
+		}
+		if !internalOn {
+			return nil, fmt.Errorf("%w: the platform prometheus connection is disabled", errs.ErrConflict)
+		}
+		if u.prom == nil {
+			return nil, errors.New("prometheus is not configured")
+		}
+		return u.prom.Alerts(ctx)
+	}
+	conn, err := u.resolveConnection(ctx, model.ProviderPrometheus, connectionID)
+	if err != nil {
+		return nil, err
+	}
+	return u.promAlertsForConnection(ctx, conn)
 }
 
 func (u *Usecase) probe(ctx context.Context, provider, baseURL, authType string, creds Credentials, tlsInsecure bool) error {

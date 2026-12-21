@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, Plus, Search } from 'lucide-react';
 
-import { Button, Input, Label, Textarea } from '@/components/ui';
+import { Button, Input, Label, Select, Textarea } from '@/components/ui';
+import type { AlertSampleSource } from '@/api/alertBindings';
 import { useI18n } from '@/i18n/locale';
 import {
   formatSampleValue,
@@ -24,15 +25,47 @@ export function AlertSourcePanel({
   fieldOptions,
   usedPaths,
   onPickField,
+  sampleSources,
+  sampleSourcesLoading,
+  sampleSourcesError,
+  fetchingSample,
+  sampleFetchError,
+  sampleFetchNotice,
+  onFetchSample,
 }: {
   payloadText: string;
   onPayloadChange(value: string): void;
   fieldOptions: AlertFieldOption[];
   usedPaths: Set<string>;
   onPickField(path: string): void;
+  sampleSources: AlertSampleSource[];
+  sampleSourcesLoading: boolean;
+  sampleSourcesError: string | null;
+  fetchingSample: boolean;
+  sampleFetchError: string | null;
+  sampleFetchNotice: string | null;
+  onFetchSample(source: AlertSampleSource): void;
 }) {
   const { tr } = useI18n();
   const [search, setSearch] = useState('');
+  const [selectedSourceID, setSelectedSourceID] = useState('');
+
+  useEffect(() => {
+    if (sampleSources.length === 0) {
+      if (selectedSourceID) setSelectedSourceID('');
+      return;
+    }
+    if (!sampleSources.some((source) => source.id === selectedSourceID)) {
+      setSelectedSourceID(sampleSources[0].id);
+    }
+  }, [sampleSources, selectedSourceID]);
+
+  const selectedSource = sampleSources.find((source) => source.id === selectedSourceID) ?? sampleSources[0];
+  const sourceOptions = sampleSources.map((source) => ({
+    value: source.id,
+    label: `${source.name} · ${source.kind === 'alertmanager' ? 'Alertmanager' : 'Prometheus'}`,
+    keywords: `${source.name} ${source.kind} ${source.id}`,
+  }));
 
   const sample = useMemo(() => parseAlertSample(payloadText), [payloadText]);
   const hasInput = payloadText.trim() !== '';
@@ -62,6 +95,62 @@ export function AlertSourcePanel({
           {tr('填入示例载荷', 'Load sample')}
         </Button>
       </div>
+
+      {sampleSourcesLoading && (
+        <p className="text-[11px] text-text-faint">
+          {tr('正在读取已配置的告警来源…', 'Loading configured alert sources…')}
+        </p>
+      )}
+      {!sampleSourcesLoading && sampleSourcesError && (
+        <p className="break-words text-[11px] text-amber-300">
+          {tr('实时告警来源加载失败：', 'Failed to load live alert sources: ')}
+          {sampleSourcesError}
+        </p>
+      )}
+      {!sampleSourcesLoading && !sampleSourcesError && sampleSources.length > 0 && (
+        <div className="space-y-1 rounded-md border border-zinc-800 bg-zinc-950/30 p-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Select
+              aria-label={tr('实时告警来源', 'Live alert source')}
+              value={selectedSourceID}
+              onValueChange={setSelectedSourceID}
+              options={sourceOptions}
+              className="min-w-0 flex-1"
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              type="button"
+              disabled={fetchingSample || !selectedSource}
+              onClick={() => {
+                if (selectedSource) onFetchSample(selectedSource);
+              }}
+            >
+              {fetchingSample ? tr('获取中…', 'Fetching…') : tr('获取告警', 'Fetch alerts')}
+            </Button>
+          </div>
+          <p className="text-[10px] text-text-faint">
+            {tr(
+              '从已配置的 Prometheus / Alertmanager 拉取活动告警并转换为 Alertmanager 载荷填入下方。',
+              'Fetch active alerts from a configured Prometheus / Alertmanager source and fill an Alertmanager-shaped payload below.',
+            )}
+          </p>
+          {sampleFetchError && (
+            <p className="break-words text-[11px] text-red-300">{sampleFetchError}</p>
+          )}
+          {sampleFetchNotice && (
+            <p className="break-words text-[11px] text-emerald-300">{sampleFetchNotice}</p>
+          )}
+        </div>
+      )}
+      {!sampleSourcesLoading && !sampleSourcesError && sampleSources.length === 0 && (
+        <p className="text-[11px] text-text-faint">
+          {tr(
+            '未发现已配置的 Prometheus 或 Alertmanager 来源，可使用示例载荷或手动粘贴。',
+            'No configured Prometheus or Alertmanager source was found; use the sample payload or paste JSON.',
+          )}
+        </p>
+      )}
 
       <div>
         <Label htmlFor="ab-source-payload">{tr('Alertmanager 载荷 JSON', 'Alertmanager payload JSON')}</Label>

@@ -132,6 +132,9 @@ config:
     managerPrivateKeyFile: ""
   # nexus-laplace-dingtalk base URL for the alert-binding form field picker.
   yidaFormsBaseURL: ""
+  # Optional Alertmanager root URL for live sample-alert fetching in the
+  # alert-binding editor. Empty hides the Alertmanager sample source.
+  alertmanagerURL: ""
 
 # Optional PersistentVolumeClaim containing the staged Edge distribution tree.
 # When set it is mounted read-only into web (/usr/share/nginx/html/edge) and

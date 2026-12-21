@@ -8,9 +8,11 @@ import { ApiError } from '@/api/client';
 import { useI18n } from '@/i18n/locale';
 import {
   createAlertBinding,
+  fetchAlertBindingSamplePayload,
   getAlertBinding,
   getAlertBindingCapabilities,
   getAlertBindingFormFields,
+  listAlertBindingSampleSources,
   listAlertBindingVersions,
   publishAlertBinding,
   rollbackAlertBinding,
@@ -20,6 +22,7 @@ import {
   type AlertBindingLabelCondition,
   type AlertBindingPreviewResult,
   type AlertBindingVersion,
+  type AlertSampleSource,
   type YidaFormField,
 } from '@/api/alertBindings';
 import { AlertBindingPreview } from './AlertBindingPreview';
@@ -221,6 +224,12 @@ export function AlertBindingEditor({
   const [samplePayloadText, setSamplePayloadText] = useState('');
   const [previewResult, setPreviewResult] = useState<AlertBindingPreviewResult | null>(null);
   const [unmappedOpen, setUnmappedOpen] = useState(false);
+  const [sampleSources, setSampleSources] = useState<AlertSampleSource[]>([]);
+  const [sampleSourcesLoading, setSampleSourcesLoading] = useState(true);
+  const [sampleSourcesError, setSampleSourcesError] = useState<string | null>(null);
+  const [fetchingSample, setFetchingSample] = useState(false);
+  const [sampleFetchError, setSampleFetchError] = useState<string | null>(null);
+  const [sampleFetchNotice, setSampleFetchNotice] = useState<string | null>(null);
 
   const [key, setKey] = useState('');
   const [name, setName] = useState('');
@@ -254,6 +263,27 @@ export function AlertBindingEditor({
   const alertPathOptions = alertFieldOptions.map((option) => option.path);
   const activeFormFields = formFieldsLoadedFor === formUUID.trim() ? formFields : [];
   const formFieldsStale = formFieldsLoadedFor !== '' && formFieldsLoadedFor !== formUUID.trim();
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await listAlertBindingSampleSources();
+        if (cancelled) return;
+        setSampleSources(Array.isArray(res?.items) ? res.items : []);
+        setSampleSourcesError(null);
+      } catch (e) {
+        if (cancelled) return;
+        setSampleSources([]);
+        setSampleSourcesError(e instanceof ApiError ? e.message : (e as Error).message);
+      } finally {
+        if (!cancelled) setSampleSourcesLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -391,6 +421,74 @@ export function AlertBindingEditor({
   function handlePayloadChange(value: string) {
     setSamplePayloadText(value);
     setPreviewResult(null);
+  }
+
+  async function handleFetchSample(source: AlertSampleSource) {
+    if (fetchingSample) return;
+    setFetchingSample(true);
+    setSampleFetchError(null);
+    setSampleFetchNotice(null);
+    try {
+      const res = await fetchAlertBindingSamplePayload({
+        source: source.kind,
+        connection_id: source.connection_id ?? 0,
+        receiver: receiver.trim(),
+      });
+      const payloadText =
+        res?.payload === undefined || res?.payload === null
+          ? ''
+          : JSON.stringify(res.payload, null, 2);
+      if (!payloadText) {
+        throw new Error(tr('告警来源返回了空载荷', 'Alert source returned an empty payload'));
+      }
+      handlePayloadChange(payloadText);
+      const count = Number(res?.alert_count ?? 0);
+      const truncated = Number(res?.truncated ?? 0);
+      const sourceName = res?.source?.name || source.name;
+      if (count === 0) {
+        setSampleFetchNotice(
+          tr(
+            `已从 ${sourceName} 获取，但当前没有活动告警`,
+            `Fetched from ${sourceName}, but no active alerts were returned`,
+          ),
+        );
+      } else if (truncated > 0) {
+        setSampleFetchNotice(
+          tr(
+            `已从 ${sourceName} 获取 ${count} 条活动告警（已截断 ${truncated} 条）`,
+            `Fetched ${count} active alert(s) from ${sourceName} (${truncated} truncated)`,
+          ),
+        );
+      } else {
+        setSampleFetchNotice(
+          tr(
+            `已从 ${sourceName} 获取 ${count} 条活动告警`,
+            `Fetched ${count} active alert(s) from ${sourceName}`,
+          ),
+        );
+      }
+    } catch (e) {
+      let message: string;
+      if (e instanceof ApiError) {
+        if (e.status === 409 || e.code === 'sample_source_not_configured') {
+          message = tr(
+            '该告警来源未配置或不可用，请检查连接配置',
+            'This alert source is not configured or unavailable; check the connection',
+          );
+        } else if (e.status === 502) {
+          message = `${tr('告警来源查询失败：', 'Failed to fetch alerts: ')}${e.message}`;
+        } else if (e.status === 504) {
+          message = `${tr('告警来源查询超时：', 'Alert source timed out: ')}${e.message}`;
+        } else {
+          message = e.message;
+        }
+      } else {
+        message = (e as Error).message;
+      }
+      setSampleFetchError(message);
+    } finally {
+      setFetchingSample(false);
+    }
   }
 
   function addYidaField(fieldID: string) {
@@ -1169,6 +1267,13 @@ export function AlertBindingEditor({
                 fieldOptions={alertFieldOptions}
                 usedPaths={usedPaths}
                 onPickField={addAlertPathField}
+                sampleSources={sampleSources}
+                sampleSourcesLoading={sampleSourcesLoading}
+                sampleSourcesError={sampleSourcesError}
+                fetchingSample={fetchingSample}
+                sampleFetchError={sampleFetchError}
+                sampleFetchNotice={sampleFetchNotice}
+                onFetchSample={(source) => void handleFetchSample(source)}
               />
 
               <div className="min-w-0 space-y-3">

@@ -13,6 +13,7 @@ data:
   NEXUS_HILBERT_ADMIN_EMAIL: "admin@nexus-hilbert.local"
   NEXUS_HILBERT_ALERT_COOLDOWN: "10m"
   NEXUS_HILBERT_ALERT_ENABLED: "true"
+  NEXUS_HILBERT_ALERTMANAGER_URL: "http://kps-kube-prometheus-stack-alertmanager.cgzair-aiops.svc.cluster.local:9093"
   NEXUS_HILBERT_CMDB_API_URL: "http://nexus-hilbert-cmdb:8082"
   NEXUS_HILBERT_DB_DIALECT: "mysql"
   NEXUS_HILBERT_DB_MAX_IDLE_CONNS: "10"
@@ -85,7 +86,7 @@ spec:
       terminationGracePeriodSeconds: 45
       containers:
         - name: manager
-          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:v0.24.2"
+          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:v0.25.0"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

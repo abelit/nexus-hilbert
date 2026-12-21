@@ -207,6 +207,39 @@ export type YidaFormField = {
   type?: string;
 };
 
+export type AlertSampleSource = {
+  kind: string;
+  id: string;
+  name: string;
+  connection_id?: number;
+};
+
+export type AlertSampleSourcesResponse = {
+  items: AlertSampleSource[];
+  total: number;
+};
+
+export type AlertSamplePayloadResult = {
+  source: AlertSampleSource;
+  fetched_at: string;
+  alert_count: number;
+  total_alert_count: number;
+  truncated: number;
+  payload: unknown;
+};
+
+export function listAlertBindingSampleSources() {
+  return request<AlertSampleSourcesResponse>('GET', '/alert-bindings/sample-sources');
+}
+
+export function fetchAlertBindingSamplePayload(input: {
+  source: string;
+  connection_id?: number;
+  receiver?: string;
+}) {
+  return request<AlertSamplePayloadResult>('POST', '/alert-bindings/sample-payload', input);
+}
+
 export type YidaFormFieldsResponse = {
   form_uuid: string;
   fields: YidaFormField[];

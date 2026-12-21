@@ -33,11 +33,13 @@ var keyRE = regexp.MustCompile(keyPattern)
 //   - fired and resolved collide with legacy Morse delivery_claims keys
 //     (delivery_claims.yida_flow.fired / .resolved).
 var reservedBindingKeys = map[string]bool{
-	"sync":         true,
-	"preview":      true,
-	"capabilities": true,
-	"fired":        true,
-	"resolved":     true,
+	"sync":           true,
+	"preview":        true,
+	"capabilities":   true,
+	"sample-sources": true,
+	"sample-payload": true,
+	"fired":          true,
+	"resolved":       true,
 }
 
 func validateBindingKey(key string) error {
@@ -213,10 +215,11 @@ type UpdateInput struct {
 }
 
 type Usecase struct {
-	repo      *store.Repo
-	forwarder MorseForwarder
-	yidaForms YidaFormFieldsProvider
-	log       *slog.Logger
+	repo           *store.Repo
+	forwarder      MorseForwarder
+	yidaForms      YidaFormFieldsProvider
+	sampleProvider SampleAlertProvider
+	log            *slog.Logger
 }
 
 func NewUsecase(repo *store.Repo, forwarder MorseForwarder, log *slog.Logger) *Usecase {

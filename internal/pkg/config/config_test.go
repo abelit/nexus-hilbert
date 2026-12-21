@@ -208,6 +208,34 @@ func TestLoadPromOverrides(t *testing.T) {
 	}
 }
 
+// TestLoadAlertmanagerOverrides exercises the Alertmanager sample-source env
+// vars.
+func TestLoadAlertmanagerOverrides(t *testing.T) {
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_URL", "http://alertmanager:9093/")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_BEARER_TOKEN", "am-token")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_BASIC_USER", "am-user")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_BASIC_PASSWORD", "am-pass")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_TLS_INSECURE", "true")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_TLS_CA_FILE", "/etc/ssl/am-ca.pem")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Alertmanager.URL != "http://alertmanager:9093" {
+		t.Errorf("Alertmanager.URL = %q", cfg.Alertmanager.URL)
+	}
+	if cfg.Alertmanager.BearerToken != "am-token" {
+		t.Errorf("Alertmanager.BearerToken = %q", cfg.Alertmanager.BearerToken)
+	}
+	if cfg.Alertmanager.BasicUser != "am-user" || cfg.Alertmanager.BasicPassword != "am-pass" {
+		t.Errorf("Alertmanager basic = %q/%q", cfg.Alertmanager.BasicUser, cfg.Alertmanager.BasicPassword)
+	}
+	if !cfg.Alertmanager.TLSInsecure || cfg.Alertmanager.TLSCAPath != "/etc/ssl/am-ca.pem" {
+		t.Errorf("Alertmanager TLS = insecure:%v ca:%q", cfg.Alertmanager.TLSInsecure, cfg.Alertmanager.TLSCAPath)
+	}
+}
+
 // TestLoadEdgeCollectorOverrides exercises the new env vars added for the
 // embedded/scrape mode split.
 func TestLoadEdgeCollectorOverrides(t *testing.T) {

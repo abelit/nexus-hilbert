@@ -154,6 +154,8 @@ func TestAlertBindingRoutesRequireAdmin(t *testing.T) {
 		{"versions", http.MethodGet, "/v1/alert-bindings/demo/versions", nil},
 		{"version", http.MethodGet, "/v1/alert-bindings/demo/versions/1", nil},
 		{"rollback", http.MethodPost, "/v1/alert-bindings/demo/rollback", map[string]any{"version": 1}},
+		{"sample-sources", http.MethodGet, "/v1/alert-bindings/sample-sources", nil},
+		{"sample-payload", http.MethodPost, "/v1/alert-bindings/sample-payload", map[string]any{"source": "prometheus"}},
 	}
 	for _, tc := range cases {
 		rec := do(t, router, tc.method, tc.path, tc.body)
@@ -172,7 +174,7 @@ func TestAlertBindingRoutesRequireAdmin(t *testing.T) {
 func TestCreateRejectsReservedKeys(t *testing.T) {
 	router, _, _ := newTestRouter(t, "admin")
 
-	for _, key := range []string{"sync", "preview", "capabilities", "fired", "resolved"} {
+	for _, key := range []string{"sync", "preview", "capabilities", "sample-sources", "sample-payload", "fired", "resolved"} {
 		rec := do(t, router, http.MethodPost, "/v1/alert-bindings", map[string]any{
 			"key": key, "name": key, "enabled": true, "priority": 1,
 			"draft": json.RawMessage(`{"match":{}}`),

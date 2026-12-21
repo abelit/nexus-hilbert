@@ -62,6 +62,9 @@ beforeEach(() => {
     http.get('/api/v1/alert-bindings/:key', () =>
       HttpResponse.json({ error: 'not found' }, { status: 404 }),
     ),
+    http.get('/api/v1/alert-bindings/sample-sources', () =>
+      HttpResponse.json({ items: [], total: 0 }),
+    ),
   );
 });
 
@@ -1157,4 +1160,157 @@ it('auto-loads Yida form fields when a new binding form UUID loses focus', async
 
   await waitFor(() => expect(fieldCalls).toBe(1));
   expect(await within(dialog).findByText('已加载 1 个表单字段')).toBeInTheDocument();
+});
+
+it('fetches a live sample payload from a configured Prometheus or Alertmanager source', async () => {
+  const definition = sampleDefinition();
+  const fetchedPayload = {
+    receiver: 'yida-cgzair',
+    status: 'firing',
+    alerts: [
+      {
+        status: 'firing',
+        labels: { severity: 'critical', alertname: 'HighCPU' },
+        annotations: { title: 'CPU high' },
+        startsAt: '2026-12-22T08:00:00Z',
+        endsAt: '0001-01-01T00:00:00Z',
+        fingerprint: 'abc123',
+      },
+    ],
+  };
+  const alertmanagerPayload = {
+    receiver: 'yida-cgzair',
+    status: 'firing',
+    alerts: [
+      {
+        status: 'firing',
+        labels: { severity: 'warning', alertname: 'NodeDown' },
+        annotations: { title: 'Node down' },
+        startsAt: '2026-12-22T09:00:00Z',
+        endsAt: '0001-01-01T00:00:00Z',
+        fingerprint: 'def456',
+      },
+    ],
+  };
+  let sampleBody: unknown = null;
+  server.use(
+    http.get('/api/v1/alert-bindings', () => HttpResponse.json({ items: [bindingRow()], total: 1 })),
+    http.get('/api/v1/alert-bindings/default', () =>
+      HttpResponse.json({ ...bindingRow(), draft: definition, definition, versions: [] }),
+    ),
+    http.get('/api/v1/alert-bindings/capabilities', () =>
+      HttpResponse.json({
+        apps: ['cgzair_prod'],
+        templates: ['alert_detail_dark_v2.html.j2'],
+        field_types: ['text', 'timestamp', 'json', 'rich_text', 'uuid'],
+        timestamp_actions: ['now', 'offset_now'],
+      }),
+    ),
+    http.get('/api/v1/alert-bindings/sample-sources', () =>
+      HttpResponse.json({
+        items: [
+          { kind: 'prometheus', id: 'prometheus', name: '平台 Prometheus', connection_id: 0 },
+          { kind: 'prometheus', id: 'prometheus:7', name: '外部 Prometheus', connection_id: 7 },
+          { kind: 'alertmanager', id: 'alertmanager', name: 'Alertmanager' },
+        ],
+        total: 3,
+      }),
+    ),
+    http.post('/api/v1/alert-bindings/sample-payload', async ({ request }) => {
+      sampleBody = await request.json();
+      const body = sampleBody as { source: string };
+      if (body.source === 'alertmanager') {
+        return HttpResponse.json({
+          source: { kind: 'alertmanager', id: 'alertmanager', name: 'Alertmanager' },
+          fetched_at: '2026-12-22T09:00:00Z',
+          alert_count: 1,
+          total_alert_count: 1,
+          truncated: 0,
+          payload: alertmanagerPayload,
+        });
+      }
+      return HttpResponse.json({
+        source: { kind: 'prometheus', id: 'prometheus:7', name: '外部 Prometheus', connection_id: 7 },
+        fetched_at: '2026-12-22T08:00:00Z',
+        alert_count: 1,
+        total_alert_count: 1,
+        truncated: 0,
+        payload: fetchedPayload,
+      });
+    }),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('生产告警工单');
+  await user.click(screen.getByRole('button', { name: '编辑' }));
+
+  const sourceSelect = await screen.findByRole('combobox', { name: '实时告警来源' });
+  await selectOption(sourceSelect, '外部 Prometheus · Prometheus');
+  await user.click(screen.getByRole('button', { name: '获取告警' }));
+
+  expect(await screen.findByText('已从 外部 Prometheus 获取 1 条活动告警')).toBeInTheDocument();
+  expect(sampleBody).toEqual({
+    source: 'prometheus',
+    connection_id: 7,
+    receiver: 'yida-cgzair',
+  });
+  const textarea = screen.getByLabelText('Alertmanager 载荷 JSON') as HTMLTextAreaElement;
+  expect(JSON.parse(textarea.value)).toEqual(fetchedPayload);
+  const severityFieldButton = await screen.findByRole('button', { name: '使用告警字段 labels.severity' });
+  expect(severityFieldButton).toHaveTextContent('critical');
+
+  await selectOption(sourceSelect, 'Alertmanager · Alertmanager');
+  await user.click(screen.getByRole('button', { name: '获取告警' }));
+  expect(await screen.findByText('已从 Alertmanager 获取 1 条活动告警')).toBeInTheDocument();
+  expect(sampleBody).toEqual({
+    source: 'alertmanager',
+    connection_id: 0,
+    receiver: 'yida-cgzair',
+  });
+  expect(JSON.parse(textarea.value)).toEqual(alertmanagerPayload);
+  expect(await screen.findByRole('button', { name: '使用告警字段 labels.alertname' })).toHaveTextContent(
+    'NodeDown',
+  );
+});
+
+it('shows a readable error when sample alert source fetching fails', async () => {
+  const definition = sampleDefinition();
+  server.use(
+    http.get('/api/v1/alert-bindings', () => HttpResponse.json({ items: [bindingRow()], total: 1 })),
+    http.get('/api/v1/alert-bindings/default', () =>
+      HttpResponse.json({ ...bindingRow(), draft: definition, definition, versions: [] }),
+    ),
+    http.get('/api/v1/alert-bindings/capabilities', () =>
+      HttpResponse.json({
+        apps: ['cgzair_prod'],
+        templates: [],
+        field_types: ['text'],
+        timestamp_actions: [],
+      }),
+    ),
+    http.get('/api/v1/alert-bindings/sample-sources', () =>
+      HttpResponse.json({
+        items: [{ kind: 'prometheus', id: 'prometheus', name: '平台 Prometheus', connection_id: 0 }],
+        total: 1,
+      }),
+    ),
+    http.post('/api/v1/alert-bindings/sample-payload', () =>
+      HttpResponse.json(
+        { error: 'platform prometheus is disabled', code: 'sample_source_not_configured' },
+        { status: 409 },
+      ),
+    ),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('生产告警工单');
+  await user.click(screen.getByRole('button', { name: '编辑' }));
+  await screen.findByRole('combobox', { name: '实时告警来源' });
+  await user.click(screen.getByRole('button', { name: '获取告警' }));
+
+  expect(
+    await screen.findByText('该告警来源未配置或不可用，请检查连接配置'),
+  ).toBeInTheDocument();
 });
