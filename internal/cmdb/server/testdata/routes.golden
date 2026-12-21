@@ -93,6 +93,7 @@ GET /v1/cmdb/history/ci/{id}
 GET /v1/cmdb/history/ci/{id}/triggers
 GET /v1/cmdb/history/relations
 GET /v1/cmdb/instances/{id}
+GET /v1/cmdb/instances/{id}/attributes/{attr}/password
 GET /v1/cmdb/instances/{id}/baseline
 GET /v1/cmdb/instances/{id}/files
 GET /v1/cmdb/ipam/addresses

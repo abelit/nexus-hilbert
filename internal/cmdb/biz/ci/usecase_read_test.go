@@ -76,6 +76,10 @@ type readRepoStub struct {
 	dcimRepoStub
 }
 
+func (r *readRepoStub) LoadValueRows(context.Context, model.ID) ([]ValueRow, error) {
+	return r.rows, nil
+}
+
 // resolverStub is a TypeResolver over one model.
 type resolverStub struct {
 	ct     citypemodel.CIType

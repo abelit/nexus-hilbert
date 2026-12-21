@@ -290,6 +290,7 @@ function NodeField({
             id={id}
             type={type}
             isList={attribute.is_list}
+            secret={attribute.is_password}
             required={attribute.is_required}
             value={value}
             onChange={onChange}

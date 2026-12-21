@@ -1204,6 +1204,7 @@ describe('the form in the drawer', () => {
 
     await user.click(within(await openRowMenu(user)).getByRole('menuitem', { name: '编辑' }));
     const drawer = await screen.findByRole('dialog');
+    expect(within(drawer).getByLabelText('root_password')).toHaveAttribute('type', 'password');
     await user.clear(within(drawer).getByLabelText('note'));
     await user.type(within(drawer).getByLabelText('note'), 'changed');
     await user.click(within(drawer).getByRole('button', { name: '保存' }));

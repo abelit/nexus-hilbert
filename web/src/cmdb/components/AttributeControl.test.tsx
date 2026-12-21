@@ -44,6 +44,23 @@ describe('the control chosen by value type', () => {
     await user.click(screen.getByRole('switch', { name: 'enabled' }));
     expect(onChange).toHaveBeenLastCalledWith(true);
   });
+
+  it('masks a secret text attribute as a password input', () => {
+    render(
+      <AttributeControl
+        id="f"
+        type="2"
+        secret
+        value=""
+        onChange={() => {}}
+        placeholder="secret"
+        aria-label="secret"
+      />,
+    );
+    const input = screen.getByLabelText('secret');
+    expect(input).toHaveAttribute('type', 'password');
+    expect(input).toHaveAttribute('autocomplete', 'new-password');
+  });
 });
 
 describe('a multi-valued attribute', () => {

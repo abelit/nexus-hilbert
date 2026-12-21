@@ -58,6 +58,17 @@ export function getInstance(id: number, fields?: string[]): Promise<Instance> {
   return cmdbGet<Instance>(`/instances/${id}`, fields?.length ? { fields: fields.join(',') } : undefined);
 }
 
+/**
+ * Reveals one password attribute's stored value.
+ *
+ * The ordinary instance read never carries secrets; this explicit, admin-only
+ * call is what the eye toggle beside a password row uses. It is never cached
+ * and the backend marks the response no-store.
+ */
+export function revealInstancePassword(id: number, attrRef: string): Promise<{ value: string }> {
+  return cmdbGet<{ value: string }>(`/instances/${id}/attributes/${encodeURIComponent(attrRef)}/password`);
+}
+
 export type WriteResult = {
   ci_id: number;
   created: boolean;

@@ -248,15 +248,20 @@ export function InstanceDetailDrawer({
   const saveAttribute = useCallback(
     async (name: string, value: unknown) => {
       const target = subject.id;
+      const attribute = subject.attributes.find((item) => item.name === name);
       await updateInstance(target, { values: { [name]: value } });
-      setLoaded((current) =>
-        current && current.id === target
-          ? {
-              id: target,
-              instance: { ...current.instance, values: { ...current.instance.values, [name]: value } },
-            }
-          : current,
-      );
+      // A secret never enters the local value map: the ordinary read strips
+      // it, and keeping plaintext here would outlive the explicit reveal.
+      if (!attribute?.is_password) {
+        setLoaded((current) =>
+          current && current.id === target
+            ? {
+                id: target,
+                instance: { ...current.instance, values: { ...current.instance.values, [name]: value } },
+              }
+            : current,
+        );
+      }
       toast.success(tr('已保存', 'Saved'));
       onInstanceSaved?.(target);
       void Promise.all([
@@ -272,7 +277,7 @@ export function InstanceDetailDrawer({
         })
         .catch(() => undefined);
     },
-    [onInstanceSaved, subject.id, toast, tr],
+    [onInstanceSaved, subject.attributes, subject.id, toast, tr],
   );
 
   // A rollback is a write: the drawer's own copy is stale immediately, and the

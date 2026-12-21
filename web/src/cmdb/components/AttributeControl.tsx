@@ -34,6 +34,8 @@ type Props = {
 
   /** `is_list` — the stored value is several rows, edited as several inputs. */
   isList?: boolean;
+  /** Render as a masked password input rather than plain text. */
+  secret?: boolean;
   disabled?: boolean;
   required?: boolean;
   placeholder?: string;
@@ -50,6 +52,7 @@ export function AttributeControl({
   value,
   onChange,
   isList = false,
+  secret = false,
   disabled = false,
   required = false,
   placeholder,
@@ -65,6 +68,7 @@ export function AttributeControl({
         type={type}
         value={value}
         onChange={onChange}
+        secret={secret}
         disabled={disabled}
         placeholder={placeholder}
         className={className}
@@ -109,7 +113,8 @@ export function AttributeControl({
   return (
     <Input
       id={id}
-      type={inputType}
+      type={secret ? 'password' : inputType}
+      autoComplete={secret ? 'new-password' : undefined}
       value={toControlValue(type, value)}
       disabled={disabled}
       required={required}
@@ -137,6 +142,7 @@ function ListControl({
   type,
   value,
   onChange,
+  secret,
   disabled,
   placeholder,
   className,
@@ -166,6 +172,7 @@ function ListControl({
             type={type}
             value={item}
             onChange={(next) => replace(index, next)}
+            secret={secret}
             disabled={disabled}
             placeholder={placeholder}
             className="flex-1"

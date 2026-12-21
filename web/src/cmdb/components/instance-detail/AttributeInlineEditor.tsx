@@ -164,13 +164,18 @@ export function AttributeInlineEditor({
       id={`cmdb-inline-${attribute.id}`}
       type={type}
       isList={attribute.is_list}
+      secret={attribute.is_password}
       value={draft}
       // A boolean switch is an instant control: `setDraft` alone would leave
       // the new value in local state and the blur handler would cancel it, so
       // the switch would visibly flip and never write.
       onChange={type === '7' ? choose : setDraft}
       disabled={saving}
-      placeholder={label}
+      placeholder={
+        attribute.is_password
+          ? tr('输入新密码（留空保持不变）', 'Enter a new secret (leave blank to keep)')
+          : label
+      }
       aria-label={label}
       className="w-full"
     />
@@ -208,9 +213,11 @@ export function AttributeInlineEditor({
         )}
         {!saving && !error && (
           <span className="text-[10px] text-text-faint">
-            {instant
-              ? tr('选择后立即保存 · Esc 放弃', 'Saves on selection · Esc cancels')
-              : tr('离开字段即保存 · Esc 放弃', 'Saves when you leave the field · Esc cancels')}
+            {attribute.is_password
+              ? tr('离开字段即保存新密码 · 留空保持不变 · Esc 放弃', 'Saves the new secret when you leave · blank keeps it · Esc cancels')
+              : instant
+                ? tr('选择后立即保存 · Esc 放弃', 'Saves on selection · Esc cancels')
+                : tr('离开字段即保存 · Esc 放弃', 'Saves when you leave the field · Esc cancels')}
           </span>
         )}
         {error && (
@@ -231,6 +238,9 @@ export function AttributeInlineEditor({
  * `AttributeControl` converts it (`toControlValue`).
  */
 function initialDraft(attribute: TypeAttribute, value: unknown): unknown {
+  // A password is never prefilled: a read does not return it, and leaving the
+  // box empty must mean "keep the stored value", not "clear it".
+  if (attribute.is_password) return '';
   if (attribute.value_type === '6') {
     if (value === null || value === undefined || value === '') return '';
     return typeof value === 'string' ? value : JSON.stringify(value, null, 2);

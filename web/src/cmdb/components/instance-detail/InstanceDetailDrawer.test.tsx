@@ -444,13 +444,13 @@ describe('editing a value in the detail view', () => {
     expect(within(drawer).queryByRole('textbox', { name: '备注' })).not.toBeInTheDocument();
   });
 
-  it('does not offer inline editing for secrets or computed attributes', async () => {
+  it('offers inline editing for secrets but not for computed attributes', async () => {
     mocks();
     renderDrawer(vi.fn(), 'overview');
 
     const drawer = await screen.findByRole('dialog');
     await within(drawer).findByText('密钥');
-    expect(within(drawer).queryByRole('button', { name: '编辑 密钥' })).not.toBeInTheDocument();
+    expect(within(drawer).getByRole('button', { name: '编辑 密钥' })).toBeInTheDocument();
     expect(within(drawer).queryByRole('button', { name: '编辑 序列号' })).not.toBeInTheDocument();
     expect(within(drawer).getByRole('button', { name: '编辑 主机标识' })).toBeInTheDocument();
   });
@@ -585,6 +585,55 @@ describe('the attribute row actions', () => {
     expect(within(drawer).getByRole('button', { name: 'AI 翻译 主机标识' })).toBeInTheDocument();
     expect(within(drawer).getByRole('button', { name: '复制 主机标识' })).toBeInTheDocument();
     expect(within(drawer).getByRole('button', { name: '编辑 主机标识' })).toBeInTheDocument();
+  });
+
+  it('reveals a password to an administrator and hides it again', async () => {
+    const user = userEvent.setup();
+    mocks();
+    let reveals = 0;
+    server.use(
+      http.get('/api/v1/cmdb/instances/5/attributes/secret/password', () => {
+        reveals += 1;
+        return HttpResponse.json({ value: 's3cret' });
+      }),
+    );
+    renderDrawer(vi.fn(), 'overview');
+    const drawer = await screen.findByRole('dialog');
+
+    expect(within(drawer).queryByText('s3cret')).not.toBeInTheDocument();
+    await user.click(await within(drawer).findByRole('button', { name: '查看 密钥' }));
+    expect(await within(drawer).findByText('s3cret')).toBeInTheDocument();
+    expect(reveals).toBe(1);
+
+    await user.click(within(drawer).getByRole('button', { name: '隐藏 密钥' }));
+    expect(within(drawer).queryByText('s3cret')).not.toBeInTheDocument();
+  });
+
+  it('does not offer password reveal to a non-admin', async () => {
+    useAuth.setState({ token: null, role: 'user' });
+    mocks();
+    renderDrawer(vi.fn(), 'overview');
+    const drawer = await screen.findByRole('dialog');
+
+    expect(await within(drawer).findByRole('button', { name: '编辑 密钥' })).toBeInTheDocument();
+    expect(within(drawer).queryByRole('button', { name: '查看 密钥' })).not.toBeInTheDocument();
+  });
+
+  it('edits a password inline as a masked input without sending the old value', async () => {
+    const user = userEvent.setup();
+    mocks();
+    renderDrawer(vi.fn(), 'overview');
+    const drawer = await screen.findByRole('dialog');
+
+    await user.click(await within(drawer).findByRole('button', { name: '编辑 密钥' }));
+    const input = await within(drawer).findByLabelText('密钥');
+    expect(input).toHaveAttribute('type', 'password');
+    expect(input).toHaveValue('');
+
+    await user.type(input, 'new-secret{Enter}');
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toMatchObject({ id: 5, body: { secret: 'new-secret' } });
+    await waitFor(() => expect(within(drawer).queryByLabelText('密钥')).not.toBeInTheDocument());
   });
 
   it('copies the value the operator sees, not the stored code', async () => {

@@ -2560,11 +2560,18 @@ function InstanceDrawer({
                               id={id}
                               type={type}
                               isList={attribute.is_list}
+                              secret={attribute.is_password}
                               disabled={attribute.is_computed}
                               required={attribute.is_required}
                               value={values[attribute.name]}
                               onChange={(next) => setValues((current) => ({ ...current, [attribute.name]: next }))}
-                              placeholder={attribute.alias || attribute.name}
+                              placeholder={
+                                attribute.is_password
+                                  ? creating
+                                    ? tr('输入密码', 'Enter a secret')
+                                    : tr('留空保持不变', 'Leave blank to keep current')
+                                  : attribute.alias || attribute.name
+                              }
                               className={uuidField ? 'pe-9' : undefined}
                             />
                           )}

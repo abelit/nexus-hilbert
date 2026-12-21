@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -65,6 +66,7 @@ func (h *Handler) Register(r chi.Router) {
 	r.Get("/v1/cmdb/ci-types/{ref}/instances", h.listInstances)
 	r.Get("/v1/cmdb/instances/{id}", h.getInstance)
 	r.Get("/v1/cmdb/instances/{id}/files", h.getInstanceFiles)
+	r.With(requireAdmin).Get("/v1/cmdb/instances/{id}/attributes/{attr}/password", h.getInstancePassword)
 	r.Get("/v1/cmdb/instances/{id}/baseline", h.instanceBaseline)
 	r.Post("/v1/cmdb/instances/{id}/rollback", h.rollbackInstance)
 	r.Post("/v1/cmdb/instances", h.createInstance)
@@ -420,6 +422,56 @@ func (h *Handler) getInstanceFiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"values": values})
+}
+
+// requireAdmin mirrors the CMDB model-configuration gate: 401 without a
+// caller identity, 403 for anyone who is not an administrator or superuser.
+func requireAdmin(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t, ok := tenantctx.From(r.Context())
+		if !ok {
+			writeErr(w, errs.ErrUnauthorized)
+			return
+		}
+		if t.IsSuperuser || t.Role == "admin" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		writeErr(w, errs.ErrForbidden)
+	})
+}
+
+// getInstancePassword reveals one password attribute's stored value. It is the
+// only endpoint that returns a secret: ordinary reads keep passwords absent.
+// The value never reaches the audit trail or a log line, and the response is
+// marked no-store so a shared browser cache cannot retain it.
+func (h *Handler) getInstancePassword(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "id")
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	attr := strings.TrimSpace(chi.URLParam(r, "attr"))
+	if attr == "" {
+		writeErr(w, errs.ErrInvalid)
+		return
+	}
+	value, err := h.uc.PasswordValue(r.Context(), id, attr)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	userID := model.ID(0)
+	if t, ok := tenantctx.From(r.Context()); ok {
+		userID = model.ID(t.UserID)
+	}
+	slog.Default().Warn("cmdb: password attribute revealed",
+		slog.Int64("ci_id", int64(id)),
+		slog.String("attr", attr),
+		slog.Int64("user_id", int64(userID)),
+	)
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]any{"value": value})
 }
 
 // splitList reads a comma-separated query parameter.

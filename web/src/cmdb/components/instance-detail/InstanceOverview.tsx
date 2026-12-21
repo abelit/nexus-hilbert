@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Copy, Languages, PanelsTopLeft, Pencil, RefreshCw, Sparkles } from 'lucide-react';
+import { Copy, Eye, EyeOff, Languages, Loader2, PanelsTopLeft, Pencil, RefreshCw, Sparkles } from 'lucide-react';
 
 import { Button } from '@/components/ui';
 import { Chip } from '@/components/ui/Chip';
@@ -7,9 +7,12 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { useI18n } from '@/i18n/locale';
 import { openAssistant } from '@/lib/assistantIntent';
 import { cn } from '@/lib/cn';
+import { usePermissions } from '@/store/me';
 
 import type { AttributeGroup, CIType, TypeAttribute } from '../../api/citype';
 import type { Instance } from '../../api/instance';
+import { revealInstancePassword } from '../../api/instance';
+import { describeError } from '../../api/http';
 import { AttributeValue } from '../AttributeControl';
 import { FileField } from '../files/FileField';
 import { useToast } from '../Toast';
@@ -90,10 +93,15 @@ export function InstanceOverview({
   readOnly?: boolean;
 }) {
   const { tr, locale } = useI18n();
+  const { isAdmin } = usePermissions();
   const toast = useToast();
   const referenceLabels = useReferenceLabels(instance ? [instance] : [], attributes, models);
   const [editing, setEditing] = useState<string | null>(null);
   const [savingName, setSavingName] = useState<string | null>(null);
+  // Revealed secrets live only in this component's memory and are dropped when
+  // the subject changes or a new value is written.
+  const [revealed, setRevealed] = useState<Record<string, string>>({});
+  const [revealing, setRevealing] = useState<string | null>(null);
 
   const copyValue = useCallback(
     async (text: string) => {
@@ -118,10 +126,39 @@ export function InstanceOverview({
   useEffect(() => {
     setEditing(null);
     setSavingName(null);
+    setRevealed({});
+    setRevealing(null);
   }, [instance?.ci_id]);
 
   const editable = (attribute: TypeAttribute) =>
-    Boolean(onSaveValue) && !attribute.is_computed && !attribute.is_password && !attribute.is_file;
+    Boolean(onSaveValue) && !attribute.is_computed && !attribute.is_file;
+
+  const canReveal = (attribute: TypeAttribute) =>
+    attribute.is_password && isAdmin && !readOnly;
+
+  const toggleReveal = useCallback(
+    async (name: string) => {
+      if (revealed[name] !== undefined) {
+        setRevealed((current) => {
+          const next = { ...current };
+          delete next[name];
+          return next;
+        });
+        return;
+      }
+      if (!instance) return;
+      setRevealing(name);
+      try {
+        const got = await revealInstancePassword(instance.ci_id, name);
+        setRevealed((current) => ({ ...current, [name]: got.value ?? '' }));
+      } catch (cause) {
+        toast.error(describeError(cause, tr('无法查看密码', 'Could not reveal the secret')));
+      } finally {
+        setRevealing(null);
+      }
+    },
+    [instance, revealed, toast, tr],
+  );
 
   if (loading && !instance) {
     return <p className="py-8 text-center text-xs text-text-muted">{tr('加载中…', 'Loading…')}</p>;
@@ -196,6 +233,8 @@ export function InstanceOverview({
                 const attributeLabel = attribute.alias || attribute.name;
                 const hasValue =
                   !attribute.is_password && !attribute.is_file && Boolean(valueText(value).trim());
+                const revealedSecret = attribute.is_password ? revealed[attribute.name] : undefined;
+                const secretShown = revealedSecret !== undefined;
                 return (
                   <div
                     key={attribute.id}
@@ -233,12 +272,20 @@ export function InstanceOverview({
                       ) : editingRow ? (
                         <AttributeInlineEditor
                           attribute={attribute}
-                          value={value}
+                          value={attribute.is_password ? '' : value}
                           models={models}
                           labels={referenceLabels}
-                          onSave={(next) =>
-                            onSaveValue ? onSaveValue(attribute.name, next) : Promise.resolve()
-                          }
+                          onSave={async (next) => {
+                            if (!onSaveValue) return;
+                            await onSaveValue(attribute.name, next);
+                            if (attribute.is_password) {
+                              setRevealed((current) => {
+                                const nextRevealed = { ...current };
+                                delete nextRevealed[attribute.name];
+                                return nextRevealed;
+                              });
+                            }
+                          }}
                           onDone={() => setEditing((current) => (current === attribute.name ? null : current))}
                           onCancel={() => setEditing((current) => (current === attribute.name ? null : current))}
                           onBusyChange={(busy) => setSavingName(busy ? attribute.name : null)}
@@ -247,9 +294,22 @@ export function InstanceOverview({
                         <div className="flex min-w-0 items-start gap-1">
                           <span className="min-w-0 flex-1 break-words">
                             {attribute.is_password ? (
-                              <span className="text-text-faint" title={tr('密码值不会通过读接口返回', 'Password values are not returned by read endpoints')}>
-                                ••••••
-                              </span>
+                              secretShown ? (
+                                <span className="break-all font-mono text-xs">
+                                  {revealedSecret || '—'}
+                                </span>
+                              ) : (
+                                <span
+                                  className="text-text-faint"
+                                  title={
+                                    canReveal(attribute)
+                                      ? tr('点击右侧眼睛图标查看密码', 'Use the eye icon to reveal the secret')
+                                      : tr('密码已隐藏，仅管理员可查看', 'Hidden; only administrators can reveal secrets')
+                                  }
+                                >
+                                  ••••••
+                                </span>
+                              )
                             ) : (
                               <AttributeValue
                                 type={type}
@@ -264,8 +324,35 @@ export function InstanceOverview({
                               </Chip>
                             )}
                           </span>
-                          {(hasValue || editable(attribute)) && (
+                          {(hasValue || editable(attribute) || canReveal(attribute)) && (
                             <span className="cmdb-attribute-actions flex shrink-0 items-center gap-0.5">
+                              {attribute.is_password && secretShown && revealedSecret && (
+                                <RowActionButton
+                                  label={tr(`复制 ${attributeLabel}`, `Copy ${attributeLabel}`)}
+                                  onClick={() => void copyValue(revealedSecret)}
+                                >
+                                  <Copy size={11} aria-hidden="true" />
+                                </RowActionButton>
+                              )}
+                              {canReveal(attribute) && (
+                                <RowActionButton
+                                  label={
+                                    secretShown
+                                      ? tr(`隐藏 ${attributeLabel}`, `Hide ${attributeLabel}`)
+                                      : tr(`查看 ${attributeLabel}`, `Reveal ${attributeLabel}`)
+                                  }
+                                  onClick={() => void toggleReveal(attribute.name)}
+                                  disabled={revealing === attribute.name || savingName !== null}
+                                >
+                                  {revealing === attribute.name ? (
+                                    <Loader2 size={11} className="animate-spin" aria-hidden="true" />
+                                  ) : secretShown ? (
+                                    <EyeOff size={11} aria-hidden="true" />
+                                  ) : (
+                                    <Eye size={11} aria-hidden="true" />
+                                  )}
+                                </RowActionButton>
+                              )}
                               {hasValue && (
                                 <>
                                   <RowActionButton
