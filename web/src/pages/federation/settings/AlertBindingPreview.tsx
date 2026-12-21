@@ -61,6 +61,16 @@ function describePreviewError(error: AlertBindingPreviewAlertError): string {
   return field || reason || JSON.stringify(error);
 }
 
+function formatFormDataJson(raw: unknown): string {
+  if (typeof raw === 'string') return raw;
+  if (raw === null || raw === undefined) return '';
+  try {
+    return JSON.stringify(raw) ?? String(raw);
+  } catch {
+    return String(raw);
+  }
+}
+
 export function AlertBindingPreview({ definition }: { definition: AlertBindingDefinition }) {
   const { tr } = useI18n();
   const [payloadText, setPayloadText] = useState('');
@@ -205,11 +215,13 @@ export function AlertBindingPreview({ definition }: { definition: AlertBindingDe
                       <Chip>{tr('未匹配', 'Not matched')}</Chip>
                     )}
                   </div>
-                  {item.form_data_json && (
-                    <pre className="overflow-x-auto rounded bg-black/30 p-2 font-mono text-[11px] text-text-muted">
-                      {item.form_data_json}
-                    </pre>
-                  )}
+                  {item.form_data_json !== undefined &&
+                    item.form_data_json !== null &&
+                    item.form_data_json !== '' && (
+                      <pre className="overflow-x-auto rounded bg-black/30 p-2 font-mono text-[11px] text-text-muted">
+                        {formatFormDataJson(item.form_data_json)}
+                      </pre>
+                    )}
                   {itemErrors.length > 0 && (
                     <ul className="mt-2 list-inside list-disc space-y-0.5 text-red-300">
                       {itemErrors.map((message, index) => (

@@ -77,8 +77,14 @@ const (
 )
 
 var (
-	keyRE       = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
-	fieldPathRE = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$`)
+	keyRE = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
+	// fieldPathRE allows hyphens in segments and digit-leading nested segments
+	// so paths under multi-binding prefix
+	// notify_data.yida_flow_bindings.<binding-key>.data match the binding key
+	// rule ^[a-z0-9][a-z0-9-]{0,63}$. The top-level segment still starts with a
+	// letter or underscore, and '$' never matches. Keep in sync with the path
+	// expectations in web/src/pages/federation/settings/alertColumns.ts.
+	fieldPathRE = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_-]*(\.[A-Za-z0-9_][A-Za-z0-9_-]*)*$`)
 )
 
 // FilterInput is the write-side shape. Enabled is a pointer so an absent

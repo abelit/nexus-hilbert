@@ -162,7 +162,8 @@ export function AlertBindingsCard() {
         return;
       }
       await saveColumns(plan.kind, plan.columns);
-      setOk(tr(`已同步 ${plan.columns.length} 列到 ${plan.kind}`, `Synced ${plan.columns.length} columns to ${plan.kind}`));
+      const syncedCount = plan.columns.filter((column) => column.key.startsWith('alert_')).length;
+      setOk(tr(`已同步 ${syncedCount} 列到 ${plan.kind}`, `Synced ${syncedCount} columns to ${plan.kind}`));
       await load();
     } catch (e) {
       setErr(e instanceof ApiError ? e.message : (e as Error).message);

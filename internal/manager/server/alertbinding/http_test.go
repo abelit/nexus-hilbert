@@ -169,6 +169,28 @@ func TestAlertBindingRoutesRequireAdmin(t *testing.T) {
 	}
 }
 
+func TestCreateRejectsReservedKeys(t *testing.T) {
+	router, _, _ := newTestRouter(t, "admin")
+
+	for _, key := range []string{"sync", "preview", "capabilities"} {
+		rec := do(t, router, http.MethodPost, "/v1/alert-bindings", map[string]any{
+			"key": key, "name": key, "enabled": true, "priority": 1,
+			"draft": json.RawMessage(`{"match":{}}`),
+		})
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("create reserved key %q status = %d body=%s, want 400", key, rec.Code, rec.Body)
+			continue
+		}
+		body := decodeBody[struct {
+			Error string `json:"error"`
+			Code  string `json:"code"`
+		}](t, rec)
+		if body.Code != "invalid" || !strings.Contains(body.Error, "reserved") {
+			t.Errorf("create reserved key %q body = %+v, want code invalid and reserved message", key, body)
+		}
+	}
+}
+
 func TestAdminAlertBindingLifecycle(t *testing.T) {
 	router, _, _ := newTestRouter(t, "admin")
 

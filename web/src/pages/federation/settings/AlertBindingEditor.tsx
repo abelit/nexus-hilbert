@@ -49,6 +49,7 @@ type DisplayColumnRow = {
   label_zh: string;
   label_en: string;
   render: string;
+  position?: number;
 };
 
 function emptyLabelRow(): LabelRow {
@@ -72,10 +73,24 @@ function emptyFieldRow(): FieldRow {
   };
 }
 
-function valueToText(value: unknown): string {
-  if (value === undefined || value === null) return '';
-  if (typeof value === 'string') return value;
-  return JSON.stringify(value);
+// Field value/default are edited as raw JSON text so their JSON type and
+// presence round-trip exactly (e.g. "" vs absent, 0 vs "0", false vs "false").
+// Blank input means the key is unset.
+function jsonToFieldText(value: unknown): string {
+  if (value === undefined) return '';
+  const text = JSON.stringify(value);
+  return text === undefined ? '' : text;
+}
+
+function parseFieldText(text: string): unknown {
+  const trimmed = text.trim();
+  if (trimmed === '') return undefined;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    // Fall back to a plain string so free-form typing stays usable.
+    return text;
+  }
 }
 
 function splitList(text: string): string[] {
@@ -93,9 +108,9 @@ function fieldRowFrom(field: AlertBindingField): FieldRow {
     type: field.type || 'text',
     path: Array.isArray(field.path) ? field.path.join(', ') : typeof field.path === 'string' ? field.path : '',
     pathList: Array.isArray(field.path),
-    value: valueToText(field.value),
+    value: jsonToFieldText(field.value),
     value_template: field.value_template ?? '',
-    default: valueToText(field.default),
+    default: jsonToFieldText(field.default),
     required: Boolean(field.required),
     action: field.action ?? '',
     template: field.template ?? '',
@@ -283,10 +298,12 @@ export function AlertBindingEditor({
   const [messageTemplate, setMessageTemplate] = useState('');
   const [fields, setFields] = useState<FieldRow[]>([emptyFieldRow()]);
   const [firedAction, setFiredAction] = useState('');
+  const [firedFields, setFiredFields] = useState('');
   const [resolvedAction, setResolvedAction] = useState('');
   const [resolvedFields, setResolvedFields] = useState('');
   const [displayKind, setDisplayKind] = useState<'external_alert' | 'itsm_ticket'>('external_alert');
   const [displayPathPrefix, setDisplayPathPrefix] = useState('');
+  const [displayPathPrefixSet, setDisplayPathPrefixSet] = useState(false);
   const [displayColumns, setDisplayColumns] = useState<DisplayColumnRow[]>([]);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -353,12 +370,15 @@ export function AlertBindingEditor({
         setMessageTemplate(definition.target?.message_template ?? '');
         setFields((definition.fields ?? []).map(fieldRowFrom));
         setFiredAction(definition.events?.fired?.action ?? '');
+        setFiredFields((definition.events?.fired?.fields ?? []).join(', '));
         setResolvedAction(definition.events?.resolved?.action ?? '');
         setResolvedFields((definition.events?.resolved?.fields ?? []).join(', '));
         setDisplayKind(
           definition.display?.federation_kind === 'itsm_ticket' ? 'itsm_ticket' : 'external_alert',
         );
-        setDisplayPathPrefix(definition.display?.path_prefix ?? '');
+        const pathPrefix = definition.display?.path_prefix;
+        setDisplayPathPrefix(pathPrefix ?? '');
+        setDisplayPathPrefixSet(pathPrefix !== undefined);
         setDisplayColumns(
           (definition.display?.columns ?? []).map((column) => ({
             field: column.field ?? '',
@@ -366,6 +386,7 @@ export function AlertBindingEditor({
             label_zh: column.label_zh ?? '',
             label_en: column.label_en ?? '',
             render: column.render ?? '',
+            position: typeof column.position === 'number' ? column.position : undefined,
           })),
         );
         setLoadError(null);
@@ -418,41 +439,61 @@ export function AlertBindingEditor({
         if (!isNow && field.path.trim()) {
           out.path = type === 'uuid' && field.pathList ? splitList(field.path) : field.path.trim();
         }
-        if (!isNow && !isOffset && field.value.trim() !== '') out.value = field.value;
+        if (!isNow && !isOffset) {
+          const value = parseFieldText(field.value);
+          if (value !== undefined) out.value = value;
+        }
         if (!isNow && !isOffset && field.value_template.trim()) out.value_template = field.value_template;
-        if (field.default.trim() !== '') out.default = field.default;
+        const defaultValue = parseFieldText(field.default);
+        if (defaultValue !== undefined) out.default = defaultValue;
         if (field.required) out.required = true;
         if (action) out.action = action;
         if (type === 'rich_text' && field.template.trim()) out.template = field.template.trim();
         return out;
       });
 
-    const fired = firedAction ? { action: firedAction } : {};
+    const fired: { action?: string; fields?: string[] } = {};
+    if (firedAction) fired.action = firedAction;
+    const firedFieldList = splitList(firedFields);
+    if (firedFieldList.length > 0) fired.fields = firedFieldList;
     const resolvedSpec: { action?: string; fields?: string[] } = {};
     if (resolvedAction) resolvedSpec.action = resolvedAction;
     const resolvedFieldList = splitList(resolvedFields);
     if (resolvedFieldList.length > 0) resolvedSpec.fields = resolvedFieldList;
 
-    const columns = displayColumns
-      .filter((column) => column.field.trim())
-      .map((column, index) => {
-        const fieldID = column.field.trim();
-        const out: NonNullable<NonNullable<AlertBindingDefinition['display']>['columns']>[number] = {
-          column_key: column.column_key.trim() || generateAlertColumnKey(key.trim() || 'binding', fieldID),
-          field: fieldID,
-          position: index,
-        };
-        if (column.label_zh.trim()) out.label_zh = column.label_zh.trim();
-        if (column.label_en.trim()) out.label_en = column.label_en.trim();
-        if (column.render) out.render = column.render;
-        return out;
-      });
+    const visibleColumns = displayColumns.filter((column) => column.field.trim());
+    const usedPositions = new Set<number>();
+    for (const column of visibleColumns) {
+      if (typeof column.position === 'number') usedPositions.add(column.position);
+    }
+    let nextPosition = usedPositions.size > 0 ? Math.max(...usedPositions) + 1 : 0;
+    const columns = visibleColumns.map((column) => {
+      const fieldID = column.field.trim();
+      let position: number;
+      if (typeof column.position === 'number') {
+        position = column.position;
+      } else {
+        while (usedPositions.has(nextPosition)) nextPosition += 1;
+        position = nextPosition;
+        nextPosition += 1;
+      }
+      usedPositions.add(position);
+      const out: NonNullable<NonNullable<AlertBindingDefinition['display']>['columns']>[number] = {
+        column_key: column.column_key.trim() || generateAlertColumnKey(key.trim() || 'binding', fieldID),
+        field: fieldID,
+        position,
+      };
+      if (column.label_zh.trim()) out.label_zh = column.label_zh.trim();
+      if (column.label_en.trim()) out.label_en = column.label_en.trim();
+      if (column.render) out.render = column.render;
+      return out;
+    });
 
     const display: NonNullable<AlertBindingDefinition['display']> = {
       federation_kind: displayKind,
       columns,
     };
-    if (displayPathPrefix.trim()) display.path_prefix = displayPathPrefix.trim();
+    if (displayPathPrefixSet || displayPathPrefix.trim()) display.path_prefix = displayPathPrefix.trim();
 
     return {
       match,
@@ -1039,7 +1080,8 @@ export function AlertBindingEditor({
                                   aria-label={tr(`常量值 ${index + 1}`, `Constant value ${index + 1}`)}
                                   value={field.value}
                                   onChange={(e) => updateField(index, { value: e.target.value })}
-                                  placeholder={tr('常量值（与路径互斥）', 'Constant value (exclusive with path)')}
+                                  placeholder={tr('JSON 常量值（与路径互斥）', 'Constant value as JSON (exclusive with path)')}
+                                  className="font-mono"
                                 />
                                 <Input
                                   aria-label={tr(`值模板 ${index + 1}`, `Value template ${index + 1}`)}
@@ -1067,7 +1109,8 @@ export function AlertBindingEditor({
                               aria-label={tr(`默认值 ${index + 1}`, `Default ${index + 1}`)}
                               value={field.default}
                               onChange={(e) => updateField(index, { default: e.target.value })}
-                              placeholder="No Summary Provided"
+                              placeholder={tr('JSON 值，如 "No Summary Provided"', 'JSON value, e.g. "No Summary Provided"')}
+                              className="font-mono"
                             />
                             <label className="flex items-center gap-1.5 text-[11px] text-text-muted">
                               <Checkbox
@@ -1126,7 +1169,7 @@ export function AlertBindingEditor({
             <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
               {tr('事件', 'Events')}
             </h4>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <Label>{tr('触发事件动作', 'Fired action')}</Label>
                 <Select
@@ -1135,6 +1178,16 @@ export function AlertBindingEditor({
                   onValueChange={setFiredAction}
                   options={eventActionOptions}
                   className="w-full"
+                />
+              </div>
+              <div>
+                <Label htmlFor="ab-fired-fields">{tr('触发事件字段（逗号分隔）', 'Fired fields (comma separated)')}</Label>
+                <Input
+                  id="ab-fired-fields"
+                  value={firedFields}
+                  onChange={(e) => setFiredFields(e.target.value)}
+                  placeholder={tr('留空=全部字段', 'Blank = all fields')}
+                  className="font-mono"
                 />
               </div>
               <div>

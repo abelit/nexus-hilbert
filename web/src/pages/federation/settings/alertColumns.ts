@@ -97,8 +97,8 @@ export function resolveAlertColumnKind(definition: AlertBindingDefinition | null
 }
 
 export function defaultAlertColumnPathPrefix(bindingKey: string, kind: FederationKind): string {
-  if (bindingKey === 'default') return 'notify_data.yida_flow.data';
   if (kind === 'itsm_ticket') return 'form_data.data';
+  if (bindingKey === 'default') return 'notify_data.yida_flow.data';
   return `notify_data.yida_flow_bindings.${bindingKey}.data`;
 }
 

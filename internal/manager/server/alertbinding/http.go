@@ -1,6 +1,8 @@
 // Package alertbinding exposes the Alertmanager -> Yida form binding
-// configuration over HTTP. Every route is admin-only; mutations write an
-// audit event keyed by the binding key (and version for publish/rollback).
+// configuration over HTTP. Configuration routes are admin-only; mutations
+// write an audit event keyed by the binding key (and version for
+// publish/rollback). The sync route is machine-scoped, authenticated by an API
+// token carrying the alert-bindings:read scope rather than an admin session.
 package alertbinding
 
 import (

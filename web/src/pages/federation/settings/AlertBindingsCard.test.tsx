@@ -94,19 +94,38 @@ it('derives default column path prefixes per binding key and federation kind', (
     expect(legacy.columns[0].render).toBe('text');
   }
 
-  const multi = single('cgzair-prod', 'external_alert');
+  // Backend fieldPathRE in internal/manager/biz/federation/rules.go accepts
+  // hyphens in segments and digit-leading nested segments, so these planned
+  // paths pass ValidateColumns / ValidFieldPath.
+  const multi = single('cgzair-prod-alerts', 'external_alert');
   expect(multi.ok).toBe(true);
   if (multi.ok) {
-    expect(multi.columns[0].path).toBe('notify_data.yida_flow_bindings.cgzair-prod.data.textField_Title');
+    expect(multi.columns[0].path).toBe(
+      'notify_data.yida_flow_bindings.cgzair-prod-alerts.data.textField_Title',
+    );
   }
 
-  const ticket = single('cgzair-prod', 'itsm_ticket');
+  const digitLead = single('2prod-alerts', 'external_alert');
+  expect(digitLead.ok).toBe(true);
+  if (digitLead.ok) {
+    expect(digitLead.columns[0].path).toBe(
+      'notify_data.yida_flow_bindings.2prod-alerts.data.textField_Title',
+    );
+  }
+
+  const ticket = single('cgzair-prod-alerts', 'itsm_ticket');
   expect(ticket.ok).toBe(true);
   if (ticket.ok) {
     expect(ticket.columns[0].path).toBe('form_data.data.textField_Title');
   }
 
-  const explicit = single('cgzair-prod', 'external_alert', 'custom.prefix');
+  const ticketDefault = single('default', 'itsm_ticket');
+  expect(ticketDefault.ok).toBe(true);
+  if (ticketDefault.ok) {
+    expect(ticketDefault.columns[0].path).toBe('form_data.data.textField_Title');
+  }
+
+  const explicit = single('cgzair-prod-alerts', 'external_alert', 'custom.prefix');
   expect(explicit.ok).toBe(true);
   if (explicit.ok) {
     expect(explicit.columns[0].path).toBe('custom.prefix.textField_Title');
@@ -263,6 +282,11 @@ it('syncs alert display columns, keeping non-alert columns and dropping stale al
 
   await waitFor(() => expect(savedColumns).not.toBeNull());
   expect(requestedKind).toBe('external_alert');
+  // Only the 3 derived alert_ columns are reported as synced; preserved
+  // non-alert columns (status, owner) must not inflate the count.
+  await waitFor(() =>
+    expect(screen.getByRole('status')).toHaveTextContent('已同步 3 列到 external_alert'),
+  );
   const columns = savedColumns as unknown as DisplayColumn[];
   const keys = columns.map((column) => column.key);
 
@@ -407,6 +431,33 @@ it('previews a binding and renders form_data_json, per-alert errors and warnings
   expect(screen.getByText(/duplicate field textField_x/)).toBeInTheDocument();
 });
 
+it('renders a non-string form_data_json preview value without crashing', async () => {
+  server.use(
+    http.post('/api/v1/alert-bindings/preview', () =>
+      HttpResponse.json({
+        results: [
+          {
+            alert_index: 0,
+            fingerprint: 'fp-object',
+            matched: true,
+            form_data_json: { textField_title: 'CPU high' },
+            errors: [],
+          },
+        ],
+        warnings: [],
+      }),
+    ),
+  );
+
+  render(<AlertBindingPreview definition={sampleDefinition()} />);
+  fireEvent.change(screen.getByLabelText('Alertmanager 载荷 JSON'), {
+    target: { value: JSON.stringify({ receiver: 'r', alerts: [] }) },
+  });
+  fireEvent.click(screen.getByRole('button', { name: '预览' }));
+
+  expect(await screen.findByText('{"textField_title":"CPU high"}')).toBeInTheDocument();
+});
+
 it('previews field errors returned as 400', async () => {
   server.use(
     http.post('/api/v1/alert-bindings/preview', () =>
@@ -519,6 +570,136 @@ it('opens the structured editor, loads capabilities and saves a draft definition
   expect(body.draft.display?.columns?.[0].column_key).toMatch(/^alert_default_textfield_title[0-9a-f]{8}$/);
 });
 
+
+it('round-trips a definition through the editor without mutating values, events or display positions', async () => {
+  const definition: AlertBindingDefinition = {
+    match: {
+      receiver: 'yida-cgzair',
+      labels: [
+        { path: 'labels.environment', op: 'eq', value: 'prod' },
+        { path: 'labels.severity', op: 'in', values: ['critical', 'important'] },
+        { path: 'labels.silenced', op: 'exists', value: false },
+      ],
+    },
+    target: {
+      app: 'cgzair_prod',
+      form_uuid: 'FORM-XXXX',
+      message_template: 'alert_detail_dark_v2.html.j2',
+    },
+    fields: [
+      {
+        field: 'textField_mdpewke8',
+        label: '告警标题',
+        label_en: 'Alert title',
+        type: 'text',
+        path: 'annotations.title',
+        default: 'No Summary Provided',
+      },
+      {
+        field: 'editorField_mdpp3tkz',
+        label: '告警详情',
+        type: 'rich_text',
+        path: 'annotations.details',
+        template: 'alert_detail_dark_v2.html.j2',
+      },
+      {
+        field: 'textField_mif6gq7d',
+        label: '告警加工信息',
+        type: 'text',
+        value_template: '{{ alert | labels_annotations_kv }}',
+      },
+      { field: 'textField_minalc1d', label: '告警原始信息', type: 'json', path: '.' },
+      {
+        field: 'textField_mdsz679g',
+        label: '告警唯一标识',
+        type: 'uuid',
+        path: ['fingerprint', 'startsAt'],
+      },
+      { field: 'dateField_mdqphoxb', label: '告警发生时间', type: 'timestamp', path: 'startsAt' },
+      {
+        field: 'dateField_mds5icrp',
+        label: 'SLA-响应时间',
+        type: 'timestamp',
+        action: 'offset_now',
+        path: 'labels.cmdb_service_sla_response_time',
+      },
+      { field: 'datefield_M0uM0mLt', label: '推送时间', type: 'timestamp', action: 'now' },
+      {
+        field: 'employeeField_mdpewkea',
+        label: '告警响应工程师',
+        type: 'employee',
+        path: 'labels.cmdb_product_ops_owner_userid',
+        default: '',
+      },
+      { field: 'numberField_priority', label: '优先级', type: 'number', value: 0, default: 42 },
+      { field: 'textField_flag', label: '标记', type: 'text', value: true, default: false },
+    ],
+    events: {
+      fired: {
+        action: 'start_instance',
+        fields: ['selectField_mdqphoxc', 'dateField_mdwj476m'],
+      },
+      resolved: {
+        action: 'update_instance',
+        fields: ['selectField_mdqphoxc', 'dateField_mdwj476m', 'datefield_iUyyYGbg'],
+      },
+    },
+    display: {
+      federation_kind: 'external_alert',
+      path_prefix: '',
+      columns: [
+        {
+          column_key: 'alert_title',
+          field: 'textField_mdpewke8',
+          label_zh: '告警标题',
+          label_en: 'Alert title',
+          render: 'text',
+          position: 10,
+        },
+        {
+          column_key: 'alert_priority',
+          field: 'numberField_priority',
+          label_zh: '优先级',
+          label_en: 'Priority',
+          render: 'badge',
+          position: 3,
+        },
+      ],
+    },
+  };
+  let putBody: { draft?: AlertBindingDefinition } | null = null;
+
+  server.use(
+    http.get('/api/v1/alert-bindings', () => HttpResponse.json({ items: [bindingRow()], total: 1 })),
+    http.get('/api/v1/alert-bindings/default', () =>
+      HttpResponse.json({ ...bindingRow(), draft: definition, definition, versions: [] }),
+    ),
+    http.get('/api/v1/alert-bindings/capabilities', () =>
+      HttpResponse.json({
+        apps: ['cgzair_prod'],
+        templates: ['alert_detail_dark_v2.html.j2'],
+        field_types: ['text', 'employee', 'number', 'timestamp', 'json', 'rich_text', 'uuid'],
+        timestamp_actions: ['now', 'offset_now'],
+      }),
+    ),
+    http.put('/api/v1/alert-bindings/default', async ({ request }) => {
+      putBody = (await request.json()) as typeof putBody;
+      return HttpResponse.json(bindingRow());
+    }),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('生产告警工单');
+
+  await user.click(screen.getByRole('button', { name: '编辑' }));
+  await screen.findByLabelText('名称');
+  await user.click(screen.getByRole('button', { name: '保存草稿' }));
+
+  await waitFor(() => expect(putBody).not.toBeNull());
+  const body = putBody as unknown as { draft?: AlertBindingDefinition };
+  expect(body.draft).toEqual(definition);
+});
 
 it('disables sync with a hint when display.columns is empty without column API calls', async () => {
   const definition: AlertBindingDefinition = {

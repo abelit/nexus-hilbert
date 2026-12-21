@@ -129,6 +129,74 @@ func TestCreateValidatesKeyAndDraft(t *testing.T) {
 	}
 }
 
+func TestCreateRejectsReservedKeys(t *testing.T) {
+	uc, _ := newTestUsecase(t)
+	ctx := context.Background()
+
+	for _, key := range []string{"sync", "preview", "capabilities"} {
+		_, err := uc.Create(ctx, biz.CreateInput{Key: key, Draft: json.RawMessage(`{"match":{}}`)}, 7)
+		if !errors.Is(err, errs.ErrInvalid) {
+			t.Errorf("Create reserved key %q err = %v, want ErrInvalid", key, err)
+			continue
+		}
+		if !strings.Contains(err.Error(), "reserved") {
+			t.Errorf("Create reserved key %q err = %v, want reserved message", key, err)
+		}
+	}
+
+	// A key that merely starts with a reserved word remains allowed.
+	if _, err := uc.Create(ctx, biz.CreateInput{Key: "sync-prod", Draft: json.RawMessage(`{"match":{}}`)}, 7); err != nil {
+		t.Fatalf("Create sync-prod: %v", err)
+	}
+}
+
+func TestUpdateUnchangedMetaWithDraftDoesNotBumpRevision(t *testing.T) {
+	uc, repo := newTestUsecase(t)
+	ctx := context.Background()
+	mustCreateBinding(t, uc, "prod-alerts", `{"match":{}}`, 10)
+
+	before := currentRevision(t, repo)
+	newDraft := `{"match":{"receiver":"ui-save"}}`
+	updated, err := uc.Update(ctx, "prod-alerts", biz.UpdateInput{
+		Name:     strPtr("prod-alerts"),
+		Enabled:  boolPtr(true),
+		Priority: intPtr(10),
+		Draft:    json.RawMessage(newDraft),
+	}, 8)
+	if err != nil {
+		t.Fatalf("Update identical meta: %v", err)
+	}
+	if updated.Name != "prod-alerts" || !updated.Enabled || updated.Priority != 10 {
+		t.Fatalf("updated = %+v", updated)
+	}
+	if got := currentRevision(t, repo); got != before {
+		t.Fatalf("revision after identical meta + changed draft = %d, want %d", got, before)
+	}
+	detail, err := uc.Get(ctx, "prod-alerts")
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if string(detail.Draft) != newDraft {
+		t.Fatalf("draft = %s, want %s", detail.Draft, newDraft)
+	}
+
+	updated, err = uc.Update(ctx, "prod-alerts", biz.UpdateInput{
+		Name:     strPtr("Renamed"),
+		Enabled:  boolPtr(true),
+		Priority: intPtr(10),
+		Draft:    json.RawMessage(newDraft),
+	}, 9)
+	if err != nil {
+		t.Fatalf("Update changed meta: %v", err)
+	}
+	if updated.Name != "Renamed" {
+		t.Fatalf("updated = %+v", updated)
+	}
+	if got := currentRevision(t, repo); got != before+1 {
+		t.Fatalf("revision after changed meta = %d, want %d", got, before+1)
+	}
+}
+
 func TestUpdateDraftOnlyDoesNotChangeRevision(t *testing.T) {
 	uc, repo := newTestUsecase(t)
 	ctx := context.Background()

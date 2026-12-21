@@ -26,6 +26,25 @@ const (
 
 var keyRE = regexp.MustCompile(keyPattern)
 
+// reservedBindingKeys collide with static routes registered before /{key}
+// (preview, capabilities, sync), so a binding with one of these keys could be
+// created but never fetched or edited through the admin API.
+var reservedBindingKeys = map[string]bool{
+	"sync":         true,
+	"preview":      true,
+	"capabilities": true,
+}
+
+func validateBindingKey(key string) error {
+	if !keyRE.MatchString(key) {
+		return fmt.Errorf("%w: binding key must match %s", errs.ErrInvalid, keyPattern)
+	}
+	if reservedBindingKeys[key] {
+		return fmt.Errorf("%w: binding key %q is reserved", errs.ErrInvalid, key)
+	}
+	return nil
+}
+
 // MorseForwarder forwards preview and capabilities calls to nexus-morse.
 // Task H5 supplies the production implementation; the use case only holds the
 // seam so the admin API can be built and tested independently.
@@ -238,8 +257,8 @@ func (u *Usecase) Get(ctx context.Context, key string) (*BindingDetail, error) {
 }
 
 func (u *Usecase) Create(ctx context.Context, in CreateInput, userID uint64) (*BindingView, error) {
-	if !keyRE.MatchString(in.Key) {
-		return nil, fmt.Errorf("%w: binding key must match %s", errs.ErrInvalid, keyPattern)
+	if err := validateBindingKey(in.Key); err != nil {
+		return nil, err
 	}
 	name := strings.TrimSpace(in.Name)
 	if len(name) > maxNameLen {
@@ -276,14 +295,16 @@ func (u *Usecase) Update(ctx context.Context, key string, in UpdateInput, userID
 		if len(trimmed) > maxNameLen {
 			return nil, fmt.Errorf("%w: binding name must be at most %d bytes", errs.ErrInvalid, maxNameLen)
 		}
-		name = trimmed
-		metaChanged = true
+		if trimmed != existing.Name {
+			name = trimmed
+			metaChanged = true
+		}
 	}
-	if in.Enabled != nil {
+	if in.Enabled != nil && *in.Enabled != existing.Enabled {
 		enabled = *in.Enabled
 		metaChanged = true
 	}
-	if in.Priority != nil {
+	if in.Priority != nil && *in.Priority != existing.Priority {
 		priority = *in.Priority
 		metaChanged = true
 	}
