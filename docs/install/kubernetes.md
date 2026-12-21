@@ -170,7 +170,37 @@ kubectl -n cgzair-aiops get secret nexus-hilbert-secrets \
 
 ## 告警表单绑定配置（v0.24.0）
 
-v0.24.0 起 Hilbert 是 Alertmanager→宜搭表单映射的权威存储，nexus-morse 定时拉取已发布配置：
+v0.24.0 起 Hilbert 是 Alertmanager→宜搭表单映射的权威存储，nexus-morse 定时拉取已发布配置。
+
+构建并推送 manager 与 web 镜像：
+
+```bash
+make docker-build VERSION=v0.24.0
+make docker-build-web VERSION=v0.24.0
+docker tag nexus-hilbert:v0.24.0 harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:v0.24.0
+docker tag nexus-hilbert-web:v0.24.0 harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:v0.24.0
+docker push harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:v0.24.0
+docker push harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:v0.24.0
+```
+
+部署升级（原生清单；manager 为 Recreate 策略，会有短暂中断）：
+
+```bash
+kubectl apply -k deploy/kubernetes/nexus-hilbert/manifests
+kubectl -n cgzair-aiops rollout status deployment/nexus-hilbert-manager --timeout=300s
+kubectl -n cgzair-aiops rollout status deployment/nexus-hilbert-web --timeout=300s
+```
+
+Helm 方式：
+
+```bash
+helm upgrade --install nexus-hilbert deploy/kubernetes/nexus-hilbert \
+  --namespace cgzair-aiops --reuse-values \
+  --set image.manager.tag=v0.24.0 \
+  --set image.web.tag=v0.24.0
+```
+
+配置步骤：
 
 1. 升级 manager 与 web 镜像到 `v0.24.0`；manager 启动时 AutoMigrate 自动创建
    `alert_form_bindings`、`alert_form_binding_versions`、`alert_form_binding_meta` 表。
