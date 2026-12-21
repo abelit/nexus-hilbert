@@ -180,6 +180,25 @@ func TestColumnsDefaultAndReplace(t *testing.T) {
 	}
 }
 
+func TestReplaceColumnsAcceptsHyphenatedBindingPath(t *testing.T) {
+	uc, _ := newUsecase(t, fakeCrypto{}, &fakeQuerier{})
+	ctx := context.Background()
+	path := "notify_data.yida_flow_bindings.cgzair-prod-alerts.data.textField_Title"
+	replaced, err := uc.ReplaceColumns(ctx, model.KindExternalAlert, []biz.DisplayColumn{
+		{ColumnKey: "alert_title", ColumnKind: biz.ColumnKindCustom, Path: path, Render: biz.RenderText, LabelZH: "告警标题", LabelEN: "Alert title", Visible: true},
+	})
+	if err != nil {
+		t.Fatalf("ReplaceColumns: %v", err)
+	}
+	if len(replaced) != 1 || replaced[0].Path != path {
+		t.Fatalf("replaced = %+v", replaced)
+	}
+	stored, err := uc.GetColumns(ctx, model.KindExternalAlert)
+	if err != nil || len(stored) != 1 || stored[0].Path != path {
+		t.Fatalf("stored = %+v, %v", stored, err)
+	}
+}
+
 func TestPreviewFilterUnboundDoesNotQuery(t *testing.T) {
 	querier := &fakeQuerier{}
 	uc, _ := newUsecase(t, fakeCrypto{}, querier)

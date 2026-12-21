@@ -102,6 +102,7 @@ func run() (runErr error) {
 	cmdbClient := newCMDBClient(cfg, iam.signer, log)
 	aiops.toolsReg.SetCMDB(cmdbClient)
 	federation := bootstrapFederation(log, storage, iam, cmdbClient)
+	alertBinding := bootstrapAlertBinding(log, storage)
 	ciobs := bootstrapCIObs(log, storage, cmdbClient, telemetry.promQueryClient, settings)
 	knowledge := bootstrapKnowledge(rootCtx, cfg, log, storage, settings, telemetry, aiops)
 	runtime := bootstrapRuntime(rootCtx, cfg, log, reg, tracing, models, devices, telemetry, tunnel, aiops, settings)
@@ -116,7 +117,7 @@ func run() (runErr error) {
 	if err != nil {
 		return err
 	}
-	http, err := buildHTTPServers(cfg, log, reg, iam, settings, devices, telemetry, tunnel, aiops, runtime, imbridge, automation, system, extensions, external, federation, ciobs)
+	http, err := buildHTTPServers(cfg, log, reg, iam, settings, devices, telemetry, tunnel, aiops, runtime, imbridge, automation, system, extensions, external, federation, alertBinding, ciobs)
 	if err != nil {
 		return err
 	}

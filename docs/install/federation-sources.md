@@ -1,7 +1,8 @@
 # 外部告警 / 工单源与 CI 监控链接
 
 本说明对应 [ADR-038](../adr/ADR-038-external-observability-sources.md)。Nexus Hilbert 只读查询外部
-告警库（nexus-morse）与钉钉 ITSM，不落库、不做写回；CI 监控链接复用全局 Grafana / Prometheus。
+告警库（nexus-morse）与钉钉 ITSM，查询结果不落库、不做写回；CI 监控链接复用全局 Grafana / Prometheus。
+「告警表单映射」是配置功能：定义保存在 Hilbert 自己的库中，由 Morse 主动拉取后投递宜搭，Hilbert 仍不直接写上游。
 
 ## 前置条件
 
@@ -23,7 +24,32 @@
    - 配置 **中心过滤器**：AND/OR 规则、用途（筛选/徽标）、按当前用户身份。同一类型只能有一个
      启用徽标的过滤器。
    - 配置 **展示列**：顺序、可见性、自定义字段与渲染方式；至少保留一列可见。
-2. **设置 → CI 监控**
+2. **设置 → 外部数据源 → 告警表单映射**
+   - 新建 **binding**：`key`（slug，如 `prod-alerts`）、名称、启用、优先级；匹配规则（receiver 与
+     label 条件）；目标（宜搭应用、表单 UUID、默认消息模板）；字段映射（字段 ID、标签、类型、取值来源、
+     默认值与必填）；恢复事件动作；展示列。应用、模板、字段类型等选项由 Morse capabilities 自动加载。
+   - **预览**：粘贴 Alertmanager webhook JSON 样例后点击「预览」，Hilbert 将草稿 definition 与样例载荷
+     转发 Morse 计算并返回逐条 `form_data_json` 或字段错误；预览不落库。未配置 Morse 告警源连接时提示
+     先在外部数据源配置连接。
+   - **草稿与发布**：保存草稿只做结构校验；「发布」做全量语义校验并生成不可变版本，支持「版本」查看与
+     回滚。只有已发布版本会进入同步快照；删除 binding 保留版本历史。
+   - **默认绑定迁移**：Morse 在首次收到 `initialized=true` 的快照前一直使用旧 `fields_mapping.json` 种子
+     （`key=default`、匹配规则为空、启用）。发布任意 binding 后即切换为完全以 Hilbert 快照为准（空列表
+     表示不建单）。迁移时先创建并发布 `key=default` 的 binding（应用、表单与字段对齐当前种子），再发布
+     其他 binding，避免现有告警表单投递中断。
+   - **同步展示列**：在编辑器「展示列」中勾选要派生的字段，确认联邦类型（默认 `external_alert`；仅当该
+     binding 确实指向 ITSM 事件表单时才选 `itsm_ticket`），列表点击「同步展示列」只合并 `alert_` 前缀的
+     列到 `federation_display_columns`，不改内置列或手工列；`display.columns` 为空时按钮禁用，合并超过
+     64 列会报错并列出超出的列。
+3. **机器同步（Morse 拉取）**
+   - 在 **设置 → 访问密钥** 新建 AK/SK，scope 勾选 `alert-bindings:read`，保存时一次性复制 Secret Key。
+   - 在 Morse 配置 `service.alert_bindings`：`hilbert_base_url`、`access_key`、`secret_key`、
+     `sync_enabled`、`sync_interval_seconds`。Morse 用 AK/SK 调 `POST /api/v1/auth/aksk/token` 换取短期
+     Bearer JWT（默认 15 分钟），再携带 `Authorization: Bearer <jwt>` 轮询
+     `GET /v1/alert-bindings/sync`，可用 `If-None-Match: "<revision>"` 在未变更时得到 304。快照包含所有
+     已发布 binding（停用的仍返回 `enabled:false`）、`revision` 与 `initialized`，不含宜搭凭据。
+   - 删除访问密钥会立即阻止后续交换，已签发的机器 JWT 在过期前仍有效；管理 API 仍需管理员登录。
+4. **设置 → CI 监控**
    - 连接管理：**平台内部**连接可在本页配置并启用/停用，配置保存后写回 Settings → 集成 的全局值
      （不新增连接记录）；停用后使用平台连接的链接不再返回仪表盘或活动告警。也可新建 **外部**
      Grafana / Prometheus 连接（地址、认证、TLS），支持测试与健康检查。
@@ -33,10 +59,11 @@
    - Grafana：CI 类型 → Dashboard UID / slug / 变量映射；深链由浏览器用所选连接的根地址组合。
    - Prometheus：CI 类型 → 标签映射 + 额外 matcher；只展示所选连接匹配的活动告警。
    - 「预览」需要一个真实 CI ID；CMDB 不可达时允许直接填写数字 CI 类型 ID。
-3. **使用**
+5. **使用**
    - `/alerts` →「外部告警」tab：范围、时间窗、状态/级别/关键字、统计、CSV/JSON 导出。
    - `/tickets`：工单管理 → 事件中心；ITSM 状态按 `form_data.instanceStatus` 过滤。
    - CMDB 实例详情：有映射时出现「告警 / 事件」页签；有监控链接时出现「监控」页签。
+   - 告警表单映射发布后，Morse 定时同步；展示列同步后在外部告警/工单列表中按所配置的 `alert_` 列展示。
 
 ## 只读与降级语义
 
@@ -44,6 +71,9 @@
 - `cmdb_unavailable` / `not_configured` / `no_mapping` / `no_ci_value` /
   `connection_unreachable` / `unbound` 在界面分别渲染；统计中单个分面超时显示 `—`，不是 0。
 - 「我的告警/工单」会把当前账号的 IAM 身份值发给上游作为过滤条件；它是便利视图，不是访问控制。
+- 告警表单映射的预览/能力复用默认启用的 `external_alert`（Morse）连接：无连接返回 409
+  `morse_connection_not_configured`，上游错误 502 `morse_upstream_error`，超时 504 `morse_timeout`，
+  预览字段错误 400 原样透传；能力列表缓存 60 秒，刷新失败回退上次结果。
 
 ## 验证
 
@@ -52,6 +82,8 @@
   `federation_upstream_query_duration_seconds{kind}`。
 - 连接健康：设置页的健康列，或 `GET /v1/federation/connections/health?kind=...`。
 - 上游不可达时，删除/停用连接可立即让中心返回 `not_configured`。
+- 告警表单映射：`GET /v1/alert-bindings/sync` 应返回 200（带 `ETag`）或 304；管理路由仅管理员可调用，
+  机器凭证无 `alert-bindings:read` scope 时返回 403。
 
 ## 不包含
 
@@ -59,3 +91,4 @@
 - 不提供 Grafana 反向代理或多连接；不做 Grafana 内嵌渲染（`open_mode=embed` 已存储，待运维启用
   Grafana 嵌入后再接入）。
 - 不回写上游（无 ack/关闭），不做本地告警/工单同步；这些需要单独的 ADR。
+- 不在 Hilbert 保存宜搭凭据；binding 只引用 Morse 配置中的 `target.app` 名称。

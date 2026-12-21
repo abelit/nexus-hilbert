@@ -86,6 +86,11 @@ const (
 	ActionRepoSync                = auditctx.ActionRepoSync
 	ActionSkillInstall            = auditctx.ActionSkillInstall
 	ActionSkillUninstall          = auditctx.ActionSkillUninstall
+	ActionAlertBindingCreate      = auditctx.ActionAlertBindingCreate
+	ActionAlertBindingUpdate      = auditctx.ActionAlertBindingUpdate
+	ActionAlertBindingDelete      = auditctx.ActionAlertBindingDelete
+	ActionAlertBindingPublish     = auditctx.ActionAlertBindingPublish
+	ActionAlertBindingRollback    = auditctx.ActionAlertBindingRollback
 	ResourceUser                  = auditctx.ResourceUser
 	ResourceDevice                = auditctx.ResourceDevice
 	ResourceIncident              = auditctx.ResourceIncident
@@ -100,4 +105,5 @@ const (
 	ResourceRAG                   = auditctx.ResourceRAG
 	ResourceAudit                 = auditctx.ResourceAudit
 	ResourceAuth                  = auditctx.ResourceAuth
+	ResourceAlertBinding          = auditctx.ResourceAlertBinding
 )

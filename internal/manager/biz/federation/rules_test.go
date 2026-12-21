@@ -17,6 +17,37 @@ func TestExpr(t *testing.T) {
 	}
 }
 
+func TestValidFieldPathAllowsBindingKeySegments(t *testing.T) {
+	valid := []string{
+		"notify_data.yida_flow_bindings.cgzair-prod-alerts.data.textField_Title",
+		"notify_data.yida_flow_bindings.2prod-alerts.data.textField_Title",
+		"form_data.data.textField_1-2",
+	}
+	for _, path := range valid {
+		if err := ValidFieldPath(path); err != nil {
+			t.Errorf("ValidFieldPath(%q) = %v, want nil", path, err)
+		}
+	}
+
+	invalid := []string{
+		"a.$b",
+		"a..b",
+		"a.__proto__",
+		"a.constructor.b",
+		"a.prototype",
+		"a.-b",
+		"a/b",
+		"a b",
+		".a",
+		"a.",
+	}
+	for _, path := range invalid {
+		if err := ValidFieldPath(path); err == nil {
+			t.Errorf("ValidFieldPath(%q) = nil, want error", path)
+		}
+	}
+}
+
 func TestValidateRuleRejectsBadShapes(t *testing.T) {
 	cases := []struct {
 		name string

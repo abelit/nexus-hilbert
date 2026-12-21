@@ -57,18 +57,58 @@ func TestValidateColumnsRejectsBadShapes(t *testing.T) {
 	}
 }
 
+func TestValidateColumnsAllowsBindingKeyPaths(t *testing.T) {
+	for _, path := range []string{
+		"notify_data.yida_flow_bindings.cgzair-prod-alerts.data.textField_Title",
+		"notify_data.yida_flow_bindings.2prod-alerts.data.textField_Title",
+	} {
+		cols, err := ValidateColumns([]DisplayColumn{{
+			ColumnKey: "alert_title", ColumnKind: ColumnKindCustom, Path: path,
+			Render: RenderText, LabelEN: "Alert title", Visible: true,
+		}})
+		if err != nil {
+			t.Fatalf("ValidateColumns(%q): %v", path, err)
+		}
+		if len(cols) != 1 || cols[0].Path != path {
+			t.Fatalf("cols = %+v", cols)
+		}
+	}
+}
+
 func TestReadPath(t *testing.T) {
 	doc := map[string]any{
 		"alert": map[string]any{"labels": map[string]any{"severity": "critical"}},
 		"count": float64(3),
+		"notify_data": map[string]any{
+			"yida_flow": map[string]any{
+				"data": map[string]any{"textField_Title": "legacy"},
+			},
+			"yida_flow_bindings": map[string]any{
+				"cgzair-prod-alerts": map[string]any{
+					"data": map[string]any{"textField_Title": "hyphenated"},
+				},
+				"2prod-alerts": map[string]any{
+					"data": map[string]any{"textField_Title": "digit-leading"},
+				},
+			},
+		},
 	}
 	if got, ok := ReadPath(doc, "alert.labels.severity"); !ok || got != "critical" {
 		t.Fatalf("ReadPath = %v %v", got, ok)
+	}
+	if got, ok := ReadPath(doc, "notify_data.yida_flow_bindings.cgzair-prod-alerts.data.textField_Title"); !ok || got != "hyphenated" {
+		t.Fatalf("hyphenated ReadPath = %v %v", got, ok)
+	}
+	if got, ok := ReadPath(doc, "notify_data.yida_flow_bindings.2prod-alerts.data.textField_Title"); !ok || got != "digit-leading" {
+		t.Fatalf("digit-leading ReadPath = %v %v", got, ok)
 	}
 	if _, ok := ReadPath(doc, "alert.labels.missing"); ok {
 		t.Fatal("missing path resolved")
 	}
 	if _, ok := ReadPath(doc, "__proto__.x"); ok {
 		t.Fatal("reserved path resolved")
+	}
+	if _, ok := ReadPath(doc, "notify_data.__proto__.x"); ok {
+		t.Fatal("nested reserved path resolved")
 	}
 }

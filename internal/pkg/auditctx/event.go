@@ -104,23 +104,31 @@ const (
 
 	ActionSkillInstall   = "skill_install"
 	ActionSkillUninstall = "skill_uninstall"
+
+	// Alert binding configuration (Alertmanager -> Yida form bindings).
+	ActionAlertBindingCreate   = "alert_binding_create"
+	ActionAlertBindingUpdate   = "alert_binding_update"
+	ActionAlertBindingDelete   = "alert_binding_delete"
+	ActionAlertBindingPublish  = "alert_binding_publish"
+	ActionAlertBindingRollback = "alert_binding_rollback"
 )
 
 // ResourceType buckets used in the resource_type column. Same flat-list
 // convention as Action — group in the UI, not the data.
 const (
-	ResourceUser     = "user"
-	ResourceDevice   = "device"
-	ResourceIncident = "incident"
-	ResourceSetting  = "setting"
-	ResourceRule     = "rule"
-	ResourceChannel  = "channel"
-	ResourceRepo     = "repo"
-	ResourceSkill    = "skill"
-	ResourceLLM      = "llm"
-	ResourceGitKey   = "git_ssh_key"
-	ResourceGrafana  = "grafana"
-	ResourceRAG      = "rag"
-	ResourceAudit    = "audit"
-	ResourceAuth     = "auth"
+	ResourceUser         = "user"
+	ResourceDevice       = "device"
+	ResourceIncident     = "incident"
+	ResourceSetting      = "setting"
+	ResourceRule         = "rule"
+	ResourceChannel      = "channel"
+	ResourceRepo         = "repo"
+	ResourceSkill        = "skill"
+	ResourceLLM          = "llm"
+	ResourceGitKey       = "git_ssh_key"
+	ResourceGrafana      = "grafana"
+	ResourceRAG          = "rag"
+	ResourceAudit        = "audit"
+	ResourceAuth         = "auth"
+	ResourceAlertBinding = "alert_binding"
 )

@@ -54,6 +54,7 @@ func Scopes() []string {
 		"agents:execute",
 		"agents:read",
 		"agents:write",
+		"alert-bindings:read",
 		"alert-rules:delete",
 		"alert-rules:read",
 		"alert-rules:write",

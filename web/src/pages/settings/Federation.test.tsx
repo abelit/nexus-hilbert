@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, it } from 'vitest';
 import { http, HttpResponse } from 'msw';
@@ -51,4 +51,30 @@ it('lists configured federation connections with health', async () => {
   expect(screen.getByText('https://morse.example.com/api/v1/alerts')).toBeInTheDocument();
   expect(screen.getByText('正常')).toBeInTheDocument();
   expect(screen.getByRole('tab', { name: '工单源' })).toBeInTheDocument();
+});
+
+it('shows the alert form bindings tab and switches to the card', async () => {
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+  const empty = () => HttpResponse.json({ items: [], total: 0 });
+  server.use(
+    http.get('/api/v1/federation/connections', empty),
+    http.get('/api/v1/federation/connections/health', empty),
+    http.get('/api/v1/federation/mappings', empty),
+    http.get('/api/v1/federation/ci-types', empty),
+    http.get('/api/v1/federation/center-filters', empty),
+    http.get('/api/v1/federation/columns', empty),
+    http.get('/api/v1/alert-bindings', empty),
+  );
+
+  render(
+    <MemoryRouter>
+      <Federation />
+    </MemoryRouter>,
+  );
+
+  const tab = screen.getByRole('tab', { name: '告警表单映射' });
+  expect(tab).toBeInTheDocument();
+  fireEvent.click(tab);
+
+  expect(await screen.findByText('尚未配置告警表单映射')).toBeInTheDocument();
 });
