@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -26,24 +28,48 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
-const maxBodyBytes = 1 << 20
+const (
+	maxBodyBytes         = 1 << 20
+	capabilitiesCacheTTL = 60 * time.Second
+)
 
 type Handler struct {
 	svc *svc.Service
 	log *slog.Logger
+
+	capMu     sync.Mutex
+	capRaw    json.RawMessage
+	capExpiry time.Time
+	capTTL    time.Duration
+	now       func() time.Time
 }
 
 func NewHandler(s *svc.Service, log *slog.Logger) *Handler {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Handler{svc: s, log: log}
+	return &Handler{svc: s, log: log, capTTL: capabilitiesCacheTTL, now: time.Now}
 }
 
-// Register attaches the admin configuration routes and the machine sync route:
+// SetCapabilitiesClock overrides the clock used by the capabilities cache.
+// Tests use it to advance past the 60-second TTL without sleeping.
+func (h *Handler) SetCapabilitiesClock(now func() time.Time) {
+	if now == nil {
+		now = time.Now
+	}
+	h.capMu.Lock()
+	h.now = now
+	h.capMu.Unlock()
+}
+
+// Register attaches the admin configuration routes and the machine sync route.
+// Static preview/capabilities/sync routes are registered before /{key} so chi
+// never shadows them with the key wildcard:
 //
 //	GET    /v1/alert-bindings                      (admin)
 //	POST   /v1/alert-bindings                      (admin)
+//	POST   /v1/alert-bindings/preview              (admin)
+//	GET    /v1/alert-bindings/capabilities         (admin)
 //	GET    /v1/alert-bindings/sync                 (machine scope alert-bindings:read)
 //	GET    /v1/alert-bindings/{key}                (admin)
 //	PUT    /v1/alert-bindings/{key}                (admin)
@@ -55,6 +81,8 @@ func NewHandler(s *svc.Service, log *slog.Logger) *Handler {
 func (h *Handler) Register(r chi.Router) {
 	r.Get("/v1/alert-bindings", h.list)
 	r.Post("/v1/alert-bindings", h.create)
+	r.Post("/v1/alert-bindings/preview", h.preview)
+	r.Get("/v1/alert-bindings/capabilities", h.capabilities)
 	r.Get("/v1/alert-bindings/sync", h.syncBindings)
 	r.Get("/v1/alert-bindings/{key}", h.get)
 	r.Put("/v1/alert-bindings/{key}", h.update)
@@ -82,6 +110,11 @@ type updateRequest struct {
 
 type rollbackRequest struct {
 	Version int `json:"version"`
+}
+
+type previewRequest struct {
+	Binding json.RawMessage `json:"binding"`
+	Payload json.RawMessage `json:"payload"`
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
@@ -274,6 +307,87 @@ func (h *Handler) rollback(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"key": key, "active_version": in.Version})
 }
 
+// preview forwards a draft definition and sample Alertmanager payload to
+// Morse. It never writes the store. Morse 400 field errors pass through; other
+// upstream failures become 502, missing connection 409, and timeouts 504.
+func (h *Handler) preview(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireAdmin(w, r); !ok {
+		return
+	}
+	var in previewRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := h.svc.Preview(r.Context(), in.Binding, in.Payload)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeRawJSON(w, http.StatusOK, out)
+}
+
+// capabilities proxies Morse binding capabilities. Successful responses are
+// cached in-process for 60 seconds; if a refresh fails, the last cached value
+// is served instead of surfacing a transient Morse outage.
+func (h *Handler) capabilities(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireAdmin(w, r); !ok {
+		return
+	}
+	if cached, ok := h.cachedCapabilities(); ok {
+		writeRawJSON(w, http.StatusOK, cached)
+		return
+	}
+	raw, err := h.svc.Capabilities(r.Context())
+	if err != nil {
+		if stale, ok := h.staleCapabilities(); ok {
+			writeRawJSON(w, http.StatusOK, stale)
+			return
+		}
+		writeErr(w, err)
+		return
+	}
+	h.storeCapabilities(raw)
+	writeRawJSON(w, http.StatusOK, raw)
+}
+
+func (h *Handler) cachedCapabilities() (json.RawMessage, bool) {
+	h.capMu.Lock()
+	defer h.capMu.Unlock()
+	if len(h.capRaw) == 0 || h.now == nil {
+		return nil, false
+	}
+	if !h.now().Before(h.capExpiry) {
+		return nil, false
+	}
+	return append(json.RawMessage(nil), h.capRaw...), true
+}
+
+func (h *Handler) staleCapabilities() (json.RawMessage, bool) {
+	h.capMu.Lock()
+	defer h.capMu.Unlock()
+	if len(h.capRaw) == 0 {
+		return nil, false
+	}
+	return append(json.RawMessage(nil), h.capRaw...), true
+}
+
+func (h *Handler) storeCapabilities(raw json.RawMessage) {
+	if len(raw) == 0 {
+		return
+	}
+	h.capMu.Lock()
+	defer h.capMu.Unlock()
+	if h.now == nil {
+		h.now = time.Now
+	}
+	ttl := h.capTTL
+	if ttl <= 0 {
+		ttl = capabilitiesCacheTTL
+	}
+	h.capRaw = append(json.RawMessage(nil), raw...)
+	h.capExpiry = h.now().Add(ttl)
+}
+
 // syncBindings serves the machine-readable full snapshot of published
 // bindings. It is not an admin route: callers must present a verified API
 // token (Kind "api") carrying the alert-bindings:read scope.
@@ -410,6 +524,18 @@ func writeJSONPayload(w http.ResponseWriter, status int, payload []byte) {
 	_, _ = w.Write(payload)
 }
 
+// writeRawJSON writes an already-marshaled body byte-for-byte. Proxy routes
+// use it so Morse responses (and passed-through 400 field errors) keep their
+// exact upstream encoding.
+func writeRawJSON(w http.ResponseWriter, status int, payload []byte) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if len(payload) == 0 {
+		return
+	}
+	_, _ = w.Write(payload)
+}
+
 func writeErr(w http.ResponseWriter, err error) {
 	status := errs.HTTPStatus(err)
 	code := errCode(err)
@@ -419,6 +545,41 @@ func writeErr(w http.ResponseWriter, err error) {
 		status = http.StatusBadRequest
 		code = "invalid"
 		body = errorBody{Error: err.Error(), Code: code, Errors: verr.Errors}
+	}
+	var upErr *biz.MorseUpstreamError
+	switch {
+	case errors.As(err, &upErr) && upErr.StatusCode == http.StatusBadRequest:
+		if len(upErr.Body) > 0 {
+			writeRawJSON(w, http.StatusBadRequest, upErr.Body)
+			return
+		}
+		status = http.StatusBadRequest
+		code = "morse_preview_invalid"
+		body = errorBody{Error: upErr.Error(), Code: code}
+	case errors.As(err, &upErr):
+		status = http.StatusBadGateway
+		code = "morse_upstream_error"
+		body = errorBody{Error: upErr.Error(), Code: code}
+	case errors.Is(err, biz.ErrMorseNotConfigured):
+		status = http.StatusConflict
+		code = "morse_connection_not_configured"
+		body = errorBody{Error: err.Error(), Code: code}
+	case errors.Is(err, biz.ErrMorseTimeout):
+		status = http.StatusGatewayTimeout
+		code = "morse_timeout"
+		body = errorBody{Error: err.Error(), Code: code}
+	case errors.Is(err, biz.ErrMorsePreviewInvalid):
+		status = http.StatusBadRequest
+		code = "morse_preview_invalid"
+		body = errorBody{Error: err.Error(), Code: code}
+	case errors.Is(err, biz.ErrMorseCredential):
+		status = http.StatusBadGateway
+		code = "morse_credential_undecryptable"
+		body = errorBody{Error: err.Error(), Code: code}
+	case errors.Is(err, biz.ErrMorseUpstream):
+		status = http.StatusBadGateway
+		code = "morse_upstream_error"
+		body = errorBody{Error: err.Error(), Code: code}
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)

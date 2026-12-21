@@ -406,6 +406,35 @@ func (u *Usecase) Sync(ctx context.Context) (*SyncSnapshot, error) {
 	}, nil
 }
 
+// Preview forwards a draft definition and sample Alertmanager payload to
+// Morse for dry-run mapping. It is read-only and never writes the store.
+func (u *Usecase) Preview(ctx context.Context, definition, payload json.RawMessage) (json.RawMessage, error) {
+	if !presentJSON(definition) || !json.Valid(definition) {
+		return nil, fmt.Errorf("%w: binding definition is required and must be valid JSON", errs.ErrInvalid)
+	}
+	if !presentJSON(payload) || !json.Valid(payload) {
+		return nil, fmt.Errorf("%w: alert payload is required and must be valid JSON", errs.ErrInvalid)
+	}
+	if u.forwarder == nil {
+		return nil, ErrMorseNotConfigured
+	}
+	return u.forwarder.Preview(ctx, definition, payload)
+}
+
+// Capabilities forwards a read of the Morse binding capabilities (apps,
+// templates, field types, timestamp actions).
+func (u *Usecase) Capabilities(ctx context.Context) (json.RawMessage, error) {
+	if u.forwarder == nil {
+		return nil, ErrMorseNotConfigured
+	}
+	return u.forwarder.Capabilities(ctx)
+}
+
+func presentJSON(raw json.RawMessage) bool {
+	trimmed := bytes.TrimSpace(raw)
+	return len(trimmed) > 0 && !bytes.Equal(trimmed, []byte("null"))
+}
+
 func viewFromModel(row *model.Binding) *BindingView {
 	return &BindingView{
 		Key:           row.Key,

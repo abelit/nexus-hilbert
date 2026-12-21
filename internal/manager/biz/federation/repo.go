@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/federation"
 )
@@ -23,6 +24,38 @@ type Credentials struct {
 	Token    string
 	Username string
 	Password string
+}
+
+// CredentialCipher decrypts a stored AuthCipher value. cmd/nexus-hilbert
+// injects the secretbox adapter through Crypto.
+type CredentialCipher interface {
+	Decrypt(cipher string) (string, error)
+}
+
+// OpenCredentials decrypts one stored AuthCipher and decodes the shared
+// token/username/password JSON payload. The schema lives here only so other
+// bounded contexts (for example alert binding preview forwarding) reuse it
+// instead of re-declaring credential fields.
+func OpenCredentials(cipher string, crypto CredentialCipher) (Credentials, error) {
+	if cipher == "" {
+		return Credentials{}, nil
+	}
+	if crypto == nil {
+		return Credentials{}, ErrCredentialUndecryptable
+	}
+	plain, err := crypto.Decrypt(cipher)
+	if err != nil {
+		return Credentials{}, fmt.Errorf("%w: %v", ErrCredentialUndecryptable, err)
+	}
+	var stored struct {
+		Token    string `json:"token"`
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}
+	if err := json.Unmarshal([]byte(plain), &stored); err != nil {
+		return Credentials{}, fmt.Errorf("%w: invalid credential JSON", ErrCredentialUndecryptable)
+	}
+	return Credentials{Token: stored.Token, Username: stored.Username, Password: stored.Password}, nil
 }
 
 // QueryRequest is one upstream page request.

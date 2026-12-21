@@ -650,25 +650,11 @@ func (u *Usecase) seal(normalized normalizedConnection, existing *model.Connecti
 }
 
 func (u *Usecase) open(cipher string, id uint64) (Credentials, error) {
-	if cipher == "" {
-		return Credentials{}, nil
-	}
-	if u.crypto == nil {
-		return Credentials{}, fmt.Errorf("%w: connection %d", ErrCredentialUndecryptable, id)
-	}
-	plain, err := u.crypto.Decrypt(cipher)
+	creds, err := OpenCredentials(cipher, u.crypto)
 	if err != nil {
-		return Credentials{}, fmt.Errorf("%w: connection %d: %v", ErrCredentialUndecryptable, id, err)
+		return Credentials{}, fmt.Errorf("connection %d: %w", id, err)
 	}
-	var stored struct {
-		Token    string `json:"token"`
-		Username string `json:"username"`
-		Password string `json:"password"`
-	}
-	if err := json.Unmarshal([]byte(plain), &stored); err != nil {
-		return Credentials{}, fmt.Errorf("%w: connection %d: invalid credential JSON", ErrCredentialUndecryptable, id)
-	}
-	return Credentials{Token: stored.Token, Username: stored.Username, Password: stored.Password}, nil
+	return creds, nil
 }
 
 func (u *Usecase) view(row *model.Connection) *ConnectionView {
