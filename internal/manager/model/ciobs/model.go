@@ -61,6 +61,7 @@ type Link struct {
 
 	// ConditionsJSON stores []Condition; empty/null means unconditional.
 	ConditionsJSON    JSONText `gorm:"column:conditions_json;type:text"`
+	URLParamsJSON     JSONText `gorm:"column:url_params_json;type:text"`
 	VarMappingJSON    string   `gorm:"column:var_mapping_json;type:text;not null"`
 	LabelMappingJSON  string   `gorm:"column:label_mapping_json;type:text;not null"`
 	ExtraMatchersJSON string   `gorm:"column:extra_matchers_json;type:text;not null"`

@@ -23,8 +23,13 @@ func Migrate(db *gorm.DB) error {
 		return err
 	}
 	// Normalise rows migrated from the single-link schema so they read as
-	// unconditional links and later writes keep the column non-NULL.
-	return db.Model(&model.Link{}).
+	// unconditional links and later writes keep the columns non-NULL.
+	if err := db.Model(&model.Link{}).
 		Where("conditions_json IS NULL OR conditions_json = ''").
-		Update("conditions_json", "[]").Error
+		Update("conditions_json", "[]").Error; err != nil {
+		return err
+	}
+	return db.Model(&model.Link{}).
+		Where("url_params_json IS NULL OR url_params_json = ''").
+		Update("url_params_json", "[]").Error
 }

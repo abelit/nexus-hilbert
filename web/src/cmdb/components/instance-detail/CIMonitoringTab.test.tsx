@@ -68,7 +68,7 @@ it('embeds the Grafana dashboard in an iframe when open_mode is embed', async ()
   expect(frame.tagName).toBe('IFRAME');
   expect(frame).toHaveAttribute(
     'src',
-    'https://grafana.aiops.cgzair.com/d/rYdddlPWo/linux-dashboard?from=now-6h&to=now&var-name=vm-01',
+    'https://grafana.aiops.cgzair.com/d/rYdddlPWo/linux-dashboard?from=now-6h&to=now&var-name=vm-01&theme=dark',
   );
   expect(screen.getByRole('button', { name: /新窗口打开/ })).toBeInTheDocument();
 });
@@ -88,4 +88,62 @@ it('explains when enabled rules exist but none match this instance', async () =>
 
   await waitFor(() => expect(screen.getByText('当前实例未匹配监控规则')).toBeInTheDocument());
   expect(screen.getByText(/检查匹配条件、优先级或默认链接/)).toBeInTheDocument();
+});
+
+it('passes configured native params and lets them override theme', async () => {
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+  server.use(
+    http.get('/api/v1/observability/ci/7/grafana', () =>
+      HttpResponse.json({
+        configured: true,
+        kind: 'external',
+        root_url: 'https://grafana.aiops.cgzair.com',
+        uid: 'IV0hu1m7z',
+        slug: 'windows-dashboard',
+        open_mode: 'embed',
+        vars: { name: 'win-01' },
+        params: { theme: 'light', kiosk: '1' },
+      }),
+    ),
+    http.get('/api/v1/observability/ci/7/alerts', () =>
+      HttpResponse.json({ configured: true, total: 0, alerts: [] }),
+    ),
+  );
+
+  render(<CIMonitoringTab ciID={7} />);
+
+  const frame = await screen.findByTitle('Grafana 仪表盘');
+  expect(frame).toHaveAttribute(
+    'src',
+    'https://grafana.aiops.cgzair.com/d/IV0hu1m7z/windows-dashboard?from=now-6h&to=now&var-name=win-01&theme=light&kiosk=1',
+  );
+});
+
+it('uses the resolved Hilbert theme preference for the Grafana theme param', async () => {
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+  localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+  try {
+    server.use(
+      http.get('/api/v1/observability/ci/7/grafana', () =>
+        HttpResponse.json({
+          configured: true,
+          kind: 'external',
+          root_url: 'https://grafana.aiops.cgzair.com',
+          uid: 'IV0hu1m7z',
+          slug: 'windows-dashboard',
+          open_mode: 'embed',
+        }),
+      ),
+      http.get('/api/v1/observability/ci/7/alerts', () =>
+        HttpResponse.json({ configured: true, total: 0, alerts: [] }),
+      ),
+    );
+
+    render(<CIMonitoringTab ciID={7} />);
+
+    const frame = await screen.findByTitle('Grafana 仪表盘');
+    expect(frame.getAttribute('src')).toContain('theme=light');
+  } finally {
+    localStorage.removeItem('nexus-hilbert-theme-preference');
+  }
 });

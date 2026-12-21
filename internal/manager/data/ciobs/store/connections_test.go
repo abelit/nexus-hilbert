@@ -112,6 +112,9 @@ func TestMigrateDropsLegacyUniqueIndex(t *testing.T) {
 	if string(legacyRows[0].ConditionsJSON) != "[]" || legacyRows[0].Priority != 100 {
 		t.Fatalf("legacy row = %+v", legacyRows[0])
 	}
+	if string(legacyRows[0].URLParamsJSON) != "[]" {
+		t.Fatalf("legacy url_params_json = %q", legacyRows[0].URLParamsJSON)
+	}
 	for _, cond := range []string{`[{"attribute":"os","op":"eq","value":"linux"}]`, `[{"attribute":"os","op":"eq","value":"windows"}]`} {
 		link := &model.Link{
 			Provider: model.ProviderGrafana, CITypeID: 3, Enabled: true,

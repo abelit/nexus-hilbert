@@ -3,6 +3,7 @@ import { ExternalLink, Loader2, MonitorPlay, RefreshCw } from 'lucide-react';
 
 import { Button, Chip, EmptyState } from '@/components/ui';
 import { useI18n } from '@/i18n/locale';
+import { useThemeMode, type ResolvedTheme } from '@/store/mode';
 import { ApiError } from '@/api/client';
 import { fetchGrafanaRootURL, openObservabilityUrl } from '@/lib/drilldown';
 import {
@@ -12,19 +13,26 @@ import {
   type PromCI,
 } from '@/api/ciMonitoring';
 
-function buildDashboardURL(base: string, grafana: GrafanaCI): string {
+function buildDashboardURL(base: string, grafana: GrafanaCI, theme: ResolvedTheme): string {
   const params = new URLSearchParams();
   params.set('from', 'now-6h');
   params.set('to', 'now');
   for (const [key, value] of Object.entries(grafana.vars ?? {})) {
     if (value) params.set(`var-${key}`, value);
   }
+  // Native Grafana query parameters (theme, kiosk, refresh, ...) are passed
+  // through verbatim; an explicit link-level theme wins over the UI theme.
+  for (const [key, value] of Object.entries(grafana.params ?? {})) {
+    if (value) params.set(key, value);
+  }
+  if (!params.has('theme')) params.set('theme', theme);
   const slug = grafana.slug?.trim() || 'detail';
   return `${base.replace(/\/+$/, '')}/d/${grafana.uid}/${slug}?${params.toString()}`;
 }
 
 export function CIMonitoringTab({ ciID }: { ciID: number }) {
   const { tr } = useI18n();
+  const { resolved: theme } = useThemeMode();
   const [grafana, setGrafana] = useState<GrafanaCI | null>(null);
   const [prom, setProm] = useState<PromCI | null>(null);
   const [loading, setLoading] = useState(true);
@@ -66,21 +74,21 @@ export function CIMonitoringTab({ ciID }: { ciID: number }) {
     setEmbedURL(null);
     void (async () => {
       const base = grafana.root_url?.trim() || await fetchGrafanaRootURL();
-      if (alive) setEmbedURL(buildDashboardURL(base, grafana));
+      if (alive) setEmbedURL(buildDashboardURL(base, grafana, theme));
     })().catch(() => {
       if (alive) setEmbedURL(null);
     });
     return () => {
       alive = false;
     };
-  }, [grafana]);
+  }, [grafana, theme]);
 
   async function openDashboard() {
     if (!grafana?.configured || !grafana.uid) return;
     setOpening(true);
     try {
       const base = grafana.root_url?.trim() || await fetchGrafanaRootURL();
-      await openObservabilityUrl(buildDashboardURL(base, grafana));
+      await openObservabilityUrl(buildDashboardURL(base, grafana, theme));
     } finally {
       setOpening(false);
     }

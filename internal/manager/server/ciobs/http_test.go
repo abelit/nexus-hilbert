@@ -281,6 +281,7 @@ func TestLinkCRUDByIDAndLegacyCompat(t *testing.T) {
 	rec := do(t, admin, http.MethodPost, "/v1/observability/ci-links", map[string]any{
 		"provider": "grafana", "ci_type_id": 3, "dashboard_uid": "linux", "priority": 20,
 		"conditions":  []map[string]any{{"attribute": "os", "op": "eq", "value": "linux"}},
+		"url_params":  []map[string]any{{"name": "theme", "value": "dark"}},
 		"var_mapping": []map[string]any{{"value": "dark", "var_name": "theme"}},
 	})
 	if rec.Code != http.StatusCreated {
@@ -289,6 +290,9 @@ func TestLinkCRUDByIDAndLegacyCompat(t *testing.T) {
 	created := decode[ciobsbiz.LinkView](t, rec)
 	if created.ID == 0 || created.Priority != 20 || len(created.Conditions) != 1 {
 		t.Fatalf("created = %+v", created)
+	}
+	if len(created.URLParams) != 1 || created.URLParams[0].Name != "theme" || created.URLParams[0].Value != "dark" {
+		t.Fatalf("url params = %+v", created.URLParams)
 	}
 
 	rec = do(t, admin, http.MethodPost, "/v1/observability/ci-links", map[string]any{

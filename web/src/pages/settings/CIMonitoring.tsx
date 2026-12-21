@@ -45,6 +45,7 @@ import {
   type MonitoringConnection,
   type MonitoringConnectionInput,
   type Provider,
+  type URLParam,
   type VarMapping,
 } from '@/api/ciMonitoring';
 import {
@@ -62,6 +63,8 @@ const OPEN_MODES = [
 ];
 
 const MATCHER_OPS = ['eq', 'ne', 'regex'].map((op) => ({ value: op, label: op }));
+
+const URL_PARAM_SUGGESTIONS = ['theme', 'kiosk', 'refresh', 'orgId', 'from', 'to'];
 
 // The platform connection edits the same system_settings rows as
 // Settings → Integrations. Keys and sensitivity match that page, so the two
@@ -554,6 +557,11 @@ function ProviderSection({
                           ) : (
                             <Chip tone="warning" dense className="mt-1">{tr('变量未映射', 'No variables')}</Chip>
                           )}
+                          {link.url_params?.length ? (
+                            <div className="mt-0.5 truncate font-mono text-[10.5px] text-text-faint">
+                              {link.url_params.map((param) => `${param.name}=${param.value ?? param.ci_attribute ?? ''}`).join(' · ')}
+                            </div>
+                          ) : null}
                         </div>
                       ) : (
                         <div className="min-w-0">
@@ -1139,11 +1147,11 @@ function PlatformConnectionDialog({
   );
 }
 
-type VarRow = {
+type MappingRow = {
   source: 'attribute' | 'fixed';
   ci_attribute: string;
   value: string;
-  var_name: string;
+  target: string;
 };
 
 function LinkDialog({
@@ -1172,16 +1180,24 @@ function LinkDialog({
   const [dashboardSlug, setDashboardSlug] = useState(link?.dashboard_slug ?? '');
   const [openMode, setOpenMode] = useState<'link' | 'embed'>(link?.open_mode ?? 'link');
   const [conditions, setConditions] = useState<Condition[]>(link?.conditions ?? []);
-  const [vars, setVars] = useState<VarRow[]>(() => {
+  const [vars, setVars] = useState<MappingRow[]>(() => {
     const existing = link?.var_mapping ?? [];
-    if (existing.length === 0) return [{ source: 'attribute', ci_attribute: '', value: '', var_name: '' }];
+    if (existing.length === 0) return [{ source: 'attribute', ci_attribute: '', value: '', target: '' }];
     return existing.map((mapping) => ({
       source: mapping.value && !mapping.ci_attribute ? 'fixed' : 'attribute',
       ci_attribute: mapping.ci_attribute ?? '',
       value: mapping.value ?? '',
-      var_name: mapping.var_name,
+      target: mapping.var_name,
     }));
   });
+  const [urlParams, setUrlParams] = useState<MappingRow[]>(() =>
+    (link?.url_params ?? []).map((param) => ({
+      source: param.value && !param.ci_attribute ? 'fixed' : 'attribute',
+      ci_attribute: param.ci_attribute ?? '',
+      value: param.value ?? '',
+      target: param.name,
+    })),
+  );
   const [labels, setLabels] = useState<LabelMapping[]>(link?.label_mapping ?? [{ ci_attribute: '', prom_label: '' }]);
   const [matchers, setMatchers] = useState<Matcher[]>(link?.extra_matchers ?? []);
   const [attributeOptions, setAttributeOptions] = useState<string[]>([]);
@@ -1267,10 +1283,17 @@ function LinkDialog({
     const mappings: VarMapping[] = vars
       .map((row) =>
         row.source === 'fixed'
-          ? { value: row.value.trim(), var_name: row.var_name.trim() }
-          : { ci_attribute: row.ci_attribute.trim(), var_name: row.var_name.trim() },
+          ? { value: row.value.trim(), var_name: row.target.trim() }
+          : { ci_attribute: row.ci_attribute.trim(), var_name: row.target.trim() },
       )
       .filter((mapping) => Boolean(mapping.var_name) && Boolean(mapping.value || mapping.ci_attribute));
+    const nativeParams: URLParam[] = urlParams
+      .map((row) =>
+        row.source === 'fixed'
+          ? { value: row.value.trim(), name: row.target.trim() }
+          : { ci_attribute: row.ci_attribute.trim(), name: row.target.trim() },
+      )
+      .filter((param) => Boolean(param.name) && Boolean(param.value || param.ci_attribute));
     return {
       enabled,
       priority: Number.isFinite(parsedPriority) ? parsedPriority : 100,
@@ -1285,6 +1308,7 @@ function LinkDialog({
           op: condition.op,
           value: condition.value.trim(),
         })),
+      url_params: provider === 'grafana' ? nativeParams : undefined,
       var_mapping: provider === 'grafana' ? mappings : undefined,
       label_mapping:
         provider === 'prometheus'
@@ -1370,6 +1394,9 @@ function LinkDialog({
             </div>
             {preview.vars && Object.keys(preview.vars).length > 0 && (
               <div className="mt-1 font-mono text-[11px]">{Object.entries(preview.vars).map(([k, v]) => `var-${k}=${v}`).join(' ')}</div>
+            )}
+            {preview.params && Object.keys(preview.params).length > 0 && (
+              <div className="mt-1 font-mono text-[11px]">{Object.entries(preview.params).map(([k, v]) => `${k}=${v}`).join(' ')}</div>
             )}
             {preview.labels && Object.keys(preview.labels).length > 0 && (
               <div className="mt-1 font-mono text-[11px]">{Object.entries(preview.labels).map(([k, v]) => `${k}="${v}"`).join(', ')}</div>
@@ -1471,11 +1498,28 @@ function LinkDialog({
                 <Select label={tr('打开方式', 'Open mode')} value={openMode} onValueChange={(v) => setOpenMode(v as 'link' | 'embed')} options={OPEN_MODES} className="w-full" />
               </div>
             </div>
-            <VarMappingEditor
+            <MappingEditor
+              title={tr('变量映射', 'Variable mappings')}
+              targetLabel={tr('变量名', 'Variable name')}
+              targetPlaceholder="device_id"
               rows={vars}
               onChange={setVars}
               attributeOptions={attributeOptions}
-              variableOptions={dashboardVarOptions}
+              targetOptions={dashboardVarOptions}
+            />
+            <MappingEditor
+              title={tr('原生查询参数', 'Native query parameters')}
+              hint={tr(
+                '直接拼到 Grafana URL（如 theme=dark）；未配置 theme 时监控页签跟随 Hilbert 当前主题。',
+                'Appended to the Grafana URL verbatim (e.g. theme=dark); without a theme param the monitoring tab follows the current Hilbert theme.',
+              )}
+              targetLabel={tr('参数名', 'Parameter name')}
+              targetPlaceholder="theme"
+              rows={urlParams}
+              onChange={setUrlParams}
+              attributeOptions={attributeOptions}
+              targetOptions={URL_PARAM_SUGGESTIONS}
+              defaultSource="fixed"
             />
           </>
         ) : (
@@ -1571,16 +1615,26 @@ function ConditionEditor({
   );
 }
 
-function VarMappingEditor({
+function MappingEditor({
+  title,
+  hint,
+  targetLabel,
+  targetPlaceholder,
   rows,
   onChange,
   attributeOptions,
-  variableOptions,
+  targetOptions,
+  defaultSource = 'attribute',
 }: {
-  rows: VarRow[];
-  onChange(rows: VarRow[]): void;
+  title: string;
+  hint?: string;
+  targetLabel: string;
+  targetPlaceholder: string;
+  rows: MappingRow[];
+  onChange(rows: MappingRow[]): void;
   attributeOptions: string[];
-  variableOptions: string[];
+  targetOptions: string[];
+  defaultSource?: MappingRow['source'];
 }) {
   const { tr } = useI18n();
   const sources = [
@@ -1589,13 +1643,17 @@ function VarMappingEditor({
   ];
   return (
     <div className="rounded-lg border border-zinc-800 p-3">
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-medium text-text">{tr('变量映射', 'Variable mappings')}</span>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <span className="text-xs font-medium text-text">{title}</span>
+          {hint ? <span className="ml-2 text-[10.5px] text-text-faint">{hint}</span> : null}
+        </div>
         <Button
           variant="subtle"
           size="sm"
           type="button"
-          onClick={() => onChange([...rows, { source: 'attribute', ci_attribute: '', value: '', var_name: '' }])}
+          aria-label={tr(`添加${title}行`, `Add ${title} row`)}
+          onClick={() => onChange([...rows, { source: defaultSource, ci_attribute: '', value: '', target: '' }])}
         >
           <Plus size={12} /> {tr('添加行', 'Add row')}
         </Button>
@@ -1608,7 +1666,7 @@ function VarMappingEditor({
                 label={tr('映射来源', 'Mapping source')}
                 value={row.source}
                 onValueChange={(value) =>
-                  onChange(rows.map((item, i) => (i === index ? { ...item, source: value as VarRow['source'] } : item)))
+                  onChange(rows.map((item, i) => (i === index ? { ...item, source: value as MappingRow['source'] } : item)))
                 }
                 options={sources}
                 className="w-full"
@@ -1618,7 +1676,7 @@ function VarMappingEditor({
               {row.source === 'fixed' ? (
                 <Input
                   aria-label={tr('固定值', 'Fixed value')}
-                  placeholder="dark"
+                  placeholder={row.target === 'theme' ? 'dark' : 'value'}
                   value={row.value}
                   onChange={(e) => onChange(rows.map((item, i) => (i === index ? { ...item, value: e.target.value } : item)))}
                   className="font-mono"
@@ -1638,12 +1696,12 @@ function VarMappingEditor({
             </div>
             <div className="col-span-5">
               <Autocomplete
-                aria-label={tr('变量名', 'Variable name')}
-                placeholder="device_id"
-                value={row.var_name}
-                options={variableOptions}
+                aria-label={targetLabel}
+                placeholder={targetPlaceholder}
+                value={row.target}
+                options={targetOptions}
                 onValueChange={(value) =>
-                  onChange(rows.map((item, i) => (i === index ? { ...item, var_name: value } : item)))
+                  onChange(rows.map((item, i) => (i === index ? { ...item, target: value } : item)))
                 }
                 className="font-mono"
               />

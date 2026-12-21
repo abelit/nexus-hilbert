@@ -69,6 +69,14 @@ type VarMapping struct {
 	VarName     string `json:"var_name"`
 }
 
+// URLParam passes a native Grafana URL query parameter (for example
+// theme, kiosk or refresh) from a CI attribute or a fixed value.
+type URLParam struct {
+	Name        string `json:"name"`
+	CIAttribute string `json:"ci_attribute,omitempty"`
+	Value       string `json:"value,omitempty"`
+}
+
 type LabelMapping struct {
 	CIAttribute string `json:"ci_attribute"`
 	PromLabel   string `json:"prom_label"`
@@ -88,6 +96,7 @@ type LinkInput struct {
 	DashboardSlug string         `json:"dashboard_slug"`
 	OpenMode      string         `json:"open_mode"`
 	Conditions    []Condition    `json:"conditions"`
+	URLParams     []URLParam     `json:"url_params"`
 	VarMapping    []VarMapping   `json:"var_mapping"`
 	LabelMapping  []LabelMapping `json:"label_mapping"`
 	ExtraMatchers []Matcher      `json:"extra_matchers"`
@@ -104,6 +113,7 @@ type LinkView struct {
 	DashboardSlug string         `json:"dashboard_slug,omitempty"`
 	OpenMode      string         `json:"open_mode,omitempty"`
 	Conditions    []Condition    `json:"conditions,omitempty"`
+	URLParams     []URLParam     `json:"url_params,omitempty"`
 	VarMapping    []VarMapping   `json:"var_mapping,omitempty"`
 	LabelMapping  []LabelMapping `json:"label_mapping,omitempty"`
 	ExtraMatchers []Matcher      `json:"extra_matchers,omitempty"`
@@ -123,6 +133,7 @@ type GrafanaResult struct {
 	Slug       string            `json:"slug,omitempty"`
 	OpenMode   string            `json:"open_mode,omitempty"`
 	Vars       map[string]string `json:"vars,omitempty"`
+	Params     map[string]string `json:"params,omitempty"`
 }
 
 type PromAlertView struct {
@@ -144,6 +155,7 @@ type PromResult struct {
 type PreviewResult struct {
 	ConditionMatched bool              `json:"condition_matched"`
 	Vars             map[string]string `json:"vars,omitempty"`
+	Params           map[string]string `json:"params,omitempty"`
 	Labels           map[string]string `json:"labels,omitempty"`
 	Matched          int               `json:"matched"`
 	Reason           string            `json:"reason,omitempty"`
@@ -339,6 +351,10 @@ func (u *Usecase) buildLink(ctx context.Context, provider string, ciTypeID uint6
 	if err != nil {
 		return nil, err
 	}
+	urlParams, err := normalizeURLParams(in.URLParams)
+	if err != nil {
+		return nil, err
+	}
 	for _, mapping := range in.LabelMapping {
 		if strings.TrimSpace(mapping.CIAttribute) == "" || strings.TrimSpace(mapping.PromLabel) == "" {
 			return nil, fmt.Errorf("%w: label mapping needs an attribute and a Prometheus label", errs.ErrInvalid)
@@ -372,6 +388,11 @@ func (u *Usecase) buildLink(ctx context.Context, provider string, ciTypeID uint6
 		return nil, err
 	}
 	row.ConditionsJSON = model.JSONText(rawConditions)
+	rawURLParams, err := marshal(urlParams)
+	if err != nil {
+		return nil, err
+	}
+	row.URLParamsJSON = model.JSONText(rawURLParams)
 	if row.VarMappingJSON, err = marshal(vars); err != nil {
 		return nil, err
 	}
@@ -449,6 +470,26 @@ func normalizeVarMappings(in []VarMapping) ([]VarMapping, error) {
 			return nil, fmt.Errorf("%w: var mapping needs either a CI attribute or a fixed value", errs.ErrInvalid)
 		}
 		out = append(out, VarMapping{CIAttribute: attribute, Value: value, VarName: name})
+	}
+	return out, nil
+}
+
+func normalizeURLParams(in []URLParam) ([]URLParam, error) {
+	if len(in) == 0 {
+		return nil, nil
+	}
+	out := make([]URLParam, 0, len(in))
+	for _, param := range in {
+		name := strings.TrimSpace(param.Name)
+		attribute := strings.TrimSpace(param.CIAttribute)
+		value := strings.TrimSpace(param.Value)
+		if name == "" {
+			return nil, fmt.Errorf("%w: URL parameter needs a name", errs.ErrInvalid)
+		}
+		if (attribute == "") == (value == "") {
+			return nil, fmt.Errorf("%w: URL parameter %q needs either a CI attribute or a fixed value", errs.ErrInvalid, name)
+		}
+		out = append(out, URLParam{Name: name, CIAttribute: attribute, Value: value})
 	}
 	return out, nil
 }
@@ -534,6 +575,10 @@ func (u *Usecase) GrafanaForCI(ctx context.Context, ciID uint64) (*GrafanaResult
 	if err != nil {
 		return nil, err
 	}
+	urlParams, err := unmarshal[URLParam](string(row.URLParamsJSON))
+	if err != nil {
+		return nil, err
+	}
 	rootURL := ""
 	kind := model.ConnectionKindInternal
 	if row.ConnectionID > 0 {
@@ -548,6 +593,7 @@ func (u *Usecase) GrafanaForCI(ctx context.Context, ciID uint64) (*GrafanaResult
 		Configured: true, Kind: kind, RootURL: rootURL,
 		UID: row.DashboardUID, Slug: row.DashboardSlug,
 		OpenMode: row.OpenMode, Vars: varsFrom(ci, mappings),
+		Params: urlParamsFrom(ci, urlParams),
 	}, nil
 }
 
@@ -653,7 +699,11 @@ func (u *Usecase) PreviewLink(ctx context.Context, provider string, ciID uint64,
 		return &PreviewResult{Reason: "condition_not_matched"}, nil
 	}
 	if provider == model.ProviderGrafana {
-		return &PreviewResult{ConditionMatched: true, Vars: varsFrom(ci, in.VarMapping)}, nil
+		return &PreviewResult{
+			ConditionMatched: true,
+			Vars:             varsFrom(ci, in.VarMapping),
+			Params:           urlParamsFrom(ci, in.URLParams),
+		}, nil
 	}
 	labels := labelsFrom(ci, in.LabelMapping)
 	matchers := append(matchersFromLabels(labels), in.ExtraMatchers...)
@@ -730,6 +780,21 @@ func varsFrom(ci *federationbiz.CMDBInstance, mappings []VarMapping) map[string]
 	return out
 }
 
+func urlParamsFrom(ci *federationbiz.CMDBInstance, params []URLParam) map[string]string {
+	out := map[string]string{}
+	for _, param := range params {
+		if fixed := strings.TrimSpace(param.Value); fixed != "" {
+			out[param.Name] = fixed
+			continue
+		}
+		value, ok := flatten(ci.Values[param.CIAttribute])
+		if ok {
+			out[param.Name] = value
+		}
+	}
+	return out
+}
+
 func labelsFrom(ci *federationbiz.CMDBInstance, mappings []LabelMapping) map[string]string {
 	out := map[string]string{}
 	for _, mapping := range mappings {
@@ -801,6 +866,10 @@ func linkView(row *model.Link) (LinkView, error) {
 	if err != nil {
 		return LinkView{}, err
 	}
+	urlParams, err := unmarshal[URLParam](string(row.URLParamsJSON))
+	if err != nil {
+		return LinkView{}, err
+	}
 	vars, err := unmarshal[VarMapping](row.VarMappingJSON)
 	if err != nil {
 		return LinkView{}, err
@@ -817,7 +886,7 @@ func linkView(row *model.Link) (LinkView, error) {
 		ID: row.ID, CITypeID: row.CITypeID, Provider: row.Provider, Enabled: row.Enabled,
 		Priority: row.Priority, ConnectionID: row.ConnectionID,
 		DashboardUID: row.DashboardUID, DashboardSlug: row.DashboardSlug, OpenMode: row.OpenMode,
-		Conditions: conditions, VarMapping: vars, LabelMapping: labels, ExtraMatchers: extra,
+		Conditions: conditions, URLParams: urlParams, VarMapping: vars, LabelMapping: labels, ExtraMatchers: extra,
 	}, nil
 }
 

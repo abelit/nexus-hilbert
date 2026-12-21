@@ -64,11 +64,13 @@
    - 每个 CI 类型可配置多条链接，按「匹配条件」（CI 实例属性 `eq`/`ne`/`regex`，多条全部满足）和
      优先级（数字越小越先）路由，命中第一条启用的链接；未填条件的链接作为该类型默认兜底，每个
      CI 类型每种 provider 最多一条默认链接。实例未命中任何规则时返回 `no_matching_link`。
-   - Grafana：链接 → Dashboard UID / slug / 变量映射；变量映射的来源可选 CI 属性或固定值
-     （如主题 `dark`），目标可从所选连接对应看板的变量名中选择，也可手输。深链由浏览器用所选
-     连接的根地址组合，固定值同样以 `var-<name>=<value>` 传入。`open_mode=embed` 时，CMDB 实例
-     详情「监控」页签通过 iframe 内嵌仪表盘；外部 Grafana 需开启 `allow_embedding=true`，且浏览器
-     需已登录 Grafana 或该 Grafana 配置匿名 Viewer 只读访问。
+   - Grafana：链接 → Dashboard UID / slug / 变量映射 / 原生查询参数；变量映射的来源可选 CI 属性或
+     固定值，目标可从所选连接对应看板的变量名中选择，也可手输。深链由浏览器用所选连接的根地址
+     组合，变量映射以 `var-<name>=<value>` 传入。原生查询参数直接拼到 URL（如 `theme=dark`、
+     `kiosk=1`），来源同样可选 CI 属性或固定值；未配置 `theme` 时监控页签自动传入 Hilbert 当前
+     解析后的主题（`light`/`dark`）。`open_mode=embed` 时，CMDB 实例详情「监控」页签通过 iframe
+     内嵌仪表盘；外部 Grafana 需开启 `allow_embedding=true`，且浏览器需已登录 Grafana 或该
+     Grafana 配置匿名 Viewer 只读访问。
    - Prometheus：链接 → 标签映射 + 额外 matcher；标签来源可从 CI 类型属性中选择，目标可从
      Prometheus 标签列表中选择；只展示所选连接匹配的活动告警。固定标签过滤用额外 matcher。
    - 「预览」需要一个真实 CI ID，并返回条件是否命中；CMDB 不可达时允许直接填写数字 CI 类型 ID。

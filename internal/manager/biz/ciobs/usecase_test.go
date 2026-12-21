@@ -804,3 +804,50 @@ func TestLegacyDefaultDeleteDoesNotRemoveConditional(t *testing.T) {
 		t.Fatalf("conditional link was removed: %+v, %v", rows, err)
 	}
 }
+
+func TestNativeURLParamsResolutionAndValidation(t *testing.T) {
+	ci := &federationbiz.CMDBInstance{ID: 7, TypeID: 3, Values: map[string]any{"hostname": "web-1"}}
+	uc, _ := newUsecase(t, ci, nil)
+	ctx := context.Background()
+	created, err := uc.CreateLink(ctx, model.ProviderGrafana, 3, ciobsbiz.LinkInput{
+		DashboardUID: "dash",
+		URLParams: []ciobsbiz.URLParam{
+			{Name: "theme", Value: "dark"},
+			{Name: "kiosk", CIAttribute: "hostname"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("CreateLink: %v", err)
+	}
+	if len(created.URLParams) != 2 || created.URLParams[0].Name != "theme" || created.URLParams[0].Value != "dark" {
+		t.Fatalf("view URLParams = %+v", created.URLParams)
+	}
+	got, err := uc.GrafanaForCI(ctx, 7)
+	if err != nil || !got.Configured {
+		t.Fatalf("GrafanaForCI = %+v, %v", got, err)
+	}
+	if got.Params["theme"] != "dark" || got.Params["kiosk"] != "web-1" {
+		t.Fatalf("params = %+v", got.Params)
+	}
+	preview, err := uc.PreviewLink(ctx, model.ProviderGrafana, 7, ciobsbiz.LinkInput{
+		DashboardUID: "dash",
+		URLParams:    []ciobsbiz.URLParam{{Name: "theme", Value: "light"}},
+	})
+	if err != nil || preview.Params["theme"] != "light" {
+		t.Fatalf("preview params = %+v, %v", preview, err)
+	}
+	if _, err := uc.CreateLink(ctx, model.ProviderGrafana, 3, ciobsbiz.LinkInput{
+		DashboardUID: "dash",
+		Conditions:   []ciobsbiz.Condition{{Attribute: "os", Op: "eq", Value: "linux"}},
+		URLParams:    []ciobsbiz.URLParam{{Name: "", Value: "dark"}},
+	}); !errors.Is(err, errs.ErrInvalid) {
+		t.Fatalf("empty param name err = %v", err)
+	}
+	if _, err := uc.CreateLink(ctx, model.ProviderGrafana, 3, ciobsbiz.LinkInput{
+		DashboardUID: "dash",
+		Conditions:   []ciobsbiz.Condition{{Attribute: "os", Op: "eq", Value: "linux"}},
+		URLParams:    []ciobsbiz.URLParam{{Name: "theme", CIAttribute: "hostname", Value: "dark"}},
+	}); !errors.Is(err, errs.ErrInvalid) {
+		t.Fatalf("both attr and value param err = %v", err)
+	}
+}

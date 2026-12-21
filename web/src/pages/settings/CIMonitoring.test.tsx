@@ -331,6 +331,15 @@ it('creates a conditioned link with a fixed variable and previews condition resu
   await selectOption(screen.getByRole('combobox', { name: '映射来源' }), '固定值');
   await user.type(screen.getByLabelText('固定值'), 'dark');
   await user.type(screen.getByLabelText('变量名'), 'theme');
+  await user.keyboard('{Escape}');
+
+  await act(async () => {
+    await user.click(screen.getByRole('button', { name: '添加原生查询参数行' }));
+  });
+  await user.type(screen.getByLabelText('参数名'), 'theme');
+  await user.keyboard('{Escape}');
+  const fixedValues = screen.getAllByLabelText('固定值');
+  await user.type(fixedValues[fixedValues.length - 1], 'light');
 
   await user.type(screen.getByLabelText('预览用 CI ID'), '7');
   await act(async () => {
@@ -340,6 +349,7 @@ it('creates a conditioned link with a fixed variable and previews condition resu
   expect(previews[0]).toMatchObject({
     ci_id: 7,
     conditions: [{ attribute: 'os', op: 'eq', value: 'linux' }],
+    url_params: [{ name: 'theme', value: 'light' }],
     var_mapping: [{ value: 'dark', var_name: 'theme' }],
   });
 
@@ -352,12 +362,14 @@ it('creates a conditioned link with a fixed variable and previews condition resu
     ci_type_id: 4,
     dashboard_uid: 'linux-dash',
     conditions: [{ attribute: 'os', op: 'eq', value: 'linux' }],
+    url_params: [{ name: 'theme', value: 'light' }],
     var_mapping: [{ value: 'dark', var_name: 'theme' }],
   });
 
   // The saved row shows the condition summary and edits go through the id route.
   await waitFor(() => expect(screen.getByText('os = linux')).toBeTruthy());
   expect(screen.getByText(/var-theme ← dark/)).toBeTruthy();
+  expect(screen.getByText('theme=light')).toBeTruthy();
 });
 
 it('edits and deletes condition links by id', async () => {

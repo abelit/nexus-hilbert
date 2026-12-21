@@ -6,6 +6,7 @@ export type VarMapping = { ci_attribute?: string; value?: string; var_name: stri
 export type LabelMapping = { ci_attribute: string; prom_label: string };
 export type Matcher = { label: string; op: string; value: string };
 export type Condition = { attribute: string; op: string; value: string };
+export type URLParam = { name: string; ci_attribute?: string; value?: string };
 
 export type CILink = {
   id: number;
@@ -18,6 +19,7 @@ export type CILink = {
   dashboard_slug?: string;
   open_mode?: 'link' | 'embed';
   conditions?: Condition[];
+  url_params?: URLParam[];
   var_mapping?: VarMapping[];
   label_mapping?: LabelMapping[];
   extra_matchers?: Matcher[];
@@ -31,6 +33,7 @@ export type CILinkInput = {
   dashboard_slug?: string;
   open_mode?: 'link' | 'embed';
   conditions?: Condition[];
+  url_params?: URLParam[];
   var_mapping?: VarMapping[];
   label_mapping?: LabelMapping[];
   extra_matchers?: Matcher[];
@@ -140,6 +143,7 @@ export type GrafanaCI = {
   slug?: string;
   open_mode?: 'link' | 'embed';
   vars?: Record<string, string>;
+  params?: Record<string, string>;
 };
 
 export type PromAlert = {
@@ -161,6 +165,7 @@ export type PromCI = {
 export type CIPreview = {
   condition_matched?: boolean;
   vars?: Record<string, string>;
+  params?: Record<string, string>;
   labels?: Record<string, string>;
   matched: number;
   reason?: string;
