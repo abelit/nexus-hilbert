@@ -197,3 +197,24 @@ export function previewAlertBinding(binding: AlertBindingDefinition, payload: un
 export function getAlertBindingCapabilities() {
   return request<AlertBindingCapabilities>('GET', '/alert-bindings/capabilities');
 }
+
+export type YidaFormField = {
+  field: string;
+  label: string;
+  alias?: string | null;
+  component_name?: string | null;
+  parent_id?: string | null;
+  type?: string;
+};
+
+export type YidaFormFieldsResponse = {
+  form_uuid: string;
+  fields: YidaFormField[];
+};
+
+export function getAlertBindingFormFields(formUuid: string) {
+  return request<YidaFormFieldsResponse>(
+    'GET',
+    `/alert-bindings/forms/${encodeURIComponent(formUuid)}/fields`,
+  );
+}

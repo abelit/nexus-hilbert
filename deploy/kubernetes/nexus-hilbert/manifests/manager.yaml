@@ -45,6 +45,7 @@ data:
   NEXUS_HILBERT_PUBLIC_URL: "https://nxhilbert.aiops.cgzair.com"
   NEXUS_HILBERT_QDRANT_URL: "http://nexus-hilbert-qdrant:6333"
   NEXUS_HILBERT_TRACE_QUERY_URL: "off"
+  NEXUS_HILBERT_YIDA_FORMS_BASE_URL: "http://nexus-laplace-dingtalk.cgzair-aiops.svc.cluster.local:8000"
   ONNX_PATH: "/usr/lib/libonnxruntime.so"
 ---
 apiVersion: apps/v1
@@ -84,7 +85,7 @@ spec:
       terminationGracePeriodSeconds: 45
       containers:
         - name: manager
-          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:v0.24.0"
+          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:v0.24.1"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -127,6 +128,11 @@ spec:
                 secretKeyRef:
                   name: nexus-hilbert-secrets
                   key: NEXUS_HILBERT_DB_DSN
+            - name: NEXUS_HILBERT_YIDA_FORMS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: nexus-hilbert-secrets
+                  key: NEXUS_HILBERT_YIDA_FORMS_TOKEN
           livenessProbe:
             httpGet:
               path: /healthz

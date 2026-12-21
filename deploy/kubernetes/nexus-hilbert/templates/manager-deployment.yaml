@@ -99,6 +99,13 @@ spec:
                 secretKeyRef:
                   name: {{ $secretName }}
                   key: NEXUS_HILBERT_DB_DSN
+            {{- if or .Values.secrets.existingSecret .Values.secrets.yidaFormsToken }}
+            - name: NEXUS_HILBERT_YIDA_FORMS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: NEXUS_HILBERT_YIDA_FORMS_TOKEN
+            {{- end }}
             {{- with .Values.manager.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

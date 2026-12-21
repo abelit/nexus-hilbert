@@ -77,6 +77,9 @@ secrets:
   secretKey: ""
   adminPassword: ""
   packetParserTokenSecret: ""
+  # Bearer key from nexus-laplace-dingtalk service.secret_keys; empty keeps
+  # the Yida form-field picker disabled (manual field IDs still work).
+  yidaFormsToken: ""
   mysqlRootPassword: ""
   mysqlPassword: ""
   # Optional full MySQL DSN. When set it overrides the DSN assembled from
@@ -127,6 +130,8 @@ config:
     url: ""
     artifactBaseURL: ""
     managerPrivateKeyFile: ""
+  # nexus-laplace-dingtalk base URL for the alert-binding form field picker.
+  yidaFormsBaseURL: ""
 
 # Optional PersistentVolumeClaim containing the staged Edge distribution tree.
 # When set it is mounted read-only into web (/usr/share/nginx/html/edge) and

@@ -10,6 +10,7 @@ import {
   createAlertBinding,
   getAlertBinding,
   getAlertBindingCapabilities,
+  getAlertBindingFormFields,
   listAlertBindingVersions,
   publishAlertBinding,
   rollbackAlertBinding,
@@ -19,9 +20,11 @@ import {
   type AlertBindingField,
   type AlertBindingLabelCondition,
   type AlertBindingVersion,
+  type YidaFormField,
 } from '@/api/alertBindings';
 import { AlertBindingPreview } from './AlertBindingPreview';
 import { generateAlertColumnKey } from './alertColumns';
+import { extractAlertPaths } from './alertPaths';
 
 const DEFAULT_FIELD_TYPES = ['text', 'number', 'employee', 'multi_select', 'table', 'timestamp', 'json', 'rich_text', 'uuid'];
 const DEFAULT_TIMESTAMP_ACTIONS = ['now', 'offset_now'];
@@ -286,6 +289,11 @@ export function AlertBindingEditor({
     timestamp_actions: [],
   });
   const [capabilitiesError, setCapabilitiesError] = useState<string | null>(null);
+  const [formFields, setFormFields] = useState<YidaFormField[]>([]);
+  const [formFieldsLoading, setFormFieldsLoading] = useState(false);
+  const [formFieldsError, setFormFieldsError] = useState<string | null>(null);
+  const [formFieldsLoadedFor, setFormFieldsLoadedFor] = useState('');
+  const [samplePayloadText, setSamplePayloadText] = useState('');
 
   const [key, setKey] = useState('');
   const [name, setName] = useState('');
@@ -366,7 +374,9 @@ export function AlertBindingEditor({
           })),
         );
         setApp(definition.target?.app ?? '');
-        setFormUUID(definition.target?.form_uuid ?? '');
+        const loadedFormUUID = definition.target?.form_uuid ?? '';
+        setFormUUID(loadedFormUUID);
+        if (loadedFormUUID.trim()) void loadFormFields(loadedFormUUID);
         setMessageTemplate(definition.target?.message_template ?? '');
         setFields((definition.fields ?? []).map(fieldRowFrom));
         setFiredAction(definition.events?.fired?.action ?? '');
@@ -401,6 +411,68 @@ export function AlertBindingEditor({
       cancelled = true;
     };
   }, [bindingKey]);
+
+  async function loadFormFields(uuid = formUUID) {
+    const trimmed = uuid.trim();
+    if (!trimmed) {
+      setFormFieldsError(tr('请先填写表单 UUID', 'Enter a form UUID first'));
+      return;
+    }
+    if (formFieldsLoading) return;
+    setFormFieldsLoading(true);
+    setFormFieldsError(null);
+    try {
+      const res = await getAlertBindingFormFields(trimmed);
+      setFormFields(Array.isArray(res?.fields) ? res.fields : []);
+      setFormFieldsLoadedFor(trimmed);
+    } catch (e) {
+      setFormFields([]);
+      setFormFieldsLoadedFor('');
+      if (e instanceof ApiError) {
+        if (e.status === 409 || e.code === 'yida_forms_not_configured') {
+          setFormFieldsError(
+            tr('未配置宜搭表单元数据源，请联系管理员配置', 'Yida form metadata source is not configured'),
+          );
+        } else if (e.status === 502) {
+          setFormFieldsError(`${tr('宜搭表单字段查询失败：', 'Failed to load Yida fields: ')}${e.message}`);
+        } else {
+          setFormFieldsError(e.message);
+        }
+      } else {
+        setFormFieldsError((e as Error).message);
+      }
+    } finally {
+      setFormFieldsLoading(false);
+    }
+  }
+
+  function addYidaField(fieldID: string) {
+    const match = formFields.find((item) => item.field === fieldID);
+    if (!match) return;
+    const row: FieldRow = {
+      ...emptyFieldRow(),
+      field: match.field,
+      label: match.label || match.field,
+      label_en: match.label || match.field,
+      type: match.type || 'text',
+    };
+    setFields((prev) => {
+      if (prev.length === 1 && isBlankField(prev[0])) return [row];
+      return [...prev, row];
+    });
+  }
+
+  function addAlertPathToMatch(path: string) {
+    setLabels((prev) => [...prev, { ...emptyLabelRow(), path }]);
+  }
+
+  function addAlertPathField(path: string) {
+    setFields((prev) => {
+      const row = { ...emptyFieldRow(), path };
+      if (prev.length === 1 && isBlankField(prev[0])) return [row];
+      return [...prev, row];
+    });
+  }
 
   function buildDefinition(): AlertBindingDefinition {
     const builtLabels: AlertBindingLabelCondition[] = labels
@@ -669,6 +741,13 @@ export function AlertBindingEditor({
     { value: 'true', label: 'true' },
     { value: 'false', label: 'false' },
   ];
+  const alertPathOptions = extractAlertPaths(samplePayloadText);
+  const alertPathSelectOptions = alertPathOptions.map((path) => ({ value: path, label: path }));
+  const yidaFieldSelectOptions = formFields.map((field) => ({
+    value: field.field,
+    label: `${field.label || field.field} (${field.field})`,
+    keywords: `${field.field} ${field.label || ''} ${field.type || ''}`,
+  }));
   const fieldChoices = Array.from(
     new Map(fields.filter((field) => field.field.trim()).map((field) => [field.field.trim(), field])).entries(),
   );
@@ -849,6 +928,7 @@ export function AlertBindingEditor({
                     <Input
                       aria-label={tr(`条件路径 ${index + 1}`, `Condition path ${index + 1}`)}
                       value={row.path}
+                      list="ab-alert-paths"
                       onChange={(e) => updateLabel(index, { path: e.target.value })}
                       placeholder="labels.environment"
                       className="font-mono"
@@ -929,12 +1009,38 @@ export function AlertBindingEditor({
                   </div>
                 </div>
               ))}
-              <Button variant="outline" size="sm" type="button" onClick={() => setLabels([...labels, emptyLabelRow()])}>
-                <Plus size={12} />
-                {tr('新增条件', 'Add condition')}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                {alertPathOptions.length > 0 && (
+                  <Select
+                    aria-label={tr('从样例载荷选择告警字段', 'Pick alert field from sample')}
+                    value=""
+                    onValueChange={(value) => {
+                      if (value) addAlertPathToMatch(value);
+                    }}
+                    options={alertPathSelectOptions}
+                    placeholder={tr('从样例载荷选择告警字段', 'Pick alert field from sample')}
+                    searchable
+                    className="w-64"
+                  />
+                )}
+                <Button variant="outline" size="sm" type="button" onClick={() => setLabels([...labels, emptyLabelRow()])}>
+                  <Plus size={12} />
+                  {tr('新增条件', 'Add condition')}
+                </Button>
+              </div>
             </div>
           </section>
+
+          <datalist id="ab-alert-paths">
+            {alertPathOptions.map((path) => (
+              <option key={path} value={path} />
+            ))}
+          </datalist>
+          <datalist id="ab-yida-form-fields">
+            {formFields.map((field) => (
+              <option key={field.field} value={field.field}>{field.label}</option>
+            ))}
+          </datalist>
 
           <section className="space-y-3">
             <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
@@ -954,13 +1060,34 @@ export function AlertBindingEditor({
               </div>
               <div>
                 <Label htmlFor="ab-form-uuid">{tr('表单 UUID', 'Form UUID')}</Label>
-                <Input
-                  id="ab-form-uuid"
-                  value={formUUID}
-                  onChange={(e) => setFormUUID(e.target.value)}
-                  className="font-mono"
-                  placeholder="FORM-XXXX"
-                />
+                <div className="flex gap-2">
+                  <Input
+                    id="ab-form-uuid"
+                    value={formUUID}
+                    onChange={(e) => setFormUUID(e.target.value)}
+                    className="font-mono"
+                    placeholder="FORM-XXXX"
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    type="button"
+                    disabled={formFieldsLoading}
+                    onClick={() => void loadFormFields()}
+                  >
+                    {formFieldsLoading
+                      ? tr('加载中…', 'Loading…')
+                      : tr('加载表单字段', 'Load form fields')}
+                  </Button>
+                </div>
+                {formFieldsError && (
+                  <p role="alert" className="mt-1 text-[11px] text-amber-300">{formFieldsError}</p>
+                )}
+                {!formFieldsError && formFieldsLoadedFor && formFieldsLoadedFor === formUUID.trim() && (
+                  <p className="mt-1 text-[11px] text-text-muted">
+                    {tr(`已加载 ${formFields.length} 个表单字段`, `Loaded ${formFields.length} form fields`)}
+                  </p>
+                )}
               </div>
               <div className="sm:col-span-2">
                 <Label>{tr('默认消息模板', 'Default message template')}</Label>
@@ -980,10 +1107,38 @@ export function AlertBindingEditor({
               <h4 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
                 {tr('字段映射', 'Field mappings')}
               </h4>
-              <Button variant="outline" size="sm" type="button" onClick={() => setFields([...fields, emptyFieldRow()])}>
-                <Plus size={12} />
-                {tr('新增字段', 'Add field')}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                {yidaFieldSelectOptions.length > 0 && (
+                  <Select
+                    aria-label={tr('选择宜搭表单字段', 'Select Yida form field')}
+                    value=""
+                    onValueChange={(value) => {
+                      if (value) addYidaField(value);
+                    }}
+                    options={yidaFieldSelectOptions}
+                    placeholder={tr('选择宜搭表单字段', 'Select Yida form field')}
+                    searchable
+                    className="w-64"
+                  />
+                )}
+                {alertPathOptions.length > 0 && (
+                  <Select
+                    aria-label={tr('从样例载荷选择字段路径', 'Pick alert path from sample')}
+                    value=""
+                    onValueChange={(value) => {
+                      if (value) addAlertPathField(value);
+                    }}
+                    options={alertPathSelectOptions}
+                    placeholder={tr('从样例载荷选择字段路径', 'Pick alert path from sample')}
+                    searchable
+                    className="w-64"
+                  />
+                )}
+                <Button variant="outline" size="sm" type="button" onClick={() => setFields([...fields, emptyFieldRow()])}>
+                  <Plus size={12} />
+                  {tr('新增字段', 'Add field')}
+                </Button>
+              </div>
             </div>
             <div className="og-resource-table" data-variant="quiet">
               <table className="w-full text-xs">
@@ -1008,7 +1163,21 @@ export function AlertBindingEditor({
                           <Input
                             aria-label={tr(`字段 ID ${index + 1}`, `Field ID ${index + 1}`)}
                             value={field.field}
-                            onChange={(e) => updateField(index, { field: e.target.value })}
+                            list="ab-yida-form-fields"
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              const match = formFields.find((item) => item.field === value);
+                              if (match && value !== field.field) {
+                                updateField(index, {
+                                  field: value,
+                                  label: match.label || value,
+                                  label_en: match.label || value,
+                                  type: match.type || 'text',
+                                });
+                              } else {
+                                updateField(index, { field: value });
+                              }
+                            }}
                             placeholder="textField_xxx"
                             className="font-mono"
                           />
@@ -1059,6 +1228,7 @@ export function AlertBindingEditor({
                               <Input
                                 aria-label={tr(`路径 ${index + 1}`, `Path ${index + 1}`)}
                                 value={field.path}
+                                list="ab-alert-paths"
                                 onChange={(e) => updateField(index, { path: e.target.value })}
                                 placeholder={field.pathList ? 'fingerprint, startsAt' : 'annotations.title'}
                                 className="font-mono"
@@ -1344,7 +1514,11 @@ export function AlertBindingEditor({
                 'Paste an Alertmanager webhook JSON sample to preview the current draft through Morse (nothing is stored).',
               )}
             </p>
-            <AlertBindingPreview definition={buildDefinition()} />
+            <AlertBindingPreview
+              definition={buildDefinition()}
+              payloadText={samplePayloadText}
+              onPayloadChange={setSamplePayloadText}
+            />
           </section>
         </div>
       </Modal>

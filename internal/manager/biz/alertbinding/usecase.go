@@ -215,6 +215,7 @@ type UpdateInput struct {
 type Usecase struct {
 	repo      *store.Repo
 	forwarder MorseForwarder
+	yidaForms YidaFormFieldsProvider
 	log       *slog.Logger
 }
 
@@ -223,6 +224,11 @@ func NewUsecase(repo *store.Repo, forwarder MorseForwarder, log *slog.Logger) *U
 		log = slog.Default()
 	}
 	return &Usecase{repo: repo, forwarder: forwarder, log: log}
+}
+
+// SetYidaFormFieldsProvider wires the optional Yida form metadata lookup.
+func (u *Usecase) SetYidaFormFieldsProvider(provider YidaFormFieldsProvider) {
+	u.yidaForms = provider
 }
 
 func (u *Usecase) List(ctx context.Context) ([]BindingView, error) {
@@ -454,6 +460,20 @@ func (u *Usecase) Capabilities(ctx context.Context) (json.RawMessage, error) {
 		return nil, ErrMorseNotConfigured
 	}
 	return u.forwarder.Capabilities(ctx)
+}
+
+var yidaFormUUIDRE = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
+
+// FormFields proxies the selectable field list of one Yida form.
+func (u *Usecase) FormFields(ctx context.Context, formUUID string) (json.RawMessage, error) {
+	formUUID = strings.TrimSpace(formUUID)
+	if !yidaFormUUIDRE.MatchString(formUUID) {
+		return nil, fmt.Errorf("%w: form_uuid contains unsupported characters", errs.ErrInvalid)
+	}
+	if u.yidaForms == nil {
+		return nil, ErrYidaFormsNotConfigured
+	}
+	return u.yidaForms.FormFields(ctx, formUUID)
 }
 
 func presentJSON(raw json.RawMessage) bool {

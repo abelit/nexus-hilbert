@@ -47,7 +47,7 @@ Environment overrides:
   NEXUS_HILBERT_ADMIN_EMAIL, NEXUS_HILBERT_JWT_SECRET,
   NEXUS_HILBERT_SECRET_KEY, NEXUS_HILBERT_ADMIN_PASSWORD,
   NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET,
-  NEXUS_HILBERT_DB_DSN, MYSQL_ROOT_PASSWORD, MYSQL_PASSWORD,
+  NEXUS_HILBERT_DB_DSN, NEXUS_HILBERT_YIDA_FORMS_TOKEN, MYSQL_ROOT_PASSWORD, MYSQL_PASSWORD,
   TLS_CERT, TLS_KEY (use existing PEM files instead of generating a self-signed cert)
 EOF
 }
@@ -156,6 +156,7 @@ else
   else
     database_dsn="${mysql_user}:${mysql_password}@tcp(${mysql_host}:${mysql_port})/${mysql_db}?parseTime=true&charset=utf8mb4&loc=Local"
   fi
+  yida_forms_token=$(resolve_value NEXUS_HILBERT_YIDA_FORMS_TOKEN || true)
 
   if [[ "$force" == true ]]; then
     echo "WARNING: overwriting $namespace/$secret_name; if MySQL has already initialized, update its users to match the new passwords." >&2
@@ -168,6 +169,7 @@ else
     --from-literal=NEXUS_HILBERT_ADMIN_PASSWORD="$admin_password" \
     --from-literal=NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET="$packet_parser_secret" \
     --from-literal=NEXUS_HILBERT_DB_DSN="$database_dsn" \
+    ${yida_forms_token:+--from-literal=NEXUS_HILBERT_YIDA_FORMS_TOKEN="$yida_forms_token"} \
     --from-literal=MYSQL_ROOT_PASSWORD="$mysql_root_password" \
     --from-literal=MYSQL_PASSWORD="$mysql_password" \
     --from-literal=MYSQL_DATABASE="$mysql_db" \

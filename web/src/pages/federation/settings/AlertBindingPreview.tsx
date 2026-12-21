@@ -71,9 +71,22 @@ function formatFormDataJson(raw: unknown): string {
   }
 }
 
-export function AlertBindingPreview({ definition }: { definition: AlertBindingDefinition }) {
+export function AlertBindingPreview({
+  definition,
+  payloadText: controlledPayloadText,
+  onPayloadChange,
+}: {
+  definition: AlertBindingDefinition;
+  payloadText?: string;
+  onPayloadChange?(value: string): void;
+}) {
   const { tr } = useI18n();
-  const [payloadText, setPayloadText] = useState('');
+  const [localPayloadText, setLocalPayloadText] = useState('');
+  const payloadText = controlledPayloadText ?? localPayloadText;
+  const setPayloadText = (value: string) => {
+    if (onPayloadChange) onPayloadChange(value);
+    else setLocalPayloadText(value);
+  };
   const [result, setResult] = useState<AlertBindingPreviewResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldError[]>([]);

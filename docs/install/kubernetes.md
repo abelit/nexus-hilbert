@@ -45,7 +45,7 @@ Nexus Hilbert 云端控制面提供两种 Kubernetes 部署方式，默认参数
 
 - Kubernetes 1.24+。当前 `aiops` 集群没有 StorageClass，默认使用静态本地 PV（节点 `aiops-node-172030006099`，目录 `/data/k8s/nexus-hilbert`）；使用动态供给或接管已有 PVC 时关闭 `storage.localPV.enabled` 并配置 `storageClass` / `existingClaim`。
 - Helm 3.x（Helm 方式）或 `kubectl`（清单方式）。
-- 节点可以拉取 `harbor.aiops.cgzair.com/aiopsnexusnova` 下的镜像，或通过 `image.registry` / 清单中的 image 指向镜像仓库。原生清单中的 `nexus-hilbert` 与 `nexus-hilbert-web` 固定为 `v0.24.0`（告警表单绑定配置版本，需同时发布 manager 与 web 镜像）；`nexus-hilbert-cmdb` 等其余镜像仍为 `dev`。使用 Helm 时可传 `--set image.tag=v0.24.0`（或 `--set image.manager.tag=v0.24.0 --set image.web.tag=v0.24.0`），或在 `kustomization.yaml` 增加 `images:` 覆盖。
+- 节点可以拉取 `harbor.aiops.cgzair.com/aiopsnexusnova` 下的镜像，或通过 `image.registry` / 清单中的 image 指向镜像仓库。原生清单中的 `nexus-hilbert` 与 `nexus-hilbert-web` 固定为 `v0.24.1`（告警表单绑定配置版本，需同时发布 manager 与 web 镜像）；`nexus-hilbert-cmdb` 等其余镜像仍为 `dev`。使用 Helm 时可传 `--set image.tag=v0.24.1`（或 `--set image.manager.tag=v0.24.1 --set image.web.tag=v0.24.1`），或在 `kustomization.yaml` 增加 `images:` 覆盖。
 - 节点 containerd 必须信任 Harbor 的 TLS 证书，否则 kubelet 拉取镜像会报 `x509: certificate signed by unknown authority`（常见于后加入的节点，如 `aiops-node-172030006099`）。在每个运行 Pod 的节点执行（CA 文件来自集群 Harbor 部署，例如 `cgzair-devops/harbor/k8s/certs/ca.crt`）：
 
   ```bash
@@ -168,19 +168,19 @@ kubectl -n cgzair-aiops get secret nexus-hilbert-secrets \
 
 原生清单中的 `manager.yaml` 已包含默认 `NEXUS_HILBERT_PUBLIC_URL=https://nxhilbert.aiops.cgzair.com`，`web.yaml` 已包含 host 为 `nxhilbert.aiops.cgzair.com`、IngressClass 为 `nginx` 的 Ingress，并引用共享通配符 TLS Secret `aiops-wildcard-tls`。修改域名时同步修改这两处（以及 TLS Secret/hosts）；如果同时存在多种配置需求，建议改用 Helm Chart 管理。清单升级时重新应用新版本清单即可；升级前先备份数据和 Secret 定义。
 
-## 告警表单绑定配置（v0.24.0）
+## 告警表单绑定配置（v0.24.1）
 
-v0.24.0 起 Hilbert 是 Alertmanager→宜搭表单映射的权威存储，nexus-morse 定时拉取已发布配置。
+v0.24.1 起 Hilbert 是 Alertmanager→宜搭表单映射的权威存储，nexus-morse 定时拉取已发布配置。
 
 构建并推送 manager 与 web 镜像：
 
 ```bash
-make docker-build VERSION=v0.24.0
-make docker-build-web VERSION=v0.24.0
-docker tag nexus-hilbert:v0.24.0 harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:v0.24.0
-docker tag nexus-hilbert-web:v0.24.0 harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:v0.24.0
-docker push harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:v0.24.0
-docker push harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:v0.24.0
+make docker-build VERSION=v0.24.1
+make docker-build-web VERSION=v0.24.1
+docker tag nexus-hilbert:v0.24.1 harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:v0.24.1
+docker tag nexus-hilbert-web:v0.24.1 harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:v0.24.1
+docker push harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:v0.24.1
+docker push harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:v0.24.1
 ```
 
 部署升级（原生清单；manager 为 Recreate 策略，会有短暂中断）：
@@ -196,19 +196,25 @@ Helm 方式：
 ```bash
 helm upgrade --install nexus-hilbert deploy/kubernetes/nexus-hilbert \
   --namespace cgzair-aiops --reuse-values \
-  --set image.manager.tag=v0.24.0 \
-  --set image.web.tag=v0.24.0
+  --set image.manager.tag=v0.24.1 \
+  --set image.web.tag=v0.24.1
 ```
 
 配置步骤：
 
-1. 升级 manager 与 web 镜像到 `v0.24.0`；manager 启动时 AutoMigrate 自动创建
+1. 升级 manager 与 web 镜像到 `v0.24.1`；manager 启动时 AutoMigrate 自动创建
    `alert_form_bindings`、`alert_form_binding_versions`、`alert_form_binding_meta` 表。
 2. 在「设置 → 外部数据源 → 告警源」确认已配置默认启用的 `nexus-morse` 连接（预览/能力探测复用它）：`base_url` 填
    `http://nexus-morse.cgzair-aiops.svc.cluster.local:8062`，`api_path` 填
    `/api/v1/webhook/dingtalk/database/alerts`，认证选择 Bearer 并填入至少有 `read` scope 的 Morse API Key，保存后点「测试连接」。
 3. 在「设置 → 外部数据源 → 告警表单映射」创建并发布 `key=default` 的绑定（与 Morse 现有
-   `fields_mapping.json` 等价），再上线 Morse，避免 Morse 首次同步后无建单。
+   `fields_mapping.json` 等价），再上线 Morse，避免 Morse 首次同步后无建单。编辑器支持：
+   粘贴样例 Alertmanager 载荷后从下拉选择告警字段路径；点击「加载表单字段」从宜搭拉取字段列表后
+   选择字段（自动填充标签与类型）。表单字段查询依赖以下 manager 配置：
+   - ConfigMap：`NEXUS_HILBERT_YIDA_FORMS_BASE_URL`（默认清单为
+     `http://nexus-laplace-dingtalk.cgzair-aiops.svc.cluster.local:8000`）
+   - Secret `nexus-hilbert-secrets`：`NEXUS_HILBERT_YIDA_FORMS_TOKEN`（`nexus-laplace-dingtalk`
+     `service.secret_keys` 中的 Bearer key）；未配置时字段选择器提示未配置，仍可手填字段 ID。
 4. 在用户管理中为 Morse 创建 Access Key（AK/SK），scope 仅授予 `alert-bindings:read`；把
    AK/SK 与 Hilbert API 根地址（**需以 `/api` 结尾**，集群内推荐
    `http://nexus-hilbert-manager.cgzair-aiops.svc.cluster.local:8080/api`，或

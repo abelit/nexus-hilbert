@@ -853,3 +853,64 @@ it('sends PUT not POST when saving a draft after create succeeded and publish fa
   await waitFor(() => expect(putCalls).toBe(1));
   expect(createCalls).toBe(1);
 });
+
+it('loads Yida form fields and derives alert paths from the preview sample', async () => {
+  const definition = sampleDefinition();
+  let formFieldsCalls = 0;
+  server.use(
+    http.get('/api/v1/alert-bindings', () => HttpResponse.json({ items: [bindingRow()], total: 1 })),
+    http.get('/api/v1/alert-bindings/default', () =>
+      HttpResponse.json({ ...bindingRow(), draft: definition, definition, versions: [] }),
+    ),
+    http.get('/api/v1/alert-bindings/capabilities', () =>
+      HttpResponse.json({
+        apps: ['cgzair_prod'],
+        templates: ['alert_detail_dark_v2.html.j2'],
+        field_types: ['text', 'timestamp', 'json', 'rich_text', 'uuid'],
+        timestamp_actions: ['now', 'offset_now'],
+      }),
+    ),
+    http.get('/api/v1/alert-bindings/forms/:formUuid/fields', () => {
+      formFieldsCalls += 1;
+      return HttpResponse.json({
+        form_uuid: 'FORM-XXXX',
+        fields: [
+          { field: 'textField_new', label: '新增标题', type: 'text' },
+          { field: 'dateField_new', label: '新增时间', type: 'timestamp' },
+        ],
+      });
+    }),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('生产告警工单');
+  await user.click(screen.getByRole('button', { name: '编辑' }));
+
+  await waitFor(() => expect(formFieldsCalls).toBeGreaterThan(0));
+  expect(await screen.findByText('已加载 2 个表单字段')).toBeInTheDocument();
+
+  const payload = JSON.stringify({
+    alerts: [
+      {
+        status: 'firing',
+        labels: { alertname: 'HighCPU', severity: 'critical' },
+        annotations: { title: 'CPU high' },
+      },
+    ],
+  });
+  const textarea = screen.getByLabelText('Alertmanager 载荷 JSON');
+  fireEvent.change(textarea, { target: { value: payload } });
+
+  await waitFor(() => {
+    const paths = Array.from(document.querySelectorAll('#ab-alert-paths option')).map(
+      (option) => (option as HTMLOptionElement).value,
+    );
+    expect(paths).toContain('labels.severity');
+    expect(paths).toContain('annotations.title');
+  });
+  const formFieldOptions = Array.from(document.querySelectorAll('#ab-yida-form-fields option')).map(
+    (option) => (option as HTMLOptionElement).value,
+  );
+  expect(formFieldOptions).toContain('textField_new');
+});

@@ -68,10 +68,24 @@ type Config struct {
 	Skills         SkillsConfig
 	FileStorage    CMDBFileStorageConfig
 	CMDB           CMDBConfig
+	YidaForms      YidaFormsConfig
 }
 
 // CMDBConfig holds the manager-side connection to the standalone CMDB
 // service. An empty APIURL disables the assistant's CMDB tools.
+// YidaFormsConfig configures the nexus-laplace-dingtalk form component
+// metadata lookup used by the alert-binding editor. Empty values disable the
+// form-field picker (the editor still allows manual field IDs).
+type YidaFormsConfig struct {
+	// BaseURL is the dingtalk service root, e.g.
+	// http://nexus-laplace-dingtalk.cgzair-aiops.svc.cluster.local:8000.
+	// env: NEXUS_HILBERT_YIDA_FORMS_BASE_URL.
+	BaseURL string
+	// Token is the Bearer API key from the dingtalk service's secret_keys list.
+	// env: NEXUS_HILBERT_YIDA_FORMS_TOKEN.
+	Token string
+}
+
 type CMDBConfig struct {
 	// APIURL is the CMDB service root (e.g. http://nexus-hilbert-cmdb:8082).
 	// The client appends /api/v1/cmdb. env: NEXUS_HILBERT_CMDB_API_URL.
@@ -569,6 +583,10 @@ func Load() (*Config, error) {
 		},
 		CMDB: CMDBConfig{
 			APIURL: strings.TrimSpace(getEnv("NEXUS_HILBERT_CMDB_API_URL", "")),
+		},
+		YidaForms: YidaFormsConfig{
+			BaseURL: strings.TrimSpace(getEnv("NEXUS_HILBERT_YIDA_FORMS_BASE_URL", "")),
+			Token:   strings.TrimSpace(getEnv("NEXUS_HILBERT_YIDA_FORMS_TOKEN", "")),
 		},
 		PacketCapture: PacketCaptureConfig{
 			RawDir:                      getEnv("NEXUS_HILBERT_PACKET_CAPTURE_RAW_DIR", ""),

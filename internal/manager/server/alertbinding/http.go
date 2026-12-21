@@ -72,6 +72,7 @@ func (h *Handler) SetCapabilitiesClock(now func() time.Time) {
 //	POST   /v1/alert-bindings                      (admin)
 //	POST   /v1/alert-bindings/preview              (admin)
 //	GET    /v1/alert-bindings/capabilities         (admin)
+//	GET    /v1/alert-bindings/forms/{form_uuid}/fields (admin)
 //	GET    /v1/alert-bindings/sync                 (machine scope alert-bindings:read)
 //	GET    /v1/alert-bindings/{key}                (admin)
 //	PUT    /v1/alert-bindings/{key}                (admin)
@@ -85,6 +86,7 @@ func (h *Handler) Register(r chi.Router) {
 	r.Post("/v1/alert-bindings", h.create)
 	r.Post("/v1/alert-bindings/preview", h.preview)
 	r.Get("/v1/alert-bindings/capabilities", h.capabilities)
+	r.Get("/v1/alert-bindings/forms/{form_uuid}/fields", h.formFields)
 	r.Get("/v1/alert-bindings/sync", h.syncBindings)
 	r.Get("/v1/alert-bindings/{key}", h.get)
 	r.Put("/v1/alert-bindings/{key}", h.update)
@@ -326,6 +328,20 @@ func (h *Handler) preview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeRawJSON(w, http.StatusOK, out)
+}
+
+// formFields proxies selectable Yida form fields from the dingtalk service.
+func (h *Handler) formFields(w http.ResponseWriter, r *http.Request) {
+	if _, ok := requireAdmin(w, r); !ok {
+		return
+	}
+	formUUID := chi.URLParam(r, "form_uuid")
+	raw, err := h.svc.FormFields(r.Context(), formUUID)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeRawJSON(w, http.StatusOK, raw)
 }
 
 // capabilities proxies Morse binding capabilities. Successful responses are
@@ -581,6 +597,18 @@ func writeErr(w http.ResponseWriter, err error) {
 	case errors.Is(err, biz.ErrMorseUpstream):
 		status = http.StatusBadGateway
 		code = "morse_upstream_error"
+		body = errorBody{Error: err.Error(), Code: code}
+	case errors.Is(err, biz.ErrYidaFormsNotConfigured):
+		status = http.StatusConflict
+		code = "yida_forms_not_configured"
+		body = errorBody{Error: err.Error(), Code: code}
+	case errors.Is(err, biz.ErrYidaFormsTimeout):
+		status = http.StatusGatewayTimeout
+		code = "yida_forms_timeout"
+		body = errorBody{Error: err.Error(), Code: code}
+	case errors.Is(err, biz.ErrYidaFormsUpstream):
+		status = http.StatusBadGateway
+		code = "yida_forms_upstream_error"
 		body = errorBody{Error: err.Error(), Code: code}
 	}
 	w.Header().Set("Content-Type", "application/json")
