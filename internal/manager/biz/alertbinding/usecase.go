@@ -62,6 +62,114 @@ type VersionView struct {
 	Definition  json.RawMessage `json:"definition,omitempty"`
 }
 
+// SyncBinding is one published binding in the machine sync snapshot.
+// Definition holds the active version's raw JSON; MarshalJSON flattens its
+// top-level fields into the binding object for the Morse wire contract.
+type SyncBinding struct {
+	Key        string          `json:"key"`
+	Name       string          `json:"name"`
+	Enabled    bool            `json:"enabled"`
+	Priority   int             `json:"priority"`
+	Version    int             `json:"version"`
+	Definition json.RawMessage `json:"definition,omitempty"`
+}
+
+// MarshalJSON renders the binding as a flat object containing the row
+// metadata and the active definition fields (match, target, fields, events,
+// display), never the draft or any nested definition wrapper.
+func (b SyncBinding) MarshalJSON() ([]byte, error) {
+	fields := make(map[string]json.RawMessage)
+	def := bytes.TrimSpace(b.Definition)
+	if len(def) > 0 && !bytes.Equal(def, []byte("null")) {
+		if err := json.Unmarshal(def, &fields); err != nil {
+			return nil, fmt.Errorf("alert binding %q definition: %w", b.Key, err)
+		}
+	}
+	meta := struct {
+		Key      string `json:"key"`
+		Name     string `json:"name"`
+		Enabled  bool   `json:"enabled"`
+		Priority int    `json:"priority"`
+		Version  int    `json:"version"`
+	}{
+		Key:      b.Key,
+		Name:     b.Name,
+		Enabled:  b.Enabled,
+		Priority: b.Priority,
+		Version:  b.Version,
+	}
+	rawMeta, err := json.Marshal(meta)
+	if err != nil {
+		return nil, err
+	}
+	var metaFields map[string]json.RawMessage
+	if err := json.Unmarshal(rawMeta, &metaFields); err != nil {
+		return nil, err
+	}
+	for key, raw := range metaFields {
+		fields[key] = raw
+	}
+	return json.Marshal(fields)
+}
+
+// UnmarshalJSON is the inverse of MarshalJSON: it lifts the row metadata out
+// of the flat binding object and stores the remaining definition fields in
+// Definition. A nested "definition" object is also accepted.
+func (b *SyncBinding) UnmarshalJSON(data []byte) error {
+	if bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
+		*b = SyncBinding{}
+		return nil
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	unmarshalField := func(name string, target any) error {
+		raw, ok := fields[name]
+		if !ok {
+			return nil
+		}
+		delete(fields, name)
+		return json.Unmarshal(raw, target)
+	}
+	var out SyncBinding
+	if err := unmarshalField("key", &out.Key); err != nil {
+		return err
+	}
+	if err := unmarshalField("name", &out.Name); err != nil {
+		return err
+	}
+	if err := unmarshalField("enabled", &out.Enabled); err != nil {
+		return err
+	}
+	if err := unmarshalField("priority", &out.Priority); err != nil {
+		return err
+	}
+	if err := unmarshalField("version", &out.Version); err != nil {
+		return err
+	}
+	if nested, ok := fields["definition"]; ok {
+		delete(fields, "definition")
+		out.Definition = nested
+	} else if len(fields) > 0 {
+		raw, err := json.Marshal(fields)
+		if err != nil {
+			return err
+		}
+		out.Definition = raw
+	}
+	*b = out
+	return nil
+}
+
+// SyncSnapshot is the full published configuration snapshot polled by Morse.
+type SyncSnapshot struct {
+	Revision    int64         `json:"revision"`
+	Initialized bool          `json:"initialized"`
+	GeneratedAt time.Time     `json:"generated_at"`
+	Bindings    []SyncBinding `json:"bindings"`
+}
+
 // CreateInput is the write shape for a new binding.
 type CreateInput struct {
 	Key      string          `json:"key"`
@@ -263,6 +371,39 @@ func (u *Usecase) Rollback(ctx context.Context, key string, version int, userID 
 		return fmt.Errorf("%w: version must be a positive integer", errs.ErrInvalid)
 	}
 	return u.repo.RollbackBinding(ctx, key, version, userID)
+}
+
+// Sync returns the full published binding snapshot for machine consumers.
+// Only bindings with an active published version appear; disabled bindings
+// stay in the snapshot with Enabled false so Morse can distinguish disabled
+// from deleted, while unpublished drafts and deleted bindings never appear.
+func (u *Usecase) Sync(ctx context.Context) (*SyncSnapshot, error) {
+	meta, rows, active, err := u.repo.SyncRows(ctx)
+	if err != nil {
+		return nil, err
+	}
+	bindings := make([]SyncBinding, 0, len(rows))
+	for i := range rows {
+		row := &rows[i]
+		version, ok := active[row.Key]
+		if !ok {
+			return nil, fmt.Errorf("%w: active version %d for binding %q", errs.ErrNotFound, row.ActiveVersion, row.Key)
+		}
+		bindings = append(bindings, SyncBinding{
+			Key:        row.Key,
+			Name:       row.Name,
+			Enabled:    row.Enabled,
+			Priority:   row.Priority,
+			Version:    row.ActiveVersion,
+			Definition: json.RawMessage(version.DefinitionJSON),
+		})
+	}
+	return &SyncSnapshot{
+		Revision:    meta.Revision,
+		Initialized: meta.Initialized,
+		GeneratedAt: time.Now().UTC(),
+		Bindings:    bindings,
+	}, nil
 }
 
 func viewFromModel(row *model.Binding) *BindingView {

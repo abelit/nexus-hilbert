@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -20,6 +21,7 @@ import (
 	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
 	auditmw "github.com/abelit/nexus-hilbert/internal/manager/server/middleware"
 	svc "github.com/abelit/nexus-hilbert/internal/manager/service/alertbinding"
+	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
@@ -38,10 +40,11 @@ func NewHandler(s *svc.Service, log *slog.Logger) *Handler {
 	return &Handler{svc: s, log: log}
 }
 
-// Register attaches the admin configuration routes:
+// Register attaches the admin configuration routes and the machine sync route:
 //
 //	GET    /v1/alert-bindings                      (admin)
 //	POST   /v1/alert-bindings                      (admin)
+//	GET    /v1/alert-bindings/sync                 (machine scope alert-bindings:read)
 //	GET    /v1/alert-bindings/{key}                (admin)
 //	PUT    /v1/alert-bindings/{key}                (admin)
 //	DELETE /v1/alert-bindings/{key}                (admin)
@@ -52,6 +55,7 @@ func NewHandler(s *svc.Service, log *slog.Logger) *Handler {
 func (h *Handler) Register(r chi.Router) {
 	r.Get("/v1/alert-bindings", h.list)
 	r.Post("/v1/alert-bindings", h.create)
+	r.Get("/v1/alert-bindings/sync", h.syncBindings)
 	r.Get("/v1/alert-bindings/{key}", h.get)
 	r.Put("/v1/alert-bindings/{key}", h.update)
 	r.Delete("/v1/alert-bindings/{key}", h.delete)
@@ -268,6 +272,51 @@ func (h *Handler) rollback(w http.ResponseWriter, r *http.Request) {
 		"version": in.Version,
 	})
 	writeJSON(w, http.StatusOK, map[string]any{"key": key, "active_version": in.Version})
+}
+
+// syncBindings serves the machine-readable full snapshot of published
+// bindings. It is not an admin route: callers must present a verified API
+// token (Kind "api") carrying the alert-bindings:read scope.
+func (h *Handler) syncBindings(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.Header().Set("Allow", http.MethodGet)
+		writeJSON(w, http.StatusMethodNotAllowed, errorBody{Error: "method not allowed", Code: "method-not-allowed"})
+		return
+	}
+	claims, ok := auth.ClaimsFrom(r.Context())
+	if !ok || claims == nil || claims.Kind != "api" || !slices.Contains(claims.Scopes, "alert-bindings:read") {
+		writeErr(w, errs.ErrForbidden)
+		return
+	}
+	snapshot, err := h.svc.Sync(r.Context())
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	etag := `"` + strconv.FormatInt(snapshot.Revision, 10) + `"`
+	w.Header().Set("ETag", etag)
+	if ifNoneMatchMatches(r.Header.Get("If-None-Match"), etag) {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	writeJSON(w, http.StatusOK, snapshot)
+}
+
+func ifNoneMatchMatches(header, etag string) bool {
+	if strings.TrimSpace(header) == "" {
+		return false
+	}
+	for _, candidate := range strings.Split(header, ",") {
+		candidate = strings.TrimSpace(candidate)
+		if candidate == "*" {
+			return true
+		}
+		candidate = strings.TrimPrefix(candidate, "W/")
+		if candidate == etag {
+			return true
+		}
+	}
+	return false
 }
 
 func requireAdmin(w http.ResponseWriter, r *http.Request) (tenantctx.Tenant, bool) {
