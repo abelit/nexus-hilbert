@@ -1,0 +1,513 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, expect, it } from 'vitest';
+import { http, HttpResponse } from 'msw';
+
+import { server } from '@/test/msw-server';
+import { AlertBindingsCard, generateAlertColumnKey, planAlertColumnSync, sha1Hex } from './AlertBindingsCard';
+import { AlertBindingPreview } from './AlertBindingPreview';
+import type { AlertBindingDefinition, AlertBindingView } from '@/api/alertBindings';
+import type { DisplayColumn } from '@/api/federation';
+
+const LONG_FIELD = 'textField_ABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789_ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+function bindingRow(overrides: Partial<AlertBindingView> = {}): AlertBindingView {
+  return {
+    key: 'default',
+    name: '生产告警工单',
+    enabled: true,
+    priority: 10,
+    active_version: 2,
+    updated_at: '2026-12-21T08:00:00Z',
+    ...overrides,
+  };
+}
+
+function sampleDefinition(): AlertBindingDefinition {
+  return {
+    match: { receiver: 'yida-cgzair', labels: [] },
+    target: { app: 'cgzair_prod', form_uuid: 'FORM-XXXX' },
+    fields: [
+      { field: 'textField_Title', label: '告警标题', label_en: 'Alert title', type: 'text', path: 'annotations.title' },
+      { field: 'dateField_Time', label: '告警时间', label_en: 'Alert time', type: 'timestamp', path: 'startsAt' },
+      { field: LONG_FIELD, label: '长字段', label_en: 'Long field', type: 'text', path: 'labels.host' },
+    ],
+    events: { fired: { action: 'start_instance' }, resolved: { action: 'update_instance' } },
+    display: {
+      federation_kind: 'external_alert',
+      path_prefix: '',
+      columns: [
+        { column_key: '', field: 'textField_Title', label_zh: '告警标题', label_en: 'Alert title', render: '' },
+        { column_key: 'alert_custom', field: 'dateField_Time', label_zh: '告警时间', label_en: 'Alert time', render: '' },
+        { column_key: '', field: LONG_FIELD, label_zh: '长字段', label_en: 'Long field', render: '' },
+      ],
+    },
+  };
+}
+
+function existingColumns(): DisplayColumn[] {
+  return [
+    { key: 'status', kind: 'builtin', path: 'status', render: 'badge', visible: true, position: 0 },
+    { key: 'alert_old', kind: 'custom', path: 'old.path', render: 'text', label_en: 'Old', visible: true, position: 1 },
+    { key: 'owner', kind: 'custom', path: 'form_data.owner', render: 'text', label_zh: '负责人', label_en: 'Owner', visible: true, position: 2 },
+  ];
+}
+
+beforeEach(() => {
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+});
+
+it('computes sha1 and deterministic alert column keys with lowercase and 64-char bound', () => {
+  expect(sha1Hex('abc')).toBe('a9993e364706816aba3e25717850c26c9cd0d89d');
+  expect(generateAlertColumnKey('default', 'textField_Title')).toBe(
+    `alert_default_textfield_title${sha1Hex('default:textField_Title').slice(0, 8)}`,
+  );
+  const long = generateAlertColumnKey('default', LONG_FIELD);
+  expect(long.length).toBeLessThanOrEqual(64);
+  expect(long).toBe(long.toLowerCase());
+  expect(long).toMatch(/^alert_[a-z0-9_-]+$/);
+  expect(long.endsWith(sha1Hex(`default:${LONG_FIELD}`).slice(0, 8))).toBe(true);
+});
+
+it('derives default column path prefixes per binding key and federation kind', () => {
+  const def = sampleDefinition();
+  const single = (bindingKey: string, kind: 'external_alert' | 'itsm_ticket', pathPrefix = '') =>
+    planAlertColumnSync(
+      {
+        key: bindingKey,
+        definition: { ...def, display: { federation_kind: kind, path_prefix: pathPrefix, columns: [def.display!.columns![0]] } },
+      },
+      [],
+    );
+
+  const legacy = single('default', 'external_alert');
+  expect(legacy.ok).toBe(true);
+  if (legacy.ok) {
+    expect(legacy.columns[0].path).toBe('notify_data.yida_flow.data.textField_Title');
+    expect(legacy.columns[0].render).toBe('text');
+  }
+
+  const multi = single('cgzair-prod', 'external_alert');
+  expect(multi.ok).toBe(true);
+  if (multi.ok) {
+    expect(multi.columns[0].path).toBe('notify_data.yida_flow_bindings.cgzair-prod.data.textField_Title');
+  }
+
+  const ticket = single('cgzair-prod', 'itsm_ticket');
+  expect(ticket.ok).toBe(true);
+  if (ticket.ok) {
+    expect(ticket.columns[0].path).toBe('form_data.data.textField_Title');
+  }
+
+  const explicit = single('cgzair-prod', 'external_alert', 'custom.prefix');
+  expect(explicit.ok).toBe(true);
+  if (explicit.ok) {
+    expect(explicit.columns[0].path).toBe('custom.prefix.textField_Title');
+  }
+});
+
+it('lists bindings with key, name, priority, current version and updated_at', async () => {
+  server.use(
+    http.get('/api/v1/alert-bindings', () =>
+      HttpResponse.json({
+        items: [
+          bindingRow(),
+          bindingRow({ key: 'cgzair-prod', name: '生产表单', enabled: false, priority: 5, active_version: 0 }),
+        ],
+        total: 2,
+      }),
+    ),
+  );
+
+  render(<AlertBindingsCard />);
+
+  expect(await screen.findByText('生产告警工单')).toBeInTheDocument();
+  expect(screen.getByText('default')).toBeInTheDocument();
+  expect(screen.getByText('生产表单')).toBeInTheDocument();
+  expect(screen.getByText('v2')).toBeInTheDocument();
+  expect(screen.getByText('未发布')).toBeInTheDocument();
+  expect(screen.getByText('10')).toBeInTheDocument();
+  const switches = screen.getAllByRole('switch', { name: '启用' });
+  expect(switches[0]).toBeChecked();
+  expect(switches[1]).not.toBeChecked();
+});
+
+it('toggles enabled via PUT and refreshes the list', async () => {
+  let enabled = true;
+  let putBody: unknown = null;
+  let getCount = 0;
+
+  server.use(
+    http.get('/api/v1/alert-bindings', () => {
+      getCount += 1;
+      return HttpResponse.json({ items: [bindingRow({ enabled })], total: 1 });
+    }),
+    http.put('/api/v1/alert-bindings/default', async ({ request }) => {
+      putBody = await request.json();
+      const body = putBody as { enabled?: boolean };
+      if (typeof body.enabled === 'boolean') enabled = body.enabled;
+      return HttpResponse.json(bindingRow({ enabled }));
+    }),
+  );
+
+  render(<AlertBindingsCard />);
+  await screen.findByText('生产告警工单');
+  expect(getCount).toBe(1);
+
+  fireEvent.click(screen.getByRole('switch', { name: '启用' }));
+
+  await waitFor(() => expect(putBody).toEqual({ enabled: false }));
+  await waitFor(() => expect(getCount).toBeGreaterThanOrEqual(2));
+  await waitFor(() => expect(screen.getByRole('switch', { name: '启用' })).not.toBeChecked());
+});
+
+it('publishes a binding after confirmation and refreshes', async () => {
+  let publishCalls = 0;
+  let getCount = 0;
+  let activeVersion = 1;
+
+  server.use(
+    http.get('/api/v1/alert-bindings', () => {
+      getCount += 1;
+      return HttpResponse.json({ items: [bindingRow({ active_version: activeVersion })], total: 1 });
+    }),
+    http.post('/api/v1/alert-bindings/default/publish', () => {
+      publishCalls += 1;
+      activeVersion = 2;
+      return HttpResponse.json({ key: 'default', version: 2 });
+    }),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('生产告警工单');
+  expect(screen.getByText('v1')).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: '发布' }));
+  await user.click(await screen.findByRole('button', { name: '确认' }));
+
+  await waitFor(() => expect(publishCalls).toBe(1));
+  await waitFor(() => expect(getCount).toBeGreaterThanOrEqual(2));
+  expect(await screen.findByText('v2')).toBeInTheDocument();
+});
+
+it('lists versions and rolls back to an older version after confirmation', async () => {
+  let rollbackBody: unknown = null;
+  let getCount = 0;
+
+  server.use(
+    http.get('/api/v1/alert-bindings', () => {
+      getCount += 1;
+      return HttpResponse.json({ items: [bindingRow()], total: 1 });
+    }),
+    http.get('/api/v1/alert-bindings/default/versions', () =>
+      HttpResponse.json({
+        items: [
+          { version: 2, published_by: 1, published_at: '2026-12-21T08:00:00Z' },
+          { version: 1, published_by: 1, published_at: '2026-12-20T08:00:00Z' },
+        ],
+        total: 2,
+      }),
+    ),
+    http.post('/api/v1/alert-bindings/default/rollback', async ({ request }) => {
+      rollbackBody = await request.json();
+      return HttpResponse.json({ key: 'default', active_version: 1 });
+    }),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('生产告警工单');
+
+  await user.click(screen.getByRole('button', { name: '版本' }));
+  expect(await screen.findByRole('button', { name: '回滚到版本 1' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '回滚到版本 1' }));
+  await user.click(await screen.findByRole('button', { name: '确认' }));
+
+  await waitFor(() => expect(rollbackBody).toEqual({ version: 1 }));
+  await waitFor(() => expect(getCount).toBeGreaterThanOrEqual(2));
+});
+
+it('syncs alert display columns, keeping non-alert columns and dropping stale alert_ columns', async () => {
+  const definition = sampleDefinition();
+  let savedColumns: DisplayColumn[] | null = null;
+  let requestedKind: string | null = null;
+
+  server.use(
+    http.get('/api/v1/alert-bindings', () => HttpResponse.json({ items: [bindingRow()], total: 1 })),
+    http.get('/api/v1/alert-bindings/default', () =>
+      HttpResponse.json({ ...bindingRow(), draft: definition, definition, versions: [] }),
+    ),
+    http.get('/api/v1/federation/columns', ({ request }) => {
+      requestedKind = new URL(request.url).searchParams.get('kind');
+      return HttpResponse.json({ items: existingColumns(), total: existingColumns().length });
+    }),
+    http.put('/api/v1/federation/columns', async ({ request }) => {
+      savedColumns = (await request.json()) as DisplayColumn[];
+      return HttpResponse.json({ items: savedColumns, total: savedColumns.length });
+    }),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('生产告警工单');
+
+  await user.click(screen.getByRole('button', { name: '从告警映射同步展示列' }));
+
+  await waitFor(() => expect(savedColumns).not.toBeNull());
+  expect(requestedKind).toBe('external_alert');
+  const columns = savedColumns as unknown as DisplayColumn[];
+  const keys = columns.map((column) => column.key);
+
+  expect(keys).toEqual([
+    'status',
+    'owner',
+    expect.stringMatching(/^alert_default_textfield_title[0-9a-f]{8}$/),
+    'alert_custom',
+    expect.any(String),
+  ]);
+  expect(keys).not.toContain('alert_old');
+  expect(keys[2]).toBe(`alert_default_textfield_title${sha1Hex('default:textField_Title').slice(0, 8)}`);
+  expect(keys[4].length).toBeLessThanOrEqual(64);
+  expect(keys[4]).toBe(keys[4].toLowerCase());
+  expect(keys[4].endsWith(sha1Hex(`default:${LONG_FIELD}`).slice(0, 8))).toBe(true);
+
+  expect(columns[0]).toMatchObject({ key: 'status', kind: 'builtin' });
+  expect(columns[1]).toMatchObject({ key: 'owner', kind: 'custom', path: 'form_data.owner' });
+
+  expect(columns[2]).toMatchObject({
+    kind: 'custom',
+    path: 'notify_data.yida_flow.data.textField_Title',
+    render: 'text',
+    label_zh: '告警标题',
+    label_en: 'Alert title',
+    visible: true,
+    position: 2,
+  });
+  expect(columns[3]).toMatchObject({
+    kind: 'custom',
+    path: 'notify_data.yida_flow.data.dateField_Time',
+    render: 'time',
+    label_zh: '告警时间',
+    label_en: 'Alert time',
+    visible: true,
+    position: 3,
+  });
+  expect(columns[4]).toMatchObject({
+    kind: 'custom',
+    path: `notify_data.yida_flow.data.${LONG_FIELD}`,
+    render: 'text',
+    visible: true,
+    position: 4,
+  });
+});
+
+it('rejects column sync above 64 columns naming the excess and does not save', async () => {
+  const existing: DisplayColumn[] = Array.from({ length: 63 }, (_, index) => ({
+    key: `col_${index}`,
+    kind: 'custom' as const,
+    path: `form_data.col_${index}`,
+    render: 'text' as const,
+    label_en: `Col ${index}`,
+    visible: true,
+    position: index,
+  }));
+  const definition: AlertBindingDefinition = {
+    ...sampleDefinition(),
+    fields: [
+      { field: 'f1', type: 'text' },
+      { field: 'f2', type: 'text' },
+      { field: 'f3', type: 'text' },
+    ],
+    display: {
+      federation_kind: 'external_alert',
+      columns: [
+        { column_key: 'alert_a', field: 'f1', render: 'text' },
+        { column_key: 'alert_b', field: 'f2', render: 'text' },
+        { column_key: 'alert_c', field: 'f3', render: 'text' },
+      ],
+    },
+  };
+  let putColumnsCalls = 0;
+
+  server.use(
+    http.get('/api/v1/alert-bindings', () => HttpResponse.json({ items: [bindingRow()], total: 1 })),
+    http.get('/api/v1/alert-bindings/default', () =>
+      HttpResponse.json({ ...bindingRow(), draft: definition, definition, versions: [] }),
+    ),
+    http.get('/api/v1/federation/columns', () => HttpResponse.json({ items: existing, total: existing.length })),
+    http.put('/api/v1/federation/columns', () => {
+      putColumnsCalls += 1;
+      return HttpResponse.json({ items: [], total: 0 });
+    }),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('生产告警工单');
+
+  await user.click(screen.getByRole('button', { name: '从告警映射同步展示列' }));
+
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveTextContent('64');
+  expect(alert).toHaveTextContent('alert_b');
+  expect(alert).toHaveTextContent('alert_c');
+  expect(putColumnsCalls).toBe(0);
+});
+
+it('previews a binding and renders form_data_json, per-alert errors and warnings', async () => {
+  const definition = sampleDefinition();
+  const payload = {
+    receiver: 'yida-cgzair',
+    alerts: [{ status: 'firing', labels: { severity: 'critical' }, annotations: { title: 'CPU high' }, fingerprint: 'fp-1' }],
+  };
+  let previewBody: unknown = null;
+
+  server.use(
+    http.post('/api/v1/alert-bindings/preview', async ({ request }) => {
+      previewBody = await request.json();
+      return HttpResponse.json({
+        results: [
+          {
+            alert_index: 0,
+            fingerprint: 'fp-1',
+            matched: true,
+            form_data_json: '{"textField_title":"CPU high"}',
+            errors: [],
+          },
+          {
+            alert_index: 1,
+            fingerprint: 'fp-2',
+            matched: true,
+            form_data_json: '{}',
+            errors: [{ field: 'textField_owner', reason: 'required value missing' }],
+          },
+        ],
+        warnings: ['duplicate field textField_x'],
+      });
+    }),
+  );
+
+  render(<AlertBindingPreview definition={definition} />);
+  fireEvent.change(screen.getByLabelText('Alertmanager 载荷 JSON'), {
+    target: { value: JSON.stringify(payload) },
+  });
+  fireEvent.click(screen.getByRole('button', { name: '预览' }));
+
+  expect(await screen.findByText('{"textField_title":"CPU high"}')).toBeInTheDocument();
+  expect(previewBody).toEqual({ binding: definition, payload });
+  expect(screen.getByText(/textField_owner/)).toHaveTextContent('required value missing');
+  expect(screen.getByText(/duplicate field textField_x/)).toBeInTheDocument();
+});
+
+it('previews field errors returned as 400', async () => {
+  server.use(
+    http.post('/api/v1/alert-bindings/preview', () =>
+      HttpResponse.json(
+        {
+          message: '映射校验失败',
+          errors: [{ field: 'fields[0].type', reason: 'unknown type "bogus"' }],
+        },
+        { status: 400 },
+      ),
+    ),
+  );
+
+  render(<AlertBindingPreview definition={sampleDefinition()} />);
+  fireEvent.change(screen.getByLabelText('Alertmanager 载荷 JSON'), {
+    target: { value: JSON.stringify({ receiver: 'r', alerts: [] }) },
+  });
+  fireEvent.click(screen.getByRole('button', { name: '预览' }));
+
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveTextContent('映射校验失败');
+  expect(alert).toHaveTextContent('fields[0].type');
+  expect(alert).toHaveTextContent('unknown type "bogus"');
+});
+
+it('prompts and disables preview when Morse connection is not configured (409)', async () => {
+  server.use(
+    http.post('/api/v1/alert-bindings/preview', () =>
+      HttpResponse.json(
+        { error: 'morse connection is not configured', code: 'morse_connection_not_configured' },
+        { status: 409 },
+      ),
+    ),
+  );
+
+  render(<AlertBindingPreview definition={sampleDefinition()} />);
+  fireEvent.change(screen.getByLabelText('Alertmanager 载荷 JSON'), {
+    target: { value: JSON.stringify({ receiver: 'r', alerts: [] }) },
+  });
+  fireEvent.click(screen.getByRole('button', { name: '预览' }));
+
+  expect(await screen.findByText('请先在外部数据源配置 nexus-morse 告警源连接')).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole('button', { name: '预览' })).toBeDisabled());
+});
+
+it('opens the structured editor, loads capabilities and saves a draft definition', async () => {
+  const definition = sampleDefinition();
+  let putBody: {
+    name?: string;
+    enabled?: boolean;
+    priority?: number;
+    draft?: AlertBindingDefinition;
+  } | null = null;
+
+  server.use(
+    http.get('/api/v1/alert-bindings', () => HttpResponse.json({ items: [bindingRow()], total: 1 })),
+    http.get('/api/v1/alert-bindings/default', () =>
+      HttpResponse.json({ ...bindingRow(), draft: definition, definition, versions: [] }),
+    ),
+    http.get('/api/v1/alert-bindings/capabilities', () =>
+      HttpResponse.json({
+        apps: ['cgzair_prod'],
+        templates: ['alert_detail_dark_v2.html.j2'],
+        field_types: ['text', 'timestamp', 'json', 'rich_text', 'uuid'],
+        timestamp_actions: ['now', 'offset_now'],
+      }),
+    ),
+    http.put('/api/v1/alert-bindings/default', async ({ request }) => {
+      putBody = (await request.json()) as typeof putBody;
+      return HttpResponse.json(bindingRow({ name: putBody?.name }));
+    }),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('生产告警工单');
+
+  await user.click(screen.getByRole('button', { name: '编辑' }));
+  const nameInput = await screen.findByLabelText('名称');
+  expect(nameInput).toHaveValue('生产告警工单');
+  await user.clear(nameInput);
+  await user.type(nameInput, '新名称');
+  await user.click(screen.getByRole('button', { name: '保存草稿' }));
+
+  await waitFor(() => expect(putBody).not.toBeNull());
+  const body = putBody as unknown as {
+    name: string;
+    enabled: boolean;
+    priority: number;
+    draft: AlertBindingDefinition;
+  };
+  expect(body.name).toBe('新名称');
+  expect(body.enabled).toBe(true);
+  expect(body.priority).toBe(10);
+  expect(body.draft.match?.receiver).toBe('yida-cgzair');
+  expect(body.draft.target).toMatchObject({ app: 'cgzair_prod', form_uuid: 'FORM-XXXX' });
+  expect(body.draft.fields?.[0]).toMatchObject({
+    field: 'textField_Title',
+    label: '告警标题',
+    type: 'text',
+    path: 'annotations.title',
+  });
+  expect(body.draft.events?.fired?.action).toBe('start_instance');
+  expect(body.draft.display?.federation_kind).toBe('external_alert');
+  expect(body.draft.display?.columns?.[0]).toMatchObject({
+    field: 'textField_Title',
+    label_zh: '告警标题',
+    position: 0,
+  });
+  expect(body.draft.display?.columns?.[0].column_key).toMatch(/^alert_default_textfield_title[0-9a-f]{8}$/);
+});

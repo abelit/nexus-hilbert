@@ -20,6 +20,7 @@ import { Modal } from '@/components/Modal';
 import { useDialogs } from '@/components/ui/useDialogs';
 import { ApiError } from '@/api/client';
 import { useI18n } from '@/i18n/locale';
+import { AlertBindingsCard } from '@/pages/federation/settings/AlertBindingsCard';
 import { ColumnsCard } from '@/pages/federation/settings/ColumnsCard';
 import { FiltersCard } from '@/pages/federation/settings/FiltersCard';
 import { MappingsCard } from '@/pages/federation/settings/MappingsCard';
@@ -40,6 +41,13 @@ import {
 const KINDS: { value: FederationKind; zh: string; en: string }[] = [
   { value: 'external_alert', zh: '告警源', en: 'Alert source' },
   { value: 'itsm_ticket', zh: '工单源', en: 'Ticket source' },
+];
+
+type FederationTab = FederationKind | 'alert_bindings';
+
+const TABS: { value: FederationTab; zh: string; en: string }[] = [
+  ...KINDS,
+  { value: 'alert_bindings', zh: '告警表单映射', en: 'Alert form bindings' },
 ];
 
 const AUTH_OPTIONS = [
@@ -133,7 +141,7 @@ function toInput(kind: FederationKind, form: FormState, includeAuth = true): Con
 
 export default function FederationSettings() {
   const { tr } = useI18n();
-  const [kind, setKind] = useState<FederationKind>('external_alert');
+  const [tab, setTab] = useState<FederationTab>('external_alert');
 
   return (
     <div className="space-y-5">
@@ -144,9 +152,9 @@ export default function FederationSettings() {
           'Read-only access to nexus-morse alerts and DingTalk ITSM tickets; nothing is ingested or written upstream',
         )}
       />
-      <Tabs value={kind} onValueChange={(next) => setKind(next as FederationKind)}>
+      <Tabs value={tab} onValueChange={(next) => setTab(next as FederationTab)}>
         <TabsList aria-label={tr('数据源类型', 'Source kind')}>
-          {KINDS.map((item) => (
+          {TABS.map((item) => (
             <TabsTrigger key={item.value} value={item.value}>
               {tr(item.zh, item.en)}
             </TabsTrigger>
@@ -162,6 +170,9 @@ export default function FederationSettings() {
             </div>
           </TabsContent>
         ))}
+        <TabsContent value="alert_bindings">
+          <AlertBindingsCard />
+        </TabsContent>
       </Tabs>
     </div>
   );

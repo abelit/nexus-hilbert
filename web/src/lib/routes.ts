@@ -47,7 +47,7 @@ const ROUTE_DEFS: RouteDef[] = [
   { path: '/tickets', zh: '工单管理 / 事件中心', en: 'Tickets / Event center', keywords: ['tickets', 'itsm', 'dingtalk', 'gongdan', 'shijian'], group: '工单管理' },
 
   { path: '/settings/integrations', zh: '设置 / 集成', en: 'Settings / Integrations', keywords: ['settings', 'integrations', 'shezhi'], group: '设置' },
-  { path: '/settings/federation', zh: '设置 / 外部数据源', en: 'Settings / Federated sources', keywords: ['federation', 'morse', 'itsm', 'dingtalk', 'gaojing', 'gongdan'], group: '设置' },
+  { path: '/settings/federation', zh: '设置 / 外部数据源', en: 'Settings / Federated sources', keywords: ['federation', 'morse', 'itsm', 'dingtalk', 'gaojing', 'gongdan', 'alert-bindings', 'alert binding', 'alert form bindings', 'gaojingbiaodan', 'biaodan', '告警表单映射'], group: '设置' },
   { path: '/settings/ci-monitoring', zh: '设置 / CI 监控', en: 'Settings / CI monitoring', keywords: ['ci', 'grafana', 'prometheus', 'monitoring', 'jiankong'], group: '设置' },
   { path: '/settings/external-ai', zh: '设置 / MCP 访问', en: 'Settings / MCP access', keywords: ['mcp', 'pat', 'token', 'doubao', 'workbuddy'], group: '设置' },
   { path: '/settings/llm', zh: '设置 / LLM', en: 'Settings / LLM', keywords: ['llm', 'model', 'moxing'], group: '设置' },
