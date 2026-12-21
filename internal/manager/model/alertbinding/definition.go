@@ -52,10 +52,10 @@ type Field struct {
 	LabelEN       string `json:"label_en,omitempty"`
 	Type          string `json:"type"`
 	Path          any    `json:"path,omitempty"`
-	Value         any    `json:"value"`
+	Value         any    `json:"value,omitempty"`
 	ValueTemplate string `json:"value_template,omitempty"`
 	Template      string `json:"template,omitempty"`
-	Default       any    `json:"default"`
+	Default       any    `json:"default,omitempty"`
 	Required      bool   `json:"required,omitempty"`
 	Action        string `json:"action,omitempty"`
 }
@@ -181,10 +181,11 @@ func ParseDefinition(raw []byte) (Definition, error) {
 }
 
 // ValidateDefinition checks a raw definition JSON document. When full is
-// false (draft save) it only checks structural rules, allowing incomplete
-// semantic details such as a rich_text field without path/template yet. When
-// full is true (publish/preview) it also enforces completeness. It returns nil
-// when the definition is valid.
+// false (draft save) it only checks JSON shape: strict decoding with unknown
+// keys rejected and the match label operator argument shape. Incomplete drafts
+// (missing target, empty fields, incomplete field items, semantic errors) are
+// accepted. When full is true (publish/preview) it additionally enforces all
+// semantic rules. It returns nil when the definition is valid.
 //
 // Template existence (the template whitelist) is deliberately not validated
 // here: templates live in nexus-morse and are checked on sync/preview there.
@@ -220,6 +221,14 @@ func validateDefinition(def *Definition, full bool) []FieldError {
 		errs = append(errs, FieldError{Field: field, Reason: reason})
 	}
 
+	for i := range def.Match.Labels {
+		validateLabelCondition(&def.Match.Labels[i], i, full, add)
+	}
+
+	if !full {
+		return errs
+	}
+
 	if strings.TrimSpace(def.Target.App) == "" {
 		add("target.app", "target.app is required")
 	}
@@ -227,15 +236,11 @@ func validateDefinition(def *Definition, full bool) []FieldError {
 		add("target.form_uuid", "target.form_uuid is required")
 	}
 
-	for i := range def.Match.Labels {
-		validateLabelCondition(&def.Match.Labels[i], i, add)
-	}
-
 	if len(def.Fields) == 0 {
 		add("fields", "fields must not be empty")
 	}
 	for i := range def.Fields {
-		validateField(def, i, full, add)
+		validateField(def, i, add)
 	}
 
 	validateEventSpec("fired", def.Events.Fired, add)
@@ -247,7 +252,7 @@ func validateDefinition(def *Definition, full bool) []FieldError {
 
 type addError func(field, reason string)
 
-func validateLabelCondition(cond *LabelCondition, i int, add addError) {
+func validateLabelCondition(cond *LabelCondition, i int, full bool, add addError) {
 	prefix := fmt.Sprintf("match.labels[%d]", i)
 	if strings.TrimSpace(cond.Path) == "" {
 		add(prefix+".path", "path is required")
@@ -290,8 +295,10 @@ func validateLabelCondition(cond *LabelCondition, i int, add addError) {
 			add(prefix+".value", "value must be a string")
 			return
 		}
-		if _, err := regexp.Compile(pattern); err != nil {
-			add(prefix+".value", "invalid regex: "+err.Error())
+		if full {
+			if _, err := regexp.Compile(pattern); err != nil {
+				add(prefix+".value", "invalid regex: "+err.Error())
+			}
 		}
 	case "exists":
 		if valuesPresent {
@@ -309,7 +316,7 @@ func validateLabelCondition(cond *LabelCondition, i int, add addError) {
 	}
 }
 
-func validateField(def *Definition, i int, full bool, add addError) {
+func validateField(def *Definition, i int, add addError) {
 	f := &def.Fields[i]
 	prefix := fmt.Sprintf("fields[%d]", i)
 
@@ -383,9 +390,10 @@ func validateField(def *Definition, i int, full bool, add addError) {
 		add(prefix+".action", fmt.Sprintf("unknown action %q", f.Action))
 	}
 
-	if full && f.Type == "rich_text" {
+	if f.Type == "rich_text" {
+		hasTemplate := strings.TrimSpace(f.Template) != ""
 		hasMessageTemplate := strings.TrimSpace(def.Target.MessageTemplate) != ""
-		if f.Path == nil && f.Template == "" && !hasMessageTemplate {
+		if f.Path == nil && !hasTemplate && !hasMessageTemplate {
 			add(prefix, "rich_text field requires path, template, or target.message_template")
 		}
 	}

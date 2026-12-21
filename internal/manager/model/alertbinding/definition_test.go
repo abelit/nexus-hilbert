@@ -95,12 +95,16 @@ func validFullDefinition() map[string]any {
 	}
 }
 
-func checkValidDefinition(t *testing.T, def map[string]any, full bool) {
+func checkValidRaw(t *testing.T, raw []byte, full bool) {
 	t.Helper()
-	raw := mustJSON(t, def)
 	if got := ValidateDefinition(raw, full); got != nil {
 		t.Fatalf("ValidateDefinition(full=%v) unexpected errors: %v", full, got)
 	}
+}
+
+func checkValidDefinition(t *testing.T, def map[string]any, full bool) {
+	t.Helper()
+	checkValidRaw(t, mustJSON(t, def), full)
 }
 
 func checkInvalidRaw(t *testing.T, raw []byte, full bool, fieldSubstr, reasonSubstr string) {
@@ -189,11 +193,43 @@ func TestParseDefinitionErrors(t *testing.T) {
 }
 
 func TestValidateDefinitionDecodeErrors(t *testing.T) {
-	checkInvalidRaw(t, []byte(`{`), true, "", "unexpected EOF")
-	checkInvalidRaw(t, []byte(`null`), false, "", "JSON object")
-	checkInvalidRaw(t, []byte(`{"bogus":true}`), true, "bogus", "unknown field")
-	checkInvalidRaw(t, []byte(`{"fields":"nope"}`), true, "fields", "cannot unmarshal")
-	checkInvalidRaw(t, []byte(`{"fields":[{"field":"f","type":"text","required":"yes"}]}`), false, "fields.0.required", "cannot unmarshal")
+	for _, full := range []bool{false, true} {
+		checkInvalidRaw(t, []byte(`{`), full, "", "unexpected EOF")
+		checkInvalidRaw(t, []byte(`null`), full, "", "JSON object")
+		checkInvalidRaw(t, []byte(`{"bogus":true}`), full, "bogus", "unknown field")
+		checkInvalidRaw(t, []byte(`{"fields":"nope"}`), full, "fields", "cannot unmarshal")
+		checkInvalidRaw(t, []byte(`{"fields":[{"field":"f","type":"text","required":"yes"}]}`), full, "fields.0.required", "cannot unmarshal")
+	}
+}
+
+func TestValidateDefinitionDraftAcceptsPartial(t *testing.T) {
+	partials := []struct {
+		name string
+		raw  string
+	}{
+		{"empty object", `{}`},
+		{"missing target", `{"match":{},"fields":[{"field":"f1","type":"text","path":"x"}],"events":{}}`},
+		{"empty target", `{"match":{},"target":{"app":"","form_uuid":""},"fields":[{"field":"f1","type":"text"}],"events":{}}`},
+		{"empty fields", `{"match":{},"target":{"app":"a","form_uuid":"f"},"fields":[],"events":{}}`},
+		{"incomplete field item", `{"fields":[{}]}`},
+		{"unknown field type", `{"fields":[{"field":"f1","type":"bogus"}]}`},
+		{"missing field id", `{"fields":[{"type":"text","path":"x"}]}`},
+		{"conflicting value and path", `{"fields":[{"field":"f1","type":"text","value":"x","path":"y"}]}`},
+		{"path and value_template", `{"fields":[{"field":"f1","type":"text","path":"y","value_template":"{{ x }}"}]}`},
+		{"bad timestamp action", `{"fields":[{"field":"f1","type":"text","action":"now"},{"field":"f2","type":"timestamp","action":"append"}]}`},
+		{"rich_text incomplete", `{"fields":[{"field":"f1","type":"rich_text"}]}`},
+		{"template on non-rich_text", `{"fields":[{"field":"f1","type":"text","template":"x.j2"}]}`},
+		{"path list on non-uuid", `{"fields":[{"field":"f1","type":"text","path":["a","b"]}]}`},
+		{"event action", `{"events":{"fired":{"action":"create_instance"}}}`},
+		{"display enums", `{"display":{"federation_kind":"alert","columns":[{"column_key":"Bad Key","render":"number"}]}}`},
+		{"bad column_key and duplicate", `{"display":{"columns":[{"column_key":"Bad Key"},{"column_key":"Bad Key"}]}}`},
+		{"invalid regex", `{"match":{"labels":[{"path":"labels.a","op":"regex","value":"["}]}}`},
+	}
+	for _, tc := range partials {
+		t.Run(tc.name, func(t *testing.T) {
+			checkValidRaw(t, []byte(tc.raw), false)
+		})
+	}
 }
 
 func TestValidateDefinitionUnknownKeys(t *testing.T) {
@@ -257,10 +293,11 @@ func TestValidateMatchOperatorsValid(t *testing.T) {
 
 func TestValidateMatchOperatorsInvalid(t *testing.T) {
 	tests := []struct {
-		name   string
-		cond   map[string]any
-		field  string
-		reason string
+		name       string
+		cond       map[string]any
+		field      string
+		reason     string
+		draftValid bool
 	}{
 		{
 			name:   "ne without value",
@@ -347,10 +384,11 @@ func TestValidateMatchOperatorsInvalid(t *testing.T) {
 			reason: "value is required",
 		},
 		{
-			name:   "regex invalid pattern",
-			cond:   map[string]any{"path": "labels.a", "op": "regex", "value": "["},
-			field:  "match.labels[0].value",
-			reason: "invalid regex",
+			name:       "regex invalid pattern",
+			cond:       map[string]any{"path": "labels.a", "op": "regex", "value": "["},
+			field:      "match.labels[0].value",
+			reason:     "invalid regex",
+			draftValid: true,
 		},
 		{
 			name:   "regex with values",
@@ -381,7 +419,11 @@ func TestValidateMatchOperatorsInvalid(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			def := definitionWithLabels(tc.cond)
 			checkInvalidDefinition(t, def, true, tc.field, tc.reason)
-			checkInvalidDefinition(t, def, false, tc.field, tc.reason)
+			if tc.draftValid {
+				checkValidDefinition(t, def, false)
+			} else {
+				checkInvalidDefinition(t, def, false, tc.field, tc.reason)
+			}
 		})
 	}
 }
@@ -404,6 +446,10 @@ func TestValidateRichTextRequirements(t *testing.T) {
 	withTargetTemplate["target"].(map[string]any)["message_template"] = "alert_detail_dark_v2.html.j2"
 	checkValidDefinition(t, withTargetTemplate, true)
 
+	// Blank template does not satisfy the fallback.
+	withBlankTemplate := definitionWithField(map[string]any{"field": "editorField_x", "type": "rich_text", "template": "   "})
+	checkInvalidDefinition(t, withBlankTemplate, true, "fields[0]", "rich_text field requires")
+
 	// value_template is not a rich_text template fallback.
 	withValueTemplate := definitionWithField(map[string]any{"field": "editorField_x", "type": "rich_text", "value_template": "{{ x }}"})
 	checkInvalidDefinition(t, withValueTemplate, true, "fields[0]", "rich_text field requires")
@@ -419,7 +465,8 @@ func TestValidateFieldTypes(t *testing.T) {
 	}
 
 	checkInvalidDefinition(t, definitionWithField(map[string]any{"field": "f1", "type": "date", "path": "x"}), true, "fields[0].type", "unknown type")
-	checkInvalidDefinition(t, definitionWithField(map[string]any{"field": "f1", "type": "bogus"}), false, "fields[0].type", "unknown type")
+	checkInvalidDefinition(t, definitionWithField(map[string]any{"field": "f1", "type": "bogus"}), true, "fields[0].type", "unknown type")
+	checkValidDefinition(t, definitionWithField(map[string]any{"field": "f1", "type": "bogus"}), false)
 	checkInvalidDefinition(t, definitionWithField(map[string]any{"field": "f1"}), true, "fields[0].type", "type is required")
 }
 
@@ -427,10 +474,15 @@ func TestValidateFieldIdentificationAndNonEmptyFields(t *testing.T) {
 	emptyFields := minimalDefinition()
 	emptyFields["fields"] = []any{}
 	checkInvalidDefinition(t, emptyFields, true, "fields", "must not be empty")
-	checkInvalidDefinition(t, emptyFields, false, "fields", "must not be empty")
+	checkValidDefinition(t, emptyFields, false)
 
-	checkInvalidDefinition(t, definitionWithField(map[string]any{"type": "text", "path": "x"}), true, "fields[0].field", "field is required")
-	checkInvalidDefinition(t, definitionWithField(map[string]any{"field": "  ", "type": "text", "path": "x"}), false, "fields[0].field", "field is required")
+	missingID := definitionWithField(map[string]any{"type": "text", "path": "x"})
+	checkInvalidDefinition(t, missingID, true, "fields[0].field", "field is required")
+	checkValidDefinition(t, missingID, false)
+
+	blankID := definitionWithField(map[string]any{"field": "  ", "type": "text", "path": "x"})
+	checkInvalidDefinition(t, blankID, true, "fields[0].field", "field is required")
+	checkValidDefinition(t, blankID, false)
 }
 
 func TestValidateFieldActions(t *testing.T) {
@@ -522,7 +574,7 @@ func TestValidateFieldActions(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			def := definitionWithField(tc.field)
 			checkInvalidDefinition(t, def, true, tc.fieldP, tc.reason)
-			checkInvalidDefinition(t, def, false, tc.fieldP, tc.reason)
+			checkValidDefinition(t, def, false)
 		})
 	}
 }
@@ -549,7 +601,7 @@ func TestValidateFieldSourcesExclusive(t *testing.T) {
 		t.Run(fmt.Sprintf("invalid_%d", i), func(t *testing.T) {
 			def := definitionWithField(field)
 			checkInvalidDefinition(t, def, true, "fields[0]", "mutually exclusive")
-			checkInvalidDefinition(t, def, false, "fields[0]", "mutually exclusive")
+			checkValidDefinition(t, def, false)
 		})
 	}
 }
@@ -584,12 +636,12 @@ func TestValidateTargetRequired(t *testing.T) {
 	def := minimalDefinition()
 	def["target"] = map[string]any{"app": "", "form_uuid": "FORM-XXXX"}
 	checkInvalidDefinition(t, def, true, "target.app", "target.app is required")
-	checkInvalidDefinition(t, def, false, "target.app", "target.app is required")
+	checkValidDefinition(t, def, false)
 
 	def = minimalDefinition()
 	def["target"] = map[string]any{"app": "cgzair_prod", "form_uuid": "   "}
 	checkInvalidDefinition(t, def, true, "target.form_uuid", "target.form_uuid is required")
-	checkInvalidDefinition(t, def, false, "target.form_uuid", "target.form_uuid is required")
+	checkValidDefinition(t, def, false)
 }
 
 func TestValidateEvents(t *testing.T) {
@@ -603,11 +655,12 @@ func TestValidateEvents(t *testing.T) {
 	invalidAction := minimalDefinition()
 	invalidAction["events"] = map[string]any{"fired": map[string]any{"action": "create_instance"}}
 	checkInvalidDefinition(t, invalidAction, true, "events.fired.action", "unknown event action")
-	checkInvalidDefinition(t, invalidAction, false, "events.fired.action", "unknown event action")
+	checkValidDefinition(t, invalidAction, false)
 
 	emptyField := minimalDefinition()
 	emptyField["events"] = map[string]any{"resolved": map[string]any{"action": "update_instance", "fields": []any{"f1", ""}}}
 	checkInvalidDefinition(t, emptyField, true, "events.resolved.fields[1]", "must not be empty")
+	checkValidDefinition(t, emptyField, false)
 }
 
 func TestValidateDisplayColumns(t *testing.T) {
@@ -648,8 +701,9 @@ func TestValidateDisplayColumns(t *testing.T) {
 	}
 	for _, tc := range invalidKeys {
 		t.Run(tc.name, func(t *testing.T) {
-			checkInvalidDefinition(t, toDisplay(map[string]any{"column_key": tc.key}), true, "display.columns[0].column_key", tc.reason)
-			checkInvalidDefinition(t, toDisplay(map[string]any{"column_key": tc.key}), false, "display.columns[0].column_key", tc.reason)
+			def := toDisplay(map[string]any{"column_key": tc.key})
+			checkInvalidDefinition(t, def, true, "display.columns[0].column_key", tc.reason)
+			checkValidDefinition(t, def, false)
 		})
 	}
 
@@ -661,13 +715,15 @@ func TestValidateDisplayColumns(t *testing.T) {
 		},
 	})
 	checkInvalidDefinition(t, duplicate, true, "display.columns[2].column_key", "duplicate column_key")
-	checkInvalidDefinition(t, duplicate, false, "display.columns[2].column_key", "duplicate column_key")
+	checkValidDefinition(t, duplicate, false)
 
 	badRender := toDisplay(map[string]any{"column_key": "alert_title", "render": "number"})
 	checkInvalidDefinition(t, badRender, true, "display.columns[0].render", "unknown render")
+	checkValidDefinition(t, badRender, false)
 
 	badKind := definitionWithDisplay(map[string]any{"federation_kind": "alert", "columns": []any{}})
 	checkInvalidDefinition(t, badKind, true, "display.federation_kind", "unknown federation_kind")
+	checkValidDefinition(t, badKind, false)
 }
 
 func TestValidationErrorString(t *testing.T) {
