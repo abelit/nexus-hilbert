@@ -37,6 +37,7 @@ import (
 	cmdbfileserver "github.com/abelit/nexus-hilbert/internal/cmdb/server/file"
 	cmdbhistoryserver "github.com/abelit/nexus-hilbert/internal/cmdb/server/history"
 	cmdbservermeta "github.com/abelit/nexus-hilbert/internal/cmdb/server/meta"
+	cmdbserverprojection "github.com/abelit/nexus-hilbert/internal/cmdb/server/projection"
 	cmdbserverrelationtype "github.com/abelit/nexus-hilbert/internal/cmdb/server/relationtype"
 	cmdbservertopology "github.com/abelit/nexus-hilbert/internal/cmdb/server/topology"
 	"github.com/abelit/nexus-hilbert/internal/pkg/apiscope"
@@ -53,7 +54,7 @@ func buildHandlers(db *gorm.DB, log *slog.Logger, fileOpts cmdbfilebiz.Options) 
 		cmdbcistore.NewRepo(db),
 		cmdbcitypebiz.NewCIResolver(citypeUC),
 		log,
-	)
+	).WithProjectionRepo(cmdbcistore.NewProjectionRepo(db))
 	historyRepo := cmdbhistorydata.NewRepo(db)
 
 	// The trigger dispatcher sits between the two use cases. The instance write
@@ -108,6 +109,7 @@ func buildHandlers(db *gorm.DB, log *slog.Logger, fileOpts cmdbfilebiz.Options) 
 		CIType:       cmdbcitypeserver.NewHandler(citypeUC),
 		CI:           cmdbciserver.NewHandler(ciUC),
 		File:         cmdbfileserver.NewHandler(fileUC),
+		Projection:   cmdbserverprojection.NewHandler(ciUC),
 	}, func(ctx context.Context) error {
 		return triggerEngine.Close(ctx)
 	}

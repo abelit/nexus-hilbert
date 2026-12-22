@@ -42,4 +42,22 @@ func TestCatalogLoadsManagerOperations(t *testing.T) {
 	if !MachineCallable(syncOp) {
 		t.Fatal("GET /v1/alert-bindings/sync must be machine-callable")
 	}
+
+	projectionOp, ok := Lookup(ServiceCMDB, "POST", "/v1/cmdb/projection/v1/batches")
+	if !ok {
+		t.Fatal("missing catalog operation POST /v1/cmdb/projection/v1/batches")
+	}
+	if projectionOp.Scope != "cmdb:projection" || projectionOp.Module != "cmdb" {
+		t.Fatalf("projection operation = %+v", projectionOp)
+	}
+	if !projectionOp.Mutation() {
+		t.Fatal("POST /v1/cmdb/projection/v1/batches must be a mutation")
+	}
+	projectionScopes := projectionOp.RequiredScopes()
+	if len(projectionScopes) != 2 || projectionScopes[0] != "cmdb:read" || projectionScopes[1] != "cmdb:projection" {
+		t.Fatalf("projection required scopes = %v", projectionScopes)
+	}
+	if !MachineCallable(projectionOp) {
+		t.Fatal("POST /v1/cmdb/projection/v1/batches must be machine-callable")
+	}
 }

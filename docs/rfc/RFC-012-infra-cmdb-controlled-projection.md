@@ -247,7 +247,7 @@ c_ci_external_identities
 - 模型 bootstrap：`host`、`k8s_cluster`、`k8s_node`、`network_device` 提供可选模板或管理员显式 bootstrap，不隐式创建猜测模型；实际路由以 `POST /v1/cmdb/ci-types/builtin-models` 为准，并修正文档中 `ensure-builtin` 的漂移。
 - 存量 CMDB 模型/唯一键/重复值需先盘点、审计和设计迁移/回填；不可变 canonical key 的引入不能破坏已有 CI/关系，必要变更走受控 rename API，不走 HTTP PUT 直接改唯一值。
 - 现有发现体系（euler 规则/目标/发现池、`server/vserver` 的 `machine_uuid`、`oneagent_id`）先盘点归并规则；禁止两个主机采集器无优先级并行上报。
-- 新增/变更 API 同步更新 `routes.golden`（当前 200 行）、`api_catalog`（当前 315 条）、authscope、契约测试和文档；修正 ADR/RFC 中的路由数、请求路径与关系唯一键等漂移。
+- 新增/变更 API 同步更新 `routes.golden`（当前 201 行）、`api_catalog`（当前 316 条）、authscope、契约测试和文档；修正 ADR/RFC 中的路由数、请求路径与关系唯一键等漂移。
 - 升级顺序与版本矩阵：manager、CMDB、connector 需声明兼容版本；Projection API 带版本协商，旧 CMDB 不得静默忽略未知属性（fail-fast 或告警）。
 - 回滚：关闭 connector/同步开关即停写，保留映射与已有 CI，不删除数据；吊销机器凭证并等待 TTL；schema 仅增量，旧代码可忽略新表和列；批次撤销/恢复、错误合并 unmerge 通过投影账本执行；回滚前完成备份和恢复演练。
 

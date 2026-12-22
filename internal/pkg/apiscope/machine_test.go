@@ -14,6 +14,7 @@ func TestMachineCallable(t *testing.T) {
 		{"POST", "/v1/cmdb/ci/s", true},                             // 只读搜索
 		{"POST", "/v1/cmdb/instances", true},                        // CMDB 实例写
 		{"DELETE", "/v1/cmdb/instances/{id}", true},                 // CMDB 实例写（路由模式）
+		{"POST", "/v1/cmdb/projection/v1/batches", true},            // CMDB 投影批次写
 		{"POST", "/v1/cmdb/discovery/rules", false},                 // discovery 管理
 		{"GET", "/v1/users", false},                                 // 管理员读
 		{"POST", "/v1/operator-runs", false},                        // 高危执行
@@ -50,7 +51,7 @@ func TestMachineScopesCoverReviewedSurfaceOnly(t *testing.T) {
 	if len(scopes) == 0 {
 		t.Fatal("MachineScopes returned nothing")
 	}
-	for _, want := range []string{"apm:read", "cmdb:read", "cmdb:write", "alert-bindings:read"} {
+	for _, want := range []string{"apm:read", "cmdb:read", "cmdb:write", "cmdb:projection", "alert-bindings:read"} {
 		found := false
 		for _, scope := range scopes {
 			if scope == want {
@@ -62,10 +63,11 @@ func TestMachineScopesCoverReviewedSurfaceOnly(t *testing.T) {
 			t.Fatalf("MachineScopes missing %s: %v", want, scopes)
 		}
 	}
-	// Every manager scope must be a read; cmdb:write is the only reviewed
-	// write scope and no execute/delete scope may leak through.
+	// Every manager scope must be a read; cmdb:write and cmdb:projection are
+	// the only reviewed non-read scopes and no execute/delete scope may leak
+	// through.
 	for _, scope := range scopes {
-		if !strings.HasSuffix(scope, ":read") && scope != "cmdb:write" {
+		if !strings.HasSuffix(scope, ":read") && scope != "cmdb:write" && scope != "cmdb:projection" {
 			t.Fatalf("MachineScopes contains unreviewed scope %s", scope)
 		}
 	}

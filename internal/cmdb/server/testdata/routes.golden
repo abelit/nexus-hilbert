@@ -160,6 +160,7 @@ POST /v1/cmdb/ipam/subnets
 POST /v1/cmdb/model-groups
 POST /v1/cmdb/preferences/saved-searches
 POST /v1/cmdb/preferences/service-trees
+POST /v1/cmdb/projection/v1/batches
 POST /v1/cmdb/relation-types
 POST /v1/cmdb/topology-views
 POST /v1/cmdb/topology-views/groups

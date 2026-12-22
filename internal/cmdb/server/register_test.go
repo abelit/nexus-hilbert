@@ -17,6 +17,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/cmdb/server/file"
 	"github.com/abelit/nexus-hilbert/internal/cmdb/server/history"
 	"github.com/abelit/nexus-hilbert/internal/cmdb/server/meta"
+	"github.com/abelit/nexus-hilbert/internal/cmdb/server/projection"
 	"github.com/abelit/nexus-hilbert/internal/cmdb/server/relationtype"
 	"github.com/abelit/nexus-hilbert/internal/cmdb/server/topology"
 )
@@ -31,6 +32,7 @@ func allHandlers() Handlers {
 		CIType:       citype.NewHandler(nil),
 		CI:           ci.NewHandler(nil),
 		File:         file.NewHandler(nil),
+		Projection:   projection.NewHandler(nil),
 	}
 }
 
@@ -55,6 +57,7 @@ func TestRegisterAllMountsRepresentativeRoutes(t *testing.T) {
 		{http.MethodGet, "/v1/cmdb/history/attributes"},
 		{http.MethodGet, "/v1/cmdb/topology-views"},
 		{http.MethodGet, "/v1/cmdb/preferences/ci-types"},
+		{http.MethodPost, "/v1/cmdb/projection/v1/batches"},
 	} {
 		routeCtx := chi.NewRouteContext()
 		if !r.Match(routeCtx, tc.method, tc.path) {

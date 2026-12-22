@@ -31,6 +31,7 @@ func testRouter(service string) http.Handler {
 			protected.Use(Middleware(service, testLogger()))
 			protected.Post("/v1/cmdb/ci/s", ok)
 			protected.Post("/v1/cmdb/instances", ok)
+			protected.Post("/v1/cmdb/projection/v1/batches", ok)
 			protected.Get("/v1/unregistered/route", ok)
 		})
 	})
@@ -66,6 +67,36 @@ func TestMiddlewareGatesMachineTokens(t *testing.T) {
 			claims: &auth.Claims{Kind: "api", Scopes: []string{"cmdb:read", "cmdb:write"}},
 			method: http.MethodPost,
 			path:   "/api/v1/cmdb/instances",
+			want:   http.StatusOK,
+		},
+		{
+			name:   "machine projection write with read and projection scopes is allowed",
+			claims: &auth.Claims{Kind: "api", Scopes: []string{"cmdb:read", "cmdb:projection"}},
+			method: http.MethodPost,
+			path:   "/api/v1/cmdb/projection/v1/batches",
+			want:   http.StatusOK,
+		},
+		{
+			name:   "machine projection write without projection scope is denied",
+			claims: &auth.Claims{Kind: "api", Scopes: []string{"cmdb:read", "cmdb:write"}},
+			method: http.MethodPost,
+			path:   "/api/v1/cmdb/projection/v1/batches",
+			want:   http.StatusForbidden,
+		},
+		{
+			name:   "machine projection write without read scope is denied",
+			claims: &auth.Claims{Kind: "api", Scopes: []string{"cmdb:projection"}},
+			method: http.MethodPost,
+			path:   "/api/v1/cmdb/projection/v1/batches",
+			want:   http.StatusForbidden,
+		},
+		{
+			// The middleware lets ordinary user tokens through; the projection
+			// handler itself refuses sessions that are not machine tokens.
+			name:   "ordinary user token passes through projection route",
+			claims: &auth.Claims{Role: "user"},
+			method: http.MethodPost,
+			path:   "/api/v1/cmdb/projection/v1/batches",
 			want:   http.StatusOK,
 		},
 		{

@@ -4,7 +4,7 @@ import "testing"
 
 func TestAPIScopesAddsCMDBWithoutChangingMCP(t *testing.T) {
 	mcp := Scopes()
-	for _, scope := range []string{"cmdb:read", "cmdb:write"} {
+	for _, scope := range []string{"cmdb:read", "cmdb:write", "cmdb:projection"} {
 		if contains(mcp, scope) {
 			t.Fatalf("MCP scopes must not contain %s", scope)
 		}
@@ -17,6 +17,9 @@ func TestAPIScopesAddsCMDBWithoutChangingMCP(t *testing.T) {
 	}
 	if !contains(ScopesFor(AudienceAPI), "cmdb:read") {
 		t.Fatal("API audience must include CMDB scopes")
+	}
+	if !contains(ScopesFor(AudienceAPI), "cmdb:projection") {
+		t.Fatal("API audience must include cmdb:projection")
 	}
 }
 

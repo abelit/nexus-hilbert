@@ -260,6 +260,48 @@ func TestRouterEmitsHTTPSpanAndFiltersProbes(t *testing.T) {
 	}
 }
 
+// The projection route accepts only machine tokens: no bearer is 401, an
+// ordinary user session is refused by the handler (403), and a machine token
+// carrying both required scopes reaches request validation (400 on an empty
+// batch) instead of being rejected by auth or authscope.
+func TestProjectionRouteIsMachineOnly(t *testing.T) {
+	app, signer := newTestApp(t)
+	path := "/api/v1/cmdb/projection/v1/batches"
+
+	if rec := request(t, app, http.MethodPost, path, "", `{}`); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("POST %s without token = %d %s, want 401", path, rec.Code, rec.Body.String())
+	}
+	if rec := request(t, app, http.MethodPost, path, tokenFor(t, signer, false), `{}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("POST %s with user token = %d %s, want 403", path, rec.Code, rec.Body.String())
+	}
+
+	missingScope, err := signer.SignAccess(auth.Claims{
+		Kind:    "api",
+		Role:    "api",
+		TokenID: "tok_missing",
+		Scopes:  []string{"cmdb:read"},
+	})
+	if err != nil {
+		t.Fatalf("sign missing-scope machine token: %v", err)
+	}
+	if rec := request(t, app, http.MethodPost, path, missingScope, `{}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("POST %s with machine token missing cmdb:projection = %d %s, want 403", path, rec.Code, rec.Body.String())
+	}
+
+	machine, err := signer.SignAccess(auth.Claims{
+		Kind:    "api",
+		Role:    "api",
+		TokenID: "tok_1",
+		Scopes:  []string{"cmdb:read", "cmdb:projection"},
+	})
+	if err != nil {
+		t.Fatalf("sign machine token: %v", err)
+	}
+	if rec := request(t, app, http.MethodPost, path, machine, `{}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("POST %s with machine token = %d %s, want 400", path, rec.Code, rec.Body.String())
+	}
+}
+
 func TestRunHealthcheckProbesTheLocalServer(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/healthz" {

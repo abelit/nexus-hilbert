@@ -38,8 +38,8 @@ var managerReadDeniedSubstrings = []string{
 }
 
 // cmdbMachineWrites is the reviewed write surface for CMDB machine tokens. It
-// is limited to instance and relation changes; discovery, IPAM/DCIM, imports,
-// rollbacks and schema management stay console-only.
+// is limited to instance, relation and projection batch changes; discovery,
+// IPAM/DCIM, imports, rollbacks and schema management stay console-only.
 var cmdbMachineWrites = map[string]bool{
 	"POST /v1/cmdb/instances":                       true,
 	"PUT /v1/cmdb/instances":                        true,
@@ -49,6 +49,7 @@ var cmdbMachineWrites = map[string]bool{
 	"POST /v1/cmdb/ci-relations/{first}/{second}":   true,
 	"DELETE /v1/cmdb/ci-relations/{first}/{second}": true,
 	"DELETE /v1/cmdb/ci-relations/{id}":             true,
+	"POST /v1/cmdb/projection/v1/batches":           true,
 }
 
 // MachineCallable reports whether a machine token may call op. Reads are
