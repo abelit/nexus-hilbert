@@ -14,11 +14,13 @@ import (
 
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	projectionmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/projection"
 	valuemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 )
 
 // Migrate registers the CI-side schema: the CI row, the relation edge, the
-// history tables, and the EAV value/choice tables.
+// history tables, the EAV value/choice tables, and the RFC-012 projection
+// identity and ledger tables.
 //
 // Ordering matters only for readability — AutoMigrate is per-table and
 // CMDB declares no database-level foreign keys (see MigrateCI for why), so
@@ -63,6 +65,11 @@ func Migrate(db *gorm.DB) error {
 		&valuemodel.ChoiceInt{},
 		&valuemodel.ChoiceFloat{},
 		&valuemodel.ChoiceText{},
+		// RFC-012 infrastructure projection: the external identity map and the
+		// append-only batch/item ledger.
+		&projectionmodel.ExternalIdentity{},
+		&projectionmodel.Batch{},
+		&projectionmodel.Item{},
 	); err != nil {
 		return err
 	}

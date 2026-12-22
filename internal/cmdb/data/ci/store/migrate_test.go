@@ -13,6 +13,7 @@ import (
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
+	projectionmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/projection"
 	valuemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 )
 
@@ -55,6 +56,9 @@ func TestMigrateCreatesTheCMDBTableSet(t *testing.T) {
 		"c_value_index_integers", "c_value_index_floats", "c_value_index_texts",
 		"c_value_index_datetime", "c_value_texts", "c_value_json",
 		"c_choice_integers", "c_choice_floats", "c_choice_texts",
+		// RFC-012 infrastructure projection: external identity map and the
+		// projection batch/item ledger.
+		"c_ci_external_identities", "c_ci_projection_batches", "c_ci_projection_items",
 	}
 	for _, table := range want {
 		if !db.Migrator().HasTable(table) {
@@ -196,6 +200,7 @@ func TestIndexNamesAreGloballyUnique(t *testing.T) {
 		&valuemodel.ValueIndexText{}, &valuemodel.ValueIndexDateTime{},
 		&valuemodel.ValueText{}, &valuemodel.ValueJSON{},
 		&valuemodel.ChoiceInt{}, &valuemodel.ChoiceFloat{}, &valuemodel.ChoiceText{},
+		&projectionmodel.ExternalIdentity{}, &projectionmodel.Batch{}, &projectionmodel.Item{},
 	}
 
 	db := newTestDB(t)
