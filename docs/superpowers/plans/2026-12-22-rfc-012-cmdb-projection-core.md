@@ -57,7 +57,7 @@
 
 在 `citype/store/migrate_test.go` 增加 `TestMigrateBackfillsBindingOwnership`：创建带 `CITypeAttribute` 的旧行（ownership 为空字符串或先不写该列再 AutoMigrate 模拟旧库），执行 `Migrate` 后断言 `ownership == "curated"`。
 
-在 `citype/store/binding_test.go` 增加 `TestUpdateBindingsPersistsOwnership`：调用 `UpdateBindings(ctx, BindingsUpdateSpec{Changes: []BindingChange{{AttrID: id, Ownership: ptr("source_owned")}}})` 后，重新读取绑定断言 `Ownership == "source_owned"`；传入 `"bogus"` 返回错误且不修改行。
+在 `citype/store/binding_test.go` 增加 `TestUpdateBindingsPersistsOwnership`：调用 `UpdateBindings(ctx, BindingsUpdateSpec{Changes: []BindingChange{{AttrID: id, Ownership: ptr("source_owned")}}})` 后，重新读取绑定断言 `Ownership == "source_owned"`。在 `biz/citype/usecase_binding_test.go` 增加 `TestUpdateBindingsRejectsUnknownOwnership`：usecase 传入 `"bogus"` 返回错误且不调用仓储写入。
 
 - [ ] **Step 2: 运行测试确认失败**
 
