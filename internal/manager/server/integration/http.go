@@ -49,7 +49,7 @@ type URLProbe interface {
 
 // WebSearchProbe is the narrow surface for the web_search test endpoint.
 // The implementation typically runs a 1-result probe against whichever
-// provider is currently configured (SearXNG / Tavily / Brave) and
+// provider is currently configured (SearXNG / Tavily / Brave / DeepSeek) and
 // reports the provider name + a sample title back to the SPA so the
 // operator sees a tangible signal that the wiring works.
 type WebSearchProbe interface {
@@ -583,7 +583,7 @@ func (h *Handler) testLoki(w http.ResponseWriter, r *http.Request) {
 }
 
 // testWebSearch runs a 1-result probe against the currently selected
-// web search provider (SearXNG / Tavily / Brave). Response includes
+// web search provider (SearXNG / Tavily / Brave / DeepSeek). Response includes
 // the provider name + a sample title so operators see tangible
 // confirmation the wiring is good. SearXNG-unreachable / missing-key
 // failures bubble up as 502 with the provider's reason intact.

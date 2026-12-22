@@ -117,6 +117,8 @@ message ValidateTempoConfigurationResponse {
 // websearch settings also accept fallback_provider (empty disables fallback),
 // searxng_engines (comma-separated names), request_timeout_seconds (2..60),
 // and total_timeout_seconds (5..120). Fallback requires explicit admin selection.
+// provider and fallback_provider accept searxng, tavily, brave, or deepseek.
+// deepseek_base_url defaults to https://api.deepseek.com.
 message ValidateWebSearchConfigurationRequest {
     string provider = 1 [json_name = "provider"];
     string searxng_url = 2 [json_name = "searxng_url"];
@@ -126,6 +128,8 @@ message ValidateWebSearchConfigurationRequest {
     string searxng_engines = 6 [json_name = "searxng_engines"];
     string request_timeout_seconds = 7 [json_name = "request_timeout_seconds"];
     string total_timeout_seconds = 8 [json_name = "total_timeout_seconds"];
+    string deepseek_api_key = 9 [json_name = "deepseek_api_key"];
+    string deepseek_base_url = 10 [json_name = "deepseek_base_url"];
 }
 
 message ValidateWebSearchConfigurationResponse {
@@ -143,6 +147,8 @@ message ValidateAndSaveWebSearchConfigurationRequest {
     string searxng_engines = 6 [json_name = "searxng_engines"];
     string request_timeout_seconds = 7 [json_name = "request_timeout_seconds"];
     string total_timeout_seconds = 8 [json_name = "total_timeout_seconds"];
+    string deepseek_api_key = 9 [json_name = "deepseek_api_key"];
+    string deepseek_base_url = 10 [json_name = "deepseek_base_url"];
 }
 
 message ValidateAndSaveWebSearchConfigurationResponse {

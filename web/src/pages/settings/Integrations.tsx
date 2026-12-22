@@ -1995,11 +1995,12 @@ function PluginCountLine({ label, count }: { label: string; count: number | null
 // ---------- WebSearch (multi-provider) card ----------------------
 //
 // Backs the manager-scoped `web_search` skill. The skill dispatches to
-// one of three providers; the operator picks via radio:
+// one of four providers; the operator picks via radio:
 //
 //   - SearXNG (default, self-hosted, zero-key, runs in docker-compose)
 //   - Tavily  (commercial, 1k/月 free tier, returns auto-answer too)
 //   - Brave Search (commercial, 2k/月 free tier, links only)
+//   - DeepSeek Search API (Bearer API key, billed per successful request)
 //
 // Per-provider fields are shown contextually so the form doesn't ask
 // the operator for irrelevant credentials. The 测试连接 button issues
@@ -2010,10 +2011,12 @@ type WebSearchForm = {
   searxng_engines: string;
   request_timeout_seconds: string;
   total_timeout_seconds: string;
-  provider: string; // "searxng" | "tavily" | "brave"
+  provider: string; // "searxng" | "tavily" | "brave" | "deepseek"
   searxng_url: string;
   tavily_api_key: string;
   brave_api_key: string;
+  deepseek_api_key: string;
+  deepseek_base_url: string;
 };
 
 const WEBSEARCH_KEYS: (keyof WebSearchForm)[] = [
@@ -2022,10 +2025,13 @@ const WEBSEARCH_KEYS: (keyof WebSearchForm)[] = [
   'searxng_url',
   'tavily_api_key',
   'brave_api_key',
+  'deepseek_api_key',
+  'deepseek_base_url',
 ];
 const WEBSEARCH_SENSITIVE: Set<keyof WebSearchForm> = new Set([
   'tavily_api_key',
   'brave_api_key',
+  'deepseek_api_key',
 ]);
 const emptyWebSearchForm: WebSearchForm = {
   fallback_provider: '',
@@ -2036,6 +2042,8 @@ const emptyWebSearchForm: WebSearchForm = {
   searxng_url: 'http://searxng:8080',
   tavily_api_key: '',
   brave_api_key: '',
+  deepseek_api_key: '',
+  deepseek_base_url: 'https://api.deepseek.com',
 };
 
 function WebSearchCard() {
@@ -2087,6 +2095,7 @@ function WebSearchCard() {
       // back to the default so the radio renders something selected.
       if (!next.provider) next.provider = 'searxng';
       if (!next.searxng_url) next.searxng_url = 'http://searxng:8080';
+      if (!next.deepseek_base_url) next.deepseek_base_url = 'https://api.deepseek.com';
       setServer(next);
       setDraft(next);
       setRevealed({});
@@ -2157,6 +2166,10 @@ function WebSearchCard() {
         return server.brave_api_key
           ? tr('已选 Brave · key 已配置', 'Using Brave · key configured')
           : tr('已选 Brave · 缺 key — AI 调用会返回 skipped_reason', 'Using Brave · key missing — AI calls will return skipped_reason');
+      case 'deepseek':
+        return server.deepseek_api_key
+          ? tr('已选 DeepSeek · key 已配置', 'Using DeepSeek · key configured')
+          : tr('已选 DeepSeek · 缺 key — AI 调用会返回 skipped_reason', 'Using DeepSeek · key missing — AI calls will return skipped_reason');
       default:
         return '';
     }
@@ -2171,8 +2184,8 @@ function WebSearchCard() {
       <p className="mb-4 text-[11px] text-zinc-500">
         {tr('AI agent 的 ', 'The AI agent\'s ')}<code className="font-mono text-zinc-400">web_search</code>
         {tr(
-          ' 技能可走三种 provider，默认走 SearXNG（自托管聚合搜索，零 key 零额度）。切换到 Tavily / Brave 需要在对应平台注册 API key。无论选哪个，技能调用方式一致；只有响应里 ',
-          ' skill supports three providers; defaults to SearXNG (self-hosted aggregator, no key, no quota). Switching to Tavily / Brave needs an API key from the corresponding platform. The skill call shape is identical — only the response\'s ',
+          ' 技能可走四种 provider，默认走 SearXNG（自托管聚合搜索，零 key 零额度）。切换到 Tavily / Brave / DeepSeek 需要在对应平台配置凭证。无论选哪个，技能调用方式一致；只有响应里 ',
+          ' skill supports four providers; defaults to SearXNG (self-hosted aggregator, no key, no quota). Switching to Tavily / Brave / DeepSeek requires credentials from the corresponding platform. The skill call shape is identical — only the response\'s ',
         )}<code className="font-mono text-zinc-400">provider</code>{tr(' 字段不同。', ' field differs.')}
       </p>
 
@@ -2189,6 +2202,7 @@ function WebSearchCard() {
               <option value="searxng">SearXNG</option>
               <option value="tavily">Tavily</option>
               <option value="brave">Brave</option>
+              <option value="deepseek">DeepSeek</option>
             </Select>
             <p className="text-xs text-zinc-500">{tr('主来源失败或返回空结果时，最多向所选备用来源查询一次。查询内容会发送给该来源；API 服务需要先配置密钥。测试会分别验证主备来源。', 'If the primary fails or returns no results, query the selected backup at most once. Queries are sent to this provider; API providers require a configured key. Testing verifies both providers.')}</p>
             <PromField label={tr('单来源超时（秒）', 'Per-provider timeout (seconds)')} hint={tr('2–60 秒，默认 20 秒', '2–60 seconds; default 20')} value={draft.request_timeout_seconds} onChange={(v) => update('request_timeout_seconds', v)} />
@@ -2285,6 +2299,49 @@ function WebSearchCard() {
               value={draft.brave_api_key}
               onChange={(v) => update('brave_api_key', v)}
               placeholder="BSA..."
+            />
+          </ProviderBlock>
+
+          <ProviderBlock
+            id="deepseek"
+            label="DeepSeek"
+            badge={tr('需 API key · 按成功请求计费', 'API key required · billed per successful request')}
+            checked={draft.provider === 'deepseek'}
+            expanded={draft.fallback_provider === 'deepseek'}
+            onSelect={() => update('provider', 'deepseek')}
+            description={
+              <>
+                {tr('使用 DeepSeek 官方 Search API（', 'Uses the official DeepSeek Search API (')}
+                <a
+                  href="https://api-docs.deepseek.com/zh-cn/guides/search/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-emerald-400 hover:text-emerald-300"
+                >
+                  /v1/tools/search
+                </a>
+                {tr('），复用 platform.deepseek.com 的 API key，按成功请求次数计费。', '), using an API key from platform.deepseek.com and billed per successful request.')}
+              </>
+            }
+          >
+            <PromField
+              label="DeepSeek API Key"
+              hint={tr('sk-... 形式；与 DeepSeek 模型 API key 相同', 'Format: sk-...; same key as the DeepSeek model API')}
+              sensitive
+              revealed={!!revealed.deepseek_api_key}
+              onToggleReveal={() =>
+                setRevealed((r) => ({ ...r, deepseek_api_key: !r.deepseek_api_key }))
+              }
+              value={draft.deepseek_api_key}
+              onChange={(v) => update('deepseek_api_key', v)}
+              placeholder="sk-..."
+            />
+            <PromField
+              label="DeepSeek Base URL"
+              hint={tr('默认 https://api.deepseek.com；自定义代理可改为其它地址', 'Default https://api.deepseek.com; change for a custom proxy')}
+              value={draft.deepseek_base_url}
+              onChange={(v) => update('deepseek_base_url', v)}
+              placeholder="https://api.deepseek.com"
             />
           </ProviderBlock>
         </div>

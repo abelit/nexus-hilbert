@@ -157,6 +157,8 @@ type WebSearchProbeInput struct {
 	SearxngURL            string `json:"searxng_url"`
 	TavilyAPIKey          string `json:"tavily_api_key"`
 	BraveAPIKey           string `json:"brave_api_key"`
+	DeepSeekAPIKey        string `json:"deepseek_api_key"`
+	DeepSeekBaseURL       string `json:"deepseek_base_url"`
 	FallbackProvider      string `json:"fallback_provider"`
 	SearxngEngines        string `json:"searxng_engines"`
 	RequestTimeoutSeconds string `json:"request_timeout_seconds"`
@@ -179,6 +181,7 @@ func (p *WebSearchProbe) Probe(ctx context.Context) (string, string, error) {
 	return p.ProbeConfiguration(ctx, WebSearchProbeInput{
 		Provider: p.resolver.Provider(ctx), SearxngURL: p.resolver.SearxngURL(ctx),
 		TavilyAPIKey: p.resolver.TavilyAPIKey(ctx), BraveAPIKey: p.resolver.BraveAPIKey(ctx),
+		DeepSeekAPIKey: p.resolver.DeepSeekAPIKey(ctx), DeepSeekBaseURL: p.resolver.DeepSeekBaseURL(ctx),
 		FallbackProvider: p.resolver.FallbackProvider(ctx), SearxngEngines: p.resolver.SearxngEngines(ctx),
 	})
 }
@@ -190,6 +193,7 @@ func (p *WebSearchProbe) ProbeConfiguration(ctx context.Context, in WebSearchPro
 	for key, value := range map[string]string{
 		model.KeyWebSearchProvider: in.Provider, model.KeyWebSearchFallbackProvider: in.FallbackProvider,
 		model.KeySearxngEngines: in.SearxngEngines, model.KeyWebSearchRequestTimeout: in.RequestTimeoutSeconds, model.KeyWebSearchTotalTimeout: in.TotalTimeoutSeconds,
+		model.KeyDeepSeekSearchBaseURL: in.DeepSeekBaseURL,
 	} {
 		if err := validateWebSearchSetting(key, value); err != nil {
 			return "", "", err
@@ -216,6 +220,8 @@ func (p *WebSearchProbe) ProbeConfiguration(ctx context.Context, in WebSearchPro
 			return p.probeTavily(cctx, in.TavilyAPIKey)
 		case model.ProviderBrave:
 			return p.probeBrave(cctx, in.BraveAPIKey)
+		case model.ProviderDeepSeek:
+			return p.probeDeepSeek(cctx, in.DeepSeekAPIKey, in.DeepSeekBaseURL)
 		default:
 			return "", "", fmt.Errorf("unsupported web search provider %q", name)
 		}
@@ -385,6 +391,65 @@ func (p *WebSearchProbe) probeBrave(ctx context.Context, rawAPIKey string) (stri
 	return model.ProviderBrave, sample, nil
 }
 
+func (p *WebSearchProbe) probeDeepSeek(ctx context.Context, rawAPIKey, rawBaseURL string) (string, string, error) {
+	apiKey := strings.TrimSpace(rawAPIKey)
+	if apiKey == "" {
+		return model.ProviderDeepSeek, "", fmt.Errorf("deepseek api key not configured")
+	}
+	base := strings.TrimRight(strings.TrimSpace(rawBaseURL), "/")
+	if base == "" {
+		base = model.DefaultDeepSeekSearchBaseURL
+	}
+	if err := validateLLMBaseURL(base); err != nil {
+		return model.ProviderDeepSeek, "", fmt.Errorf("deepseek base url: %w", err)
+	}
+	endpoint := base + "/v1/tools/search"
+	if strings.HasSuffix(base, "/v1") {
+		endpoint = base + "/tools/search"
+	}
+	body, _ := json.Marshal(map[string]any{
+		"query":        "Kubernetes",
+		"count":        1,
+		"need_content": false,
+	})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(string(body)))
+	if err != nil {
+		return model.ProviderDeepSeek, "", err
+	}
+	req.Header.Set("Authorization", "Bearer "+apiKey)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+	resp, err := newHTTPClient(0, false).Do(req)
+	if err != nil {
+		return model.ProviderDeepSeek, "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return model.ProviderDeepSeek, "", fmt.Errorf("search provider returned HTTP %d", resp.StatusCode)
+	}
+	var out struct {
+		Results []struct {
+			Title string `json:"title"`
+			URL   string `json:"url"`
+		} `json:"results"`
+	}
+	buf, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err := json.Unmarshal(buf, &out); err != nil {
+		return model.ProviderDeepSeek, "", err
+	}
+	sample := ""
+	for _, result := range out.Results {
+		if validProbeResult(result.Title, result.URL) {
+			sample = result.Title
+			break
+		}
+	}
+	if sample == "" {
+		return "", "", fmt.Errorf("search probe returned no usable links")
+	}
+	return model.ProviderDeepSeek, sample, nil
+}
+
 // newHTTPClient is a small helper for the probe's outbound calls. Kept
 // local so probeReadyEndpoint's tighter shape isn't disturbed.
 func newHTTPClient(timeout time.Duration, insecure bool) *http.Client {
@@ -478,6 +543,8 @@ func (p *WebSearchProbe) ValidateAndSaveConfiguration(ctx context.Context, in We
 		{Category: model.CategoryWebSearch, Key: model.KeyWebSearchTotalTimeout, Value: in.TotalTimeoutSeconds},
 		{Category: model.CategoryWebSearch, Key: model.KeyTavilyAPIKey, Value: in.TavilyAPIKey, Sensitive: true},
 		{Category: model.CategoryWebSearch, Key: model.KeyBraveAPIKey, Value: in.BraveAPIKey, Sensitive: true},
+		{Category: model.CategoryWebSearch, Key: model.KeyDeepSeekSearchAPIKey, Value: in.DeepSeekAPIKey, Sensitive: true},
+		{Category: model.CategoryWebSearch, Key: model.KeyDeepSeekSearchBaseURL, Value: in.DeepSeekBaseURL},
 	}
 	if err := p.resolver.svc.SetBatch(ctx, rows); err != nil {
 		return provider, "", fmt.Errorf("save search configuration: %w", err)

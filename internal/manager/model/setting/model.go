@@ -298,28 +298,37 @@ const (
 //     requires KeyTavilyAPIKey.
 //   - "brave": commercial search API with 2000 free calls/month;
 //     requires KeyBraveAPIKey.
+//   - "deepseek": DeepSeek Search API (POST /v1/tools/search), same API key
+//     as the DeepSeek platform; requires KeyDeepSeekSearchAPIKey.
 //
 // Empty / unset provider falls through to "searxng" (the zero-config
-// baseline). Tavily / Brave are opt-in via UI.
+// baseline). Tavily / Brave / DeepSeek are opt-in via UI.
 const (
 	KeyWebSearchFallbackProvider = "fallback_provider"
 	KeySearxngEngines            = "searxng_engines"
 	KeyWebSearchRequestTimeout   = "request_timeout_seconds"
 	KeyWebSearchTotalTimeout     = "total_timeout_seconds"
-	KeyWebSearchProvider         = "provider"       // "searxng" | "tavily" | "brave"
-	KeySearxngURL                = "searxng_url"    // e.g. http://searxng:8080 (default)
-	KeyTavilyAPIKey              = "tavily_api_key" // sensitive — Tavily Search API key
-	KeyBraveAPIKey               = "brave_api_key"  // sensitive — Brave Search API key
+	KeyWebSearchProvider         = "provider"          // "searxng" | "tavily" | "brave" | "deepseek"
+	KeySearxngURL                = "searxng_url"       // e.g. http://searxng:8080 (default)
+	KeyTavilyAPIKey              = "tavily_api_key"    // sensitive — Tavily Search API key
+	KeyBraveAPIKey               = "brave_api_key"     // sensitive — Brave Search API key
+	KeyDeepSeekSearchAPIKey      = "deepseek_api_key"  // sensitive — DeepSeek Search API key
+	KeyDeepSeekSearchBaseURL     = "deepseek_base_url" // default https://api.deepseek.com
 )
 
 // WebSearch provider names, exported as constants so callers don't pass
 // raw strings. Comparisons inside the skill are case-insensitive but the
 // canonical wire form is lowercase.
 const (
-	ProviderSearxng = "searxng"
-	ProviderTavily  = "tavily"
-	ProviderBrave   = "brave"
+	ProviderSearxng  = "searxng"
+	ProviderTavily   = "tavily"
+	ProviderBrave    = "brave"
+	ProviderDeepSeek = "deepseek"
 )
+
+// DefaultDeepSeekSearchBaseURL is the public DeepSeek API origin used when
+// the operator leaves websearch.deepseek_base_url empty.
+const DefaultDeepSeekSearchBaseURL = "https://api.deepseek.com"
 
 // DefaultSearxngURL is the docker-internal URL the embedded SearXNG
 // service answers on. Used as a fallback when the operator hasn't

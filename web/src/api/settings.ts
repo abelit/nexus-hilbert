@@ -150,6 +150,8 @@ export type WebSearchConfigurationProbeInput = {
   searxng_url: string;
   tavily_api_key: string;
   brave_api_key: string;
+  deepseek_api_key: string;
+  deepseek_base_url: string;
 };
 
 export function testWebSearchConnection(input: WebSearchConfigurationProbeInput): Promise<WebSearchProbeResult> {

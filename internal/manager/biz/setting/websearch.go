@@ -67,6 +67,8 @@ func (r *WebSearchResolver) Provider(ctx context.Context) string {
 		return model.ProviderTavily
 	case model.ProviderBrave:
 		return model.ProviderBrave
+	case model.ProviderDeepSeek:
+		return model.ProviderDeepSeek
 	}
 	// Inferred default: SearXNG always wins when no explicit choice has
 	// been made — it's the zero-config baseline that always works in
@@ -97,10 +99,24 @@ func (r *WebSearchResolver) BraveAPIKey(ctx context.Context) string {
 	return r.get(ctx, model.KeyBraveAPIKey)
 }
 
+// DeepSeekAPIKey returns the trimmed DeepSeek Search API key. "" when unset.
+func (r *WebSearchResolver) DeepSeekAPIKey(ctx context.Context) string {
+	return r.get(ctx, model.KeyDeepSeekSearchAPIKey)
+}
+
+// DeepSeekBaseURL returns the configured DeepSeek API origin without a
+// trailing slash. Empty falls back to the public endpoint.
+func (r *WebSearchResolver) DeepSeekBaseURL(ctx context.Context) string {
+	if v := r.get(ctx, model.KeyDeepSeekSearchBaseURL); v != "" {
+		return strings.TrimRight(v, "/")
+	}
+	return model.DefaultDeepSeekSearchBaseURL
+}
+
 // Fallback is opt-in; merely storing an API key does not authorize queries.
 func (r *WebSearchResolver) FallbackProvider(ctx context.Context) string {
 	v := r.get(ctx, model.KeyWebSearchFallbackProvider)
-	if v == model.ProviderSearxng || v == model.ProviderTavily || v == model.ProviderBrave {
+	if v == model.ProviderSearxng || v == model.ProviderTavily || v == model.ProviderBrave || v == model.ProviderDeepSeek {
 		return v
 	}
 	return ""
@@ -121,8 +137,14 @@ func (r *WebSearchResolver) SearchTimeouts(ctx context.Context) (time.Duration, 
 func validateWebSearchSetting(key, value string) error {
 	switch key {
 	case model.KeyWebSearchProvider, model.KeyWebSearchFallbackProvider:
-		if value != "" && value != model.ProviderSearxng && value != model.ProviderTavily && value != model.ProviderBrave {
+		if value != "" && value != model.ProviderSearxng && value != model.ProviderTavily && value != model.ProviderBrave && value != model.ProviderDeepSeek {
 			return fmt.Errorf("%w: unsupported search provider", errs.ErrInvalid)
+		}
+	case model.KeyDeepSeekSearchBaseURL:
+		if value != "" {
+			if err := validateLLMBaseURL(value); err != nil {
+				return fmt.Errorf("%w: deepseek base url: %v", errs.ErrInvalid, err)
+			}
 		}
 	case model.KeySearxngEngines:
 		if len(value) > 200 {
