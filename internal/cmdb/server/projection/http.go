@@ -16,6 +16,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
@@ -49,11 +50,13 @@ func NewHandler(uc Service) *Handler { return &Handler{uc: uc} }
 //
 // Request: a JSON object with batch_id, source_system, optional source_revision,
 // RFC3339 observed_at, dry_run, and items[] of
-// {item_key, entity_type, source_id, model, values}. Bodies are capped at 4 MiB.
-// Response: 200 with the ProjectionBatchResult JSON (batch header, per-item
-// status/reason/ci_id/changes, and aggregated counts). Malformed input and
-// validation failures return 400, batch conflicts 409, in the CMDB
-// {error, code} envelope.
+// {item_key, entity_type, source_id, model, values}. Bodies are capped at 4 MiB
+// and unknown fields are rejected so a misspelled control such as dryRun cannot
+// silently become dry_run=false.
+// Response: 200 with {batch_id, source_system, source_revision, dry_run, items,
+// counts}; each item carries item_key, entity_type, source_id, status, reason,
+// ci_id and changes[] of {attr_id, old, new}. Malformed input and validation
+// failures return 400, batch conflicts 409, in the CMDB {error, code} envelope.
 //
 // The route is mounted in the protected CMDB group: auth.Middleware verifies
 // the JWT and authscope.Middleware enforces the machine catalog and scopes.
@@ -132,15 +135,78 @@ func (h *Handler) applyBatch(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, fmt.Errorf("cmdb projection: apply batch returned no result"))
 		return
 	}
-	writeJSON(w, http.StatusOK, res)
+	writeJSON(w, http.StatusOK, toBatchResponse(res))
 }
 
-// decodeBatch reads one JSON object within the body limit. Numbers stay exact
-// as json.Number so 64-bit values survive into the value layer.
+// batchResponse is the wire shape of a projection batch result. It mirrors
+// cibiz.ProjectionBatchResult but translates Change to the public change
+// summary: cibiz.Change is the ledger and persistence shape, carrying internal
+// fields and Go field names that do not belong in the public machine API.
+type batchResponse struct {
+	BatchID        string                 `json:"batch_id"`
+	SourceSystem   string                 `json:"source_system"`
+	SourceRevision string                 `json:"source_revision"`
+	DryRun         bool                   `json:"dry_run"`
+	Items          []itemResponse         `json:"items"`
+	Counts         cibiz.ProjectionCounts `json:"counts"`
+}
+
+type itemResponse struct {
+	ItemKey    string           `json:"item_key"`
+	EntityType string           `json:"entity_type"`
+	SourceID   string           `json:"source_id"`
+	Status     string           `json:"status"`
+	Reason     string           `json:"reason"`
+	CIID       *model.ID        `json:"ci_id"`
+	Changes    []changeResponse `json:"changes"`
+}
+
+// changeResponse is the public summary of one attribute-level change: which
+// attribute changed and its previous and new value. Absent values are omitted
+// (a create has no old value; a clear has no new value), matching the existing
+// CMDB write response.
+type changeResponse struct {
+	AttrID model.ID `json:"attr_id"`
+	Old    any      `json:"old,omitempty"`
+	New    any      `json:"new,omitempty"`
+}
+
+func toBatchResponse(res *cibiz.ProjectionBatchResult) batchResponse {
+	items := make([]itemResponse, 0, len(res.Items))
+	for _, item := range res.Items {
+		changes := make([]changeResponse, 0, len(item.Changes))
+		for _, chg := range item.Changes {
+			changes = append(changes, changeResponse{AttrID: chg.AttrID, Old: chg.Old, New: chg.New})
+		}
+		items = append(items, itemResponse{
+			ItemKey:    item.ItemKey,
+			EntityType: item.EntityType,
+			SourceID:   item.SourceID,
+			Status:     item.Status,
+			Reason:     item.Reason,
+			CIID:       item.CIID,
+			Changes:    changes,
+		})
+	}
+	return batchResponse{
+		BatchID:        res.BatchID,
+		SourceSystem:   res.SourceSystem,
+		SourceRevision: res.SourceRevision,
+		DryRun:         res.DryRun,
+		Items:          items,
+		Counts:         res.Counts,
+	}
+}
+
+// decodeBatch reads one JSON object within the body limit. Unknown fields are
+// rejected so a safety-control typo such as "dryRun" cannot silently decode as
+// dry_run=false and apply real writes. Numbers stay exact as json.Number so
+// 64-bit values survive into the value layer.
 func decodeBatch(w http.ResponseWriter, r *http.Request) (*batchRequest, error) {
 	var req batchRequest
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBatchBody))
 	dec.UseNumber()
+	dec.DisallowUnknownFields()
 	if err := dec.Decode(&req); err != nil {
 		return nil, fmt.Errorf("%w: malformed JSON body", errs.ErrInvalid)
 	}

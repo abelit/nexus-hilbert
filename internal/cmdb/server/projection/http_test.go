@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -143,7 +144,10 @@ func TestApplyBatchDecodesRequestAndReturnsResult(t *testing.T) {
 			Status:     string(cibiz.ProjectionStatusApplied),
 			Reason:     "",
 			CIID:       &ciID,
-			Changes:    []cibiz.Change{{AttrID: 5, New: "core-1"}},
+			Changes: []cibiz.Change{
+				{CIID: 42, TypeID: 9, AttrID: 5, Operate: model.OperateUpdate, Old: "core-0", New: "core-1", IsDynamic: true, RecordID: 77},
+				{CIID: 42, TypeID: 9, AttrID: 6, Operate: model.OperateAdd, New: true},
+			},
 		}},
 		Counts: cibiz.ProjectionCounts{Total: 1, Applied: 1},
 	}}
@@ -227,7 +231,43 @@ func TestApplyBatchDecodesRequestAndReturnsResult(t *testing.T) {
 		}
 	}
 
-	var decoded cibiz.ProjectionBatchResult
+	// The changes entries are the public change summary, not the internal
+	// ledger Change shape: only snake_case attr_id/old/new may appear.
+	var changesRaw []map[string]json.RawMessage
+	if err := json.Unmarshal(itemRaw[0]["changes"], &changesRaw); err != nil || len(changesRaw) != 2 {
+		t.Fatalf("changes JSON = %s (err %v), want two changes", itemRaw[0]["changes"], err)
+	}
+	wantChangeKeys := [][]string{
+		{"attr_id", "old", "new"},
+		{"attr_id", "new"},
+	}
+	for i, chg := range changesRaw {
+		if len(chg) != len(wantChangeKeys[i]) {
+			t.Fatalf("change[%d] keys = %v, want %v (raw: %s)", i, mapKeys(chg), wantChangeKeys[i], itemRaw[0]["changes"])
+		}
+		for _, key := range wantChangeKeys[i] {
+			if _, ok := chg[key]; !ok {
+				t.Fatalf("change[%d] missing key %q: %s", i, key, itemRaw[0]["changes"])
+			}
+		}
+	}
+	var firstChange struct {
+		AttrID model.ID `json:"attr_id"`
+		Old    string   `json:"old"`
+		New    string   `json:"new"`
+	}
+	firstChangeRaw, err := json.Marshal(changesRaw[0])
+	if err != nil {
+		t.Fatalf("encode first change: %v", err)
+	}
+	if err := json.Unmarshal(firstChangeRaw, &firstChange); err != nil {
+		t.Fatalf("decode first change: %v", err)
+	}
+	if firstChange.AttrID != 5 || firstChange.Old != "core-0" || firstChange.New != "core-1" {
+		t.Fatalf("first change = %+v", firstChange)
+	}
+
+	var decoded batchResponse
 	if err := json.Unmarshal(rec.Body.Bytes(), &decoded); err != nil {
 		t.Fatalf("decode result: %v", err)
 	}
@@ -248,9 +288,24 @@ func TestApplyBatchDecodesRequestAndReturnsResult(t *testing.T) {
 	if item.CIID == nil || *item.CIID != ciID {
 		t.Fatalf("decoded ci_id = %v, want %d", item.CIID, ciID)
 	}
-	if len(item.Changes) != 1 || item.Changes[0].AttrID != 5 || item.Changes[0].New != "core-1" {
-		t.Fatalf("decoded changes = %+v", item.Changes)
+	if len(item.Changes) != 2 {
+		t.Fatalf("decoded changes = %+v, want 2", item.Changes)
 	}
+	if item.Changes[0].AttrID != 5 || item.Changes[0].Old != "core-0" || item.Changes[0].New != "core-1" {
+		t.Fatalf("decoded first change = %+v", item.Changes[0])
+	}
+	if item.Changes[1].AttrID != 6 || item.Changes[1].Old != nil || item.Changes[1].New != true {
+		t.Fatalf("decoded second change = %+v", item.Changes[1])
+	}
+}
+
+func mapKeys(m map[string]json.RawMessage) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
 }
 
 func TestApplyBatchFallsBackToEmailForActor(t *testing.T) {
@@ -276,6 +331,14 @@ func TestApplyBatchRejectsMalformedBody(t *testing.T) {
 		{name: "bad observed_at", body: `{"batch_id":"batch-1","source_system":"cmdb-sync","observed_at":"2026-12-22 10:30:00","items":[]}`},
 		{name: "missing observed_at", body: `{"batch_id":"batch-1","source_system":"cmdb-sync","items":[]}`},
 		{name: "trailing garbage", body: validBatchBody + `{"extra":true}`},
+		{
+			name: "unknown top-level field",
+			body: `{"batch_id":"batch-1","source_system":"cmdb-sync","observed_at":"2026-12-22T10:00:00Z","dryRun":true,"items":[]}`,
+		},
+		{
+			name: "unknown item field",
+			body: `{"batch_id":"batch-1","source_system":"cmdb-sync","observed_at":"2026-12-22T10:00:00Z","items":[{"item_key":"device:d1","entity_type":"device","source_id":"d1","model":"switch","hostname":"core-1"}]}`,
+		},
 		{name: "oversized body", body: oversized},
 	}
 	for _, tc := range cases {
