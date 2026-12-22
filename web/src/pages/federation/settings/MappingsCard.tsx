@@ -130,8 +130,8 @@ export function MappingsCard({ kind }: { kind: FederationKind }) {
           }
         />
       ) : (
-        <div className="og-resource-table" data-variant="quiet">
-          <table className="w-full text-xs">
+        <div className="og-resource-table overflow-x-auto" data-variant="quiet">
+          <table className="w-full min-w-[640px] text-xs">
             <thead>
               <tr>
                 <th>{tr('CI 类型', 'CI type')}</th>
@@ -148,7 +148,7 @@ export function MappingsCard({ kind }: { kind: FederationKind }) {
                   <td className="text-text-muted">{connectionName(mapping.connection_id)}</td>
                   <td className="text-text-muted">{mapping.field_mapping.length} {tr('条', 'rows')}</td>
                   <td>{mapping.enabled ? <Chip tone="success">{tr('启用', 'On')}</Chip> : <Chip>{tr('停用', 'Off')}</Chip>}</td>
-                  <td className="text-right">
+                  <td className="whitespace-nowrap text-right">
                     <div className="flex justify-end gap-1">
                       <Button variant="ghost" size="sm" type="button" aria-label={tr('编辑', 'Edit')} onClick={() => { setCreating(false); setEditing(mapping); }}>
                         <Pencil size={12} />

@@ -226,8 +226,8 @@ export function AlertBindingsCard() {
           />
         )
       ) : (
-        <div className="og-resource-table" data-variant="quiet">
-          <table className="w-full text-xs">
+        <div className="og-resource-table overflow-x-auto" data-variant="quiet">
+          <table className="w-full min-w-[960px] text-xs">
             <thead>
               <tr>
                 <th>{tr('Key', 'Key')}</th>
@@ -261,7 +261,7 @@ export function AlertBindingsCard() {
                     )}
                   </td>
                   <td className="text-text-muted">{formatTime(row.updated_at)}</td>
-                  <td className="text-right">
+                  <td className="whitespace-nowrap text-right">
                     {(() => {
                       const availability = syncAvailability[row.key];
                       const syncBlocked = Boolean(availability?.loaded && !availability.hasColumns);

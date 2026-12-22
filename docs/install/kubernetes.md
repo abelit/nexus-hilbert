@@ -45,7 +45,7 @@ Nexus Hilbert 云端控制面提供两种 Kubernetes 部署方式，默认参数
 
 - Kubernetes 1.24+。当前 `aiops` 集群没有 StorageClass，默认使用静态本地 PV（节点 `aiops-node-172030006099`，目录 `/data/k8s/nexus-hilbert`）；使用动态供给或接管已有 PVC 时关闭 `storage.localPV.enabled` 并配置 `storageClass` / `existingClaim`。
 - Helm 3.x（Helm 方式）或 `kubectl`（清单方式）。
-- 节点可以拉取 `harbor.aiops.cgzair.com/aiopsnexusnova` 下的镜像，或通过 `image.registry` / 清单中的 image 指向镜像仓库。原生清单中的 `nexus-hilbert` 固定为 `v0.27.4`、`nexus-hilbert-web` 固定为 `v0.27.8`（告警表单映射测试发送、告警选择器、字段映射独立滚动、不完整映射行处理与预览选择状态修复）；`nexus-hilbert-cmdb` 等其余镜像仍为 `dev`。使用 Helm 时传 `--set image.manager.tag=v0.27.4 --set image.web.tag=v0.27.8`，或在 `kustomization.yaml` 增加 `images:` 覆盖。
+- 节点可以拉取 `harbor.aiops.cgzair.com/aiopsnexusnova` 下的镜像，或通过 `image.registry` / 清单中的 image 指向镜像仓库。原生清单中的 `nexus-hilbert` 固定为 `v0.27.4`、`nexus-hilbert-web` 固定为 `v0.27.10`（告警表单映射增强与外部数据源各表格横向滚动修复）；`nexus-hilbert-cmdb` 等其余镜像仍为 `dev`。使用 Helm 时传 `--set image.manager.tag=v0.27.4 --set image.web.tag=v0.27.10`，或在 `kustomization.yaml` 增加 `images:` 覆盖。
 - 节点 containerd 必须信任 Harbor 的 TLS 证书，否则 kubelet 拉取镜像会报 `x509: certificate signed by unknown authority`（常见于后加入的节点，如 `aiops-node-172030006099`）。在每个运行 Pod 的节点执行（CA 文件来自集群 Harbor 部署，例如 `cgzair-devops/harbor/k8s/certs/ca.crt`）：
 
   ```bash
@@ -167,6 +167,44 @@ kubectl -n cgzair-aiops get secret nexus-hilbert-secrets \
 脚本支持 `--skip-tls` 跳过 TLS Secret，使用 `--force` 重建已存在的应用 Secret（注意 MySQL 已初始化后轮换数据库密码需要同步更新数据库用户）。脚本在 `manifests/create-secrets.sh`，不会把任何密钥或证书提交到仓库；Secret 的具体键同样适用于下方「密钥」章节。如需手工创建或自定义证书，命令见下文「Web 入口与 TLS」。
 
 原生清单中的 `manager.yaml` 已包含默认 `NEXUS_HILBERT_PUBLIC_URL=https://nxhilbert.aiops.cgzair.com`，`web.yaml` 已包含 host 为 `nxhilbert.aiops.cgzair.com`、IngressClass 为 `nginx` 的 Ingress，并引用共享通配符 TLS Secret `aiops-wildcard-tls`。修改域名时同步修改这两处（以及 TLS Secret/hosts）；如果同时存在多种配置需求，建议改用 Helm Chart 管理。清单升级时重新应用新版本清单即可；升级前先备份数据和 Secret 定义。
+
+## 外部数据源展示列表格横向滚动（v0.27.10）
+
+v0.27.10 起「展示列」及「CI 映射」「中心过滤器」「告警表单映射」表格均在卡片内部横向滚动，长标识换行，操作列保持单行并留在容器内。
+
+构建并推送 web 镜像：
+
+```bash
+make docker-build-web VERSION=v0.27.10
+docker tag nexus-hilbert-web:v0.27.10 harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:v0.27.10
+docker push harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:v0.27.10
+```
+
+部署升级：
+
+```bash
+kubectl apply -k deploy/kubernetes/nexus-hilbert/manifests
+kubectl -n cgzair-aiops rollout status deployment/nexus-hilbert-web --timeout=300s
+```
+
+## 外部数据源连接表格横向滚动（v0.27.9）
+
+v0.27.9 起外部数据源连接表格在窄屏时仅在表格自身容器内横向滚动，操作列保持在卡片内；长地址支持截断并悬停查看完整值。
+
+构建并推送 web 镜像：
+
+```bash
+make docker-build-web VERSION=v0.27.9
+docker tag nexus-hilbert-web:v0.27.9 harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:v0.27.9
+docker push harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:v0.27.9
+```
+
+部署升级：
+
+```bash
+kubectl apply -k deploy/kubernetes/nexus-hilbert/manifests
+kubectl -n cgzair-aiops rollout status deployment/nexus-hilbert-web --timeout=300s
+```
 
 ## 告警表单映射预览选择状态修复（v0.27.8）
 

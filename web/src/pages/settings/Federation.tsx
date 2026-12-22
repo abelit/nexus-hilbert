@@ -294,8 +294,8 @@ function ConnectionsCard({ kind }: { kind: FederationKind }) {
           }
         />
       ) : (
-        <div className="og-resource-table" data-variant="quiet">
-          <table className="w-full text-xs">
+        <div className="og-resource-table overflow-x-auto" data-variant="quiet">
+          <table className="w-full min-w-[820px] text-xs">
             <thead>
               <tr>
                 <th>{tr('名称', 'Name')}</th>
@@ -313,7 +313,10 @@ function ConnectionsCard({ kind }: { kind: FederationKind }) {
                 return (
                   <tr key={row.id}>
                     <td className="font-medium text-text">{row.name}</td>
-                    <td className="max-w-[24rem] truncate font-mono text-[11px] text-text-muted">
+                    <td
+                      className="max-w-[24rem] truncate font-mono text-[11px] text-text-muted"
+                      title={`${row.base_url}${row.api_path}`}
+                    >
                       {row.base_url}{row.api_path}
                     </td>
                     <td className="text-text-muted">{row.auth_type}</td>
@@ -334,7 +337,7 @@ function ConnectionsCard({ kind }: { kind: FederationKind }) {
                         <span className="text-text-faint">—</span>
                       )}
                     </td>
-                    <td className="text-right">
+                    <td className="whitespace-nowrap text-right">
                       <div className="flex justify-end gap-1">
                         <Button variant="subtle" size="sm" type="button" disabled={busyId === row.id} onClick={() => void probe(row)}>
                           {tr('测试', 'Test')}

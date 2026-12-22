@@ -128,8 +128,8 @@ export function ColumnsCard({ kind }: { kind: FederationKind }) {
           action={<Button variant="primary" size="sm" onClick={() => setAdding(true)}>{tr('新增列', 'Add column')}</Button>}
         />
       ) : (
-        <div className="og-resource-table" data-variant="quiet">
-          <table className="w-full text-xs">
+        <div className="og-resource-table overflow-x-auto" data-variant="quiet">
+          <table className="w-full min-w-[860px] text-xs">
             <thead>
               <tr>
                 <th>{tr('列', 'Column')}</th>
@@ -143,7 +143,7 @@ export function ColumnsCard({ kind }: { kind: FederationKind }) {
               {columns.map((column, index) => (
                 <tr key={`${column.key}-${index}`}>
                   <td>
-                    <div className="font-mono text-[11px] text-text">{column.key}</div>
+                    <div className="break-all font-mono text-[11px] text-text">{column.key}</div>
                     <Chip>{column.kind}</Chip>
                   </td>
                   <td>
@@ -185,7 +185,7 @@ export function ColumnsCard({ kind }: { kind: FederationKind }) {
                       aria-label={tr('可见', 'Visible')}
                     />
                   </td>
-                  <td className="text-right">
+                  <td className="whitespace-nowrap text-right">
                     <div className="flex justify-end gap-1">
                       <Button variant="ghost" size="sm" type="button" aria-label={tr('上移', 'Move up')} disabled={index === 0} onClick={() => move(index, -1)}>
                         <ArrowUp size={12} />

@@ -117,8 +117,8 @@ export function FiltersCard({ kind }: { kind: FederationKind }) {
           }
         />
       ) : (
-        <div className="og-resource-table" data-variant="quiet">
-          <table className="w-full text-xs">
+        <div className="og-resource-table overflow-x-auto" data-variant="quiet">
+          <table className="w-full min-w-[720px] text-xs">
             <thead>
               <tr>
                 <th>{tr('Key', 'Key')}</th>
@@ -137,7 +137,7 @@ export function FiltersCard({ kind }: { kind: FederationKind }) {
                   <td className="text-text-muted">{filter.usage}</td>
                   <td>{needsIdentity(filter) ? <Chip tone="info">{tr('按用户', 'Per viewer')}</Chip> : '—'}</td>
                   <td>{filter.enabled ? <Chip tone="success">{tr('启用', 'On')}</Chip> : <Chip>{tr('停用', 'Off')}</Chip>}</td>
-                  <td className="text-right">
+                  <td className="whitespace-nowrap text-right">
                     <div className="flex justify-end gap-1">
                       <Button variant="ghost" size="sm" type="button" aria-label={tr('编辑', 'Edit')} onClick={() => { setCreating(false); setEditing(filter); }}>
                         <Pencil size={12} />
