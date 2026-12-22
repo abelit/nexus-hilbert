@@ -111,6 +111,7 @@ const (
 	ActionAlertBindingDelete   = "alert_binding_delete"
 	ActionAlertBindingPublish  = "alert_binding_publish"
 	ActionAlertBindingRollback = "alert_binding_rollback"
+	ActionAlertBindingTestSend = "alert_binding_test_send"
 )
 
 // ResourceType buckets used in the resource_type column. Same flat-list

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Plus, Search } from 'lucide-react';
 
-import { Button, Input, Label, Select, Textarea } from '@/components/ui';
+import { Button, Checkbox, Input, Label, Select, Textarea } from '@/components/ui';
 import type { AlertSampleSource } from '@/api/alertBindings';
 import { useI18n } from '@/i18n/locale';
 import {
@@ -30,6 +30,34 @@ function sourceKindLabel(kind: string): string {
   }
 }
 
+function alertPrimaryText(alert: Record<string, unknown>, index: number): string {
+  const labels =
+    alert.labels && typeof alert.labels === 'object' && !Array.isArray(alert.labels)
+      ? (alert.labels as Record<string, unknown>)
+      : {};
+  const annotations =
+    alert.annotations && typeof alert.annotations === 'object' && !Array.isArray(alert.annotations)
+      ? (alert.annotations as Record<string, unknown>)
+      : {};
+  for (const value of [annotations.title, labels.alert_name_cn, labels.alertname]) {
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return `#${index + 1}`;
+}
+
+function alertSecondaryText(alert: Record<string, unknown>, index: number): string {
+  const labels =
+    alert.labels && typeof alert.labels === 'object' && !Array.isArray(alert.labels)
+      ? (alert.labels as Record<string, unknown>)
+      : {};
+  const parts: string[] = [];
+  if (typeof labels.alertname === 'string' && labels.alertname) parts.push(labels.alertname);
+  if (typeof alert.status === 'string' && alert.status) parts.push(alert.status);
+  if (typeof alert.fingerprint === 'string' && alert.fingerprint) parts.push(alert.fingerprint);
+  if (typeof alert.startsAt === 'string' && alert.startsAt) parts.push(alert.startsAt);
+  return parts.join(' · ') || `#${index + 1}`;
+}
+
 export function AlertSourcePanel({
   payloadText,
   onPayloadChange,
@@ -43,6 +71,8 @@ export function AlertSourcePanel({
   sampleFetchError,
   sampleFetchNotice,
   onFetchSample,
+  selectedAlertIndices,
+  onSelectedAlertsChange,
 }: {
   payloadText: string;
   onPayloadChange(value: string): void;
@@ -56,6 +86,8 @@ export function AlertSourcePanel({
   sampleFetchError: string | null;
   sampleFetchNotice: string | null;
   onFetchSample(source: AlertSampleSource): void;
+  selectedAlertIndices: number[];
+  onSelectedAlertsChange(indices: number[]): void;
 }) {
   const { tr } = useI18n();
   const [search, setSearch] = useState('');
@@ -188,6 +220,73 @@ export function AlertSourcePanel({
               : tr('粘贴样例后可看到字段示例值', 'Paste a sample to see field values')}
         </p>
       </div>
+
+      {sample && sample.entries.length > 1 && (
+        <div className="space-y-1 rounded-md border border-zinc-800 bg-zinc-950/30 p-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-text-muted">
+              {tr('测试告警选择', 'Alert selection')}
+            </span>
+            <span className="text-[10px] text-text-faint">
+              {tr(
+                `已选 ${selectedAlertIndices.length} / ${sample.entries.length}`,
+                `${selectedAlertIndices.length} / ${sample.entries.length} selected`,
+              )}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="link"
+              size="sm"
+              type="button"
+              onClick={() => onSelectedAlertsChange(sample.entries.map((entry) => entry.index))}
+            >
+              {tr('全选', 'Select all')}
+            </Button>
+            <Button
+              variant="link"
+              size="sm"
+              type="button"
+              onClick={() => onSelectedAlertsChange([])}
+            >
+              {tr('清空', 'Clear')}
+            </Button>
+          </div>
+          <div className="max-h-40 space-y-0.5 overflow-y-auto pr-1">
+            {sample.entries.map((entry) => {
+              const selected = selectedAlertIndices.includes(entry.index);
+              const primary = alertPrimaryText(entry.alert, entry.index);
+              const secondary = alertSecondaryText(entry.alert, entry.index);
+              return (
+                <label
+                  key={`${entry.index}-${String(entry.alert.fingerprint ?? '')}`}
+                  className="flex cursor-pointer items-start gap-2 rounded px-1 py-1 text-[11px] hover:bg-zinc-800/50"
+                >
+                  <Checkbox
+                    aria-label={tr(
+                      `选择告警 ${entry.index + 1}: ${primary}`,
+                      `Select alert ${entry.index + 1}: ${primary}`,
+                    )}
+                    checked={selected}
+                    onCheckedChange={(checked) => {
+                      const next = new Set(selectedAlertIndices);
+                      if (checked) next.add(entry.index);
+                      else next.delete(entry.index);
+                      onSelectedAlertsChange(Array.from(next).sort((a, b) => a - b));
+                    }}
+                  />
+                  <span className="min-w-0">
+                    <span className="block truncate text-text">{primary}</span>
+                    <span className="block truncate font-mono text-[10px] text-text-faint">
+                      {secondary}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="relative">
         <Search

@@ -37,7 +37,13 @@
      `status/startsAt/endsAt/fingerprint`。仍可填入静态示例或手动粘贴。
    - **预览**：粘贴或获取 Alertmanager webhook JSON 样例后点击「预览」，Hilbert 将草稿 definition 与样例载荷
      转发 Morse 计算并返回逐条 `form_data_json` 或字段错误；预览不落库。未配置 Morse 告警源连接时提示
-     先在外部数据源配置连接。
+     先在外部数据源配置连接。样例包含多条告警时，左侧「测试告警选择」默认选中最新一条，可勾选指定告警、
+     全选或清空；预览和测试发送均只使用选中的告警。
+   - **测试发送**：已发布绑定的编辑器在「预览」旁提供「测试发送」，使用当前样例载荷调用
+     `POST /v1/alert-bindings/{key}/test-send`，经 Morse 按已发布版本创建真实宜搭流程实例；未发布绑定禁用。
+     发送前二次确认，后端会为每条告警生成新的 16 位 `fingerprint`、将 `startsAt` 设为当前时间、
+     `status` 设为 `firing`、`endsAt` 置空并给 `annotations.title` 加 `[测试] ` 前缀，避免幂等跳过并便于识别。
+     页面展示宜搭实例 ID、告警 ID、绑定版本与投递状态；匹配规则未命中或投递被跳过时给出明确提示。
    - **草稿与发布**：保存草稿只做结构校验；「发布」做全量语义校验并生成不可变版本，支持「版本」查看与
      回滚。只有已发布版本会进入同步快照；删除 binding 保留版本历史。
    - **默认绑定迁移**：Morse 在首次收到 `initialized=true` 的快照前一直使用旧 `fields_mapping.json` 种子
@@ -70,11 +76,10 @@
      固定值，目标可从所选连接对应看板的变量名中选择，也可手输。深链由浏览器用所选连接的根地址
      组合，变量映射以 `var-<name>=<value>` 传入。原生查询参数直接拼到 URL（如 `theme=dark`、
      `kiosk=1`），来源同样可选 CI 属性或固定值；未配置 `theme` 时监控页签自动传入 Hilbert 当前
-     解析后的主题（`light`/`dark`）。`open_mode=embed` 时，CMDB 实例详情「监控」页签通过 iframe
+     解析后的主题（`light`/`dark`）。`open_mode=embed` 时，CMDB 实例详情一级「监控」页签通过 iframe
      内嵌仪表盘；外部 Grafana 需开启 `allow_embedding=true`，且浏览器需已登录 Grafana 或该
-     Grafana 配置匿名 Viewer 只读访问。同一实例同时命中 Grafana 和 Prometheus 链接时，监控页签内以
-     「Grafana 仪表盘 / Prometheus 告警」两个二级页签展示，告警页签带活动数量角标；只有一种来源时
-     不显示二级页签。
+     Grafana 配置匿名 Viewer 只读访问。Grafana 和 Prometheus 链接分别对应实例详情顶部的「监控」和
+     「告警」页签，各自独立显示并分别出现在拓扑页签之后。
    - Grafana 内嵌时常用的原生查询参数（在链接「原生查询参数」中按固定值配置即可）：`kiosk=1`
      隐藏顶部导航/侧栏，`_dash.hideVariables=true` 隐藏模板变量行，`_dash.hideTimePicker=true`
      隐藏时间选择与刷新工具条，`_dash.hideLinks=true` 隐藏 dashboard links。Grafana 11.3+ 的
@@ -86,7 +91,8 @@
 5. **使用**
    - `/alerts` →「外部告警」tab：范围、时间窗、状态/级别/关键字、统计、CSV/JSON 导出。
    - `/tickets`：工单管理 → 事件中心；ITSM 状态按 `form_data.instanceStatus` 过滤。
-   - CMDB 实例详情：有映射时出现「告警 / 事件」页签；有监控链接时出现「监控」页签。
+   - CMDB 实例详情：有外部告警/工单映射时出现「外部告警 / 事件」页签；有 Grafana 链接时出现「监控」
+     页签，有 Prometheus 链接时出现「告警」页签。
    - 告警表单映射发布后，Morse 定时同步；展示列同步后在外部告警/工单列表中按所配置的 `alert_` 列展示。
 
 ## 只读与降级语义

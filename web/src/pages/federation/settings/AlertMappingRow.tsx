@@ -376,6 +376,14 @@ export function AlertMappingRow({
               {yidaMetadata.type ? ` · ${yidaMetadata.type}` : ''}
             </p>
           )}
+          {!fieldID && (
+            <p className="text-[11px] text-amber-300">
+              {tr(
+                '请选择目标宜搭字段，否则该行会被忽略',
+                'Select a target Yida field or this row will be ignored',
+              )}
+            </p>
+          )}
           {duplicateTarget && (
             <p className="text-[11px] text-red-300">
               {tr('目标字段重复映射', 'Duplicate target field mapping')}

@@ -507,6 +507,155 @@ it('prompts and disables preview when Morse connection is not configured (409)',
   await waitFor(() => expect(screen.getByRole('button', { name: '预览' })).toBeDisabled());
 });
 
+it('ignores incomplete mapping rows without a target field during preview and save', async () => {
+  const definition: AlertBindingDefinition = {
+    ...sampleDefinition(),
+    fields: [
+      ...(sampleDefinition().fields ?? []),
+      { field: '', label: '', type: 'text', path: 'labels.ci_product_ops_owner_userid' },
+    ],
+  };
+  let previewBody: { binding: AlertBindingDefinition } | null = null;
+  let putBody: { draft?: AlertBindingDefinition } | null = null;
+  server.use(
+    http.get('/api/v1/alert-bindings', () => HttpResponse.json({ items: [bindingRow()], total: 1 })),
+    http.get('/api/v1/alert-bindings/default', () =>
+      HttpResponse.json({ ...bindingRow(), draft: definition, definition, versions: [] }),
+    ),
+    http.get('/api/v1/alert-bindings/capabilities', () =>
+      HttpResponse.json({ apps: ['cgzair_prod'], templates: [], field_types: ['text'], timestamp_actions: [] }),
+    ),
+    http.post('/api/v1/alert-bindings/preview', async ({ request }) => {
+      previewBody = (await request.json()) as { binding: AlertBindingDefinition };
+      return HttpResponse.json({ results: [], warnings: [] });
+    }),
+    http.put('/api/v1/alert-bindings/default', async ({ request }) => {
+      putBody = (await request.json()) as { draft?: AlertBindingDefinition };
+      return HttpResponse.json(bindingRow());
+    }),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('生产告警工单');
+  await user.click(screen.getByRole('button', { name: '编辑' }));
+
+  expect(await screen.findByText(/1 条映射未选择目标宜搭字段/)).toBeInTheDocument();
+  expect(
+    screen.getByText('请选择目标宜搭字段，否则该行会被忽略'),
+  ).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText('Alertmanager 载荷 JSON'), {
+    target: { value: JSON.stringify({ alerts: [{ labels: { alertname: 'X' } }] }) },
+  });
+  await user.click(screen.getByRole('button', { name: '预览' }));
+  await waitFor(() => expect(previewBody).not.toBeNull());
+  expect(previewBody!.binding.fields).toHaveLength(3);
+
+  await user.click(screen.getByRole('button', { name: '保存草稿' }));
+  await waitFor(() => expect(putBody).not.toBeNull());
+  expect(putBody!.draft?.fields).toHaveLength(3);
+});
+
+it('lets the editor choose which sample alerts are previewed and test-sent', async () => {
+  const definition = sampleDefinition();
+  const payload = {
+    receiver: 'yida-cgzair',
+    status: 'firing',
+    alerts: [
+      {
+        status: 'firing',
+        labels: { alertname: 'FirstAlert' },
+        annotations: { title: 'First title' },
+        fingerprint: 'fp-1',
+        startsAt: '2026-12-22T08:00:00Z',
+      },
+      {
+        status: 'firing',
+        labels: { alertname: 'SecondAlert' },
+        annotations: { title: 'Second title' },
+        fingerprint: 'fp-2',
+        startsAt: '2026-12-22T09:00:00Z',
+      },
+    ],
+  };
+  type Captured = { payload: { alerts: Array<{ labels?: { alertname?: string } }> } };
+  let previewBody: Captured | null = null;
+  let testBody: Captured | null = null;
+  server.use(
+    http.get('/api/v1/alert-bindings', () => HttpResponse.json({ items: [bindingRow()], total: 1 })),
+    http.get('/api/v1/alert-bindings/default', () =>
+      HttpResponse.json({ ...bindingRow(), draft: definition, definition, versions: [] }),
+    ),
+    http.get('/api/v1/alert-bindings/capabilities', () =>
+      HttpResponse.json({ apps: ['cgzair_prod'], templates: [], field_types: ['text'], timestamp_actions: [] }),
+    ),
+    http.post('/api/v1/alert-bindings/preview', async ({ request }) => {
+      previewBody = (await request.json()) as Captured;
+      return HttpResponse.json({ results: [], warnings: [] });
+    }),
+    http.post('/api/v1/alert-bindings/default/test-send', async ({ request }) => {
+      testBody = (await request.json()) as Captured;
+      return HttpResponse.json({
+        binding_key: 'default',
+        binding_version: 2,
+        results: [{ alert_id: 'alert-2', form_instance_id: 'inst-2', notify_status: 'success' }],
+      });
+    }),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('生产告警工单');
+  await user.click(screen.getByRole('button', { name: '编辑' }));
+  const textarea = await screen.findByLabelText('Alertmanager 载荷 JSON');
+  fireEvent.change(textarea, { target: { value: JSON.stringify(payload) } });
+
+  expect(await screen.findByText('已选 1 / 2')).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: /选择告警 1/ })).toBeChecked();
+  expect(screen.getByRole('checkbox', { name: /选择告警 2/ })).not.toBeChecked();
+
+  await user.click(screen.getByRole('button', { name: '预览' }));
+  await waitFor(() => expect(previewBody).not.toBeNull());
+  expect(previewBody!.payload.alerts).toHaveLength(1);
+  expect(previewBody!.payload.alerts[0].labels?.alertname).toBe('FirstAlert');
+
+  await user.click(screen.getByRole('checkbox', { name: /选择告警 2/ }));
+  expect(await screen.findByText('已选 2 / 2')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '清空' }));
+  expect(await screen.findByText('已选 0 / 2')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '预览' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: '测试发送' })).toBeDisabled();
+  expect(await screen.findByText('请至少选择一条告警')).toBeInTheDocument();
+
+  await user.click(screen.getByRole('checkbox', { name: /选择告警 2/ }));
+  expect(await screen.findByText('已选 1 / 2')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '测试发送' }));
+  expect(await screen.findByText(/1 条告警/)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '确认' }));
+  expect(await screen.findByText(/inst-2/)).toBeInTheDocument();
+  expect(testBody!.payload.alerts).toHaveLength(1);
+  expect(testBody!.payload.alerts[0].labels?.alertname).toBe('SecondAlert');
+});
+
+it('warns when test send returns no delivery results', async () => {
+  render(
+    <AlertBindingPreview
+      definition={sampleDefinition()}
+      testSend={{
+        publishedVersion: 2,
+        onSend: async () => ({ binding_key: 'default', binding_version: 2, results: [] }),
+      }}
+    />,
+  );
+  fireEvent.change(screen.getByLabelText('Alertmanager 载荷 JSON'), {
+    target: { value: JSON.stringify({ alerts: [{ labels: { alertname: 'X' } }] }) },
+  });
+  fireEvent.click(screen.getByRole('button', { name: '测试发送' }));
+  fireEvent.click(await screen.findByRole('button', { name: '确认' }));
+  expect(await screen.findByText(/没有产生投递结果/)).toBeInTheDocument();
+});
+
 it('opens the structured editor, loads capabilities and saves a draft definition', async () => {
   const definition = sampleDefinition();
   let putBody: {
@@ -1293,6 +1442,119 @@ it('fetches a live sample payload from a configured Prometheus or Alertmanager s
     receiver: 'yida-cgzair',
   });
   expect(JSON.parse(textarea.value)).toEqual(alertmanagerPayload);
+});
+
+it('requires confirmation and sends a marked test alert from the mapping editor', async () => {
+  const definition = sampleDefinition();
+  let testBody: unknown = null;
+  const alertmanagerPayload = {
+    receiver: 'yida-cgzair',
+    status: 'firing',
+    alerts: [
+      {
+        status: 'firing',
+        labels: { alertname: 'NodeDown' },
+        annotations: { title: 'Node down' },
+        fingerprint: 'def456',
+      },
+    ],
+  };
+  server.use(
+    http.get('/api/v1/alert-bindings', () => HttpResponse.json({ items: [bindingRow()], total: 1 })),
+    http.get('/api/v1/alert-bindings/default', () =>
+      HttpResponse.json({ ...bindingRow(), draft: definition, definition, versions: [] }),
+    ),
+    http.get('/api/v1/alert-bindings/capabilities', () =>
+      HttpResponse.json({
+        apps: ['cgzair_prod'],
+        templates: [],
+        field_types: ['text'],
+        timestamp_actions: [],
+      }),
+    ),
+    http.post('/api/v1/alert-bindings/default/test-send', async ({ request }) => {
+      testBody = await request.json();
+      return HttpResponse.json({
+        binding_key: 'default',
+        binding_version: 2,
+        results: [
+          {
+            alert_id: 'alert-test-1',
+            form_instance_id: 'inst-test-1',
+            notify_status: 'success',
+            binding_key: 'default',
+            binding_version: 2,
+          },
+        ],
+      });
+    }),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('生产告警工单');
+  await user.click(screen.getByRole('button', { name: '编辑' }));
+  const textarea = await screen.findByLabelText('Alertmanager 载荷 JSON');
+  fireEvent.change(textarea, { target: { value: JSON.stringify(alertmanagerPayload) } });
+
+  const sendButton = await screen.findByRole('button', { name: '测试发送' });
+  expect(sendButton).toBeEnabled();
+  await user.click(sendButton);
+  expect(await screen.findByText(/真实发送.*条告警到宜搭/)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: '取消' }));
+  expect(testBody).toBeNull();
+
+  await user.click(screen.getByRole('button', { name: '测试发送' }));
+  await user.click(await screen.findByRole('button', { name: '确认' }));
+  expect(await screen.findByText(/inst-test-1/)).toBeInTheDocument();
+  expect(testBody).toEqual({ payload: alertmanagerPayload });
+});
+
+it('disables test send until the binding is published and reports empty results', async () => {
+  const definition = sampleDefinition();
+  server.use(
+    http.get('/api/v1/alert-bindings', () => HttpResponse.json({ items: [bindingRow({ active_version: 0 })], total: 1 })),
+    http.get('/api/v1/alert-bindings/default', () =>
+      HttpResponse.json({ ...bindingRow({ active_version: 0 }), draft: definition, definition: null, versions: [] }),
+    ),
+    http.get('/api/v1/alert-bindings/capabilities', () =>
+      HttpResponse.json({ apps: ['cgzair_prod'], templates: [], field_types: ['text'], timestamp_actions: [] }),
+    ),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('生产告警工单');
+  await user.click(screen.getByRole('button', { name: '编辑' }));
+  expect(await screen.findByRole('button', { name: '测试发送' })).toBeDisabled();
+  expect(await screen.findByText('请先发布绑定后再测试发送')).toBeInTheDocument();
+});
+
+it('shows a readable error when test send fails', async () => {
+  const definition = sampleDefinition();
+  server.use(
+    http.get('/api/v1/alert-bindings', () => HttpResponse.json({ items: [bindingRow()], total: 1 })),
+    http.get('/api/v1/alert-bindings/default', () =>
+      HttpResponse.json({ ...bindingRow(), draft: definition, definition, versions: [] }),
+    ),
+    http.get('/api/v1/alert-bindings/capabilities', () =>
+      HttpResponse.json({ apps: ['cgzair_prod'], templates: [], field_types: ['text'], timestamp_actions: [] }),
+    ),
+    http.post('/api/v1/alert-bindings/default/test-send', () =>
+      HttpResponse.json({ error: 'yida unavailable' }, { status: 502 }),
+    ),
+  );
+
+  const user = userEvent.setup();
+  render(<AlertBindingsCard />);
+  await screen.findByText('生产告警工单');
+  await user.click(screen.getByRole('button', { name: '编辑' }));
+  fireEvent.change(await screen.findByLabelText('Alertmanager 载荷 JSON'), {
+    target: { value: JSON.stringify({ alerts: [{ labels: {} }] }) },
+  });
+  await user.click(await screen.findByRole('button', { name: '测试发送' }));
+  await user.click(await screen.findByRole('button', { name: '确认' }));
+  expect(await screen.findByText('测试发送失败：yida unavailable')).toBeInTheDocument();
 });
 
 it('shows a readable error when sample alert source fetching fails', async () => {

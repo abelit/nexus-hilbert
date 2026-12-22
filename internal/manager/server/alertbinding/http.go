@@ -80,6 +80,7 @@ func (h *Handler) SetCapabilitiesClock(now func() time.Time) {
 //	PUT    /v1/alert-bindings/{key}                (admin)
 //	DELETE /v1/alert-bindings/{key}                (admin)
 //	POST   /v1/alert-bindings/{key}/publish        (admin)
+//	POST   /v1/alert-bindings/{key}/test-send      (admin)
 //	GET    /v1/alert-bindings/{key}/versions       (admin)
 //	GET    /v1/alert-bindings/{key}/versions/{version} (admin)
 //	POST   /v1/alert-bindings/{key}/rollback       (admin)
@@ -96,6 +97,7 @@ func (h *Handler) Register(r chi.Router) {
 	r.Put("/v1/alert-bindings/{key}", h.update)
 	r.Delete("/v1/alert-bindings/{key}", h.delete)
 	r.Post("/v1/alert-bindings/{key}/publish", h.publish)
+	r.Post("/v1/alert-bindings/{key}/test-send", h.testSend)
 	r.Get("/v1/alert-bindings/{key}/versions", h.listVersions)
 	r.Get("/v1/alert-bindings/{key}/versions/{version}", h.getVersion)
 	r.Post("/v1/alert-bindings/{key}/rollback", h.rollback)
@@ -129,6 +131,10 @@ type samplePayloadRequest struct {
 	Source       string `json:"source"`
 	ConnectionID uint64 `json:"connection_id"`
 	Receiver     string `json:"receiver"`
+}
+
+type testSendRequest struct {
+	Payload json.RawMessage `json:"payload"`
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
@@ -255,6 +261,35 @@ func (h *Handler) publish(w http.ResponseWriter, r *http.Request) {
 		"version": version,
 	})
 	writeJSON(w, http.StatusOK, map[string]any{"key": key, "version": version})
+}
+
+// testSend forwards the current sample payload through the published binding
+// to create a real, marked Yida test instance via Morse.
+func (h *Handler) testSend(w http.ResponseWriter, r *http.Request) {
+	caller, ok := requireAdmin(w, r)
+	if !ok {
+		return
+	}
+	key, ok := keyParam(w, r)
+	if !ok {
+		return
+	}
+	var in testSendRequest
+	if !decode(w, r, &in) {
+		return
+	}
+	out, err := h.svc.TestSend(r.Context(), key, in.Payload)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	h.auditMutation(r, auditmodel.ActionAlertBindingTestSend, key, key, map[string]any{
+		"key":             key,
+		"binding_version": out.BindingVersion,
+		"result_count":    len(out.Results),
+		"operator_id":     caller.UserID,
+	})
+	writeJSON(w, http.StatusOK, out)
 }
 
 func (h *Handler) listVersions(w http.ResponseWriter, r *http.Request) {

@@ -137,6 +137,22 @@ export type AlertBindingPreviewResult = {
   warnings: string[];
 };
 
+export type AlertBindingTestSendResultItem = {
+  alert_id?: string;
+  form_instance_id?: string;
+  notify_status?: string;
+  binding_key?: string;
+  binding_version?: number;
+  status?: string;
+  reason?: string;
+};
+
+export type AlertBindingTestSendResult = {
+  binding_key: string;
+  binding_version: number;
+  results: AlertBindingTestSendResultItem[];
+};
+
 function keyPath(key: string): string {
   return encodeURIComponent(key);
 }
@@ -192,6 +208,14 @@ export function previewAlertBinding(binding: AlertBindingDefinition, payload: un
     binding,
     payload,
   });
+}
+
+export function testSendAlertBinding(key: string, payload: unknown) {
+  return request<AlertBindingTestSendResult>(
+    'POST',
+    `/alert-bindings/${keyPath(key)}/test-send`,
+    { payload },
+  );
 }
 
 export function getAlertBindingCapabilities() {

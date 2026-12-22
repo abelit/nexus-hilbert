@@ -91,6 +91,7 @@ const (
 	ActionAlertBindingDelete      = auditctx.ActionAlertBindingDelete
 	ActionAlertBindingPublish     = auditctx.ActionAlertBindingPublish
 	ActionAlertBindingRollback    = auditctx.ActionAlertBindingRollback
+	ActionAlertBindingTestSend    = auditctx.ActionAlertBindingTestSend
 	ResourceUser                  = auditctx.ResourceUser
 	ResourceDevice                = auditctx.ResourceDevice
 	ResourceIncident              = auditctx.ResourceIncident

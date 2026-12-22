@@ -88,9 +88,15 @@ export function extractAlertPaths(payloadText: string): string[] {
   return Array.from(out).sort();
 }
 
+export type ParsedAlertEntry = {
+  index: number;
+  alert: Record<string, unknown>;
+};
+
 export type ParsedAlertSample = {
   payload: Record<string, unknown>;
   alerts: Record<string, unknown>[];
+  entries: ParsedAlertEntry[];
 };
 
 export function parseAlertSample(payloadText: string): ParsedAlertSample | null {
@@ -104,11 +110,36 @@ export function parseAlertSample(payloadText: string): ParsedAlertSample | null 
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
   const payload = parsed as Record<string, unknown>;
   const rawAlerts = Array.isArray(payload.alerts) ? payload.alerts : [payload];
-  const alerts = rawAlerts.filter(
-    (item): item is Record<string, unknown> =>
-      item !== null && typeof item === 'object' && !Array.isArray(item),
-  );
-  return { payload, alerts };
+  const alerts: Record<string, unknown>[] = [];
+  const entries: ParsedAlertEntry[] = [];
+  rawAlerts.forEach((item, index) => {
+    if (item !== null && typeof item === 'object' && !Array.isArray(item)) {
+      const alert = item as Record<string, unknown>;
+      alerts.push(alert);
+      entries.push({ index, alert });
+    }
+  });
+  return { payload, alerts, entries };
+}
+
+// Return a payload containing only the selected alert indices. Invalid or
+// non-array payloads are returned unchanged so existing validation shows the
+// original error.
+export function filterAlertPayload(payloadText: string, selectedIndices: number[]): string {
+  if (!payloadText.trim()) return payloadText;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(payloadText);
+  } catch {
+    return payloadText;
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return payloadText;
+  const payload = parsed as Record<string, unknown>;
+  if (!Array.isArray(payload.alerts)) return payloadText;
+  const selected = new Set(selectedIndices);
+  const alerts = (payload.alerts as unknown[]).filter((_, index) => selected.has(index));
+  if (alerts.length === payload.alerts.length) return payloadText;
+  return JSON.stringify({ ...payload, alerts }, null, 2);
 }
 
 function collectSampleEntries(

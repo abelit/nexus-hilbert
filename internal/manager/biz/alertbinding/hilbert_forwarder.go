@@ -9,6 +9,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 	"unicode"
@@ -19,11 +20,12 @@ import (
 )
 
 const (
-	defaultMorseTimeout      = 10 * time.Second
-	maxMorseResponseBytes    = 4 << 20
-	morsePreviewPath         = "/api/v1/webhook/dingtalk/yida/bindings/preview"
-	morseCapabilitiesPath    = "/api/v1/webhook/dingtalk/yida/bindings/capabilities"
-	maxUpstreamMessageLength = 512
+	defaultMorseTimeout              = 10 * time.Second
+	maxMorseResponseBytes            = 4 << 20
+	morsePreviewPath                 = "/api/v1/webhook/dingtalk/yida/bindings/preview"
+	morseCapabilitiesPath            = "/api/v1/webhook/dingtalk/yida/bindings/capabilities"
+	morseYidaFlowInstancesPathPrefix = "/api/v1/webhook/dingtalk/yidaflow/instances/"
+	maxUpstreamMessageLength         = 512
 )
 
 var (
@@ -97,6 +99,13 @@ func (f *HTTPForwarder) Preview(ctx context.Context, definition, payload json.Ra
 
 func (f *HTTPForwarder) Capabilities(ctx context.Context) (json.RawMessage, error) {
 	return f.doJSON(ctx, http.MethodGet, morseCapabilitiesPath, nil)
+}
+
+// TestSend posts the marked Alertmanager test payload to Morse's pinned
+// binding create endpoint. The caller validates the published binding first.
+func (f *HTTPForwarder) TestSend(ctx context.Context, key string, payload json.RawMessage) (json.RawMessage, error) {
+	path := morseYidaFlowInstancesPathPrefix + url.PathEscape(strings.TrimSpace(key))
+	return f.doJSON(ctx, http.MethodPost, path, payload)
 }
 
 func (f *HTTPForwarder) doJSON(ctx context.Context, method, path string, body []byte) (json.RawMessage, error) {

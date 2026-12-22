@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   buildAlertFieldOptions,
   extractAlertPaths,
+  filterAlertPayload,
   formatSampleValue,
+  parseAlertSample,
   resolveSamplePath,
 } from './alertPaths';
 
@@ -126,5 +128,33 @@ describe('alert field options and sample values', () => {
     expect(formatSampleValue(null)).toBe('null');
     expect(formatSampleValue({ a: 1 })).toBe('{"a":1}');
     expect(formatSampleValue('abcdef', 4)).toBe('abc…');
+  });
+});
+
+
+describe('alert selection helpers', () => {
+  it('keeps original alert indices and filters selected alerts', () => {
+    const payload = JSON.stringify({
+      receiver: 'r',
+      alerts: [
+        { labels: { alertname: 'First' }, fingerprint: 'fp1' },
+        { labels: { alertname: 'Second' }, fingerprint: 'fp2' },
+        { labels: { alertname: 'Third' }, fingerprint: 'fp3' },
+      ],
+    });
+    const parsed = parseAlertSample(payload);
+    expect(parsed?.entries.map((entry) => entry.index)).toEqual([0, 1, 2]);
+    expect(parsed?.entries[1].alert).toMatchObject({ fingerprint: 'fp2' });
+
+    const filtered = JSON.parse(filterAlertPayload(payload, [1]));
+    expect(filtered.receiver).toBe('r');
+    expect(filtered.alerts).toEqual([
+      { labels: { alertname: 'Second' }, fingerprint: 'fp2' },
+    ]);
+
+    // Selecting every alert preserves the original payload text.
+    expect(filterAlertPayload(payload, [0, 1, 2])).toBe(payload);
+    expect(filterAlertPayload(payload, [])).toBe(JSON.stringify({ ...JSON.parse(payload), alerts: [] }, null, 2));
+    expect(filterAlertPayload('{bad', [0])).toBe('{bad');
   });
 });

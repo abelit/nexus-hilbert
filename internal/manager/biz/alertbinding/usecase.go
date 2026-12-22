@@ -58,6 +58,7 @@ func validateBindingKey(key string) error {
 type MorseForwarder interface {
 	Preview(ctx context.Context, definition, payload json.RawMessage) (json.RawMessage, error)
 	Capabilities(ctx context.Context) (json.RawMessage, error)
+	TestSend(ctx context.Context, key string, payload json.RawMessage) (json.RawMessage, error)
 }
 
 // BindingView is the list/read shape for one binding row.

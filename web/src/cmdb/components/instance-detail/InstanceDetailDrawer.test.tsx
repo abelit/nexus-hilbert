@@ -37,6 +37,14 @@ vi.mock('./InstanceTopology', () => ({
   ),
 }));
 
+vi.mock('./CIMonitoringTab', () => ({
+  CIMonitoringTab: ({ ciID, provider }: { ciID: number; provider: string }) => (
+    <div data-testid={`ci-monitoring-${provider}`}>
+      {provider} {ciID}
+    </div>
+  ),
+}));
+
 const attribute = (id: number, name: string, alias: string, extra: Partial<TypeAttribute> = {}): TypeAttribute =>
   ({
     id,
@@ -572,6 +580,51 @@ describe('the header actions', () => {
     expect(copied).toContain('主机');
     expect(copied).toContain('ID');
     expect(copied).not.toContain('/cmdb/instances');
+  });
+});
+
+describe('the top-level monitoring and alert tabs', () => {
+  function mockFederationAndLinkage(linkage: { grafana: boolean; prometheus: boolean }) {
+    server.use(
+      http.get('/api/v1/observability/ci-types/1/linkage', () => HttpResponse.json(linkage)),
+      http.get('/api/v1/federation/ci-types/1/mapping', () =>
+        HttpResponse.json({ has_mapping: false }),
+      ),
+    );
+  }
+
+  it('shows Grafana monitoring and Prometheus alerts as separate tabs after topology', async () => {
+    const user = userEvent.setup();
+    mocks();
+    mockFederationAndLinkage({ grafana: true, prometheus: true });
+    renderDrawer();
+
+    const drawer = await screen.findByRole('dialog');
+    const monitoring = await within(drawer).findByRole('tab', { name: '监控' });
+    const alerts = within(drawer).getByRole('tab', { name: '告警' });
+    expect(within(drawer).getAllByRole('tab').slice(0, 4).map((t) => t.textContent?.trim())).toEqual([
+      '详情',
+      '拓扑',
+      '监控',
+      '告警',
+    ]);
+    expect(within(drawer).queryByRole('tab', { name: 'Grafana 仪表盘' })).not.toBeInTheDocument();
+    expect(within(drawer).queryByRole('tab', { name: 'Prometheus 告警' })).not.toBeInTheDocument();
+
+    await user.click(monitoring);
+    expect(within(drawer).getByTestId('ci-monitoring-grafana')).toHaveTextContent('grafana 5');
+    await user.click(alerts);
+    expect(within(drawer).getByTestId('ci-monitoring-prometheus')).toHaveTextContent('prometheus 5');
+  });
+
+  it('shows only the Prometheus alert tab when Grafana is not configured', async () => {
+    mocks();
+    mockFederationAndLinkage({ grafana: false, prometheus: true });
+    renderDrawer();
+
+    const drawer = await screen.findByRole('dialog');
+    expect(await within(drawer).findByRole('tab', { name: '告警' })).toBeInTheDocument();
+    expect(within(drawer).queryByRole('tab', { name: '监控' })).not.toBeInTheDocument();
   });
 });
 

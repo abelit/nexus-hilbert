@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 
 import { Button, Checkbox, Input, Label, Select, Switch } from '@/components/ui';
@@ -16,6 +16,7 @@ import {
   listAlertBindingVersions,
   publishAlertBinding,
   rollbackAlertBinding,
+  testSendAlertBinding,
   updateAlertBinding,
   type AlertBindingCapabilities,
   type AlertBindingDefinition,
@@ -28,7 +29,7 @@ import {
 import { AlertBindingPreview } from './AlertBindingPreview';
 import { AlertMappingRow } from './AlertMappingRow';
 import { AlertSourcePanel } from './AlertSourcePanel';
-import { buildAlertFieldOptions, formatSampleValue } from './alertPaths';
+import { buildAlertFieldOptions, filterAlertPayload, formatSampleValue, parseAlertSample } from './alertPaths';
 import {
   applyFieldType,
   applySourceKind,
@@ -223,6 +224,11 @@ export function AlertBindingEditor({
   const [formFieldsLoadedFor, setFormFieldsLoadedFor] = useState('');
   const [samplePayloadText, setSamplePayloadText] = useState('');
   const [previewResult, setPreviewResult] = useState<AlertBindingPreviewResult | null>(null);
+  const [publishedVersion, setPublishedVersion] = useState(0);
+  const [selectedAlertState, setSelectedAlertState] = useState<{
+    signature: string;
+    indices: number[];
+  }>({ signature: '', indices: [] });
   const [unmappedOpen, setUnmappedOpen] = useState(false);
   const [sampleSources, setSampleSources] = useState<AlertSampleSource[]>([]);
   const [sampleSourcesLoading, setSampleSourcesLoading] = useState(true);
@@ -261,6 +267,49 @@ export function AlertBindingEditor({
 
   const alertFieldOptions = buildAlertFieldOptions(samplePayloadText);
   const alertPathOptions = alertFieldOptions.map((option) => option.path);
+  const parsedSamplePayload = useMemo(
+    () => parseAlertSample(samplePayloadText),
+    [samplePayloadText],
+  );
+  const sampleAlertEntries = useMemo(
+    () => parsedSamplePayload?.entries ?? [],
+    [parsedSamplePayload],
+  );
+  const alertSelectionSignature = useMemo(
+    () =>
+      sampleAlertEntries
+        .map(
+          ({ index, alert }) =>
+            `${index}|${String(alert.fingerprint ?? '')}|${String(alert.startsAt ?? '')}|${String(alert.status ?? '')}|${JSON.stringify(alert.labels ?? {})}`,
+        )
+        .join('\n'),
+    [sampleAlertEntries],
+  );
+  // Selection is keyed by the payload's alert signature: when a new payload
+  // arrives, the newest alert is selected immediately (no effect round-trip
+  // that could briefly filter the payload down to zero alerts).
+  const selectedAlertIndices = useMemo(
+    () =>
+      selectedAlertState.signature === alertSelectionSignature
+        ? selectedAlertState.indices
+        : sampleAlertEntries.length > 0
+          ? [0]
+          : [],
+    [selectedAlertState, alertSelectionSignature, sampleAlertEntries.length],
+  );
+  const setSelectedAlertIndices = (indices: number[]) => {
+    setSelectedAlertState({ signature: alertSelectionSignature, indices });
+  };
+  const effectivePayloadText = useMemo(
+    () => filterAlertPayload(samplePayloadText, selectedAlertIndices),
+    [samplePayloadText, selectedAlertIndices],
+  );
+  const alertSelectionReason =
+    parsedSamplePayload !== null && sampleAlertEntries.length === 0
+      ? tr('样例载荷中没有告警', 'Sample payload contains no alerts')
+      : sampleAlertEntries.length > 0 && selectedAlertIndices.length === 0
+        ? tr('请至少选择一条告警', 'Select at least one alert')
+        : undefined;
   const activeFormFields = formFieldsLoadedFor === formUUID.trim() ? formFields : [];
   const formFieldsStale = formFieldsLoadedFor !== '' && formFieldsLoadedFor !== formUUID.trim();
 
@@ -368,6 +417,7 @@ export function AlertBindingEditor({
           })),
         );
         setPreviewResult(null);
+        setPublishedVersion(Number(detail.active_version ?? 0));
         setLoadError(null);
       } catch (e) {
         if (cancelled) return;
@@ -579,7 +629,12 @@ export function AlertBindingEditor({
     };
     if (messageTemplate.trim()) target.message_template = messageTemplate.trim();
 
-    const builtFields = fields.filter((field) => !isBlankField(field)).map(buildBindingField);
+    // Rows without a target Yida field are unfinished editor state. Keeping
+    // them out of preview/save/publish avoids opaque validation errors such as
+    // "fields[32]: field is required".
+    const builtFields = fields
+      .filter((field) => !isBlankField(field) && field.field.trim() !== '')
+      .map(buildBindingField);
 
     const fired: { action?: string; fields?: string[] } = {};
     if (firedAction) fired.action = firedAction;
@@ -690,7 +745,8 @@ export function AlertBindingEditor({
     setOk(null);
     try {
       const targetKey = await persistDraft();
-      await publishAlertBinding(targetKey);
+      const published = await publishAlertBinding(targetKey);
+      setPublishedVersion(Number(published.version ?? 0));
       setOk(tr('已发布', 'Published'));
       await onSaved();
     } catch (e) {
@@ -807,6 +863,7 @@ export function AlertBindingEditor({
   );
 
   const nonBlankFields = fields.filter((field) => !isBlankField(field));
+  const incompleteFields = nonBlankFields.filter((field) => !field.field.trim());
   const mappedTargetIDs = new Set(nonBlankFields.map((field) => field.field.trim()).filter(Boolean));
   const targetCounts = new Map<string, number>();
   for (const field of nonBlankFields) {
@@ -1290,6 +1347,8 @@ export function AlertBindingEditor({
                 sampleFetchError={sampleFetchError}
                 sampleFetchNotice={sampleFetchNotice}
                 onFetchSample={(source) => void handleFetchSample(source)}
+                selectedAlertIndices={selectedAlertIndices}
+                onSelectedAlertsChange={setSelectedAlertIndices}
               />
 
               <div className="min-w-0 space-y-3">
@@ -1383,7 +1442,15 @@ export function AlertBindingEditor({
                       {tr('新增映射', 'Add mapping')}
                     </Button>
                   </div>
-                  <div className="space-y-2">
+                  {incompleteFields.length > 0 && (
+                    <p className="text-[11px] text-amber-300">
+                      {tr(
+                        `有 ${incompleteFields.length} 条映射未选择目标宜搭字段，预览、保存和发布时会忽略这些行；请补全或删除。`,
+                        `${incompleteFields.length} mapping row(s) have no target Yida field; preview, save and publish will ignore them. Fill in or remove them.`,
+                      )}
+                    </p>
+                  )}
+                  <div className="max-h-[32rem] space-y-2 overflow-y-auto pr-1">
                     {fields.length === 0 ? (
                       <p className="rounded-md border border-dashed border-zinc-800 px-3 py-4 text-center text-xs text-text-faint">
                         {tr(
@@ -1633,16 +1700,33 @@ export function AlertBindingEditor({
             </h4>
             <p className="text-[11px] text-text-muted">
               {tr(
-                '在左侧粘贴 Alertmanager webhook JSON 样例，调用 Morse 预览当前草稿的映射结果（不落库）。每行会显示对应的预览值或错误。',
-                'Paste an Alertmanager webhook JSON sample on the left to preview the current draft through Morse (nothing is stored). Each row shows its preview value or errors.',
+                '在左侧粘贴 Alertmanager webhook JSON 样例，调用 Morse 预览当前草稿的映射结果（不落库）。每行会显示对应的预览值或错误。测试发送会通过已发布版本在宜搭创建真实测试实例。',
+                'Paste an Alertmanager webhook JSON sample on the left to preview the current draft through Morse (nothing is stored). Each row shows its preview value or errors. Send test creates a real Yida test instance through the published version.',
               )}
             </p>
             <AlertBindingPreview
               definition={buildDefinition()}
-              payloadText={samplePayloadText}
+              payloadText={effectivePayloadText}
               onPayloadChange={handlePayloadChange}
               hidePayloadInput
+              previewDisabledReason={alertSelectionReason}
               onResultChange={setPreviewResult}
+              testSend={{
+                disabledReason: !editingKey
+                  ? tr('请先保存并发布绑定', 'Save and publish the binding first')
+                  : publishedVersion <= 0
+                    ? tr('请先发布绑定后再测试发送', 'Publish the binding before sending a test')
+                    : parsedSamplePayload === null
+                      ? samplePayloadText.trim() === ''
+                        ? tr('请先填写或获取告警样例', 'Load or paste an alert sample first')
+                        : undefined
+                      : alertSelectionReason,
+                publishedVersion,
+                onSend: async (payload) => {
+                  if (!editingKey) throw new Error(tr('绑定尚未保存', 'Binding has not been saved yet'));
+                  return testSendAlertBinding(editingKey, payload);
+                },
+              }}
             />
           </section>
         </div>

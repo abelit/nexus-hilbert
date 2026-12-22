@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Clock3, Copy, Fingerprint, Hash, History, Info, MonitorPlay, Network, Pencil, Share2, Siren, Ticket, UserRound, X, Zap } from 'lucide-react';
+import { Bell, BookOpen, Clock3, Copy, Fingerprint, Hash, History, Info, MonitorPlay, Network, Pencil, Share2, Siren, Ticket, UserRound, X, Zap } from 'lucide-react';
 
 import { Button } from '@/components/ui';
 import { Chip } from '@/components/ui/Chip';
@@ -48,7 +48,7 @@ import { InstanceTriggers } from './InstanceTriggers';
 // upstream on every drawer open would be a promise with no data behind it, so
 // visibility comes from the mapping-status endpoint.
 
-type TabKey = 'overview' | 'topology' | 'alerts' | 'tickets' | 'monitoring' | 'history' | 'triggers';
+type TabKey = 'overview' | 'topology' | 'alerts' | 'tickets' | 'monitoring' | 'prometheus' | 'history' | 'triggers';
 
 // A topology node opened from the drawer becomes the drawer's new subject.
 // Cantor switched the whole detail panel to the double-clicked CI and kept the
@@ -118,7 +118,12 @@ export function InstanceDetailDrawer({
   );
 
   const [tab, setTab] = useState<TabKey>(initialTab);
-  const [federationTabs, setFederationTabs] = useState({ alerts: false, tickets: false, monitoring: false });
+  const [visibleTabs, setVisibleTabs] = useState({
+    alerts: false,
+    tickets: false,
+    grafana: false,
+    prometheus: false,
+  });
   // Tab visibility is a mapping decision, not a probe of the upstream. Both
   // lookups are best-effort: an unreachable CMDB hides the tabs rather than
   // failing the drawer.
@@ -130,10 +135,11 @@ export function InstanceDetailDrawer({
       getCILinkage(Number(model.id)).catch(() => null),
     ]).then(([alerts, tickets, linkage]) => {
       if (!live) return;
-      setFederationTabs({
+      setVisibleTabs({
         alerts: Boolean(alerts?.has_mapping),
         tickets: Boolean(tickets?.has_mapping),
-        monitoring: Boolean(linkage?.grafana || linkage?.prometheus),
+        grafana: Boolean(linkage?.grafana),
+        prometheus: Boolean(linkage?.prometheus),
       });
     });
     return () => {
@@ -515,22 +521,28 @@ export function InstanceDetailDrawer({
               <Network size={14} aria-hidden="true" />
               {tr('拓扑', 'Topology')}
             </TabsTrigger>
-            {federationTabs.alerts && (
-              <TabsTrigger value="alerts">
-                <Siren size={14} aria-hidden="true" />
-                {tr('告警', 'Alerts')}
-              </TabsTrigger>
-            )}
-            {federationTabs.tickets && (
-              <TabsTrigger value="tickets">
-                <Ticket size={14} aria-hidden="true" />
-                {tr('事件', 'Events')}
-              </TabsTrigger>
-            )}
-            {federationTabs.monitoring && (
+            {visibleTabs.grafana && (
               <TabsTrigger value="monitoring">
                 <MonitorPlay size={14} aria-hidden="true" />
                 {tr('监控', 'Monitoring')}
+              </TabsTrigger>
+            )}
+            {visibleTabs.prometheus && (
+              <TabsTrigger value="prometheus">
+                <Bell size={14} aria-hidden="true" />
+                {tr('告警', 'Alerts')}
+              </TabsTrigger>
+            )}
+            {visibleTabs.alerts && (
+              <TabsTrigger value="alerts">
+                <Siren size={14} aria-hidden="true" />
+                {tr('外部告警', 'External alerts')}
+              </TabsTrigger>
+            )}
+            {visibleTabs.tickets && (
+              <TabsTrigger value="tickets">
+                <Ticket size={14} aria-hidden="true" />
+                {tr('事件', 'Events')}
               </TabsTrigger>
             )}
             <TabsTrigger value="history">
@@ -589,7 +601,10 @@ export function InstanceDetailDrawer({
           {tab === 'tickets' && <FederatedCITab kind="tickets" ciID={subject.id} />}
         </TabsContent>
         <TabsContent value="monitoring" className="mt-4">
-          {tab === 'monitoring' && <CIMonitoringTab ciID={subject.id} />}
+          {tab === 'monitoring' && <CIMonitoringTab ciID={subject.id} provider="grafana" />}
+        </TabsContent>
+        <TabsContent value="prometheus" className="mt-4">
+          {tab === 'prometheus' && <CIMonitoringTab ciID={subject.id} provider="prometheus" />}
         </TabsContent>
         <TabsContent value="history" className="mt-4">
           {tab === 'history' && (

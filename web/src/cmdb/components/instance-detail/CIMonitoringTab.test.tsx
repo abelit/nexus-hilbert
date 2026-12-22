@@ -1,12 +1,11 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen, waitFor } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { http, HttpResponse } from 'msw';
 
 import { server } from '@/test/msw-server';
 import { CIMonitoringTab } from './CIMonitoringTab';
 
-it('renders the Grafana link and filtered Prometheus alerts', async () => {
+it('renders the Grafana dashboard link without nested provider tabs', async () => {
   localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   server.use(
     http.get('/api/v1/observability/ci/7/grafana', () =>
@@ -18,6 +17,19 @@ it('renders the Grafana link and filtered Prometheus alerts', async () => {
         vars: { device_id: 'web-1' },
       }),
     ),
+  );
+
+  render(<CIMonitoringTab ciID={7} provider="grafana" />);
+
+  await waitFor(() => expect(screen.getByText('Grafana 仪表盘')).toBeInTheDocument());
+  expect(screen.getByRole('button', { name: /打开监控看板/ })).toBeInTheDocument();
+  expect(screen.queryByTitle('Grafana 仪表盘')).not.toBeInTheDocument();
+  expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+});
+
+it('renders filtered Prometheus alerts without nested provider tabs', async () => {
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+  server.use(
     http.get('/api/v1/observability/ci/7/alerts', () =>
       HttpResponse.json({
         configured: true,
@@ -34,49 +46,13 @@ it('renders the Grafana link and filtered Prometheus alerts', async () => {
     ),
   );
 
-  render(<CIMonitoringTab ciID={7} />);
+  render(<CIMonitoringTab ciID={7} provider="prometheus" />);
 
-  await waitFor(() => expect(screen.getByRole('tab', { name: /Grafana 仪表盘/ })).toBeInTheDocument());
-  expect(screen.getByRole('tab', { name: /Prometheus 告警/ })).toHaveTextContent('1');
-  expect(screen.getByRole('button', { name: /打开监控看板/ })).toBeInTheDocument();
-  expect(screen.queryByTitle('Grafana 仪表盘')).not.toBeInTheDocument();
-  expect(screen.queryByText('Prometheus 活动告警')).not.toBeInTheDocument();
-
-  const user = userEvent.setup();
-  await act(async () => {
-    await user.click(screen.getByRole('tab', { name: /Prometheus 告警/ }));
-  });
   await waitFor(() => expect(screen.getByText('Prometheus 活动告警')).toBeInTheDocument());
+  expect(screen.getByText('共 1 条')).toBeInTheDocument();
   expect(screen.getByText('DiskFull')).toBeInTheDocument();
   expect(screen.getByText('critical')).toBeInTheDocument();
-});
-
-it('renders a single configured source without inner tabs', async () => {
-  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
-  server.use(
-    http.get('/api/v1/observability/ci/7/grafana', () =>
-      HttpResponse.json({ configured: false, reason: 'not_configured' }),
-    ),
-    http.get('/api/v1/observability/ci/7/alerts', () =>
-      HttpResponse.json({
-        configured: true,
-        total: 1,
-        alerts: [
-          {
-            labels: { alertname: 'DiskFull', severity: 'critical' },
-            state: 'firing',
-            active_at: new Date().toISOString(),
-          },
-        ],
-      }),
-    ),
-  );
-
-  render(<CIMonitoringTab ciID={7} />);
-
-  await waitFor(() => expect(screen.getByText('Prometheus 活动告警')).toBeInTheDocument());
   expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
-  expect(screen.getByText('DiskFull')).toBeInTheDocument();
 });
 
 it('embeds the Grafana dashboard in an iframe when open_mode is embed', async () => {
@@ -93,12 +69,9 @@ it('embeds the Grafana dashboard in an iframe when open_mode is embed', async ()
         vars: { name: 'vm-01' },
       }),
     ),
-    http.get('/api/v1/observability/ci/7/alerts', () =>
-      HttpResponse.json({ configured: true, total: 0, alerts: [] }),
-    ),
   );
 
-  render(<CIMonitoringTab ciID={7} />);
+  render(<CIMonitoringTab ciID={7} provider="grafana" />);
 
   const frame = await screen.findByTitle('Grafana 仪表盘');
   expect(frame.tagName).toBe('IFRAME');
@@ -109,20 +82,31 @@ it('embeds the Grafana dashboard in an iframe when open_mode is embed', async ()
   expect(screen.getByRole('button', { name: /新窗口打开/ })).toBeInTheDocument();
 });
 
-it('explains when enabled rules exist but none match this instance', async () => {
+it('explains when enabled Grafana rules exist but none match this instance', async () => {
   localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   server.use(
     http.get('/api/v1/observability/ci/7/grafana', () =>
       HttpResponse.json({ configured: false, reason: 'no_matching_link' }),
     ),
+  );
+
+  render(<CIMonitoringTab ciID={7} provider="grafana" />);
+
+  await waitFor(() => expect(screen.getByText('当前实例未匹配监控规则')).toBeInTheDocument());
+  expect(screen.getByText(/检查匹配条件、优先级或默认链接/)).toBeInTheDocument();
+});
+
+it('explains when enabled Prometheus rules exist but none match this instance', async () => {
+  localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+  server.use(
     http.get('/api/v1/observability/ci/7/alerts', () =>
       HttpResponse.json({ configured: false, reason: 'no_matching_link', total: 0, alerts: [] }),
     ),
   );
 
-  render(<CIMonitoringTab ciID={7} />);
+  render(<CIMonitoringTab ciID={7} provider="prometheus" />);
 
-  await waitFor(() => expect(screen.getByText('当前实例未匹配监控规则')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText('当前实例未匹配告警规则')).toBeInTheDocument());
   expect(screen.getByText(/检查匹配条件、优先级或默认链接/)).toBeInTheDocument();
 });
 
@@ -141,12 +125,9 @@ it('passes configured native params and lets them override theme', async () => {
         params: { theme: 'light', kiosk: '1' },
       }),
     ),
-    http.get('/api/v1/observability/ci/7/alerts', () =>
-      HttpResponse.json({ configured: true, total: 0, alerts: [] }),
-    ),
   );
 
-  render(<CIMonitoringTab ciID={7} />);
+  render(<CIMonitoringTab ciID={7} provider="grafana" />);
 
   const frame = await screen.findByTitle('Grafana 仪表盘');
   expect(frame).toHaveAttribute(
@@ -170,12 +151,9 @@ it('uses the resolved Hilbert theme preference for the Grafana theme param', asy
           open_mode: 'embed',
         }),
       ),
-      http.get('/api/v1/observability/ci/7/alerts', () =>
-        HttpResponse.json({ configured: true, total: 0, alerts: [] }),
-      ),
     );
 
-    render(<CIMonitoringTab ciID={7} />);
+    render(<CIMonitoringTab ciID={7} provider="grafana" />);
 
     const frame = await screen.findByTitle('Grafana 仪表盘');
     expect(frame.getAttribute('src')).toContain('theme=light');

@@ -112,6 +112,51 @@ func TestHTTPForwarderPreviewForwardsRequestAndReturnsResponseUnchanged(t *testi
 	}
 }
 
+func TestHTTPForwarderTestSendPostsPayloadToPinnedBinding(t *testing.T) {
+	const responseBody = `{"status":"success","code":201,"message":"ok","data":[{"alert_id":"a","form_instance_id":"i","notify_status":"success","binding_key":"prod","binding_version":1}]}`
+	requests := make(chan capturedMorseRequest, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		requests <- capturedMorseRequest{
+			method:      r.Method,
+			path:        r.URL.Path,
+			auth:        r.Header.Get("Authorization"),
+			contentType: r.Header.Get("Content-Type"),
+			body:        raw,
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		_, _ = io.WriteString(w, responseBody)
+	}))
+	defer server.Close()
+
+	forwarder := biz.NewHTTPForwarder(&stubMorseResolver{baseURL: server.URL, token: "secret-token", timeoutSeconds: 5}, nil)
+	payload := json.RawMessage(`{"status":"firing","alerts":[{"labels":{"alertname":"Test"}}]}`)
+	out, err := forwarder.TestSend(context.Background(), "prod", payload)
+	if err != nil {
+		t.Fatalf("TestSend: %v", err)
+	}
+	if string(out) != responseBody {
+		t.Fatalf("response body changed: %q", string(out))
+	}
+	req := <-requests
+	if req.method != http.MethodPost {
+		t.Errorf("method = %q, want POST", req.method)
+	}
+	if req.path != "/api/v1/webhook/dingtalk/yidaflow/instances/prod" {
+		t.Errorf("path = %q", req.path)
+	}
+	if req.auth != "Bearer secret-token" {
+		t.Errorf("Authorization = %q", req.auth)
+	}
+	if !strings.HasPrefix(req.contentType, "application/json") {
+		t.Errorf("Content-Type = %q, want application/json", req.contentType)
+	}
+	if !jsonEqual(t, req.body, payload) {
+		t.Errorf("forwarded payload = %s, want %s", req.body, payload)
+	}
+}
+
 func TestHTTPForwarderCapabilitiesOmitsAuthHeaderWhenTokenEmpty(t *testing.T) {
 	const responseBody = `{"apps":["prod_app"],"templates":[],"field_types":["text"],"timestamp_actions":["start_instance"]}`
 	requests := make(chan capturedMorseRequest, 1)

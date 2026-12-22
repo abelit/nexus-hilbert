@@ -151,6 +151,7 @@ func TestAlertBindingRoutesRequireAdmin(t *testing.T) {
 		{"update", http.MethodPut, "/v1/alert-bindings/demo", map[string]any{"enabled": false}},
 		{"delete", http.MethodDelete, "/v1/alert-bindings/demo", nil},
 		{"publish", http.MethodPost, "/v1/alert-bindings/demo/publish", nil},
+		{"test-send", http.MethodPost, "/v1/alert-bindings/demo/test-send", map[string]any{"payload": json.RawMessage(samplePayload)}},
 		{"versions", http.MethodGet, "/v1/alert-bindings/demo/versions", nil},
 		{"version", http.MethodGet, "/v1/alert-bindings/demo/versions/1", nil},
 		{"rollback", http.MethodPost, "/v1/alert-bindings/demo/rollback", map[string]any{"version": 1}},
