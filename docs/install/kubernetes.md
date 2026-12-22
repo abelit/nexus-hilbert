@@ -13,6 +13,8 @@ Nexus Hilbert 云端控制面提供两种 Kubernetes 部署方式，默认参数
 | 域名 / Public URL | `https://nxhilbert.aiops.cgzair.com` |
 | Web Ingress | 默认启用，host 为 `nxhilbert.aiops.cgzair.com` |
 | 镜像仓库 | `harbor.aiops.cgzair.com/aiopsnexusnova` |
+| 集群 Prometheus | `https://prom.aiops.cgzair.com`（默认外部数据源） |
+| 集群 Grafana | `https://grafana.aiops.cgzair.com`（默认外部 Grafana） |
 | Edge 隧道端口 | `40012`（需额外暴露） |
 
 `nexus-hilbert` 控制面 Chart 和面向被监控集群的 `nexus-hilbert-edge` Chart 是两个独立制品：
@@ -29,13 +31,13 @@ Nexus Hilbert 云端控制面提供两种 Kubernetes 部署方式，默认参数
 | `nexus-hilbert-web` | 启用 | SPA 静态资源 + nginx 反向代理，ConfigMap 内配置 `nginx.conf` |
 | `nexus-hilbert-mysql` | 启用 | 单实例 MySQL 8.0，适合简单部署；也可关闭并连接外部 MySQL |
 | `nexus-hilbert-frontier` | 启用 | Edge 隧道 broker（内部 40011，Edge 接入 40012） |
-| `nexus-hilbert-prometheus` | 启用 | 云端 Prometheus，接收 remote_write 并提供 `query_promql` |
+| `nexus-hilbert-prometheus` | 关闭（可选） | Chart 内置单副本 Prometheus；默认改用集群已有的 kube-prometheus-stack `https://prom.aiops.cgzair.com`，设置 `prometheus.enabled=true` 可启用内置实例 |
 | `nexus-hilbert-qdrant` | 启用 | 知识库/向量检索存储 |
 
 以下 Compose 安装中的可选服务**没有**内置到 Chart/清单中，可通过外部服务和 `config` 中的地址接入：
 
 - Loki / Tempo / Pyroscope / profiles-gateway：查询地址用 `config.logsQueryURL`、`config.tracesQueryURL`、`config.profilesQueryURL` 配置（默认 `off`）；Edge 数据面推送路由可通过 `config.ingest.*Upstream` 配置到 nginx。
-- Grafana：通过 `config.grafanaInternalURL` 指向外部 Grafana。
+- Grafana：默认指向集群已有 Grafana `https://grafana.aiops.cgzair.com`（`config.grafanaInternalURL`），首次启动写入 `system_settings`；需在「设置 → 集成」配置 Grafana Service Account Token 后才能测试和同步。
 - kkFileView：通过 `config.cmdb.filePreviewURL` / `filePreviewInternalURL` 指定外部预览服务；nginx 不内置 `/file-preview/` 代理路由。
 - RustFS 或其他 S3：CMDB 文件存储可在首次部署后通过管理页「设置 → 文件存储」配置；默认使用本地 PVC（`cmdb-files`）。
 - SearXNG：在管理页「设置 → 网页搜索」配置地址。
@@ -105,9 +107,9 @@ LLM 密钥、通知渠道等运行时配置可通过 `manager.env`（写入 Conf
 原生清单位于 `deploy/kubernetes/nexus-hilbert/manifests/`，已包含：
 
 - `namespace.yaml`（`cgzair-aiops`）
-- `pv-local.yaml`（5 个静态本地 PV，绑定默认 PVC）
+- `pv-local.yaml`（5 个静态本地 PV，绑定默认 PVC；Prometheus 默认使用集群外部实例，不再包含其数据卷）
 - `manager.yaml`、`cmdb.yaml`、`web.yaml`（含默认域名 Ingress 和默认 TLS Secret 引用）
-- `mysql.yaml`、`frontier.yaml`、`prometheus.yaml`、`qdrant.yaml`
+- `mysql.yaml`、`frontier.yaml`、`qdrant.yaml`
 - `kustomization.yaml`
 
 清单镜像 tag 默认为 `dev`（与当前 Harbor 可用镜像一致）。
@@ -119,10 +121,10 @@ LLM 密钥、通知渠道等运行时配置可通过 `manager.env`（写入 Conf
 先在节点 `aiops-node-172030006099` 上准备本地 PV 目录（节点名或路径不同时同步修改 `pv-local.yaml` 和 `storage.localPV`）：
 
 ```bash
-mkdir -p /data/k8s/nexus-hilbert/{manager,cmdb-files,mysql,prometheus,qdrant}
+mkdir -p /data/k8s/nexus-hilbert/{manager,cmdb-files,mysql,qdrant}
 chown 65532:65532 /data/k8s/nexus-hilbert/manager /data/k8s/nexus-hilbert/cmdb-files
 chown 999:999     /data/k8s/nexus-hilbert/mysql
-chown 65534:65534 /data/k8s/nexus-hilbert/prometheus
+# 可选启用内置 Prometheus 时再创建并授权 prometheus 目录（属主 65534:65534）
 # qdrant 容器以 root 运行，目录保持 root 属主即可
 ```
 
@@ -166,7 +168,7 @@ kubectl -n cgzair-aiops get secret nexus-hilbert-secrets \
 
 脚本支持 `--skip-tls` 跳过 TLS Secret，使用 `--force` 重建已存在的应用 Secret（注意 MySQL 已初始化后轮换数据库密码需要同步更新数据库用户）。脚本在 `manifests/create-secrets.sh`，不会把任何密钥或证书提交到仓库；Secret 的具体键同样适用于下方「密钥」章节。如需手工创建或自定义证书，命令见下文「Web 入口与 TLS」。
 
-原生清单中的 `manager.yaml` 已包含默认 `NEXUS_HILBERT_PUBLIC_URL=https://nxhilbert.aiops.cgzair.com`，`web.yaml` 已包含 host 为 `nxhilbert.aiops.cgzair.com`、IngressClass 为 `nginx` 的 Ingress，并引用共享通配符 TLS Secret `aiops-wildcard-tls`。修改域名时同步修改这两处（以及 TLS Secret/hosts）；如果同时存在多种配置需求，建议改用 Helm Chart 管理。清单升级时重新应用新版本清单即可；升级前先备份数据和 Secret 定义。
+原生清单中的 `manager.yaml` 已包含默认 `NEXUS_HILBERT_PUBLIC_URL=https://nxhilbert.aiops.cgzair.com`、`NEXUS_HILBERT_PROM_QUERY_URL=https://prom.aiops.cgzair.com`、`NEXUS_HILBERT_GRAFANA_INTERNAL_URL=https://grafana.aiops.cgzair.com` 及对应自签证书的 `*_TLS_INSECURE=true`，`web.yaml` 已包含 host 为 `nxhilbert.aiops.cgzair.com`、IngressClass 为 `nginx` 的 Ingress，并引用共享通配符 TLS Secret `aiops-wildcard-tls`。修改域名或观测地址时同步修改这些位置（以及 TLS Secret/hosts）；如果同时存在多种配置需求，建议改用 Helm Chart 管理。清单升级时重新应用新版本清单即可；升级前先备份数据和 Secret 定义。
 
 ## 网页搜索 DeepSeek 来源（v0.27.11）
 
@@ -528,16 +530,16 @@ helm upgrade --install nexus-hilbert deploy/kubernetes/nexus-hilbert \
 | `<fullname>-manager-data` | `/var/lib/nexus-hilbert`（技能、工作区、生成页面、附件、tool results 等） | 20Gi |
 | `<fullname>-cmdb-files` | `/var/lib/nexus-hilbert/cmdb-files` | 10Gi |
 | `<fullname>-mysql-data` | `/var/lib/mysql` | 20Gi |
-| `<fullname>-prometheus-data` | `/prometheus` | 20Gi |
 | `<fullname>-qdrant-data` | `/qdrant/storage` | 10Gi |
 
-当前集群没有 StorageClass，因此 Chart 默认启用 `storage.localPV` 并渲染 5 个与 PVC 预绑定的本地静态 PV（`manifests/pv-local.yaml` 等价）；没有对应 PV 时 PVC 会一直 Pending，Pod 会报 `unbound immediate PersistentVolumeClaims`。在目标节点准备目录并设置属主：
+启用可选内置 Prometheus（`prometheus.enabled=true`）时还会创建 `<fullname>-prometheus-data`（挂载 `/prometheus`，默认 20Gi）及对应本地 PV。
+
+当前集群没有 StorageClass，因此 Chart 默认启用 `storage.localPV` 并渲染 4 个与 PVC 预绑定的本地静态 PV（`manifests/pv-local.yaml` 还包含额外的 edge-artifacts PV）；没有对应 PV 时 PVC 会一直 Pending，Pod 会报 `unbound immediate PersistentVolumeClaims`。在目标节点准备目录并设置属主：
 
 ```bash
-mkdir -p /data/k8s/nexus-hilbert/{manager,cmdb-files,mysql,prometheus,qdrant}
+mkdir -p /data/k8s/nexus-hilbert/{manager,cmdb-files,mysql,qdrant}
 chown 65532:65532 /data/k8s/nexus-hilbert/manager /data/k8s/nexus-hilbert/cmdb-files
 chown 999:999     /data/k8s/nexus-hilbert/mysql
-chown 65534:65534 /data/k8s/nexus-hilbert/prometheus
 ```
 
 Helm 可通过 `--set storage.localPV.nodeName=<节点>`、`--set storage.localPV.basePath=<路径>` 调整；使用动态供给集群时设置 `--set storage.localPV.enabled=false` 并配置各组件 `*.persistence.storageClass`。使用已有 PVC 时设置 `*.persistence.existingClaim`（对应 PV 不再渲染）。
@@ -600,7 +602,7 @@ web:
           - nxhilbert.aiops.cgzair.com
 ```
 
-nginx 使用 `X-Forwarded-Proto` 保留入口层传递的协议，API/WS/SSE、CMDB、Prometheus 代理与 `/healthz`、`/readyz` 路由均由 Web 的 nginx ConfigMap 提供。原生清单的 Ingress 在 `manifests/web.yaml` 中，可按需调整 `tls` / annotations。
+nginx 使用 `X-Forwarded-Proto` 保留入口层传递的协议，API/WS/SSE、CMDB 与 `/healthz`、`/readyz` 路由均由 Web 的 nginx ConfigMap 提供。默认使用外部 Prometheus，因此不渲染内置 `/prometheus/` 代理与写入路由；启用内置 Prometheus（`prometheus.enabled=true`）时才渲染这些路由。原生清单的 Ingress 在 `manifests/web.yaml` 中，可按需调整 `tls` / annotations。
 
 ## Edge 隧道
 
@@ -615,12 +617,12 @@ Edge 安装命令中的 `--server-edge-addr=<外部地址>:40012` 应指向该�
 
 - `config.logsQueryURL` / `config.tracesQueryURL` / `config.profilesQueryURL`：manager 查询 Loki / Tempo / Pyroscope 的地址；默认 `off` 时对应页面停用而不是持续报错。
 - `config.ingest.logsUpstream` / `tracesUpstream` / `profilesUpstream`：填写 `host:port`（如 `loki.monitoring.svc:3100`）后，Web 的 nginx ConfigMap 会启用对应的 Edge 数据面路由（`/loki/api/v1/push`、`/v1/traces`、`/v1development/profiles`）。留空时不渲染这些路由。
-- `config.grafanaInternalURL`：外部 Grafana 内部地址。Chart 不代理 `/grafana/`。
-- `prometheus.enabled=false` 时，需要通过 `prometheus.external.url` 指向外部 Prometheus；若两者都未配置，manager 的 `NEXUS_HILBERT_PROM_ENABLED` 会自动设为 `false`。
+- `config.grafanaInternalURL`：Grafana 地址，默认 `https://grafana.aiops.cgzair.com`；`config.grafanaTLSInsecure` 默认 `true`（集群通配符证书为自签证书）。Chart 不代理 `/grafana/`。首次启动该值写入 `system_settings`，已有数据库的部署需在「设置 → 集成」更新；Grafana 跳转和 CI 监控内嵌要求浏览器能够访问该地址，并在 Grafana 中创建 Service Account Token。
+- `prometheus.enabled`：默认 `false`，通过 `prometheus.external.url: https://prom.aiops.cgzair.com` 使用集群 kube-prometheus-stack；`prometheus.external.tlsInsecure` 默认 `true`（自签证书）。若两者都未配置，manager 的 `NEXUS_HILBERT_PROM_ENABLED` 会自动设为 `false`。使用集群 Prometheus 接收 remote_write 前，需在 kube-prometheus-stack 中启用 `enableRemoteWriteReceiver`（等价于 `--web.enable-remote-write-receiver`）；设置 `prometheus.enabled=true` 可改用 Chart 内置单副本 Prometheus，并在 Web 中重新提供 `/prometheus/` 路由。
 - `qdrant.enabled=false` 时可设置 `qdrant.external.url`；否则不向 manager 注入 `NEXUS_HILBERT_QDRANT_URL`。
 - `config.otelEndpoint`：manager 与 CMDB 的 OTLP/HTTP 导出地址（`host:port`）。
 
-原生清单部署时，相应配置在 `manifests/manager.yaml` 的 ConfigMap 和 `manifests/web.yaml` 的 nginx ConfigMap 中修改。
+原生清单部署时，相应配置在 `manifests/manager.yaml` 的 ConfigMap 中修改（TLS 跳过开关为 `NEXUS_HILBERT_PROM_TLS_INSECURE` / `NEXUS_HILBERT_GRAFANA_TLS_INSECURE`）。
 
 Telemetry Gateway / Kubernetes Edge 的部署使用 `nexus-hilbert-edge` Chart，与本 Chart 独立升级。
 
@@ -654,7 +656,7 @@ make publish-k8s-cloud-chart
 
 ## 限制
 
-- 内置 MySQL、Prometheus、Qdrant、Frontier 均为单副本，不提供高可用；生产环境的外部依赖通过上述配置接入。
+- 内置 MySQL、Qdrant、Frontier 以及可选启用的 Prometheus 均为单副本，不提供高可用；生产环境的外部依赖通过上述配置接入。
 - manager 固定为单副本（Chart 会拒绝 `manager.replicas != 1`），因为本地状态目录和后台 worker 没有多副本协调。
 - Chart/清单不包含 Compose 安装中的可选观测/文件预览组件，所需页面和 Edge 数据面路由需要按上面配置外部服务。
 - 原生清单是当前版本的静态渲染结果，版本升级或参数调整较多的场景优先使用 Helm Chart。

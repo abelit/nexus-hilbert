@@ -100,39 +100,6 @@ spec:
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: nexus-hilbert-prometheus-data-pv
-  labels:
-    app.kubernetes.io/name: nexus-hilbert
-    app.kubernetes.io/instance: nexus-hilbert
-    app.kubernetes.io/version: "dev"
-    app.kubernetes.io/managed-by: kubectl
-    app.kubernetes.io/component: prometheus
-    app.kubernetes.io/part-of: nexus-hilbert
-spec:
-  capacity:
-    storage: 20Gi
-  accessModes:
-    - ReadWriteOnce
-  volumeMode: Filesystem
-  persistentVolumeReclaimPolicy: Retain
-  storageClassName: ""
-  local:
-    path: "/data/k8s/nexus-hilbert/prometheus"
-  nodeAffinity:
-    required:
-      nodeSelectorTerms:
-        - matchExpressions:
-            - key: kubernetes.io/hostname
-              operator: In
-              values:
-                - "aiops-node-172030006099"
-  claimRef:
-    namespace: "cgzair-aiops"
-    name: "nexus-hilbert-prometheus-data"
----
-apiVersion: v1
-kind: PersistentVolume
-metadata:
   name: nexus-hilbert-qdrant-data-pv
   labels:
     app.kubernetes.io/name: nexus-hilbert

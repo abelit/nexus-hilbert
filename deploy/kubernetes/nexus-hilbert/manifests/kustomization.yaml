@@ -9,5 +9,4 @@ resources:
   - web.yaml
   - mysql.yaml
   - frontier.yaml
-  - prometheus.yaml
   - qdrant.yaml

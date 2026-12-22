@@ -51,9 +51,11 @@ if [[ -n "$version" ]]; then
 fi
 
 manifests_dir="${chart_dir%/}/manifests"
-for file in namespace.yaml kustomization.yaml pv-local.yaml manager.yaml cmdb.yaml web.yaml mysql.yaml frontier.yaml prometheus.yaml qdrant.yaml create-secrets.sh; do
+for file in namespace.yaml kustomization.yaml pv-local.yaml manager.yaml cmdb.yaml web.yaml mysql.yaml frontier.yaml qdrant.yaml create-secrets.sh; do
   test -f "$manifests_dir/$file"
 done
+test ! -e "$manifests_dir/prometheus.yaml"
+! grep -Fq -- '- prometheus.yaml' "$manifests_dir/kustomization.yaml"
 test -x "$manifests_dir/create-secrets.sh"
 grep -Fq 'NEXUS_HILBERT_DB_DSN=' "$manifests_dir/create-secrets.sh"
 grep -Fq 'aiops-wildcard-tls' "$manifests_dir/create-secrets.sh"
@@ -61,7 +63,12 @@ grep -Fq 'name: cgzair-aiops' "$manifests_dir/namespace.yaml"
 grep -Fq 'namespace: cgzair-aiops' "$manifests_dir/kustomization.yaml"
 grep -Fq 'namespace: cgzair-aiops' "$manifests_dir/manager.yaml"
 grep -Fq 'NEXUS_HILBERT_PUBLIC_URL: "https://nxhilbert.aiops.cgzair.com"' "$manifests_dir/manager.yaml"
+grep -Fq 'NEXUS_HILBERT_PROM_QUERY_URL: "https://prom.aiops.cgzair.com"' "$manifests_dir/manager.yaml"
+grep -Fq 'NEXUS_HILBERT_PROM_TLS_INSECURE: "true"' "$manifests_dir/manager.yaml"
+grep -Fq 'NEXUS_HILBERT_GRAFANA_INTERNAL_URL: "https://grafana.aiops.cgzair.com"' "$manifests_dir/manager.yaml"
+grep -Fq 'NEXUS_HILBERT_GRAFANA_TLS_INSECURE: "true"' "$manifests_dir/manager.yaml"
 grep -Fq 'host: "nxhilbert.aiops.cgzair.com"' "$manifests_dir/web.yaml"
+! grep -Fq 'prometheus_backend' "$manifests_dir/web.yaml"
 ! grep -Eq 'kind: Secret|helm\.sh/chart' "$manifests_dir"/*.yaml
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:v0.27.11"' "$manifests_dir/manager.yaml"
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:dev"' "$manifests_dir/cmdb.yaml"
@@ -93,10 +100,6 @@ for source in \
   frontier-deployment.yaml \
   frontier-service.yaml \
   frontier-configmap.yaml \
-  prometheus-deployment.yaml \
-  prometheus-service.yaml \
-  prometheus-configmap.yaml \
-  prometheus-pvc.yaml \
   qdrant-deployment.yaml \
   qdrant-service.yaml \
   qdrant-pvc.yaml \
@@ -105,11 +108,14 @@ for source in \
   secret.yaml; do
   grep -q "# Source: nexus-hilbert/templates/${source}" "$tmp_dir/default.yaml"
 done
+for source in prometheus-deployment.yaml prometheus-service.yaml prometheus-configmap.yaml prometheus-pvc.yaml; do
+  ! grep -q "# Source: nexus-hilbert/templates/${source}" "$tmp_dir/default.yaml"
+done
 grep -Fq 'host: "nxhilbert.aiops.cgzair.com"' "$tmp_dir/default.yaml"
 grep -Fq 'ingressClassName: nginx' "$tmp_dir/default.yaml"
 grep -Fq 'secretName: aiops-wildcard-tls' "$tmp_dir/default.yaml"
 ! grep -q 'ssl_certificate' "$tmp_dir/default.yaml"
-test "$(grep -F -c 'kind: PersistentVolume$' "$tmp_dir/default.yaml")" -eq 5
+test "$(grep -c '^kind: PersistentVolume$' "$tmp_dir/default.yaml")" -eq 4
 grep -Fq 'path: "/data/k8s/nexus-hilbert/manager"' "$tmp_dir/default.yaml"
 grep -Fq '"aiops-node-172030006099"' "$tmp_dir/default.yaml"
 grep -Fq 'storageClassName: ""' "$tmp_dir/default.yaml"
@@ -132,7 +138,6 @@ if [[ -n "$version" ]]; then
 fi
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/mysql:8.0"' "$tmp_dir/default.yaml"
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/frontier:1.2.6"' "$tmp_dir/default.yaml"
-grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus:v2.54.0"' "$tmp_dir/default.yaml"
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/qdrant:v1.11.3"' "$tmp_dir/default.yaml"
 
 extract_source 'nexus-hilbert/templates/secret.yaml' "$tmp_dir/default.yaml" "$tmp_dir/secret.yaml"
@@ -157,8 +162,11 @@ grep -Fq '  NEXUS_HILBERT_FRONTIER_ADDR: "nexus-hilbert-frontier:40011"' "$tmp_d
 grep -Fq '  NEXUS_HILBERT_FRONTIER_DISABLED: "false"' "$tmp_dir/manager-config.yaml"
 grep -Fq '  NEXUS_HILBERT_CMDB_API_URL: "http://nexus-hilbert-cmdb:8082"' "$tmp_dir/manager-config.yaml"
 grep -Fq '  NEXUS_HILBERT_PROM_ENABLED: "true"' "$tmp_dir/manager-config.yaml"
-grep -Fq '  NEXUS_HILBERT_PROM_URL: "http://nexus-hilbert-prometheus:9090/prometheus"' "$tmp_dir/manager-config.yaml"
-grep -Fq '  NEXUS_HILBERT_PROM_QUERY_URL: "http://nexus-hilbert-prometheus:9090/prometheus"' "$tmp_dir/manager-config.yaml"
+grep -Fq '  NEXUS_HILBERT_PROM_URL: "https://prom.aiops.cgzair.com"' "$tmp_dir/manager-config.yaml"
+grep -Fq '  NEXUS_HILBERT_PROM_QUERY_URL: "https://prom.aiops.cgzair.com"' "$tmp_dir/manager-config.yaml"
+grep -Fq '  NEXUS_HILBERT_PROM_TLS_INSECURE: "true"' "$tmp_dir/manager-config.yaml"
+grep -Fq '  NEXUS_HILBERT_GRAFANA_INTERNAL_URL: "https://grafana.aiops.cgzair.com"' "$tmp_dir/manager-config.yaml"
+grep -Fq '  NEXUS_HILBERT_GRAFANA_TLS_INSECURE: "true"' "$tmp_dir/manager-config.yaml"
 grep -Fq '  NEXUS_HILBERT_QDRANT_URL: "http://nexus-hilbert-qdrant:6333"' "$tmp_dir/manager-config.yaml"
 grep -Fq '  NEXUS_HILBERT_ADMIN_EMAIL: "admin@nexus-hilbert.local"' "$tmp_dir/manager-config.yaml"
 grep -Fq '  NEXUS_HILBERT_PUBLIC_URL: "https://nxhilbert.example.com"' "$tmp_dir/manager-config.yaml"
@@ -191,12 +199,12 @@ extract_source 'nexus-hilbert/templates/web-configmap.yaml' "$tmp_dir/default.ya
 grep -Fq 'listen 8080 default_server;' "$tmp_dir/web-config.yaml"
 grep -Fq 'server nexus-hilbert-manager:8080;' "$tmp_dir/web-config.yaml"
 grep -Fq 'server nexus-hilbert-cmdb:8082;' "$tmp_dir/web-config.yaml"
-grep -Fq 'server nexus-hilbert-prometheus:9090;' "$tmp_dir/web-config.yaml"
+! grep -Fq 'server nexus-hilbert-prometheus:9090;' "$tmp_dir/web-config.yaml"
 grep -Fq 'location /api/v1/cmdb/' "$tmp_dir/web-config.yaml"
 grep -Fq 'location = /cmdb-readyz' "$tmp_dir/web-config.yaml"
 grep -Fq 'location = /internal/edge/enroll' "$tmp_dir/web-config.yaml"
-grep -Fq 'location /prometheus/' "$tmp_dir/web-config.yaml"
-grep -Fq 'location = /prometheus/api/v1/write' "$tmp_dir/web-config.yaml"
+! grep -Fq 'location /prometheus/' "$tmp_dir/web-config.yaml"
+! grep -Fq 'location = /prometheus/api/v1/write' "$tmp_dir/web-config.yaml"
 grep -Fq 'X-Forwarded-Proto $forwarded_proto' "$tmp_dir/web-config.yaml"
 ! grep -q 'location = /loki/api/v1/push' "$tmp_dir/web-config.yaml"
 ! grep -q 'location = /v1/traces' "$tmp_dir/web-config.yaml"
@@ -218,23 +226,38 @@ grep -Fq 'addr: 0.0.0.0:40011' "$tmp_dir/frontier-config.yaml"
 grep -Fq 'edgeid_alloc_when_no_idservice_on: false' "$tmp_dir/frontier-config.yaml"
 ! grep -q 'nexus-hilbert-frontier-tunnel' "$tmp_dir/default.yaml"
 
-extract_source 'nexus-hilbert/templates/prometheus-configmap.yaml' "$tmp_dir/default.yaml" "$tmp_dir/prometheus-config.yaml"
-grep -Fq "targets: ['nexus-hilbert-manager:9100']" "$tmp_dir/prometheus-config.yaml"
-grep -Fq "targets: ['nexus-hilbert-cmdb:9102']" "$tmp_dir/prometheus-config.yaml"
-grep -Fq 'NexusHilbertManagerDown' "$tmp_dir/prometheus-config.yaml"
-extract_source 'nexus-hilbert/templates/prometheus-deployment.yaml' "$tmp_dir/default.yaml" "$tmp_dir/prometheus.yaml"
-grep -Fq -- '--web.route-prefix=/prometheus/' "$tmp_dir/prometheus.yaml"
-grep -Fq 'claimName: nexus-hilbert-prometheus-data' "$tmp_dir/prometheus.yaml"
-
-test "$(grep -F -c 'kind: PersistentVolumeClaim' "$tmp_dir/default.yaml")" -eq 5
+test "$(grep -F -c 'kind: PersistentVolumeClaim' "$tmp_dir/default.yaml")" -eq 4
 for claim in \
   nexus-hilbert-manager-data \
   nexus-hilbert-cmdb-files \
   nexus-hilbert-mysql-data \
-  nexus-hilbert-prometheus-data \
   nexus-hilbert-qdrant-data; do
   grep -Fq "name: ${claim}" "$tmp_dir/default.yaml"
 done
+
+# The bundled single-replica Prometheus remains available as an opt-in.
+helm template nexus-hilbert "$chart_package" "${common_args[@]}" \
+  --set prometheus.enabled=true >"$tmp_dir/bundled-prom.yaml"
+for source in prometheus-deployment.yaml prometheus-service.yaml prometheus-configmap.yaml prometheus-pvc.yaml; do
+  grep -q "# Source: nexus-hilbert/templates/${source}" "$tmp_dir/bundled-prom.yaml"
+done
+grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus:v2.54.0"' "$tmp_dir/bundled-prom.yaml"
+test "$(grep -c '^kind: PersistentVolume$' "$tmp_dir/bundled-prom.yaml")" -eq 5
+extract_source 'nexus-hilbert/templates/prometheus-configmap.yaml' "$tmp_dir/bundled-prom.yaml" "$tmp_dir/prometheus-config.yaml"
+grep -Fq "targets: ['nexus-hilbert-manager:9100']" "$tmp_dir/prometheus-config.yaml"
+grep -Fq "targets: ['nexus-hilbert-cmdb:9102']" "$tmp_dir/prometheus-config.yaml"
+grep -Fq 'NexusHilbertManagerDown' "$tmp_dir/prometheus-config.yaml"
+extract_source 'nexus-hilbert/templates/prometheus-deployment.yaml' "$tmp_dir/bundled-prom.yaml" "$tmp_dir/prometheus.yaml"
+grep -Fq -- '--web.route-prefix=/prometheus/' "$tmp_dir/prometheus.yaml"
+grep -Fq 'claimName: nexus-hilbert-prometheus-data' "$tmp_dir/prometheus.yaml"
+extract_source 'nexus-hilbert/templates/manager-configmap.yaml' "$tmp_dir/bundled-prom.yaml" "$tmp_dir/bundled-prom-manager-config.yaml"
+grep -Fq '  NEXUS_HILBERT_PROM_URL: "http://nexus-hilbert-prometheus:9090/prometheus"' "$tmp_dir/bundled-prom-manager-config.yaml"
+grep -Fq '  NEXUS_HILBERT_PROM_QUERY_URL: "http://nexus-hilbert-prometheus:9090/prometheus"' "$tmp_dir/bundled-prom-manager-config.yaml"
+grep -Fq '  NEXUS_HILBERT_PROM_TLS_INSECURE: "false"' "$tmp_dir/bundled-prom-manager-config.yaml"
+extract_source 'nexus-hilbert/templates/web-configmap.yaml' "$tmp_dir/bundled-prom.yaml" "$tmp_dir/bundled-prom-web-config.yaml"
+grep -Fq 'server nexus-hilbert-prometheus:9090;' "$tmp_dir/bundled-prom-web-config.yaml"
+grep -Fq 'location /prometheus/' "$tmp_dir/bundled-prom-web-config.yaml"
+grep -Fq 'location = /prometheus/api/v1/write' "$tmp_dir/bundled-prom-web-config.yaml"
 
 # An existing Secret disables the chart-managed Secret and is referenced directly.
 helm template existing-secret "$chart_package" "${common_args[@]}" \
@@ -250,6 +273,7 @@ helm template external-deps "$chart_package" "${common_args[@]}" \
   --set database.port=3307 \
   --set prometheus.enabled=false \
   --set-string prometheus.external.url=http://prom.example:9090 \
+  --set prometheus.external.tlsInsecure=false \
   --set qdrant.enabled=false \
   --set-string qdrant.external.url=http://qdrant.example:6333 \
   --set frontier.enabled=false >"$tmp_dir/external.yaml"
@@ -262,6 +286,7 @@ done
 extract_source 'nexus-hilbert/templates/manager-configmap.yaml' "$tmp_dir/external.yaml" "$tmp_dir/external-manager-config.yaml"
 grep -Fq '  NEXUS_HILBERT_PROM_ENABLED: "true"' "$tmp_dir/external-manager-config.yaml"
 grep -Fq '  NEXUS_HILBERT_PROM_URL: "http://prom.example:9090"' "$tmp_dir/external-manager-config.yaml"
+grep -Fq '  NEXUS_HILBERT_PROM_TLS_INSECURE: "false"' "$tmp_dir/external-manager-config.yaml"
 grep -Fq '  NEXUS_HILBERT_QDRANT_URL: "http://qdrant.example:6333"' "$tmp_dir/external-manager-config.yaml"
 grep -Fq '  NEXUS_HILBERT_FRONTIER_DISABLED: "true"' "$tmp_dir/external-manager-config.yaml"
 extract_source 'nexus-hilbert/templates/secret.yaml' "$tmp_dir/external.yaml" "$tmp_dir/external-secret.yaml"
@@ -281,6 +306,7 @@ extract_source 'nexus-hilbert/templates/web-configmap.yaml' "$tmp_dir/external.y
 # Disabling optional services without external URLs must leave them wired off.
 helm template no-optional "$chart_package" "${common_args[@]}" \
   --set prometheus.enabled=false \
+  --set-string prometheus.external.url= \
   --set qdrant.enabled=false >"$tmp_dir/no-optional.yaml"
 extract_source 'nexus-hilbert/templates/manager-configmap.yaml' "$tmp_dir/no-optional.yaml" "$tmp_dir/no-optional-manager-config.yaml"
 grep -Fq '  NEXUS_HILBERT_PROM_ENABLED: "false"' "$tmp_dir/no-optional-manager-config.yaml"
@@ -305,7 +331,7 @@ grep -q 'kind: Ingress' "$tmp_dir/exposed.yaml"
 grep -Fq 'ingressClassName: nginx' "$tmp_dir/exposed.yaml"
 grep -Fq 'host: "hilbert.example.com"' "$tmp_dir/exposed.yaml"
 grep -Fq 'secretName: hilbert-tls' "$tmp_dir/exposed.yaml"
-grep -Fq 'name: nexus-hilbert-frontier-tunnel' "$tmp_dir/exposed.yaml"
+grep -Fq 'name: exposed-nexus-hilbert-frontier-tunnel' "$tmp_dir/exposed.yaml"
 grep -Fq 'type: NodePort' "$tmp_dir/exposed.yaml"
 grep -Fq 'claimName: edge-assets' "$tmp_dir/exposed.yaml"
 extract_source 'nexus-hilbert/templates/web-configmap.yaml' "$tmp_dir/exposed.yaml" "$tmp_dir/exposed-web-config.yaml"

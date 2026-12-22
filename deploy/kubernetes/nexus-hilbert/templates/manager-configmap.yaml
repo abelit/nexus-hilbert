@@ -25,11 +25,13 @@
   "NEXUS_HILBERT_PROM_ENABLED" (ternary "true" "false" (or .Values.prometheus.enabled (not (empty .Values.prometheus.external.url))))
   "NEXUS_HILBERT_PROM_URL" $prometheusURL
   "NEXUS_HILBERT_PROM_QUERY_URL" $prometheusURL
+  "NEXUS_HILBERT_PROM_TLS_INSECURE" (ternary "true" "false" (and (not .Values.prometheus.enabled) .Values.prometheus.external.tlsInsecure))
   "NEXUS_HILBERT_LOG_QUERY_URL" .Values.config.logsQueryURL
   "NEXUS_HILBERT_TRACE_QUERY_URL" .Values.config.tracesQueryURL
   "NEXUS_HILBERT_PROFILE_QUERY_URL" .Values.config.profilesQueryURL
   "NEXUS_HILBERT_PUBLIC_URL" .Values.config.publicURL
   "NEXUS_HILBERT_GRAFANA_INTERNAL_URL" .Values.config.grafanaInternalURL
+  "NEXUS_HILBERT_GRAFANA_TLS_INSECURE" (ternary "true" "false" .Values.config.grafanaTLSInsecure)
   "NEXUS_HILBERT_PACKET_PARSER_URL" .Values.config.packetParser.url
   "NEXUS_HILBERT_PACKET_PARSER_ARTIFACT_BASE_URL" .Values.config.packetParser.artifactBaseURL
   "NEXUS_HILBERT_PACKET_PARSER_MANAGER_PRIVATE_KEY_FILE" .Values.config.packetParser.managerPrivateKeyFile

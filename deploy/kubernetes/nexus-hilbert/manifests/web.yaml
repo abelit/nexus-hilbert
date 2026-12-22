@@ -47,10 +47,6 @@ data:
             server nexus-hilbert-cmdb:8082;
             keepalive 16;
         }
-        upstream prometheus_backend {
-            server nexus-hilbert-prometheus:9090;
-            keepalive 8;
-        }
 
         limit_req_zone $http_authorization zone=edge_dataplane:16m rate=100r/s;
         limit_req_zone $binary_remote_addr zone=k8s_enrollment:10m rate=120r/m;
@@ -108,19 +104,6 @@ data:
                 proxy_buffering off;
                 proxy_cache off;
                 chunked_transfer_encoding on;
-            }
-
-            location = /__auth_prometheus {
-                internal;
-                proxy_pass http://nexus_hilbert_backend/api/v1/prometheus/auth;
-                proxy_pass_request_body off;
-                proxy_set_header Content-Length "";
-                proxy_set_header Host $host;
-                proxy_set_header X-Real-IP $remote_addr;
-                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-                proxy_set_header X-Forwarded-Proto $forwarded_proto;
-                proxy_set_header X-Original-URI $request_uri;
-                proxy_set_header Cookie $http_cookie;
             }
 
             location = /__auth_dataplane {
@@ -202,39 +185,6 @@ data:
                 proxy_set_header X-Forwarded-Proto $forwarded_proto;
                 proxy_set_header X-Edge-Id $edge_id;
                 proxy_set_header Authorization "";
-            }
-
-            location = /prometheus/api/v1/write {
-                auth_request /__auth_telemetry;
-                auth_request_set $cluster_id $upstream_http_x_cluster_id;
-                limit_req zone=edge_dataplane burst=500 nodelay;
-                client_max_body_size 16M;
-                proxy_pass http://prometheus_backend/prometheus/api/v1/write;
-                proxy_http_version 1.1;
-                proxy_set_header Host $host;
-                proxy_set_header X-Real-IP $remote_addr;
-                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-                proxy_set_header X-Forwarded-Proto $forwarded_proto;
-                proxy_set_header X-Cluster-Id $cluster_id;
-                proxy_set_header Authorization "";
-                proxy_set_header Connection "";
-                proxy_connect_timeout 10s;
-                proxy_send_timeout 60s;
-                proxy_read_timeout 60s;
-            }
-
-            location /prometheus/ {
-                auth_request /__auth_prometheus;
-                proxy_pass http://prometheus_backend;
-                proxy_http_version 1.1;
-                proxy_set_header Host $host;
-                proxy_set_header X-Real-IP $remote_addr;
-                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-                proxy_set_header X-Forwarded-Proto $forwarded_proto;
-                proxy_set_header Connection "";
-                proxy_connect_timeout 10s;
-                proxy_send_timeout 120s;
-                proxy_read_timeout 120s;
             }
 
             location = /healthz {

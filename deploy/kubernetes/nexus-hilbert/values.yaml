@@ -2,9 +2,12 @@
 #
 # Defaults mirror the Compose install layout closely enough for a single
 # cluster deployment: the chart runs manager, CMDB, web/nginx, MySQL, Frontier,
-# Prometheus, and Qdrant. External or optional services (Loki, Tempo, Pyroscope,
-# Grafana, kkFileView, RustFS, pcap-parser) are wired through the endpoint
-# settings under `config` instead of being bundled here.
+# and Qdrant. Prometheus and Grafana default to the observability stack already
+# running in the cluster (prom.aiops.cgzair.com / grafana.aiops.cgzair.com);
+# set prometheus.enabled=true to run the chart's single-replica Prometheus
+# instead. Other external or optional services (Loki, Tempo, Pyroscope,
+# kkFileView, RustFS, pcap-parser) are wired through the endpoint settings
+# under `config`.
 
 # Namespace used by every rendered resource. When empty, the Helm release
 # namespace (--namespace) is used; a plain `helm install` uses release namespace
@@ -24,10 +27,11 @@ global:
 # Static local PersistentVolumes for clusters without a dynamic StorageClass
 # (including the cgzair aiops cluster). Before applying, create the data
 # directories on nodeName:
-#   mkdir -p <basePath>/{manager,cmdb-files,mysql,prometheus,qdrant}
+#   mkdir -p <basePath>/{manager,cmdb-files,mysql,qdrant}
 #   chown 65532:65532 <basePath>/manager <basePath>/cmdb-files
 #   chown 999:999 <basePath>/mysql
-#   chown 65534:65534 <basePath>/prometheus
+# Optional bundled Prometheus (prometheus.enabled=true) also needs
+# <basePath>/prometheus owned by 65534:65534.
 # Set enabled=false when using a dynamic provisioner or existingClaim.
 storage:
   localPV:
@@ -108,7 +112,12 @@ config:
   logsQueryURL: "off"
   tracesQueryURL: "off"
   profilesQueryURL: "off"
-  grafanaInternalURL: ""
+  # Cluster Grafana, pre-seeded into system_settings on first boot. Must be
+  # reachable by both the manager and the user's browser.
+  grafanaInternalURL: "https://grafana.aiops.cgzair.com"
+  # The cluster wildcard TLS certificate is self-signed; skip verification for
+  # manager-side Grafana calls until a trusted CA is installed.
+  grafanaTLSInsecure: true
   qdrant:
     embeddingProvider: "openai"
     embeddingModel: "text-embedding-3-small"
@@ -242,9 +251,13 @@ frontier:
   affinity: {}
 
 prometheus:
-  enabled: true
+  # Default to the cluster's kube-prometheus-stack. Set enabled=true to run the
+  # chart's optional single-replica Prometheus instead.
+  enabled: false
   external:
-    url: ""
+    url: "https://prom.aiops.cgzair.com"
+    # The cluster wildcard TLS certificate is self-signed.
+    tlsInsecure: true
   retentionTime: "2160h"
   retentionSize: "20GB"
   persistence:
