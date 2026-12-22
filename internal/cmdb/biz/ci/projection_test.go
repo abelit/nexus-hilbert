@@ -18,13 +18,17 @@ import (
 // --- projection test doubles ---
 
 type projectionResolverFake struct {
-	sets  map[string]*AttributeSet
-	errs  map[string]error
-	calls []string
+	sets      map[string]*AttributeSet
+	errs      map[string]error
+	calls     []string
+	resolveFn func(context.Context, string) (*AttributeSet, error)
 }
 
-func (r *projectionResolverFake) ResolveForCI(_ context.Context, ref string) (*AttributeSet, error) {
+func (r *projectionResolverFake) ResolveForCI(ctx context.Context, ref string) (*AttributeSet, error) {
 	r.calls = append(r.calls, ref)
+	if r.resolveFn != nil {
+		return r.resolveFn(ctx, ref)
+	}
 	if err := r.errs[ref]; err != nil {
 		return nil, err
 	}
@@ -816,5 +820,47 @@ func TestApplyProjectionBatchRequiresProjectionRepo(t *testing.T) {
 	}
 	if got != nil {
 		t.Fatalf("result = %+v, want nil", got)
+	}
+}
+
+func TestApplyProjectionBatchPropagatesContextCancellationDuringResolution(t *testing.T) {
+	canceledCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+	expiredDeadline := time.Now().Add(-time.Second)
+	expiredCtx, cancelExpired := context.WithDeadline(context.Background(), expiredDeadline)
+	defer cancelExpired()
+
+	cases := []struct {
+		name string
+		ctx  context.Context
+		want error
+	}{
+		{"canceled", canceledCtx, context.Canceled},
+		{"deadline exceeded", expiredCtx, context.DeadlineExceeded},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			resolver := &projectionResolverFake{
+				resolveFn: func(ctx context.Context, _ string) (*AttributeSet, error) {
+					return nil, ctx.Err()
+				},
+			}
+			repo := newProjectionRepoFake()
+			uc := NewUsecase(nil, resolver, nil).WithProjectionRepo(repo)
+			req := projectionTestRequest("batch-canceled",
+				projectionTestItem("fp_1", map[string]any{"hostname": "web-01"}))
+
+			got, err := uc.ApplyProjectionBatch(tc.ctx, req)
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("error = %v, want %v", err, tc.want)
+			}
+			if got != nil {
+				t.Fatalf("result = %+v, want nil on context error", got)
+			}
+			if len(repo.created) != 0 || len(repo.applied) != 0 {
+				t.Fatalf("repo writes = created %d applied %d, want none", len(repo.created), len(repo.applied))
+			}
+		})
 	}
 }

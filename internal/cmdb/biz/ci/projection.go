@@ -2,6 +2,7 @@ package ci
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sort"
@@ -119,7 +120,10 @@ func (u *Usecase) ApplyProjectionBatch(ctx context.Context, in ProjectionBatchRe
 	if err != nil {
 		return nil, err
 	}
-	prepared := u.prepareProjectionItems(ctx, in, seeds)
+	prepared, err := u.prepareProjectionItems(ctx, in, seeds)
+	if err != nil {
+		return nil, fmt.Errorf("cmdb projection: prepare batch %q: %w", in.BatchID, err)
+	}
 	validWrites := 0
 	for _, p := range prepared {
 		if p.write != nil {
@@ -299,18 +303,29 @@ type projectionModelResolution struct {
 }
 
 // prepareProjectionItems resolves each item's model once per ModelRef and
-// validates its attribute ownership and sensitivity. Failures become rejected
-// outcomes; they never abort the batch or panic.
-func (u *Usecase) prepareProjectionItems(ctx context.Context, in ProjectionBatchRequest, seeds []projectionItemSeed) []preparedProjectionItem {
+// validates its attribute ownership and sensitivity. Ordinary resolution
+// failures become rejected outcomes, but a canceled or expired request context
+// is a batch-level error: a timed-out batch must not be reported to the
+// connector as permanently rejected entities.
+func (u *Usecase) prepareProjectionItems(ctx context.Context, in ProjectionBatchRequest, seeds []projectionItemSeed) ([]preparedProjectionItem, error) {
 	cache := make(map[string]projectionModelResolution, 4)
 	out := make([]preparedProjectionItem, 0, len(seeds))
 
 	for _, seed := range seeds {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		resolution, cached := cache[seed.modelRef]
 		if !cached {
 			set, err := u.types.ResolveForCI(ctx, seed.modelRef)
 			switch {
 			case err != nil:
+				if ctxErr := ctx.Err(); ctxErr != nil {
+					return nil, ctxErr
+				}
+				if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+					return nil, err
+				}
 				if u.log != nil {
 					u.log.Warn("cmdb ci: projection model resolution failed",
 						slog.String("model", seed.modelRef), slog.Any("err", err))
@@ -335,7 +350,7 @@ func (u *Usecase) prepareProjectionItems(ctx context.Context, in ProjectionBatch
 		}
 		out = append(out, preparedProjectionItem{write: &write})
 	}
-	return out
+	return out, nil
 }
 
 func rejectedProjectionItem(seed projectionItemSeed, reason string) preparedProjectionItem {
