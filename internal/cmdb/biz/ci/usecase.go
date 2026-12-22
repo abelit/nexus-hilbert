@@ -96,6 +96,10 @@ type Usecase struct {
 	// choice label normalization command.
 	choiceRepair ChoiceRepairRepo
 
+	// projection is the optional RFC-012 projection persistence port. Only
+	// ApplyProjectionBatch uses it; every other path leaves it nil.
+	projection ProjectionRepo
+
 	// Now is the clock the write path stamps defaults and audit rows with.
 	// Injected so a test can pin it; cantor read the wall clock inline, which
 	// made every timestamp assertion a range check.
@@ -451,6 +455,13 @@ func normalizeValues(set *AttributeSet, in map[string]any, policy ExistPolicy) (
 			continue
 		}
 		out[id] = raw
+	}
+	// Ownership is checked at normalization, the shared entrance for every
+	// ordinary write path (create, update, relation/import/discovery paths):
+	// source-owned, observed and system attributes are reserved for the
+	// projection API, which calls ApplyProjectedItem directly.
+	if err := rejectNonCuratedWrites(set, out); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
