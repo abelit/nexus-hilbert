@@ -73,6 +73,11 @@
      解析后的主题（`light`/`dark`）。`open_mode=embed` 时，CMDB 实例详情「监控」页签通过 iframe
      内嵌仪表盘；外部 Grafana 需开启 `allow_embedding=true`，且浏览器需已登录 Grafana 或该
      Grafana 配置匿名 Viewer 只读访问。
+   - Grafana 内嵌时常用的原生查询参数（在链接「原生查询参数」中按固定值配置即可）：`kiosk=1`
+     隐藏顶部导航/侧栏，`_dash.hideVariables=true` 隐藏模板变量行，`_dash.hideTimePicker=true`
+     隐藏时间选择与刷新工具条，`_dash.hideLinks=true` 隐藏 dashboard links。Grafana 11.3+ 的
+     Scenes Dashboard 中 `kiosk=1` 不再自动隐藏变量和时间工具条，需要同时配置对应的 `_dash.*`
+     参数；例如 vserver 可同时配置这四个参数。
    - Prometheus：链接 → 标签映射 + 额外 matcher；标签来源可从 CI 类型属性中选择，目标可从
      Prometheus 标签列表中选择；只展示所选连接匹配的活动告警。固定标签过滤用额外 matcher。
    - 「预览」需要一个真实 CI ID，并返回条件是否命中；CMDB 不可达时允许直接填写数字 CI 类型 ID。
