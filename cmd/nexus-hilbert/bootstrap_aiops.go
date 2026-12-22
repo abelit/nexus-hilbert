@@ -18,6 +18,7 @@ import (
 	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
 	managerbizalert "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
 	managerbizimbridge "github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/imbridge/provider/wecom"
 	managerbizpacketcapture "github.com/abelit/nexus-hilbert/internal/manager/biz/packetcapture"
 	manageraiopsdata "github.com/abelit/nexus-hilbert/internal/manager/data/aiops/store"
 	managerimbridgedata "github.com/abelit/nexus-hilbert/internal/manager/data/imbridge/store"
@@ -33,6 +34,7 @@ import (
 )
 
 type aiopsModule struct {
+	wecom                *wecom.Provider
 	resultRepo           *resultdata.Repo
 	results              *resultbiz.Usecase
 	alertSvc             *managersvcalert.Service
@@ -233,6 +235,7 @@ func bootstrapAIOps(cfg *config.Config, log *slog.Logger, notifyRouter *notify.R
 		resultRepo: resultRepo, results: results,
 		alertSvc:             alertSvc,
 		imbridgeRepo:         imbridgeRepo,
+		wecom:                wecom.New(log),
 		imbridgeUC:           imbridgeUC,
 		imbridgeStreamHealth: imbridgeStreamHealth,
 		aiopsRepo:            aiopsRepo,
