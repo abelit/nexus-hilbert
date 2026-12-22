@@ -35,7 +35,7 @@
 - v1 不复制 MCP 的审批、幂等键和 `reason` 通道。高危操作仍需通过 MCP 审批链路执行，不能借 AK/SK 绕过；后续若要开放，先设计带审批的通道，再调整 `machine_callable`。
 - 删除 AK/SK 行即吊销后续交换，但**已经签发的机器 JWT 在 TTL（默认 15 分钟）内仍然有效**。这与 MCP PAT 每次请求重新校验的行为不同；需要立即失效时应缩短 TTL 或轮换 JWT secret。
 - 交换端点按 IP 与 AK 双维度限流，失败统一返回 401（限流 429），避免成为“AK 是否存在 / SK 是否正确”的探测 oracle。
-- 失败审计只记录 AK 的 12 位十六进制 SHA-256 指纹（`access_key_fingerprint`），不记录完整 AK/SK；成功交换在日志中记录 owner user_id 与同样的指纹。CMDB CI 历史在 v1 仍以 owner 为 actor，AK 不进入历史 actor。
+- 失败审计只记录 AK 的 12 位十六进制 SHA-256 指纹（`access_key_fingerprint`），不记录完整 AK/SK；成功交换在日志中记录 owner user_id 与同样的指纹。普通 CMDB CI 历史在 v1 仍以 owner 为 actor；受控投影批次以机器 `token_id`（缺失时回退 `email`）记录批次 `actor` 与 CI 的 `created_by`/`updated_by` 审计标签，AK/SK 本身不进入历史 actor 或日志。
 - 本地执行 `make arch-lint` 时因 `go-arch-lint` 工具缺失而跳过，未记为通过；依赖边界仍以 `.go-arch-lint.yml` 为准，由 CI 检查。
 
 ## 回滚

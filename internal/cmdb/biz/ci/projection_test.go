@@ -48,12 +48,14 @@ type projectionRepoFake struct {
 	items          map[string][]ProjectionItemResult
 	created        []ProjectionBatchState
 	applied        []ProjectedItemWrite
+	recorded       []ProjectedItemOutcome
 	loadBatchCalls []string
 	loadItemsCalls []string
 	applyFn        func(ProjectedItemWrite) (*ProjectionItemResult, error)
 	loadBatchErr   error
 	loadItemsErr   error
 	createErr      error
+	recordErr      error
 }
 
 func newProjectionRepoFake() *projectionRepoFake {
@@ -94,15 +96,67 @@ func (r *projectionRepoFake) LoadProjectionItems(_ context.Context, batchID stri
 func (r *projectionRepoFake) ApplyProjectedItem(_ context.Context, in ProjectedItemWrite) (*ProjectionItemResult, error) {
 	r.applied = append(r.applied, in)
 	if r.applyFn != nil {
-		return r.applyFn(in)
+		res, err := r.applyFn(in)
+		if err != nil || res == nil {
+			return res, err
+		}
+		if !in.DryRun {
+			r.appendItem(in.BatchID, *res)
+		}
+		return res, nil
 	}
-	return &ProjectionItemResult{
+	res := &ProjectionItemResult{
 		ItemKey:    in.ItemKey,
 		EntityType: in.SourceEntityType,
 		SourceID:   in.SourceID,
 		Status:     string(ProjectionStatusApplied),
 		Changes:    []Change{},
-	}, nil
+	}
+	if !in.DryRun {
+		r.appendItem(in.BatchID, *res)
+	}
+	return res, nil
+}
+
+func (r *projectionRepoFake) RecordProjectedItem(_ context.Context, in ProjectedItemOutcome) (*ProjectionItemResult, error) {
+	r.recorded = append(r.recorded, in)
+	if r.recordErr != nil {
+		return nil, r.recordErr
+	}
+	if existing, ok := r.findItem(in.BatchID, in.ItemKey); ok {
+		return &existing, nil
+	}
+	changes := in.Changes
+	if changes == nil {
+		changes = []Change{}
+	}
+	res := ProjectionItemResult{
+		ItemKey:    in.ItemKey,
+		EntityType: in.SourceEntityType,
+		SourceID:   in.SourceID,
+		Status:     string(in.Status),
+		Reason:     in.Reason,
+		CIID:       in.CIID,
+		Changes:    changes,
+	}
+	r.appendItem(in.BatchID, res)
+	return &res, nil
+}
+
+func (r *projectionRepoFake) appendItem(batchID string, item ProjectionItemResult) {
+	if _, exists := r.findItem(batchID, item.ItemKey); exists {
+		return
+	}
+	r.items[batchID] = append(r.items[batchID], item)
+}
+
+func (r *projectionRepoFake) findItem(batchID, itemKey string) (ProjectionItemResult, bool) {
+	for _, item := range r.items[batchID] {
+		if item.ItemKey == itemKey {
+			return item, true
+		}
+	}
+	return ProjectionItemResult{}, false
 }
 
 const (
@@ -117,6 +171,9 @@ const (
 	projTestAttrComputed     model.ID = 9
 	projTestAttrLegacy       model.ID = 10
 	projTestAttrAliasHost    model.ID = 11
+	projTestAttrCPU          model.ID = 12
+	projTestAttrEnv          model.ID = 13
+	projTestAttrRequired     model.ID = 14
 	projTestModelID          model.ID = 1
 	projTestTypeDevice       string   = "device"
 	projTestSourceSystem     string   = "manager"
@@ -181,6 +238,25 @@ func projectionTestSet(uniqueOwnership string) *AttributeSet {
 		projTestAttrAliasHost: {
 			ID: projTestAttrAliasHost, Name: "alias_host", Alias: "host-alias",
 			ValueType: valuemodel.TypeText,
+			Ownership: citypemodel.OwnershipSourceOwned,
+		},
+		projTestAttrCPU: {
+			ID: projTestAttrCPU, Name: "cpu",
+			ValueType: valuemodel.TypeInt, IsIndex: true,
+			Ownership: citypemodel.OwnershipSourceOwned,
+		},
+		projTestAttrEnv: {
+			ID: projTestAttrEnv, Name: "env",
+			ValueType: valuemodel.TypeText, IsIndex: true, IsChoice: true,
+			Choices: []Choice{
+				{Value: "prod", Label: "Production"},
+				{Value: "dev", Label: "Development"},
+			},
+			Ownership: citypemodel.OwnershipSourceOwned,
+		},
+		projTestAttrRequired: {
+			ID: projTestAttrRequired, Name: "required_note",
+			ValueType: valuemodel.TypeText, IsRequired: true,
 			Ownership: citypemodel.OwnershipSourceOwned,
 		},
 	}
@@ -364,19 +440,20 @@ func TestApplyProjectionBatchBuildsCanonicalKey(t *testing.T) {
 
 func TestApplyProjectionBatchRejectsCuratedAndSensitiveAttributes(t *testing.T) {
 	cases := []struct {
-		name   string
-		values map[string]any
+		name       string
+		values     map[string]any
+		wantReason string
 	}{
-		{"curated", map[string]any{"title": "x"}},
-		{"observed", map[string]any{"observed_note": "x"}},
-		{"system", map[string]any{"system_id": "x"}},
-		{"legacy empty ownership", map[string]any{"legacy": "x"}},
-		{"password", map[string]any{"secret": "hunter2"}},
-		{"link", map[string]any{"doc_link": "https://example.test/doc"}},
-		{"file", map[string]any{"attachment": "file.pdf"}},
-		{"computed", map[string]any{"computed": "x"}},
-		{"unknown", map[string]any{"missing": "x"}},
-		{"unique supplied by caller", map[string]any{"external_id": "raw-fingerprint"}},
+		{"curated", map[string]any{"title": "x"}, ProjectionReasonAttributeNotAllowed},
+		{"observed", map[string]any{"observed_note": "x"}, ProjectionReasonAttributeNotAllowed},
+		{"system", map[string]any{"system_id": "x"}, ProjectionReasonAttributeNotAllowed},
+		{"legacy empty ownership", map[string]any{"legacy": "x"}, ProjectionReasonAttributeNotAllowed},
+		{"password", map[string]any{"secret": "hunter2"}, ProjectionReasonSensitiveAttribute},
+		{"link", map[string]any{"doc_link": "https://example.test/doc"}, ProjectionReasonSensitiveAttribute},
+		{"file", map[string]any{"attachment": "file.pdf"}, ProjectionReasonSensitiveAttribute},
+		{"computed", map[string]any{"computed": "x"}, ProjectionReasonSensitiveAttribute},
+		{"unknown", map[string]any{"missing": "x"}, ProjectionReasonUnknownAttribute},
+		{"unique supplied by caller", map[string]any{"external_id": "raw-fingerprint"}, ProjectionReasonUniqueAttributeSupplied},
 	}
 
 	for _, tc := range cases {
@@ -395,14 +472,23 @@ func TestApplyProjectionBatchRejectsCuratedAndSensitiveAttributes(t *testing.T) 
 			if item.Status != string(ProjectionStatusRejected) {
 				t.Fatalf("status = %q, want %q", item.Status, ProjectionStatusRejected)
 			}
-			if item.Reason == "" {
-				t.Fatal("rejected item has empty reason")
+			if item.Reason != tc.wantReason {
+				t.Fatalf("reason = %q, want %q", item.Reason, tc.wantReason)
 			}
 			if item.CIID != nil {
 				t.Fatalf("CIID = %v, want nil", *item.CIID)
 			}
-			if len(repo.created) != 0 || len(repo.applied) != 0 {
-				t.Fatalf("repo writes = created %d applied %d, want none", len(repo.created), len(repo.applied))
+			// Even an all-rejected non-dry-run batch creates its header and
+			// persists the rejection so replay is immutable and auditable.
+			if len(repo.created) != 1 || repo.created[0].RequestedCount != 1 {
+				t.Fatalf("created = %+v, want one batch header", repo.created)
+			}
+			if len(repo.applied) != 0 {
+				t.Fatalf("applied = %d, want 0", len(repo.applied))
+			}
+			if len(repo.recorded) != 1 || repo.recorded[0].Reason != tc.wantReason ||
+				repo.recorded[0].Status != ProjectionStatusRejected {
+				t.Fatalf("recorded = %+v, want the persisted rejection", repo.recorded)
 			}
 			want := ProjectionCounts{Total: 1, Rejected: 1}
 			if got.Counts != want {
@@ -438,11 +524,12 @@ func TestApplyProjectionBatchRequiresSourceOwnedUniqueAttribute(t *testing.T) {
 			if got == nil || len(got.Items) != 1 || got.Items[0].Status != string(ProjectionStatusRejected) {
 				t.Fatalf("result = %+v, want one rejected item", got)
 			}
-			if got.Items[0].Reason == "" {
-				t.Fatal("rejected item has empty reason")
+			if got.Items[0].Reason != ProjectionReasonUniqueAttributeNotAllowed {
+				t.Fatalf("reason = %q, want %q", got.Items[0].Reason, ProjectionReasonUniqueAttributeNotAllowed)
 			}
-			if len(repo.created) != 0 || len(repo.applied) != 0 {
-				t.Fatalf("repo writes = created %d applied %d, want none", len(repo.created), len(repo.applied))
+			if len(repo.created) != 1 || len(repo.applied) != 0 || len(repo.recorded) != 1 {
+				t.Fatalf("repo writes = created %d applied %d recorded %d, want header + rejection only",
+					len(repo.created), len(repo.applied), len(repo.recorded))
 			}
 		})
 	}
@@ -502,6 +589,12 @@ func TestApplyProjectionBatchCachesResolutionAndRejectsUnresolvedModels(t *testi
 		}
 		if len(repo.applied) != 1 {
 			t.Fatalf("applied = %d, want only the valid item", len(repo.applied))
+		}
+		if len(repo.recorded) != 2 {
+			t.Fatalf("recorded = %d, want both pre-store rejections persisted", len(repo.recorded))
+		}
+		if len(repo.created) != 1 || repo.created[0].RequestedCount != 3 {
+			t.Fatalf("created = %+v, want one header for three items", repo.created)
 		}
 		want := ProjectionCounts{Total: 3, Applied: 1, Rejected: 2}
 		if got.Counts != want {
@@ -670,12 +763,19 @@ func TestApplyProjectionBatchCombinesRejectedAndAppliedItems(t *testing.T) {
 	if len(repo.applied) != 1 || repo.applied[0].SourceID != "fp_ok" {
 		t.Fatalf("applied = %+v, want only fp_ok", repo.applied)
 	}
+	if len(repo.recorded) != 1 || repo.recorded[0].Reason != ProjectionReasonAttributeNotAllowed {
+		t.Fatalf("recorded = %+v, want the curated-attribute rejection persisted", repo.recorded)
+	}
 	if len(got.Items) != 2 {
 		t.Fatalf("items = %d, want 2", len(got.Items))
 	}
 	if got.Items[0].Status != string(ProjectionStatusApplied) ||
-		got.Items[1].Status != string(ProjectionStatusRejected) {
+		got.Items[1].Status != string(ProjectionStatusRejected) ||
+		got.Items[1].Reason != ProjectionReasonAttributeNotAllowed {
 		t.Fatalf("items = %+v", got.Items)
+	}
+	if len(repo.items["batch-mixed"]) != 2 {
+		t.Fatalf("ledger items = %d, want 2 (applied + rejected)", len(repo.items["batch-mixed"]))
 	}
 	want := ProjectionCounts{Total: 2, Applied: 1, Rejected: 1}
 	if got.Counts != want {
@@ -863,4 +963,532 @@ func TestApplyProjectionBatchPropagatesContextCancellationDuringResolution(t *te
 			}
 		})
 	}
+}
+
+func TestApplyProjectionBatchEnforcesSchemaWidths(t *testing.T) {
+	prefix := projTestSourceSystem + ":" + projTestTypeDevice + ":"
+
+	t.Run("exact schema widths are accepted", func(t *testing.T) {
+		cases := []struct {
+			name   string
+			mutate func(*ProjectionBatchRequest)
+			check  func(*testing.T, *ProjectionBatchRequest, *ProjectionBatchResult, *projectionRepoFake)
+		}{
+			{
+				name:   "batch_id 128",
+				mutate: func(r *ProjectionBatchRequest) { r.BatchID = strings.Repeat("b", 128) },
+				check: func(t *testing.T, req *ProjectionBatchRequest, got *ProjectionBatchResult, repo *projectionRepoFake) {
+					if got.BatchID != req.BatchID || len(repo.created[0].BatchID) != 128 {
+						t.Fatalf("batch_id = %q / %q", got.BatchID, repo.created[0].BatchID)
+					}
+				},
+			},
+			{
+				name:   "source_system 64",
+				mutate: func(r *ProjectionBatchRequest) { r.SourceSystem = strings.Repeat("s", 64) },
+				check: func(t *testing.T, req *ProjectionBatchRequest, _ *ProjectionBatchResult, repo *projectionRepoFake) {
+					if repo.created[0].SourceSystem != req.SourceSystem ||
+						repo.applied[0].CanonicalKey != req.SourceSystem+":device:fp_1" {
+						t.Fatalf("source_system = %q / canonical %q", repo.created[0].SourceSystem, repo.applied[0].CanonicalKey)
+					}
+				},
+			},
+			{
+				name:   "source_revision 128",
+				mutate: func(r *ProjectionBatchRequest) { r.SourceRevision = strings.Repeat("r", 128) },
+				check: func(t *testing.T, req *ProjectionBatchRequest, got *ProjectionBatchResult, _ *projectionRepoFake) {
+					if got.SourceRevision != req.SourceRevision || len(got.SourceRevision) != 128 {
+						t.Fatalf("source_revision = %q", got.SourceRevision)
+					}
+				},
+			},
+			{
+				name:   "actor 128",
+				mutate: func(r *ProjectionBatchRequest) { r.Actor = strings.Repeat("a", 128) },
+				check: func(t *testing.T, req *ProjectionBatchRequest, _ *ProjectionBatchResult, repo *projectionRepoFake) {
+					if repo.created[0].Actor != req.Actor || repo.applied[0].Audit.ActorEmail != req.Actor {
+						t.Fatalf("actor = %q / audit %q", repo.created[0].Actor, repo.applied[0].Audit.ActorEmail)
+					}
+				},
+			},
+			{
+				name:   "entity_type 32",
+				mutate: func(r *ProjectionBatchRequest) { r.Items[0].EntityType = strings.Repeat("e", 32) },
+				check: func(t *testing.T, req *ProjectionBatchRequest, got *ProjectionBatchResult, repo *projectionRepoFake) {
+					if repo.applied[0].SourceEntityType != req.Items[0].EntityType ||
+						got.Items[0].EntityType != req.Items[0].EntityType {
+						t.Fatalf("entity_type = %q / %q", repo.applied[0].SourceEntityType, got.Items[0].EntityType)
+					}
+				},
+			},
+			{
+				name:   "item_key 191",
+				mutate: func(r *ProjectionBatchRequest) { r.Items[0].ItemKey = strings.Repeat("k", 191) },
+				check: func(t *testing.T, req *ProjectionBatchRequest, got *ProjectionBatchResult, _ *projectionRepoFake) {
+					if got.Items[0].ItemKey != req.Items[0].ItemKey || len(got.Items[0].ItemKey) != 191 {
+						t.Fatalf("item_key = %q", got.Items[0].ItemKey)
+					}
+				},
+			},
+			{
+				name: "canonical_key 128",
+				mutate: func(r *ProjectionBatchRequest) {
+					r.Items[0].SourceID = strings.Repeat("x", valuemodel.MaxIndexedTextLen-len(prefix))
+				},
+				check: func(t *testing.T, req *ProjectionBatchRequest, got *ProjectionBatchResult, repo *projectionRepoFake) {
+					if want := prefix + req.Items[0].SourceID; len(want) != valuemodel.MaxIndexedTextLen ||
+						repo.applied[0].CanonicalKey != want || got.Items[0].SourceID != req.Items[0].SourceID {
+						t.Fatalf("canonical key = %q (len %d), want len %d", repo.applied[0].CanonicalKey, len(repo.applied[0].CanonicalKey), valuemodel.MaxIndexedTextLen)
+					}
+				},
+			},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				uc, _, repo := newProjectionFixture()
+				req := projectionTestRequest("batch-width-ok", projectionTestItem("fp_1", nil))
+				tc.mutate(&req)
+				got, err := uc.ApplyProjectionBatch(context.Background(), req)
+				if err != nil {
+					t.Fatalf("ApplyProjectionBatch() error = %v", err)
+				}
+				if len(repo.created) != 1 || len(repo.applied) != 1 {
+					t.Fatalf("repo writes = created %d applied %d, want 1 each", len(repo.created), len(repo.applied))
+				}
+				tc.check(t, &req, got, repo)
+			})
+		}
+	})
+
+	t.Run("values above schema widths are rejected with the field name", func(t *testing.T) {
+		cases := []struct {
+			name      string
+			mutate    func(*ProjectionBatchRequest)
+			wantField string
+		}{
+			{"batch_id 129", func(r *ProjectionBatchRequest) { r.BatchID = strings.Repeat("b", 129) }, "batch_id"},
+			{"source_system 65", func(r *ProjectionBatchRequest) { r.SourceSystem = strings.Repeat("s", 65) }, "source_system"},
+			{"source_revision 129", func(r *ProjectionBatchRequest) { r.SourceRevision = strings.Repeat("r", 129) }, "source_revision"},
+			{"actor 129", func(r *ProjectionBatchRequest) { r.Actor = strings.Repeat("a", 129) }, "actor"},
+			{"entity_type 33", func(r *ProjectionBatchRequest) { r.Items[0].EntityType = strings.Repeat("e", 33) }, "entity_type"},
+			{"source_id 129", func(r *ProjectionBatchRequest) { r.Items[0].SourceID = strings.Repeat("i", 129) }, "source_id"},
+			{"item_key 192", func(r *ProjectionBatchRequest) { r.Items[0].ItemKey = strings.Repeat("k", 192) }, "item_key"},
+			{"canonical_key 129", func(r *ProjectionBatchRequest) {
+				r.Items[0].SourceID = strings.Repeat("z", valuemodel.MaxIndexedTextLen-len(prefix)+1)
+			}, "canonical_key"},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				uc, _, repo := newProjectionFixture()
+				req := projectionTestRequest("batch-width-bad", projectionTestItem("fp_1", nil))
+				tc.mutate(&req)
+				got, err := uc.ApplyProjectionBatch(context.Background(), req)
+				if err == nil || !errors.Is(err, errs.ErrInvalid) {
+					t.Fatalf("error = %v, want ErrInvalid", err)
+				}
+				if got != nil {
+					t.Fatalf("result = %+v, want nil", got)
+				}
+				if !strings.Contains(err.Error(), tc.wantField) {
+					t.Fatalf("error = %q, want field %q named", err, tc.wantField)
+				}
+				if len(repo.created) != 0 || len(repo.applied) != 0 || len(repo.recorded) != 0 {
+					t.Fatalf("repo writes = created %d applied %d recorded %d, want none",
+						len(repo.created), len(repo.applied), len(repo.recorded))
+				}
+			})
+		}
+	})
+}
+
+func TestApplyProjectionBatchTrimsBatchAndItemIdentifiers(t *testing.T) {
+	uc, _, repo := newProjectionFixture()
+	req := projectionTestRequest(" batch-trim ", projectionTestItem(" f", nil))
+	req.SourceSystem = " manager "
+	req.SourceRevision = " rev-trim "
+	req.Actor = " tok_trim "
+	req.Items[0].EntityType = " device "
+	req.Items[0].SourceID = " fp_1 "
+	req.Items[0].ModelRef = " device "
+	req.Items[0].ItemKey = " custom-key "
+
+	got, err := uc.ApplyProjectionBatch(context.Background(), req)
+	if err != nil {
+		t.Fatalf("ApplyProjectionBatch() error = %v", err)
+	}
+	if len(repo.created) != 1 {
+		t.Fatalf("created = %d, want 1", len(repo.created))
+	}
+	state := repo.created[0]
+	if state.BatchID != "batch-trim" || state.SourceSystem != "manager" ||
+		state.SourceRevision != "rev-trim" || state.Actor != "tok_trim" {
+		t.Fatalf("batch state = %+v, want trimmed identifiers", state)
+	}
+	if len(state.ItemRefs) != 1 || state.ItemRefs[0] != (ProjectionBatchItemRef{
+		ItemKey: "custom-key", EntityType: "device", SourceID: "fp_1",
+	}) {
+		t.Fatalf("item refs = %+v, want trimmed manifest", state.ItemRefs)
+	}
+	if len(repo.applied) != 1 {
+		t.Fatalf("applied = %d, want 1", len(repo.applied))
+	}
+	write := repo.applied[0]
+	if write.CanonicalKey != "manager:device:fp_1" || write.ItemKey != "custom-key" ||
+		write.SourceID != "fp_1" || write.SourceEntityType != "device" {
+		t.Fatalf("write = %+v, want trimmed identity", write)
+	}
+	if got.BatchID != "batch-trim" || got.SourceSystem != "manager" ||
+		got.SourceRevision != "rev-trim" || got.Items[0].ItemKey != "custom-key" ||
+		got.Items[0].EntityType != "device" || got.Items[0].SourceID != "fp_1" {
+		t.Fatalf("result = %+v, want trimmed header and item", got)
+	}
+}
+
+func TestApplyProjectionBatchValidatesItemValues(t *testing.T) {
+	cases := []struct {
+		name       string
+		values     map[string]any
+		wantReason string
+	}{
+		{"invalid int", map[string]any{"cpu": "abc"}, ProjectionReasonInvalidValue},
+		{"invalid choice", map[string]any{"env": "staging"}, ProjectionReasonInvalidValue},
+		{"required required-field empty", map[string]any{"required_note": ""}, ProjectionReasonRequiredAttributeEmpty},
+		{"required field nil", map[string]any{"required_note": nil}, ProjectionReasonRequiredAttributeEmpty},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			uc, _, repo := newProjectionFixture()
+			req := projectionTestRequest("batch-value-invalid", projectionTestItem("fp_1", tc.values))
+			got, err := uc.ApplyProjectionBatch(context.Background(), req)
+			if err != nil {
+				t.Fatalf("ApplyProjectionBatch() error = %v, want per-item rejection", err)
+			}
+			if len(got.Items) != 1 || got.Items[0].Status != string(ProjectionStatusRejected) ||
+				got.Items[0].Reason != tc.wantReason {
+				t.Fatalf("items = %+v, want one rejected item with reason %q", got.Items, tc.wantReason)
+			}
+			if len(repo.created) != 1 || len(repo.applied) != 0 || len(repo.recorded) != 1 {
+				t.Fatalf("repo writes = created %d applied %d recorded %d, want header + rejection",
+					len(repo.created), len(repo.applied), len(repo.recorded))
+			}
+			if got.Counts != (ProjectionCounts{Total: 1, Rejected: 1}) {
+				t.Fatalf("counts = %+v", got.Counts)
+			}
+		})
+	}
+
+	t.Run("valid typed and choice values are accepted", func(t *testing.T) {
+		uc, _, repo := newProjectionFixture()
+		req := projectionTestRequest("batch-value-valid", projectionTestItem("fp_1", map[string]any{
+			"cpu": "4", "env": "prod", "required_note": "ok",
+		}))
+		got, err := uc.ApplyProjectionBatch(context.Background(), req)
+		if err != nil {
+			t.Fatalf("ApplyProjectionBatch() error = %v", err)
+		}
+		if len(got.Items) != 1 || got.Items[0].Status != string(ProjectionStatusApplied) {
+			t.Fatalf("items = %+v, want applied", got.Items)
+		}
+		if len(repo.created) != 1 || len(repo.applied) != 1 || len(repo.recorded) != 0 {
+			t.Fatalf("repo writes = created %d applied %d recorded %d", len(repo.created), len(repo.applied), len(repo.recorded))
+		}
+	})
+
+	t.Run("create-only required presence is decided by the store", func(t *testing.T) {
+		set := projectionTestSet(citypemodel.OwnershipSourceOwned)
+		values := map[model.ID]any{projTestAttrUnique: "manager:device:fp_1"}
+		if reason := ProjectionValueRejectionReason(set.Specs, set.Type.ID, values, true); reason != ProjectionReasonRequiredAttributeMissing {
+			t.Fatalf("create reason = %q, want %q", reason, ProjectionReasonRequiredAttributeMissing)
+		}
+		if reason := ProjectionValueRejectionReason(set.Specs, set.Type.ID, values, false); reason != "" {
+			t.Fatalf("update reason = %q, want empty (required presence is create-only)", reason)
+		}
+	})
+}
+
+func TestApplyProjectionBatchDryRunDoesNotRecordRejections(t *testing.T) {
+	uc, _, repo := newProjectionFixture()
+	req := projectionTestRequest("batch-dry-reject",
+		projectionTestItem("fp_1", map[string]any{"title": "curated"}))
+	req.DryRun = true
+
+	got, err := uc.ApplyProjectionBatch(context.Background(), req)
+	if err != nil {
+		t.Fatalf("ApplyProjectionBatch() error = %v", err)
+	}
+	if len(got.Items) != 1 || got.Items[0].Status != string(ProjectionStatusRejected) ||
+		got.Items[0].Reason != ProjectionReasonAttributeNotAllowed {
+		t.Fatalf("items = %+v", got.Items)
+	}
+	if len(repo.created) != 0 || len(repo.applied) != 0 || len(repo.recorded) != 0 || len(repo.loadBatchCalls) != 0 {
+		t.Fatalf("dry-run writes = created %d applied %d recorded %d loadBatch %d, want none",
+			len(repo.created), len(repo.applied), len(repo.recorded), len(repo.loadBatchCalls))
+	}
+}
+
+func projectionTestRefs(sourceIDs ...string) []ProjectionBatchItemRef {
+	refs := make([]ProjectionBatchItemRef, len(sourceIDs))
+	for i, sourceID := range sourceIDs {
+		refs[i] = ProjectionBatchItemRef{
+			ItemKey:    projTestTypeDevice + ":" + sourceID,
+			EntityType: projTestTypeDevice,
+			SourceID:   sourceID,
+		}
+	}
+	return refs
+}
+
+func TestApplyProjectionBatchReplaysRecordedRejections(t *testing.T) {
+	uc, resolver, repo := newProjectionFixture()
+	req := projectionTestRequest("batch-mixed-replay",
+		projectionTestItem("fp_ok", map[string]any{"hostname": "web-01"}),
+		projectionTestItem("fp_bad", map[string]any{"title": "curated"}),
+	)
+
+	first, err := uc.ApplyProjectionBatch(context.Background(), req)
+	if err != nil {
+		t.Fatalf("first ApplyProjectionBatch() error = %v", err)
+	}
+	if len(first.Items) != 2 || first.Counts != (ProjectionCounts{Total: 2, Applied: 1, Rejected: 1}) {
+		t.Fatalf("first result = %+v", first)
+	}
+	if len(repo.created) != 1 || len(repo.applied) != 1 || len(repo.recorded) != 1 {
+		t.Fatalf("first writes = created %d applied %d recorded %d", len(repo.created), len(repo.applied), len(repo.recorded))
+	}
+	if len(repo.items["batch-mixed-replay"]) != 2 {
+		t.Fatalf("ledger items = %d, want 2", len(repo.items["batch-mixed-replay"]))
+	}
+	resolverCalls := len(resolver.calls)
+	loadCalls := len(repo.loadItemsCalls)
+
+	second, err := uc.ApplyProjectionBatch(context.Background(), req)
+	if err != nil {
+		t.Fatalf("replay ApplyProjectionBatch() error = %v", err)
+	}
+	if !reflect.DeepEqual(second.Items, first.Items) {
+		t.Fatalf("replayed items = %+v, want original %+v", second.Items, first.Items)
+	}
+	if second.Counts != first.Counts {
+		t.Fatalf("replayed counts = %+v, want %+v", second.Counts, first.Counts)
+	}
+	if len(repo.created) != 1 || len(repo.applied) != 1 || len(repo.recorded) != 1 {
+		t.Fatalf("replay writes = created %d applied %d recorded %d, want unchanged",
+			len(repo.created), len(repo.applied), len(repo.recorded))
+	}
+	if len(resolver.calls) != resolverCalls {
+		t.Fatalf("resolver calls = %v, want no re-resolution on replay", resolver.calls)
+	}
+	if len(repo.loadItemsCalls) != loadCalls+1 {
+		t.Fatalf("LoadProjectionItems calls = %d, want %d", len(repo.loadItemsCalls), loadCalls+1)
+	}
+	if len(repo.items["batch-mixed-replay"]) != 2 {
+		t.Fatalf("ledger items after replay = %d, want 2", len(repo.items["batch-mixed-replay"]))
+	}
+}
+
+func TestApplyProjectionBatchReplaysAllRejectedWithoutReevaluating(t *testing.T) {
+	uc, resolver, repo := newProjectionFixture()
+	req := projectionTestRequest("batch-all-rejected",
+		projectionTestItem("fp_bad", map[string]any{"title": "curated"}))
+
+	first, err := uc.ApplyProjectionBatch(context.Background(), req)
+	if err != nil {
+		t.Fatalf("first ApplyProjectionBatch() error = %v", err)
+	}
+	if len(first.Items) != 1 || first.Items[0].Status != string(ProjectionStatusRejected) ||
+		first.Items[0].Reason != ProjectionReasonAttributeNotAllowed {
+		t.Fatalf("first result = %+v", first)
+	}
+	if len(repo.created) != 1 || len(repo.applied) != 0 || len(repo.recorded) != 1 {
+		t.Fatalf("first writes = created %d applied %d recorded %d, want header + rejection",
+			len(repo.created), len(repo.applied), len(repo.recorded))
+	}
+
+	// If the model configuration changes so the same payload would now pass,
+	// the recorded batch must still replay its original rejection and not write.
+	updated := projectionTestSet(citypemodel.OwnershipSourceOwned)
+	title := updated.Specs[projTestAttrTitle]
+	title.Ownership = citypemodel.OwnershipSourceOwned
+	updated.Specs[projTestAttrTitle] = title
+	resolver.sets[projTestTypeDevice] = updated
+	resolverCalls := len(resolver.calls)
+
+	second, err := uc.ApplyProjectionBatch(context.Background(), req)
+	if err != nil {
+		t.Fatalf("replay ApplyProjectionBatch() error = %v", err)
+	}
+	if !reflect.DeepEqual(second.Items, first.Items) || second.Counts != first.Counts {
+		t.Fatalf("replayed result = %+v, want original %+v", second, first)
+	}
+	if len(resolver.calls) != resolverCalls {
+		t.Fatalf("resolver calls = %v, want none on replay", resolver.calls)
+	}
+	if len(repo.created) != 1 || len(repo.applied) != 0 || len(repo.recorded) != 1 {
+		t.Fatalf("replay writes = created %d applied %d recorded %d, want unchanged",
+			len(repo.created), len(repo.applied), len(repo.recorded))
+	}
+}
+
+func TestApplyProjectionBatchResumesIncompleteBatchFromManifest(t *testing.T) {
+	seedIncomplete := func(t *testing.T) (*Usecase, *projectionResolverFake, *projectionRepoFake, ProjectionItemResult) {
+		t.Helper()
+		uc, resolver, repo := newProjectionFixture()
+		repo.batches["batch-resume"] = &ProjectionBatchState{
+			BatchID:        "batch-resume",
+			SourceSystem:   projTestSourceSystem,
+			SourceRevision: projTestBatchRevision,
+			Actor:          projTestActor,
+			RequestedCount: 2,
+			ItemRefs:       projectionTestRefs("fp_1", "fp_2"),
+		}
+		recorded := ProjectionItemResult{
+			ItemKey:    "device:fp_1",
+			EntityType: projTestTypeDevice,
+			SourceID:   "fp_1",
+			Status:     string(ProjectionStatusApplied),
+			Changes:    []Change{{AttrID: projTestAttrHostname, New: "web-01"}},
+		}
+		repo.items["batch-resume"] = []ProjectionItemResult{recorded}
+		return uc, resolver, repo, recorded
+	}
+
+	t.Run("resumes when the first item failed before any ledger row", func(t *testing.T) {
+		uc, resolver, repo := newProjectionFixture()
+		repo.batches["batch-resume"] = &ProjectionBatchState{
+			BatchID:        "batch-resume",
+			SourceSystem:   projTestSourceSystem,
+			SourceRevision: projTestBatchRevision,
+			Actor:          projTestActor,
+			RequestedCount: 2,
+			ItemRefs:       projectionTestRefs("fp_1", "fp_2"),
+		}
+		req := projectionTestRequest("batch-resume",
+			projectionTestItem("fp_1", map[string]any{"hostname": "web-01"}),
+			projectionTestItem("fp_2", map[string]any{"hostname": "web-02"}),
+		)
+
+		got, err := uc.ApplyProjectionBatch(context.Background(), req)
+		if err != nil {
+			t.Fatalf("ApplyProjectionBatch() error = %v", err)
+		}
+		if len(repo.created) != 0 {
+			t.Fatalf("CreateProjectionBatch calls = %d, want 0 on resume", len(repo.created))
+		}
+		if len(repo.applied) != 2 || repo.applied[0].SourceID != "fp_1" || repo.applied[1].SourceID != "fp_2" {
+			t.Fatalf("applied = %+v, want both items in manifest order", repo.applied)
+		}
+		if len(resolver.calls) != 1 {
+			t.Fatalf("resolver calls = %v, want one cached resolution", resolver.calls)
+		}
+		if len(got.Items) != 2 || got.Items[0].SourceID != "fp_1" || got.Items[1].SourceID != "fp_2" {
+			t.Fatalf("items = %+v, want both missing items applied in order", got.Items)
+		}
+		if got.Counts != (ProjectionCounts{Total: 2, Applied: 2}) {
+			t.Fatalf("counts = %+v", got.Counts)
+		}
+	})
+
+	t.Run("resumes only the missing item keys", func(t *testing.T) {
+		uc, resolver, repo, recorded := seedIncomplete(t)
+		req := projectionTestRequest("batch-resume",
+			projectionTestItem("fp_1", map[string]any{"hostname": "web-01"}),
+			projectionTestItem("fp_2", map[string]any{"hostname": "web-02"}),
+		)
+
+		got, err := uc.ApplyProjectionBatch(context.Background(), req)
+		if err != nil {
+			t.Fatalf("ApplyProjectionBatch() error = %v", err)
+		}
+		if len(repo.created) != 0 {
+			t.Fatalf("CreateProjectionBatch calls = %d, want 0 on resume", len(repo.created))
+		}
+		if len(repo.applied) != 1 || repo.applied[0].SourceID != "fp_2" {
+			t.Fatalf("applied = %+v, want only the missing fp_2", repo.applied)
+		}
+		if len(resolver.calls) != 1 {
+			t.Fatalf("resolver calls = %v, want only pending resolution", resolver.calls)
+		}
+		if len(got.Items) != 2 || !reflect.DeepEqual(got.Items[0], recorded) || got.Items[1].SourceID != "fp_2" {
+			t.Fatalf("items = %+v, want recorded fp_1 then resumed fp_2", got.Items)
+		}
+		if got.Counts != (ProjectionCounts{Total: 2, Applied: 2}) {
+			t.Fatalf("counts = %+v", got.Counts)
+		}
+	})
+
+	t.Run("rejects a changed missing item", func(t *testing.T) {
+		uc, resolver, repo, _ := seedIncomplete(t)
+		req := projectionTestRequest("batch-resume",
+			projectionTestItem("fp_1", map[string]any{"hostname": "web-01"}),
+			projectionTestItem("fp_3", map[string]any{"hostname": "web-03"}),
+		)
+
+		got, err := uc.ApplyProjectionBatch(context.Background(), req)
+		if err == nil || !errors.Is(err, ErrProjectionBatchConflict) || !errors.Is(err, errs.ErrConflict) {
+			t.Fatalf("error = %v, want ErrProjectionBatchConflict wrapping ErrConflict", err)
+		}
+		if got != nil {
+			t.Fatalf("result = %+v, want nil", got)
+		}
+		if len(resolver.calls) != 0 || len(repo.applied) != 0 || len(repo.recorded) != 0 || len(repo.created) != 0 {
+			t.Fatalf("repo work = resolver %d applied %d recorded %d created %d, want none",
+				len(resolver.calls), len(repo.applied), len(repo.recorded), len(repo.created))
+		}
+	})
+
+	t.Run("rejects an incomplete replay without items", func(t *testing.T) {
+		uc, resolver, repo, _ := seedIncomplete(t)
+		req := projectionTestRequest("batch-resume")
+
+		got, err := uc.ApplyProjectionBatch(context.Background(), req)
+		if err == nil || !errors.Is(err, ErrProjectionBatchConflict) {
+			t.Fatalf("error = %v, want ErrProjectionBatchConflict", err)
+		}
+		if got != nil {
+			t.Fatalf("result = %+v, want nil", got)
+		}
+		if len(resolver.calls) != 0 || len(repo.applied) != 0 || len(repo.recorded) != 0 {
+			t.Fatalf("repo work = resolver %d applied %d recorded %d, want none",
+				len(resolver.calls), len(repo.applied), len(repo.recorded))
+		}
+	})
+
+	t.Run("reconstructs original order from the manifest", func(t *testing.T) {
+		uc, resolver, repo := newProjectionFixture()
+		repo.batches["batch-resume"] = &ProjectionBatchState{
+			BatchID: "batch-resume", SourceSystem: projTestSourceSystem,
+			SourceRevision: projTestBatchRevision, Actor: projTestActor,
+			RequestedCount: 2, ItemRefs: projectionTestRefs("fp_1", "fp_2"),
+		}
+		first := ProjectionItemResult{
+			ItemKey: "device:fp_1", EntityType: projTestTypeDevice, SourceID: "fp_1",
+			Status: string(ProjectionStatusApplied), Changes: []Change{},
+		}
+		second := ProjectionItemResult{
+			ItemKey: "device:fp_2", EntityType: projTestTypeDevice, SourceID: "fp_2",
+			Status: string(ProjectionStatusConflict), Reason: ProjectionReasonCanonicalKeyExists,
+			Changes: []Change{},
+		}
+		repo.items["batch-resume"] = []ProjectionItemResult{second, first}
+		req := projectionTestRequest("batch-resume",
+			projectionTestItem("fp_1", map[string]any{"hostname": "web-01"}),
+			projectionTestItem("fp_2", map[string]any{"hostname": "web-02"}),
+		)
+
+		got, err := uc.ApplyProjectionBatch(context.Background(), req)
+		if err != nil {
+			t.Fatalf("ApplyProjectionBatch() error = %v", err)
+		}
+		if len(got.Items) != 2 || !reflect.DeepEqual(got.Items[0], first) || !reflect.DeepEqual(got.Items[1], second) {
+			t.Fatalf("items = %+v, want manifest order [fp_1 fp_2]", got.Items)
+		}
+		if got.Counts != (ProjectionCounts{Total: 2, Applied: 1, Conflict: 1}) {
+			t.Fatalf("counts = %+v", got.Counts)
+		}
+		if len(resolver.calls) != 0 || len(repo.applied) != 0 || len(repo.recorded) != 0 {
+			t.Fatalf("complete replay work = resolver %d applied %d recorded %d, want none",
+				len(resolver.calls), len(repo.applied), len(repo.recorded))
+		}
+	})
 }

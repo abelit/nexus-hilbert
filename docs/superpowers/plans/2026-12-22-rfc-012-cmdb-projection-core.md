@@ -390,6 +390,15 @@ git add -A
 git commit -m "test(cmdb): verify projection ownership and idempotency"
 ```
 
+## 最终评审修订（2026-12-23）
+
+- 批次账本与重放：所有非 dry-run 批次（含全部拒绝和空批次）都创建批次头并持久化有序 item manifest；用例在 store 之前拒绝的项也写入条目账本。仅完整批次走账本快路径；不完整批次必须按原批次重提并只续跑缺失 item key，请求项与 manifest 不一致返回冲突，不返回成功的部分结果。
+- 值校验与 dry-run：用例与 store 事务内复用同一值规划/必填校验；类型、choice、必填字段缺失/清空按项返回稳定拒绝原因（`invalid_value`、`required_attribute_missing`、`required_attribute_empty`），不返回 500。create dry-run 与真实创建执行相同的校验和变更规划。
+- 边界宽度：用例入口按 schema 列宽校验 `batch_id`(128)、`source_system`(64)、`source_revision`(128)、`source_entity_type`(32)、`source_id`(128)、`item_key`(191)、`actor`(128) 与 canonical key(128)；`canonical_key` 列宽对齐为 128。标识符统一 trim。
+- 导入默认值：默认值物化后再次执行所有权校验，非 curated 默认值不能经预览或提交写入；choice repair 维护路径同样经过所有权校验。
+- 自动创建语义（评审裁定）：显式 `model` + 确定性 `(source_system, source_entity_type, source_id)` canonical key 视为可解析映射，MVP 允许创建 canonical CI；模型缺失/不匹配、canonical key 冲突、模型配置不合法、字段不支持/敏感或来源身份不可解析时拒绝/冲突，不引入 review 门禁。
+- 文档漂移：实际机器 scope 为 `cmdb:projection`，请求字段为 `source_system`；投影账本表为 `c_ci_projection_batches` / `c_ci_projection_items`。
+
 ## 后续计划（不在本计划内）
 
 1. **Plan 2**：manager 同步读模型（`infra-sync` 机器端点、fingerprint/revision/墓碑/一致分页）与独立 connector（读取 manager、调用 Projection API、stale 宽限期、对账报告）。

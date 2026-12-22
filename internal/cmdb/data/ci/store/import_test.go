@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -17,6 +18,10 @@ import (
 // other, and a preview that agrees with the commit.
 
 func newImportFixture(t *testing.T) (*cibiz.Usecase, *Repo) {
+	return newImportFixtureWithResolver(t, hostResolver{})
+}
+
+func newImportFixtureWithResolver(t *testing.T, resolver cibiz.TypeResolver) (*cibiz.Usecase, *Repo) {
 	t.Helper()
 	db := newTestDB(t)
 	if err := Migrate(db); err != nil {
@@ -74,7 +79,7 @@ func newImportFixture(t *testing.T) (*cibiz.Usecase, *Repo) {
 	}
 
 	repo := NewRepo(db)
-	return cibiz.NewUsecase(repo, &hostResolver{}, nil), repo
+	return cibiz.NewUsecase(repo, resolver, nil), repo
 }
 
 // hostResolver answers the model side for the import fixture's two models.
@@ -145,12 +150,76 @@ func (hostResolver) HierarchyLevels(context.Context, model.ID, int, bool) (cibiz
 	return cibiz.HierarchyLevels{}, nil
 }
 
+// nonCuratedDefaultResolver gives the host model's `note` attribute a
+// source-owned binding and a configured default (literal or computed token).
+// It exists to prove the import path's ownership guard still runs after
+// defaults are materialized.
+type nonCuratedDefaultResolver struct {
+	hostResolver
+	defaultValue any
+}
+
+func (r nonCuratedDefaultResolver) ResolveForCI(ctx context.Context, ref string) (*cibiz.AttributeSet, error) {
+	set, err := hostResolver{}.ResolveForCI(ctx, ref)
+	if err != nil || set == nil || set.Type.Name != "host" {
+		return set, err
+	}
+	note := set.Specs[3]
+	note.Ownership = citypemodel.OwnershipSourceOwned
+	note.Default = map[string]any{"default": r.defaultValue}
+	set.Specs[3] = note
+	return set, nil
+}
+
 func importSheet(policy cibiz.ExistPolicy, rows ...[]any) cibiz.ImportRequest {
 	return cibiz.ImportRequest{
 		TypeRef:     "host",
 		Headers:     []string{"hostname", "cpu", "note"},
 		Rows:        rows,
 		ExistPolicy: policy,
+	}
+}
+
+// A non-curated attribute default is not a loophole: literal defaults and
+// computed tokens ($created_at/$updated_at) are rejected after defaults would
+// be materialized, so both preview and commit refuse a row that would otherwise
+// write an infrastructure-owned value.
+func TestImportRejectsNonCuratedDefaultAttribute(t *testing.T) {
+	for _, defaultValue := range []any{"auto-note", "$created_at", "$updated_at"} {
+		t.Run(fmt.Sprint(defaultValue), func(t *testing.T) {
+			uc, _ := newImportFixtureWithResolver(t, nonCuratedDefaultResolver{defaultValue: defaultValue})
+			ctx := context.Background()
+			req := cibiz.ImportRequest{
+				TypeRef: "host",
+				Headers: []string{"hostname", "cpu"},
+				Rows:    [][]any{{"web-01", "8"}},
+			}
+
+			preview, err := uc.PreviewImport(ctx, req)
+			if err != nil {
+				t.Fatalf("preview: %v", err)
+			}
+			if preview.Total != 1 || preview.Valid != 0 || preview.Invalid != 1 {
+				t.Fatalf("preview = %+v, want one invalid row", preview)
+			}
+			if preview.Rows[0].OK || len(preview.Rows[0].Issues) == 0 {
+				t.Fatalf("row = %+v, want ownership rejection for the defaulted attribute", preview.Rows[0])
+			}
+			if !strings.Contains(preview.Rows[0].Issues[0].Message, "ownership") {
+				t.Fatalf("issue = %q, want ownership refusal", preview.Rows[0].Issues[0].Message)
+			}
+
+			if _, err := uc.CommitImport(ctx, req); err == nil || !strings.Contains(err.Error(), "cannot be written") {
+				t.Fatalf("commit error = %v, want invalid-row refusal", err)
+			}
+			list, err := uc.Search(ctx, cibiz.SearchRequest{Query: "_type:host"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if list.NumFound != 0 {
+				t.Fatalf("the refused import wrote %d instances", list.NumFound)
+			}
+		})
 	}
 }
 

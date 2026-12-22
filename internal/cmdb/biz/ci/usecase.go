@@ -498,6 +498,9 @@ func (u *Usecase) applyDefaults(set *AttributeSet, values map[model.ID]any) erro
 		if !ok {
 			continue
 		}
+		if err := rejectNonCuratedDefault(spec); err != nil {
+			return err
+		}
 		switch token {
 		case DefaultCreatedAt, DefaultUpdatedAt:
 			values[id] = now.Format("2006-01-02 15:04:05")

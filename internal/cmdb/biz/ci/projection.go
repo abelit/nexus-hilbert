@@ -18,6 +18,21 @@ import (
 // may carry. It matches the discovery batch ceiling (RFC-012).
 const MaxProjectionBatchItems = 1000
 
+// Schema widths of the projection ledger and identity columns. Every bounded
+// field is validated at the trust boundary before any repository call so MySQL
+// strict mode cannot turn deterministic input into a 500, and non-strict mode
+// cannot silently truncate an idempotency key (batch_id/item_key) or corrupt
+// provenance (source_system/source_id/actor).
+const (
+	projectionBatchIDMaxLen        = 128
+	projectionSourceSystemMaxLen   = 64
+	projectionSourceRevisionMaxLen = 128
+	projectionEntityTypeMaxLen     = 32
+	projectionSourceIDMaxLen       = 128
+	projectionItemKeyMaxLen        = 191
+	projectionActorMaxLen          = 128
+)
+
 // Errors surfaced by the projection use case and the ownership guard.
 var (
 	// ErrSourceOwnedAttribute is returned when a non-projection write targets
@@ -26,8 +41,9 @@ var (
 	ErrSourceOwnedAttribute = fmt.Errorf("%w: attribute ownership forbids this write", errs.ErrForbidden)
 
 	// ErrProjectionBatchConflict is returned when a batch_id is replayed with a
-	// different source system or source revision than the recorded header.
-	ErrProjectionBatchConflict = fmt.Errorf("%w: projection batch already exists with a different source or revision", errs.ErrConflict)
+	// different source system or source revision than the recorded header, or
+	// when a replay's item list does not match the recorded batch manifest.
+	ErrProjectionBatchConflict = fmt.Errorf("%w: projection batch already exists with a different source, revision or item manifest", errs.ErrConflict)
 )
 
 // Item reason codes for projection items refused before reaching the store.
@@ -76,43 +92,102 @@ func projectionCanonicalKey(sourceSystem, entityType, sourceID string) string {
 	return sourceSystem + ":" + entityType + ":" + sourceID
 }
 
+// normalizeProjectionBatchRequest trims the batch's identifiers once so
+// whitespace variants cannot create distinct identities or batch keys, and
+// copies the item slice before mutating it.
+func normalizeProjectionBatchRequest(in ProjectionBatchRequest) ProjectionBatchRequest {
+	in.BatchID = strings.TrimSpace(in.BatchID)
+	in.SourceSystem = strings.TrimSpace(in.SourceSystem)
+	in.SourceRevision = strings.TrimSpace(in.SourceRevision)
+	in.Actor = strings.TrimSpace(in.Actor)
+	if len(in.Items) == 0 {
+		return in
+	}
+	items := make([]ProjectionItemRequest, len(in.Items))
+	copy(items, in.Items)
+	for i := range items {
+		items[i].ItemKey = strings.TrimSpace(items[i].ItemKey)
+		items[i].EntityType = strings.TrimSpace(items[i].EntityType)
+		items[i].SourceID = strings.TrimSpace(items[i].SourceID)
+		items[i].ModelRef = strings.TrimSpace(items[i].ModelRef)
+	}
+	in.Items = items
+	return in
+}
+
 // ApplyProjectionBatch validates one projection batch and applies each item.
 //
 // Item-level validation failures are returned as per-item rejected outcomes so
-// one bad entity does not discard a connector's whole batch. Request-shape
-// failures (missing required fields, too many items, duplicate item keys,
-// canonical keys wider than the indexed text column) fail the batch with an
-// errs.ErrInvalid error. A repository error fails the batch; replaying the same
-// batch resumes from the ledger idempotently.
+// one bad entity does not discard a connector's whole batch; every non-dry-run
+// item outcome — including those rejected before the store — is persisted in
+// the batch ledger. Request-shape failures (missing required fields, widths
+// above the schema bounds, too many items, duplicate item keys, canonical keys
+// wider than the indexed text column) fail the batch with an errs.ErrInvalid
+// error. A repository error fails the batch; replaying the same batch resumes
+// the missing item keys from the recorded manifest instead of returning a
+// successful partial result, and only a complete batch takes the immutable
+// replay fast path.
 func (u *Usecase) ApplyProjectionBatch(ctx context.Context, in ProjectionBatchRequest) (*ProjectionBatchResult, error) {
 	if u.projection == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}
 
+	in = normalizeProjectionBatchRequest(in)
 	if err := validateProjectionBatchEnvelope(in); err != nil {
 		return nil, err
 	}
 
-	// A recorded batch is immutable: replaying it returns the ledger outcomes
-	// as they were recorded. A different source or revision is a conflict
-	// rather than a silent merge into another connector's batch. Checking a
-	// recorded batch before validating items keeps replay idempotent even if
-	// the caller resubmits only the batch identity.
+	var (
+		existing      *ProjectionBatchState
+		recordedItems []ProjectionItemResult
+	)
+
+	// A recorded batch is immutable once complete: replaying it returns the
+	// ledger outcomes in their recorded order. A different source or revision
+	// is a conflict rather than a silent merge into another connector's batch.
+	// Checking a complete recorded batch before validating items keeps replay
+	// idempotent even if the caller resubmits only the batch identity.
 	if !in.DryRun {
-		existing, err := u.projection.LoadProjectionBatch(ctx, in.BatchID)
+		loaded, err := u.projection.LoadProjectionBatch(ctx, in.BatchID)
 		if err != nil {
 			return nil, fmt.Errorf("cmdb projection: load batch %q: %w", in.BatchID, err)
 		}
-		if existing != nil {
-			if existing.SourceSystem != in.SourceSystem || existing.SourceRevision != in.SourceRevision {
+		if loaded != nil {
+			if loaded.SourceSystem != in.SourceSystem || loaded.SourceRevision != in.SourceRevision {
 				return nil, fmt.Errorf("%w: batch %q belongs to source %q revision %q",
-					ErrProjectionBatchConflict, in.BatchID, existing.SourceSystem, existing.SourceRevision)
+					ErrProjectionBatchConflict, in.BatchID, loaded.SourceSystem, loaded.SourceRevision)
 			}
-			items, err := u.projection.LoadProjectionItems(ctx, in.BatchID)
+			existing = loaded
+			recordedItems, err = u.projection.LoadProjectionItems(ctx, in.BatchID)
 			if err != nil {
 				return nil, fmt.Errorf("cmdb projection: load items for batch %q: %w", in.BatchID, err)
 			}
-			return projectionBatchResult(existing.BatchID, existing.SourceSystem, existing.SourceRevision, false, items), nil
+			if len(existing.ItemRefs) > 0 {
+				ordered, missing, err := orderProjectionLedgerItems(existing.ItemRefs, recordedItems)
+				if err != nil {
+					return nil, fmt.Errorf("cmdb projection: batch %q: %w", in.BatchID, err)
+				}
+				if len(missing) == 0 {
+					// Complete manifest batch: fast path only. When the caller
+					// resends items, verify they are the recorded batch rather than
+					// silently returning another payload's results.
+					if len(in.Items) > 0 {
+						seeds, err := validateProjectionBatchItems(in)
+						if err != nil {
+							return nil, err
+						}
+						if err := compareProjectionItemRefs(existing.ItemRefs, seeds); err != nil {
+							return nil, fmt.Errorf("cmdb projection: batch %q: %w", in.BatchID, err)
+						}
+					}
+					return projectionBatchResult(existing.BatchID, existing.SourceSystem, existing.SourceRevision, false, ordered), nil
+				}
+			} else if len(recordedItems) >= existing.RequestedCount {
+				// Manifest-less legacy headers (and hand-built test fixtures): a
+				// complete ledger still replays immutably. New batches always
+				// carry the ordered ItemRefs manifest.
+				return projectionBatchResult(existing.BatchID, existing.SourceSystem, existing.SourceRevision, false, recordedItems), nil
+			}
 		}
 	}
 
@@ -120,29 +195,89 @@ func (u *Usecase) ApplyProjectionBatch(ctx context.Context, in ProjectionBatchRe
 	if err != nil {
 		return nil, err
 	}
-	prepared, err := u.prepareProjectionItems(ctx, in, seeds)
+	requestRefs := projectionItemRefs(seeds)
+
+	var pendingSeeds []projectionItemSeed
+	recordedByKey := make(map[string]ProjectionItemResult, len(recordedItems))
+	if existing != nil {
+		if len(existing.ItemRefs) > 0 {
+			// Incomplete manifest batch: the resubmitted request must be the
+			// original batch, and only the missing item keys are prepared/applied.
+			if len(seeds) == 0 {
+				return nil, fmt.Errorf("%w: batch %q is incomplete (%d of %d items recorded); resubmit the original items to resume",
+					ErrProjectionBatchConflict, in.BatchID, len(recordedItems), len(existing.ItemRefs))
+			}
+			if err := compareProjectionItemRefs(existing.ItemRefs, seeds); err != nil {
+				return nil, fmt.Errorf("cmdb projection: batch %q: %w", in.BatchID, err)
+			}
+			ordered, missing, err := orderProjectionLedgerItems(existing.ItemRefs, recordedItems)
+			if err != nil {
+				return nil, fmt.Errorf("cmdb projection: batch %q: %w", in.BatchID, err)
+			}
+			if len(missing) == 0 {
+				return projectionBatchResult(existing.BatchID, existing.SourceSystem, existing.SourceRevision, false, ordered), nil
+			}
+			for _, item := range recordedItems {
+				recordedByKey[item.ItemKey] = item
+			}
+			missingKeys := make(map[string]bool, len(missing))
+			for _, ref := range missing {
+				missingKeys[ref.ItemKey] = true
+			}
+			for _, seed := range seeds {
+				if missingKeys[seed.itemKey] {
+					pendingSeeds = append(pendingSeeds, seed)
+				}
+			}
+		} else {
+			// Manifest-less legacy fallback: validate the recorded prefix and
+			// count, then resume the remaining items.
+			if len(seeds) == 0 {
+				return nil, fmt.Errorf("%w: batch %q is incomplete (%d of %d items recorded); resubmit the original items to resume",
+					ErrProjectionBatchConflict, in.BatchID, len(recordedItems), existing.RequestedCount)
+			}
+			if len(seeds) != existing.RequestedCount {
+				return nil, fmt.Errorf("%w: batch %q requested %d items, request carries %d; resubmit the original batch to resume",
+					ErrProjectionBatchConflict, in.BatchID, existing.RequestedCount, len(seeds))
+			}
+			if len(recordedItems) > existing.RequestedCount {
+				return nil, fmt.Errorf("%w: batch %q has %d ledger items, more than the %d requested",
+					ErrProjectionBatchConflict, in.BatchID, len(recordedItems), existing.RequestedCount)
+			}
+			for i := range recordedItems {
+				rec := recordedItems[i]
+				seed := seeds[i]
+				if seed.itemKey != rec.ItemKey ||
+					seed.item.EntityType != rec.EntityType ||
+					seed.item.SourceID != rec.SourceID {
+					return nil, fmt.Errorf("%w: batch %q replay item %d (%q) does not match the recorded ledger",
+						ErrProjectionBatchConflict, in.BatchID, i, seed.itemKey)
+				}
+				recordedByKey[rec.ItemKey] = rec
+			}
+			pendingSeeds = seeds[len(recordedItems):]
+		}
+	} else {
+		pendingSeeds = seeds
+	}
+
+	preparedPending, err := u.prepareProjectionItems(ctx, in, pendingSeeds)
 	if err != nil {
 		return nil, fmt.Errorf("cmdb projection: prepare batch %q: %w", in.BatchID, err)
 	}
-	validWrites := 0
-	for _, p := range prepared {
-		if p.write != nil {
-			validWrites++
-		}
-	}
 
-	// A real batch writes its header before applying items, and reloads it so a
-	// concurrent writer using the same batch_id with different provenance is
-	// caught as a conflict instead of having items appended under its header.
-	// A batch with no applicable item is not recorded: there is nothing to
-	// resume and replay re-evaluates the same rejections.
-	if !in.DryRun && validWrites > 0 {
+	// Every non-dry-run batch gets a header, including all-rejected and empty
+	// batches: a later replay must return the original outcomes even if model
+	// configuration changes afterwards. The header captures the ordered item
+	// manifest so a partial batch can resume its exact missing keys.
+	if !in.DryRun && existing == nil {
 		state := ProjectionBatchState{
 			BatchID:        in.BatchID,
 			SourceSystem:   in.SourceSystem,
 			SourceRevision: in.SourceRevision,
 			Actor:          in.Actor,
-			RequestedCount: len(in.Items),
+			RequestedCount: len(seeds),
+			ItemRefs:       requestRefs,
 		}
 		if err := u.projection.CreateProjectionBatch(ctx, state); err != nil {
 			return nil, fmt.Errorf("cmdb projection: create batch %q: %w", in.BatchID, err)
@@ -151,39 +286,153 @@ func (u *Usecase) ApplyProjectionBatch(ctx context.Context, in ProjectionBatchRe
 		if err != nil {
 			return nil, fmt.Errorf("cmdb projection: reload batch %q: %w", in.BatchID, err)
 		}
-		if created != nil && (created.SourceSystem != in.SourceSystem || created.SourceRevision != in.SourceRevision) {
+		if created == nil {
+			return nil, fmt.Errorf("cmdb projection: batch %q missing after create", in.BatchID)
+		}
+		if created.SourceSystem != in.SourceSystem || created.SourceRevision != in.SourceRevision {
 			return nil, fmt.Errorf("%w: batch %q belongs to source %q revision %q",
 				ErrProjectionBatchConflict, in.BatchID, created.SourceSystem, created.SourceRevision)
 		}
+		if created.RequestedCount != len(seeds) {
+			return nil, fmt.Errorf("%w: batch %q requested %d items, request carries %d",
+				ErrProjectionBatchConflict, in.BatchID, created.RequestedCount, len(seeds))
+		}
+		if len(created.ItemRefs) > 0 {
+			if err := compareProjectionItemRefs(created.ItemRefs, seeds); err != nil {
+				return nil, fmt.Errorf("cmdb projection: batch %q: %w", in.BatchID, err)
+			}
+		}
 	}
 
-	items := make([]ProjectionItemResult, 0, len(prepared))
-	counts := ProjectionCounts{Total: len(prepared)}
-	for _, p := range prepared {
-		if p.rejected != nil {
-			items = append(items, *p.rejected)
-			counts.Rejected++
+	preparedByKey := make(map[string]preparedProjectionItem, len(preparedPending))
+	for i, p := range preparedPending {
+		preparedByKey[pendingSeeds[i].itemKey] = p
+	}
+
+	items := make([]ProjectionItemResult, 0, len(seeds))
+	for _, seed := range seeds {
+		if recorded, ok := recordedByKey[seed.itemKey]; ok {
+			items = append(items, recorded)
 			continue
 		}
-		result, err := u.projection.ApplyProjectedItem(ctx, *p.write)
-		if err != nil {
-			return nil, fmt.Errorf("cmdb projection: apply item %q of batch %q: %w", p.write.ItemKey, in.BatchID, err)
+		p, ok := preparedByKey[seed.itemKey]
+		if !ok {
+			return nil, fmt.Errorf("cmdb projection: batch %q item %q was neither recorded nor prepared", in.BatchID, seed.itemKey)
+		}
+
+		var result *ProjectionItemResult
+		if p.rejected != nil {
+			if in.DryRun {
+				result = p.rejected
+			} else {
+				outcome := ProjectedItemOutcome{
+					BatchID:          in.BatchID,
+					ItemKey:          seed.itemKey,
+					SourceSystem:     in.SourceSystem,
+					SourceEntityType: seed.item.EntityType,
+					SourceID:         seed.item.SourceID,
+					ObservedAt:       in.ObservedAt,
+					Status:           ProjectionStatusRejected,
+					Reason:           p.rejected.Reason,
+					Changes:          []Change{},
+				}
+				result, err = u.projection.RecordProjectedItem(ctx, outcome)
+				if err != nil {
+					return nil, fmt.Errorf("cmdb projection: record item %q of batch %q: %w", seed.itemKey, in.BatchID, err)
+				}
+			}
+		} else {
+			if p.write == nil {
+				return nil, fmt.Errorf("cmdb projection: batch %q item %q has no prepared write", in.BatchID, seed.itemKey)
+			}
+			result, err = u.projection.ApplyProjectedItem(ctx, *p.write)
+			if err != nil {
+				return nil, fmt.Errorf("cmdb projection: apply item %q of batch %q: %w", seed.itemKey, in.BatchID, err)
+			}
 		}
 		if result == nil {
-			return nil, fmt.Errorf("cmdb projection: apply item %q of batch %q returned no result", p.write.ItemKey, in.BatchID)
+			return nil, fmt.Errorf("cmdb projection: item %q of batch %q returned no result", seed.itemKey, in.BatchID)
 		}
 		items = append(items, *result)
-		countProjectionStatus(&counts, result.Status)
 	}
 
-	return &ProjectionBatchResult{
-		BatchID:        in.BatchID,
-		SourceSystem:   in.SourceSystem,
-		SourceRevision: in.SourceRevision,
-		DryRun:         in.DryRun,
-		Items:          items,
-		Counts:         counts,
-	}, nil
+	return projectionBatchResult(in.BatchID, in.SourceSystem, in.SourceRevision, in.DryRun, items), nil
+}
+
+// projectionItemRefs builds the ordered manifest persisted in the batch header.
+func projectionItemRefs(seeds []projectionItemSeed) []ProjectionBatchItemRef {
+	refs := make([]ProjectionBatchItemRef, len(seeds))
+	for i, seed := range seeds {
+		refs[i] = ProjectionBatchItemRef{
+			ItemKey:    seed.itemKey,
+			EntityType: seed.item.EntityType,
+			SourceID:   seed.item.SourceID,
+		}
+	}
+	return refs
+}
+
+// compareProjectionItemRefs verifies that a resubmitted request is the exact
+// batch recorded in the header manifest (same count, order and entity identity).
+func compareProjectionItemRefs(refs []ProjectionBatchItemRef, seeds []projectionItemSeed) error {
+	if len(refs) != len(seeds) {
+		return fmt.Errorf("%w: manifest has %d items, request carries %d",
+			ErrProjectionBatchConflict, len(refs), len(seeds))
+	}
+	for i, ref := range refs {
+		seed := seeds[i]
+		if ref.ItemKey != seed.itemKey ||
+			ref.EntityType != seed.item.EntityType ||
+			ref.SourceID != seed.item.SourceID {
+			return fmt.Errorf("%w: manifest item %d is %q (%s/%s), request carries %q (%s/%s)",
+				ErrProjectionBatchConflict, i, ref.ItemKey, ref.EntityType, ref.SourceID,
+				seed.itemKey, seed.item.EntityType, seed.item.SourceID)
+		}
+	}
+	return nil
+}
+
+// orderProjectionLedgerItems reconstructs the original ordered outcomes from
+// a batch manifest and the ledger rows. It reports every manifest item whose
+// outcome is still missing so the use case can resume exactly those keys.
+func orderProjectionLedgerItems(refs []ProjectionBatchItemRef, recorded []ProjectionItemResult) ([]ProjectionItemResult, []ProjectionBatchItemRef, error) {
+	byKey := make(map[string]ProjectionItemResult, len(recorded))
+	for _, item := range recorded {
+		if _, duplicate := byKey[item.ItemKey]; duplicate {
+			return nil, nil, fmt.Errorf("%w: ledger contains duplicate item key %q",
+				ErrProjectionBatchConflict, item.ItemKey)
+		}
+		byKey[item.ItemKey] = item
+	}
+
+	manifestKeys := make(map[string]struct{}, len(refs))
+	ordered := make([]ProjectionItemResult, 0, len(refs))
+	missing := make([]ProjectionBatchItemRef, 0)
+	for _, ref := range refs {
+		if _, duplicate := manifestKeys[ref.ItemKey]; duplicate {
+			return nil, nil, fmt.Errorf("%w: batch manifest contains duplicate item key %q",
+				ErrProjectionBatchConflict, ref.ItemKey)
+		}
+		manifestKeys[ref.ItemKey] = struct{}{}
+		item, ok := byKey[ref.ItemKey]
+		if !ok {
+			missing = append(missing, ref)
+			continue
+		}
+		if item.EntityType != ref.EntityType || item.SourceID != ref.SourceID {
+			return nil, nil, fmt.Errorf("%w: ledger item %q (%s/%s) does not match manifest (%s/%s)",
+				ErrProjectionBatchConflict, ref.ItemKey, item.EntityType, item.SourceID,
+				ref.EntityType, ref.SourceID)
+		}
+		ordered = append(ordered, item)
+	}
+	for key := range byKey {
+		if _, known := manifestKeys[key]; !known {
+			return nil, nil, fmt.Errorf("%w: ledger contains item key %q not in the batch manifest",
+				ErrProjectionBatchConflict, key)
+		}
+	}
+	return ordered, missing, nil
 }
 
 // projectionBatchResult wraps replayed ledger items with their batch header and
@@ -229,13 +478,29 @@ type projectionItemSeed struct {
 }
 
 // validateProjectionBatchEnvelope checks the batch fields needed to look up a
-// recorded batch and build canonical keys.
+// recorded batch, build canonical keys and fit the ledger schema.
 func validateProjectionBatchEnvelope(in ProjectionBatchRequest) error {
 	if strings.TrimSpace(in.BatchID) == "" {
 		return fmt.Errorf("%w: batch_id is required", errs.ErrInvalid)
 	}
+	if len(in.BatchID) > projectionBatchIDMaxLen {
+		return fmt.Errorf("%w: batch_id is %d bytes, exceeding %d",
+			errs.ErrInvalid, len(in.BatchID), projectionBatchIDMaxLen)
+	}
 	if strings.TrimSpace(in.SourceSystem) == "" {
 		return fmt.Errorf("%w: source_system is required", errs.ErrInvalid)
+	}
+	if len(in.SourceSystem) > projectionSourceSystemMaxLen {
+		return fmt.Errorf("%w: source_system is %d bytes, exceeding %d",
+			errs.ErrInvalid, len(in.SourceSystem), projectionSourceSystemMaxLen)
+	}
+	if len(in.SourceRevision) > projectionSourceRevisionMaxLen {
+		return fmt.Errorf("%w: source_revision is %d bytes, exceeding %d",
+			errs.ErrInvalid, len(in.SourceRevision), projectionSourceRevisionMaxLen)
+	}
+	if len(in.Actor) > projectionActorMaxLen {
+		return fmt.Errorf("%w: actor is %d bytes, exceeding %d",
+			errs.ErrInvalid, len(in.Actor), projectionActorMaxLen)
 	}
 	if len(in.Items) > MaxProjectionBatchItems {
 		return fmt.Errorf("%w: batch has %d items, more than the %d permitted",
@@ -251,10 +516,6 @@ func validateProjectionBatchItems(in ProjectionBatchRequest) ([]projectionItemSe
 	if in.ObservedAt.IsZero() {
 		return nil, fmt.Errorf("%w: observed_at is required", errs.ErrInvalid)
 	}
-	if len(in.Items) > MaxProjectionBatchItems {
-		return nil, fmt.Errorf("%w: batch has %d items, more than the %d permitted",
-			errs.ErrInvalid, len(in.Items), MaxProjectionBatchItems)
-	}
 
 	seeds := make([]projectionItemSeed, 0, len(in.Items))
 	seenKeys := make(map[string]struct{}, len(in.Items))
@@ -262,8 +523,16 @@ func validateProjectionBatchItems(in ProjectionBatchRequest) ([]projectionItemSe
 		if strings.TrimSpace(item.EntityType) == "" {
 			return nil, fmt.Errorf("%w: items[%d].entity_type is required", errs.ErrInvalid, i)
 		}
+		if len(item.EntityType) > projectionEntityTypeMaxLen {
+			return nil, fmt.Errorf("%w: items[%d].entity_type is %d bytes, exceeding %d",
+				errs.ErrInvalid, i, len(item.EntityType), projectionEntityTypeMaxLen)
+		}
 		if strings.TrimSpace(item.SourceID) == "" {
 			return nil, fmt.Errorf("%w: items[%d].source_id is required", errs.ErrInvalid, i)
+		}
+		if len(item.SourceID) > projectionSourceIDMaxLen {
+			return nil, fmt.Errorf("%w: items[%d].source_id is %d bytes, exceeding %d",
+				errs.ErrInvalid, i, len(item.SourceID), projectionSourceIDMaxLen)
 		}
 		modelRef := strings.TrimSpace(item.ModelRef)
 		if modelRef == "" {
@@ -273,6 +542,10 @@ func validateProjectionBatchItems(in ProjectionBatchRequest) ([]projectionItemSe
 		if itemKey == "" {
 			itemKey = item.EntityType + ":" + item.SourceID
 		}
+		if len(itemKey) > projectionItemKeyMaxLen {
+			return nil, fmt.Errorf("%w: items[%d].item_key is %d bytes, exceeding %d",
+				errs.ErrInvalid, i, len(itemKey), projectionItemKeyMaxLen)
+		}
 		if _, duplicate := seenKeys[itemKey]; duplicate {
 			return nil, fmt.Errorf("%w: duplicate item_key %q", errs.ErrInvalid, itemKey)
 		}
@@ -280,7 +553,7 @@ func validateProjectionBatchItems(in ProjectionBatchRequest) ([]projectionItemSe
 
 		canonicalKey := projectionCanonicalKey(in.SourceSystem, item.EntityType, item.SourceID)
 		if len(canonicalKey) > value.MaxIndexedTextLen {
-			return nil, fmt.Errorf("%w: items[%d] canonical key is %d bytes, exceeding %d",
+			return nil, fmt.Errorf("%w: items[%d] canonical_key is %d bytes, exceeding %d",
 				errs.ErrInvalid, i, len(canonicalKey), value.MaxIndexedTextLen)
 		}
 		seeds = append(seeds, projectionItemSeed{
@@ -303,10 +576,10 @@ type projectionModelResolution struct {
 }
 
 // prepareProjectionItems resolves each item's model once per ModelRef and
-// validates its attribute ownership and sensitivity. Ordinary resolution
-// failures become rejected outcomes, but a canceled or expired request context
-// is a batch-level error: a timed-out batch must not be reported to the
-// connector as permanently rejected entities.
+// validates its attribute ownership, sensitivity and values. Ordinary
+// resolution failures become rejected outcomes, but a canceled or expired
+// request context is a batch-level error: a timed-out batch must not be
+// reported to the connector as permanently rejected entities.
 func (u *Usecase) prepareProjectionItems(ctx context.Context, in ProjectionBatchRequest, seeds []projectionItemSeed) ([]preparedProjectionItem, error) {
 	cache := make(map[string]projectionModelResolution, 4)
 	out := make([]preparedProjectionItem, 0, len(seeds))
@@ -423,6 +696,15 @@ func buildProjectedItemWrite(in ProjectionBatchRequest, seed projectionItemSeed,
 	// supply it.
 	values[set.UniqueAttrID] = seed.canonicalKey
 
+	// Validate every supplied value through the same pure planner the store's
+	// write path runs, so malformed types, out-of-range values, disallowed
+	// choices and oversized indexed text become deterministic per-item
+	// rejections instead of store errors. Required-presence for create depends
+	// on the identity mapping and is enforced atomically in the store.
+	if reason := ProjectionValueRejectionReason(set.Specs, set.Type.ID, values, false); reason != "" {
+		return ProjectedItemWrite{}, reason
+	}
+
 	return ProjectedItemWrite{
 		BatchID:          in.BatchID,
 		ItemKey:          seed.itemKey,
@@ -444,6 +726,31 @@ func buildProjectedItemWrite(in ProjectionBatchRequest, seed projectionItemSeed,
 	}, ""
 }
 
+// ProjectionValueRejectionReason classifies deterministic invalid input in a
+// projected item's values as a stable per-item rejection reason. An empty
+// string means the values are valid.
+//
+// The value planner is the same pure planner the real write executes, so the
+// preview and the apply cannot disagree. `create` controls the create-only
+// required-presence rule; the use case passes false (create-vs-update depends
+// on the identity mapping), and the store re-checks inside the transaction with
+// the real flag so the decision is atomic. Both real and dry-run creates call
+// this same validation before emitting any outcome.
+func ProjectionValueRejectionReason(specs map[model.ID]AttributeSpec, typeID model.ID, values map[model.ID]any, create bool) string {
+	if create {
+		if err := ValidateRequiredPresence(specs, values); err != nil {
+			return ProjectionReasonRequiredAttributeMissing
+		}
+	}
+	if err := ValidateSuppliedValues(specs, values); err != nil {
+		return ProjectionReasonRequiredAttributeEmpty
+	}
+	if _, _, err := PlanValueUpsert(0, typeID, specs, nil, values); err != nil {
+		return ProjectionReasonInvalidValue
+	}
+	return ""
+}
+
 func projectionSensitiveAttribute(spec AttributeSpec) bool {
 	return spec.IsPassword || spec.IsLink || spec.IsFile || spec.IsComputed || spec.HasComputeScript
 }
@@ -455,6 +762,19 @@ func normalizedOwnership(ownership string) string {
 		return citypemodel.OwnershipCurated
 	}
 	return ownership
+}
+
+// rejectNonCuratedDefault refuses materializing a configured default for an
+// attribute whose ownership policy is not curated. Defaults are applied after
+// NormalizeValues's ownership guard, so checking here closes the path for both
+// literal defaults and computed tokens such as $created_at/$updated_at.
+func rejectNonCuratedDefault(spec AttributeSpec) error {
+	ownership := normalizedOwnership(spec.Ownership)
+	if ownership == citypemodel.OwnershipCurated {
+		return nil
+	}
+	return fmt.Errorf("%w: attribute %q has ownership %q; defaults are not writable on this path",
+		ErrSourceOwnedAttribute, spec.Name, ownership)
 }
 
 // rejectNonCuratedWrites is the normal-write ownership guard. Only curated

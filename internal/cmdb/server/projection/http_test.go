@@ -23,10 +23,11 @@ import (
 const projectionPath = "/v1/cmdb/projection/v1/batches"
 
 type fakeService struct {
-	calls int
-	got   cibiz.ProjectionBatchRequest
-	res   *cibiz.ProjectionBatchResult
-	err   error
+	calls  int
+	got    cibiz.ProjectionBatchRequest
+	res    *cibiz.ProjectionBatchResult
+	err    error
+	nilRes bool
 }
 
 func (f *fakeService) ApplyProjectionBatch(_ context.Context, in cibiz.ProjectionBatchRequest) (*cibiz.ProjectionBatchResult, error) {
@@ -34,6 +35,9 @@ func (f *fakeService) ApplyProjectionBatch(_ context.Context, in cibiz.Projectio
 	f.got = in
 	if f.err != nil {
 		return nil, f.err
+	}
+	if f.nilRes {
+		return nil, nil
 	}
 	if f.res != nil {
 		return f.res, nil
@@ -356,6 +360,18 @@ func TestApplyBatchRejectsMalformedBody(t *testing.T) {
 				t.Fatalf("code = %q, want %q", body.Code, "invalid")
 			}
 		})
+	}
+}
+
+func TestApplyBatchMapsNilResultToInternalError(t *testing.T) {
+	svc := &fakeService{nilRes: true}
+	claims := &auth.Claims{Kind: "api", TokenID: "tok_abc"}
+	rec := postBatch(t, newRouter(svc), validBatchBody, claims)
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want %d (body: %s)", rec.Code, http.StatusInternalServerError, rec.Body.String())
+	}
+	if body := decodeErrorBody(t, rec); body.Code != "internal" {
+		t.Fatalf("code = %q, want %q", body.Code, "internal")
 	}
 }
 

@@ -354,6 +354,12 @@ func buildImportRow(set *AttributeSet, columns []ImportColumn, cells []any, numb
 		row.Issues = append(row.Issues, ImportIssue{Message: err.Error()})
 		return row
 	}
+	// Ownership is re-checked after defaults are materialized: a default on a
+	// source_owned/observed/system attribute must not become an import write.
+	if err := rejectNonCuratedWrites(set, normalized); err != nil {
+		row.Issues = append(row.Issues, ImportIssue{Message: err.Error()})
+		return row
+	}
 	if err := ValidateRequired(set.Specs, normalized); err != nil {
 		row.Issues = append(row.Issues, ImportIssue{Message: err.Error()})
 		return row
@@ -432,6 +438,9 @@ func applyDefaultsStatic(set *AttributeSet, values map[model.ID]any, _ string) e
 		token, literal, ok := ClassifyDefault(spec.Default)
 		if !ok {
 			continue
+		}
+		if err := rejectNonCuratedDefault(spec); err != nil {
+			return err
 		}
 		if token != DefaultNone {
 			// A computed token: the commit fills it in.

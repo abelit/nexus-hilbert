@@ -161,6 +161,12 @@ func (u *Usecase) CommitImport(ctx context.Context, req ImportRequest) (*ImportR
 		if err := u.applyDefaults(plan.set, values); err != nil {
 			return nil, fmt.Errorf("row %d: %w", row.Number, err)
 		}
+		// Defaults are materialized after NormalizeValues's ownership guard;
+		// enforce the guard again so a non-curated attribute default cannot be
+		// written by a commit even if preview validation were bypassed.
+		if err := rejectNonCuratedWrites(plan.set, values); err != nil {
+			return nil, fmt.Errorf("row %d: %w", row.Number, err)
+		}
 		unique, err := u.uniqueValue(plan.set, values)
 		if err != nil {
 			return nil, fmt.Errorf("row %d: %w", row.Number, err)

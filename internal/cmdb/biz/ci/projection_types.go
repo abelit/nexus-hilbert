@@ -42,6 +42,15 @@ const (
 	// ProjectionReasonCanonicalKeyExists means an unmapped CI already holds the
 	// canonical key the item would create.
 	ProjectionReasonCanonicalKeyExists = "canonical_key_exists"
+	// ProjectionReasonInvalidValue means a supplied value failed the model's
+	// type, choice, storage or width validation.
+	ProjectionReasonInvalidValue = "invalid_value"
+	// ProjectionReasonRequiredAttributeMissing means a create omitted a
+	// required, non-computed attribute.
+	ProjectionReasonRequiredAttributeMissing = "required_attribute_missing"
+	// ProjectionReasonRequiredAttributeEmpty means the item supplied an empty
+	// value for a required attribute, on create or update.
+	ProjectionReasonRequiredAttributeEmpty = "required_attribute_empty"
 )
 
 // ProjectionBatchRequest is one projection batch submitted by a connector.
@@ -94,6 +103,15 @@ type ProjectionCounts struct {
 	Rejected  int `json:"rejected"`
 }
 
+// ProjectionBatchItemRef is one requested item's stable identity as captured
+// in the batch header. The manifest keeps the original count, order and entity
+// identity so an incomplete batch can only resume its exact missing keys.
+type ProjectionBatchItemRef struct {
+	ItemKey    string `json:"item_key"`
+	EntityType string `json:"entity_type"`
+	SourceID   string `json:"source_id"`
+}
+
 // ProjectionBatchState is the persisted header of a projection batch.
 type ProjectionBatchState struct {
 	BatchID        string
@@ -101,6 +119,7 @@ type ProjectionBatchState struct {
 	SourceRevision string
 	Actor          string
 	RequestedCount int
+	ItemRefs       []ProjectionBatchItemRef
 }
 
 // ProjectedItemWrite is everything the store needs to apply one projection
@@ -122,6 +141,23 @@ type ProjectedItemWrite struct {
 	DryRun           bool
 }
 
+// ProjectedItemOutcome is a per-item outcome decided before the store's apply
+// step — for example a use-case validation or ownership rejection. Persisting
+// it gives the batch ledger a complete, ordered audit trail and makes replay
+// return the original rejection instead of re-evaluating it.
+type ProjectedItemOutcome struct {
+	BatchID          string
+	ItemKey          string
+	SourceSystem     string
+	SourceEntityType string
+	SourceID         string
+	ObservedAt       time.Time
+	Status           ProjectionItemStatus
+	Reason           string
+	CIID             *model.ID
+	Changes          []Change
+}
+
 // ProjectionRepo is the CMDB persistence port for RFC-012 projections: the
 // batch ledger header, the per-item outcomes, and the transactional
 // identity/CI apply step.
@@ -138,9 +174,15 @@ type ProjectionRepo interface {
 	// by ledger id.
 	LoadProjectionItems(ctx context.Context, batchID string) ([]ProjectionItemResult, error)
 
+	// RecordProjectedItem records a pre-computed outcome for (batch_id,
+	// item_key) without touching a CI or identity. An already recorded row wins
+	// and is returned as-is so replay stays idempotent.
+	RecordProjectedItem(ctx context.Context, in ProjectedItemOutcome) (*ProjectionItemResult, error)
+
 	// ApplyProjectedItem applies one item in a single transaction: identity
-	// lookup, conflict and stale checks, CI create/update, identity upsert and
-	// ledger item insert. A previously recorded (batch_id, item_key) outcome is
-	// returned as-is. Dry-run computes the preview without writing any table.
+	// lookup, conflict and stale checks, value validation, CI create/update,
+	// identity upsert and ledger item insert. A previously recorded (batch_id,
+	// item_key) outcome is returned as-is. Dry-run computes the preview without
+	// writing any table and ignores previously recorded ledger outcomes.
 	ApplyProjectedItem(ctx context.Context, in ProjectedItemWrite) (*ProjectionItemResult, error)
 }

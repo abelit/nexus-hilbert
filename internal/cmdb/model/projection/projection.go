@@ -70,7 +70,11 @@ type ExternalIdentity struct {
 	// CanonicalKey is the deterministic, immutable key stored in the CI's
 	// unique attribute. It does not change when the source's raw fingerprint
 	// or UID changes; the old raw identifier stays as another identity row.
-	CanonicalKey string `gorm:"column:canonical_key;size:255;not null;index:idx_c_ci_external_identities_canonical_key"`
+	//
+	// The width matches the indexed-text value column (value.MaxIndexedTextLen,
+	// 128): the same key is written as the CI's unique attribute value, so a
+	// wider identity column would merely defer the overflow to MySQL.
+	CanonicalKey string `gorm:"column:canonical_key;size:128;not null;index:idx_c_ci_external_identities_canonical_key"`
 
 	// IdentityKind names the identifier family, e.g. fingerprint,
 	// cluster_uid_node_uid, strong_network_id.
@@ -98,15 +102,25 @@ type Batch struct {
 	SourceRevision string `gorm:"column:source_revision;size:128;not null;default:''"`
 	RequestedCount int    `gorm:"column:requested_count;not null;default:0"`
 	Actor          string `gorm:"column:actor;size:128;not null;default:''"`
+
+	// ItemRefsJSON is the ordered manifest of the batch's requested items
+	// captured when the header was created. It lets an incomplete batch resume
+	// only its exact missing item keys in their original positions, and rejects
+	// a replay that reuses the batch_id with a different item list. It is
+	// nullable so the additive AutoMigrate column is safe on both backends.
+	ItemRefsJSON string `gorm:"column:item_refs_json;type:text"`
 }
 
 func (Batch) TableName() string { return "c_ci_projection_batches" }
 
 // Item is one item's outcome inside a projection batch (c_ci_projection_items).
 //
-// Append-only, like its batch header. (batch_id, item_key) is the per-item
-// idempotency key: replaying an item returns the stored outcome. CIID is NULL
-// for outcomes that did not resolve to a CI (conflict or rejected).
+// Append-only, like its batch header. Every non-dry-run item receives a row,
+// including outcomes rejected before the CI write step, so a replay always
+// reconstructs the original ordered result and audit trail. (batch_id,
+// item_key) is the per-item idempotency key: replaying an item returns the
+// stored outcome. CIID is NULL for outcomes that did not resolve to a CI
+// (conflict or rejected).
 type Item struct {
 	cmdbmodel.AppendOnlyBase
 

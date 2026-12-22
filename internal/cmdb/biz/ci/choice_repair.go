@@ -255,6 +255,16 @@ func (u *Usecase) RepairChoiceValues(ctx context.Context, in ChoiceRepairInput) 
 		if len(ciValues) == 0 {
 			continue
 		}
+		// Choice repair is an ordinary maintenance write, not a projection:
+		// route it through the same ownership guard so it cannot rewrite a
+		// source-owned/observed/system attribute. The refusal is reported even
+		// in dry-run so the preview matches what commit would do.
+		if err := rejectNonCuratedWrites(set, ciValues); err != nil {
+			report.Failed = append(report.Failed, ChoiceRepairProblem{
+				CIID: ciID, TypeID: typeID, Reason: err.Error(),
+			})
+			continue
+		}
 		if !in.DryRun {
 			_, err := u.repo.UpsertCIValues(ctx, UpdateInput{
 				CIID: ciID, TypeID: typeID, Specs: set.Specs, Values: ciValues,

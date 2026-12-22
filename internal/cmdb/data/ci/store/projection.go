@@ -37,12 +37,21 @@ func NewProjectionRepo(db *gorm.DB) *ProjectionRepo { return &ProjectionRepo{db:
 // per dialect (ON CONFLICT DO NOTHING on SQLite, ON DUPLICATE KEY UPDATE on
 // MySQL), so the same call is safe on both backends.
 func (r *ProjectionRepo) CreateProjectionBatch(ctx context.Context, state cibiz.ProjectionBatchState) error {
+	itemRefs := state.ItemRefs
+	if itemRefs == nil {
+		itemRefs = []cibiz.ProjectionBatchItemRef{}
+	}
+	itemRefsJSON, err := json.Marshal(itemRefs)
+	if err != nil {
+		return fmt.Errorf("cmdb projection: marshal item manifest for batch %q: %w", state.BatchID, err)
+	}
 	batch := projectionmodel.Batch{
 		BatchID:        state.BatchID,
 		SourceSystem:   state.SourceSystem,
 		SourceRevision: state.SourceRevision,
 		RequestedCount: state.RequestedCount,
 		Actor:          state.Actor,
+		ItemRefsJSON:   string(itemRefsJSON),
 	}
 	if err := r.db.WithContext(ctx).
 		Clauses(clause.OnConflict{
@@ -61,18 +70,37 @@ func (r *ProjectionRepo) LoadProjectionBatch(ctx context.Context, batchID string
 	err := r.db.WithContext(ctx).Where("batch_id = ?", batchID).First(&batch).Error
 	switch {
 	case err == nil:
+		itemRefs, err := decodeProjectionBatchItemRefs(batch.ItemRefsJSON)
+		if err != nil {
+			return nil, fmt.Errorf("cmdb projection: load batch %q: %w", batchID, err)
+		}
 		return &cibiz.ProjectionBatchState{
 			BatchID:        batch.BatchID,
 			SourceSystem:   batch.SourceSystem,
 			SourceRevision: batch.SourceRevision,
 			Actor:          batch.Actor,
 			RequestedCount: batch.RequestedCount,
+			ItemRefs:       itemRefs,
 		}, nil
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		return nil, nil
 	default:
 		return nil, fmt.Errorf("cmdb projection: load batch %q: %w", batchID, err)
 	}
+}
+
+func decodeProjectionBatchItemRefs(raw string) ([]cibiz.ProjectionBatchItemRef, error) {
+	if strings.TrimSpace(raw) == "" {
+		return nil, nil
+	}
+	var refs []cibiz.ProjectionBatchItemRef
+	if err := json.Unmarshal([]byte(raw), &refs); err != nil {
+		return nil, fmt.Errorf("decode item_refs_json: %w", err)
+	}
+	if len(refs) == 0 {
+		return nil, nil
+	}
+	return refs, nil
 }
 
 // LoadProjectionItems returns a batch's recorded outcomes in ledger order.
@@ -109,6 +137,58 @@ func (r *ProjectionRepo) ApplyProjectedItem(ctx context.Context, in cibiz.Projec
 	return &result, nil
 }
 
+// RecordProjectedItem persists an outcome decided before the CI apply step
+// (for example a use-case validation or ownership rejection). The batch header
+// lock serialises concurrent retries; an already recorded (batch_id, item_key)
+// row wins so replay remains idempotent.
+func (r *ProjectionRepo) RecordProjectedItem(ctx context.Context, in cibiz.ProjectedItemOutcome) (*cibiz.ProjectionItemResult, error) {
+	var result cibiz.ProjectionItemResult
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := lockProjectionBatchTx(tx, in.BatchID); err != nil {
+			return err
+		}
+		existing, err := findProjectionItemTx(tx, in.BatchID, in.ItemKey)
+		if err != nil {
+			return err
+		}
+		if existing != nil {
+			result, err = projectionItemResult(*existing)
+			return err
+		}
+		changes := in.Changes
+		if changes == nil {
+			changes = []cibiz.Change{}
+		}
+		result = cibiz.ProjectionItemResult{
+			ItemKey:    in.ItemKey,
+			EntityType: in.SourceEntityType,
+			SourceID:   in.SourceID,
+			Status:     string(in.Status),
+			Reason:     in.Reason,
+			CIID:       in.CIID,
+			Changes:    changes,
+		}
+		write := cibiz.ProjectedItemWrite{
+			BatchID:          in.BatchID,
+			ItemKey:          in.ItemKey,
+			SourceSystem:     in.SourceSystem,
+			SourceEntityType: in.SourceEntityType,
+			SourceID:         in.SourceID,
+			ObservedAt:       in.ObservedAt,
+		}
+		changes, err = insertProjectionItemTx(tx, write, result)
+		if err != nil {
+			return err
+		}
+		result.Changes = changes
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("cmdb projection: record item %q of batch %q: %w", in.ItemKey, in.BatchID, err)
+	}
+	return &result, nil
+}
+
 // applyProjectedItemTx is the item apply body, taking the caller's transaction.
 //
 // EVERYTHING ONE ITEM TOUCHES IS IN THIS TRANSACTION: the ledger lookup, the
@@ -116,22 +196,22 @@ func (r *ProjectionRepo) ApplyProjectedItem(ctx context.Context, in cibiz.Projec
 // failure at any step rolls all of them back, so a replay cannot observe a CI
 // that changed without its identity or ledger entry.
 func applyProjectedItemTx(tx *gorm.DB, in cibiz.ProjectedItemWrite) (cibiz.ProjectionItemResult, error) {
-	// Idempotency outranks every other rule. A real write locks the batch
-	// header first so two concurrent retries of the same item serialise here
-	// instead of racing the unique (batch_id, item_key) index. Dry-run is
-	// read-only and takes no lock; it also tolerates a missing batch header
-	// because it writes nothing.
+	// Idempotency outranks every other rule for real writes. The batch header
+	// is locked first so two concurrent retries of the same item serialise here
+	// instead of racing the unique (batch_id, item_key) index. Dry-run is a
+	// read-only preview of current state: it takes no lock, ignores previously
+	// recorded ledger outcomes, and tolerates a missing batch header.
 	if !in.DryRun {
 		if err := lockProjectionBatchTx(tx, in.BatchID); err != nil {
 			return cibiz.ProjectionItemResult{}, err
 		}
-	}
-	existing, err := findProjectionItemTx(tx, in.BatchID, in.ItemKey)
-	if err != nil {
-		return cibiz.ProjectionItemResult{}, err
-	}
-	if existing != nil {
-		return projectionItemResult(*existing)
+		existing, err := findProjectionItemTx(tx, in.BatchID, in.ItemKey)
+		if err != nil {
+			return cibiz.ProjectionItemResult{}, err
+		}
+		if existing != nil {
+			return projectionItemResult(*existing)
+		}
 	}
 
 	// The canonical key is the CI's unique value. The use case sets the same
@@ -174,11 +254,18 @@ func applyProjectedItemTx(tx *gorm.DB, in cibiz.ProjectedItemWrite) (cibiz.Proje
 			Changes:    changes,
 		}
 		if in.DryRun {
+			normalized, err := canonicalProjectionChanges(result.Changes)
+			if err != nil {
+				return cibiz.ProjectionItemResult{}, err
+			}
+			result.Changes = normalized
 			return result, nil
 		}
-		if err := insertProjectionItemTx(tx, in, result); err != nil {
+		ledgerChanges, err := insertProjectionItemTx(tx, in, result)
+		if err != nil {
 			return cibiz.ProjectionItemResult{}, err
 		}
+		result.Changes = ledgerChanges
 		return result, nil
 	}
 
@@ -188,6 +275,14 @@ func applyProjectedItemTx(tx *gorm.DB, in cibiz.ProjectedItemWrite) (cibiz.Proje
 	}
 
 	if identity == nil {
+		// MVP mapping ruling: an explicit model reference plus a deterministic
+		// (source_system, source_entity_type, source_id) canonical key counts as
+		// a resolvable mapping, so a previously unseen source entity may create
+		// its canonical CI. Missing/mismatched models, invalid model
+		// configuration, unsupported/sensitive fields and unresolvable source
+		// identities are rejected/conflicted elsewhere; a review gate can be
+		// added later without changing the ledger.
+		//
 		// No mapping yet. An existing CI holding the canonical key is already
 		// some manual or other-source asset: creating an identity for it would
 		// silently hijack that CI, so the item is a conflict for review.
@@ -198,8 +293,23 @@ func applyProjectedItemTx(tx *gorm.DB, in cibiz.ProjectedItemWrite) (cibiz.Proje
 		if conflicting != nil {
 			return emit(cibiz.ProjectionStatusConflict, cibiz.ProjectionReasonCanonicalKeyExists, nil, nil)
 		}
+		// Create-only validation runs here, inside the transaction that just
+		// established there is no identity mapping, so required presence is
+		// atomic and dry-run create executes the same validation and planning as
+		// a real create.
+		if reason := cibiz.ProjectionValueRejectionReason(in.Specs, in.TypeID, values, true); reason != "" {
+			return emit(cibiz.ProjectionStatusRejected, reason, nil, nil)
+		}
 		if in.DryRun {
-			return emit(cibiz.ProjectionStatusApplied, "", nil, nil)
+			_, changes, err := planUpsert(0, in.TypeID, in.Specs, nil, values)
+			if err != nil {
+				return cibiz.ProjectionItemResult{}, err
+			}
+			status := cibiz.ProjectionStatusApplied
+			if len(changes) == 0 {
+				status = cibiz.ProjectionStatusUnchanged
+			}
+			return emit(status, "", nil, changes)
 		}
 
 		res, err := writeCITx(tx, cibiz.WriteSpec{
@@ -250,6 +360,12 @@ func applyProjectedItemTx(tx *gorm.DB, in cibiz.ProjectedItemWrite) (cibiz.Proje
 	// differ: out-of-order connector deliveries are expected, not an error.
 	if identity.ObservedAt != nil && in.ObservedAt.Before(*identity.ObservedAt) {
 		return emit(cibiz.ProjectionStatusRejected, cibiz.ProjectionReasonStaleObservation, nil, nil)
+	}
+	// Update validation re-checks supplied required non-emptiness and value
+	// types/choices, so a projection cannot clear a required attribute or turn
+	// malformed input into a store error / HTTP 500.
+	if reason := cibiz.ProjectionValueRejectionReason(in.Specs, in.TypeID, values, false); reason != "" {
+		return emit(cibiz.ProjectionStatusRejected, reason, nil, nil)
 	}
 
 	ciID := ci.ID
@@ -365,14 +481,19 @@ func previewProjectionChanges(tx *gorm.DB, ciID, typeID model.ID, specs map[mode
 	return changes, nil
 }
 
-func insertProjectionItemTx(tx *gorm.DB, in cibiz.ProjectedItemWrite, result cibiz.ProjectionItemResult) error {
-	changes := result.Changes
-	if changes == nil {
-		changes = []cibiz.Change{}
+// insertProjectionItemTx writes one ledger item and returns the canonicalized
+// changes decoded from the stored JSON. Returning the decoded form keeps the
+// immediate apply response identical to a later ledger replay: JSON numbers in
+// Change.Old/New become float64 either way instead of differing by Go carrier
+// type depending on whether the item was just applied or replayed.
+func insertProjectionItemTx(tx *gorm.DB, in cibiz.ProjectedItemWrite, result cibiz.ProjectionItemResult) ([]cibiz.Change, error) {
+	changes, err := canonicalProjectionChanges(result.Changes)
+	if err != nil {
+		return nil, err
 	}
 	changesJSON, err := json.Marshal(changes)
 	if err != nil {
-		return fmt.Errorf("marshal ledger changes: %w", err)
+		return nil, fmt.Errorf("marshal ledger changes: %w", err)
 	}
 	observed := in.ObservedAt
 	row := &projectionmodel.Item{
@@ -387,9 +508,20 @@ func insertProjectionItemTx(tx *gorm.DB, in cibiz.ProjectedItemWrite, result cib
 		ObservedAt:       &observed,
 	}
 	if err := tx.Create(row).Error; err != nil {
-		return fmt.Errorf("insert ledger item: %w", err)
+		return nil, fmt.Errorf("insert ledger item: %w", err)
 	}
-	return nil
+	return decodeProjectionChanges(string(changesJSON))
+}
+
+func canonicalProjectionChanges(changes []cibiz.Change) ([]cibiz.Change, error) {
+	if changes == nil {
+		changes = []cibiz.Change{}
+	}
+	raw, err := json.Marshal(changes)
+	if err != nil {
+		return nil, fmt.Errorf("marshal ledger changes: %w", err)
+	}
+	return decodeProjectionChanges(string(raw))
 }
 
 func projectionItemResult(row projectionmodel.Item) (cibiz.ProjectionItemResult, error) {

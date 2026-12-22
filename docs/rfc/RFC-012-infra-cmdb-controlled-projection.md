@@ -52,7 +52,7 @@ CMDB 拥有 CI 模型/实例、关系边和发现池，但与“可安全持续�
 2. **事实源划分**：manager 是基础设施身份、静态事实和运行态的事实源；CMDB 是资产模型、关系语义和业务治理字段的事实源。属性级所有权必须在写入边界强制执行，不能依赖 connector 自律。
 3. **同步链路**：新增独立 connector 进程。manager 提供窄的机器只读同步模型，CMDB 提供专用 Projection API；connector 只经 HTTP 调用两端，不直读表、不直写表。
 4. **确定性身份**：CMDB 独占外部身份映射表，键为 `(source_system, source_entity_type, source_id)`；CMDB CI 使用不可变 canonical key，原始指纹/UID 仅作为 alias 或 observed 属性。禁止使用 hostname、IP、Device.Name、拓扑 Node.Name 或发现池 unique value 作为身份。
-5. **写入契约**：Projection API 是基础设施投影的唯一写入口，批次幂等、逐项结果、字段白名单、provenance、`observed_at` 单调、未知属性 fail-fast、冲突进入 review。
+5. **写入契约**：Projection API 是基础设施投影的唯一写入口，批次幂等、逐项结果、字段白名单、provenance、`observed_at` 单调、未知属性 fail-fast；冲突与拒绝按项记录稳定原因并保留审计供 review，不静默覆盖。
 6. **访问控制**：同步写身份仅允许 upsert 声明模型/字段/关系，无 DELETE、无 admin、无 import、无密码读取；AIOps 后台读取使用独立只读服务身份，不使用用户 JWT，也不回退管理员。
 7. **同步范围**：MVP 只投影主机静态信息、K8s 集群/节点静态信息和 K8s 成员关系；网络设备强身份设备、更多关系按阶段扩展。运行态、凭据/PII、混合拓扑整图和人工治理字段不同步。
 8. **删除与生命周期**：源端消失只标记 stale；可配置宽限期后经人工审核软删/归档，绝不自动硬删 CI；手工删除通过 tombstone/抑制防止重建。
@@ -162,12 +162,12 @@ c_ci_external_identities
 
 新增内部接口（建议路径 `/api/v1/cmdb/projection/v1/batches`）：
 
-- 认证：专用同步机器身份，scope 仅 `cmdb:projection:write`；只能 upsert 声明模型/字段/关系，不提供 DELETE、admin、import、模型配置或密码读取。
-- 请求包含：`source`、`batch_id`、`source_revision`/`observed_at`、`dry_run`、`items[]`（实体类型、source_id、模型、字段值、可选关系）。
-- 响应逐项返回：`applied`、`unchanged`、`conflict`、`rejected`，附原因和当前值摘要；批次级幂等，重复 `batch_id` 返回之前结果。
+- 认证：专用同步机器身份，scope 为 `cmdb:projection`（需同时持有 `cmdb:read`）；只能 upsert 声明模型/字段/关系，不提供 DELETE、admin、import、模型配置或密码读取。
+- 请求包含：`source_system`、`batch_id`、`source_revision`/`observed_at`、`dry_run`、`items[]`（`item_key`、实体类型、source_id、模型、字段值、可选关系）。
+- 响应逐项返回：`applied`、`unchanged`、`conflict`、`rejected`，附原因和当前值摘要；批次级幂等：完整批次重复提交返回原始逐项结果，上次部分失败的批次以同一 `batch_id` 重提时按账本续跑缺失项，不返回成功的部分结果。
 - 服务端执行：字段白名单/所有权检查、必填/默认校验、`observed_at`/revision 单调检查、未知属性 fail-fast、关系类型/端点/方向/基数检查。
-- 写入 `c_ci_projection_ledger`：批次、幂等键、source、source_id、observed_at、字段新旧摘要、证据哈希、模型/规则版本、服务身份、结果、审批人/理由，供审计、对账和批次撤销/恢复。
-- 新资产处理：能映射到 canonical CI 的更新；映射不到或存在歧义的进入发现池/review，不自动创建正式 CI。
+- 写入投影账本（`c_ci_projection_batches`、`c_ci_projection_items`）：批次与 item 幂等键、`source_system`、`source_id`、`observed_at`、字段新旧摘要、模型/规则版本、服务身份、逐项结果与稳定原因，供审计、对账和后续批次撤销/恢复；外部身份映射保存在 `c_ci_external_identities`。
+- 新资产处理（MVP 解释）：显式提供模型引用（`model`/ModelRef）且能生成确定性 `(source_system, source_entity_type, source_id)` canonical key 的新实体，视为可解析映射，允许创建其 canonical CI；缺少或无法解析模型、模型声明不匹配、canonical key 已被未映射 CI 占用（冲突）、唯一属性非 `source_owned`/`system` 等模型配置不合法、字段不支持/敏感/非 `source_owned`、必填缺失或类型非法、或来源身份不可解析/超宽的，按项拒绝或返回冲突并写入账本。发现池/review 门禁不在本轮 MVP 实现，可在后续策略中补充；不得把未映射或歧义实体静默合并到既有 CI。
 - 关系写入：通过同一批次或独立投影端点，显式携带 `evidence_source=collector:manager`、`observed_at`、`confidence`；只接受白名单关系。
 
 ### 关系写路径与词表

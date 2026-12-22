@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"testing"
 	"time"
@@ -14,6 +15,7 @@ import (
 	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 	projectionmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/projection"
 	valuemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 const (
@@ -144,6 +146,7 @@ type projRowCounts struct {
 	Items      int64
 	Identities int64
 	CIs        int64
+	Records    int64
 }
 
 func projCounts(t *testing.T, db *gorm.DB) projRowCounts {
@@ -153,6 +156,7 @@ func projCounts(t *testing.T, db *gorm.DB) projRowCounts {
 		Items:      projCountRows(t, db, &projectionmodel.Item{}),
 		Identities: projCountRows(t, db, &projectionmodel.ExternalIdentity{}),
 		CIs:        projCountRows(t, db, &cimodel.CI{}),
+		Records:    projCountRows(t, db, &cimodel.OperationRecord{}),
 	}
 }
 
@@ -680,6 +684,9 @@ func TestProjectionDryRunWritesNothing(t *testing.T) {
 	if preview.Reason != "" || preview.CIID != nil {
 		t.Fatalf("dry-run create result = %+v, want applied preview without CI", *preview)
 	}
+	if len(preview.Changes) == 0 {
+		t.Fatal("dry-run create changes = empty, want the planned value changes")
+	}
 	if got := projCounts(t, f.db); (got != projRowCounts{}) {
 		t.Fatalf("dry-run create wrote rows: %+v", got)
 	}
@@ -794,6 +801,10 @@ func TestProjectionBatchMethodsAreIdempotent(t *testing.T) {
 		SourceRevision: "rev-1",
 		Actor:          "tok_1",
 		RequestedCount: 2,
+		ItemRefs: []cibiz.ProjectionBatchItemRef{
+			{ItemKey: "device:fp_1", EntityType: "device", SourceID: "fp_1"},
+			{ItemKey: "device:fp_2", EntityType: "device", SourceID: "fp_2"},
+		},
 	}
 	if err := f.repo.CreateProjectionBatch(ctx, first); err != nil {
 		t.Fatalf("CreateProjectionBatch() error = %v", err)
@@ -817,7 +828,7 @@ func TestProjectionBatchMethodsAreIdempotent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadProjectionBatch() error = %v", err)
 	}
-	if loaded == nil || *loaded != first {
+	if loaded == nil || !reflect.DeepEqual(*loaded, first) {
 		t.Fatalf("LoadProjectionBatch() = %+v, want %+v", loaded, first)
 	}
 }
@@ -831,6 +842,9 @@ func TestProjectionApplyRequiresBatchHeader(t *testing.T) {
 		f.item("batch-missing-header", "device:fp_1", "fp_1", "manager:device:fp_1", "web-01", observed))
 	if err == nil {
 		t.Fatal("ApplyProjectedItem() without a batch header = nil error, want error")
+	}
+	if !errors.Is(err, errs.ErrNotFound) {
+		t.Fatalf("ApplyProjectedItem() without a batch header error = %v, want ErrNotFound", err)
 	}
 	if res != nil {
 		t.Fatalf("ApplyProjectedItem() result = %+v, want nil on error", *res)
@@ -851,5 +865,251 @@ func TestProjectionStatusConstantsMatchLedgerModel(t *testing.T) {
 		if string(status) != want {
 			t.Errorf("status constant %q = %q, want %q", status, string(status), want)
 		}
+	}
+}
+
+func TestProjectionDryRunIgnoresRecordedLedgerOutcome(t *testing.T) {
+	f := newProjectionFixture(t)
+	ctx := context.Background()
+	f.createBatch(t, "batch-ledger-dry", "rev-1")
+	t1 := time.Date(2026, 12, 22, 10, 0, 0, 0, time.UTC)
+	t2 := t1.Add(time.Hour)
+
+	applied, err := f.repo.ApplyProjectedItem(ctx,
+		f.item("batch-ledger-dry", "device:fp_1", "fp_1", "manager:device:fp_1", "web-01", t1))
+	if err != nil {
+		t.Fatalf("initial ApplyProjectedItem() error = %v", err)
+	}
+	if applied.CIID == nil {
+		t.Fatal("initial applied item has no CIID")
+	}
+	before := projCounts(t, f.db)
+	identityBefore := projLoadIdentity(t, f.db, "fp_1")
+
+	// A dry-run reusing the recorded batch_id/item_key must preview current
+	// state rather than replaying the stored ledger outcome.
+	dryChanged := f.item("batch-ledger-dry", "device:fp_1", "fp_1", "manager:device:fp_1", "web-02", t2)
+	dryChanged.DryRun = true
+	preview, err := f.repo.ApplyProjectedItem(ctx, dryChanged)
+	if err != nil {
+		t.Fatalf("dry-run update ApplyProjectedItem() error = %v", err)
+	}
+	if preview.Status != string(cibiz.ProjectionStatusApplied) {
+		t.Fatalf("dry-run status = %q, want applied", preview.Status)
+	}
+	if preview.CIID == nil || *preview.CIID != *applied.CIID {
+		t.Fatalf("dry-run CIID = %v, want %d", preview.CIID, *applied.CIID)
+	}
+	if len(preview.Changes) != 1 || preview.Changes[0].Old != "web-01" || preview.Changes[0].New != "web-02" {
+		t.Fatalf("dry-run changes = %+v, want hostname web-01 -> web-02", preview.Changes)
+	}
+
+	dryUnchanged := f.item("batch-ledger-dry", "device:fp_1", "fp_1", "manager:device:fp_1", "web-01", t2)
+	dryUnchanged.DryRun = true
+	preview, err = f.repo.ApplyProjectedItem(ctx, dryUnchanged)
+	if err != nil {
+		t.Fatalf("dry-run unchanged ApplyProjectedItem() error = %v", err)
+	}
+	if preview.Status != string(cibiz.ProjectionStatusUnchanged) || len(preview.Changes) != 0 {
+		t.Fatalf("dry-run unchanged result = %+v", preview)
+	}
+
+	if after := projCounts(t, f.db); after != before {
+		t.Fatalf("dry-run on recorded ledger changed rows: before=%+v after=%+v", before, after)
+	}
+	if got := projTextValue(t, f.db, *applied.CIID, projAttrHostname); got != "web-01" {
+		t.Fatalf("hostname after dry-run = %q, want web-01", got)
+	}
+	identityAfter := projLoadIdentity(t, f.db, "fp_1")
+	if identityAfter.ObservedAt == nil || !identityAfter.ObservedAt.Equal(*identityBefore.ObservedAt) {
+		t.Fatalf("identity observed_at changed by dry-run: before=%v after=%v", identityBefore.ObservedAt, identityAfter.ObservedAt)
+	}
+}
+
+func TestProjectionCreateDryRunMatchesValidation(t *testing.T) {
+	f := newProjectionFixture(t)
+	ctx := context.Background()
+	observed := time.Date(2026, 12, 22, 10, 0, 0, 0, time.UTC)
+
+	t.Run("missing required attribute", func(t *testing.T) {
+		f.createBatch(t, "batch-dry-required", "rev-1")
+		specs := make(map[model.ID]cibiz.AttributeSpec, len(f.specs))
+		for id, spec := range f.specs {
+			specs[id] = spec
+		}
+		hostname := specs[projAttrHostname]
+		hostname.IsRequired = true
+		specs[projAttrHostname] = hostname
+
+		write := f.item("batch-dry-required", "device:fp_req", "fp_req", "manager:device:fp_req", "web-01", observed)
+		write.Specs = specs
+		write.Values = map[model.ID]any{}
+		write.DryRun = true
+		before := projCounts(t, f.db)
+
+		preview, err := f.repo.ApplyProjectedItem(ctx, write)
+		if err != nil {
+			t.Fatalf("dry-run ApplyProjectedItem() error = %v", err)
+		}
+		if preview.Status != string(cibiz.ProjectionStatusRejected) ||
+			preview.Reason != cibiz.ProjectionReasonRequiredAttributeMissing {
+			t.Fatalf("dry-run result = %+v, want rejected/required_attribute_missing", preview)
+		}
+		if preview.CIID != nil || len(preview.Changes) != 0 {
+			t.Fatalf("dry-run rejection = %+v, want no CI or changes", preview)
+		}
+		if after := projCounts(t, f.db); after != before {
+			t.Fatalf("dry-run required rejection wrote rows: before=%+v after=%+v", before, after)
+		}
+
+		write.DryRun = false
+		real, err := f.repo.ApplyProjectedItem(ctx, write)
+		if err != nil {
+			t.Fatalf("real ApplyProjectedItem() error = %v", err)
+		}
+		if real.Status != string(cibiz.ProjectionStatusRejected) ||
+			real.Reason != cibiz.ProjectionReasonRequiredAttributeMissing {
+			t.Fatalf("real result = %+v, want the same rejection as dry-run", real)
+		}
+		if n := projCountRows(t, f.db, &cimodel.CI{}); n != 0 {
+			t.Fatalf("c_cis rows = %d, want 0", n)
+		}
+		item := projLoadItem(t, f.db, "batch-dry-required", "device:fp_req")
+		if item.Status != "rejected" || item.Reason != cibiz.ProjectionReasonRequiredAttributeMissing {
+			t.Fatalf("ledger item = %+v, want rejected/required_attribute_missing", item)
+		}
+	})
+
+	t.Run("invalid typed value", func(t *testing.T) {
+		f.createBatch(t, "batch-dry-invalid", "rev-1")
+		specs := make(map[model.ID]cibiz.AttributeSpec, len(f.specs)+1)
+		for id, spec := range f.specs {
+			specs[id] = spec
+		}
+		const cpuAttr model.ID = 103
+		specs[cpuAttr] = cibiz.AttributeSpec{
+			ID: cpuAttr, Name: "cpu", ValueType: valuemodel.TypeInt, IsIndex: true,
+			Ownership: citypemodel.OwnershipSourceOwned,
+		}
+
+		write := f.item("batch-dry-invalid", "device:fp_bad", "fp_bad", "manager:device:fp_bad", "web-01", observed)
+		write.Specs = specs
+		write.Values[cpuAttr] = "abc"
+		write.DryRun = true
+		before := projCounts(t, f.db)
+
+		preview, err := f.repo.ApplyProjectedItem(ctx, write)
+		if err != nil {
+			t.Fatalf("dry-run invalid ApplyProjectedItem() error = %v", err)
+		}
+		if preview.Status != string(cibiz.ProjectionStatusRejected) ||
+			preview.Reason != cibiz.ProjectionReasonInvalidValue {
+			t.Fatalf("dry-run result = %+v, want rejected/invalid_value", preview)
+		}
+		if after := projCounts(t, f.db); after != before {
+			t.Fatalf("dry-run invalid rejection wrote rows: before=%+v after=%+v", before, after)
+		}
+
+		write.DryRun = false
+		real, err := f.repo.ApplyProjectedItem(ctx, write)
+		if err != nil {
+			t.Fatalf("real invalid ApplyProjectedItem() error = %v", err)
+		}
+		if real.Status != string(cibiz.ProjectionStatusRejected) ||
+			real.Reason != cibiz.ProjectionReasonInvalidValue {
+			t.Fatalf("real result = %+v, want rejected/invalid_value", real)
+		}
+		if n := projCountRows(t, f.db, &cimodel.CI{}); n != 0 {
+			t.Fatalf("c_cis rows = %d, want 0", n)
+		}
+	})
+}
+
+func TestRecordProjectedItemPersistsOutcomeAndIsIdempotent(t *testing.T) {
+	f := newProjectionFixture(t)
+	ctx := context.Background()
+	observed := time.Date(2026, 12, 22, 10, 0, 0, 0, time.UTC)
+	f.createBatch(t, "batch-record", "rev-1")
+
+	outcome := cibiz.ProjectedItemOutcome{
+		BatchID:          "batch-record",
+		ItemKey:          "device:fp_rejected",
+		SourceSystem:     "manager",
+		SourceEntityType: "device",
+		SourceID:         "fp_rejected",
+		ObservedAt:       observed,
+		Status:           cibiz.ProjectionStatusRejected,
+		Reason:           cibiz.ProjectionReasonAttributeNotAllowed,
+	}
+	first, err := f.repo.RecordProjectedItem(ctx, outcome)
+	if err != nil {
+		t.Fatalf("RecordProjectedItem() error = %v", err)
+	}
+	if first.ItemKey != outcome.ItemKey || first.EntityType != outcome.SourceEntityType ||
+		first.SourceID != outcome.SourceID || first.Status != string(cibiz.ProjectionStatusRejected) ||
+		first.Reason != outcome.Reason || first.CIID != nil || len(first.Changes) != 0 {
+		t.Fatalf("result = %+v", first)
+	}
+	if n := projCountRows(t, f.db, &projectionmodel.Item{}); n != 1 {
+		t.Fatalf("projection item rows = %d, want 1", n)
+	}
+	if n := projCountRows(t, f.db, &cimodel.CI{}); n != 0 {
+		t.Fatalf("c_cis rows = %d, want 0", n)
+	}
+
+	// Replaying the same (batch_id, item_key) returns the stored outcome even
+	// when the caller supplies a different reason.
+	replay, err := f.repo.RecordProjectedItem(ctx, cibiz.ProjectedItemOutcome{
+		BatchID:          outcome.BatchID,
+		ItemKey:          outcome.ItemKey,
+		SourceSystem:     outcome.SourceSystem,
+		SourceEntityType: outcome.SourceEntityType,
+		SourceID:         outcome.SourceID,
+		ObservedAt:       observed.Add(time.Hour),
+		Status:           cibiz.ProjectionStatusConflict,
+		Reason:           cibiz.ProjectionReasonCanonicalKeyExists,
+	})
+	if err != nil {
+		t.Fatalf("replay RecordProjectedItem() error = %v", err)
+	}
+	if !reflect.DeepEqual(replay, first) {
+		t.Fatalf("replay = %+v, want stored %+v", replay, first)
+	}
+	if n := projCountRows(t, f.db, &projectionmodel.Item{}); n != 1 {
+		t.Fatalf("projection item rows after replay = %d, want 1", n)
+	}
+	item := projLoadItem(t, f.db, "batch-record", "device:fp_rejected")
+	if item.Status != "rejected" || item.Reason != cibiz.ProjectionReasonAttributeNotAllowed {
+		t.Fatalf("ledger item = %+v, want the original rejection", item)
+	}
+	if item.ObservedAt == nil || !item.ObservedAt.Equal(observed) {
+		t.Fatalf("ledger observed_at = %v, want %v", item.ObservedAt, observed)
+	}
+
+	// A missing batch header is refused rather than creating an orphan item.
+	if _, err := f.repo.RecordProjectedItem(ctx, cibiz.ProjectedItemOutcome{
+		BatchID: "batch-missing", ItemKey: "device:fp_1", SourceSystem: "manager",
+		SourceEntityType: "device", SourceID: "fp_1", ObservedAt: observed,
+		Status: cibiz.ProjectionStatusRejected, Reason: cibiz.ProjectionReasonInvalidValue,
+	}); !errors.Is(err, errs.ErrNotFound) {
+		t.Fatalf("missing-header error = %v, want ErrNotFound", err)
+	}
+}
+
+func TestProjectionCanonicalKeyColumnWidthAndManifestColumn(t *testing.T) {
+	f := newProjectionFixture(t)
+	if !f.db.Migrator().HasColumn(&projectionmodel.Batch{}, "item_refs_json") {
+		t.Fatal("c_ci_projection_batches.item_refs_json column was not created")
+	}
+	stmt := &gorm.Statement{DB: f.db}
+	if err := stmt.Parse(&projectionmodel.ExternalIdentity{}); err != nil {
+		t.Fatalf("parse external identity: %v", err)
+	}
+	field := stmt.Schema.LookUpField("canonical_key")
+	if field == nil {
+		t.Fatal("canonical_key field not found")
+	}
+	if field.Size != valuemodel.MaxIndexedTextLen {
+		t.Fatalf("canonical_key schema width = %d, want %d", field.Size, valuemodel.MaxIndexedTextLen)
 	}
 }

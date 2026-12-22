@@ -2,6 +2,7 @@ package ci
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
@@ -150,5 +151,28 @@ func TestRepairChoiceValuesApplyUsesExistingWritePathWithFullSpecs(t *testing.T)
 	}
 	if report.CIsChanged != 1 || len(report.Failed) != 0 {
 		t.Fatalf("report = %+v, want one changed CI and no failures", report)
+	}
+}
+
+func TestRepairChoiceValuesRejectsNonCuratedChoiceAttribute(t *testing.T) {
+	repo, res, uc := repairFixture()
+	spec := res.specs[1]
+	spec.Ownership = citypemodel.OwnershipSourceOwned
+	res.specs[1] = spec
+
+	for _, dryRun := range []bool{true, false} {
+		report, err := uc.RepairChoiceValues(context.Background(), ChoiceRepairInput{DryRun: dryRun})
+		if err != nil {
+			t.Fatalf("RepairChoiceValues(dryRun=%v) error = %v", dryRun, err)
+		}
+		if len(repo.updates) != 0 {
+			t.Fatalf("dryRun=%v wrote %d updates, want none for a source-owned attribute", dryRun, len(repo.updates))
+		}
+		if report.CIsChanged != 0 || report.ValuesChanged != 0 {
+			t.Fatalf("dryRun=%v report = %+v, want no changed CI", dryRun, report)
+		}
+		if len(report.Failed) != 1 || !strings.Contains(report.Failed[0].Reason, "ownership") {
+			t.Fatalf("dryRun=%v failed = %+v, want an ownership refusal", dryRun, report.Failed)
+		}
 	}
 }
