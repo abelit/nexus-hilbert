@@ -1,0 +1,347 @@
+package projection
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+)
+
+const projectionPath = "/v1/cmdb/projection/v1/batches"
+
+type fakeService struct {
+	calls int
+	got   cibiz.ProjectionBatchRequest
+	res   *cibiz.ProjectionBatchResult
+	err   error
+}
+
+func (f *fakeService) ApplyProjectionBatch(_ context.Context, in cibiz.ProjectionBatchRequest) (*cibiz.ProjectionBatchResult, error) {
+	f.calls++
+	f.got = in
+	if f.err != nil {
+		return nil, f.err
+	}
+	if f.res != nil {
+		return f.res, nil
+	}
+	return &cibiz.ProjectionBatchResult{
+		BatchID:        in.BatchID,
+		SourceSystem:   in.SourceSystem,
+		SourceRevision: in.SourceRevision,
+		DryRun:         in.DryRun,
+		Items:          []cibiz.ProjectionItemResult{},
+		Counts:         cibiz.ProjectionCounts{},
+	}, nil
+}
+
+func newRouter(svc Service) chi.Router {
+	r := chi.NewRouter()
+	NewHandler(svc).Register(r)
+	return r
+}
+
+func postBatch(t *testing.T, r chi.Router, body string, claims *auth.Claims) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPost, projectionPath, strings.NewReader(body))
+	if claims != nil {
+		req = req.WithContext(auth.WithClaims(req.Context(), claims))
+	}
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	return rec
+}
+
+type errorBodyDTO struct {
+	Error string `json:"error"`
+	Code  string `json:"code"`
+}
+
+func decodeErrorBody(t *testing.T, rec *httptest.ResponseRecorder) errorBodyDTO {
+	t.Helper()
+	var body errorBodyDTO
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode error body %q: %v", rec.Body.String(), err)
+	}
+	if body.Error == "" {
+		t.Fatalf("error body %q has empty error field", rec.Body.String())
+	}
+	return body
+}
+
+const validBatchBody = `{
+  "batch_id": "batch-1",
+  "source_system": "cmdb-sync",
+  "source_revision": "rev-7",
+  "observed_at": "2026-12-22T10:30:00Z",
+  "dry_run": false,
+  "items": [
+    {"item_key": "device:d1", "entity_type": "device", "source_id": "d1", "model": "switch", "values": {"name": "core-1"}}
+  ]
+}`
+
+func TestApplyBatchRequiresMachineToken(t *testing.T) {
+	cases := []struct {
+		name   string
+		claims *auth.Claims
+		body   string
+		want   int
+	}{
+		// Rejected callers send a malformed body on purpose: authentication and
+		// the machine-token gate must run before any body parsing.
+		{name: "no claims", claims: nil, body: `{not json`, want: http.StatusForbidden},
+		{name: "ordinary user", claims: &auth.Claims{UserID: 7, Email: "user@example.com", Role: "admin"}, body: `{not json`, want: http.StatusForbidden},
+		{name: "unknown kind", claims: &auth.Claims{UserID: 7, Kind: "service", TokenID: "tok"}, body: `{not json`, want: http.StatusForbidden},
+		{name: "machine token", claims: &auth.Claims{Kind: "api", TokenID: "tok_123"}, body: validBatchBody, want: http.StatusOK},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := &fakeService{}
+			rec := postBatch(t, newRouter(svc), tc.body, tc.claims)
+			if rec.Code != tc.want {
+				t.Fatalf("status = %d, want %d (body: %s)", rec.Code, tc.want, rec.Body.String())
+			}
+			if tc.want == http.StatusForbidden {
+				if svc.calls != 0 {
+					t.Fatalf("service called %d times for rejected token, want 0", svc.calls)
+				}
+				if body := decodeErrorBody(t, rec); body.Code != "forbidden" {
+					t.Fatalf("code = %q, want %q", body.Code, "forbidden")
+				}
+				return
+			}
+			if svc.calls != 1 {
+				t.Fatalf("service calls = %d, want 1", svc.calls)
+			}
+		})
+	}
+}
+
+func TestApplyBatchDecodesRequestAndReturnsResult(t *testing.T) {
+	ciID := model.ID(42)
+	svc := &fakeService{res: &cibiz.ProjectionBatchResult{
+		BatchID:        "batch-1",
+		SourceSystem:   "cmdb-sync",
+		SourceRevision: "rev-7",
+		DryRun:         true,
+		Items: []cibiz.ProjectionItemResult{{
+			ItemKey:    "device:d1",
+			EntityType: "device",
+			SourceID:   "d1",
+			Status:     string(cibiz.ProjectionStatusApplied),
+			Reason:     "",
+			CIID:       &ciID,
+			Changes:    []cibiz.Change{{AttrID: 5, New: "core-1"}},
+		}},
+		Counts: cibiz.ProjectionCounts{Total: 1, Applied: 1},
+	}}
+	body := `{
+  "batch_id": "batch-1",
+  "source_system": "cmdb-sync",
+  "source_revision": "rev-7",
+  "observed_at": "2026-12-22T10:30:00+08:00",
+  "dry_run": true,
+  "items": [
+    {"item_key": "device:d1", "entity_type": "device", "source_id": "d1", "model": "switch", "values": {"name": "core-1", "ports": 24}},
+    {"entity_type": "device", "source_id": "d2", "model": "switch", "values": {"name": "core-2"}}
+  ]
+}`
+	claims := &auth.Claims{Kind: "api", TokenID: "tok_abc", Email: "machine@example.com"}
+	rec := postBatch(t, newRouter(svc), body, claims)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d (body: %s)", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	if svc.calls != 1 {
+		t.Fatalf("service calls = %d, want 1", svc.calls)
+	}
+
+	got := svc.got
+	if got.SourceSystem != "cmdb-sync" {
+		t.Fatalf("SourceSystem = %q, want %q", got.SourceSystem, "cmdb-sync")
+	}
+	if got.BatchID != "batch-1" {
+		t.Fatalf("BatchID = %q, want %q", got.BatchID, "batch-1")
+	}
+	if got.SourceRevision != "rev-7" {
+		t.Fatalf("SourceRevision = %q, want %q", got.SourceRevision, "rev-7")
+	}
+	wantObserved := time.Date(2026, 12, 22, 2, 30, 0, 0, time.UTC)
+	if !got.ObservedAt.Equal(wantObserved) {
+		t.Fatalf("ObservedAt = %s, want %s", got.ObservedAt, wantObserved)
+	}
+	if got.ObservedAt.Location() != time.UTC {
+		t.Fatalf("ObservedAt location = %s, want UTC", got.ObservedAt.Location())
+	}
+	if !got.DryRun {
+		t.Fatalf("DryRun = false, want true")
+	}
+	if got.Actor != "tok_abc" {
+		t.Fatalf("Actor = %q, want claims.TokenID %q", got.Actor, "tok_abc")
+	}
+	if len(got.Items) != 2 {
+		t.Fatalf("items = %d, want 2", len(got.Items))
+	}
+	first := got.Items[0]
+	if first.ItemKey != "device:d1" || first.EntityType != "device" || first.SourceID != "d1" || first.ModelRef != "switch" {
+		t.Fatalf("first item = %+v", first)
+	}
+	if first.Values["name"] != "core-1" {
+		t.Fatalf("first.Values[name] = %#v, want %q", first.Values["name"], "core-1")
+	}
+	if n, ok := first.Values["ports"].(json.Number); !ok || n.String() != "24" {
+		t.Fatalf("first.Values[ports] = %#v, want json.Number(24)", first.Values["ports"])
+	}
+	second := got.Items[1]
+	if second.ItemKey != "" || second.EntityType != "device" || second.SourceID != "d2" || second.ModelRef != "switch" {
+		t.Fatalf("second item = %+v", second)
+	}
+
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(rec.Body.Bytes(), &raw); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	for _, key := range []string{"batch_id", "source_system", "source_revision", "dry_run", "items", "counts"} {
+		if _, ok := raw[key]; !ok {
+			t.Fatalf("response missing top-level key %q: %s", key, rec.Body.String())
+		}
+	}
+	var itemRaw []map[string]json.RawMessage
+	if err := json.Unmarshal(raw["items"], &itemRaw); err != nil || len(itemRaw) != 1 {
+		t.Fatalf("items JSON = %s (err %v), want one item", raw["items"], err)
+	}
+	for _, key := range []string{"item_key", "entity_type", "source_id", "status", "reason", "ci_id", "changes"} {
+		if _, ok := itemRaw[0][key]; !ok {
+			t.Fatalf("item missing key %q: %s", key, raw["items"])
+		}
+	}
+
+	var decoded cibiz.ProjectionBatchResult
+	if err := json.Unmarshal(rec.Body.Bytes(), &decoded); err != nil {
+		t.Fatalf("decode result: %v", err)
+	}
+	if decoded.BatchID != "batch-1" || decoded.SourceSystem != "cmdb-sync" ||
+		decoded.SourceRevision != "rev-7" || !decoded.DryRun {
+		t.Fatalf("decoded header = %+v", decoded)
+	}
+	if decoded.Counts.Total != 1 || decoded.Counts.Applied != 1 {
+		t.Fatalf("decoded counts = %+v", decoded.Counts)
+	}
+	if len(decoded.Items) != 1 {
+		t.Fatalf("decoded items = %d, want 1", len(decoded.Items))
+	}
+	item := decoded.Items[0]
+	if item.ItemKey != "device:d1" || item.Status != string(cibiz.ProjectionStatusApplied) {
+		t.Fatalf("decoded item = %+v", item)
+	}
+	if item.CIID == nil || *item.CIID != ciID {
+		t.Fatalf("decoded ci_id = %v, want %d", item.CIID, ciID)
+	}
+	if len(item.Changes) != 1 || item.Changes[0].AttrID != 5 || item.Changes[0].New != "core-1" {
+		t.Fatalf("decoded changes = %+v", item.Changes)
+	}
+}
+
+func TestApplyBatchFallsBackToEmailForActor(t *testing.T) {
+	svc := &fakeService{}
+	claims := &auth.Claims{Kind: "api", Email: "connector@example.com"}
+	rec := postBatch(t, newRouter(svc), validBatchBody, claims)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d (body: %s)", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	if svc.got.Actor != "connector@example.com" {
+		t.Fatalf("Actor = %q, want claims.Email %q", svc.got.Actor, "connector@example.com")
+	}
+}
+
+func TestApplyBatchRejectsMalformedBody(t *testing.T) {
+	oversized := `{"batch_id":"batch-1","source_system":"cmdb-sync","observed_at":"2026-12-22T10:00:00Z","items":[],"pad":"` +
+		strings.Repeat("a", 4<<20) + `"}`
+	cases := []struct {
+		name string
+		body string
+	}{
+		{name: "invalid JSON", body: `{"batch_id":`},
+		{name: "bad observed_at", body: `{"batch_id":"batch-1","source_system":"cmdb-sync","observed_at":"2026-12-22 10:30:00","items":[]}`},
+		{name: "missing observed_at", body: `{"batch_id":"batch-1","source_system":"cmdb-sync","items":[]}`},
+		{name: "trailing garbage", body: validBatchBody + `{"extra":true}`},
+		{name: "oversized body", body: oversized},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := &fakeService{}
+			claims := &auth.Claims{Kind: "api", TokenID: "tok_abc"}
+			rec := postBatch(t, newRouter(svc), tc.body, claims)
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want %d (body: %s)", rec.Code, http.StatusBadRequest, rec.Body.String())
+			}
+			if svc.calls != 0 {
+				t.Fatalf("service called %d times, want 0", svc.calls)
+			}
+			if body := decodeErrorBody(t, rec); body.Code != "invalid" {
+				t.Fatalf("code = %q, want %q", body.Code, "invalid")
+			}
+		})
+	}
+}
+
+func TestApplyBatchMapsDomainErrors(t *testing.T) {
+	cases := []struct {
+		name string
+		err  error
+		want int
+		code string
+	}{
+		{
+			name: "conflict",
+			err:  fmt.Errorf("%w: batch exists", errs.ErrConflict),
+			want: http.StatusConflict,
+			code: "conflict",
+		},
+		{
+			name: "biz batch conflict",
+			err:  fmt.Errorf("%w: batch %q belongs to another source", cibiz.ErrProjectionBatchConflict, "batch-1"),
+			want: http.StatusConflict,
+			code: "conflict",
+		},
+		{
+			name: "invalid",
+			err:  fmt.Errorf("%w: source_system is required", errs.ErrInvalid),
+			want: http.StatusBadRequest,
+			code: "invalid",
+		},
+		{
+			name: "unexpected",
+			err:  errors.New("database unavailable"),
+			want: http.StatusInternalServerError,
+			code: "internal",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := &fakeService{err: tc.err}
+			claims := &auth.Claims{Kind: "api", TokenID: "tok_abc"}
+			rec := postBatch(t, newRouter(svc), validBatchBody, claims)
+			if rec.Code != tc.want {
+				t.Fatalf("status = %d, want %d (body: %s)", rec.Code, tc.want, rec.Body.String())
+			}
+			if svc.calls != 1 {
+				t.Fatalf("service calls = %d, want 1", svc.calls)
+			}
+			if body := decodeErrorBody(t, rec); body.Code != tc.code {
+				t.Fatalf("code = %q, want %q", body.Code, tc.code)
+			}
+		})
+	}
+}
