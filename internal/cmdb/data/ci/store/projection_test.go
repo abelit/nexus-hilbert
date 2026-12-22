@@ -3,7 +3,9 @@ package store
 import (
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -1101,6 +1103,22 @@ func TestProjectionCanonicalKeyColumnWidthAndManifestColumn(t *testing.T) {
 	if !f.db.Migrator().HasColumn(&projectionmodel.Batch{}, "item_refs_json") {
 		t.Fatal("c_ci_projection_batches.item_refs_json column was not created")
 	}
+	cols, err := f.db.Migrator().ColumnTypes(&projectionmodel.Batch{})
+	if err != nil {
+		t.Fatalf("column types: %v", err)
+	}
+	foundManifest := false
+	for _, col := range cols {
+		if col.Name() == "item_refs_json" {
+			foundManifest = true
+			if got := strings.ToLower(col.DatabaseTypeName()); !strings.Contains(got, "mediumtext") {
+				t.Fatalf("item_refs_json column type = %q, want mediumtext", got)
+			}
+		}
+	}
+	if !foundManifest {
+		t.Fatal("item_refs_json not found in batch column types")
+	}
 	stmt := &gorm.Statement{DB: f.db}
 	if err := stmt.Parse(&projectionmodel.ExternalIdentity{}); err != nil {
 		t.Fatalf("parse external identity: %v", err)
@@ -1111,5 +1129,52 @@ func TestProjectionCanonicalKeyColumnWidthAndManifestColumn(t *testing.T) {
 	}
 	if field.Size != valuemodel.MaxIndexedTextLen {
 		t.Fatalf("canonical_key schema width = %d, want %d", field.Size, valuemodel.MaxIndexedTextLen)
+	}
+}
+
+func TestProjectionManifestSizeBoundAndMaxBatchRoundTrip(t *testing.T) {
+	f := newProjectionFixture(t)
+	ctx := context.Background()
+
+	oversized := []cibiz.ProjectionBatchItemRef{{
+		ItemKey:    strings.Repeat("k", cibiz.MaxProjectionManifestBytes+1),
+		EntityType: "device",
+		SourceID:   "fp_1",
+	}}
+	err := f.repo.CreateProjectionBatch(ctx, cibiz.ProjectionBatchState{
+		BatchID:        "batch-oversized",
+		SourceSystem:   "manager",
+		RequestedCount: 1,
+		ItemRefs:       oversized,
+	})
+	if !errors.Is(err, errs.ErrInvalid) {
+		t.Fatalf("oversized manifest error = %v, want ErrInvalid", err)
+	}
+
+	refs := make([]cibiz.ProjectionBatchItemRef, cibiz.MaxProjectionBatchItems)
+	for i := range refs {
+		refs[i] = cibiz.ProjectionBatchItemRef{
+			ItemKey:    fmt.Sprintf("%0191d", i),
+			EntityType: strings.Repeat("e", 32),
+			SourceID:   strings.Repeat("s", 128),
+		}
+	}
+	if err := f.repo.CreateProjectionBatch(ctx, cibiz.ProjectionBatchState{
+		BatchID:        "batch-max-manifest",
+		SourceSystem:   "manager",
+		RequestedCount: len(refs),
+		ItemRefs:       refs,
+	}); err != nil {
+		t.Fatalf("max manifest CreateProjectionBatch() error = %v", err)
+	}
+	loaded, err := f.repo.LoadProjectionBatch(ctx, "batch-max-manifest")
+	if err != nil {
+		t.Fatalf("max manifest LoadProjectionBatch() error = %v", err)
+	}
+	if loaded == nil {
+		t.Fatal("max manifest LoadProjectionBatch() returned nil")
+	}
+	if !reflect.DeepEqual(loaded.ItemRefs, refs) {
+		t.Fatalf("max manifest round trip mismatch: got %d refs, want %d", len(loaded.ItemRefs), len(refs))
 	}
 }

@@ -2,6 +2,7 @@ package ci
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -17,6 +18,12 @@ import (
 // MaxProjectionBatchItems is the largest number of items one projection batch
 // may carry. It matches the discovery batch ceiling (RFC-012).
 const MaxProjectionBatchItems = 1000
+
+// MaxProjectionManifestBytes bounds the serialized batch item manifest. It
+// matches the HTTP request limit (4 MiB) and leaves ample headroom below the
+// MySQL MEDIUMTEXT column capacity (16 MiB). The schema field is MEDIUMTEXT
+// because a valid 1000-item manifest can exceed MySQL TEXT's 64 KiB limit.
+const MaxProjectionManifestBytes = 4 << 20
 
 // Schema widths of the projection ledger and identity columns. Every bounded
 // field is validated at the trust boundary before any repository call so MySQL
@@ -271,6 +278,9 @@ func (u *Usecase) ApplyProjectionBatch(ctx context.Context, in ProjectionBatchRe
 	// configuration changes afterwards. The header captures the ordered item
 	// manifest so a partial batch can resume its exact missing keys.
 	if !in.DryRun && existing == nil {
+		if err := validateProjectionManifestSize(requestRefs); err != nil {
+			return nil, fmt.Errorf("cmdb projection: batch %q: %w", in.BatchID, err)
+		}
 		state := ProjectionBatchState{
 			BatchID:        in.BatchID,
 			SourceSystem:   in.SourceSystem,
@@ -370,6 +380,20 @@ func projectionItemRefs(seeds []projectionItemSeed) []ProjectionBatchItemRef {
 		}
 	}
 	return refs
+}
+
+// validateProjectionManifestSize enforces the serialized manifest bound at the
+// trust boundary before the batch header is inserted.
+func validateProjectionManifestSize(refs []ProjectionBatchItemRef) error {
+	raw, err := json.Marshal(refs)
+	if err != nil {
+		return fmt.Errorf("marshal item manifest: %w", err)
+	}
+	if len(raw) > MaxProjectionManifestBytes {
+		return fmt.Errorf("%w: item manifest is %d bytes, exceeding %d",
+			errs.ErrInvalid, len(raw), MaxProjectionManifestBytes)
+	}
+	return nil
 }
 
 // compareProjectionItemRefs verifies that a resubmitted request is the exact

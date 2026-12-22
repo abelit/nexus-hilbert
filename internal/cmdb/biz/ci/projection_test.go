@@ -1492,3 +1492,25 @@ func TestApplyProjectionBatchResumesIncompleteBatchFromManifest(t *testing.T) {
 		}
 	})
 }
+
+func TestValidateProjectionManifestSize(t *testing.T) {
+	maxRefs := make([]ProjectionBatchItemRef, MaxProjectionBatchItems)
+	for i := range maxRefs {
+		maxRefs[i] = ProjectionBatchItemRef{
+			ItemKey:    fmt.Sprintf("%0191d", i),
+			EntityType: strings.Repeat("e", 32),
+			SourceID:   strings.Repeat("s", 128),
+		}
+	}
+	if err := validateProjectionManifestSize(maxRefs); err != nil {
+		t.Fatalf("max bounded manifest rejected: %v", err)
+	}
+	oversized := []ProjectionBatchItemRef{{
+		ItemKey:    strings.Repeat("k", MaxProjectionManifestBytes+1),
+		EntityType: "device",
+		SourceID:   "fp_1",
+	}}
+	if err := validateProjectionManifestSize(oversized); !errors.Is(err, errs.ErrInvalid) {
+		t.Fatalf("oversized manifest error = %v, want ErrInvalid", err)
+	}
+}

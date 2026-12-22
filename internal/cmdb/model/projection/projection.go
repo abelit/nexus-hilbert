@@ -108,7 +108,11 @@ type Batch struct {
 	// only its exact missing item keys in their original positions, and rejects
 	// a replay that reuses the batch_id with a different item list. It is
 	// nullable so the additive AutoMigrate column is safe on both backends.
-	ItemRefsJSON string `gorm:"column:item_refs_json;type:text"`
+	//
+	// MEDIUMTEXT (16 MiB), not TEXT: a valid batch may carry 1000 items and the
+	// serialized manifest can exceed MySQL TEXT's 64 KiB limit. The use case and
+	// repository both bound the serialized manifest to 4 MiB before insert.
+	ItemRefsJSON string `gorm:"column:item_refs_json;type:mediumtext"`
 }
 
 func (Batch) TableName() string { return "c_ci_projection_batches" }

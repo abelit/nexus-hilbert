@@ -45,6 +45,10 @@ func (r *ProjectionRepo) CreateProjectionBatch(ctx context.Context, state cibiz.
 	if err != nil {
 		return fmt.Errorf("cmdb projection: marshal item manifest for batch %q: %w", state.BatchID, err)
 	}
+	if len(itemRefsJSON) > cibiz.MaxProjectionManifestBytes {
+		return fmt.Errorf("%w: item manifest for batch %q is %d bytes, exceeding %d",
+			errs.ErrInvalid, state.BatchID, len(itemRefsJSON), cibiz.MaxProjectionManifestBytes)
+	}
 	batch := projectionmodel.Batch{
 		BatchID:        state.BatchID,
 		SourceSystem:   state.SourceSystem,
