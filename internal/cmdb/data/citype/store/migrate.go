@@ -57,10 +57,25 @@ func Migrate(db *gorm.DB) error {
 	); err != nil {
 		return err
 	}
+	if err := backfillBindingOwnership(db); err != nil {
+		return err
+	}
 	if err := backfillRelationTypeSemantics(db); err != nil {
 		return err
 	}
 	return backfillInverseRelationTypes(db)
+}
+
+// backfillBindingOwnership classifies bindings that predate the ownership
+// column. It only fills unset values, so it is idempotent and never overwrites
+// a policy an operator or a projection has already chosen.
+func backfillBindingOwnership(db *gorm.DB) error {
+	if err := db.Unscoped().Model(&citypemodel.CITypeAttribute{}).
+		Where("ownership = ? OR ownership IS NULL", "").
+		Update("ownership", citypemodel.OwnershipCurated).Error; err != nil {
+		return fmt.Errorf("cmdb citype: backfill binding ownership: %w", err)
+	}
+	return nil
 }
 
 // The two vocabulary words whose CMDB storage direction is the INVERSE of the

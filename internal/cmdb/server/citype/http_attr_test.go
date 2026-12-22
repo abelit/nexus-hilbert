@@ -289,6 +289,7 @@ type attrStub struct {
 	updateAttr  *citypebiz.AttributeUpdateSpec
 	deletedAttr *citypebiz.AttributeDeleteSpec
 	addedBind   *citypebiz.BindingsAddSpec
+	updatedBind *citypebiz.BindingsUpdateSpec
 	deletedBind *citypebiz.BindingsDeleteSpec
 	savedGroup  *citypebiz.AttributeGroupSaveSpec
 
@@ -479,6 +480,7 @@ func (s *attrStub) AddBindings(_ context.Context, in citypebiz.BindingsAddSpec) 
 }
 
 func (s *attrStub) UpdateBindings(_ context.Context, in citypebiz.BindingsUpdateSpec) ([]model.ID, []model.ID, error) {
+	s.updatedBind = &in
 	applied := make([]model.ID, 0, len(in.Changes))
 	for _, c := range in.Changes {
 		applied = append(applied, c.AttrID)
@@ -832,6 +834,53 @@ func TestUpdateBindingsRequiresAttributes(t *testing.T) {
 		"/v1/cmdb/ci-types/10/attributes", `{"attributes":[]}`)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400 (body %s)", rec.Code, rec.Body.String())
+	}
+}
+
+func TestBindAttributesForwardsOwnership(t *testing.T) {
+	stub := newAttrStub().seedAttribute(attr(1, "hostname"))
+	stub.seedType(typeRow(10, "host"))
+
+	rec := send(t, attrRouter(t, stub, "admin", false, 7), http.MethodPost,
+		"/v1/cmdb/ci-types/10/attributes", `{"attr_ids":[1],"ownership":"source_owned"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200 (body %s)", rec.Code, rec.Body.String())
+	}
+	if stub.addedBind == nil || stub.addedBind.Ownership == nil ||
+		*stub.addedBind.Ownership != citypemodel.OwnershipSourceOwned {
+		t.Fatalf("spec = %+v, want ownership %q carried through", stub.addedBind, citypemodel.OwnershipSourceOwned)
+	}
+}
+
+func TestUpdateBindingsForwardsOwnership(t *testing.T) {
+	stub := newAttrStub().seedAttribute(attr(1, "hostname"))
+	stub.seedType(typeRow(10, "host"))
+
+	rec := send(t, attrRouter(t, stub, "admin", false, 7), http.MethodPut,
+		"/v1/cmdb/ci-types/10/attributes", `{"attributes":[{"attr_id":1,"ownership":"observed"}]}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200 (body %s)", rec.Code, rec.Body.String())
+	}
+	if stub.updatedBind == nil || len(stub.updatedBind.Changes) != 1 {
+		t.Fatalf("spec = %+v, want one change carried through", stub.updatedBind)
+	}
+	got := stub.updatedBind.Changes[0].Ownership
+	if got == nil || *got != citypemodel.OwnershipObserved {
+		t.Fatalf("ownership = %v, want %q", got, citypemodel.OwnershipObserved)
+	}
+}
+
+func TestBindAttributesRejectsUnknownOwnership(t *testing.T) {
+	stub := newAttrStub().seedAttribute(attr(1, "hostname"))
+	stub.seedType(typeRow(10, "host"))
+
+	rec := send(t, attrRouter(t, stub, "admin", false, 7), http.MethodPost,
+		"/v1/cmdb/ci-types/10/attributes", `{"attr_ids":[1],"ownership":"bogus"}`)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400 (body %s)", rec.Code, rec.Body.String())
+	}
+	if stub.addedBind != nil {
+		t.Fatalf("spec = %+v, want no write for an invalid ownership", stub.addedBind)
 	}
 }
 

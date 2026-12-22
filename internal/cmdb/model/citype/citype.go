@@ -250,6 +250,36 @@ func (a Attribute) Modifiers() (isPassword, isLink, isFile bool) {
 	return a.IsPassword, a.IsLink, a.IsFile
 }
 
+// Ownership policies for an attribute binding (RFC-012). A binding carries the
+// policy because the same dictionary attribute may be curated on one model and
+// sourced from infrastructure on another.
+const (
+	// OwnershipCurated is a business-governed value edited in CMDB. It is the
+	// default for every binding.
+	OwnershipCurated = "curated"
+	// OwnershipSourceOwned is an infrastructure fact written only by the
+	// Projection API or an explicitly approved override.
+	OwnershipSourceOwned = "source_owned"
+	// OwnershipObserved is a recent observation (timestamp, source, confidence)
+	// written by collectors or the system.
+	OwnershipObserved = "observed"
+	// OwnershipSystem is an internal identifier or lifecycle field managed by
+	// the system.
+	OwnershipSystem = "system"
+)
+
+// ValidOwnership reports whether s is one of the RFC-012 ownership policies.
+// An empty stored value is a legacy binding and is treated as curated by the
+// read paths rather than stored back as a distinct policy.
+func ValidOwnership(s string) bool {
+	switch s {
+	case OwnershipCurated, OwnershipSourceOwned, OwnershipObserved, OwnershipSystem:
+		return true
+	default:
+		return false
+	}
+}
+
 // CITypeAttribute binds an attribute to a CI type.
 type CITypeAttribute struct {
 	cmdbmodel.Base
@@ -261,6 +291,10 @@ type CITypeAttribute struct {
 
 	IsRequired  bool `gorm:"column:is_required;not null;default:false"`
 	DefaultShow bool `gorm:"column:default_show;not null;default:true"`
+
+	// Ownership is the write-ownership policy for this attribute on this
+	// model. Empty values from pre-ownership rows are treated as curated.
+	Ownership string `gorm:"column:ownership;size:16;not null;default:'curated'"`
 }
 
 func (CITypeAttribute) TableName() string { return "c_ci_type_attributes" }

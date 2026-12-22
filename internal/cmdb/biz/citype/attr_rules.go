@@ -101,6 +101,10 @@ var (
 	ErrBindingAttrRequired = fmt.Errorf("%w: attr_id is required", errs.ErrInvalid)
 	ErrBindingAttrNotFound = fmt.Errorf("%w: attribute does not exist", errs.ErrNotFound)
 
+	// ErrBindingOwnershipInvalid refuses an ownership policy outside the
+	// RFC-012 vocabulary (curated, source_owned, observed, system).
+	ErrBindingOwnershipInvalid = fmt.Errorf("%w: ownership must be one of curated, source_owned, observed, system", errs.ErrInvalid)
+
 	// ErrBindingDefaultOrderAttr refuses unbinding a model's default sort
 	// attribute. The column stores the attribute NAME, optionally with a
 	// leading '-' for descending, which is why the guard is a name comparison

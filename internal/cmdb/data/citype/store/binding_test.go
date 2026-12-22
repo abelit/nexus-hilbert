@@ -416,6 +416,105 @@ func TestUpdateBindingsReportsSkippedAttributes(t *testing.T) {
 	}
 }
 
+func TestAddBindingsPersistsOwnership(t *testing.T) {
+	repo, db := newAttrRepo(t)
+	uniqueAttr := seedAttr(t, db, "hostname")
+	owned := seedTypedAttr(t, db, citypemodel.Attribute{Name: "os_version", ValueType: "2"})
+	defaulted := seedTypedAttr(t, db, citypemodel.Attribute{Name: "last_seen", ValueType: "2"})
+	ct := mustType(t, repo, "host", uniqueAttr.ID)
+
+	policy := citypemodel.OwnershipSourceOwned
+	if _, err := repo.AddBindings(context.Background(), citypebiz.BindingsAddSpec{
+		TypeID: ct.ID, AttrIDs: []model.ID{owned.ID}, DefaultShow: true, Ownership: &policy, Actor: 7,
+	}); err != nil {
+		t.Fatalf("AddBindings(owned) error = %v", err)
+	}
+	if _, err := repo.AddBindings(context.Background(), citypebiz.BindingsAddSpec{
+		TypeID: ct.ID, AttrIDs: []model.ID{defaulted.ID}, DefaultShow: true, Actor: 7,
+	}); err != nil {
+		t.Fatalf("AddBindings(defaulted) error = %v", err)
+	}
+
+	read := func(attrID model.ID) citypemodel.CITypeAttribute {
+		t.Helper()
+		var b citypemodel.CITypeAttribute
+		if err := db.Where("type_id = ? AND attr_id = ?", ct.ID, attrID).First(&b).Error; err != nil {
+			t.Fatalf("read binding %d: %v", attrID, err)
+		}
+		return b
+	}
+	if got := read(owned.ID).Ownership; got != citypemodel.OwnershipSourceOwned {
+		t.Fatalf("explicit ownership = %q, want %q", got, citypemodel.OwnershipSourceOwned)
+	}
+	if got := read(defaulted.ID).Ownership; got != citypemodel.OwnershipCurated {
+		t.Fatalf("default ownership = %q, want %q", got, citypemodel.OwnershipCurated)
+	}
+}
+
+func TestUpdateBindingsPersistsOwnership(t *testing.T) {
+	repo, db := newAttrRepo(t)
+	uniqueAttr := seedAttr(t, db, "hostname")
+	attr := seedTypedAttr(t, db, citypemodel.Attribute{Name: "os_version", ValueType: "2"})
+	ct := mustType(t, repo, "host", uniqueAttr.ID)
+	bindAttr(t, db, ct.ID, attr.ID)
+
+	ownership := citypemodel.OwnershipSourceOwned
+	applied, skipped, err := repo.UpdateBindings(context.Background(), citypebiz.BindingsUpdateSpec{
+		TypeID:  ct.ID,
+		Changes: []citypebiz.BindingChange{{AttrID: attr.ID, Ownership: &ownership}},
+		Actor:   7,
+	})
+	if err != nil {
+		t.Fatalf("UpdateBindings() error = %v", err)
+	}
+	if len(applied) != 1 || applied[0] != attr.ID {
+		t.Fatalf("applied = %v, want [%d]", applied, attr.ID)
+	}
+	if len(skipped) != 0 {
+		t.Fatalf("skipped = %v, want none", skipped)
+	}
+
+	var got citypemodel.CITypeAttribute
+	if err := db.Where("type_id = ? AND attr_id = ?", ct.ID, attr.ID).First(&got).Error; err != nil {
+		t.Fatalf("read binding: %v", err)
+	}
+	if got.Ownership != citypemodel.OwnershipSourceOwned {
+		t.Fatalf("ownership = %q, want %q", got.Ownership, citypemodel.OwnershipSourceOwned)
+	}
+
+	var rows []cimodel.TypeHistory
+	if err := db.Where("type_id = ? AND attr_id = ?", ct.ID, attr.ID).Order("id").Find(&rows).Error; err != nil {
+		t.Fatalf("read history: %v", err)
+	}
+	if len(rows) != 1 {
+		t.Fatalf("history rows = %d, want 1", len(rows))
+	}
+	oldChange, _ := rows[0].Change["old"].(map[string]any)
+	newChange, _ := rows[0].Change["new"].(map[string]any)
+	if oldChange["ownership"] != citypemodel.OwnershipCurated ||
+		newChange["ownership"] != citypemodel.OwnershipSourceOwned {
+		t.Fatalf("history change = %#v, want old %q and new %q",
+			rows[0].Change, citypemodel.OwnershipCurated, citypemodel.OwnershipSourceOwned)
+	}
+
+	// A change that does not mention ownership leaves the stored policy alone.
+	required := true
+	if _, _, err := repo.UpdateBindings(context.Background(), citypebiz.BindingsUpdateSpec{
+		TypeID:  ct.ID,
+		Changes: []citypebiz.BindingChange{{AttrID: attr.ID, IsRequired: &required}},
+		Actor:   7,
+	}); err != nil {
+		t.Fatalf("UpdateBindings(without ownership) error = %v", err)
+	}
+	if err := db.Where("type_id = ? AND attr_id = ?", ct.ID, attr.ID).First(&got).Error; err != nil {
+		t.Fatalf("read binding after unrelated update: %v", err)
+	}
+	if got.Ownership != citypemodel.OwnershipSourceOwned || !got.IsRequired {
+		t.Fatalf("binding = %+v, want ownership %q preserved alongside is_required",
+			got, citypemodel.OwnershipSourceOwned)
+	}
+}
+
 // --- the inheritance graph ---
 
 func TestAncestorIDsRootFirst(t *testing.T) {

@@ -251,6 +251,70 @@ func TestBackfillRelationTypeSemantics(t *testing.T) {
 	}
 }
 
+// Existing bindings predate the ownership column and carry no policy. The
+// migration must treat every unset ownership as curated without touching a
+// binding that already names a policy, and running it again must be a no-op.
+func TestMigrateBackfillsBindingOwnership(t *testing.T) {
+	db := newTestDB(t)
+	if err := Migrate(db); err != nil {
+		t.Fatalf("Migrate() error = %v", err)
+	}
+	if !db.Migrator().HasColumn(&citypemodel.CITypeAttribute{}, "ownership") {
+		t.Fatal("c_ci_type_attributes.ownership column was not created")
+	}
+
+	legacy := citypemodel.CITypeAttribute{TypeID: 1, AttrID: 1, DefaultShow: true}
+	if err := db.Create(&legacy).Error; err != nil {
+		t.Fatalf("create legacy binding: %v", err)
+	}
+	// Simulate a row written before the column existed.
+	if err := db.Exec("UPDATE c_ci_type_attributes SET ownership = '' WHERE id = ?", legacy.ID).Error; err != nil {
+		t.Fatalf("clear legacy ownership: %v", err)
+	}
+	managed := citypemodel.CITypeAttribute{
+		TypeID: 1, AttrID: 2, DefaultShow: true,
+		Ownership: citypemodel.OwnershipSourceOwned,
+	}
+	if err := db.Create(&managed).Error; err != nil {
+		t.Fatalf("create owned binding: %v", err)
+	}
+
+	if err := Migrate(db); err != nil {
+		t.Fatalf("second Migrate() error = %v", err)
+	}
+
+	var got citypemodel.CITypeAttribute
+	if err := db.First(&got, legacy.ID).Error; err != nil {
+		t.Fatalf("read legacy binding: %v", err)
+	}
+	if got.Ownership != citypemodel.OwnershipCurated {
+		t.Fatalf("legacy ownership = %q, want %q", got.Ownership, citypemodel.OwnershipCurated)
+	}
+	var kept citypemodel.CITypeAttribute
+	if err := db.First(&kept, managed.ID).Error; err != nil {
+		t.Fatalf("read owned binding: %v", err)
+	}
+	if kept.Ownership != citypemodel.OwnershipSourceOwned {
+		t.Fatalf("configured ownership = %q, want it preserved as %q", kept.Ownership, citypemodel.OwnershipSourceOwned)
+	}
+
+	// Idempotent: a second pass leaves an already-configured policy alone and
+	// does not reclassify a value that is no longer empty.
+	if err := db.Model(&citypemodel.CITypeAttribute{}).Where("id = ?", managed.ID).
+		Update("ownership", citypemodel.OwnershipObserved).Error; err != nil {
+		t.Fatalf("set observed ownership: %v", err)
+	}
+	if err := Migrate(db); err != nil {
+		t.Fatalf("third Migrate() error = %v", err)
+	}
+	if err := db.First(&kept, managed.ID).Error; err != nil {
+		t.Fatalf("read owned binding again: %v", err)
+	}
+	if kept.Ownership != citypemodel.OwnershipObserved {
+		t.Fatalf("ownership after second backfill = %q, want %q", kept.Ownership, citypemodel.OwnershipObserved)
+	}
+}
+
 // Attribute defaults matter for storage-table selection: an attribute created
 // without explicit flags must be an unindexed TEXT ("2"), which is what cantor
 // defaults to.

@@ -92,6 +92,8 @@ func (r *CIResolver) setFromView(ctx context.Context, view *View) (*cibiz.Attrib
 			IsRequired: item.IsRequired,
 			IsDynamic:  item.IsDynamic,
 
+			Ownership: ownershipOrDefault(item.Ownership),
+
 			IsPassword: item.IsPassword,
 			IsLink:     item.IsLink,
 			IsFile:     item.IsFile,

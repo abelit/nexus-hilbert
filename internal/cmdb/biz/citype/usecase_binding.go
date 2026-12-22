@@ -22,6 +22,11 @@ type TypeAttribute struct {
 	Order       model.ID `json:"order"`
 	DefaultShow bool     `json:"default_show"`
 
+	// Ownership is the RFC-012 write-ownership policy for this attribute on
+	// this model, taken from the last binding that names the attribute. An
+	// empty binding ownership falls back to curated.
+	Ownership string `json:"ownership"`
+
 	// Inherited reports that the attribute comes from an ancestor model rather
 	// than from this one.
 	Inherited bool `json:"inherited"`
@@ -186,6 +191,7 @@ func composeAttributes(
 				IsRequired:  b.IsRequired,
 				Order:       b.Order,
 				DefaultShow: b.DefaultShow,
+				Ownership:   ownershipOrDefault(b.Ownership),
 				Inherited:   chainType != typeID,
 			}
 			if item.Inherited {
@@ -230,6 +236,10 @@ type BindAttributesInput struct {
 	IsRequired  *bool
 	DefaultShow *bool
 
+	// Ownership is the optional RFC-012 write-ownership policy for the new
+	// bindings. Nil leaves the default, curated.
+	Ownership *string
+
 	Actor model.ID
 }
 
@@ -242,6 +252,9 @@ type BindAttributesInput struct {
 func (u *Usecase) BindAttributes(ctx context.Context, in BindAttributesInput) ([]model.ID, error) {
 	if u.repo == nil {
 		return nil, errs.ErrNotWiredYet
+	}
+	if err := validateBindingOwnership(in.Ownership); err != nil {
+		return nil, err
 	}
 	view, err := u.GetByRef(ctx, in.TypeRef)
 	if err != nil {
@@ -279,6 +292,7 @@ func (u *Usecase) BindAttributes(ctx context.Context, in BindAttributesInput) ([
 		Order:       order,
 		IsRequired:  required,
 		DefaultShow: show,
+		Ownership:   in.Ownership,
 		Actor:       in.Actor,
 	})
 }
@@ -318,6 +332,9 @@ func (u *Usecase) UpdateBindings(ctx context.Context, in UpdateBindingsInput) (*
 	ids := make([]model.ID, 0, len(in.Changes))
 	changes := make([]BindingChange, 0, len(in.Changes))
 	for _, c := range in.Changes {
+		if err := validateBindingOwnership(c.Ownership); err != nil {
+			return nil, err
+		}
 		if c.AttrID <= 0 || seen[c.AttrID] {
 			continue
 		}
@@ -413,6 +430,27 @@ func (u *Usecase) UnbindAttributes(ctx context.Context, in UnbindAttributesInput
 		return nil, err
 	}
 	return &result, nil
+}
+
+// validateBindingOwnership rejects an ownership policy outside the RFC-012
+// vocabulary. Nil means "not supplied": bind defaults it to curated and update
+// keeps the stored policy.
+func validateBindingOwnership(ownership *string) error {
+	if ownership == nil {
+		return nil
+	}
+	if !citypemodel.ValidOwnership(*ownership) {
+		return fmt.Errorf("%w: %q", ErrBindingOwnershipInvalid, *ownership)
+	}
+	return nil
+}
+
+// ownershipOrDefault maps a legacy empty binding value to the default policy.
+func ownershipOrDefault(ownership string) string {
+	if ownership == "" {
+		return citypemodel.OwnershipCurated
+	}
+	return ownership
 }
 
 // assertAttributesExist reports the first requested attribute that is not in

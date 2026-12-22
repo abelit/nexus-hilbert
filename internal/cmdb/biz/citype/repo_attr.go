@@ -179,6 +179,10 @@ type BindingsAddSpec struct {
 	IsRequired  bool
 	DefaultShow bool
 
+	// Ownership optionally sets the RFC-012 write-ownership policy for the new
+	// bindings. Nil defaults to curated.
+	Ownership *string
+
 	Actor model.ID
 }
 
@@ -200,6 +204,9 @@ type BindingChange struct {
 	Order       *model.ID
 	IsRequired  *bool
 	DefaultShow *bool
+	// Ownership, when non-nil, replaces the binding's ownership policy. The
+	// usecase validates it against citypemodel.ValidOwnership.
+	Ownership *string
 }
 
 // BindingsDeleteSpec unbinds attributes from one CI type.

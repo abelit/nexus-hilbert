@@ -347,6 +347,7 @@ type bindRequest struct {
 	Order       *model.ID `json:"order"`
 	IsRequired  *bool     `json:"is_required"`
 	DefaultShow *bool     `json:"default_show"`
+	Ownership   *string   `json:"ownership"`
 }
 
 func (h *Handler) bindAttributes(w http.ResponseWriter, r *http.Request) {
@@ -366,6 +367,7 @@ func (h *Handler) bindAttributes(w http.ResponseWriter, r *http.Request) {
 		Order:       req.Order,
 		IsRequired:  req.IsRequired,
 		DefaultShow: req.DefaultShow,
+		Ownership:   req.Ownership,
 		Actor:       actor.UserID,
 	})
 	if err != nil {
@@ -384,6 +386,7 @@ type bindingChangeDTO struct {
 	Order       *model.ID `json:"order"`
 	IsRequired  *bool     `json:"is_required"`
 	DefaultShow *bool     `json:"default_show"`
+	Ownership   *string   `json:"ownership"`
 }
 
 type updateBindingsRequest struct {
@@ -408,6 +411,7 @@ func (h *Handler) updateBindings(w http.ResponseWriter, r *http.Request) {
 			Order:       c.Order,
 			IsRequired:  c.IsRequired,
 			DefaultShow: c.DefaultShow,
+			Ownership:   c.Ownership,
 		})
 	}
 	res, err := h.uc.UpdateBindings(r.Context(), citypebiz.UpdateBindingsInput{

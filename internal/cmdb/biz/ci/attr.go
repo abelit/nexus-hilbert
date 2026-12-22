@@ -55,6 +55,11 @@ type AttributeSpec struct {
 	IsRequired bool
 	IsDynamic  bool
 
+	// Ownership is the RFC-012 write-ownership policy of this attribute on its
+	// model: curated, source_owned, observed or system. Empty is treated as
+	// curated.
+	Ownership string
+
 	// The three flags that force an unindexed placement.
 	IsPassword bool
 	IsLink     bool

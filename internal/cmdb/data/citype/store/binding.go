@@ -160,12 +160,17 @@ func (r *Repo) AddBindings(ctx context.Context, in citypebiz.BindingsAddSpec) ([
 			if bound[attrID] {
 				continue
 			}
+			ownership := citypemodel.OwnershipCurated
+			if in.Ownership != nil && *in.Ownership != "" {
+				ownership = *in.Ownership
+			}
 			row := citypemodel.CITypeAttribute{
 				TypeID:      in.TypeID,
 				AttrID:      attrID,
 				Order:       in.Order,
 				IsRequired:  in.IsRequired,
 				DefaultShow: in.DefaultShow,
+				Ownership:   ownership,
 			}
 			if err := tx.Create(&row).Error; err != nil {
 				return fmt.Errorf("bind attribute %d: %w", attrID, err)
@@ -230,6 +235,14 @@ func (r *Repo) UpdateBindings(ctx context.Context, in citypebiz.BindingsUpdateSp
 			if ch.DefaultShow != nil {
 				row.DefaultShow = *ch.DefaultShow
 				cols["default_show"] = row.DefaultShow
+			}
+			if ch.Ownership != nil {
+				ownership := *ch.Ownership
+				if ownership == "" {
+					ownership = citypemodel.OwnershipCurated
+				}
+				row.Ownership = ownership
+				cols["ownership"] = row.Ownership
 			}
 			if len(cols) == 0 {
 				// Nothing to write, and therefore nothing to record: a history
@@ -704,12 +717,17 @@ func descendantIDsInTx(tx *gorm.DB, typeID model.ID) ([]model.ID, error) {
 
 // renderBinding renders a binding for the history `change` column.
 func renderBinding(b citypemodel.CITypeAttribute) map[string]any {
+	ownership := b.Ownership
+	if ownership == "" {
+		ownership = citypemodel.OwnershipCurated
+	}
 	return map[string]any{
 		"type_id":      b.TypeID,
 		"attr_id":      b.AttrID,
 		"order":        b.Order,
 		"is_required":  b.IsRequired,
 		"default_show": b.DefaultShow,
+		"ownership":    ownership,
 	}
 }
 
