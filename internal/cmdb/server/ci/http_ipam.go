@@ -41,27 +41,29 @@ import (
 // THEY LIVE IN THE SAME HANDLER as the data centre's, for the same reasons: one
 // use case, one row shape, one mount point.
 func (h *Handler) registerIPAM(r chi.Router) {
-	r.Get("/v1/cmdb/ipam/tree-view", h.ipamTree)
-	r.Get("/v1/cmdb/ipam/stats", h.ipamStats)
-	r.Get("/v1/cmdb/ipam/history/operations", h.ipamHistory)
-	r.Get("/v1/cmdb/ipam/history/scans", h.ipamScanHistory)
-	r.Post("/v1/cmdb/ipam/history/scans", h.ipamRecordScan)
+	read := h.requireGlobalACL(cibiz.ACLActionRead, "ipam")
+	write := h.requireGlobalACL(cibiz.ACLActionWrite, "ipam")
+	r.With(read).Get("/v1/cmdb/ipam/tree-view", h.ipamTree)
+	r.With(read).Get("/v1/cmdb/ipam/stats", h.ipamStats)
+	r.With(read).Get("/v1/cmdb/ipam/history/operations", h.ipamHistory)
+	r.With(read).Get("/v1/cmdb/ipam/history/scans", h.ipamScanHistory)
+	r.With(write).Post("/v1/cmdb/ipam/history/scans", h.ipamRecordScan)
 
 	// `hosts` is a static segment in the same position as `{id}`, so it is
 	// registered ahead of it and the route test pins that it wins.
-	r.Get("/v1/cmdb/ipam/subnets/hosts", h.ipamSubnetHosts)
-	r.Get("/v1/cmdb/ipam/subnets/{id}", h.ipamGetSubnet)
-	r.Post("/v1/cmdb/ipam/subnets", h.ipamCreateSubnet)
-	r.Put("/v1/cmdb/ipam/subnets/{id}", h.ipamUpdateSubnet)
-	r.Delete("/v1/cmdb/ipam/subnets/{id}", h.ipamDeleteSubnet)
-	r.Put("/v1/cmdb/ipam/subnets/{id}/move", h.ipamMoveSubnet)
+	r.With(read).Get("/v1/cmdb/ipam/subnets/hosts", h.ipamSubnetHosts)
+	r.With(read).Get("/v1/cmdb/ipam/subnets/{id}", h.ipamGetSubnet)
+	r.With(write).Post("/v1/cmdb/ipam/subnets", h.ipamCreateSubnet)
+	r.With(write).Put("/v1/cmdb/ipam/subnets/{id}", h.ipamUpdateSubnet)
+	r.With(write).Delete("/v1/cmdb/ipam/subnets/{id}", h.ipamDeleteSubnet)
+	r.With(write).Put("/v1/cmdb/ipam/subnets/{id}/move", h.ipamMoveSubnet)
 
-	r.Post("/v1/cmdb/ipam/scopes", h.ipamCreateScope)
-	r.Put("/v1/cmdb/ipam/scopes/{id}", h.ipamUpdateScope)
-	r.Delete("/v1/cmdb/ipam/scopes/{id}", h.ipamDeleteScope)
+	r.With(write).Post("/v1/cmdb/ipam/scopes", h.ipamCreateScope)
+	r.With(write).Put("/v1/cmdb/ipam/scopes/{id}", h.ipamUpdateScope)
+	r.With(write).Delete("/v1/cmdb/ipam/scopes/{id}", h.ipamDeleteScope)
 
-	r.Get("/v1/cmdb/ipam/addresses", h.ipamAddresses)
-	r.Post("/v1/cmdb/ipam/addresses", h.ipamAssignAddresses)
+	r.With(read).Get("/v1/cmdb/ipam/addresses", h.ipamAddresses)
+	r.With(write).Post("/v1/cmdb/ipam/addresses", h.ipamAssignAddresses)
 }
 
 func (h *Handler) ipamTree(w http.ResponseWriter, r *http.Request) {

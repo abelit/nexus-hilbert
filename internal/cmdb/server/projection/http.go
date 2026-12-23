@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -20,6 +21,7 @@ import (
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // maxBatchBody bounds one projection batch. It is far larger than an ordinary
@@ -38,6 +40,15 @@ type Service interface {
 
 var _ Service = (*cibiz.Usecase)(nil)
 
+// aclService is the optional RFC-013 capability of the production use case.
+// Test doubles that do not implement it keep their pre-ACL behavior; the
+// wired *cibiz.Usecase implements both methods.
+type aclService interface {
+	ACLMode() cibiz.ACLMode
+	AuthorizeGlobalAction(ctx context.Context, subject cibiz.ACLSubject, action string) (*cibiz.ACLDecision, error)
+	RecordAccessAudit(ctx context.Context, event cibiz.AccessAuditEvent) (*cibiz.AccessAuditEvent, error)
+}
+
 // Handler exposes the machine projection route under /v1/cmdb.
 type Handler struct {
 	uc Service
@@ -45,6 +56,75 @@ type Handler struct {
 
 // NewHandler builds the handler around the projection use case.
 func NewHandler(uc Service) *Handler { return &Handler{uc: uc} }
+
+func projectionACLSubject(r *http.Request) cibiz.ACLSubject {
+	if claims, ok := auth.ClaimsFrom(r.Context()); ok && claims != nil {
+		if claims.Kind == "api" {
+			return cibiz.ACLSubject{
+				TokenID:  claims.TokenID,
+				Scopes:   append([]string(nil), claims.Scopes...),
+				TenantID: cibiz.DefaultAccessAuditTenantID,
+			}
+		}
+		return cibiz.ACLSubject{
+			UserID: model.ID(claims.UserID), Email: claims.Email, Role: claims.Role,
+			IsSuperuser: claims.IsSuperuser, TenantID: cibiz.DefaultAccessAuditTenantID,
+		}
+	}
+	if t, ok := tenantctx.From(r.Context()); ok {
+		return cibiz.ACLSubject{
+			UserID: model.ID(t.UserID), Email: t.Email, Role: t.Role,
+			IsSuperuser: t.IsSuperuser, TenantID: cibiz.DefaultAccessAuditTenantID,
+		}
+	}
+	return cibiz.ACLSubject{TenantID: cibiz.DefaultAccessAuditTenantID}
+}
+
+// enforceGlobalACL gates one projection/identity action on the global ACL.
+// Shadow mode logs would-deny and allows; enforce mode records a best-effort
+// deny audit and returns 403; errors fail closed in enforce mode.
+func (h *Handler) enforceGlobalACL(w http.ResponseWriter, r *http.Request, action, endpoint string) bool {
+	svc, ok := h.uc.(aclService)
+	if !ok {
+		return true
+	}
+	mode := svc.ACLMode()
+	if mode == cibiz.ACLModeOff {
+		return true
+	}
+	subject := projectionACLSubject(r)
+	decision, err := svc.AuthorizeGlobalAction(r.Context(), subject, action)
+	if err != nil {
+		if mode == cibiz.ACLModeShadow {
+			slog.Default().Warn("cmdb: projection acl shadow evaluation failed",
+				slog.String("action", action), slog.String("endpoint", endpoint), slog.Any("err", err))
+			return true
+		}
+		writeErr(w, err)
+		return false
+	}
+	if decision == nil || !decision.Allowed {
+		reason := "acl_deny"
+		if decision != nil && decision.Reason != "" {
+			reason = decision.Reason
+		}
+		if mode == cibiz.ACLModeShadow {
+			slog.Default().Warn("cmdb: projection acl shadow would deny",
+				slog.String("action", action), slog.String("endpoint", endpoint), slog.String("reason", reason))
+			return true
+		}
+		if _, auditErr := svc.RecordAccessAudit(r.Context(), cibiz.AccessAuditEvent{
+			Action: action, ResourceType: cibiz.ACLResourceGlobal, Result: cibiz.AccessAuditResultDeny,
+			ReasonCode: reason, Detail: map[string]any{"endpoint": endpoint},
+		}); auditErr != nil {
+			slog.Default().Warn("cmdb: projection acl denial audit failed",
+				slog.String("action", action), slog.String("endpoint", endpoint), slog.Any("err", auditErr))
+		}
+		writeErr(w, errs.ErrForbidden)
+		return false
+	}
+	return true
+}
 
 // Register attaches the projection routes.
 //
@@ -99,6 +179,9 @@ func (h *Handler) applyBatch(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.ClaimsFrom(r.Context())
 	if !ok || claims == nil || claims.Kind != "api" {
 		writeErr(w, errs.ErrForbidden)
+		return
+	}
+	if !h.enforceGlobalACL(w, r, cibiz.ACLActionProjectionWrite, "projection_batch") {
 		return
 	}
 
@@ -304,6 +387,9 @@ type statusesResponse struct {
 // queryStatuses returns the external identity and latest ledger outcome for a
 // batch of source entities. It never writes data.
 func (h *Handler) queryStatuses(w http.ResponseWriter, r *http.Request) {
+	if !h.enforceGlobalACL(w, r, cibiz.ACLActionRead, "projection_statuses") {
+		return
+	}
 	var req statusesRequest
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10))
 	dec.DisallowUnknownFields()
@@ -385,6 +471,9 @@ type resolveIdentitiesResponse struct {
 // read-only, accepts no unknown fields, and returns matched/unmatched/
 // ambiguous/stale without guessing or creating a CI.
 func (h *Handler) resolveIdentities(w http.ResponseWriter, r *http.Request) {
+	if !h.enforceGlobalACL(w, r, cibiz.ACLActionResolveIdentity, "identities_resolve") {
+		return
+	}
 	var req resolveIdentitiesRequest
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10))
 	dec.DisallowUnknownFields()
@@ -464,6 +553,9 @@ func (h *Handler) linkIdentity(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.ClaimsFrom(r.Context())
 	if !ok || claims == nil || claims.Kind != "" || (!claims.IsSuperuser && claims.Role != "admin") {
 		writeErr(w, errs.ErrForbidden)
+		return
+	}
+	if !h.enforceGlobalACL(w, r, cibiz.ACLActionLinkIdentity, "identities_link") {
 		return
 	}
 	var req linkIdentityRequest

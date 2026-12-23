@@ -388,6 +388,12 @@ func (u *Usecase) AuthorizeAccess(ctx context.Context, subject ACLSubject, resou
 	return &decision, nil
 }
 
+// AuthorizeGlobalAction evaluates a global capability (module-level read,
+// projection_write, identity resolve/link, ...) for one caller subject.
+func (u *Usecase) AuthorizeGlobalAction(ctx context.Context, subject ACLSubject, action string) (*ACLDecision, error) {
+	return u.AuthorizeAccess(ctx, subject, ACLResource{Type: ACLResourceGlobal}, action)
+}
+
 // AuthorizeModelRef evaluates a model-level operation after resolving ref.
 // Off mode short-circuits without touching the type resolver or policy store.
 func (u *Usecase) AuthorizeModelRef(ctx context.Context, subject ACLSubject, ref, action string) (*ACLDecision, ACLResource, error) {

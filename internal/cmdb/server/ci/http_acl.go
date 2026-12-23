@@ -176,6 +176,21 @@ func (h *Handler) enforceACL(w http.ResponseWriter, r *http.Request, t tenantctx
 	return true
 }
 
+// requireGlobalACL gates a whole module route on a global action. It is used
+// for modules whose resources are not yet mapped to per-model/per-CI checks
+// (DCIM/IPAM); explicit global deny or a role without the action still blocks.
+func (h *Handler) requireGlobalACL(action, endpoint string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			t, _ := tenantctx.From(r.Context())
+			if !h.authorizeGlobalAction(w, r, t, action, map[string]any{"endpoint": endpoint}) {
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
 func (h *Handler) authorizeGlobalAction(w http.ResponseWriter, r *http.Request, t tenantctx.Tenant, action string, detail map[string]any) bool {
 	subject := aclSubjectForRequest(r, t)
 	resource := cibiz.ACLResource{Type: cibiz.ACLResourceGlobal}

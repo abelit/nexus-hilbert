@@ -224,6 +224,31 @@ func TestInstanceAndRelationEndpointsEnforceACL(t *testing.T) {
 		t.Fatalf("guest quality findings = %d %s", rec.Code, rec.Body.String())
 	}
 
+	// DCIM/IPAM routes are gated at the module action level until per-model
+	// mappings exist: viewers write-deny, guests read-deny, global deny blocks.
+	if rec := call(guest, http.MethodGet, "/v1/cmdb/dcim/tree-view"); rec.Code != http.StatusForbidden {
+		t.Fatalf("guest dcim tree = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := call(viewer, http.MethodPost, "/v1/cmdb/dcim/racks/recalc-units"); rec.Code != http.StatusForbidden {
+		t.Fatalf("viewer dcim write = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := call(guest, http.MethodGet, "/v1/cmdb/ipam/tree-view"); rec.Code != http.StatusForbidden {
+		t.Fatalf("guest ipam tree = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := call(viewer, http.MethodPost, "/v1/cmdb/ipam/addresses"); rec.Code != http.StatusForbidden {
+		t.Fatalf("viewer ipam write = %d %s", rec.Code, rec.Body.String())
+	}
+	if _, _, err := uc.UpsertACLPolicy(context.Background(), cibiz.ACLPolicy{
+		SubjectType: cibiz.ACLSubjectRole, SubjectID: "viewer",
+		ResourceType: cibiz.ACLResourceGlobal, ResourceID: 0,
+		Action: cibiz.ACLActionRead, Effect: cibiz.ACLEffectDeny,
+	}, cibiz.AccessAuditEvent{ActorUserID: 7}); err != nil {
+		t.Fatal(err)
+	}
+	if rec := call(viewer, http.MethodGet, "/v1/cmdb/dcim/tree-view"); rec.Code != http.StatusForbidden {
+		t.Fatalf("viewer dcim global deny = %d %s", rec.Code, rec.Body.String())
+	}
+
 	// Shadow mode logs would-deny but preserves the pre-ACL behavior.
 	shadow := cibiz.NewUsecase(cistore.NewRepo(db), passwordTestResolver{}, nil).WithACLMode(cibiz.ACLModeShadow)
 	sr := chi.NewRouter()

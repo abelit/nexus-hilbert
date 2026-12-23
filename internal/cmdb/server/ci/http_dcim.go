@@ -43,18 +43,20 @@ import (
 // same kind of work as editing one. cantor gated the whole module on a DCIM
 // role; resource-level authorization lands here when it lands.
 func (h *Handler) registerDCIM(r chi.Router) {
-	r.Get("/v1/cmdb/dcim/tree-view", h.dcimTree)
-	r.Post("/v1/cmdb/dcim/racks/recalc-units", h.dcimRecalcUnits)
-	r.Get("/v1/cmdb/dcim/history/operations", h.dcimHistory)
+	read := h.requireGlobalACL(cibiz.ACLActionRead, "dcim")
+	write := h.requireGlobalACL(cibiz.ACLActionWrite, "dcim")
+	r.With(read).Get("/v1/cmdb/dcim/tree-view", h.dcimTree)
+	r.With(write).Post("/v1/cmdb/dcim/racks/recalc-units", h.dcimRecalcUnits)
+	r.With(read).Get("/v1/cmdb/dcim/history/operations", h.dcimHistory)
 
-	r.Get("/v1/cmdb/dcim/server-rooms/{roomID}/racks", h.dcimRoomRacks)
-	r.Post("/v1/cmdb/dcim/server-rooms/{roomID}/racks/{rackID}/devices/{deviceID}", h.dcimMountDevice)
-	r.Put("/v1/cmdb/dcim/server-rooms/{roomID}/racks/{rackID}/devices/{deviceID}", h.dcimMoveDevice)
-	r.Delete("/v1/cmdb/dcim/server-rooms/{roomID}/racks/{rackID}/devices/{deviceID}", h.dcimUnmountDevice)
+	r.With(read).Get("/v1/cmdb/dcim/server-rooms/{roomID}/racks", h.dcimRoomRacks)
+	r.With(write).Post("/v1/cmdb/dcim/server-rooms/{roomID}/racks/{rackID}/devices/{deviceID}", h.dcimMountDevice)
+	r.With(write).Put("/v1/cmdb/dcim/server-rooms/{roomID}/racks/{rackID}/devices/{deviceID}", h.dcimMoveDevice)
+	r.With(write).Delete("/v1/cmdb/dcim/server-rooms/{roomID}/racks/{rackID}/devices/{deviceID}", h.dcimUnmountDevice)
 
-	r.Post("/v1/cmdb/dcim/{type}", h.dcimCreateNode)
-	r.Put("/v1/cmdb/dcim/{type}/{id}", h.dcimUpdateNode)
-	r.Delete("/v1/cmdb/dcim/{type}/{id}", h.dcimDeleteNode)
+	r.With(write).Post("/v1/cmdb/dcim/{type}", h.dcimCreateNode)
+	r.With(write).Put("/v1/cmdb/dcim/{type}/{id}", h.dcimUpdateNode)
+	r.With(write).Delete("/v1/cmdb/dcim/{type}/{id}", h.dcimDeleteNode)
 }
 
 // --- the tree ---
