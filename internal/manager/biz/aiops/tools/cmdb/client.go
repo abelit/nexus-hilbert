@@ -69,12 +69,18 @@ func (e *APIError) Error() string {
 	}
 }
 
+// ServiceTokenMinter mints a short-lived machine token for background AIOps
+// reads. It must carry only cmdb:read; the CMDB authscope middleware rejects
+// writes made with it.
+type ServiceTokenMinter func() (string, error)
+
 // Client is the HTTP surface the CMDB tools use. Safe for concurrent use.
 type Client struct {
-	baseURL string
-	minter  TokenMinter
-	http    *http.Client
-	log     *slog.Logger
+	baseURL       string
+	minter        TokenMinter
+	serviceMinter ServiceTokenMinter
+	http          *http.Client
+	log           *slog.Logger
 }
 
 // New builds a client for the CMDB service root (e.g.
@@ -92,6 +98,33 @@ func New(baseURL string, minter TokenMinter, hc *http.Client, log *slog.Logger) 
 		log = slog.Default()
 	}
 	return &Client{baseURL: baseURL, minter: minter, http: hc, log: log}
+}
+
+// WithServiceIdentity enables the explicit read-only service identity fallback
+// for background calls that carry no interactive caller. It returns the same
+// client for wiring convenience.
+func (c *Client) WithServiceIdentity(minter ServiceTokenMinter) *Client {
+	if c != nil {
+		c.serviceMinter = minter
+	}
+	return c
+}
+
+// NewServiceSignerMinter mints a short-lived machine token scoped to
+// cmdb:read for background AIOps investigations. It never carries write or
+// projection scopes.
+func NewServiceSignerMinter(s *auth.Signer, ttl time.Duration) ServiceTokenMinter {
+	return func() (string, error) {
+		if s == nil {
+			return "", errors.New("cmdb: signer not configured")
+		}
+		return s.SignWithTTL(auth.Claims{
+			Kind:    "api",
+			TokenID: "aiops-service",
+			Email:   "aiops-service@nexus-hilbert",
+			Scopes:  []string{"cmdb:read"},
+		}, ttl)
+	}
 }
 
 // NewSignerMinter adapts the manager's JWT signer to a TokenMinter. The
@@ -126,12 +159,21 @@ func (c *Client) do(ctx context.Context, method, path string, query url.Values, 
 		return nil, errors.New("cmdb: client not configured")
 	}
 	tenant, ok := tenantctx.From(ctx)
-	if !ok {
-		return nil, ErrNoCaller
-	}
-	token, err := c.minter(tenant)
-	if err != nil {
-		return nil, fmt.Errorf("cmdb: mint caller token: %w", err)
+	var token string
+	var err error
+	if ok {
+		token, err = c.minter(tenant)
+		if err != nil {
+			return nil, fmt.Errorf("cmdb: mint caller token: %w", err)
+		}
+	} else {
+		if c.serviceMinter == nil {
+			return nil, ErrNoCaller
+		}
+		token, err = c.serviceMinter()
+		if err != nil {
+			return nil, fmt.Errorf("cmdb: mint service token: %w", err)
+		}
 	}
 
 	endpoint := c.baseURL + apiPrefix + path

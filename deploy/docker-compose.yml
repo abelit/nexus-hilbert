@@ -94,6 +94,7 @@ services:
       # Read-only CMDB tools for the assistant (ADR-037). An explicitly empty
       # value disables them; unset uses the compose-network service root.
       NEXUS_HILBERT_CMDB_API_URL: ${NEXUS_HILBERT_CMDB_API_URL:-http://nexus-hilbert-cmdb:8082}
+      NEXUS_HILBERT_CMDB_SERVICE_READ: ${NEXUS_HILBERT_CMDB_SERVICE_READ:-false}
       # ADR-009: cloud-side Prometheus. Manager remote_writes open-set
       # samples here and the aiops query_promql tool reads from it.
       NEXUS_HILBERT_PROM_ENABLED: ${NEXUS_HILBERT_PROM_ENABLED:-true}

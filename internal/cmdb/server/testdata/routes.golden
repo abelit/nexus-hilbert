@@ -110,6 +110,8 @@ GET /v1/cmdb/preferences/model-groups
 GET /v1/cmdb/preferences/saved-searches
 GET /v1/cmdb/preferences/service-trees
 GET /v1/cmdb/preferences/tree-levels
+GET /v1/cmdb/quality
+GET /v1/cmdb/quality/history
 GET /v1/cmdb/relation-types
 GET /v1/cmdb/topology-views
 GET /v1/cmdb/topology-views/groups
@@ -149,6 +151,9 @@ POST /v1/cmdb/discovery/targets/{id}/test
 POST /v1/cmdb/discovery/templates/import
 POST /v1/cmdb/file-preview/test
 POST /v1/cmdb/file-storage/test
+POST /v1/cmdb/identities/link
+POST /v1/cmdb/identities/resolve
+POST /v1/cmdb/impact
 POST /v1/cmdb/import/commit
 POST /v1/cmdb/import/preview
 POST /v1/cmdb/instances
@@ -162,6 +167,7 @@ POST /v1/cmdb/preferences/saved-searches
 POST /v1/cmdb/preferences/service-trees
 POST /v1/cmdb/projection/v1/batches
 POST /v1/cmdb/projection/v1/statuses
+POST /v1/cmdb/quality/snapshots
 POST /v1/cmdb/relation-types
 POST /v1/cmdb/topology-views
 POST /v1/cmdb/topology-views/groups

@@ -32,6 +32,8 @@ const maxBatchBody = 4 << 20
 type Service interface {
 	ApplyProjectionBatch(context.Context, cibiz.ProjectionBatchRequest) (*cibiz.ProjectionBatchResult, error)
 	QueryProjectionStatuses(context.Context, string, []cibiz.ProjectionStatusQuery) ([]cibiz.ProjectionStatus, error)
+	ResolveExternalIdentities(context.Context, string, []cibiz.IdentityResolveQuery) ([]cibiz.IdentityResolution, error)
+	LinkExternalIdentity(context.Context, cibiz.IdentityLinkInput) (*cibiz.IdentityLinkResult, error)
 }
 
 var _ Service = (*cibiz.Usecase)(nil)
@@ -49,6 +51,9 @@ func NewHandler(uc Service) *Handler { return &Handler{uc: uc} }
 // Routes:
 //
 //	POST /v1/cmdb/projection/v1/batches (machine token, kind "api") — apply or replay a batch
+//	POST /v1/cmdb/projection/v1/statuses — read-only projection status lookup
+//	POST /v1/cmdb/identities/resolve — deterministic source-identity resolver
+//	POST /v1/cmdb/identities/link — admin link of an existing CI to an external identity
 //
 // Request: a JSON object with batch_id, source_system, optional source_revision,
 // RFC3339 observed_at, dry_run, and items[] of
@@ -67,6 +72,8 @@ func NewHandler(uc Service) *Handler { return &Handler{uc: uc} }
 func (h *Handler) Register(r chi.Router) {
 	r.Post("/v1/cmdb/projection/v1/batches", h.applyBatch)
 	r.Post("/v1/cmdb/projection/v1/statuses", h.queryStatuses)
+	r.Post("/v1/cmdb/identities/resolve", h.resolveIdentities)
+	r.Post("/v1/cmdb/identities/link", h.linkIdentity)
 }
 
 // batchRequest is the wire shape of one projection batch submission.
@@ -335,4 +342,148 @@ func (h *Handler) queryStatuses(w http.ResponseWriter, r *http.Request) {
 		out = append(out, item)
 	}
 	writeJSON(w, http.StatusOK, statusesResponse{Items: out})
+}
+
+type resolveIdentitiesRequest struct {
+	SourceSystem string                       `json:"source_system"`
+	Items        []cibiz.IdentityResolveQuery `json:"items"`
+}
+
+type resolveCandidateResponse struct {
+	EntityType    string  `json:"entity_type"`
+	SourceID      string  `json:"source_id"`
+	CIID          *uint64 `json:"ci_id,omitempty"`
+	CanonicalKey  string  `json:"canonical_key,omitempty"`
+	IdentityState string  `json:"identity_state,omitempty"`
+	ObservedAt    string  `json:"observed_at,omitempty"`
+	LastSeenAt    string  `json:"last_seen_at,omitempty"`
+	StaleAt       string  `json:"stale_at,omitempty"`
+}
+
+type resolveIdentityItemResponse struct {
+	SourceSystem   string                     `json:"source_system"`
+	EntityType     string                     `json:"entity_type,omitempty"`
+	SourceID       string                     `json:"source_id"`
+	Status         string                     `json:"status"`
+	Reason         string                     `json:"reason,omitempty"`
+	CIID           *uint64                    `json:"ci_id,omitempty"`
+	CanonicalKey   string                     `json:"canonical_key,omitempty"`
+	Confidence     *float64                   `json:"confidence,omitempty"`
+	EvidenceSource string                     `json:"evidence_source,omitempty"`
+	IdentityState  string                     `json:"identity_state,omitempty"`
+	ObservedAt     string                     `json:"observed_at,omitempty"`
+	LastSeenAt     string                     `json:"last_seen_at,omitempty"`
+	StaleAt        string                     `json:"stale_at,omitempty"`
+	Candidates     []resolveCandidateResponse `json:"candidates,omitempty"`
+}
+
+type resolveIdentitiesResponse struct {
+	Items []resolveIdentityItemResponse `json:"items"`
+}
+
+// resolveIdentities answers deterministic source-identity lookups. It is
+// read-only, accepts no unknown fields, and returns matched/unmatched/
+// ambiguous/stale without guessing or creating a CI.
+func (h *Handler) resolveIdentities(w http.ResponseWriter, r *http.Request) {
+	var req resolveIdentitiesRequest
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
+		writeErr(w, fmt.Errorf("%w: malformed JSON body", errs.ErrInvalid))
+		return
+	}
+	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		writeErr(w, fmt.Errorf("%w: body must contain a single JSON object", errs.ErrInvalid))
+		return
+	}
+	results, err := h.uc.ResolveExternalIdentities(r.Context(), req.SourceSystem, req.Items)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	out := make([]resolveIdentityItemResponse, 0, len(results))
+	for _, res := range results {
+		item := resolveIdentityItemResponse{
+			SourceSystem: res.SourceSystem, EntityType: res.EntityType, SourceID: res.SourceID,
+			Status: res.Status, Reason: res.Reason, CanonicalKey: res.CanonicalKey,
+			Confidence: res.Confidence, EvidenceSource: res.EvidenceSource,
+			IdentityState: res.IdentityState,
+		}
+		if res.CIID != nil && *res.CIID > 0 {
+			id := uint64(*res.CIID)
+			item.CIID = &id
+		}
+		if res.ObservedAt != nil {
+			item.ObservedAt = res.ObservedAt.UTC().Format(time.RFC3339Nano)
+		}
+		if res.LastSeenAt != nil {
+			item.LastSeenAt = res.LastSeenAt.UTC().Format(time.RFC3339Nano)
+		}
+		if res.StaleAt != nil {
+			item.StaleAt = res.StaleAt.UTC().Format(time.RFC3339Nano)
+		}
+		for _, c := range res.Candidates {
+			cr := resolveCandidateResponse{
+				EntityType: c.EntityType, SourceID: c.SourceID, CanonicalKey: c.CanonicalKey,
+				IdentityState: c.IdentityState,
+			}
+			if c.CIID != nil && *c.CIID > 0 {
+				id := uint64(*c.CIID)
+				cr.CIID = &id
+			}
+			if c.ObservedAt != nil {
+				cr.ObservedAt = c.ObservedAt.UTC().Format(time.RFC3339Nano)
+			}
+			if c.LastSeenAt != nil {
+				cr.LastSeenAt = c.LastSeenAt.UTC().Format(time.RFC3339Nano)
+			}
+			if c.StaleAt != nil {
+				cr.StaleAt = c.StaleAt.UTC().Format(time.RFC3339Nano)
+			}
+			item.Candidates = append(item.Candidates, cr)
+		}
+		out = append(out, item)
+	}
+	writeJSON(w, http.StatusOK, resolveIdentitiesResponse{Items: out})
+}
+
+type linkIdentityRequest struct {
+	SourceSystem string `json:"source_system"`
+	EntityType   string `json:"entity_type"`
+	SourceID     string `json:"source_id"`
+	CIID         int32  `json:"ci_id"`
+	CanonicalKey string `json:"canonical_key,omitempty"`
+	IdentityKind string `json:"identity_kind,omitempty"`
+}
+
+// linkIdentity is the admin-only entry for binding an existing CI to an
+// external source identity (for example manager/topology_node/<node_id>).
+// Machine tokens are rejected: this is an operator mapping decision, not a
+// connector projection write.
+func (h *Handler) linkIdentity(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.ClaimsFrom(r.Context())
+	if !ok || claims == nil || claims.Kind != "" || (!claims.IsSuperuser && claims.Role != "admin") {
+		writeErr(w, errs.ErrForbidden)
+		return
+	}
+	var req linkIdentityRequest
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
+		writeErr(w, fmt.Errorf("%w: malformed identity link body", errs.ErrInvalid))
+		return
+	}
+	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		writeErr(w, fmt.Errorf("%w: body must contain a single JSON object", errs.ErrInvalid))
+		return
+	}
+	res, err := h.uc.LinkExternalIdentity(r.Context(), cibiz.IdentityLinkInput{
+		SourceSystem: req.SourceSystem, EntityType: req.EntityType, SourceID: req.SourceID,
+		CIID: model.ID(req.CIID), CanonicalKey: req.CanonicalKey, IdentityKind: req.IdentityKind,
+	})
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
 }

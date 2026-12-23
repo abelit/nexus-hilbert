@@ -19,4 +19,8 @@ func TestNewCMDBClientGatedOnURL(t *testing.T) {
 	if got := newCMDBClient(cfg, signer, slog.Default()); got == nil {
 		t.Fatal("configured URL must build a client")
 	}
+	cfg.CMDB.ServiceReadEnabled = true
+	if got := newCMDBClient(cfg, signer, slog.Default()); got == nil {
+		t.Fatal("service-read CMDB client must build")
+	}
 }

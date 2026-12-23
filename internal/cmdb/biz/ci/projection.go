@@ -756,6 +756,9 @@ func buildProjectedItemWrite(in ProjectionBatchRequest, seed projectionItemSeed,
 	if reason := ProjectionValueRejectionReason(set.Specs, set.Type.ID, values, false); reason != "" {
 		return ProjectedItemWrite{}, reason
 	}
+	if err := ValidateEntitySemantics(set, values, SemanticWriteProjection); err != nil {
+		return ProjectedItemWrite{}, ProjectionReasonInvalidValue
+	}
 
 	return ProjectedItemWrite{
 		BatchID:          in.BatchID,

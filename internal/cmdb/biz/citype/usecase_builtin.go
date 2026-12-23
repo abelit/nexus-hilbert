@@ -82,6 +82,7 @@ func (u *Usecase) EnsureBuiltinModels(ctx context.Context, in BuiltinEnsureInput
 		if err != nil {
 			return nil, err
 		}
+		createdModel := false
 		if view != nil {
 			out.Existing = append(out.Existing, "model "+spec.Name)
 			if err := u.ensureBuiltinShowKey(ctx, spec, view, in.Actor); err != nil {
@@ -97,16 +98,53 @@ func (u *Usecase) EnsureBuiltinModels(ctx context.Context, in BuiltinEnsureInput
 			}); err != nil {
 				return nil, fmt.Errorf("create the built-in model %s: %w", spec.Name, err)
 			}
+			createdModel = true
 			out.Created = append(out.Created, "model "+spec.Name)
 		}
 		// Binding is idempotent, so this is a no-op for a model that already
 		// carries them — and it is what makes a model that exists with only
 		// SOME of them still usable, because the missing ones are added and the
-		// model's own configuration is untouched.
-		if _, err := u.BindAttributes(ctx, BindAttributesInput{
-			TypeRef: spec.Name, AttrIDs: attrIDs, Actor: in.Actor,
-		}); err != nil {
-			return nil, fmt.Errorf("bind the built-in attributes of %s: %w", spec.Name, err)
+		// model's own configuration is untouched. Bind one attribute at a time
+		// so each binding can carry its declared ownership and requiredness;
+		// existing bindings are skipped, never rewritten.
+		for i, attr := range spec.Attributes {
+			bind := BindAttributesInput{TypeRef: spec.Name, AttrIDs: []model.ID{attrIDs[i]}, Actor: in.Actor}
+			if attr.Required {
+				required := true
+				bind.IsRequired = &required
+			}
+			if attr.Ownership != "" {
+				ownership := attr.Ownership
+				bind.Ownership = &ownership
+			}
+			if _, err := u.BindAttributes(ctx, bind); err != nil {
+				return nil, fmt.Errorf("bind the built-in attribute %s of %s: %w", attr.Name, spec.Name, err)
+			}
+		}
+		// CreateType auto-binds the unique attribute with the schema default
+		// ownership (curated). For a model this call just created, apply the
+		// declared ownership/required settings to that binding. Existing
+		// models are never modified.
+		if createdModel {
+			for i, attr := range spec.Attributes {
+				if attr.Name != spec.UniqueKey || (attr.Ownership == "" && !attr.Required) {
+					continue
+				}
+				change := BindingChange{AttrID: attrIDs[i]}
+				if attr.Ownership != "" {
+					ownership := attr.Ownership
+					change.Ownership = &ownership
+				}
+				if attr.Required {
+					required := true
+					change.IsRequired = &required
+				}
+				if _, err := u.UpdateBindings(ctx, UpdateBindingsInput{
+					TypeRef: spec.Name, Changes: []BindingChange{change}, Actor: in.Actor,
+				}); err != nil {
+					return nil, fmt.Errorf("set the built-in unique binding of %s: %w", spec.Name, err)
+				}
+			}
 		}
 	}
 
@@ -210,13 +248,26 @@ func (u *Usecase) ensureAttribute(ctx context.Context, spec cibiz.BuiltinAttribu
 		out.Existing = append(out.Existing, "attribute "+spec.Name)
 		return existing.ID, nil
 	}
+	choices := make([]ChoiceValue, 0, len(spec.Choices))
+	for _, choice := range spec.Choices {
+		label := choice.Label
+		if label == "" {
+			label = choice.Value
+		}
+		choices = append(choices, ChoiceValue{
+			Value:  choice.Value,
+			Option: map[string]any{"label": label},
+		})
+	}
 	created, err := u.CreateAttribute(ctx, CreateAttributeInput{
-		Name:      spec.Name,
-		Alias:     spec.Name,
-		ValueType: spec.ValueType,
-		IsIndex:   spec.IsIndex,
-		IsUnique:  spec.IsUnique,
-		Actor:     actor,
+		Name:        spec.Name,
+		Alias:       spec.Name,
+		ValueType:   spec.ValueType,
+		IsList:      spec.IsList,
+		IsIndex:     spec.IsIndex,
+		IsUnique:    spec.IsUnique,
+		ChoiceValue: choices,
+		Actor:       actor,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("create the built-in attribute %s: %w", spec.Name, err)

@@ -131,6 +131,7 @@ services:
       # Read-only CMDB tools for the assistant (ADR-037). An explicitly empty
       # value disables them; unset uses the compose-network service root.
       NEXUS_HILBERT_CMDB_API_URL: ${NEXUS_HILBERT_CMDB_API_URL:-http://nexus-hilbert-cmdb:8082}
+      NEXUS_HILBERT_CMDB_SERVICE_READ: ${NEXUS_HILBERT_CMDB_SERVICE_READ:-false}
       # Knowledge base / RAG: qdrant vector store + embedding provider.
       # NEXUS_HILBERT_QDRANT_URL is the qdrant HTTP endpoint (in-cluster, no
       # external port). NEXUS_HILBERT_EMBEDDING_PROVIDER picks the embedding

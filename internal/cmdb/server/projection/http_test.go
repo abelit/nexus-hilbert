@@ -34,6 +34,17 @@ type fakeService struct {
 	statusGotItems  []cibiz.ProjectionStatusQuery
 	statusRes       []cibiz.ProjectionStatus
 	statusErr       error
+
+	resolveCalls     int
+	resolveGotSource string
+	resolveGotItems  []cibiz.IdentityResolveQuery
+	resolveRes       []cibiz.IdentityResolution
+	resolveErr       error
+
+	linkCalls int
+	linkGot   cibiz.IdentityLinkInput
+	linkRes   *cibiz.IdentityLinkResult
+	linkErr   error
 }
 
 func (f *fakeService) QueryProjectionStatuses(_ context.Context, source string, items []cibiz.ProjectionStatusQuery) ([]cibiz.ProjectionStatus, error) {
@@ -44,6 +55,25 @@ func (f *fakeService) QueryProjectionStatuses(_ context.Context, source string, 
 		return nil, f.statusErr
 	}
 	return f.statusRes, nil
+}
+
+func (f *fakeService) ResolveExternalIdentities(_ context.Context, source string, items []cibiz.IdentityResolveQuery) ([]cibiz.IdentityResolution, error) {
+	f.resolveCalls++
+	f.resolveGotSource = source
+	f.resolveGotItems = items
+	if f.resolveErr != nil {
+		return nil, f.resolveErr
+	}
+	return f.resolveRes, nil
+}
+
+func (f *fakeService) LinkExternalIdentity(_ context.Context, in cibiz.IdentityLinkInput) (*cibiz.IdentityLinkResult, error) {
+	f.linkCalls++
+	f.linkGot = in
+	if f.linkErr != nil {
+		return nil, f.linkErr
+	}
+	return f.linkRes, nil
 }
 
 func (f *fakeService) ApplyProjectionBatch(_ context.Context, in cibiz.ProjectionBatchRequest) (*cibiz.ProjectionBatchResult, error) {
@@ -476,5 +506,85 @@ func TestQueryStatusesReturnsIdentityStateAndRejectsUnknownFields(t *testing.T) 
 	r.ServeHTTP(badRec, bad)
 	if badRec.Code != http.StatusBadRequest {
 		t.Fatalf("unknown field status = %d, want 400", badRec.Code)
+	}
+}
+
+func TestResolveIdentitiesReturnsDeterministicStatus(t *testing.T) {
+	ciID := model.ID(42)
+	conf := 1.0
+	observed := time.Date(2026, 12, 23, 9, 0, 0, 0, time.UTC)
+	svc := &fakeService{resolveRes: []cibiz.IdentityResolution{{
+		SourceSystem: "vcenter", EntityType: "vm", SourceID: "s1",
+		Status: cibiz.IdentityResolutionMatched, CIID: &ciID,
+		CanonicalKey: "vcenter:vm:s1", Confidence: &conf,
+		EvidenceSource: cibiz.IdentityEvidenceSource, IdentityState: "active",
+		ObservedAt: &observed,
+	}}}
+	r := newRouter(svc)
+	req := httptest.NewRequest(http.MethodPost, "/v1/cmdb/identities/resolve",
+		strings.NewReader(`{"source_system":"vcenter","items":[{"entity_type":"vm","source_id":"s1"}]}`))
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body %s", rec.Code, rec.Body.String())
+	}
+	var out resolveIdentitiesResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(out.Items) != 1 || out.Items[0].Status != cibiz.IdentityResolutionMatched ||
+		out.Items[0].CIID == nil || *out.Items[0].CIID != 42 ||
+		out.Items[0].Confidence == nil || *out.Items[0].Confidence != 1 ||
+		out.Items[0].ObservedAt == "" || out.Items[0].EvidenceSource != cibiz.IdentityEvidenceSource {
+		t.Fatalf("response = %+v", out)
+	}
+	if svc.resolveGotSource != "vcenter" || len(svc.resolveGotItems) != 1 || svc.resolveGotItems[0].SourceID != "s1" {
+		t.Fatalf("service input = %q %+v", svc.resolveGotSource, svc.resolveGotItems)
+	}
+
+	bad := httptest.NewRequest(http.MethodPost, "/v1/cmdb/identities/resolve",
+		strings.NewReader(`{"source_system":"vcenter","items":[],"unexpected":true}`))
+	badRec := httptest.NewRecorder()
+	r.ServeHTTP(badRec, bad)
+	if badRec.Code != http.StatusBadRequest {
+		t.Fatalf("unknown field status = %d, want 400", badRec.Code)
+	}
+}
+
+func TestLinkIdentityRequiresAdminAndForwards(t *testing.T) {
+	svc := &fakeService{linkRes: &cibiz.IdentityLinkResult{CIID: 42, Created: true, IdentityState: "active"}}
+	r := newRouter(svc)
+	body := `{"source_system":"manager","entity_type":"topology_node","source_id":"7","ci_id":42,"identity_kind":"topology_node"}`
+	cases := []struct {
+		name   string
+		claims *auth.Claims
+		want   int
+	}{
+		{"missing claims", nil, http.StatusForbidden},
+		{"ordinary user", &auth.Claims{UserID: 7, Role: "user"}, http.StatusForbidden},
+		{"machine token", &auth.Claims{Kind: "api", TokenID: "tok"}, http.StatusForbidden},
+		{"admin", &auth.Claims{UserID: 1, Role: "admin"}, http.StatusOK},
+		{"superuser", &auth.Claims{UserID: 1, IsSuperuser: true}, http.StatusOK},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			svc.linkCalls = 0
+			req := httptest.NewRequest(http.MethodPost, "/v1/cmdb/identities/link", strings.NewReader(body))
+			if tc.claims != nil {
+				req = req.WithContext(auth.WithClaims(req.Context(), tc.claims))
+			}
+			rec := httptest.NewRecorder()
+			r.ServeHTTP(rec, req)
+			if rec.Code != tc.want {
+				t.Fatalf("status = %d, want %d (body: %s)", rec.Code, tc.want, rec.Body.String())
+			}
+			if tc.want == http.StatusOK {
+				if svc.linkCalls != 1 || svc.linkGot.SourceSystem != "manager" || svc.linkGot.EntityType != "topology_node" || svc.linkGot.SourceID != "7" || svc.linkGot.CIID != 42 {
+					t.Fatalf("forwarded = %d %+v", svc.linkCalls, svc.linkGot)
+				}
+			} else if svc.linkCalls != 0 {
+				t.Fatalf("rejected request called service %d times", svc.linkCalls)
+			}
+		})
 	}
 }

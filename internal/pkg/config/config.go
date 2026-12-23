@@ -91,6 +91,11 @@ type CMDBConfig struct {
 	// APIURL is the CMDB service root (e.g. http://nexus-hilbert-cmdb:8082).
 	// The client appends /api/v1/cmdb. env: NEXUS_HILBERT_CMDB_API_URL.
 	APIURL string
+	// ServiceReadEnabled lets background AIOps investigations without an
+	// interactive caller use a read-only service identity
+	// (cmdb:read machine token). When false, background calls stay
+	// fail-closed (ErrNoCaller). env: NEXUS_HILBERT_CMDB_SERVICE_READ.
+	ServiceReadEnabled bool
 }
 
 // CMDBFileStorageConfig holds process-level defaults for the standalone CMDB
@@ -605,7 +610,8 @@ func Load() (*Config, error) {
 			MaxFileSizeMB:      getEnvInt("NEXUS_HILBERT_CMDB_FILE_MAX_MB", 50),
 		},
 		CMDB: CMDBConfig{
-			APIURL: strings.TrimSpace(getEnv("NEXUS_HILBERT_CMDB_API_URL", "")),
+			APIURL:             strings.TrimSpace(getEnv("NEXUS_HILBERT_CMDB_API_URL", "")),
+			ServiceReadEnabled: getEnvBool("NEXUS_HILBERT_CMDB_SERVICE_READ", false),
 		},
 		YidaForms: YidaFormsConfig{
 			BaseURL: strings.TrimSpace(getEnv("NEXUS_HILBERT_YIDA_FORMS_BASE_URL", "")),

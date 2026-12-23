@@ -364,6 +364,10 @@ func buildImportRow(set *AttributeSet, columns []ImportColumn, cells []any, numb
 		row.Issues = append(row.Issues, ImportIssue{Message: err.Error()})
 		return row
 	}
+	if err := ValidateEntitySemantics(set, normalized, SemanticWriteCreate); err != nil {
+		row.Issues = append(row.Issues, ImportIssue{Message: err.Error()})
+		return row
+	}
 
 	unique, err := uniqueValueOf(set, normalized)
 	if err != nil {

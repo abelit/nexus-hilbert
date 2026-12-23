@@ -153,6 +153,7 @@ func (u *Usecase) CommitImport(ctx context.Context, req ImportRequest) (*ImportR
 
 	policy := importPolicy(req.ExistPolicy)
 	specs := make([]WriteSpec, 0, len(rows))
+	importPeerValues := map[model.ID]map[model.ID]any{}
 	for _, row := range rows {
 		values, err := NormalizeValues(plan.set, row.Values, req.NoAttributePolicy)
 		if err != nil {
@@ -167,6 +168,13 @@ func (u *Usecase) CommitImport(ctx context.Context, req ImportRequest) (*ImportR
 		if err := rejectNonCuratedWrites(plan.set, values); err != nil {
 			return nil, fmt.Errorf("row %d: %w", row.Number, err)
 		}
+		if err := ValidateEntitySemantics(plan.set, values, SemanticWriteCreate); err != nil {
+			return nil, fmt.Errorf("row %d: %w", row.Number, err)
+		}
+		relationSpecs := importRelationSpecs(plan, row)
+		if err := u.validateRelationSpecsForWrite(ctx, plan.set, values, relationSpecs, importPeerValues); err != nil {
+			return nil, fmt.Errorf("row %d: %w", row.Number, err)
+		}
 		unique, err := u.uniqueValue(plan.set, values)
 		if err != nil {
 			return nil, fmt.Errorf("row %d: %w", row.Number, err)
@@ -177,7 +185,7 @@ func (u *Usecase) CommitImport(ctx context.Context, req ImportRequest) (*ImportR
 			Policy:         policy,
 			Specs:          u.plannerSpecs(plan.set),
 			Values:         values,
-			Relations:      importRelationSpecs(plan, row),
+			Relations:      relationSpecs,
 			Audit:          req.Audit,
 			EvidenceSource: string(model.RelationEvidenceImport),
 		})

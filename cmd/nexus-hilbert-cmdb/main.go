@@ -48,12 +48,29 @@ const (
 )
 
 func main() {
-	var cleanupRelations, dryRun, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair bool
+	var cleanupRelations, dryRun, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, planHostMapping, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport bool
 	var serviceDecisionsPath, ingestCallEdgesPath string
+	olderThan := cibiz.DefaultShortLivedTTL
 	args := os.Args[1:]
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch arg {
+		case "--older-than":
+			if i+1 >= len(args) {
+				fmt.Fprintln(os.Stderr, "--older-than requires a duration (for example 24h)")
+				os.Exit(1)
+			}
+			d, err := time.ParseDuration(args[i+1])
+			if err != nil || d <= 0 {
+				fmt.Fprintln(os.Stderr, "--older-than must be a positive duration")
+				os.Exit(1)
+			}
+			olderThan = d
+			i++
+		case "--sweep-short-lived":
+			sweepShortLived = true
+		case "--quality-report":
+			qualityReport = true
 		case "--service-decisions":
 			if i+1 >= len(args) {
 				fmt.Fprintln(os.Stderr, "--service-decisions requires a file path")
@@ -93,6 +110,8 @@ func main() {
 			ensureVocabulary = true
 		case "--ensure-builtin-models":
 			ensureBuiltinModels = true
+		case "--plan-host-mapping":
+			planHostMapping = true
 		case "--plan-service-layers":
 			planServiceLayers = true
 		case "--apply-service-layers":
@@ -124,18 +143,18 @@ func main() {
 		fmt.Fprintln(os.Stderr, "--service-decisions is only valid with --apply-service-layers")
 		os.Exit(1)
 	}
-	if dryRun && !cleanupRelations && !splitRelations && !ensureVocabulary && !applyServiceLayers && !applyServiceEdges && !rollbackServiceLayers && !planChoiceRepair && !applyChoiceRepair && ingestCallEdgesPath == "" {
-		fmt.Fprintln(os.Stderr, "--dry-run is only valid with --cleanup-relations, --split-relations, --ensure-relation-vocabulary, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair or --ingest-call-edges")
+	if dryRun && !cleanupRelations && !splitRelations && !ensureVocabulary && !applyServiceLayers && !applyServiceEdges && !rollbackServiceLayers && !planChoiceRepair && !applyChoiceRepair && !sweepShortLived && ingestCallEdgesPath == "" {
+		fmt.Fprintln(os.Stderr, "--dry-run is only valid with --cleanup-relations, --split-relations, --ensure-relation-vocabulary, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived or --ingest-call-edges")
 		os.Exit(1)
 	}
 	commands := 0
-	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureBuiltinModels, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, ingestCallEdgesPath != ""} {
+	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureBuiltinModels, planHostMapping, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, ingestCallEdgesPath != ""} {
 		if on {
 			commands++
 		}
 	}
 	if commands > 1 {
-		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-builtin-models, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --ingest-call-edges")
+		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-builtin-models, --plan-host-mapping, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --ingest-call-edges")
 		os.Exit(1)
 	}
 
@@ -273,6 +292,58 @@ func main() {
 		if len(report.Failed) > 0 {
 			fmt.Fprintf(os.Stderr, "choice repair: %d CI write(s) failed\n", len(report.Failed))
 			os.Exit(1)
+		}
+		return
+	}
+	// The host/platform mapping plan is read-only: it reports legacy server,
+	// vserver, host and platform identifiers, conflicts and review items; it
+	// never writes a CI or external identity.
+	if planHostMapping {
+		report, err := cistore.PlanHostMapping(rootCtx, db)
+		if err != nil {
+			fatal(log, "plan host mapping", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode host mapping plan", err)
+		}
+		return
+	}
+	// The quality report is a read-only aggregate snapshot for AIOps
+	// governance dashboards and periodic inspections.
+	if qualityReport {
+		citypeUC := cmdbcitypebiz.NewUsecase(cmdbcitypedata.NewRepo(db), log)
+		ciRepo := cistore.NewRepo(db)
+		ciUC := cibiz.NewUsecase(ciRepo, cmdbcitypebiz.NewCIResolver(citypeUC), log)
+		report, err := ciUC.QualityReport(rootCtx)
+		if err != nil {
+			fatal(log, "quality report", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode quality report", err)
+		}
+		return
+	}
+	// Short-lived service instances whose observed_at stopped advancing are
+	// moved to lifecycle_status=retired; no CI is hard-deleted. Dry-run reports
+	// the batch without writes.
+	if sweepShortLived {
+		citypeUC := cmdbcitypebiz.NewUsecase(cmdbcitypedata.NewRepo(db), log)
+		ciRepo := cistore.NewRepo(db)
+		ciUC := cibiz.NewUsecase(ciRepo, cmdbcitypebiz.NewCIResolver(citypeUC), log)
+		report, err := ciUC.SweepStaleServiceInstances(rootCtx, cibiz.ShortLivedSweepInput{
+			Cutoff: time.Now().UTC().Add(-olderThan), DryRun: dryRun,
+		})
+		if err != nil {
+			fatal(log, "sweep short-lived service instances", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode short-lived sweep report", err)
 		}
 		return
 	}

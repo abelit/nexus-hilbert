@@ -173,7 +173,7 @@ func TestToolInfoIsReadOnly(t *testing.T) {
 		ToolNameListRelationTypes: false,
 		ToolNameGetCIRelations:    false, ToolNameQueryRelationPath: false,
 		ToolNameFindCITypePath: false, ToolNameGetCIHistory: false,
-		ToolNameRelationGraph: false,
+		ToolNameRelationGraph: false, ToolNameImpactAnalysis: false,
 	}
 	for _, tool := range Tools(c) {
 		info, err := tool.Info(context.Background())
@@ -710,5 +710,29 @@ func TestRelationGraphResolvesRootByQuery(t *testing.T) {
 	root, _ := got["root"].(map[string]any)
 	if root["id"] != float64(1) {
 		t.Fatalf("root = %v", root)
+	}
+}
+
+func TestImpactAnalysisToolPostsQuery(t *testing.T) {
+	var got map[string]any
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/api/v1/cmdb/impact" {
+			t.Errorf("request = %s %s", r.Method, r.URL.Path)
+		}
+		if err := json.NewDecoder(r.Body).Decode(&got); err != nil {
+			t.Errorf("decode body: %v", err)
+		}
+		_, _ = w.Write([]byte(`{"start_ci_id":100,"direction":"downstream","affected":[{"ci_id":200,"distance":1}],"counts":{"affected":1}}`))
+	})
+	res := runTool(t, c, ToolNameImpactAnalysis, `{"start_ci_id":100,"direction":"downstream","include_evidence":true,"max_depth":3,"exclude_relation_types":["HAS_MEMBER"]}`)
+	if got["start_ci_id"] != float64(100) || got["direction"] != "downstream" || got["include_evidence"] != true || got["max_depth"] != float64(3) {
+		t.Fatalf("posted body = %+v", got)
+	}
+	if got["exclude_relation_types"] == nil {
+		t.Fatalf("posted body missing exclude_relation_types: %+v", got)
+	}
+	affected, _ := res["affected"].([]any)
+	if len(affected) != 1 {
+		t.Fatalf("response = %+v", res)
 	}
 }

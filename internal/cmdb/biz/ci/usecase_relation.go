@@ -96,6 +96,13 @@ func (u *Usecase) AddRelation(ctx context.Context, req AddRelationRequest, audit
 	if relationTypeID == 0 {
 		relationTypeID = rule.RelationTypeID
 	}
+	relationName, err := u.relationTypeName(ctx, rule, relationTypeID)
+	if err != nil {
+		return nil, err
+	}
+	if err := u.validateRelationWrite(ctx, first, second, relationName); err != nil {
+		return nil, err
+	}
 
 	row, err := u.repo.AddRelation(ctx, RelationAddSpec{
 		FirstCIID:         req.FirstCIID,
@@ -270,6 +277,13 @@ func (u *Usecase) resolvePairs(ctx context.Context, pairs [][2]model.ID, ancesto
 			return nil, fmt.Errorf("%w: models %d and %d", ErrRelationTypeUndeclared, first.TypeID, second.TypeID)
 		}
 
+		relationName, err := u.relationTypeName(ctx, rule, 0)
+		if err != nil {
+			return nil, err
+		}
+		if err := u.validateRelationWrite(ctx, first, second, relationName); err != nil {
+			return nil, err
+		}
 		specs = append(specs, RelationAddSpec{
 			FirstCIID: pair[0], SecondCIID: pair[1],
 			AncestorIDs:       ancestorIDs,

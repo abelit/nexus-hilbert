@@ -216,6 +216,14 @@ func (u *Usecase) write(ctx context.Context, in WriteRequest, relations []Relati
 	if err != nil {
 		return nil, err
 	}
+	// A create or create-or-replace write must carry the complete classified
+	// state; patches go through Update, which merges the stored values.
+	if err := u.validateEntityWrite(ctx, set, 0, values, SemanticWriteCreate); err != nil {
+		return nil, err
+	}
+	if err := u.validateRelationSpecsForWrite(ctx, set, values, relations, map[model.ID]map[model.ID]any{}); err != nil {
+		return nil, err
+	}
 
 	uniqueRaw, err := u.uniqueValue(set, values)
 	if err != nil {
@@ -311,6 +319,9 @@ func (u *Usecase) Update(ctx context.Context, ciID model.ID, in WriteRequest) (*
 		return nil, err
 	}
 	if err := ValidateSuppliedValues(u.plannerSpecs(set), values); err != nil {
+		return nil, err
+	}
+	if err := u.validateEntityWrite(ctx, set, ciID, values, SemanticWriteUpdate); err != nil {
 		return nil, err
 	}
 

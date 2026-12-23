@@ -114,3 +114,54 @@ func TestSignerMinterCarriesCaller(t *testing.T) {
 		t.Fatalf("ttl = %v, want about 1m", ttl)
 	}
 }
+
+func TestClientServiceIdentityFallbackOnlyWhenConfigured(t *testing.T) {
+	var gotToken string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotToken = r.Header.Get("Authorization")
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	}))
+	defer srv.Close()
+
+	c := New(srv.URL, func(tenantctx.Tenant) (string, error) { return "caller-token", nil }, nil, nil)
+	c.WithServiceIdentity(func() (string, error) { return "service-token", nil })
+
+	// Background context uses the service identity when configured.
+	if _, err := c.Get(context.Background(), "/quality", nil); err != nil {
+		t.Fatalf("background get: %v", err)
+	}
+	if gotToken != "Bearer service-token" {
+		t.Fatalf("Authorization = %q, want service token", gotToken)
+	}
+	// An interactive caller still takes precedence.
+	if _, err := c.Get(callerCtx(), "/quality", nil); err != nil {
+		t.Fatalf("caller get: %v", err)
+	}
+	if gotToken != "Bearer caller-token" {
+		t.Fatalf("Authorization = %q, want caller token", gotToken)
+	}
+	// Without a service identity the background call remains fail-closed.
+	plain := New(srv.URL, func(tenantctx.Tenant) (string, error) { return "caller-token", nil }, nil, nil)
+	if _, err := plain.Get(context.Background(), "/quality", nil); !errors.Is(err, ErrNoCaller) {
+		t.Fatalf("plain background err = %v, want ErrNoCaller", err)
+	}
+}
+
+func TestServiceSignerMinterIsReadOnlyMachineToken(t *testing.T) {
+	signer := auth.NewSigner("test-secret", time.Minute, time.Hour)
+	mint := NewServiceSignerMinter(signer, time.Minute)
+	tok, err := mint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	claims, err := signer.Verify(tok)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if claims.Kind != "api" || claims.TokenID != "aiops-service" || claims.Email != "aiops-service@nexus-hilbert" {
+		t.Fatalf("claims = %+v", claims)
+	}
+	if len(claims.Scopes) != 1 || claims.Scopes[0] != "cmdb:read" {
+		t.Fatalf("scopes = %v, want [cmdb:read]", claims.Scopes)
+	}
+}

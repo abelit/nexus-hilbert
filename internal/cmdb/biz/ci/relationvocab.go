@@ -50,6 +50,24 @@ func TargetRelationTypes() []RelationTypeSpec {
 			Propagates:  true, Weight: 0.7,
 		},
 		{
+			Name: "PUBLISHES_TO", Category: "dependency", Direction: "dst_to_src",
+			DisplayZH: "发布到", DisplayEN: "Publishes to",
+			Description: "异步消息发布：服务向消息队列发布，MQ 故障影响发布方。",
+			Propagates:  true, Weight: 0.7,
+		},
+		{
+			Name: "SUBSCRIBES_TO", Category: "dependency", Direction: "dst_to_src",
+			DisplayZH: "订阅", DisplayEN: "Subscribes to",
+			Description: "异步消息订阅：服务消费队列消息，MQ 故障影响消费方。",
+			Propagates:  true, Weight: 0.7,
+		},
+		{
+			Name: "REPLICATES_TO", Category: "dependency", Direction: "dst_to_src",
+			DisplayZH: "复制到", DisplayEN: "Replicates to",
+			Description: "数据库主从/复制关系，复制故障影响依赖方。",
+			Propagates:  true, Weight: 0.6,
+		},
+		{
 			Name: "POWERED_BY", Category: "failure-domain", Direction: "dst_to_src",
 			DisplayZH: "供电于", DisplayEN: "Powered by",
 			Description: "供电依赖：消费者由供电方供电，供电故障影响消费者。",

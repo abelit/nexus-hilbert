@@ -26,6 +26,7 @@ const (
 	ToolNameFindCITypePath    = "cmdb_find_ci_type_path"
 	ToolNameGetCIHistory      = "cmdb_get_ci_history"
 	ToolNameRelationGraph     = "cmdb_relation_graph"
+	ToolNameImpactAnalysis    = "cmdb_impact_analysis"
 )
 
 const (
@@ -94,6 +95,7 @@ func Tools(c *Client) []basetool.BaseTool {
 		newFindCITypePathTool(c),
 		newGetCIHistoryTool(c),
 		newRelationGraphTool(c),
+		newImpactAnalysisTool(c),
 	}
 }
 
@@ -928,6 +930,107 @@ func newRelationGraphTool(c *Client) basetool.BaseTool {
 				out["note"] = "Results truncated: a hop had more neighbours than the page/node budget; open a node or narrow the query."
 			}
 			return out, nil
+		},
+	}
+}
+
+var impactAnalysisSchema = json.RawMessage(`{
+  "type": "object",
+  "properties": {
+    "start_ci_id": {"type": "integer", "minimum": 1, "description": "CI id of the failed or originating entity."},
+    "direction": {
+      "type": "string",
+      "enum": ["downstream", "upstream", "both"],
+      "default": "downstream",
+      "description": "Propagation direction: downstream = affected side, upstream = cause side."
+    },
+    "max_depth": {"type": "integer", "minimum": 1, "maximum": 8, "default": 4},
+    "max_nodes": {"type": "integer", "minimum": 1, "maximum": 2000, "default": 500},
+    "max_paths": {"type": "integer", "minimum": 1, "maximum": 500, "default": 50},
+    "only_propagating": {"type": "boolean", "default": true, "description": "Skip structural/ownership edges unless false."},
+    "include_structural_start": {"type": "boolean", "default": false, "description": "Expand a failure-domain start over structural membership before propagation."},
+    "as_of": {"type": "string", "description": "Optional RFC3339 time; edges outside validity are ignored."},
+    "confidence_min": {"type": "number", "minimum": 0, "maximum": 1},
+    "include_relation_types": {"type": "array", "items": {"type": "string"}},
+    "exclude_relation_types": {"type": "array", "items": {"type": "string"}},
+    "include_evidence": {"type": "boolean", "default": false},
+    "group_by": {"type": "string", "enum": ["model", "criticality", "business_service"]}
+  },
+  "required": ["start_ci_id"]
+}`)
+
+type impactAnalysisArgs struct {
+	StartCIID              int      `json:"start_ci_id"`
+	Direction              string   `json:"direction"`
+	MaxDepth               int      `json:"max_depth"`
+	MaxNodes               int      `json:"max_nodes"`
+	MaxPaths               int      `json:"max_paths"`
+	OnlyPropagating        *bool    `json:"only_propagating"`
+	IncludeStructuralStart bool     `json:"include_structural_start"`
+	AsOf                   string   `json:"as_of"`
+	ConfidenceMin          *float64 `json:"confidence_min"`
+	IncludeRelationTypes   []string `json:"include_relation_types"`
+	ExcludeRelationTypes   []string `json:"exclude_relation_types"`
+	IncludeEvidence        bool     `json:"include_evidence"`
+	GroupBy                string   `json:"group_by"`
+}
+
+func newImpactAnalysisTool(c *Client) basetool.BaseTool {
+	return &tool{
+		name:        ToolNameImpactAnalysis,
+		description: "Run a bounded, propagation-aware impact analysis from a CMDB CI and return affected CIs with explainable paths and truncation metadata.",
+		whenToUse:   "Use for blast-radius/RCA questions instead of stitching cmdb_relation_graph hops manually; paths carry relation direction, propagation, confidence and evidence.",
+		schema:      impactAnalysisSchema,
+		run: func(ctx context.Context, raw json.RawMessage) (any, error) {
+			var args impactAnalysisArgs
+			if err := json.Unmarshal(raw, &args); err != nil {
+				return nil, fmt.Errorf("cmdb_impact_analysis: bad args: %w", err)
+			}
+			if args.StartCIID <= 0 {
+				return nil, errors.New("cmdb_impact_analysis: start_ci_id is required")
+			}
+			body := map[string]any{"start_ci_id": args.StartCIID}
+			if args.Direction != "" {
+				body["direction"] = args.Direction
+			}
+			if args.MaxDepth > 0 {
+				body["max_depth"] = args.MaxDepth
+			}
+			if args.MaxNodes > 0 {
+				body["max_nodes"] = args.MaxNodes
+			}
+			if args.MaxPaths > 0 {
+				body["max_paths"] = args.MaxPaths
+			}
+			if args.OnlyPropagating != nil {
+				body["only_propagating"] = *args.OnlyPropagating
+			}
+			if args.IncludeStructuralStart {
+				body["include_structural_start"] = true
+			}
+			if strings.TrimSpace(args.AsOf) != "" {
+				body["as_of"] = strings.TrimSpace(args.AsOf)
+			}
+			if args.ConfidenceMin != nil {
+				body["confidence_min"] = *args.ConfidenceMin
+			}
+			if len(args.IncludeRelationTypes) > 0 {
+				body["include_relation_types"] = args.IncludeRelationTypes
+			}
+			if len(args.ExcludeRelationTypes) > 0 {
+				body["exclude_relation_types"] = args.ExcludeRelationTypes
+			}
+			if args.IncludeEvidence {
+				body["include_evidence"] = true
+			}
+			if strings.TrimSpace(args.GroupBy) != "" {
+				body["group_by"] = strings.TrimSpace(args.GroupBy)
+			}
+			data, err := c.Post(ctx, "/impact", body)
+			if err != nil {
+				return nil, err
+			}
+			return json.RawMessage(data), nil
 		},
 	}
 }

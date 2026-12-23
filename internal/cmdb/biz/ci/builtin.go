@@ -56,6 +56,52 @@ const (
 
 	// ModelServiceInstance is the runtime instance layer (Pod/process/container).
 	ModelServiceInstance BuiltinModel = "service_instance"
+
+	// ModelHost is the unified compute-host model: physical servers, virtual
+	// machines and cloud instances share one canonical identity model.
+	ModelHost BuiltinModel = "host"
+
+	// ModelPlatform is the shared platform/management-domain model.
+	ModelPlatform BuiltinModel = "platform"
+
+	// ModelCluster is the cluster/failure-domain model between a platform and
+	// its members.
+	ModelCluster BuiltinModel = "cluster"
+
+	// ModelK8sNode is a Kubernetes worker/control-plane node. It stays a
+	// separate CI and links to its actual host through RUNS_ON.
+	ModelK8sNode BuiltinModel = "k8s_node"
+
+	// ModelK8sWorkload is an optional stable workload object (Deployment,
+	// StatefulSet, DaemonSet, Job, CronJob) between a cluster and Pods.
+	ModelK8sWorkload BuiltinModel = "k8s_workload"
+
+	ModelDatabase     BuiltinModel = "database"
+	ModelCache        BuiltinModel = "cache"
+	ModelMessageQueue BuiltinModel = "message_queue"
+)
+
+// The AIOps host/platform attribute names driven by validation and AIOps
+// queries. Other attributes on these models are ordinary names resolved from
+// the model's effective attribute set.
+const (
+	AttrHostUUID        = "host_uuid"
+	AttrHostKind        = "host_kind"
+	AttrTenancy         = "tenancy"
+	AttrKindEvidenceSrc = "kind_evidence_source"
+	AttrKindObservedAt  = "kind_observed_at"
+	AttrKindConfidence  = "kind_confidence"
+	AttrHypervisorType  = "hypervisor_type"
+	AttrPlatformCode    = "platform_code"
+	AttrPlatformType    = "platform_type"
+	AttrPlatformVendor  = "platform_vendor"
+	AttrClusterCode     = "cluster_code"
+	AttrClusterType     = "cluster_type"
+	AttrNodeUID         = "node_uid"
+	AttrWorkloadUID     = "workload_uid"
+	AttrDatabaseCode    = "database_code"
+	AttrCacheCode       = "cache_code"
+	AttrMQCode          = "mq_code"
 )
 
 // The built-in RACK attributes, by name.
@@ -310,14 +356,34 @@ func DCIMParentOf(name BuiltinModel) (BuiltinModel, bool) {
 type BuiltinAttributeSpec struct {
 	Name string
 
-	// ValueType is a value package code ("0" integer, "2" text, "7" boolean).
-	// It travels as the code rather than as the type because the model
-	// configuration module takes the code, and a translation here would be one
-	// more place the two could disagree.
+	// ValueType is a value package code ("0" integer, "1" float, "2" text,
+	// "3" datetime, "7" boolean). It travels as the code rather than as the
+	// type because the model configuration module takes the code, and a
+	// translation here would be one more place the two could disagree.
 	ValueType string
 
 	IsIndex  bool
 	IsUnique bool
+	IsList   bool
+
+	// Required marks the binding as required for creates. Existing bindings
+	// are never modified: this only shapes a binding the bootstrap creates.
+	Required bool
+
+	// Ownership is the RFC-012 binding ownership policy. Empty leaves the
+	// binding default (curated); a non-empty value is applied only to bindings
+	// this bootstrap creates.
+	Ownership string
+
+	// Choices, when non-empty, create a static choice attribute whose stored
+	// values are the listed Values. Labels are display text only.
+	Choices []BuiltinChoice
+}
+
+// BuiltinChoice is one static choice of a built-in attribute.
+type BuiltinChoice struct {
+	Value string
+	Label string
 }
 
 // BuiltinRelationSpec is one model relation a built-in feature needs.
@@ -368,6 +434,16 @@ const (
 	// pair is application_service -> application_service, a legitimate
 	// many-to-many self-pair.
 	BuiltinCallsRelation = "CALLS"
+
+	// BuiltinRunsOnRelation is the runtime-host word: a VM/cloud host/service
+	// instance runs on a physical host.
+	BuiltinRunsOnRelation = "RUNS_ON"
+
+	// BuiltinDeployedToRelation is the deployment/failure-domain word.
+	BuiltinDeployedToRelation = "DEPLOYED_TO"
+
+	// BuiltinHasMemberRelation is the structural membership word.
+	BuiltinHasMemberRelation = "HAS_MEMBER"
 )
 
 // DCIMBuiltinRelations is the fixed data-centre tree. The rack -> device edge is
@@ -416,9 +492,11 @@ type BuiltinModelSpec struct {
 // configuration module's create path takes a code and translating here would
 // put the same mapping in two packages.
 const (
-	builtinTextType = "2"
-	builtinIntType  = "0"
-	builtinBoolType = "7"
+	builtinTextType     = "2"
+	builtinIntType      = "0"
+	builtinFloatType    = "1"
+	builtinDateTimeType = "3"
+	builtinBoolType     = "7"
 )
 
 // DCIMBuiltinModels is the data-centre tree's models and their attributes.
@@ -600,6 +678,15 @@ func ServiceBuiltinModels() []BuiltinModelSpec {
 				text("name"),
 				text("version"),
 				text("status"),
+				{Name: "source_system", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+				{Name: "observed_at", ValueType: builtinDateTimeType, IsIndex: true, Ownership: "source_owned"},
+				{Name: "lifecycle_status", ValueType: builtinTextType, IsIndex: true, Ownership: "curated", Choices: []BuiltinChoice{
+					{Value: "planned", Label: "规划中"},
+					{Value: "in_use", Label: "使用中"},
+					{Value: "maintenance", Label: "维护中"},
+					{Value: "retired", Label: "已退役"},
+					{Value: "archived", Label: "已归档"},
+				}},
 			},
 		},
 	}
@@ -626,21 +713,339 @@ func ServiceBuiltinRelations() []BuiltinRelationSpec {
 	}
 }
 
+// HostPlatformBuiltinModels is the AIOps core: one host model for physical
+// servers, virtual machines and cloud instances, one platform model for the
+// management/deployment domain, and one cluster model for interposed failure
+// domains.
+//
+// The attribute dictionary is shared, so every model has its own identity
+// attribute (host_uuid, platform_code, cluster_code). Governance attributes
+// are shared by name and kept curated; source facts are source_owned so the
+// Projection API can write them. host_kind/tenancy/classification evidence
+// are source-owned facts classified from platform/cloud evidence.
+func HostPlatformBuiltinModels() []BuiltinModelSpec {
+	text := func(name string, index bool) BuiltinAttributeSpec {
+		return BuiltinAttributeSpec{Name: name, ValueType: builtinTextType, IsIndex: index}
+	}
+	sourceText := func(name string, index bool) BuiltinAttributeSpec {
+		return BuiltinAttributeSpec{Name: name, ValueType: builtinTextType, IsIndex: index, Ownership: "source_owned"}
+	}
+	governance := func() []BuiltinAttributeSpec {
+		return []BuiltinAttributeSpec{
+			{Name: "environment", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
+			{Name: "owner_team", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
+			{Name: "owner", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
+			{Name: "criticality", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
+			{Name: "lifecycle_status", ValueType: builtinTextType, IsIndex: true, Ownership: "curated", Choices: []BuiltinChoice{
+				{Value: "planned", Label: "规划中"},
+				{Value: "in_use", Label: "使用中"},
+				{Value: "maintenance", Label: "维护中"},
+				{Value: "retired", Label: "已退役"},
+				{Value: "archived", Label: "已归档"},
+			}},
+		}
+	}
+	hostAttrs := []BuiltinAttributeSpec{
+		{Name: AttrHostUUID, ValueType: builtinTextType, IsIndex: true, IsUnique: true, Ownership: "system"},
+		text("name", true),
+		{Name: "hostname", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: AttrHostKind, ValueType: builtinTextType, IsIndex: true, Required: true, Ownership: "source_owned", Choices: []BuiltinChoice{
+			{Value: "physical_server", Label: "物理机"},
+			{Value: "virtual_machine", Label: "虚拟机"},
+			{Value: "cloud_instance", Label: "云主机"},
+		}},
+		{Name: AttrTenancy, ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned", Choices: []BuiltinChoice{
+			{Value: "shared", Label: "共享"},
+			{Value: "dedicated_host", Label: "专属宿主机"},
+			{Value: "bare_metal", Label: "裸金属"},
+		}},
+		{Name: AttrKindEvidenceSrc, ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: AttrKindObservedAt, ValueType: builtinDateTimeType, IsIndex: true, Ownership: "source_owned"},
+		{Name: AttrKindConfidence, ValueType: builtinFloatType, IsIndex: false, Ownership: "source_owned"},
+		{Name: "os", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "os_version", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "arch", ValueType: builtinTextType, IsIndex: false, Ownership: "source_owned"},
+		{Name: "kernel_version", ValueType: builtinTextType, IsIndex: false, Ownership: "source_owned"},
+		{Name: "cpu_count", ValueType: builtinIntType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "mem_total_bytes", ValueType: builtinFloatType, IsIndex: false, Ownership: "source_owned"},
+		{Name: "disk_total_bytes", ValueType: builtinFloatType, IsIndex: false, Ownership: "source_owned"},
+		{Name: "ip_addresses", ValueType: builtinTextType, IsIndex: true, IsList: true, Ownership: "source_owned"},
+		{Name: "serial_number", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "vendor", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "model", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "asset_tag", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "idc", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "rack", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "rack_unit_start", ValueType: builtinIntType, IsIndex: false, Ownership: "source_owned"},
+		{Name: "rack_unit_count", ValueType: builtinIntType, IsIndex: false, Ownership: "source_owned"},
+		{Name: AttrHypervisorType, ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned", Choices: []BuiltinChoice{
+			{Value: "kvm", Label: "KVM"},
+			{Value: "vmware", Label: "VMware"},
+			{Value: "hyperv", Label: "Hyper-V"},
+			{Value: "xen", Label: "Xen"},
+			{Value: "hci", Label: "HCI"},
+			{Value: "other", Label: "其他"},
+		}},
+		{Name: "vm_uuid", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "cloud_provider", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "cloud_account", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "region", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "zone", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "instance_type", ValueType: builtinTextType, IsIndex: false, Ownership: "source_owned"},
+		{Name: "instance_id", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "dedicated_host_id", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "source_system", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "observed_at", ValueType: builtinDateTimeType, IsIndex: true, Ownership: "source_owned"},
+	}
+	hostAttrs = append(hostAttrs, governance()...)
+
+	platformAttrs := []BuiltinAttributeSpec{
+		{Name: AttrPlatformCode, ValueType: builtinTextType, IsIndex: true, IsUnique: true, Ownership: "system"},
+		text("name", true),
+		{Name: AttrPlatformType, ValueType: builtinTextType, IsIndex: true, Required: true, Ownership: "source_owned", Choices: []BuiltinChoice{
+			{Value: "bare_metal", Label: "裸金属"},
+			{Value: "virtualization", Label: "虚拟化"},
+			{Value: "hci", Label: "超融合"},
+			{Value: "private_cloud", Label: "私有云"},
+			{Value: "public_cloud", Label: "公有云"},
+			{Value: "other", Label: "其他"},
+		}},
+		{Name: AttrPlatformVendor, ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		sourceText("product", false),
+		sourceText("version", false),
+		sourceText("scope", false),
+		sourceText("tenant", true),
+		sourceText("account", true),
+		sourceText("region", true),
+		sourceText("endpoint", false),
+		sourceText("console_url", false),
+		{Name: "source_system", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "observed_at", ValueType: builtinDateTimeType, IsIndex: true, Ownership: "source_owned"},
+	}
+	platformAttrs = append(platformAttrs, governance()...)
+
+	clusterAttrs := []BuiltinAttributeSpec{
+		{Name: AttrClusterCode, ValueType: builtinTextType, IsIndex: true, IsUnique: true, Ownership: "system"},
+		text("name", true),
+		{Name: AttrClusterType, ValueType: builtinTextType, IsIndex: true, Required: true, Ownership: "source_owned", Choices: []BuiltinChoice{
+			{Value: "virtualization", Label: "虚拟化集群"},
+			{Value: "hci", Label: "超融合集群"},
+			{Value: "kubernetes", Label: "Kubernetes 集群"},
+			{Value: "database", Label: "数据库集群"},
+			{Value: "other", Label: "其他"},
+		}},
+		sourceText("version", false),
+		sourceText("endpoint", false),
+		{Name: "source_system", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "observed_at", ValueType: builtinDateTimeType, IsIndex: true, Ownership: "source_owned"},
+	}
+	clusterAttrs = append(clusterAttrs, governance()...)
+
+	return []BuiltinModelSpec{
+		{Name: string(ModelHost), Alias: "主机", UniqueKey: AttrHostUUID, ShowKey: "name", Attributes: hostAttrs},
+		{Name: string(ModelPlatform), Alias: "平台", UniqueKey: AttrPlatformCode, ShowKey: "name", Attributes: platformAttrs},
+		{Name: string(ModelCluster), Alias: "集群", UniqueKey: AttrClusterCode, ShowKey: "name", Attributes: clusterAttrs},
+	}
+}
+
+// HostPlatformBuiltinRelations is the core AIOps graph within the three
+// models. RUNS_ON is a self-pair (VM/cloud host -> physical host), so
+// AllowSelf and a many-to-many constraint are both required: CMDB's
+// one-to-many rule would force the target physical host to have one source.
+func HostPlatformBuiltinRelations() []BuiltinRelationSpec {
+	// RULING (M0): CMDB's model graph allows only one rule for a model pair
+	// and rejects any opposite-direction pair as a cycle. The AIOps failure
+	// propagation direction therefore owns the pairs:
+	//
+	//	host -> platform  DEPLOYED_TO (members are read as incoming edges)
+	//	host -> cluster   DEPLOYED_TO
+	//	cluster -> platform DEPLOYED_TO
+	//
+	// A reverse platform/cluster --HAS_MEMBER--> host rule cannot coexist with
+	// these propagating edges in the current graph, so physical-node membership
+	// is represented by the same DEPLOYED_TO edge (and reported as reverse
+	// membership by readers). HAS_MEMBER remains for pairs without a reverse
+	// propagating rule.
+	return []BuiltinRelationSpec{
+		{ParentModel: string(ModelHost), ChildModel: string(ModelHost), RelationTypeName: BuiltinRunsOnRelation, Constraint: model.ConstraintMany2Many, AllowSelf: true},
+		{ParentModel: string(ModelHost), ChildModel: string(ModelPlatform), RelationTypeName: BuiltinDeployedToRelation, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelHost), ChildModel: string(ModelCluster), RelationTypeName: BuiltinDeployedToRelation, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelCluster), ChildModel: string(ModelPlatform), RelationTypeName: BuiltinDeployedToRelation, Constraint: model.ConstraintMany2Many},
+	}
+}
+
+// AIOpsCrossBuiltinRelations connects the host/platform/cluster core to the
+// existing DCIM and three-layer service models.
+func AIOpsCrossBuiltinRelations() []BuiltinRelationSpec {
+	return []BuiltinRelationSpec{
+		{ParentModel: string(ModelDCIMRack), ChildModel: string(ModelHost), RelationTypeName: BuiltinLocationRelation, Constraint: model.ConstraintOne2Many},
+		{ParentModel: string(ModelServiceInstance), ChildModel: string(ModelHost), RelationTypeName: BuiltinRunsOnRelation, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelApplicationService), ChildModel: string(ModelPlatform), RelationTypeName: BuiltinDeployedToRelation, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelApplicationService), ChildModel: string(ModelCluster), RelationTypeName: BuiltinDeployedToRelation, Constraint: model.ConstraintMany2Many},
+	}
+}
+
+// K8sBuiltinModels defines the stable Kubernetes node and optional workload
+// CIs. `cluster` (cluster_type=kubernetes) remains the cluster/failure-domain
+// model; k8s_node and k8s_workload never replace host or service_instance.
+func K8sBuiltinModels() []BuiltinModelSpec {
+	text := func(name string, index bool) BuiltinAttributeSpec {
+		return BuiltinAttributeSpec{Name: name, ValueType: builtinTextType, IsIndex: index}
+	}
+	sourceText := func(name string, index bool) BuiltinAttributeSpec {
+		return BuiltinAttributeSpec{Name: name, ValueType: builtinTextType, IsIndex: index, Ownership: "source_owned"}
+	}
+	governance := func() []BuiltinAttributeSpec {
+		return []BuiltinAttributeSpec{
+			{Name: "environment", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
+			{Name: "owner_team", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
+			{Name: "owner", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
+			{Name: "criticality", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
+			{Name: "lifecycle_status", ValueType: builtinTextType, IsIndex: true, Ownership: "curated", Choices: []BuiltinChoice{
+				{Value: "planned", Label: "规划中"},
+				{Value: "in_use", Label: "使用中"},
+				{Value: "maintenance", Label: "维护中"},
+				{Value: "retired", Label: "已退役"},
+				{Value: "archived", Label: "已归档"},
+			}},
+		}
+	}
+	nodeAttrs := []BuiltinAttributeSpec{
+		{Name: AttrNodeUID, ValueType: builtinTextType, IsIndex: true, IsUnique: true, Ownership: "system"},
+		text("name", true),
+		sourceText("kubelet_version", false),
+		{Name: "cpu_capacity_cores", ValueType: builtinFloatType, IsIndex: false, Ownership: "source_owned"},
+		{Name: "memory_capacity_bytes", ValueType: builtinFloatType, IsIndex: false, Ownership: "source_owned"},
+		sourceText("labels", false),
+		{Name: "source_system", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "observed_at", ValueType: builtinDateTimeType, IsIndex: true, Ownership: "source_owned"},
+	}
+	nodeAttrs = append(nodeAttrs, governance()...)
+
+	workloadAttrs := []BuiltinAttributeSpec{
+		{Name: AttrWorkloadUID, ValueType: builtinTextType, IsIndex: true, IsUnique: true, Ownership: "system"},
+		text("name", true),
+		{Name: "workload_kind", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned", Choices: []BuiltinChoice{
+			{Value: "deployment", Label: "Deployment"},
+			{Value: "statefulset", Label: "StatefulSet"},
+			{Value: "daemonset", Label: "DaemonSet"},
+			{Value: "job", Label: "Job"},
+			{Value: "cronjob", Label: "CronJob"},
+			{Value: "other", Label: "其他"},
+		}},
+		sourceText("namespace", true),
+		sourceText("labels", false),
+		{Name: "source_system", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+		{Name: "observed_at", ValueType: builtinDateTimeType, IsIndex: true, Ownership: "source_owned"},
+	}
+	workloadAttrs = append(workloadAttrs, governance()...)
+
+	return []BuiltinModelSpec{
+		{Name: string(ModelK8sNode), Alias: "K8s 节点", UniqueKey: AttrNodeUID, ShowKey: "name", Attributes: nodeAttrs},
+		{Name: string(ModelK8sWorkload), Alias: "K8s 工作负载", UniqueKey: AttrWorkloadUID, ShowKey: "name", Attributes: workloadAttrs},
+	}
+}
+
+// DependencyBuiltinModels defines minimal DB/cache/MQ models. Managed cloud
+// instances are represented here rather than as host CIs.
+func DependencyBuiltinModels() []BuiltinModelSpec {
+	text := func(name string, index bool) BuiltinAttributeSpec {
+		return BuiltinAttributeSpec{Name: name, ValueType: builtinTextType, IsIndex: index}
+	}
+	sourceText := func(name string, index bool) BuiltinAttributeSpec {
+		return BuiltinAttributeSpec{Name: name, ValueType: builtinTextType, IsIndex: index, Ownership: "source_owned"}
+	}
+	base := func(identityAttr, codeAttr string) []BuiltinAttributeSpec {
+		attrs := []BuiltinAttributeSpec{
+			{Name: identityAttr, ValueType: builtinTextType, IsIndex: true, IsUnique: true, Ownership: "system"},
+			text("name", true),
+			sourceText("engine", true),
+			sourceText("version", false),
+			sourceText("instance_id", true),
+			{Name: "source_system", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
+			{Name: "observed_at", ValueType: builtinDateTimeType, IsIndex: true, Ownership: "source_owned"},
+		}
+		_ = codeAttr
+		attrs = append(attrs, []BuiltinAttributeSpec{
+			{Name: "environment", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
+			{Name: "owner_team", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
+			{Name: "owner", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
+			{Name: "criticality", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
+			{Name: "lifecycle_status", ValueType: builtinTextType, IsIndex: true, Ownership: "curated", Choices: []BuiltinChoice{
+				{Value: "planned", Label: "规划中"},
+				{Value: "in_use", Label: "使用中"},
+				{Value: "maintenance", Label: "维护中"},
+				{Value: "retired", Label: "已退役"},
+				{Value: "archived", Label: "已归档"},
+			}},
+		}...)
+		return attrs
+	}
+	return []BuiltinModelSpec{
+		{Name: string(ModelDatabase), Alias: "数据库", UniqueKey: AttrDatabaseCode, ShowKey: "name", Attributes: base(AttrDatabaseCode, "database_code")},
+		{Name: string(ModelCache), Alias: "缓存", UniqueKey: AttrCacheCode, ShowKey: "name", Attributes: base(AttrCacheCode, "cache_code")},
+		{Name: string(ModelMessageQueue), Alias: "消息队列", UniqueKey: AttrMQCode, ShowKey: "name", Attributes: base(AttrMQCode, "mq_code")},
+	}
+}
+
+// K8sBuiltinRelations defines the K8s node/workload graph over cluster,
+// service_instance and host.
+func K8sBuiltinRelations() []BuiltinRelationSpec {
+	// RULING (M4): the model graph rejects cycles, and cluster -> k8s_node
+	// HAS_MEMBER combined with k8s_node -> host RUNS_ON and host -> cluster
+	// DEPLOYED_TO would close one. Use k8s_node -> cluster DEPLOYED_TO (the
+	// same propagation direction as host -> cluster); membership is read as
+	// incoming edges to the cluster.
+	return []BuiltinRelationSpec{
+		{ParentModel: string(ModelK8sNode), ChildModel: string(ModelCluster), RelationTypeName: BuiltinDeployedToRelation, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelK8sNode), ChildModel: string(ModelHost), RelationTypeName: BuiltinRunsOnRelation, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelServiceInstance), ChildModel: string(ModelK8sNode), RelationTypeName: BuiltinRunsOnRelation, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelK8sWorkload), ChildModel: string(ModelCluster), RelationTypeName: BuiltinDeployedToRelation, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelK8sWorkload), ChildModel: string(ModelServiceInstance), RelationTypeName: BuiltinHasInstanceRelation, Constraint: model.ConstraintOne2Many},
+	}
+}
+
+// DependencyBuiltinRelations connects service applications to database/cache/
+// MQ models and those managed services to platform or hosting host.
+func DependencyBuiltinRelations() []BuiltinRelationSpec {
+	const dependsOn = "DEPENDS_ON"
+	const replicatesTo = "REPLICATES_TO"
+	return []BuiltinRelationSpec{
+		{ParentModel: string(ModelApplicationService), ChildModel: string(ModelDatabase), RelationTypeName: dependsOn, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelApplicationService), ChildModel: string(ModelCache), RelationTypeName: dependsOn, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelApplicationService), ChildModel: string(ModelMessageQueue), RelationTypeName: dependsOn, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelDatabase), ChildModel: string(ModelPlatform), RelationTypeName: BuiltinDeployedToRelation, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelCache), ChildModel: string(ModelPlatform), RelationTypeName: BuiltinDeployedToRelation, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelMessageQueue), ChildModel: string(ModelPlatform), RelationTypeName: BuiltinDeployedToRelation, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelDatabase), ChildModel: string(ModelHost), RelationTypeName: BuiltinRunsOnRelation, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelCache), ChildModel: string(ModelHost), RelationTypeName: BuiltinRunsOnRelation, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelMessageQueue), ChildModel: string(ModelHost), RelationTypeName: BuiltinRunsOnRelation, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelDatabase), ChildModel: string(ModelDatabase), RelationTypeName: replicatesTo, Constraint: model.ConstraintMany2Many, AllowSelf: true},
+	}
+}
+
 // AllBuiltinModels is every model the admin bootstrap creates. The explicit
 // endpoint and the CLI command share it so the two cannot drift.
 func AllBuiltinModels() []BuiltinModelSpec {
-	out := make([]BuiltinModelSpec, 0, len(DCIMBuiltinModels())+len(IPAMBuiltinModels())+len(ServiceBuiltinModels()))
+	out := make([]BuiltinModelSpec, 0, len(DCIMBuiltinModels())+len(IPAMBuiltinModels())+len(ServiceBuiltinModels())+len(HostPlatformBuiltinModels())+len(K8sBuiltinModels())+len(DependencyBuiltinModels()))
 	out = append(out, DCIMBuiltinModels()...)
 	out = append(out, IPAMBuiltinModels()...)
 	out = append(out, ServiceBuiltinModels()...)
+	out = append(out, HostPlatformBuiltinModels()...)
+	out = append(out, K8sBuiltinModels()...)
+	out = append(out, DependencyBuiltinModels()...)
 	return out
 }
 
 // AllBuiltinRelations is every model relation the admin bootstrap creates.
 func AllBuiltinRelations() []BuiltinRelationSpec {
-	out := make([]BuiltinRelationSpec, 0, len(DCIMBuiltinRelations())+len(IPAMBuiltinRelations())+len(ServiceBuiltinRelations()))
+	out := make([]BuiltinRelationSpec, 0, len(DCIMBuiltinRelations())+len(IPAMBuiltinRelations())+len(ServiceBuiltinRelations())+len(HostPlatformBuiltinRelations())+len(AIOpsCrossBuiltinRelations())+len(K8sBuiltinRelations())+len(DependencyBuiltinRelations()))
 	out = append(out, DCIMBuiltinRelations()...)
 	out = append(out, IPAMBuiltinRelations()...)
 	out = append(out, ServiceBuiltinRelations()...)
+	out = append(out, HostPlatformBuiltinRelations()...)
+	out = append(out, AIOpsCrossBuiltinRelations()...)
+	out = append(out, K8sBuiltinRelations()...)
+	out = append(out, DependencyBuiltinRelations()...)
 	return out
 }

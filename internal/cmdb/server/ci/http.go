@@ -50,6 +50,8 @@ func NewHandler(uc *cibiz.Usecase) *Handler { return &Handler{uc: uc} }
 //	PUT    /v1/cmdb/instances                  (any authed) — create-or-replace
 //	PUT    /v1/cmdb/instances/{id}             (any authed) — update
 //	DELETE /v1/cmdb/instances/{id}             (any authed) — delete
+//	POST   /v1/cmdb/impact                      (any authed) — bounded impact analysis
+//	GET    /v1/cmdb/quality                     (any authed) — read-only data-quality report
 //
 // THE WRITES ARE NOT ADMIN-GATED, unlike the model-configuration ones, and the
 // distinction is the product's: editing a MODEL changes the vocabulary everyone
@@ -63,6 +65,8 @@ func (h *Handler) Register(r chi.Router) {
 	h.registerDCIM(r)
 	h.registerIPAM(r)
 	h.registerImport(r)
+	h.registerImpact(r)
+	h.registerQuality(r)
 	r.Get("/v1/cmdb/ci-types/{ref}/instances", h.listInstances)
 	r.Get("/v1/cmdb/instances/{id}", h.getInstance)
 	r.Get("/v1/cmdb/instances/{id}/files", h.getInstanceFiles)

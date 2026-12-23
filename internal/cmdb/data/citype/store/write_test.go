@@ -11,6 +11,7 @@ import (
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
+	valuemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
@@ -25,7 +26,7 @@ func newWriteRepo(t *testing.T) (*Repo, *gorm.DB) {
 	if err := Migrate(db); err != nil {
 		t.Fatalf("migrate model tables: %v", err)
 	}
-	if err := db.AutoMigrate(&cimodel.CI{}, &cimodel.TypeHistory{}); err != nil {
+	if err := db.AutoMigrate(&cimodel.CI{}, &cimodel.TypeHistory{}, &valuemodel.ChoiceInt{}, &valuemodel.ChoiceFloat{}, &valuemodel.ChoiceText{}); err != nil {
 		t.Fatalf("migrate ci tables: %v", err)
 	}
 	return NewRepo(db), db

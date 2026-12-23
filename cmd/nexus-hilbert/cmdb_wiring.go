@@ -20,5 +20,9 @@ func newCMDBClient(cfg *config.Config, signer *auth.Signer, log *slog.Logger) *c
 	if cfg == nil || signer == nil {
 		return nil
 	}
-	return cmdb.New(cfg.CMDB.APIURL, cmdb.NewSignerMinter(signer, cmdbCallerTokenTTL), nil, log)
+	client := cmdb.New(cfg.CMDB.APIURL, cmdb.NewSignerMinter(signer, cmdbCallerTokenTTL), nil, log)
+	if client != nil && cfg.CMDB.ServiceReadEnabled {
+		client = client.WithServiceIdentity(cmdb.NewServiceSignerMinter(signer, cmdbCallerTokenTTL))
+	}
+	return client
 }
