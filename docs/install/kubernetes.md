@@ -521,6 +521,52 @@ helm upgrade --install nexus-hilbert deploy/kubernetes/nexus-hilbert \
 
 `mysql.enabled=false` 时必须设置 `database.host` 或 `secrets.databaseDSN`，否则模板渲染会失败。原生清单如需改用外部数据库，删除 `mysql.yaml`、更新 `kustomization.yaml`，并在 Secret 中修改 `NEXUS_HILBERT_DB_DSN` 后，将 `manager.yaml` / `cmdb.yaml` 的 `NEXUS_HILBERT_DB_DIALECT` 一并确认。注意数据库连接预算：manager 默认 `NEXUS_HILBERT_DB_MAX_OPEN_CONNS=50`、CMDB 默认 `20`，需计入所有 manager/CMDB 副本及其他客户端，低于 MySQL `max_connections` 并留有余量。可分别通过 `manager.env` 和 `cmdb.env` 覆盖连接池参数。
 
+### 访问内置 MySQL
+
+内置 MySQL Service 为 `nexus-hilbert-mysql`（ClusterIP，3306 端口），默认位于 `cgzair-aiops` 命名空间，仅集群内可达。以下三种方式都不会把数据库暴露到集群外，适合临时排查；不要为 MySQL 配置公网 Ingress。账号密码来自 `nexus-hilbert-secrets` Secret 中的 `MYSQL_USER`、`MYSQL_PASSWORD`、`MYSQL_ROOT_PASSWORD`、`MYSQL_DATABASE`（键含义见[密钥](#密钥)），操作时避免把密码写入日志或命令行历史。
+
+**方式一：端口转发到本地。** 适合使用本机 MySQL 客户端连接：
+
+```bash
+kubectl -n cgzair-aiops port-forward svc/nexus-hilbert-mysql 3306:3306
+```
+
+另开终端读取密码并连接：
+
+```bash
+DB_PASS=$(kubectl -n cgzair-aiops get secret nexus-hilbert-secrets \
+  -o jsonpath='{.data.MYSQL_PASSWORD}' | base64 -d)
+mysql -h 127.0.0.1 -P 3306 -u nexus_hilbert -p"$DB_PASS" nexus_hilbert
+
+# root 账号按需使用
+ROOT_PASS=$(kubectl -n cgzair-aiops get secret nexus-hilbert-secrets \
+  -o jsonpath='{.data.MYSQL_ROOT_PASSWORD}' | base64 -d)
+mysql -h 127.0.0.1 -P 3306 -uroot -p"$ROOT_PASS"
+```
+
+`kubectl port-forward` 只监听本机回环地址，命令退出即断开。
+
+**方式二：exec 进 MySQL Pod。** 适合无需在本机安装客户端的场景，密码已注入 Pod 环境变量：
+
+```bash
+kubectl -n cgzair-aiops exec -it deploy/nexus-hilbert-mysql -- \
+  sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
+
+# root 账号按需使用
+kubectl -n cgzair-aiops exec -it deploy/nexus-hilbert-mysql -- \
+  sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"'
+```
+
+**方式三：集群内临时客户端 Pod。** 适合验证集群内连通性或从集群网络访问数据库：
+
+```bash
+kubectl -n cgzair-aiops run mysql-client --rm -it --restart=Never --image=mysql:8.0 -- sh
+# 进入 Pod 后：
+mysql -h nexus-hilbert-mysql -P 3306 -u nexus_hilbert -p nexus_hilbert
+```
+
+若设置了 `mysql.enabled=false` 并使用外部数据库，则不存在上述 Service，直接使用 `database.host` 指向的外部地址和凭据连接。Helm release 名不是默认的 `nexus-hilbert` 时，Service、Deployment 与 Secret 名称以实际 `<fullname>` 前缀为准。若需让固定运维机长期访问，应单独创建 `NodePort` 或 `LoadBalancer` Service 并限制来源 IP，不要修改现有 ClusterIP Service。
+
 ## 存储与持久化
 
 默认启用的 PVC：
