@@ -59,6 +59,7 @@ export function ExportMenu<T>({
   rows,
   disabled = false,
   fetchAll,
+  fetchPage,
   totalCount,
   selectedCount,
   fetchSelected,
@@ -72,6 +73,8 @@ export function ExportMenu<T>({
   disabled?: boolean;
   /** Loads the whole current query for the 全部 scope. */
   fetchAll?: () => T[] | Promise<T[]>;
+  /** Loads the current page through the server export path when provided. */
+  fetchPage?: () => T[] | Promise<T[]>;
   /** The current query's match count, for the 全部 label. */
   totalCount?: number;
   /** The checked-row count, for the 已选 label. */
@@ -102,7 +105,8 @@ export function ExportMenu<T>({
     setBusy(true);
     try {
       let data = rows;
-      if (scope === 'all' && fetchAll) data = await fetchAll();
+      if (scope === 'page' && fetchPage) data = await fetchPage();
+      else if (scope === 'all' && fetchAll) data = await fetchAll();
       else if (scope === 'selected') data = fetchSelected ? await fetchSelected() : [];
       if (data.length === 0) {
         toast.error(tr('没有可导出的数据', 'There is nothing to export'));

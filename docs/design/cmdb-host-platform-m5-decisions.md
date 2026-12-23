@@ -217,7 +217,7 @@ GET /v1/topology/shadow-reconciliation
   - 可观测性：新增固定标签指标 `nexus_hilbert_cmdb_acl_decisions_total{mode,action,result}`、`nexus_hilbert_cmdb_acl_policy_version`、`nexus_hilbert_cmdb_audit_write_errors_total`（启动时由 `WithACLMetrics` 注册，不含 user/email/CI/model 标签）；
   - `shadow` 只记录 would-deny 日志而不改变响应；`off` 短路不做额外读取；评估错误在 `shadow` 下记录并允许，在 `enforce` 下 fail-closed；
 - 新增配置 `NEXUS_HILBERT_CMDB_ACL_MODE=off|shadow|enforce`（默认 `off`），已暴露到 Compose/Helm/原生清单和 `.env.example`；
-- 尚未实施：IPAM/DCIM/OperationLog 等其余前端导出菜单迁移到服务端导出接口（搜索页与实例页的全部/已选范围已改用服务端导出，当前页范围仍用本地已授权行）、DCIM 房间机柜列表与 IPAM 统计计数按逐项结果重算、`policy_change` 之外的审计策略；搜索/影响面/导入行级过滤目前在 `enforce` 下才生效；租户隔离实现见 5.12；需在 P2/P3 后续继续。
+- 尚未实施：IPAM/DCIM/OperationLog 等其余前端导出菜单迁移到服务端导出接口（搜索页与实例页的全部/当前页/已选范围已改用服务端导出）、DCIM 房间机柜列表与 IPAM 统计计数按逐项结果重算、`policy_change` 之外的审计策略；搜索/影响面/导入行级过滤目前在 `enforce` 下才生效；租户隔离实现见 5.12；需在 P2/P3 后续继续。
 
 ### 5.11 敏感字段分级基础
 

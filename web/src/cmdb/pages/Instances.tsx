@@ -1111,6 +1111,29 @@ export default function InstancesPage() {
     });
   }, [selected, model?.alias, model?.name]);
 
+  const fetchPageForExport = useCallback(async (): Promise<Instance[]> => {
+    const ids = visibleRows
+      .map((row) => Number(row.ci_id))
+      .filter((id) => Number.isSafeInteger(id) && id > 0);
+    if (ids.length === 0) return [];
+    const found = new Map<number, Instance>();
+    for (let offset = 0; offset < ids.length; offset += EXPORT_PAGE_SIZE) {
+      const chunk = ids.slice(offset, offset + EXPORT_PAGE_SIZE);
+      const got = await exportInstances({
+        q: `_id:(${chunk.join(';')})`,
+        max_rows: chunk.length,
+        file_name: model?.alias || model?.name || 'cmdb-instances',
+      });
+      for (const item of (got.rows ?? []).map(searchRowToInstance)) {
+        found.set(item.ci_id, item);
+      }
+    }
+    return ids.flatMap((id) => {
+      const row = found.get(id);
+      return row ? [row] : [];
+    });
+  }, [visibleRows, model?.alias, model?.name]);
+
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
       <WorkspaceBar
@@ -1521,6 +1544,7 @@ export default function InstancesPage() {
                         totalCount={filtering ? undefined : numFound}
                         selectedCount={selectedCount}
                         fetchAll={fetchAllForExport}
+                        fetchPage={fetchPageForExport}
                         fetchSelected={fetchSelectedForExport}
                         disabled={loading || exportColumns.length === 0}
                       />

@@ -564,6 +564,17 @@ export default function SearchPage() {
     return got.rows;
   };
 
+  const fetchPageRows = async (): Promise<SearchRow[]> => {
+    const ids = rows.map((row) => row._id).filter((id) => Number.isSafeInteger(id) && id > 0);
+    if (ids.length === 0) return [];
+    const got = await exportInstances({
+      q: `_id:(${ids.join(';')})`,
+      max_rows: ids.length,
+      file_name: 'cmdb-resource-search',
+    });
+    return got.rows;
+  };
+
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
       <PageHeader
@@ -774,6 +785,7 @@ export default function SearchPage() {
                   rows={rows}
                   totalCount={total}
                   fetchAll={fetchAllRows}
+                  fetchPage={fetchPageRows}
                   scopes={['page', 'all']}
                   disabled={rows.length === 0}
                   label={tr('导出', 'Export')}
