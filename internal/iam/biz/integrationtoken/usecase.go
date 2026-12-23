@@ -164,7 +164,7 @@ func (u *Usecase) Create(ctx context.Context, ownerID uint64, audience string, i
 	if err != nil {
 		return Token{}, "", err
 	}
-	row := &model.IntegrationToken{PublicID: hex.EncodeToString(public[:]), OwnerUserID: ownerID, Name: in.Name, SecretHash: digest[:], Audience: audience, ScopesJSON: string(encodedScopes), ExpiresAt: in.ExpiresAt}
+	row := &model.IntegrationToken{PublicID: hex.EncodeToString(public[:]), OwnerUserID: ownerID, TenantID: tenantctx.ID(ctx), Name: in.Name, SecretHash: digest[:], Audience: audience, ScopesJSON: string(encodedScopes), ExpiresAt: in.ExpiresAt}
 	if u.audit == nil {
 		return Token{}, "", errs.ErrNotWiredYet
 	}
@@ -353,5 +353,9 @@ func (u *Usecase) validate(ctx context.Context, row *model.IntegrationToken, aud
 			return integrationauth.Identity{}, errs.ErrUnauthorized
 		}
 	}
-	return integrationauth.Identity{TokenID: row.PublicID, Owner: tenantctx.Tenant{UserID: owner.ID, Email: owner.Email, Role: owner.Role, IsSuperuser: true}, Scopes: token.Scopes}, nil
+	tenantID := tenantctx.NormalizeID(row.TenantID)
+	if tenantID == "" {
+		return integrationauth.Identity{}, errs.ErrUnauthorized
+	}
+	return integrationauth.Identity{TokenID: row.PublicID, Owner: tenantctx.Tenant{UserID: owner.ID, Email: owner.Email, Role: owner.Role, IsSuperuser: true, TenantID: tenantID}, Scopes: token.Scopes}, nil
 }

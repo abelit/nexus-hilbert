@@ -201,6 +201,10 @@ func (h *ExchangeHandler) exchange(w http.ResponseWriter, r *http.Request) {
 	}
 	h.throttle.recordSuccess(in.AccessKey)
 
+	tenantID := tenantctx.NormalizeID(identity.Owner.TenantID)
+	if tenantID == "" {
+		tenantID = tenantctx.DefaultTenantID
+	}
 	claims := auth.Claims{
 		UserID:      identity.Owner.UserID,
 		Email:       identity.Owner.Email,
@@ -209,7 +213,7 @@ func (h *ExchangeHandler) exchange(w http.ResponseWriter, r *http.Request) {
 		Kind:        "api",
 		Scopes:      identity.Scopes,
 		TokenID:     identity.TokenID,
-		TenantID:    tenantctx.DefaultTenantID,
+		TenantID:    tenantID,
 	}
 	token, err := h.signer.SignAccess(claims)
 	if err != nil {

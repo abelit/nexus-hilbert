@@ -19,6 +19,8 @@ import (
 type ViewGroup struct {
 	cmdbmodel.Base
 
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_topology_view_groups_tenant_id"`
+
 	Name  string `gorm:"column:name;size:64;index:idx_c_topology_view_groups_name"`
 	Order int    `gorm:"column:order;not null;default:0"`
 }
@@ -28,6 +30,8 @@ func (ViewGroup) TableName() string { return "c_topology_view_groups" }
 // View is one saved topology view (c_topology_views).
 type View struct {
 	cmdbmodel.Base
+
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_topology_views_tenant_id"`
 
 	Name string `gorm:"column:name;size:64;index:idx_c_topology_views_name"`
 

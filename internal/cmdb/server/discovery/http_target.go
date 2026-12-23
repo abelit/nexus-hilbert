@@ -118,6 +118,9 @@ func decodeTarget(r *http.Request) (discoverybiz.TargetInput, error) {
 // --- targets ---
 
 func (h *Handler) listTargets(w http.ResponseWriter, r *http.Request) {
+	if !h.authorizeModelRef(w, r, chi.URLParam(r, "ref"), cibiz.ACLActionRead, "discovery_list_targets") {
+		return
+	}
 	got, err := h.uc.ListTargets(r.Context(), chi.URLParam(r, "ref"))
 	if err != nil {
 		writeErr(w, err)
@@ -137,10 +140,16 @@ func (h *Handler) getTarget(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	if !h.authorizeModelID(w, r, got.TypeID, cibiz.ACLActionRead, "discovery_get_target") {
+		return
+	}
 	writeJSON(w, http.StatusOK, got)
 }
 
 func (h *Handler) createTarget(w http.ResponseWriter, r *http.Request) {
+	if !h.authorizeModelRef(w, r, chi.URLParam(r, "ref"), cibiz.ACLActionWrite, "discovery_create_target") {
+		return
+	}
 	in, err := decodeTarget(r)
 	if err != nil {
 		writeErr(w, err)
@@ -165,6 +174,14 @@ func (h *Handler) updateTarget(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	existing, err := h.uc.GetTarget(r.Context(), id)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	if !h.authorizeModelID(w, r, existing.TypeID, cibiz.ACLActionWrite, "discovery_update_target") {
+		return
+	}
 	in, err := decodeTarget(r)
 	if err != nil {
 		writeErr(w, err)
@@ -187,6 +204,14 @@ func (h *Handler) deleteTarget(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r, "id")
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	existing, err := h.uc.GetTarget(r.Context(), id)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	if !h.authorizeModelID(w, r, existing.TypeID, cibiz.ACLActionDelete, "discovery_delete_target") {
 		return
 	}
 	actor, err := actorOf(r)
@@ -219,6 +244,9 @@ func (h *Handler) testTarget(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) discoverableAttributes(w http.ResponseWriter, r *http.Request) {
+	if !h.authorizeModelRef(w, r, chi.URLParam(r, "ref"), cibiz.ACLActionRead, "discovery_discoverableAttributes") {
+		return
+	}
 	got, err := h.uc.ADAttributes(r.Context(), chi.URLParam(r, "ref"))
 	if err != nil {
 		writeErr(w, err)
@@ -230,6 +258,9 @@ func (h *Handler) discoverableAttributes(w http.ResponseWriter, r *http.Request)
 // --- relations ---
 
 func (h *Handler) listTargetRelations(w http.ResponseWriter, r *http.Request) {
+	if !h.authorizeModelRef(w, r, chi.URLParam(r, "ref"), cibiz.ACLActionRead, "discovery_listTargetRelations") {
+		return
+	}
 	got, err := h.uc.ListTargetRelations(r.Context(), chi.URLParam(r, "ref"))
 	if err != nil {
 		writeErr(w, err)
@@ -248,6 +279,9 @@ type relationListBody struct {
 }
 
 func (h *Handler) replaceTargetRelations(w http.ResponseWriter, r *http.Request) {
+	if !h.authorizeModelRef(w, r, chi.URLParam(r, "ref"), cibiz.ACLActionWrite, "discovery_replace_target_relations") {
+		return
+	}
 	var body relationListBody
 	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, maxBody))
 	dec.UseNumber()

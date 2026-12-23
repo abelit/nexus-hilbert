@@ -23,7 +23,14 @@ type ciTypeLister interface {
 // keep the pre-ACL search behavior; shadow callers record would-deny at the
 // HTTP decision point.
 func (u *Usecase) SearchAuthorized(ctx context.Context, subject ACLSubject, req SearchRequest) (*SearchPage, error) {
-	return u.searchWithACLAction(ctx, subject, req, []string{ACLActionSearch})
+	page, err := u.searchWithACLAction(ctx, subject, req, []string{ACLActionSearch})
+	if err != nil {
+		return nil, err
+	}
+	if err := u.redactSearchHits(ctx, subject, page); err != nil {
+		return nil, err
+	}
+	return page, nil
 }
 
 // searchWithACLAction applies one or more ACL actions (for example search and

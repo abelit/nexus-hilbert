@@ -12,6 +12,7 @@ import (
 
 	topologybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/topology"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 func newTestDB(t *testing.T) *gorm.DB {
@@ -130,5 +131,28 @@ func TestOrderingAndAssignment(t *testing.T) {
 		if view.GroupID == nil || *view.GroupID != a.ID {
 			t.Fatalf("view %d was not assigned: %+v", view.ID, view.GroupID)
 		}
+	}
+}
+
+func TestTopologyViewsAreTenantIsolated(t *testing.T) {
+	repo := newRepo(t)
+	ctxA := tenantctx.With(context.Background(), tenantctx.Tenant{TenantID: "tenant-a"})
+	ctxB := tenantctx.With(context.Background(), tenantctx.Tenant{TenantID: "tenant-b"})
+	if _, err := repo.CreateGroup(ctxA, "网络"); err != nil {
+		t.Fatalf("create group A: %v", err)
+	}
+	rowsA, err := repo.ListGroups(ctxA)
+	if err != nil || len(rowsA) != 1 || rowsA[0].TenantID != "tenant-a" {
+		t.Fatalf("tenant A groups = %+v err=%v", rowsA, err)
+	}
+	rowsB, err := repo.ListGroups(ctxB)
+	if err != nil || len(rowsB) != 0 {
+		t.Fatalf("tenant B groups = %+v err=%v", rowsB, err)
+	}
+	if _, err := repo.CreateGroup(ctxB, "网络"); err != nil {
+		t.Fatalf("create group B: %v", err)
+	}
+	if rowsB, err := repo.ListGroups(ctxB); err != nil || len(rowsB) != 1 || rowsB[0].TenantID != "tenant-b" {
+		t.Fatalf("tenant B groups after create = %+v err=%v", rowsB, err)
 	}
 }

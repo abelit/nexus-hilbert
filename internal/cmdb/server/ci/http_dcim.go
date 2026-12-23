@@ -63,7 +63,8 @@ func (h *Handler) registerDCIM(r chi.Router) {
 // --- the tree ---
 
 func (h *Handler) dcimTree(w http.ResponseWriter, r *http.Request) {
-	got, err := h.uc.DCIMTree(r.Context())
+	t, _ := tenantctx.From(r.Context())
+	got, err := h.uc.DCIMTreeAuthorized(r.Context(), aclSubjectForRequest(r, t))
 	if err != nil {
 		writeErr(w, err)
 		return

@@ -68,7 +68,8 @@ func (h *Handler) registerIPAM(r chi.Router) {
 }
 
 func (h *Handler) ipamTree(w http.ResponseWriter, r *http.Request) {
-	got, err := h.uc.IPAMTree(r.Context())
+	t, _ := tenantctx.From(r.Context())
+	got, err := h.uc.IPAMTreeAuthorized(r.Context(), aclSubjectForRequest(r, t))
 	if err != nil {
 		writeErr(w, err)
 		return
@@ -469,7 +470,8 @@ func (h *Handler) ipamAddresses(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
-	got, err := h.uc.ListSubnetAddresses(r.Context(), model.ID(subnetID), page, size)
+	t, _ := tenantctx.From(r.Context())
+	got, err := h.uc.ListSubnetAddressesAuthorized(r.Context(), aclSubjectForRequest(r, t), model.ID(subnetID), page, size)
 	if err != nil {
 		writeErr(w, err)
 		return

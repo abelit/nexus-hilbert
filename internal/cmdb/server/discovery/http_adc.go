@@ -166,6 +166,18 @@ func (h *Handler) acceptPool(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	entry, err := h.uc.GetPool(r.Context(), id)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	if entry.CIID != nil && *entry.CIID > 0 {
+		if !h.authorizeCIAccess(w, r, *entry.CIID, cibiz.ACLActionWrite, "discovery_accept_pool") {
+			return
+		}
+	} else if !h.authorizeModelID(w, r, entry.TypeID, cibiz.ACLActionWrite, "discovery_accept_pool") {
+		return
+	}
 	actor, err := actorOf(r)
 	if err != nil {
 		writeErr(w, err)

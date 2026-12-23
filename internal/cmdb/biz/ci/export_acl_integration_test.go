@@ -185,3 +185,85 @@ func TestExportAuthorizedRedactsFieldsAndAppliesACL(t *testing.T) {
 		}
 	}
 }
+
+func TestReadAuthorizedRedactsSensitiveAndSecretFields(t *testing.T) {
+	ctx := context.Background()
+	uc := newExportUsecase(t, cibiz.ACLModeEnforce)
+	user := cibiz.ACLSubject{UserID: 8, Role: "user", TenantID: "default"}
+	admin := cibiz.ACLSubject{UserID: 7, Role: "admin", TenantID: "default"}
+
+	page, err := uc.ListByTypeAuthorized(ctx, user, "host", 1, 10, nil, cibiz.RetKeyName)
+	if err != nil || len(page.Items) != 2 {
+		t.Fatalf("user list = %+v err=%v", page, err)
+	}
+	for _, item := range page.Items {
+		if _, ok := item.Values["api_token"]; ok {
+			t.Fatalf("secret leaked in list: %+v", item.Values)
+		}
+		if _, ok := item.Values["owner_email"]; ok {
+			t.Fatalf("sensitive leaked in list: %+v", item.Values)
+		}
+	}
+	page, err = uc.ListByTypeAuthorized(ctx, admin, "host", 1, 10, nil, cibiz.RetKeyName)
+	if err != nil || len(page.Items) != 2 {
+		t.Fatalf("admin list = %+v err=%v", page, err)
+	}
+	for _, item := range page.Items {
+		if _, ok := item.Values["api_token"]; ok {
+			t.Fatalf("secret leaked to admin list: %+v", item.Values)
+		}
+		if item.Values["owner_email"] == nil {
+			t.Fatalf("admin list missing sensitive field: %+v", item.Values)
+		}
+	}
+	userGet, err := uc.GetAuthorized(ctx, user, 101, nil, cibiz.RetKeyName)
+	if err != nil {
+		t.Fatalf("user get: %v", err)
+	}
+	if _, ok := userGet.Values["owner_email"]; ok {
+		t.Fatalf("sensitive leaked in get: %+v", userGet.Values)
+	}
+	if _, ok := userGet.Values["api_token"]; ok {
+		t.Fatalf("secret leaked in get: %+v", userGet.Values)
+	}
+	// Explicit read_sensitive opens the named CI only.
+	if _, _, err := uc.UpsertACLPolicy(ctx, cibiz.ACLPolicy{
+		SubjectType: cibiz.ACLSubjectUser, SubjectID: "8",
+		ResourceType: cibiz.ACLResourceCI, ResourceID: 101,
+		Action: cibiz.ACLActionReadSensitive, Effect: cibiz.ACLEffectAllow,
+	}, cibiz.AccessAuditEvent{ActorUserID: 7}); err != nil {
+		t.Fatal(err)
+	}
+	userGet, err = uc.GetAuthorized(ctx, user, 101, nil, cibiz.RetKeyName)
+	if err != nil || userGet.Values["owner_email"] == nil {
+		t.Fatalf("allowed sensitive get = %+v err=%v", userGet, err)
+	}
+	userGet, err = uc.GetAuthorized(ctx, user, 102, nil, cibiz.RetKeyName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := userGet.Values["owner_email"]; ok {
+		t.Fatalf("other CI sensitive leaked: %+v", userGet.Values)
+	}
+	// Search uses the same redaction.
+	search, err := uc.SearchAuthorized(ctx, user, cibiz.SearchRequest{Page: 1, Count: 10, RetKey: cibiz.RetKeyName})
+	if err != nil || len(search.Hits) != 2 {
+		t.Fatalf("search = %+v err=%v", search, err)
+	}
+	for _, hit := range search.Hits {
+		if _, ok := hit.Values["api_token"]; ok {
+			t.Fatalf("secret leaked in search: %+v", hit.Values)
+		}
+		if hit.ID == 102 {
+			if _, ok := hit.Values["owner_email"]; ok {
+				t.Fatalf("sensitive leaked in search: %+v", hit.Values)
+			}
+		}
+	}
+	// Shadow mode preserves fields while logging would-deny.
+	shadow := newExportUsecase(t, cibiz.ACLModeShadow)
+	shadowGet, err := shadow.GetAuthorized(ctx, user, 101, nil, cibiz.RetKeyName)
+	if err != nil || shadowGet.Values["owner_email"] == nil {
+		t.Fatalf("shadow get = %+v err=%v", shadowGet, err)
+	}
+}

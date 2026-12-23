@@ -7,6 +7,7 @@ type IntegrationToken struct {
 	ID          uint64     `gorm:"primaryKey;autoIncrement" json:"-"`
 	PublicID    string     `gorm:"size:32;not null;uniqueIndex" json:"public_id"`
 	OwnerUserID uint64     `gorm:"not null;index" json:"-"`
+	TenantID    string     `gorm:"column:tenant_id;size:64;not null;default:'default';index" json:"-"`
 	Name        string     `gorm:"size:128;not null" json:"name"`
 	SecretHash  []byte     `gorm:"size:32;not null" json:"-"`
 	Audience    string     `gorm:"size:32;not null" json:"-"`

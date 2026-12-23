@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/glebarez/sqlite"
 	biz "github.com/abelit/nexus-hilbert/internal/iam/biz/integrationtoken"
 	store "github.com/abelit/nexus-hilbert/internal/iam/data/integrationtoken"
 	users "github.com/abelit/nexus-hilbert/internal/iam/data/user/sqlite"
@@ -17,6 +16,8 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/auditctx"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
+	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 )
@@ -250,4 +251,19 @@ func TestAudienceIsolationAndLastUsed(t *testing.T) {
 	require.NoError(t, f.uc.Delete(f.ctx, f.user.ID, integrationauth.AudienceAPI, item.PublicID))
 	_, err = f.uc.AuthenticateKey(f.ctx, "ak_"+item.PublicID, secret, integrationauth.AudienceAPI)
 	require.ErrorIs(t, err, errs.ErrUnauthorized)
+}
+
+func TestTokenBindsCreatingTenant(t *testing.T) {
+	f := newFixture(t)
+	ctx := tenantctx.With(f.ctx, tenantctx.Tenant{UserID: f.user.ID, TenantID: "org:7"})
+	token, secret, err := f.uc.Create(ctx, f.user.ID, integrationauth.AudienceAPI, biz.CreateInput{
+		Name: "org key", Scopes: []string{"cmdb:read"},
+	})
+	require.NoError(t, err)
+	row, err := f.repo.Get(f.ctx, token.PublicID)
+	require.NoError(t, err)
+	require.Equal(t, "org:7", row.TenantID)
+	identity, err := f.uc.AuthenticateKey(f.ctx, "ak_"+token.PublicID, secret, integrationauth.AudienceAPI)
+	require.NoError(t, err)
+	require.Equal(t, "org:7", identity.Owner.TenantID)
 }

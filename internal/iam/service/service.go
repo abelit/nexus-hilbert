@@ -98,6 +98,12 @@ func (s *Service) validateTenant(ctx context.Context, user *model.User, tenantID
 	if !strings.HasPrefix(tenantID, "org:") {
 		return fmt.Errorf("%w: unsupported tenant %q", errs.ErrInvalid, tenantID)
 	}
+	// A superuser (or legacy admin promoted to superuser) may explicitly select
+	// any org tenant for cross-tenant administration; the claim and subsequent
+	// CMDB audit rows carry the selected tenant.
+	if user.IsSuperuser || user.Role == model.RoleAdmin {
+		return nil
+	}
 	rawID := strings.TrimPrefix(tenantID, "org:")
 	orgID, err := strconv.ParseUint(rawID, 10, 64)
 	if err != nil || orgID == 0 {

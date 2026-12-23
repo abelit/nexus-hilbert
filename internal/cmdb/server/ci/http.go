@@ -403,11 +403,12 @@ func (h *Handler) listInstances(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var got *cibiz.InstancePage
+	subject := aclSubjectForRequest(r, t)
 	if q.Get("include_files") == "1" || q.Get("include_files") == "true" {
-		got, err = h.uc.ListByTypeWithFiles(r.Context(), chi.URLParam(r, "ref"), page, size,
+		got, err = h.uc.ListByTypeWithFilesAuthorized(r.Context(), subject, chi.URLParam(r, "ref"), page, size,
 			splitList(q.Get("fields")), cibiz.RetKey(q.Get("ret_key")))
 	} else {
-		got, err = h.uc.ListByType(r.Context(), chi.URLParam(r, "ref"), page, size,
+		got, err = h.uc.ListByTypeAuthorized(r.Context(), subject, chi.URLParam(r, "ref"), page, size,
 			splitList(q.Get("fields")), cibiz.RetKey(q.Get("ret_key")))
 	}
 	if err != nil {
@@ -448,7 +449,7 @@ func (h *Handler) getInstance(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	got, err := h.uc.Get(r.Context(), id, splitList(q.Get("fields")), cibiz.RetKey(q.Get("ret_key")))
+	got, err := h.uc.GetAuthorized(r.Context(), aclSubjectForRequest(r, t), id, splitList(q.Get("fields")), cibiz.RetKey(q.Get("ret_key")))
 	if err != nil {
 		writeErr(w, err)
 		return

@@ -12,6 +12,7 @@ import (
 	topologybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/topology"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	topologymodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/topology"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 )
 
 // Repo implements the topology store.
@@ -20,14 +21,18 @@ type Repo struct {
 }
 
 // NewRepo builds the repository.
-func NewRepo(db *gorm.DB) *Repo { return &Repo{db: db} }
+func NewRepo(db *gorm.DB) *Repo { return &Repo{db: dbx.EnsureTenantScope(db)} }
 
 // Migrate registers the topology tables.
 func Migrate(db *gorm.DB) error {
 	if db == nil {
 		return errors.New("cmdb topology store: nil db")
 	}
-	return db.AutoMigrate(&topologymodel.ViewGroup{}, &topologymodel.View{})
+	if err := db.AutoMigrate(&topologymodel.ViewGroup{}, &topologymodel.View{}); err != nil {
+		return err
+	}
+	dbx.EnsureTenantScope(db)
+	return nil
 }
 
 // --- groups ---
