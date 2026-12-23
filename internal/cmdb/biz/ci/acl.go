@@ -266,6 +266,73 @@ func normalizeACLPolicy(in ACLPolicy, actor model.ID) (ACLPolicy, error) {
 	return in, nil
 }
 
+// validateACLResourceExists enforces the RFC-013 rule that allow policies name
+// a live resource while deny policies may be pre-created before the resource
+// exists (useful for grayscale rollout). A model or global wildcard (id 0) has
+// no single row to look up.
+func (u *Usecase) validateACLResourceExists(ctx context.Context, policy ACLPolicy) error {
+	if policy.Effect != ACLEffectAllow || policy.ResourceID == 0 {
+		return nil
+	}
+	switch policy.ResourceType {
+	case ACLResourceGlobal:
+		return nil
+	case ACLResourceModel:
+		if u.types == nil {
+			return errs.ErrNotWiredYet
+		}
+		set, err := u.types.ResolveForCI(ctx, strconv.FormatUint(uint64(policy.ResourceID), 10))
+		if err != nil {
+			return err
+		}
+		if set == nil {
+			return fmt.Errorf("%w: acl model resource %d does not exist", errs.ErrInvalid, policy.ResourceID)
+		}
+	case ACLResourceCI:
+		if u.repo == nil {
+			return errs.ErrNotWiredYet
+		}
+		ci, err := u.repo.LoadCI(ctx, policy.ResourceID)
+		if err != nil {
+			return err
+		}
+		if ci == nil {
+			return fmt.Errorf("%w: acl ci resource %d does not exist", errs.ErrInvalid, policy.ResourceID)
+		}
+	case ACLResourceRelation:
+		if u.repo == nil {
+			return errs.ErrNotWiredYet
+		}
+		repo, ok := u.repo.(RelationRepo)
+		if !ok {
+			return errs.ErrNotWiredYet
+		}
+		rel, err := repo.LoadRelation(ctx, policy.ResourceID)
+		if err != nil {
+			return err
+		}
+		if rel == nil {
+			return fmt.Errorf("%w: acl relation resource %d does not exist", errs.ErrInvalid, policy.ResourceID)
+		}
+	case ACLResourceAttribute:
+		if u.repo == nil {
+			return errs.ErrNotWiredYet
+		}
+		repo, ok := u.repo.(QueryRepo)
+		if !ok {
+			return errs.ErrNotWiredYet
+		}
+		attrs, err := repo.QueryAttributes(ctx, []string{strconv.FormatUint(uint64(policy.ResourceID), 10)})
+		if err != nil {
+			return err
+		}
+		if len(attrs) == 0 {
+			return fmt.Errorf("%w: acl attribute resource %d does not exist", errs.ErrInvalid, policy.ResourceID)
+		}
+	}
+	return nil
+}
+
 func normalizeACLPolicyAudit(event AccessAuditEvent, actor model.ID, reasonCode string, detail map[string]any) AccessAuditEvent {
 	event.Action = AccessAuditActionPolicyChange
 	event.ResourceType = ACLResourceGlobal
@@ -314,6 +381,9 @@ func (u *Usecase) UpsertACLPolicy(ctx context.Context, policy ACLPolicy, audit A
 	}
 	policy, err := normalizeACLPolicy(policy, audit.ActorUserID)
 	if err != nil {
+		return nil, 0, err
+	}
+	if err := u.validateACLResourceExists(ctx, policy); err != nil {
 		return nil, 0, err
 	}
 	audit = normalizeACLPolicyAudit(audit, policy.CreatedBy, "acl_policy_upsert", map[string]any{

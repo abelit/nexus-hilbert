@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
@@ -39,6 +41,12 @@ func (r *aclFakeRepo) DeleteACLPolicy(_ context.Context, id model.ID, audit Acce
 	return true, r.version, nil
 }
 func (r *aclFakeRepo) ACLPolicyVersion(context.Context) (model.ID, error) { return r.version, nil }
+
+func (r *aclFakeRepo) LoadCI(_ context.Context, id model.ID) (*cimodel.CI, error) {
+	ci := cimodel.CI{TypeID: 1}
+	ci.ID = id
+	return &ci, nil
+}
 
 func TestEvaluateACLModesAndDefaultMatrix(t *testing.T) {
 	user := ACLSubject{UserID: 8, Role: "user", TenantID: "default"}
@@ -207,5 +215,29 @@ func TestACLCacheReusesPoliciesUntilVersionChanges(t *testing.T) {
 	}
 	if repo.listCalls != 3 {
 		t.Fatalf("policy list calls = %d, want 3 (local write invalidates cache)", repo.listCalls)
+	}
+}
+
+func TestACLPolicyAllowValidatesModelResource(t *testing.T) {
+	repo := &aclFakeRepo{version: 1}
+	resolver := &resolverStub{ct: citypemodel.CIType{Base: model.Base{ID: 1}, Name: "host"}}
+	uc := NewUsecase(repo, resolver, nil)
+	audit := AccessAuditEvent{ActorUserID: 7}
+	policy := ACLPolicy{
+		SubjectType: ACLSubjectRole, SubjectID: "viewer",
+		ResourceType: ACLResourceModel, ResourceID: 1,
+		Action: ACLActionWrite, Effect: ACLEffectAllow,
+	}
+	if _, _, err := uc.UpsertACLPolicy(context.Background(), policy, audit); err != nil {
+		t.Fatalf("allow on existing model: %v", err)
+	}
+	policy.ResourceID = 2
+	if _, _, err := uc.UpsertACLPolicy(context.Background(), policy, audit); !errors.Is(err, errs.ErrInvalid) {
+		t.Fatalf("allow on missing model error = %v, want ErrInvalid", err)
+	}
+	// A wildcard model allow (id 0) has no single row to check.
+	policy.ResourceID = 0
+	if _, _, err := uc.UpsertACLPolicy(context.Background(), policy, audit); err != nil {
+		t.Fatalf("allow wildcard model: %v", err)
 	}
 }

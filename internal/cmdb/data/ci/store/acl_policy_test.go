@@ -2,10 +2,13 @@ package store
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func TestACLPolicyCRUDVersionAndAudit(t *testing.T) {
@@ -65,5 +68,40 @@ func TestACLPolicyCRUDVersionAndAudit(t *testing.T) {
 	}
 	if deleted, _, err := repo.DeleteACLPolicy(ctx, saved.ID, audit); err != nil || deleted {
 		t.Fatalf("second delete deleted=%v err=%v", deleted, err)
+	}
+}
+
+func TestACLPolicyAllowRequiresExistingResource(t *testing.T) {
+	db := newTestDB(t)
+	if err := Migrate(db); err != nil {
+		t.Fatalf("Migrate: %v", err)
+	}
+	repo := NewRepo(db)
+	uc := cibiz.NewUsecase(repo, nil, nil)
+	ctx := context.Background()
+	audit := cibiz.AccessAuditEvent{ActorUserID: 7}
+	missing := cibiz.ACLPolicy{
+		SubjectType: cibiz.ACLSubjectUser, SubjectID: "8",
+		ResourceType: cibiz.ACLResourceCI, ResourceID: 999,
+		Action: cibiz.ACLActionRead, Effect: cibiz.ACLEffectAllow,
+	}
+	if _, _, err := uc.UpsertACLPolicy(ctx, missing, audit); !errors.Is(err, errs.ErrInvalid) {
+		t.Fatalf("allow on missing CI error = %v, want ErrInvalid", err)
+	}
+	// A deny may be pre-created for a resource that does not exist yet.
+	missing.Effect = cibiz.ACLEffectDeny
+	if _, _, err := uc.UpsertACLPolicy(ctx, missing, audit); err != nil {
+		t.Fatalf("deny on missing CI: %v", err)
+	}
+	ci := cimodel.CI{TypeID: 1, PropsJSON: "{}"}
+	if err := db.Create(&ci).Error; err != nil {
+		t.Fatal(err)
+	}
+	allow := missing
+	allow.Effect = cibiz.ACLEffectAllow
+	allow.ResourceID = ci.ID
+	allow.SubjectID = "9"
+	if _, _, err := uc.UpsertACLPolicy(ctx, allow, audit); err != nil {
+		t.Fatalf("allow on existing CI: %v", err)
 	}
 }

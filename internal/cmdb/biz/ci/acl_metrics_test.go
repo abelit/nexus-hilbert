@@ -63,7 +63,7 @@ func TestACLMetricsRecordDecisionsVersionAndAuditErrors(t *testing.T) {
 	// A policy write advances the exported version immediately.
 	if _, version, err := uc.UpsertACLPolicy(ctx, ACLPolicy{
 		SubjectType: ACLSubjectRole, SubjectID: "viewer",
-		ResourceType: ACLResourceModel, ResourceID: 1,
+		ResourceType: ACLResourceCI, ResourceID: 42,
 		Action: ACLActionWrite, Effect: ACLEffectAllow,
 	}, AccessAuditEvent{ActorUserID: 7}); err != nil || version != 5 {
 		t.Fatalf("upsert version = %d, err = %v", version, err)

@@ -198,7 +198,7 @@ GET /v1/topology/shadow-reconciliation
 - 新增表 `c_acl_policies`（策略）和 `c_acl_policy_versions`（append-only 版本标记），由 CI Migrate 创建；
 - 新增策略模型/决策引擎 [acl.go](../../internal/cmdb/biz/ci/acl.go)：
   - 主体 `user/role/tenant/token`，资源 `global/model/ci/relation/attribute`，动作覆盖 read/search/impact/write/delete/export/password_read/read_sensitive/manage_schema/manage_acl/audit_read/resolve_identity/link_identity/projection_write；
-  - 显式 `deny` 优先于 `allow`，无策略时使用默认角色/scope 矩阵；superuser 绕过；
+  - 显式 `deny` 优先于 `allow`，无策略时使用默认角色/scope 矩阵；superuser 绕过；`allow` 策略写入时校验资源存在性（模型/CI/关系/属性；模型/全局 id 0 通配除外），`deny` 允许预创建；
   - CI/attribute 可通过 `ModelID` 继承模型级规则，模型 `resource_id=0` 为模型通配；
   - 模式 `off`（默认兼容）、`shadow`（评估并记录 would-deny，不拒绝）、`enforce`（已接入入口拒绝）；
 - 新增策略管理 API（admin-only，策略变更、版本号递增和 `policy_change` 审计在同一事务）：
