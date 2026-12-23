@@ -32,7 +32,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: connector
-          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-infra-connector:86759b06"
+          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-infra-connector:a1b76bf0"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
