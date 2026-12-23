@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
@@ -18,30 +19,9 @@ func (r *Repo) RecordAccessAudit(ctx context.Context, event cibiz.AccessAuditEve
 	if r.db == nil {
 		return nil, errNilDB
 	}
-	detailJSON := ""
-	if event.Detail != nil {
-		raw, err := json.Marshal(event.Detail)
-		if err != nil {
-			return nil, fmt.Errorf("cmdb access audit: encode detail: %w", err)
-		}
-		detailJSON = string(raw)
-	}
-	row := cimodel.AccessAudit{
-		OccurredAt:   event.OccurredAt,
-		TenantID:     event.TenantID,
-		RequestID:    event.RequestID,
-		TraceID:      event.TraceID,
-		ActorUserID:  event.ActorUserID,
-		ActorEmail:   event.ActorEmail,
-		TokenID:      event.TokenID,
-		Action:       event.Action,
-		ResourceType: event.ResourceType,
-		ResourceID:   event.ResourceID,
-		AttributeID:  event.AttributeID,
-		Sensitivity:  event.Sensitivity,
-		Result:       event.Result,
-		ReasonCode:   event.ReasonCode,
-		DetailJSON:   detailJSON,
+	row, err := accessAuditRow(event)
+	if err != nil {
+		return nil, err
 	}
 	if err := r.db.WithContext(ctx).Create(&row).Error; err != nil {
 		return nil, fmt.Errorf("cmdb access audit: save: %w", err)
@@ -105,6 +85,34 @@ func (r *Repo) ListAccessAudits(ctx context.Context, filter cibiz.AccessAuditFil
 		out = append(out, event)
 	}
 	return out, total, nil
+}
+
+func accessAuditRow(event cibiz.AccessAuditEvent) (cimodel.AccessAudit, error) {
+	detailJSON := ""
+	if event.Detail != nil {
+		raw, err := json.Marshal(event.Detail)
+		if err != nil {
+			return cimodel.AccessAudit{}, fmt.Errorf("cmdb access audit: encode detail: %w", err)
+		}
+		detailJSON = string(raw)
+	}
+	occurred := event.OccurredAt
+	if occurred.IsZero() {
+		occurred = time.Now().UTC()
+	}
+	tenant := event.TenantID
+	if tenant == "" {
+		tenant = cibiz.DefaultAccessAuditTenantID
+	}
+	return cimodel.AccessAudit{
+		OccurredAt: occurred, TenantID: tenant,
+		RequestID: event.RequestID, TraceID: event.TraceID,
+		ActorUserID: event.ActorUserID, ActorEmail: event.ActorEmail, TokenID: event.TokenID,
+		Action: event.Action, ResourceType: event.ResourceType,
+		ResourceID: event.ResourceID, AttributeID: event.AttributeID,
+		Sensitivity: event.Sensitivity, Result: event.Result,
+		ReasonCode: event.ReasonCode, DetailJSON: detailJSON,
+	}, nil
 }
 
 func accessAuditEventFromRow(row cimodel.AccessAudit) (cibiz.AccessAuditEvent, error) {

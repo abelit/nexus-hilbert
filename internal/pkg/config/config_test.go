@@ -495,6 +495,29 @@ func TestLoadCMDBQualityIntervals(t *testing.T) {
 	}
 }
 
+func TestLoadCMDBACLMode(t *testing.T) {
+	t.Setenv("NEXUS_HILBERT_CMDB_ACL_MODE", "")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.CMDBACL.Mode != "off" {
+		t.Fatalf("default ACL mode = %q, want off", cfg.CMDBACL.Mode)
+	}
+	for _, tc := range []struct{ raw, want string }{
+		{"shadow", "shadow"}, {" ENFORCE ", "enforce"}, {"off", "off"}, {"bogus", "off"}, {"0", "off"},
+	} {
+		t.Setenv("NEXUS_HILBERT_CMDB_ACL_MODE", tc.raw)
+		cfg, err := Load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.CMDBACL.Mode != tc.want {
+			t.Errorf("mode %q = %q, want %q", tc.raw, cfg.CMDBACL.Mode, tc.want)
+		}
+	}
+}
+
 func TestEnvHelpersReadNewPrefix(t *testing.T) {
 	t.Setenv("NEXUS_HILBERT_CONFIG_STR", "new")
 	if got := getEnv("NEXUS_HILBERT_CONFIG_STR", "def"); got != "new" {

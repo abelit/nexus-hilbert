@@ -21,6 +21,7 @@ const (
 	AccessAuditActionReadSensitive = "read_sensitive"
 	AccessAuditActionExport        = "export"
 	AccessAuditActionAuditRead     = "audit_read"
+	AccessAuditActionPolicyChange  = "policy_change"
 	AccessAuditActionDeny          = "deny"
 
 	AccessAuditResultAllow = "allow"

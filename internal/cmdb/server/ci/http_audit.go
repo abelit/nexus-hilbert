@@ -120,15 +120,26 @@ func passwordAuditDetail(r *http.Request, attr string) map[string]any {
 // recordAccessAudit appends one audit row from the HTTP boundary. It never
 // writes secret values; callers decide whether an error is fail-closed (secret
 // reveal) or best-effort (denial logging).
+func accessAuditBase(r *http.Request, t tenantctx.Tenant) cibiz.AccessAuditEvent {
+	return cibiz.AccessAuditEvent{
+		RequestID:   auditString(r.Header.Get("X-Request-ID"), 128),
+		TraceID:     requestTraceID(r),
+		TenantID:    cibiz.DefaultAccessAuditTenantID,
+		ActorUserID: auditActorID(t),
+		ActorEmail:  t.Email,
+	}
+}
+
 func (h *Handler) recordAccessAudit(r *http.Request, t tenantctx.Tenant, event cibiz.AccessAuditEvent) error {
 	if h.uc == nil {
 		return errs.ErrNotWiredYet
 	}
-	event.RequestID = auditString(r.Header.Get("X-Request-ID"), 128)
-	event.TraceID = requestTraceID(r)
-	event.TenantID = cibiz.DefaultAccessAuditTenantID
-	event.ActorUserID = auditActorID(t)
-	event.ActorEmail = t.Email
+	base := accessAuditBase(r, t)
+	event.RequestID = base.RequestID
+	event.TraceID = base.TraceID
+	event.TenantID = base.TenantID
+	event.ActorUserID = base.ActorUserID
+	event.ActorEmail = base.ActorEmail
 	_, err := h.uc.RecordAccessAudit(r.Context(), event)
 	return err
 }

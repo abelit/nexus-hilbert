@@ -131,6 +131,7 @@ config:
     filePreviewInternalURL: ""
     qualityMonitorInterval: "5m"
     qualitySnapshotInterval: "0"
+    aclMode: "off"
   # Optional nginx data-plane upstreams (host:port). Leave empty to omit the
   # corresponding routes from the web ConfigMap.
   ingest:

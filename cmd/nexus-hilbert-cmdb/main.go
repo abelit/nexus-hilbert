@@ -588,6 +588,8 @@ func main() {
 		DefaultMaxFileSizeMB:    cfg.FileStorage.MaxFileSizeMB,
 		SignerSecret:            cfg.JWT.Secret,
 	})
+	qualityUC.WithACLMode(cibiz.NormalizeACLMode(cfg.CMDBACL.Mode))
+	log.Info("cmdb access control mode", slog.String("acl_mode", string(qualityUC.ACLMode())))
 	signer := auth.NewSigner(cfg.JWT.Secret, cfg.JWT.AccessTTL, cfg.JWT.RefreshTTL)
 	apiMux := newRouter(db, signer, handlers, version, log)
 

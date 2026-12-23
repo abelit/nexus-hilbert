@@ -54,6 +54,7 @@ var managerMachineWrites = map[string]bool{
 // advertised machine surface even though their catalog scope is cmdb:read.
 var cmdbMachineReadDeniedPrefixes = []string{
 	"/v1/cmdb/audit/access",
+	"/v1/cmdb/acl/",
 }
 
 // cmdbMachineWrites is the reviewed write surface for CMDB machine tokens. It

@@ -69,6 +69,7 @@ type Config struct {
 	Skills         SkillsConfig
 	FileStorage    CMDBFileStorageConfig
 	CMDBQuality    CMDBQualityConfig
+	CMDBACL        CMDBACLConfig
 	CMDB           CMDBConfig
 	YidaForms      YidaFormsConfig
 }
@@ -142,6 +143,14 @@ type CMDBFileStorageConfig struct {
 type CMDBQualityConfig struct {
 	MonitorInterval  time.Duration
 	SnapshotInterval time.Duration
+}
+
+// CMDBACLConfig controls RFC-013 access control. Mode is off (default, current
+// compatibility), shadow (evaluate and log/audit would-deny but allow), or
+// enforce (deny decisions at wired entry points). env:
+// NEXUS_HILBERT_CMDB_ACL_MODE.
+type CMDBACLConfig struct {
+	Mode string
 }
 
 // ExternalMCPConfig controls the independent PAT-authenticated integration.
@@ -609,6 +618,9 @@ func Load() (*Config, error) {
 			MonitorInterval:  getEnvDuration("NEXUS_HILBERT_CMDB_QUALITY_MONITOR_INTERVAL", 5*time.Minute),
 			SnapshotInterval: getEnvDuration("NEXUS_HILBERT_CMDB_QUALITY_SNAPSHOT_INTERVAL", 0),
 		},
+		CMDBACL: CMDBACLConfig{
+			Mode: normalizeCMDBACLMode(getEnv("NEXUS_HILBERT_CMDB_ACL_MODE", "off")),
+		},
 		FileStorage: CMDBFileStorageConfig{
 			LocalDir:           getEnv("NEXUS_HILBERT_CMDB_FILE_DIR", "/var/lib/nexus-hilbert/cmdb-files"),
 			Backend:            getEnv("NEXUS_HILBERT_CMDB_FILE_BACKEND", "local"),
@@ -866,4 +878,15 @@ func getEnvFloat(key string, def float64) float64 {
 
 func getEnvDuration(key string, def time.Duration) time.Duration {
 	return envcompat.Duration(envcompat.Suffix(key), def)
+}
+
+func normalizeCMDBACLMode(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "shadow":
+		return "shadow"
+	case "enforce":
+		return "enforce"
+	default:
+		return "off"
+	}
 }

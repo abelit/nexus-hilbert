@@ -1,7 +1,7 @@
 # CMDB 主机/平台/AIOps M5 实施记录（数据质量、双拓扑与治理基础）
 
 日期：2026-12-24
-状态：大部分实施（M5.1 数据质量/查询优化/映射契约；M5.2 服务身份/身份关联/趋势快照/阈值发现/schema 兼容检查/影子对账/影响面缓存与基准/敏感字段分级/质量看板前端/质量指标与告警规则/定时快照/RFC-013 P1 访问审计基础）；模型与 CI 级 ACL、多租户隔离、导出/敏感字段完整授权和双拓扑自动写入仍待后续
+状态：大部分实施（M5.1 数据质量/查询优化/映射契约；M5.2 服务身份/身份关联/趋势快照/阈值发现/schema 兼容检查/影子对账/影响面缓存与基准/敏感字段分级/质量看板前端/质量指标与告警规则/定时快照/RFC-013 P1 访问审计基础/RFC-013 P2 ACL 策略与敏感入口 shadow/enforce 基础）；全局入口 ACL 接入、多租户隔离、导出授权和双拓扑自动写入仍待后续
 关联：[主机、平台与 AIOps 拓扑模型设计](cmdb-host-platform-model.md)、[M0 契约决策](cmdb-host-platform-m0-decisions.md)、[M3 实施记录](cmdb-host-platform-m3-decisions.md)、[M4 实施记录](cmdb-host-platform-m4-decisions.md)
 
 ## 1. 数据质量报告
@@ -192,7 +192,24 @@ GET /v1/topology/shadow-reconciliation
 - 新增 admin-only 查询接口 `GET /v1/cmdb/audit/access`（支持 from/to/actor_user_id/action/resource_type/resource_id/tenant_id/limit，默认 50、上限 200，返回 `{items,total}`）；已登记到 API catalog，但从 `cmdbMachineReadDeniedPrefixes` 排除，机器 token 不可查询审计；
 - 暂未实施：ACL 策略表/决策引擎、`read_sensitive`/`export` 字段授权与导出审计、服务端导出入口、租户 claim/`tenant_id` 行隔离、审计保留清理任务；等待 RFC-013 Q1–Q5 评审后进入 P1 剩余与 P2/P3。
 
-### 5.10 敏感字段分级基础
+### 5.10 RFC-013 P2 ACL 策略基础（部分实施）
+
+- 新增表 `c_acl_policies`（策略）和 `c_acl_policy_versions`（append-only 版本标记），由 CI Migrate 创建；
+- 新增策略模型/决策引擎 [acl.go](../../internal/cmdb/biz/ci/acl.go)：
+  - 主体 `user/role/tenant/token`，资源 `global/model/ci/relation/attribute`，动作覆盖 read/search/impact/write/delete/export/password_read/read_sensitive/manage_schema/manage_acl/audit_read/resolve_identity/link_identity/projection_write；
+  - 显式 `deny` 优先于 `allow`，无策略时使用默认角色/scope 矩阵；superuser 绕过；
+  - CI/attribute 可通过 `ModelID` 继承模型级规则，模型 `resource_id=0` 为模型通配；
+  - 模式 `off`（默认兼容）、`shadow`（评估并记录 would-deny，不拒绝）、`enforce`（已接入入口拒绝）；
+- 新增策略管理 API（admin-only，策略变更、版本号递增和 `policy_change` 审计在同一事务）：
+  - `GET /v1/cmdb/acl/policies`（过滤 subject/resource/action/effect，返回 items/total/version）；
+  - `POST /v1/cmdb/acl/policies`（幂等 upsert，按 subject/resource/action/effect 自然键）；
+  - `DELETE /v1/cmdb/acl/policies/{id}`（软删除）；
+  - 已登记 API catalog，并从 `cmdbMachineReadDeniedPrefixes` 排除 `/v1/cmdb/acl/`，机器 token 不可管理策略；
+- 已接入的强制执行入口：`GET /v1/cmdb/instances/{id}/files` 的 `read_sensitive` 和密码显式读取的 `password_read`；`enforce` 下默认 `user` 不能读文件属性值，`admin` 允许，可用显式 `allow`/`deny` 覆盖；`shadow` 只记录 would-deny 日志而不改变响应；
+- 新增配置 `NEXUS_HILBERT_CMDB_ACL_MODE=off|shadow|enforce`（默认 `off`），已暴露到 Compose/Helm/原生清单和 `.env.example`；
+- 尚未实施：所有业务入口（实例列表/详情/搜索/关系/影响面/质量/导入/发现/Projection）的统一 ACL 接入、策略缓存与按版本失效、租户 scope 行过滤、导出授权与保留清理、`policy_change` 之外的审计策略；需在 P2 后续继续。
+
+### 5.11 敏感字段分级基础
 
 - 属性视图（`GET /v1/cmdb/ci-types/{ref}/attributes` 等返回的 `Attribute`）新增 `sensitivity` 字段，取值 `public` / `internal` / `sensitive` / `secret`；
 - 派生规则：password/link/file 固定 `secret`；可显式用 `option.sensitivity` 覆盖（合法等级内）；computed/reference 默认 `sensitive`；名称含 password/secret/token/credential/key 等默认 `secret`，含 ip/mac/serial/uuid/owner/contact/email/phone/hostname 默认 `internal`；其余 `public`；
@@ -200,7 +217,7 @@ GET /v1/topology/shadow-reconciliation
 
 ## 6. 后续 M5.2 剩余项与边界
 
-- **模型级/CI 级 ACL 与多租户隔离**：设计草案已形成 [RFC-013](../rfc/RFC-013-cmdb-access-control-multitenancy.md)，其中 P1 访问审计基础已部分实施（见 5.9）；ACL 策略引擎、完整敏感/导出授权和租户隔离代码尚未实施。当前 CMDB 仍以认证 + 角色（admin/普通用户）和模型级 schema 权限为主，`tenantctx` 仅表示调用者身份，绝大多数表没有 `tenant_id`；需按 RFC-013 评审 Q1–Q5 后分阶段实现，不能以局部过滤冒充多租户。
+- **模型级/CI 级 ACL 与多租户隔离**：设计草案已形成 [RFC-013](../rfc/RFC-013-cmdb-access-control-multitenancy.md)，其中 P1 访问审计基础和 P2 ACL 策略/敏感入口基础已部分实施（见 5.9–5.10）；全局入口 ACL 接入、导出授权和租户隔离代码尚未实施。当前 CMDB 仍以认证 + 角色（admin/普通用户）和模型级 schema 权限为主，`tenantctx` 仅表示调用者身份，绝大多数表没有 `tenant_id`；需按 RFC-013 评审 Q1–Q5 后分阶段实现，不能以局部过滤冒充多租户。
 - **敏感字段访问审计与审批**：只实现了敏感字段分级元数据和既有秘密字段读取日志；统一的敏感字段读取审计表、审批流和导出审计仍待后续。
 - **质量快照保留与多副本调度**：自动快照已实现；`c_quality_snapshots` 暂无自动清理/保留策略，多个副本同时启用会重复记录，尚需按部署规模补充保留与单写者约束。
 - **双拓扑自动维护/自动写入**：影子对账与切换门槛已实现，但自动把 manager node 写入 CMDB 外部身份未启用；仍需服务身份写权限、审批/审计与回滚方案。
@@ -214,6 +231,7 @@ GET /v1/topology/shadow-reconciliation
 - `internal/cmdb/biz/ci/quality_findings_test.go`：阈值发现、默认值、参数校验；
 - `internal/cmdb/biz/ci/quality_monitor_test.go`：指标/比例计算、初始与周期快照、快照失败计数、评估失败保留上次成功、禁用/仅快照配置与 Run 取消；
 - `internal/cmdb/data/ci/store/access_audit_test.go`、`internal/cmdb/biz/ci/access_audit_test.go`、`internal/cmdb/server/ci/http_audit_test.go`：访问审计持久化/过滤、输入校验、密码/文件权限审计 allow/deny、审计详情不泄漏秘密、查询接口 admin 门禁与参数校验；
+- `internal/cmdb/biz/ci/acl_test.go`、`internal/cmdb/data/ci/store/acl_policy_test.go`、`internal/cmdb/server/ci/http_acl_test.go`：ACL 模式/默认矩阵/显式 deny 优先/模型继承、策略校验、策略与版本/审计事务、admin 策略 API 门禁、`enforce` 下文件属性读取默认拒绝与显式策略覆盖；
 - `internal/pkg/config/config_test.go`：质量监控/快照间隔默认值与覆盖；
 - `deploy/install/prometheus-rules.yml` 与 `deploy/kubernetes/nexus-hilbert/files/prometheus-rules.yml`：新增 6 条 CMDB 质量告警规则并保持两份一致；
 - `internal/cmdb/data/citype/store/compat_test.go`：空库不兼容、bootstrap 后兼容、缺失 choice 值报错；

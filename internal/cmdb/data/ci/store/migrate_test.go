@@ -59,8 +59,8 @@ func TestMigrateCreatesTheCMDBTableSet(t *testing.T) {
 		// RFC-012 infrastructure projection: external identity map and the
 		// projection batch/item ledger.
 		"c_ci_external_identities", "c_ci_projection_batches", "c_ci_projection_items",
-		// RFC-013 P1 sensitive access audit.
-		"c_access_audits",
+		// RFC-013 P1/P2 access audit and ACL policy tables.
+		"c_access_audits", "c_acl_policies", "c_acl_policy_versions",
 	}
 	for _, table := range want {
 		if !db.Migrator().HasTable(table) {

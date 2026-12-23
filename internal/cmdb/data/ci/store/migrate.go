@@ -69,6 +69,9 @@ func Migrate(db *gorm.DB) error {
 		&cimodel.QualitySnapshot{},
 		// RFC-013 P1 access audit (append-only; sensitive reads/denials).
 		&cimodel.AccessAudit{},
+		// RFC-013 P2 access-control policies and version markers.
+		&cimodel.ACLPolicy{},
+		&cimodel.ACLPolicyVersion{},
 		// RFC-012 infrastructure projection: the external identity map and the
 		// append-only batch/item ledger.
 		&projectionmodel.ExternalIdentity{},

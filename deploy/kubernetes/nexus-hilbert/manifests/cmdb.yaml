@@ -55,6 +55,8 @@ spec:
               value: "5m"
             - name: NEXUS_HILBERT_CMDB_QUALITY_SNAPSHOT_INTERVAL
               value: "0"
+            - name: NEXUS_HILBERT_CMDB_ACL_MODE
+              value: "off"
             - name: NEXUS_HILBERT_DB_DIALECT
               value: "mysql"
             - name: NEXUS_HILBERT_DB_MAX_IDLE_CONNS

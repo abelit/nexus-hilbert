@@ -106,6 +106,9 @@ type Usecase struct {
 	// made every timestamp assertion a range check.
 	Now func() time.Time
 
+	// RFC-013 access-control mode; off preserves pre-ACL behavior.
+	aclMode ACLMode
+
 	// Bound cross-request cache for repeated impact queries. Every CI/relation
 	// write invalidates it; entries also expire after impactCacheTTL.
 	impactCacheMu  sync.Mutex

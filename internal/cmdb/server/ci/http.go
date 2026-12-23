@@ -53,6 +53,7 @@ func NewHandler(uc *cibiz.Usecase) *Handler { return &Handler{uc: uc} }
 //	POST   /v1/cmdb/impact                      (any authed) — bounded impact analysis
 //	GET    /v1/cmdb/quality                     (any authed) — read-only data-quality report
 //	GET    /v1/cmdb/audit/access                (admin) — append-only sensitive access audit
+//	GET/POST/DELETE /v1/cmdb/acl/policies       (admin) — RFC-013 ACL policy management
 //
 // THE WRITES ARE NOT ADMIN-GATED, unlike the model-configuration ones, and the
 // distinction is the product's: editing a MODEL changes the vocabulary everyone
@@ -69,6 +70,7 @@ func (h *Handler) Register(r chi.Router) {
 	h.registerImpact(r)
 	h.registerQuality(r)
 	h.registerAudit(r)
+	h.registerACL(r)
 	r.Get("/v1/cmdb/ci-types/{ref}/instances", h.listInstances)
 	r.Get("/v1/cmdb/instances/{id}", h.getInstance)
 	r.Get("/v1/cmdb/instances/{id}/files", h.getInstanceFiles)
@@ -427,6 +429,9 @@ func (h *Handler) getInstanceFiles(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	if !h.authorizeSensitive(w, r, t, id, cibiz.ACLActionReadSensitive, map[string]any{"endpoint": "file_values"}) {
+		return
+	}
 	values, err := h.uc.FileValues(r.Context(), id)
 	if err != nil {
 		writeErr(w, err)
@@ -486,6 +491,9 @@ func (h *Handler) getInstancePassword(w http.ResponseWriter, r *http.Request) {
 	attr := strings.TrimSpace(chi.URLParam(r, "attr"))
 	if attr == "" {
 		writeErr(w, errs.ErrInvalid)
+		return
+	}
+	if !h.authorizeSensitive(w, r, t, id, cibiz.ACLActionPasswordRead, passwordAuditDetail(r, attr)) {
 		return
 	}
 	if !(t.IsSuperuser || t.Role == "admin") {

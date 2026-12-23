@@ -1,3 +1,4 @@
+DELETE /v1/cmdb/acl/policies/{id}
 DELETE /v1/cmdb/attributes/{id}
 DELETE /v1/cmdb/ci-relations/{first}/{second}
 DELETE /v1/cmdb/ci-relations/{id}
@@ -28,6 +29,7 @@ DELETE /v1/cmdb/preferences/service-trees/{id}
 DELETE /v1/cmdb/relation-types/{id}
 DELETE /v1/cmdb/topology-views/groups/{id}
 DELETE /v1/cmdb/topology-views/{id}
+GET /v1/cmdb/acl/policies
 GET /v1/cmdb/attributes
 GET /v1/cmdb/attributes/{ref}
 GET /v1/cmdb/audit/access
@@ -122,6 +124,7 @@ GET /v1/cmdb/topology-views/type-relations/{ref}
 GET /v1/cmdb/topology-views/{id}
 GET /v1/cmdb/topology-views/{id}/graph
 HEAD /v1/cmdb/ci/files
+POST /v1/cmdb/acl/policies
 POST /v1/cmdb/attributes
 POST /v1/cmdb/ci-relations/batch
 POST /v1/cmdb/ci-relations/path/s
