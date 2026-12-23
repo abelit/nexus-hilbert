@@ -7,6 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	discoverybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
@@ -37,18 +38,20 @@ import (
 // one route that would benefit from the ACL this port does not have; it is
 // recorded as a gap rather than invented as a role check.
 func (h *Handler) registerADC(r chi.Router) {
-	r.Get("/v1/cmdb/discovery/adc", h.listPool)
-	r.Post("/v1/cmdb/discovery/adc", h.upsertPool)
-	r.Get("/v1/cmdb/discovery/adc/counter", h.poolCounter)
-	r.Get("/v1/cmdb/discovery/adc/ci-types", h.listPoolCITypes)
-	r.Get("/v1/cmdb/discovery/adc/ci-types/{ref}/attributes", h.poolAttributes)
-	r.Get("/v1/cmdb/discovery/adc/exec-histories", h.listExecHistories)
-	r.Post("/v1/cmdb/discovery/adc/exec-histories", h.addExecHistory)
-	r.Delete("/v1/cmdb/discovery/adc/exec-histories/{typeID}", h.clearExecHistories)
+	read := h.guard(cibiz.ACLActionRead, "discovery_adc")
+	write := h.guard(cibiz.ACLActionWrite, "discovery_adc")
+	r.With(read).Get("/v1/cmdb/discovery/adc", h.listPool)
+	r.With(write).Post("/v1/cmdb/discovery/adc", h.upsertPool)
+	r.With(read).Get("/v1/cmdb/discovery/adc/counter", h.poolCounter)
+	r.With(read).Get("/v1/cmdb/discovery/adc/ci-types", h.listPoolCITypes)
+	r.With(read).Get("/v1/cmdb/discovery/adc/ci-types/{ref}/attributes", h.poolAttributes)
+	r.With(read).Get("/v1/cmdb/discovery/adc/exec-histories", h.listExecHistories)
+	r.With(write).Post("/v1/cmdb/discovery/adc/exec-histories", h.addExecHistory)
+	r.With(write).Delete("/v1/cmdb/discovery/adc/exec-histories/{typeID}", h.clearExecHistories)
 
-	r.Get("/v1/cmdb/discovery/adc/{id}", h.getPool)
-	r.Delete("/v1/cmdb/discovery/adc/{id}", h.deletePool)
-	r.Put("/v1/cmdb/discovery/adc/{id}/accept", h.acceptPool)
+	r.With(read).Get("/v1/cmdb/discovery/adc/{id}", h.getPool)
+	r.With(write).Delete("/v1/cmdb/discovery/adc/{id}", h.deletePool)
+	r.With(write).Put("/v1/cmdb/discovery/adc/{id}/accept", h.acceptPool)
 }
 
 // poolBody is one agent report.

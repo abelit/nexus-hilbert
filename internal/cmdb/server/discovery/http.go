@@ -18,6 +18,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	discoverybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
@@ -26,7 +27,8 @@ import (
 
 // Handler serves the module's routes.
 type Handler struct {
-	uc *discoverybiz.Usecase
+	uc  *discoverybiz.Usecase
+	acl ACLGate
 }
 
 // NewHandler builds the handler.
@@ -61,36 +63,40 @@ func NewHandler(uc *discoverybiz.Usecase) *Handler { return &Handler{uc: uc} }
 // across the deployment at once — it is the one route here whose effect is not
 // scoped to what the caller made.
 func (h *Handler) Register(r chi.Router) {
-	r.Get("/v1/cmdb/discovery/rules", h.listRules)
-	r.Post("/v1/cmdb/discovery/rules", h.createRule)
-	r.Get("/v1/cmdb/discovery/rules/{ref}", h.getRule)
-	r.Put("/v1/cmdb/discovery/rules/{ref}", h.updateRule)
-	r.Delete("/v1/cmdb/discovery/rules/{ref}", h.deleteRule)
+	read := h.guard(cibiz.ACLActionRead, "discovery")
+	write := h.guard(cibiz.ACLActionWrite, "discovery")
+	export := h.guard(cibiz.ACLActionExport, "discovery_templates_export")
 
-	r.Get("/v1/cmdb/discovery/rules/{ref}/accounts", h.listAccounts)
-	r.Put("/v1/cmdb/discovery/rules/{ref}/accounts", h.replaceAccounts)
-	r.Get("/v1/cmdb/discovery/accounts/{id}", h.getAccount)
-	r.Delete("/v1/cmdb/discovery/accounts/{id}", h.deleteAccount)
+	r.With(read).Get("/v1/cmdb/discovery/rules", h.listRules)
+	r.With(write).Post("/v1/cmdb/discovery/rules", h.createRule)
+	r.With(read).Get("/v1/cmdb/discovery/rules/{ref}", h.getRule)
+	r.With(write).Put("/v1/cmdb/discovery/rules/{ref}", h.updateRule)
+	r.With(write).Delete("/v1/cmdb/discovery/rules/{ref}", h.deleteRule)
 
-	r.Post("/v1/cmdb/discovery/templates/import", h.importTemplates)
-	r.Get("/v1/cmdb/discovery/templates/export", h.exportTemplates)
+	r.With(read).Get("/v1/cmdb/discovery/rules/{ref}/accounts", h.listAccounts)
+	r.With(write).Put("/v1/cmdb/discovery/rules/{ref}/accounts", h.replaceAccounts)
+	r.With(read).Get("/v1/cmdb/discovery/accounts/{id}", h.getAccount)
+	r.With(write).Delete("/v1/cmdb/discovery/accounts/{id}", h.deleteAccount)
 
-	r.Get("/v1/cmdb/discovery/target-types", h.listTargetTypes)
-	r.Get("/v1/cmdb/discovery/providers", h.providers)
-	r.Get("/v1/cmdb/discovery/catalog/http/{provider}/categories", h.httpCategories)
-	r.Get("/v1/cmdb/discovery/catalog/http/{provider}/resources", h.httpResources)
-	r.Get("/v1/cmdb/discovery/catalog/http/{provider}/attributes", h.httpAttributes)
-	r.Get("/v1/cmdb/discovery/catalog/http/{provider}/mapping", h.httpMapping)
-	r.Get("/v1/cmdb/discovery/catalog/snmp/attributes", h.snmpAttributes)
-	r.Get("/v1/cmdb/discovery/catalog/components/{name}/attributes", h.componentAttributes)
+	r.With(write).Post("/v1/cmdb/discovery/templates/import", h.importTemplates)
+	r.With(export).Get("/v1/cmdb/discovery/templates/export", h.exportTemplates)
+
+	r.With(read).Get("/v1/cmdb/discovery/target-types", h.listTargetTypes)
+	r.With(read).Get("/v1/cmdb/discovery/providers", h.providers)
+	r.With(read).Get("/v1/cmdb/discovery/catalog/http/{provider}/categories", h.httpCategories)
+	r.With(read).Get("/v1/cmdb/discovery/catalog/http/{provider}/resources", h.httpResources)
+	r.With(read).Get("/v1/cmdb/discovery/catalog/http/{provider}/attributes", h.httpAttributes)
+	r.With(read).Get("/v1/cmdb/discovery/catalog/http/{provider}/mapping", h.httpMapping)
+	r.With(read).Get("/v1/cmdb/discovery/catalog/snmp/attributes", h.snmpAttributes)
+	r.With(read).Get("/v1/cmdb/discovery/catalog/components/{name}/attributes", h.componentAttributes)
 
 	// The console issues and revokes the riemann service credentials, and reads
 	// the registered collector inventory. The agents themselves use the
 	// separate /discovery/agent/* realm mounted outside auth.Middleware.
-	r.Post("/v1/cmdb/discovery/agent-principals", h.createAgentPrincipal)
-	r.Get("/v1/cmdb/discovery/agent-principals", h.listAgentPrincipals)
-	r.Delete("/v1/cmdb/discovery/agent-principals/{id}", h.revokeAgentPrincipal)
-	r.Get("/v1/cmdb/discovery/eulers", h.listEulers)
+	r.With(write).Post("/v1/cmdb/discovery/agent-principals", h.createAgentPrincipal)
+	r.With(read).Get("/v1/cmdb/discovery/agent-principals", h.listAgentPrincipals)
+	r.With(write).Delete("/v1/cmdb/discovery/agent-principals/{id}", h.revokeAgentPrincipal)
+	r.With(read).Get("/v1/cmdb/discovery/eulers", h.listEulers)
 
 	h.registerTargets(r)
 	h.registerADC(r)

@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	discoverybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
@@ -46,21 +47,23 @@ import (
 // changes when the edge agent is wired to pull from here, and until then the
 // endpoint exists so the contract is settled.
 func (h *Handler) registerTargets(r chi.Router) {
-	r.Get("/v1/cmdb/discovery/ci-types/{ref}/targets", h.listTargets)
-	r.Post("/v1/cmdb/discovery/ci-types/{ref}/targets", h.createTarget)
-	r.Get("/v1/cmdb/discovery/ci-types/{ref}/discoverable-attributes", h.discoverableAttributes)
-	r.Get("/v1/cmdb/discovery/ci-types/{ref}/target-relations", h.listTargetRelations)
-	r.Put("/v1/cmdb/discovery/ci-types/{ref}/target-relations", h.replaceTargetRelations)
+	read := h.guard(cibiz.ACLActionRead, "discovery_targets")
+	write := h.guard(cibiz.ACLActionWrite, "discovery_targets")
+	r.With(read).Get("/v1/cmdb/discovery/ci-types/{ref}/targets", h.listTargets)
+	r.With(write).Post("/v1/cmdb/discovery/ci-types/{ref}/targets", h.createTarget)
+	r.With(read).Get("/v1/cmdb/discovery/ci-types/{ref}/discoverable-attributes", h.discoverableAttributes)
+	r.With(read).Get("/v1/cmdb/discovery/ci-types/{ref}/target-relations", h.listTargetRelations)
+	r.With(write).Put("/v1/cmdb/discovery/ci-types/{ref}/target-relations", h.replaceTargetRelations)
 
-	r.Get("/v1/cmdb/discovery/targets/{id}", h.getTarget)
-	r.Put("/v1/cmdb/discovery/targets/{id}", h.updateTarget)
-	r.Delete("/v1/cmdb/discovery/targets/{id}", h.deleteTarget)
-	r.Post("/v1/cmdb/discovery/targets/{id}/test", h.testTarget)
-	r.Get("/v1/cmdb/discovery/targets/{id}/sync-histories", h.listSyncHistories)
-	r.Get("/v1/cmdb/discovery/targets/{id}/health", h.targetHealth)
+	r.With(read).Get("/v1/cmdb/discovery/targets/{id}", h.getTarget)
+	r.With(write).Put("/v1/cmdb/discovery/targets/{id}", h.updateTarget)
+	r.With(write).Delete("/v1/cmdb/discovery/targets/{id}", h.deleteTarget)
+	r.With(write).Post("/v1/cmdb/discovery/targets/{id}/test", h.testTarget)
+	r.With(read).Get("/v1/cmdb/discovery/targets/{id}/sync-histories", h.listSyncHistories)
+	r.With(read).Get("/v1/cmdb/discovery/targets/{id}/health", h.targetHealth)
 
-	r.Post("/v1/cmdb/discovery/rules/builtin", h.ensureBuiltinRules)
-	r.Get("/v1/cmdb/discovery/sync", h.sync)
+	r.With(write).Post("/v1/cmdb/discovery/rules/builtin", h.ensureBuiltinRules)
+	r.With(write).Get("/v1/cmdb/discovery/sync", h.sync)
 }
 
 // targetBody is a target's write body.
