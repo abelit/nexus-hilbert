@@ -8,16 +8,19 @@ import (
 
 	managerbizdevice "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
 	managerbizedge "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
+	managerbizinfrasync "github.com/abelit/nexus-hilbert/internal/manager/biz/infrasync"
 	managerbizk8s "github.com/abelit/nexus-hilbert/internal/manager/biz/k8s"
 	managerbiztopology "github.com/abelit/nexus-hilbert/internal/manager/biz/topology"
 	manageralertdata "github.com/abelit/nexus-hilbert/internal/manager/data/alert/store"
 	managerdevicedata "github.com/abelit/nexus-hilbert/internal/manager/data/device/store"
 	manageredgedata "github.com/abelit/nexus-hilbert/internal/manager/data/edge/store"
+	managerinfrasyncdata "github.com/abelit/nexus-hilbert/internal/manager/data/infrasync/store"
 	managerk8sdata "github.com/abelit/nexus-hilbert/internal/manager/data/k8s/store"
 	managertopologydata "github.com/abelit/nexus-hilbert/internal/manager/data/topology/store"
 	managerserverdevice "github.com/abelit/nexus-hilbert/internal/manager/server/device"
 	managerserveredge "github.com/abelit/nexus-hilbert/internal/manager/server/edge"
 	managerserveredgeauth "github.com/abelit/nexus-hilbert/internal/manager/server/edgeauth"
+	managerserverinfrasync "github.com/abelit/nexus-hilbert/internal/manager/server/infrasync"
 	managerservertopology "github.com/abelit/nexus-hilbert/internal/manager/server/topology"
 	managersvcedge "github.com/abelit/nexus-hilbert/internal/manager/service/edge"
 	managersvck8s "github.com/abelit/nexus-hilbert/internal/manager/service/k8s"
@@ -42,6 +45,7 @@ type devicesModule struct {
 	pluginConfigUC           *managerbizedge.PluginConfigUC
 	edgeHandler              *managerserveredge.Handler
 	deviceHandler            *managerserverdevice.Handler
+	infraSyncHandler         *managerserverinfrasync.Handler
 	topologyUC               *managerbiztopology.Usecase
 	topologyHandler          *managerservertopology.Handler
 	edgeUpgradeJobUC         *managerbizedge.UpgradeJobUsecase
@@ -128,6 +132,9 @@ func bootstrapDevices(rootCtx context.Context, cfg *config.Config, log *slog.Log
 			slog.String("dir", edgeBundleDir), slog.Any("err", err))
 	}
 	deviceHandler := managerserverdevice.NewHandler(deviceUC)
+	infraSyncRepo := managerinfrasyncdata.NewRepo(storage.db)
+	infraSyncUC := managerbizinfrasync.NewUsecase(infraSyncRepo)
+	infraSyncHandler := managerserverinfrasync.NewHandler(infraSyncUC)
 
 	// topology layer: nodes / relations / relation types. PR-1
 	// stands up CRUD + 6 built-in relation type seeds; later PRs hook
@@ -235,6 +242,7 @@ func bootstrapDevices(rootCtx context.Context, cfg *config.Config, log *slog.Log
 		pluginConfigUC:           pluginConfigUC,
 		edgeHandler:              edgeHandler,
 		deviceHandler:            deviceHandler,
+		infraSyncHandler:         infraSyncHandler,
 		topologyUC:               topologyUC,
 		topologyHandler:          topologyHandler,
 		edgeUpgradeJobUC:         edgeUpgradeJobUC,

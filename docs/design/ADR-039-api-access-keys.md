@@ -21,14 +21,14 @@
 
 机器 JWT 只能调用固定路由目录（[`internal/pkg/apiscope/api_catalog.json`](../../internal/pkg/apiscope/api_catalog.json)）中由 `apiscope.MachineCallable` 判定为可调用的操作，未登记路由默认拒绝：
 
-- manager 与 CMDB 目录中的只读操作（`*:read`）。manager 只读默认机器可调用，命中下列管理员、凭据和会话拒绝前缀/子串才排除：`/v1/iam/*`、用户、组织、审计、审批、设置、凭据、webshell、MCP server、Edge enrollment、`/v1/im/*`，以及 `credential`、`system-settings`、`/mcp/servers` 等包含秘密或管理员配置的读取路径。
+- manager 与 CMDB 目录中的只读操作（`*:read`）。manager 只读默认机器可调用，命中下列管理员、凭据和会话拒绝前缀/子串才排除：`/v1/iam/*`、用户、组织、审计、审批、设置、凭据、webshell、MCP server、Edge enrollment、`/v1/im/*`，以及 `credential`、`system-settings`、`/mcp/servers` 等包含秘密或管理员配置的读取路径。`GET /v1/infra-sync/v1/devices`、`/v1/infra-sync/v1/k8s/clusters`、`/v1/infra-sync/v1/k8s/nodes` 提供基础设施同步快照，使用 `infra-sync:read`，handler 额外拒绝普通用户会话（仅接受 `kind=api` 的机器 JWT），且只返回静态字段与墓碑标记。
 - CMDB 只额外开放实例与关系的写操作：`POST/PUT/DELETE /v1/cmdb/instances*` 与 `POST/DELETE /v1/cmdb/ci-relations*`（8 条，使用 `cmdb:write`），以及受控投影批次 `POST /v1/cmdb/projection/v1/batches`（1 条，使用独立 `cmdb:projection` scope，要求同时持有 `cmdb:read` 与 `cmdb:projection`）。投影路由只做声明模型/字段的 upsert 与冲突记录，不含 DELETE，且 handler 额外拒绝普通用户会话（仅接受 `kind=api` 的机器 JWT）。CMDB discovery 凭据、模型/属性管理、IPAM/DCIM、导入、回滚、history 等端点保持不可调用。
 - execute 与高危删除、重启、升级（`operator-runs`、`flows run`、edge 执行等）一律不可调用，即使 AK 持有匹配的 scope；CMDB 实例/关系的 DELETE 属于上面的白名单例外，与本条的高危删除不同。
 - 只读搜索即使使用 `POST`（如 `POST /v1/cmdb/ci/s`、`POST /v1/cmdb/ci-relations/path/s`）也只要求 `cmdb:read`，不按写操作拒绝。
 
-`integrationauth.APIScopes()` 在 `cmdb:read`、`cmdb:write` 之外提供 `cmdb:projection`；MCP scope 集合保持不变。
+`integrationauth.Scopes()`（manager 外部 MCP 与 API 共享）包含 `infra-sync:read`；`integrationauth.APIScopes()` 在 `cmdb:read`、`cmdb:write` 之外提供 `cmdb:projection`。
 
-目录共 316 条：manager 292、CMDB 24。控制面是 `apiscope.MachineCallable`：manager 只读默认放行，命中拒绝前缀/子串才拦截；CMDB 写只有显式白名单。AST 覆盖测试（`TestAPICatalogAccountsForEveryStaticRoute`）只保证每个受保护路由被归类到目录或豁免清单，**不保证新增只读路由默认拒绝**；新增 manager 只读路由一旦编入目录即自动机器可调用，必须审查并更新拒绝名单。
+目录共 319 条：manager 295、CMDB 24。控制面是 `apiscope.MachineCallable`：manager 只读默认放行，命中拒绝前缀/子串才拦截；CMDB 写只有显式白名单。AST 覆盖测试（`TestAPICatalogAccountsForEveryStaticRoute`）只保证每个受保护路由被归类到目录或豁免清单，**不保证新增只读路由默认拒绝**；新增 manager 只读路由一旦编入目录即自动机器可调用，必须审查并更新拒绝名单。
 
 ## 代价与限制
 

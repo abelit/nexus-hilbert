@@ -72,6 +72,7 @@ func buildHTTPServers(cfg *config.Config, log *slog.Logger, reg *prometheus.Regi
 		extensions.k8sHandler.RegisterProtected(protected)
 		tunnel.webshellHandler.Register(protected)
 		devices.deviceHandler.Register(protected)
+		devices.infraSyncHandler.RegisterProtected(protected)
 		devices.topologyHandler.Register(protected)
 		telemetry.metricHandler.Register(protected)
 		settings.monitorHandler.Register(protected)

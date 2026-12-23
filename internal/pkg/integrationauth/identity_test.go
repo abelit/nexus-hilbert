@@ -12,6 +12,15 @@ func TestAPIScopesAddsCMDBWithoutChangingMCP(t *testing.T) {
 			t.Fatalf("API scopes missing %s", scope)
 		}
 	}
+	if !contains(mcp, "infra-sync:read") {
+		t.Fatal("MCP scopes must include infra-sync:read")
+	}
+	if !contains(APIScopes(), "infra-sync:read") {
+		t.Fatal("API scopes must include infra-sync:read")
+	}
+	if !contains(ScopesFor(AudienceAPI), "infra-sync:read") {
+		t.Fatal("API audience must include infra-sync:read")
+	}
 	if len(ScopesFor(Audience)) != len(mcp) {
 		t.Fatal("MCP audience must keep the MCP scope set")
 	}

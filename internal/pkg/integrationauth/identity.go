@@ -90,6 +90,7 @@ func Scopes() []string {
 		"im:execute",
 		"im:read",
 		"im:write",
+		"infra-sync:read",
 		"integrations:execute",
 		"integrations:read",
 		"integrations:write",

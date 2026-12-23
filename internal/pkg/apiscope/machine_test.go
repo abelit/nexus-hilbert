@@ -25,6 +25,9 @@ func TestMachineCallable(t *testing.T) {
 		{"GET", "/v1/mcp/servers", false},                           // MCP 服务管理
 		{"GET", "/v1/im/apps", false},                               // IM 应用管理（requireAdmin）
 		{"GET", "/v1/alert-bindings/sync", true},                    // 告警表单绑定机器同步
+		{"GET", "/v1/infra-sync/v1/devices", true},                  // 基础设施同步快照
+		{"GET", "/v1/infra-sync/v1/k8s/clusters", true},             // 基础设施同步快照
+		{"GET", "/v1/infra-sync/v1/k8s/nodes", true},                // 基础设施同步快照
 	}
 	for _, tc := range cases {
 		op, ok := Lookup(ServiceManager, tc.method, tc.path)
@@ -51,7 +54,7 @@ func TestMachineScopesCoverReviewedSurfaceOnly(t *testing.T) {
 	if len(scopes) == 0 {
 		t.Fatal("MachineScopes returned nothing")
 	}
-	for _, want := range []string{"apm:read", "cmdb:read", "cmdb:write", "cmdb:projection", "alert-bindings:read"} {
+	for _, want := range []string{"apm:read", "cmdb:read", "cmdb:write", "cmdb:projection", "alert-bindings:read", "infra-sync:read"} {
 		found := false
 		for _, scope := range scopes {
 			if scope == want {

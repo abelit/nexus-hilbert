@@ -7,11 +7,11 @@ func TestCatalogLoadsManagerOperations(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Operations: %v", err)
 	}
-	if len(ops) < 292 {
-		t.Fatalf("operations = %d, want at least 292", len(ops))
+	if len(ops) < 295 {
+		t.Fatalf("operations = %d, want at least 295", len(ops))
 	}
-	if len(OperationsFor(ServiceManager)) != 292 {
-		t.Fatalf("manager operations = %d, want 292", len(OperationsFor(ServiceManager)))
+	if len(OperationsFor(ServiceManager)) != 295 {
+		t.Fatalf("manager operations = %d, want 295", len(OperationsFor(ServiceManager)))
 	}
 	op, ok := Lookup(ServiceManager, "GET", "/v1/apm/services")
 	if !ok || op.Scope != "apm:read" {
@@ -41,6 +41,29 @@ func TestCatalogLoadsManagerOperations(t *testing.T) {
 	}
 	if !MachineCallable(syncOp) {
 		t.Fatal("GET /v1/alert-bindings/sync must be machine-callable")
+	}
+
+	for _, path := range []string{
+		"/v1/infra-sync/v1/devices",
+		"/v1/infra-sync/v1/k8s/clusters",
+		"/v1/infra-sync/v1/k8s/nodes",
+	} {
+		op, ok := Lookup(ServiceManager, "GET", path)
+		if !ok {
+			t.Fatalf("missing catalog operation GET %s", path)
+		}
+		if op.Module != "infra-sync" || op.Scope != "infra-sync:read" {
+			t.Fatalf("%s operation = %+v", path, op)
+		}
+		if op.Mutation() || !MachineCallable(op) {
+			t.Fatalf("%s must be a machine-callable read", path)
+		}
+		if len(op.Query) != 2 || op.Query[0] != "cursor" || op.Query[1] != "limit" {
+			t.Fatalf("%s query = %v", path, op.Query)
+		}
+		if op.Source != "internal/manager/server/infrasync/http.go" {
+			t.Fatalf("%s source = %q", path, op.Source)
+		}
 	}
 
 	projectionOp, ok := Lookup(ServiceCMDB, "POST", "/v1/cmdb/projection/v1/batches")
