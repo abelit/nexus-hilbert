@@ -1,7 +1,7 @@
 # CMDB 主机/平台/AIOps M5 实施记录（数据质量、双拓扑与治理基础）
 
 日期：2026-12-24
-状态：大部分实施（M5.1 数据质量/查询优化/映射契约；M5.2 服务身份/身份关联/趋势快照/阈值发现/schema 兼容检查/影子对账/影响面缓存与基准/敏感字段分级/质量看板前端/质量指标与告警规则/定时快照）；模型与 CI 级 ACL、多租户隔离、敏感字段访问审计和双拓扑自动写入仍待后续
+状态：大部分实施（M5.1 数据质量/查询优化/映射契约；M5.2 服务身份/身份关联/趋势快照/阈值发现/schema 兼容检查/影子对账/影响面缓存与基准/敏感字段分级/质量看板前端/质量指标与告警规则/定时快照/RFC-013 P1 访问审计基础）；模型与 CI 级 ACL、多租户隔离、导出/敏感字段完整授权和双拓扑自动写入仍待后续
 关联：[主机、平台与 AIOps 拓扑模型设计](cmdb-host-platform-model.md)、[M0 契约决策](cmdb-host-platform-m0-decisions.md)、[M3 实施记录](cmdb-host-platform-m3-decisions.md)、[M4 实施记录](cmdb-host-platform-m4-decisions.md)
 
 ## 1. 数据质量报告
@@ -180,7 +180,19 @@ GET /v1/topology/shadow-reconciliation
 - 新增 Runbook [CMDB 数据质量监控与告警](../runbooks/cmdb-data-quality.md)，记录指标、配置、排查与回滚；Compose / Helm / 原生清单和 `.env.example` 已暴露两个环境变量；
 - 边界：快照表暂无自动保留清理；多个 CMDB 副本同时启用自动快照会写入重复趋势点，当前默认单副本部署；阈值调整仍需通过 HTTP 查询参数或后续配置扩展。
 
-### 5.9 敏感字段分级基础
+### 5.9 RFC-013 P1 访问审计基础（部分实施）
+
+- 新增 append-only 表 `c_access_audits`（`internal/cmdb/model/ci/access_audit.go`，由 CI Migrate 创建），与写审计 `c_records` 分离；字段包含时间、租户 `default`、请求/链路 ID、操作者、动作、资源类型/ID、属性 ID、sensitivity、结果、稳定 reason code 和受 4 KiB 上限约束的 JSON detail；
+- 新增 `AccessAuditRepo` 持久化端口、`Usecase.RecordAccessAudit`/`ListAccessAudits` 与 store 实现；detail 不保存密码、文件内容、请求正文或 token；
+- 密码显式读取 `GET /instances/{id}/attributes/{attr}/password`：
+  - 保留 admin/superuser 门禁，改为 handler 内鉴权以便记录拒绝；
+  - 成功读取前同步写审计（allow），审计失败则不返回密码值；非 admin 记录 deny（`admin_required`）后返回 403；
+  - 支持可选 `reason`/`ticket_id` 查询参数写入审计 detail，响应仍 `Cache-Control: no-store`；日志和审计均不含密码值；
+- 文件属性值读取 `GET /instances/{id}/files` 记录 `read_sensitive` 审计；敏感读取审计失败时 fail-closed；
+- 新增 admin-only 查询接口 `GET /v1/cmdb/audit/access`（支持 from/to/actor_user_id/action/resource_type/resource_id/tenant_id/limit，默认 50、上限 200，返回 `{items,total}`）；已登记到 API catalog，但从 `cmdbMachineReadDeniedPrefixes` 排除，机器 token 不可查询审计；
+- 暂未实施：ACL 策略表/决策引擎、`read_sensitive`/`export` 字段授权与导出审计、服务端导出入口、租户 claim/`tenant_id` 行隔离、审计保留清理任务；等待 RFC-013 Q1–Q5 评审后进入 P1 剩余与 P2/P3。
+
+### 5.10 敏感字段分级基础
 
 - 属性视图（`GET /v1/cmdb/ci-types/{ref}/attributes` 等返回的 `Attribute`）新增 `sensitivity` 字段，取值 `public` / `internal` / `sensitive` / `secret`；
 - 派生规则：password/link/file 固定 `secret`；可显式用 `option.sensitivity` 覆盖（合法等级内）；computed/reference 默认 `sensitive`；名称含 password/secret/token/credential/key 等默认 `secret`，含 ip/mac/serial/uuid/owner/contact/email/phone/hostname 默认 `internal`；其余 `public`；
@@ -188,7 +200,7 @@ GET /v1/topology/shadow-reconciliation
 
 ## 6. 后续 M5.2 剩余项与边界
 
-- **模型级/CI 级 ACL 与多租户隔离**：设计草案已形成 [RFC-013](../rfc/RFC-013-cmdb-access-control-multitenancy.md)，代码尚未实施。当前 CMDB 仍以认证 + 角色（admin/普通用户）和模型级 schema 权限为主，`tenantctx` 仅表示调用者身份，绝大多数表没有 `tenant_id`；需按 RFC-013 评审 Q1–Q5 后分阶段实现，不能以局部过滤冒充多租户。
+- **模型级/CI 级 ACL 与多租户隔离**：设计草案已形成 [RFC-013](../rfc/RFC-013-cmdb-access-control-multitenancy.md)，其中 P1 访问审计基础已部分实施（见 5.9）；ACL 策略引擎、完整敏感/导出授权和租户隔离代码尚未实施。当前 CMDB 仍以认证 + 角色（admin/普通用户）和模型级 schema 权限为主，`tenantctx` 仅表示调用者身份，绝大多数表没有 `tenant_id`；需按 RFC-013 评审 Q1–Q5 后分阶段实现，不能以局部过滤冒充多租户。
 - **敏感字段访问审计与审批**：只实现了敏感字段分级元数据和既有秘密字段读取日志；统一的敏感字段读取审计表、审批流和导出审计仍待后续。
 - **质量快照保留与多副本调度**：自动快照已实现；`c_quality_snapshots` 暂无自动清理/保留策略，多个副本同时启用会重复记录，尚需按部署规模补充保留与单写者约束。
 - **双拓扑自动维护/自动写入**：影子对账与切换门槛已实现，但自动把 manager node 写入 CMDB 外部身份未启用；仍需服务身份写权限、审批/审计与回滚方案。
@@ -201,6 +213,7 @@ GET /v1/topology/shadow-reconciliation
 - `internal/cmdb/data/ci/store/quality_test.go`：覆盖分类/治理/宿主覆盖/关系完整性/身份/生命周期统计；
 - `internal/cmdb/biz/ci/quality_findings_test.go`：阈值发现、默认值、参数校验；
 - `internal/cmdb/biz/ci/quality_monitor_test.go`：指标/比例计算、初始与周期快照、快照失败计数、评估失败保留上次成功、禁用/仅快照配置与 Run 取消；
+- `internal/cmdb/data/ci/store/access_audit_test.go`、`internal/cmdb/biz/ci/access_audit_test.go`、`internal/cmdb/server/ci/http_audit_test.go`：访问审计持久化/过滤、输入校验、密码/文件权限审计 allow/deny、审计详情不泄漏秘密、查询接口 admin 门禁与参数校验；
 - `internal/pkg/config/config_test.go`：质量监控/快照间隔默认值与覆盖；
 - `deploy/install/prometheus-rules.yml` 与 `deploy/kubernetes/nexus-hilbert/files/prometheus-rules.yml`：新增 6 条 CMDB 质量告警规则并保持两份一致；
 - `internal/cmdb/data/citype/store/compat_test.go`：空库不兼容、bootstrap 后兼容、缺失 choice 值报错；
@@ -211,4 +224,4 @@ GET /v1/topology/shadow-reconciliation
 - `web/src/cmdb/api/quality.test.ts`、`web/src/cmdb/pages/Quality.test.tsx`、`web/src/cmdb/routes.test.tsx`：质量接口、页面状态/权限/空态/失败重试/中英文与路由标签；
 - `web/e2e/cmdb-quality-responsive.spec.ts`：真实浏览器（Chrome headless + Vite + route mock）覆盖 390/768/1280/1920px × light/dark × zh-CN/en-US、findings 表格内部横向滚动与末列可达、admin 记录快照、viewer 空库存无写入口、失败重试；截图输出在 `output/playwright/results/`（已忽略）；
 - `scripts/test-cmdb-readonly-baseline.sh`：只读基线脚本参数、JSON 校验和失败继续执行回归；
-- `internal/cmdb/server/testdata/routes.golden` 与 `internal/pkg/apiscope/api_catalog.json` 已同步 `/v1/cmdb/quality`、`/v1/cmdb/quality/findings`、`/v1/cmdb/schema/compatibility`、`/v1/topology/shadow-reconciliation`。
+- `internal/cmdb/server/testdata/routes.golden` 与 `internal/pkg/apiscope/api_catalog.json` 已同步 `/v1/cmdb/quality`、`/v1/cmdb/quality/findings`、`/v1/cmdb/schema/compatibility`、`/v1/cmdb/audit/access`、`/v1/topology/shadow-reconciliation`。

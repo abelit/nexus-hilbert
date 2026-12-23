@@ -30,6 +30,7 @@ DELETE /v1/cmdb/topology-views/groups/{id}
 DELETE /v1/cmdb/topology-views/{id}
 GET /v1/cmdb/attributes
 GET /v1/cmdb/attributes/{ref}
+GET /v1/cmdb/audit/access
 GET /v1/cmdb/ci-relations/search
 GET /v1/cmdb/ci-relations/search/full
 GET /v1/cmdb/ci-relations/statistics

@@ -67,6 +67,8 @@ func Migrate(db *gorm.DB) error {
 		&valuemodel.ChoiceText{},
 		// M5.2 data-quality trend snapshots (append-only).
 		&cimodel.QualitySnapshot{},
+		// RFC-013 P1 access audit (append-only; sensitive reads/denials).
+		&cimodel.AccessAudit{},
 		// RFC-012 infrastructure projection: the external identity map and the
 		// append-only batch/item ledger.
 		&projectionmodel.ExternalIdentity{},

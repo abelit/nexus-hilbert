@@ -49,6 +49,13 @@ var managerMachineWrites = map[string]bool{
 	"POST /v1/infra-sync/v1/requests/{id}/result": true,
 }
 
+// cmdbMachineReadDeniedPrefixes are CMDB read paths that are admin-only at
+// the handler (for example access-audit queries). Keep them out of the
+// advertised machine surface even though their catalog scope is cmdb:read.
+var cmdbMachineReadDeniedPrefixes = []string{
+	"/v1/cmdb/audit/access",
+}
+
 // cmdbMachineWrites is the reviewed write surface for CMDB machine tokens. It
 // is limited to instance, relation and projection batch changes; discovery,
 // IPAM/DCIM, imports, rollbacks and schema management stay console-only.
@@ -70,6 +77,11 @@ var cmdbMachineWrites = map[string]bool{
 func MachineCallable(op Operation) bool {
 	if op.Service == ServiceCMDB {
 		if strings.HasSuffix(op.Scope, ":read") {
+			for _, prefix := range cmdbMachineReadDeniedPrefixes {
+				if strings.HasPrefix(op.Path, prefix) {
+					return false
+				}
+			}
 			return true
 		}
 		return cmdbMachineWrites[op.Method+" "+op.Path]

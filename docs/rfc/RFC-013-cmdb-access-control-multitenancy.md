@@ -1,10 +1,21 @@
 # RFC-013：CMDB 模型/CI 级访问控制、多租户隔离与敏感字段审计
 
-- 状态：草案（待评审，未实施）
+- 状态：草案（待评审；P1 访问审计基础已部分实施）
 - 日期：2026-12-24
 - 作者：Claude
 - 范围：`internal/cmdb` 模型/实例/关系/搜索/影响面/导入/投影 API、认证 claims、manager→CMDB 调用链、`web` 控制台、`deploy/`、`docs/`
 - 关联：RFC-011（CMDB 服务层模型）、RFC-012（基础设施受控投影）、[M5 实施记录](../design/cmdb-host-platform-m5-decisions.md)、[主机/平台模型设计](../design/cmdb-host-platform-model.md)、ADR-037、ADR-039、`internal/pkg/authzmw`、`internal/pkg/authscope`、`internal/pkg/tenantctx`
+
+## 实施进展（2026-12-24）
+
+已按 P1 落地最小、向后兼容的访问审计基础（详见 [M5 实施记录 5.9](../design/cmdb-host-platform-m5-decisions.md)）：
+
+- `c_access_audits` 表、`AccessAuditRepo`/Usecase 与 store 实现；
+- 密码显式读取的成功/拒绝审计（审计失败时拒绝返回密码值）、文件属性值读取审计；
+- admin-only `GET /v1/cmdb/audit/access` 查询接口；
+- 审计 detail 上限 4 KiB，禁止写入秘密值/请求正文。
+
+尚未实施：`c_acl_policies` 与决策引擎、`shadow`/`enforce` 模式、`read_sensitive`/`export` 字段授权、租户 claim/`tenant_id` 过滤、审计保留清理任务。Q1–Q5 仍需评审。
 
 ## 背景与现状
 

@@ -13,6 +13,15 @@ import (
 // is already served by the ordinary read API.
 var ErrNotPasswordAttribute = fmt.Errorf("%w: attribute is not a password field", errs.ErrInvalid)
 
+// PasswordValueResult is one resolved password attribute plus the identity
+// metadata needed for an access-audit row. Value is the only secret field and
+// must never be logged or written to an audit record.
+type PasswordValueResult struct {
+	Value         string
+	AttributeID   model.ID
+	AttributeName string
+}
+
 // PasswordValue returns the stored value of ONE password attribute.
 //
 // Ordinary list and detail reads never echo a password (see renderInstance);
@@ -20,46 +29,59 @@ var ErrNotPasswordAttribute = fmt.Errorf("%w: attribute is not a password field"
 // reveal it when an administrator asks. The HTTP route is admin-gated, never
 // audited with the value and marked no-store.
 func (u *Usecase) PasswordValue(ctx context.Context, ciID model.ID, attrRef string) (string, error) {
+	result, err := u.PasswordValueWithMeta(ctx, ciID, attrRef)
+	if err != nil {
+		return "", err
+	}
+	return result.Value, nil
+}
+
+// PasswordValueWithMeta resolves the stored password value and its attribute
+// metadata for the HTTP access-audit path. Callers must record the audit before
+// releasing Value to the client.
+func (u *Usecase) PasswordValueWithMeta(ctx context.Context, ciID model.ID, attrRef string) (*PasswordValueResult, error) {
 	if u.repo == nil || u.types == nil {
-		return "", errs.ErrNotWiredYet
+		return nil, errs.ErrNotWiredYet
 	}
 	if ciID <= 0 {
-		return "", errs.ErrInvalid
+		return nil, errs.ErrInvalid
 	}
 	ci, err := u.repo.LoadCI(ctx, ciID)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if ci == nil {
-		return "", ErrInstanceNotFound
+		return nil, ErrInstanceNotFound
 	}
 	set, err := u.types.ResolveForCI(ctx, fmt.Sprint(ci.TypeID))
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if set == nil {
-		return "", fmt.Errorf("%w: model %d", ErrTypeNotFound, ci.TypeID)
+		return nil, fmt.Errorf("%w: model %d", ErrTypeNotFound, ci.TypeID)
 	}
 	attrID, ok := set.ResolveAttrID(attrRef)
 	if !ok {
-		return "", fmt.Errorf("%w: %w: %q", errs.ErrInvalid, ErrUnknownAttribute, attrRef)
+		return nil, fmt.Errorf("%w: %w: %q", errs.ErrInvalid, ErrUnknownAttribute, attrRef)
 	}
 	spec, ok := set.Specs[attrID]
 	if !ok {
-		return "", fmt.Errorf("%w: %w: %q", errs.ErrInvalid, ErrUnknownAttribute, attrRef)
+		return nil, fmt.Errorf("%w: %w: %q", errs.ErrInvalid, ErrUnknownAttribute, attrRef)
 	}
 	if !spec.IsPassword {
-		return "", ErrNotPasswordAttribute
+		return nil, ErrNotPasswordAttribute
 	}
+	result := &PasswordValueResult{AttributeID: attrID, AttributeName: spec.Name}
 	rows, err := u.repo.LoadValueRows(ctx, ciID)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	for _, row := range rows {
 		if row.AttrID != attrID {
 			continue
 		}
-		return rowText(row), nil
+		result.Value = rowText(row)
+		return result, nil
 	}
-	return "", nil
+	return result, nil
 }

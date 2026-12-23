@@ -52,6 +52,7 @@ func NewHandler(uc *cibiz.Usecase) *Handler { return &Handler{uc: uc} }
 //	DELETE /v1/cmdb/instances/{id}             (any authed) — delete
 //	POST   /v1/cmdb/impact                      (any authed) — bounded impact analysis
 //	GET    /v1/cmdb/quality                     (any authed) — read-only data-quality report
+//	GET    /v1/cmdb/audit/access                (admin) — append-only sensitive access audit
 //
 // THE WRITES ARE NOT ADMIN-GATED, unlike the model-configuration ones, and the
 // distinction is the product's: editing a MODEL changes the vocabulary everyone
@@ -67,10 +68,11 @@ func (h *Handler) Register(r chi.Router) {
 	h.registerImport(r)
 	h.registerImpact(r)
 	h.registerQuality(r)
+	h.registerAudit(r)
 	r.Get("/v1/cmdb/ci-types/{ref}/instances", h.listInstances)
 	r.Get("/v1/cmdb/instances/{id}", h.getInstance)
 	r.Get("/v1/cmdb/instances/{id}/files", h.getInstanceFiles)
-	r.With(requireAdmin).Get("/v1/cmdb/instances/{id}/attributes/{attr}/password", h.getInstancePassword)
+	r.Get("/v1/cmdb/instances/{id}/attributes/{attr}/password", h.getInstancePassword)
 	r.Get("/v1/cmdb/instances/{id}/baseline", h.instanceBaseline)
 	r.Post("/v1/cmdb/instances/{id}/rollback", h.rollbackInstance)
 	r.Post("/v1/cmdb/instances", h.createInstance)
@@ -415,6 +417,11 @@ func (h *Handler) getInstance(w http.ResponseWriter, r *http.Request) {
 // instance read deliberately omits. The file manager needs them to preselect
 // an existing attachment when a form opens.
 func (h *Handler) getInstanceFiles(w http.ResponseWriter, r *http.Request) {
+	t, ok := tenantctx.From(r.Context())
+	if !ok {
+		writeErr(w, errs.ErrUnauthorized)
+		return
+	}
 	id, err := pathID(r, "id")
 	if err != nil {
 		writeErr(w, err)
@@ -423,6 +430,18 @@ func (h *Handler) getInstanceFiles(w http.ResponseWriter, r *http.Request) {
 	values, err := h.uc.FileValues(r.Context(), id)
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	if auditErr := h.recordAccessAudit(r, t, cibiz.AccessAuditEvent{
+		Action:       cibiz.AccessAuditActionReadSensitive,
+		ResourceType: "ci", ResourceID: id,
+		Sensitivity: "secret", Result: cibiz.AccessAuditResultAllow,
+		ReasonCode: "file_values_allowed",
+		Detail:     map[string]any{"endpoint": "file_values", "count": len(values)},
+	}); auditErr != nil {
+		slog.Default().Error("cmdb: file values access audit failed",
+			slog.Int64("ci_id", int64(id)), slog.Any("err", auditErr))
+		writeErr(w, fmt.Errorf("cmdb file values access audit: %w", auditErr))
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"values": values})
@@ -447,9 +466,18 @@ func requireAdmin(next http.Handler) http.Handler {
 
 // getInstancePassword reveals one password attribute's stored value. It is the
 // only endpoint that returns a secret: ordinary reads keep passwords absent.
-// The value never reaches the audit trail or a log line, and the response is
-// marked no-store so a shared browser cache cannot retain it.
+// The value never reaches the durable audit detail or a log line, and the
+// response is marked no-store so a shared browser cache cannot retain it.
+//
+// Authorization is checked here rather than by requireAdmin so a denial can be
+// written to c_access_audits with the target CI (RFC-013 P1). A successful
+// reveal requires the audit write to succeed before the value is returned.
 func (h *Handler) getInstancePassword(w http.ResponseWriter, r *http.Request) {
+	t, ok := tenantctx.From(r.Context())
+	if !ok {
+		writeErr(w, errs.ErrUnauthorized)
+		return
+	}
 	id, err := pathID(r, "id")
 	if err != nil {
 		writeErr(w, err)
@@ -460,22 +488,45 @@ func (h *Handler) getInstancePassword(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, errs.ErrInvalid)
 		return
 	}
-	value, err := h.uc.PasswordValue(r.Context(), id, attr)
+	if !(t.IsSuperuser || t.Role == "admin") {
+		if auditErr := h.recordAccessAudit(r, t, cibiz.AccessAuditEvent{
+			Action:       cibiz.AccessAuditActionPasswordRead,
+			ResourceType: "ci", ResourceID: id,
+			Sensitivity: "secret", Result: cibiz.AccessAuditResultDeny,
+			ReasonCode: "admin_required", Detail: passwordAuditDetail(r, attr),
+		}); auditErr != nil {
+			slog.Default().Warn("cmdb: password denial audit failed",
+				slog.Int64("ci_id", int64(id)), slog.Any("err", auditErr))
+		}
+		writeErr(w, errs.ErrForbidden)
+		return
+	}
+	result, err := h.uc.PasswordValueWithMeta(r.Context(), id, attr)
 	if err != nil {
 		writeErr(w, err)
 		return
 	}
-	userID := model.ID(0)
-	if t, ok := tenantctx.From(r.Context()); ok {
-		userID = model.ID(t.UserID)
+	attrID := result.AttributeID
+	event := cibiz.AccessAuditEvent{
+		Action:       cibiz.AccessAuditActionPasswordRead,
+		ResourceType: "ci", ResourceID: id, AttributeID: &attrID,
+		Sensitivity: "secret", Result: cibiz.AccessAuditResultAllow,
+		ReasonCode: "admin_allowed", Detail: passwordAuditDetail(r, result.AttributeName),
+	}
+	if auditErr := h.recordAccessAudit(r, t, event); auditErr != nil {
+		slog.Default().Error("cmdb: password access audit failed",
+			slog.Int64("ci_id", int64(id)), slog.Int64("user_id", int64(auditActorID(t))),
+			slog.Any("err", auditErr))
+		writeErr(w, fmt.Errorf("cmdb password access audit: %w", auditErr))
+		return
 	}
 	slog.Default().Warn("cmdb: password attribute revealed",
 		slog.Int64("ci_id", int64(id)),
 		slog.String("attr", attr),
-		slog.Int64("user_id", int64(userID)),
+		slog.Int64("user_id", int64(auditActorID(t))),
 	)
 	w.Header().Set("Cache-Control", "no-store")
-	writeJSON(w, http.StatusOK, map[string]any{"value": value})
+	writeJSON(w, http.StatusOK, map[string]any{"value": result.Value})
 }
 
 // splitList reads a comma-separated query parameter.

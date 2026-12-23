@@ -11,6 +11,7 @@ func TestMachineCallable(t *testing.T) {
 		want         bool
 	}{
 		{"GET", "/v1/cmdb/ci/s", true},
+		{"GET", "/v1/cmdb/audit/access", false},                     // 访问审计查询（admin）
 		{"POST", "/v1/cmdb/ci/s", true},                             // 只读搜索
 		{"POST", "/v1/cmdb/instances", true},                        // CMDB 实例写
 		{"DELETE", "/v1/cmdb/instances/{id}", true},                 // CMDB 实例写（路由模式）
