@@ -11,15 +11,17 @@ import (
 
 type aclFakeRepo struct {
 	readRepoStub
-	policies []ACLPolicy
-	version  model.ID
-	created  []ACLPolicy
-	deleted  []model.ID
-	audits   []AccessAuditEvent
-	nextID   model.ID
+	policies  []ACLPolicy
+	version   model.ID
+	created   []ACLPolicy
+	deleted   []model.ID
+	audits    []AccessAuditEvent
+	nextID    model.ID
+	listCalls int
 }
 
 func (r *aclFakeRepo) ListACLPolicies(context.Context, ACLPolicyFilter) ([]ACLPolicy, error) {
+	r.listCalls++
 	return r.policies, nil
 }
 func (r *aclFakeRepo) UpsertACLPolicy(_ context.Context, p ACLPolicy, audit AccessAuditEvent) (*ACLPolicy, model.ID, error) {
@@ -156,5 +158,54 @@ func TestACLPolicyCRUDValidationAndAuthorize(t *testing.T) {
 	}
 	if _, err := NewUsecase(&readRepoStub{}, nil, nil).WithACLMode(ACLModeShadow).AuthorizeAccess(context.Background(), ACLSubject{}, ACLResource{}, ACLActionRead); !errors.Is(err, errs.ErrNotWiredYet) {
 		t.Fatalf("unwired authorize error = %v", err)
+	}
+}
+
+func TestACLCacheReusesPoliciesUntilVersionChanges(t *testing.T) {
+	allow := ACLPolicy{ID: 9, SubjectType: ACLSubjectUser, SubjectID: "8", ResourceType: ACLResourceCI, ResourceID: 42, Action: ACLActionReadSensitive, Effect: ACLEffectAllow}
+	deny := ACLPolicy{ID: 10, SubjectType: ACLSubjectUser, SubjectID: "8", ResourceType: ACLResourceCI, ResourceID: 42, Action: ACLActionReadSensitive, Effect: ACLEffectDeny}
+	repo := &aclFakeRepo{version: 1, policies: []ACLPolicy{allow}}
+	uc := NewUsecase(repo, nil, nil).WithACLMode(ACLModeEnforce)
+	subject := ACLSubject{UserID: 8, Role: "user", TenantID: "default"}
+	resource := ACLResource{Type: ACLResourceCI, ID: 42}
+	ctx := context.Background()
+
+	for i := 0; i < 2; i++ {
+		got, err := uc.AuthorizeAccess(ctx, subject, resource, ACLActionReadSensitive)
+		if err != nil || !got.Allowed || got.PolicyID != allow.ID {
+			t.Fatalf("decision %d = %+v, err = %v", i, got, err)
+		}
+	}
+	if repo.listCalls != 1 {
+		t.Fatalf("policy list calls = %d, want 1 (cached within version)", repo.listCalls)
+	}
+
+	// Another instance changes policy and advances the version: the next
+	// decision reloads instead of serving a stale allow.
+	repo.version = 2
+	repo.policies = []ACLPolicy{deny}
+	got, err := uc.AuthorizeAccess(ctx, subject, resource, ACLActionReadSensitive)
+	if err != nil || got.Allowed || got.PolicyID != deny.ID {
+		t.Fatalf("decision after external version change = %+v, err = %v", got, err)
+	}
+	if repo.listCalls != 2 {
+		t.Fatalf("policy list calls = %d, want 2", repo.listCalls)
+	}
+
+	// A local policy write invalidates the cache; the next decision reloads
+	// even before another decision has observed the new version.
+	if _, _, err := uc.UpsertACLPolicy(ctx, ACLPolicy{
+		SubjectType: ACLSubjectUser, SubjectID: "8", ResourceType: ACLResourceCI, ResourceID: 42,
+		Action: ACLActionReadSensitive, Effect: ACLEffectAllow, Reason: "local change",
+	}, AccessAuditEvent{ActorUserID: 7}); err != nil {
+		t.Fatalf("UpsertACLPolicy: %v", err)
+	}
+	repo.policies = []ACLPolicy{allow, deny}
+	got, err = uc.AuthorizeAccess(ctx, subject, resource, ACLActionReadSensitive)
+	if err != nil || got.Allowed || got.PolicyID != deny.ID {
+		t.Fatalf("decision after local write = %+v, err = %v", got, err)
+	}
+	if repo.listCalls != 3 {
+		t.Fatalf("policy list calls = %d, want 3 (local write invalidates cache)", repo.listCalls)
 	}
 }

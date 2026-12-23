@@ -195,6 +195,10 @@ func (h *Handler) createInstance(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeModelAction(w, r, t, req.TypeRef, cibiz.ACLActionWrite, map[string]any{"endpoint": "create_instance"}) {
+		return
+	}
 	policy := cibiz.ExistPolicy(req.ExistPolicy)
 	if policy == "" {
 		// cantor's create default. A create that silently overwrote an existing
@@ -227,6 +231,10 @@ func (h *Handler) replaceInstance(w http.ResponseWriter, r *http.Request) {
 	audit, err := actor(r, req)
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeModelAction(w, r, t, req.TypeRef, cibiz.ACLActionWrite, map[string]any{"endpoint": "replace_instance"}) {
 		return
 	}
 	policy := cibiz.ExistPolicy(req.ExistPolicy)
@@ -267,6 +275,10 @@ func (h *Handler) updateInstance(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeCIAction(w, r, t, id, cibiz.ACLActionWrite, map[string]any{"endpoint": "update_instance"}) {
+		return
+	}
 	res, err := h.uc.Update(r.Context(), id, cibiz.WriteRequest{
 		TypeRef: req.TypeRef, Values: values,
 		NoAttributePolicy: cibiz.ExistPolicy(req.NoAttributePolicy),
@@ -303,9 +315,17 @@ func writeResponse(res *cibiz.WriteResult) map[string]any {
 }
 
 func (h *Handler) deleteInstance(w http.ResponseWriter, r *http.Request) {
+	t, ok := tenantctx.From(r.Context())
+	if !ok {
+		writeErr(w, errs.ErrUnauthorized)
+		return
+	}
 	id, err := pathID(r, "id")
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	if !h.authorizeCIAction(w, r, t, id, cibiz.ACLActionDelete, map[string]any{"endpoint": "delete_instance"}) {
 		return
 	}
 	if err := h.uc.Delete(r.Context(), id); err != nil {
@@ -358,6 +378,14 @@ type instanceListResponse struct {
 }
 
 func (h *Handler) listInstances(w http.ResponseWriter, r *http.Request) {
+	t, ok := tenantctx.From(r.Context())
+	if !ok {
+		writeErr(w, errs.ErrUnauthorized)
+		return
+	}
+	if !h.authorizeModelAction(w, r, t, chi.URLParam(r, "ref"), cibiz.ACLActionRead, map[string]any{"endpoint": "list_instances"}) {
+		return
+	}
 	q := r.URL.Query()
 	page, err := positiveIntParam(q.Get("page"), 1)
 	if err != nil {
@@ -401,9 +429,17 @@ func firstTypeID(items []instanceDTO) model.ID {
 }
 
 func (h *Handler) getInstance(w http.ResponseWriter, r *http.Request) {
+	t, ok := tenantctx.From(r.Context())
+	if !ok {
+		writeErr(w, errs.ErrUnauthorized)
+		return
+	}
 	id, err := pathID(r, "id")
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	if !h.authorizeCIAction(w, r, t, id, cibiz.ACLActionRead, map[string]any{"endpoint": "get_instance"}) {
 		return
 	}
 	q := r.URL.Query()

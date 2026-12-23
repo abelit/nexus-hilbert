@@ -14,6 +14,7 @@ import (
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // registerRelations attaches the relation routes.
@@ -80,6 +81,14 @@ func (h *Handler) searchHierarchy(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, fmt.Errorf("%w: root_id", errs.ErrInvalid))
 		return
 	}
+	t, ok := tenantctx.From(r.Context())
+	if !ok {
+		writeErr(w, errs.ErrUnauthorized)
+		return
+	}
+	if !h.authorizeCIActions(w, r, t, roots, cibiz.ACLActionRead, map[string]any{"endpoint": "search_hierarchy"}) {
+		return
+	}
 
 	levels, err := levelParams(q.Get("level"))
 	if err != nil {
@@ -139,6 +148,14 @@ func (h *Handler) fullTree(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, fmt.Errorf("%w: root_ids", errs.ErrInvalid))
 		return
 	}
+	t, ok := tenantctx.From(r.Context())
+	if !ok {
+		writeErr(w, errs.ErrUnauthorized)
+		return
+	}
+	if !h.authorizeCIActions(w, r, t, roots, cibiz.ACLActionRead, map[string]any{"endpoint": "full_tree"}) {
+		return
+	}
 	level, err := positiveIntParam(q.Get("level"), 1)
 	if err != nil {
 		writeErr(w, err)
@@ -181,6 +198,14 @@ func (h *Handler) relationStatistics(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(roots) == 0 {
 		writeErr(w, fmt.Errorf("%w: root_ids", errs.ErrInvalid))
+		return
+	}
+	t, ok := tenantctx.From(r.Context())
+	if !ok {
+		writeErr(w, errs.ErrUnauthorized)
+		return
+	}
+	if !h.authorizeCIActions(w, r, t, roots, cibiz.ACLActionRead, map[string]any{"endpoint": "relation_statistics"}) {
 		return
 	}
 	level, err := positiveIntParam(q.Get("level"), 1)
@@ -259,6 +284,22 @@ func (h *Handler) searchPaths(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	t, ok := tenantctx.From(r.Context())
+	if !ok {
+		writeErr(w, errs.ErrUnauthorized)
+		return
+	}
+	if req.Source.TypeID > 0 && !h.authorizeModelAction(w, r, t, fmt.Sprint(req.Source.TypeID), cibiz.ACLActionRead, map[string]any{"endpoint": "search_paths"}) {
+		return
+	}
+	for _, chain := range req.Path {
+		for _, typeID := range chain {
+			if typeID > 0 && !h.authorizeModelAction(w, r, t, fmt.Sprint(typeID), cibiz.ACLActionRead, map[string]any{"endpoint": "search_paths"}) {
+				return
+			}
+		}
+	}
+
 	count := req.Count
 	if count == 0 {
 		count = req.PageSize
@@ -287,9 +328,21 @@ func (h *Handler) listParents(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) listNeighbours(w http.ResponseWriter, r *http.Request, incoming bool) {
+	t, ok := tenantctx.From(r.Context())
+	if !ok {
+		writeErr(w, errs.ErrUnauthorized)
+		return
+	}
 	id, err := pathID(r, "id")
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	endpoint := "list_children"
+	if incoming {
+		endpoint = "list_parents"
+	}
+	if !h.authorizeCIAction(w, r, t, id, cibiz.ACLActionRead, map[string]any{"endpoint": endpoint}) {
 		return
 	}
 	q := r.URL.Query()
@@ -377,6 +430,10 @@ func (h *Handler) addRelation(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeRelationEndpoints(w, r, t, first, second, cibiz.ACLActionWrite, map[string]any{"endpoint": "add_relation"}) {
+		return
+	}
 
 	got, err := h.uc.AddRelation(r.Context(), cibiz.AddRelationRequest{
 		FirstCIID: first, SecondCIID: second,
@@ -399,6 +456,10 @@ func (h *Handler) deleteRelation(w http.ResponseWriter, r *http.Request) {
 	audit, err := actor(r, &instanceRequest{})
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeRelationAction(w, r, t, id, cibiz.ACLActionDelete, map[string]any{"endpoint": "delete_relation"}) {
 		return
 	}
 	if err := h.uc.DeleteRelation(r.Context(), id, audit.Actor); err != nil {
@@ -427,6 +488,10 @@ func (h *Handler) deleteRelationBetween(w http.ResponseWriter, r *http.Request) 
 	audit, err := actor(r, &instanceRequest{})
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeExistingRelationEndpoints(w, r, t, first, second, cibiz.ACLActionDelete, map[string]any{"endpoint": "delete_relation_between"}) {
 		return
 	}
 
@@ -464,6 +529,14 @@ func (h *Handler) batchRelate(w http.ResponseWriter, r *http.Request) {
 	audit, err := actor(r, &instanceRequest{})
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	t, _ := tenantctx.From(r.Context())
+	ids := make([]model.ID, 0, len(req.CIIDs)+len(req.Parents)+len(req.Children))
+	ids = append(ids, req.CIIDs...)
+	ids = append(ids, req.Parents...)
+	ids = append(ids, req.Children...)
+	if !h.authorizeCIActions(w, r, t, ids, cibiz.ACLActionWrite, map[string]any{"endpoint": "batch_relate"}) {
 		return
 	}
 

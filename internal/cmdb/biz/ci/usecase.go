@@ -109,6 +109,14 @@ type Usecase struct {
 	// RFC-013 access-control mode; off preserves pre-ACL behavior.
 	aclMode ACLMode
 
+	// Policy decision cache keyed by c_acl_policy_versions.id. Every
+	// authorization check reads the version marker (one indexed query) and
+	// only reloads the policy list when another process changed it.
+	aclCacheMu       sync.RWMutex
+	aclCacheValid    bool
+	aclCacheVersion  model.ID
+	aclCachePolicies []ACLPolicy
+
 	// Bound cross-request cache for repeated impact queries. Every CI/relation
 	// write invalidates it; entries also expire after impactCacheTTL.
 	impactCacheMu  sync.Mutex

@@ -169,8 +169,44 @@ func NormalizeACLMode(raw string) ACLMode {
 func (u *Usecase) WithACLMode(mode ACLMode) *Usecase {
 	if u != nil {
 		u.aclMode = NormalizeACLMode(string(mode))
+		u.invalidateACLCache()
 	}
 	return u
+}
+
+func (u *Usecase) invalidateACLCache() {
+	if u == nil {
+		return
+	}
+	u.aclCacheMu.Lock()
+	u.aclCacheValid = false
+	u.aclCacheVersion = 0
+	u.aclCachePolicies = nil
+	u.aclCacheMu.Unlock()
+}
+
+func (u *Usecase) aclPoliciesForDecision(ctx context.Context, repo ACLPolicyRepo) ([]ACLPolicy, error) {
+	version, err := repo.ACLPolicyVersion(ctx)
+	if err != nil {
+		return nil, err
+	}
+	u.aclCacheMu.RLock()
+	if u.aclCacheValid && u.aclCacheVersion == version {
+		policies := u.aclCachePolicies
+		u.aclCacheMu.RUnlock()
+		return policies, nil
+	}
+	u.aclCacheMu.RUnlock()
+	policies, err := repo.ListACLPolicies(ctx, ACLPolicyFilter{})
+	if err != nil {
+		return nil, err
+	}
+	u.aclCacheMu.Lock()
+	u.aclCacheValid = true
+	u.aclCacheVersion = version
+	u.aclCachePolicies = policies
+	u.aclCacheMu.Unlock()
+	return policies, nil
 }
 
 // ACLMode returns the effective mode (off when unset).
@@ -287,7 +323,11 @@ func (u *Usecase) UpsertACLPolicy(ctx context.Context, policy ACLPolicy, audit A
 	if err != nil {
 		return nil, 0, err
 	}
-	return repo.UpsertACLPolicy(ctx, policy, audit)
+	saved, version, err := repo.UpsertACLPolicy(ctx, policy, audit)
+	if err == nil {
+		u.invalidateACLCache()
+	}
+	return saved, version, err
 }
 
 // DeleteACLPolicy soft-deletes one policy and appends a version/audit row.
@@ -314,6 +354,7 @@ func (u *Usecase) DeleteACLPolicy(ctx context.Context, id model.ID, audit Access
 	if !deleted {
 		return 0, fmt.Errorf("%w: acl policy %d", errs.ErrNotFound, id)
 	}
+	u.invalidateACLCache()
 	return version, nil
 }
 
@@ -332,12 +373,105 @@ func (u *Usecase) AuthorizeAccess(ctx context.Context, subject ACLSubject, resou
 	if !ok {
 		return nil, errs.ErrNotWiredYet
 	}
-	policies, err := repo.ListACLPolicies(ctx, ACLPolicyFilter{})
+	policies, err := u.aclPoliciesForDecision(ctx, repo)
 	if err != nil {
 		return nil, err
 	}
 	decision := EvaluateACL(mode, subject, resource, action, policies)
 	return &decision, nil
+}
+
+// AuthorizeModelRef evaluates a model-level operation after resolving ref.
+// Off mode short-circuits without touching the type resolver or policy store.
+func (u *Usecase) AuthorizeModelRef(ctx context.Context, subject ACLSubject, ref, action string) (*ACLDecision, ACLResource, error) {
+	resource := ACLResource{Type: ACLResourceModel}
+	if u.ACLMode() == ACLModeOff {
+		return &ACLDecision{Allowed: true, Effect: ACLEffectAllow, Reason: "mode_off", Mode: ACLModeOff}, resource, nil
+	}
+	if u.types == nil {
+		return nil, resource, errs.ErrNotWiredYet
+	}
+	set, err := u.types.ResolveForCI(ctx, ref)
+	if err != nil {
+		return nil, resource, err
+	}
+	if set == nil {
+		return nil, resource, fmt.Errorf("%w: model %q", ErrTypeNotFound, ref)
+	}
+	resource.ID = set.Type.ID
+	decision, err := u.AuthorizeAccess(ctx, subject, resource, action)
+	return decision, resource, err
+}
+
+// AuthorizeCIAccess evaluates a CI-level operation and returns the resolved
+// resource (including ModelID for model-rule inheritance). Off mode
+// short-circuits without loading the CI.
+func (u *Usecase) AuthorizeCIAccess(ctx context.Context, subject ACLSubject, ciID model.ID, action string) (*ACLDecision, ACLResource, error) {
+	decision, resource, _, err := u.authorizeCIAccess(ctx, subject, ciID, action, false)
+	return decision, resource, err
+}
+
+// AuthorizeExistingCIAccess is AuthorizeCIAccess for idempotent operations: a
+// missing CI is reported with exists=false instead of an error so a DELETE
+// whose target is already gone can stay a no-op. When exists is true the
+// decision is enforced exactly like AuthorizeCIAccess.
+func (u *Usecase) AuthorizeExistingCIAccess(ctx context.Context, subject ACLSubject, ciID model.ID, action string) (*ACLDecision, ACLResource, bool, error) {
+	return u.authorizeCIAccess(ctx, subject, ciID, action, true)
+}
+
+func (u *Usecase) authorizeCIAccess(ctx context.Context, subject ACLSubject, ciID model.ID, action string, allowMissing bool) (*ACLDecision, ACLResource, bool, error) {
+	resource := ACLResource{Type: ACLResourceCI, ID: ciID}
+	mode := u.ACLMode()
+	if mode == ACLModeOff {
+		return &ACLDecision{Allowed: true, Effect: ACLEffectAllow, Reason: "mode_off", Mode: mode}, resource, true, nil
+	}
+	if u.repo == nil {
+		return nil, resource, false, errs.ErrNotWiredYet
+	}
+	ci, err := u.repo.LoadCI(ctx, ciID)
+	if err != nil {
+		return nil, resource, false, err
+	}
+	if ci == nil {
+		if allowMissing {
+			return &ACLDecision{Allowed: true, Effect: ACLEffectAllow, Reason: "resource_absent", Mode: mode}, resource, false, nil
+		}
+		return nil, resource, false, ErrInstanceNotFound
+	}
+	resource.ModelID = ci.TypeID
+	decision, err := u.AuthorizeAccess(ctx, subject, resource, action)
+	return decision, resource, true, err
+}
+
+// AuthorizeRelationAccess evaluates an edge operation by id. It checks the
+// relation resource itself and, when that is allowed, both endpoint instances so
+// a model-level CI rule cannot be bypassed by deleting the edge.
+func (u *Usecase) AuthorizeRelationAccess(ctx context.Context, subject ACLSubject, relationID model.ID, action string) (*ACLDecision, ACLResource, error) {
+	resource := ACLResource{Type: ACLResourceRelation, ID: relationID}
+	if u.ACLMode() == ACLModeOff {
+		return &ACLDecision{Allowed: true, Effect: ACLEffectAllow, Reason: "mode_off", Mode: ACLModeOff}, resource, nil
+	}
+	if u.repo == nil {
+		return nil, resource, errs.ErrNotWiredYet
+	}
+	rel, err := u.repo.LoadRelation(ctx, relationID)
+	if err != nil {
+		return nil, resource, err
+	}
+	if rel == nil {
+		return nil, resource, fmt.Errorf("%w: %d", ErrRelationNotFound, relationID)
+	}
+	decision, err := u.AuthorizeAccess(ctx, subject, resource, action)
+	if err != nil || decision == nil || !decision.Allowed {
+		return decision, resource, err
+	}
+	for _, ciID := range []model.ID{rel.FirstCIID, rel.SecondCIID} {
+		endpointDecision, endpointResource, endpointErr := u.AuthorizeCIAccess(ctx, subject, ciID, action)
+		if endpointErr != nil || endpointDecision == nil || !endpointDecision.Allowed {
+			return endpointDecision, endpointResource, endpointErr
+		}
+	}
+	return decision, resource, nil
 }
 
 // EvaluateACL is the pure RFC-013 decision function: superuser bypass, explicit

@@ -131,19 +131,16 @@ func aclSubjectForRequest(r *http.Request, t tenantctx.Tenant) cibiz.ACLSubject 
 	}
 }
 
-// authorizeSensitive evaluates ACL for a sensitive action. It returns true when
-// the caller may continue. Shadow mode logs would-deny and proceeds; enforce
-// mode records a deny audit (best effort) and returns false. An evaluation
-// error is fail-closed in enforce/off-wired modes and logged-and-allowed only
-// in shadow mode.
-func (h *Handler) authorizeSensitive(w http.ResponseWriter, r *http.Request, t tenantctx.Tenant, id model.ID, action string, detail map[string]any) bool {
-	subject := aclSubjectForRequest(r, t)
-	decision, err := h.uc.AuthorizeAccess(r.Context(), subject, cibiz.ACLResource{Type: cibiz.ACLResourceCI, ID: id}, action)
+// enforceACL handles one evaluated decision. Shadow mode logs would-deny and
+// lets the caller continue; enforce mode records a deny audit (best effort) and
+// returns false. Evaluation errors are fail-closed outside shadow mode.
+func (h *Handler) enforceACL(w http.ResponseWriter, r *http.Request, t tenantctx.Tenant, resource cibiz.ACLResource, action, sensitivity string, detail map[string]any, decision *cibiz.ACLDecision, err error) bool {
 	mode := h.uc.ACLMode()
 	if err != nil {
 		if mode == cibiz.ACLModeShadow {
 			slog.Default().Warn("cmdb: acl shadow evaluation failed",
-				slog.String("action", action), slog.Int64("ci_id", int64(id)), slog.Any("err", err))
+				slog.String("action", action), slog.String("resource_type", resource.Type),
+				slog.Int64("resource_id", int64(resource.ID)), slog.Any("err", err))
 			return true
 		}
 		writeErr(w, err)
@@ -155,7 +152,8 @@ func (h *Handler) authorizeSensitive(w http.ResponseWriter, r *http.Request, t t
 	}
 	if mode == cibiz.ACLModeShadow && !decision.Allowed {
 		slog.Default().Warn("cmdb: acl shadow would deny",
-			slog.String("action", action), slog.Int64("ci_id", int64(id)), slog.String("reason", decision.Reason))
+			slog.String("action", action), slog.String("resource_type", resource.Type),
+			slog.Int64("resource_id", int64(resource.ID)), slog.String("reason", decision.Reason))
 		return true
 	}
 	if mode == cibiz.ACLModeEnforce && !decision.Allowed {
@@ -164,15 +162,90 @@ func (h *Handler) authorizeSensitive(w http.ResponseWriter, r *http.Request, t t
 			reason = "acl_deny"
 		}
 		if auditErr := h.recordAccessAudit(r, t, cibiz.AccessAuditEvent{
-			Action: action, ResourceType: "ci", ResourceID: id,
-			Sensitivity: "secret", Result: cibiz.AccessAuditResultDeny,
+			Action: action, ResourceType: resource.Type, ResourceID: resource.ID,
+			Sensitivity: sensitivity, Result: cibiz.AccessAuditResultDeny,
 			ReasonCode: reason, Detail: detail,
 		}); auditErr != nil {
 			slog.Default().Warn("cmdb: acl denial audit failed",
-				slog.String("action", action), slog.Int64("ci_id", int64(id)), slog.Any("err", auditErr))
+				slog.String("action", action), slog.String("resource_type", resource.Type),
+				slog.Int64("resource_id", int64(resource.ID)), slog.Any("err", auditErr))
 		}
 		writeErr(w, errs.ErrForbidden)
 		return false
 	}
 	return true
+}
+
+func (h *Handler) authorizeModelAction(w http.ResponseWriter, r *http.Request, t tenantctx.Tenant, ref, action string, detail map[string]any) bool {
+	subject := aclSubjectForRequest(r, t)
+	decision, resource, err := h.uc.AuthorizeModelRef(r.Context(), subject, ref, action)
+	return h.enforceACL(w, r, t, resource, action, "", detail, decision, err)
+}
+
+func (h *Handler) authorizeCIAction(w http.ResponseWriter, r *http.Request, t tenantctx.Tenant, id model.ID, action string, detail map[string]any) bool {
+	subject := aclSubjectForRequest(r, t)
+	decision, resource, err := h.uc.AuthorizeCIAccess(r.Context(), subject, id, action)
+	return h.enforceACL(w, r, t, resource, action, "", detail, decision, err)
+}
+
+func (h *Handler) authorizeRelationEndpoints(w http.ResponseWriter, r *http.Request, t tenantctx.Tenant, first, second model.ID, action string, detail map[string]any) bool {
+	return h.authorizeCIActions(w, r, t, []model.ID{first, second}, action, detail)
+}
+
+// authorizeExistingRelationEndpoints is for idempotent deletes: an endpoint
+// that is already gone has no edge to protect, so it is skipped rather than
+// turning the no-op delete into a 404 under enforce mode.
+func (h *Handler) authorizeExistingRelationEndpoints(w http.ResponseWriter, r *http.Request, t tenantctx.Tenant, first, second model.ID, action string, detail map[string]any) bool {
+	subject := aclSubjectForRequest(r, t)
+	seen := map[model.ID]bool{}
+	for _, id := range []model.ID{first, second} {
+		if id <= 0 || seen[id] {
+			continue
+		}
+		seen[id] = true
+		decision, resource, exists, err := h.uc.AuthorizeExistingCIAccess(r.Context(), subject, id, action)
+		if err != nil {
+			if !h.enforceACL(w, r, t, resource, action, "", detail, nil, err) {
+				return false
+			}
+			continue
+		}
+		if !exists {
+			continue
+		}
+		if !h.enforceACL(w, r, t, resource, action, "", detail, decision, nil) {
+			return false
+		}
+	}
+	return true
+}
+
+func (h *Handler) authorizeCIActions(w http.ResponseWriter, r *http.Request, t tenantctx.Tenant, ids []model.ID, action string, detail map[string]any) bool {
+	subject := aclSubjectForRequest(r, t)
+	seen := make(map[model.ID]bool, len(ids))
+	for _, id := range ids {
+		if id <= 0 || seen[id] {
+			continue
+		}
+		seen[id] = true
+		decision, resource, err := h.uc.AuthorizeCIAccess(r.Context(), subject, id, action)
+		if !h.enforceACL(w, r, t, resource, action, "", detail, decision, err) {
+			return false
+		}
+	}
+	return true
+}
+
+func (h *Handler) authorizeRelationAction(w http.ResponseWriter, r *http.Request, t tenantctx.Tenant, relationID model.ID, action string, detail map[string]any) bool {
+	subject := aclSubjectForRequest(r, t)
+	decision, resource, err := h.uc.AuthorizeRelationAccess(r.Context(), subject, relationID, action)
+	return h.enforceACL(w, r, t, resource, action, "", detail, decision, err)
+}
+
+// authorizeSensitive evaluates ACL for a sensitive action. It returns true when
+// the caller may continue.
+func (h *Handler) authorizeSensitive(w http.ResponseWriter, r *http.Request, t tenantctx.Tenant, id model.ID, action string, detail map[string]any) bool {
+	subject := aclSubjectForRequest(r, t)
+	decision, resource, err := h.uc.AuthorizeCIAccess(r.Context(), subject, id, action)
+	return h.enforceACL(w, r, t, resource, action, "secret", detail, decision, err)
 }

@@ -11,6 +11,7 @@ import (
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // rollbackRequest is the confirmation body. It names the rewind point and the
@@ -58,9 +59,17 @@ func newBaselineDTO(ciID model.ID, cutoff cibiz.RollbackCutoff, plan cibiz.Basel
 //
 // READ-ONLY: the console shows this diff before asking for confirmation.
 func (h *Handler) instanceBaseline(w http.ResponseWriter, r *http.Request) {
+	t, ok := tenantctx.From(r.Context())
+	if !ok {
+		writeErr(w, errs.ErrUnauthorized)
+		return
+	}
 	id, err := pathID(r, "id")
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	if !h.authorizeCIAction(w, r, t, id, cibiz.ACLActionRead, map[string]any{"endpoint": "instance_baseline"}) {
 		return
 	}
 	query := r.URL.Query()
@@ -111,6 +120,10 @@ func (h *Handler) rollbackInstance(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeCIAction(w, r, t, id, cibiz.ACLActionWrite, map[string]any{"endpoint": "rollback_instance"}) {
 		return
 	}
 	plan, err := h.uc.Rollback(r.Context(), id, cutoff, audit)

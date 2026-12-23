@@ -1,7 +1,7 @@
 # CMDB 主机/平台/AIOps M5 实施记录（数据质量、双拓扑与治理基础）
 
 日期：2026-12-24
-状态：大部分实施（M5.1 数据质量/查询优化/映射契约；M5.2 服务身份/身份关联/趋势快照/阈值发现/schema 兼容检查/影子对账/影响面缓存与基准/敏感字段分级/质量看板前端/质量指标与告警规则/定时快照/RFC-013 P1 访问审计基础/RFC-013 P2 ACL 策略与敏感入口 shadow/enforce 基础）；全局入口 ACL 接入、多租户隔离、导出授权和双拓扑自动写入仍待后续
+状态：大部分实施（M5.1 数据质量/查询优化/映射契约；M5.2 服务身份/身份关联/趋势快照/阈值发现/schema 兼容检查/影子对账/影响面缓存与基准/敏感字段分级/质量看板前端/质量指标与告警规则/定时快照/RFC-013 P1 访问审计基础/RFC-013 P2 ACL 策略、实例与关系入口 shadow/enforce 基础）；搜索/影响面/导入/发现/Projection 等剩余入口 ACL 接入、多租户隔离、导出授权和双拓扑自动写入仍待后续
 关联：[主机、平台与 AIOps 拓扑模型设计](cmdb-host-platform-model.md)、[M0 契约决策](cmdb-host-platform-m0-decisions.md)、[M3 实施记录](cmdb-host-platform-m3-decisions.md)、[M4 实施记录](cmdb-host-platform-m4-decisions.md)
 
 ## 1. 数据质量报告
@@ -190,7 +190,7 @@ GET /v1/topology/shadow-reconciliation
   - 支持可选 `reason`/`ticket_id` 查询参数写入审计 detail，响应仍 `Cache-Control: no-store`；日志和审计均不含密码值；
 - 文件属性值读取 `GET /instances/{id}/files` 记录 `read_sensitive` 审计；敏感读取审计失败时 fail-closed；
 - 新增 admin-only 查询接口 `GET /v1/cmdb/audit/access`（支持 from/to/actor_user_id/action/resource_type/resource_id/tenant_id/limit，默认 50、上限 200，返回 `{items,total}`）；已登记到 API catalog，但从 `cmdbMachineReadDeniedPrefixes` 排除，机器 token 不可查询审计；
-- 暂未实施：ACL 策略表/决策引擎、`read_sensitive`/`export` 字段授权与导出审计、服务端导出入口、租户 claim/`tenant_id` 行隔离、审计保留清理任务；等待 RFC-013 Q1–Q5 评审后进入 P1 剩余与 P2/P3。
+- ACL 策略表/决策引擎与 `read_sensitive` 敏感入口授权见 5.10；`export` 字段授权与导出审计、服务端导出入口、租户 claim/`tenant_id` 行隔离、审计保留清理任务仍未实施，等待 RFC-013 Q1–Q5 评审后继续 P2/P3。
 
 ### 5.10 RFC-013 P2 ACL 策略基础（部分实施）
 
@@ -205,9 +205,14 @@ GET /v1/topology/shadow-reconciliation
   - `POST /v1/cmdb/acl/policies`（幂等 upsert，按 subject/resource/action/effect 自然键）；
   - `DELETE /v1/cmdb/acl/policies/{id}`（软删除）；
   - 已登记 API catalog，并从 `cmdbMachineReadDeniedPrefixes` 排除 `/v1/cmdb/acl/`，机器 token 不可管理策略；
-- 已接入的强制执行入口：`GET /v1/cmdb/instances/{id}/files` 的 `read_sensitive` 和密码显式读取的 `password_read`；`enforce` 下默认 `user` 不能读文件属性值，`admin` 允许，可用显式 `allow`/`deny` 覆盖；`shadow` 只记录 would-deny 日志而不改变响应；
+- 策略决策缓存：`Usecase` 按 `c_acl_policy_versions` 最新版本号缓存 `c_acl_policies` 列表，版本未变时复用；他进程通过策略 API 变更并递增版本后下次决策自动重载；本进程 `UpsertACLPolicy`/`DeleteACLPolicy` 成功后立即失效缓存；
+- 已接入的强制执行入口：
+  - 敏感读取：`GET /v1/cmdb/instances/{id}/files` 的 `read_sensitive` 和密码显式读取的 `password_read`；`enforce` 下默认 `user` 不能读文件属性值，`admin` 允许，可用显式 `allow`/`deny` 覆盖；
+  - 实例：列表/详情（`read`）、创建/替换/更新（`write`）、删除（`delete`）、baseline（`read`）、rollback（`write`）；创建/替换按模型级规则判定，其余按 CI 级规则并继承所属模型策略；
+  - 关系：children/parents 读取、层级搜索/全树/统计（按根 CI `read`）、路径搜索（按 source 与路径模型 `read`）、两点新增/删除（两端 CI `write`/`delete`）、按边 ID 删除（关系资源 + 两端 CI `delete`）、批量关联（所有涉及 CI `write`）；删除两点关系时已不存在的端点跳过校验，保持 DELETE 幂等 204 语义；
+  - `shadow` 只记录 would-deny 日志而不改变响应；`off` 短路不做额外读取；评估错误在 `shadow` 下记录并允许，在 `enforce` 下 fail-closed；
 - 新增配置 `NEXUS_HILBERT_CMDB_ACL_MODE=off|shadow|enforce`（默认 `off`），已暴露到 Compose/Helm/原生清单和 `.env.example`；
-- 尚未实施：所有业务入口（实例列表/详情/搜索/关系/影响面/质量/导入/发现/Projection）的统一 ACL 接入、策略缓存与按版本失效、租户 scope 行过滤、导出授权与保留清理、`policy_change` 之外的审计策略；需在 P2 后续继续。
+- 尚未实施：搜索/影响面/质量/导入/发现/Projection/DCIM/IPAM 等剩余入口的 ACL 接入与搜索结果过滤、租户 scope 行过滤、导出授权与服务端导出入口、审计保留清理、`policy_change` 之外的审计策略；需在 P2/P3 后续继续。
 
 ### 5.11 敏感字段分级基础
 
@@ -217,7 +222,7 @@ GET /v1/topology/shadow-reconciliation
 
 ## 6. 后续 M5.2 剩余项与边界
 
-- **模型级/CI 级 ACL 与多租户隔离**：设计草案已形成 [RFC-013](../rfc/RFC-013-cmdb-access-control-multitenancy.md)，其中 P1 访问审计基础和 P2 ACL 策略/敏感入口基础已部分实施（见 5.9–5.10）；全局入口 ACL 接入、导出授权和租户隔离代码尚未实施。当前 CMDB 仍以认证 + 角色（admin/普通用户）和模型级 schema 权限为主，`tenantctx` 仅表示调用者身份，绝大多数表没有 `tenant_id`；需按 RFC-013 评审 Q1–Q5 后分阶段实现，不能以局部过滤冒充多租户。
+- **模型级/CI 级 ACL 与多租户隔离**：设计草案已形成 [RFC-013](../rfc/RFC-013-cmdb-access-control-multitenancy.md)，其中 P1 访问审计基础、P2 ACL 策略、策略缓存及实例/关系/敏感入口接入已部分实施（见 5.9–5.10）；搜索/影响面/导入/发现/Projection 等剩余入口 ACL、导出授权和租户隔离代码尚未实施。当前 CMDB 仍以认证 + 角色（admin/普通用户）和模型级 schema 权限为主，`tenantctx` 仅表示调用者身份，绝大多数表没有 `tenant_id`；需按 RFC-013 评审 Q1–Q5 后分阶段实现，不能以局部过滤冒充多租户。
 - **敏感字段访问审计与审批**：只实现了敏感字段分级元数据和既有秘密字段读取日志；统一的敏感字段读取审计表、审批流和导出审计仍待后续。
 - **质量快照保留与多副本调度**：自动快照已实现；`c_quality_snapshots` 暂无自动清理/保留策略，多个副本同时启用会重复记录，尚需按部署规模补充保留与单写者约束。
 - **双拓扑自动维护/自动写入**：影子对账与切换门槛已实现，但自动把 manager node 写入 CMDB 外部身份未启用；仍需服务身份写权限、审批/审计与回滚方案。

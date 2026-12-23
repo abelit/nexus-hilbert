@@ -116,3 +116,90 @@ func TestFileValuesEnforcesACLPolicyInEnforceMode(t *testing.T) {
 	}
 	_ = model.ID(0)
 }
+
+func TestInstanceAndRelationEndpointsEnforceACL(t *testing.T) {
+	db, err := dbx.Open(config.DBConfig{Dialect: "sqlite", Path: filepath.Join(t.TempDir(), "cmdb.db")}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cistore.Migrate(db); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []model.ID{42, 43} {
+		ci := cimodel.CI{TypeID: 1, PropsJSON: "{}"}
+		ci.ID = id
+		if err := db.Create(&ci).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	rel := cimodel.Relation{FirstCIID: 42, SecondCIID: 43, RelationTypeID: 99}
+	rel.ID = 100
+	if err := db.Create(&rel).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	uc := cibiz.NewUsecase(cistore.NewRepo(db), passwordTestResolver{}, nil).WithACLMode(cibiz.ACLModeEnforce)
+	r := chi.NewRouter()
+	NewHandler(uc).Register(r)
+	call := func(tenant *tenantctx.Tenant, method, path string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, nil)
+		if tenant != nil {
+			req = req.WithContext(tenantctx.With(req.Context(), *tenant))
+		}
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		return rec
+	}
+	guest := &tenantctx.Tenant{UserID: 20, Role: "guest"}
+	viewer := &tenantctx.Tenant{UserID: 9, Role: "viewer"}
+	user := &tenantctx.Tenant{UserID: 8, Role: "user"}
+
+	// Instance reads: missing identity 401, default deny 403, allowed role 200.
+	if rec := call(nil, http.MethodGet, "/v1/cmdb/instances/42"); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("instance without identity = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := call(guest, http.MethodGet, "/v1/cmdb/instances/42"); rec.Code != http.StatusForbidden {
+		t.Fatalf("guest instance read = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := call(viewer, http.MethodGet, "/v1/cmdb/instances/42"); rec.Code != http.StatusOK {
+		t.Fatalf("viewer instance read = %d %s", rec.Code, rec.Body.String())
+	}
+
+	// Relation reads and writes are authorized on the edge and its endpoints.
+	if rec := call(guest, http.MethodGet, "/v1/cmdb/ci-relations/42/children"); rec.Code != http.StatusForbidden {
+		t.Fatalf("guest relation children = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := call(viewer, http.MethodPost, "/v1/cmdb/ci-relations/42/43"); rec.Code != http.StatusForbidden {
+		t.Fatalf("viewer add relation = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := call(viewer, http.MethodDelete, "/v1/cmdb/ci-relations/100"); rec.Code != http.StatusForbidden {
+		t.Fatalf("viewer delete relation = %d %s", rec.Code, rec.Body.String())
+	}
+	// Deleting a pair whose endpoints are already gone stays an idempotent no-op.
+	if rec := call(user, http.MethodDelete, "/v1/cmdb/ci-relations/900/901"); rec.Code != http.StatusNoContent {
+		t.Fatalf("user delete missing relation pair = %d %s", rec.Code, rec.Body.String())
+	}
+	if _, _, err := uc.UpsertACLPolicy(context.Background(), cibiz.ACLPolicy{
+		SubjectType: cibiz.ACLSubjectUser, SubjectID: "8", ResourceType: cibiz.ACLResourceCI, ResourceID: 42,
+		Action: cibiz.ACLActionDelete, Effect: cibiz.ACLEffectDeny,
+	}, cibiz.AccessAuditEvent{ActorUserID: 7}); err != nil {
+		t.Fatal(err)
+	}
+	// A model/CI deny on one endpoint blocks deleting the edge even though the
+	// relation resource itself has no explicit rule.
+	if rec := call(user, http.MethodDelete, "/v1/cmdb/ci-relations/100"); rec.Code != http.StatusForbidden {
+		t.Fatalf("user delete relation with endpoint deny = %d %s", rec.Code, rec.Body.String())
+	}
+
+	// Shadow mode logs would-deny but preserves the pre-ACL behavior.
+	shadow := cibiz.NewUsecase(cistore.NewRepo(db), passwordTestResolver{}, nil).WithACLMode(cibiz.ACLModeShadow)
+	sr := chi.NewRouter()
+	NewHandler(shadow).Register(sr)
+	req := httptest.NewRequest(http.MethodGet, "/v1/cmdb/instances/42", nil)
+	req = req.WithContext(tenantctx.With(req.Context(), *guest))
+	rec := httptest.NewRecorder()
+	sr.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("shadow guest instance read = %d %s", rec.Code, rec.Body.String())
+	}
+}

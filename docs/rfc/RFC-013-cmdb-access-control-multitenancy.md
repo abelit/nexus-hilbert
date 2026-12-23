@@ -1,6 +1,6 @@
 # RFC-013：CMDB 模型/CI 级访问控制、多租户隔离与敏感字段审计
 
-- 状态：草案（待评审；P1 访问审计基础与 P2 ACL 策略基础已部分实施）
+- 状态：草案（待评审；P1 访问审计基础与 P2 ACL 策略/实例与关系入口基础已部分实施）
 - 日期：2026-12-24
 - 作者：Claude
 - 范围：`internal/cmdb` 模型/实例/关系/搜索/影响面/导入/投影 API、认证 claims、manager→CMDB 调用链、`web` 控制台、`deploy/`、`docs/`
@@ -15,9 +15,9 @@
 - admin-only `GET /v1/cmdb/audit/access` 查询接口；
 - 审计 detail 上限 4 KiB，禁止写入秘密值/请求正文。
 
-进一步实现 P2 基础：`c_acl_policies`、`c_acl_policy_versions`、`ACLPolicyRepo`/策略管理 API、默认角色矩阵与 `EvaluateACL`，配置 `NEXUS_HILBERT_CMDB_ACL_MODE=off|shadow|enforce`；文件属性读取的 `read_sensitive` 和密码读取的 `password_read` 已接入 shadow/enforce。
+进一步实现 P2 基础：`c_acl_policies`、`c_acl_policy_versions`、`ACLPolicyRepo`/策略管理 API、默认角色矩阵与 `EvaluateACL`，配置 `NEXUS_HILBERT_CMDB_ACL_MODE=off|shadow|enforce`；文件属性读取的 `read_sensitive` 和密码读取的 `password_read` 已接入 shadow/enforce；策略列表按 `c_acl_policy_versions` 版本缓存并在策略变更/本进程写入后失效；实例 CRUD/list/baseline/rollback 与关系读取/层级/路径/新增/删除/批量关联已接入 shadow/enforce（模型级规则对 CI 继承，关系操作同时校验端点）。
 
-尚未实施：实例/搜索/关系/影响面/质量/导入/发现/Projection 等全局入口的 ACL 接入、策略缓存与版本失效、`export` 授权与服务端导出入口、租户 claim/`tenant_id` 过滤、审计保留清理任务。Q1–Q5 仍需评审。
+尚未实施：搜索/影响面/质量/导入/发现/Projection/DCIM/IPAM 等剩余入口的 ACL 接入与搜索结果过滤、`export` 授权与服务端导出入口、租户 claim/`tenant_id` 过滤、审计保留清理任务。Q1–Q5 仍需评审。
 
 ## 背景与现状
 
