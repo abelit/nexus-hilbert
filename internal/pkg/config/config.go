@@ -147,10 +147,12 @@ type CMDBQualityConfig struct {
 
 // CMDBACLConfig controls RFC-013 access control. Mode is off (default, current
 // compatibility), shadow (evaluate and log/audit would-deny but allow), or
-// enforce (deny decisions at wired entry points). env:
-// NEXUS_HILBERT_CMDB_ACL_MODE.
+// enforce (deny decisions at wired entry points). AuditRetentionDays is the
+// explicit maintenance cleanup default (180 days when unset). env:
+// NEXUS_HILBERT_CMDB_ACL_MODE, NEXUS_HILBERT_CMDB_AUDIT_RETENTION_DAYS.
 type CMDBACLConfig struct {
-	Mode string
+	Mode               string
+	AuditRetentionDays int
 }
 
 // ExternalMCPConfig controls the independent PAT-authenticated integration.
@@ -619,7 +621,8 @@ func Load() (*Config, error) {
 			SnapshotInterval: getEnvDuration("NEXUS_HILBERT_CMDB_QUALITY_SNAPSHOT_INTERVAL", 0),
 		},
 		CMDBACL: CMDBACLConfig{
-			Mode: normalizeCMDBACLMode(getEnv("NEXUS_HILBERT_CMDB_ACL_MODE", "off")),
+			Mode:               normalizeCMDBACLMode(getEnv("NEXUS_HILBERT_CMDB_ACL_MODE", "off")),
+			AuditRetentionDays: normalizeCMDBACLAuditRetentionDays(getEnv("NEXUS_HILBERT_CMDB_AUDIT_RETENTION_DAYS", "")),
 		},
 		FileStorage: CMDBFileStorageConfig{
 			LocalDir:           getEnv("NEXUS_HILBERT_CMDB_FILE_DIR", "/var/lib/nexus-hilbert/cmdb-files"),
@@ -889,4 +892,16 @@ func normalizeCMDBACLMode(raw string) string {
 	default:
 		return "off"
 	}
+}
+
+func normalizeCMDBACLAuditRetentionDays(raw string) int {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return 180
+	}
+	days, err := strconv.Atoi(raw)
+	if err != nil || days <= 0 || days > 36500 {
+		return 180
+	}
+	return days
 }

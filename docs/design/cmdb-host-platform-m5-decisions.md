@@ -190,7 +190,8 @@ GET /v1/topology/shadow-reconciliation
   - 支持可选 `reason`/`ticket_id` 查询参数写入审计 detail，响应仍 `Cache-Control: no-store`；日志和审计均不含密码值；
 - 文件属性值读取 `GET /instances/{id}/files` 记录 `read_sensitive` 审计；敏感读取审计失败时 fail-closed；
 - 新增 admin-only 查询接口 `GET /v1/cmdb/audit/access`（支持 from/to/actor_user_id/action/resource_type/resource_id/tenant_id/limit，默认 50、上限 200，返回 `{items,total}`）；已登记到 API catalog，但从 `cmdbMachineReadDeniedPrefixes` 排除，机器 token 不可查询审计；
-- ACL 策略表/决策引擎与 `read_sensitive` 敏感入口授权见 5.10；`export` 字段授权与导出审计、服务端导出入口、租户 claim/`tenant_id` 行隔离、审计保留清理任务仍未实施，等待 RFC-013 Q1–Q5 评审后继续 P2/P3。
+- 新增访问审计保留清理：`AccessAuditRetentionRepo`、`Usecase.CleanupAccessAudits` 与 store 实现；显式维护命令 `--cleanup-access-audits`（支持 `--dry-run` 统计与 `--audit-retention-days` 覆盖，默认取 `NEXUS_HILBERT_CMDB_AUDIT_RETENTION_DAYS=180`）；删除与写入 `audit_cleanup` 审计行在同一事务，未删除时不写审计；清理截止时间严格小于 cutoff，不会自动定期执行；
+- ACL 策略表/决策引擎与 `read_sensitive` 敏感入口授权见 5.10；`export` 字段授权与导出审计、服务端导出入口、租户 claim/`tenant_id` 行隔离仍未实施，等待 RFC-013 Q1–Q5 评审后继续 P2/P3。
 
 ### 5.10 RFC-013 P2 ACL 策略基础（部分实施）
 
@@ -214,7 +215,7 @@ GET /v1/topology/shadow-reconciliation
   - 可观测性：新增固定标签指标 `nexus_hilbert_cmdb_acl_decisions_total{mode,action,result}`、`nexus_hilbert_cmdb_acl_policy_version`、`nexus_hilbert_cmdb_audit_write_errors_total`（启动时由 `WithACLMetrics` 注册，不含 user/email/CI/model 标签）；
   - `shadow` 只记录 would-deny 日志而不改变响应；`off` 短路不做额外读取；评估错误在 `shadow` 下记录并允许，在 `enforce` 下 fail-closed；
 - 新增配置 `NEXUS_HILBERT_CMDB_ACL_MODE=off|shadow|enforce`（默认 `off`），已暴露到 Compose/Helm/原生清单和 `.env.example`；
-- 尚未实施：导入逐行逐关系校验、发现/Projection/DCIM/IPAM 入口接入、租户 scope 行过滤、导出授权与服务端导出入口、审计保留清理、`policy_change` 之外的审计策略；搜索/影响面过滤目前在 `enforce` 下才生效，`shadow` 未记录逐模型/逐节点 would-deny；需在 P2/P3 后续继续。
+- 尚未实施：导入逐行逐关系校验、发现/Projection/DCIM/IPAM 入口接入、租户 scope 行过滤、导出授权与服务端导出入口、`policy_change` 之外的审计策略；搜索/影响面过滤目前在 `enforce` 下才生效，`shadow` 未记录逐模型/逐节点 would-deny；需在 P2/P3 后续继续。
 
 ### 5.11 敏感字段分级基础
 

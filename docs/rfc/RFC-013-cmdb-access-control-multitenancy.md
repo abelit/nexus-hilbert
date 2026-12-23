@@ -17,7 +17,9 @@
 
 进一步实现 P2 基础：`c_acl_policies`、`c_acl_policy_versions`、`ACLPolicyRepo`/策略管理 API、默认角色矩阵与 `EvaluateACL`，配置 `NEXUS_HILBERT_CMDB_ACL_MODE=off|shadow|enforce`；文件属性读取的 `read_sensitive` 和密码读取的 `password_read` 已接入 shadow/enforce；策略列表按 `c_acl_policy_versions` 版本缓存并在策略变更/本进程写入后失效；实例 CRUD/list/baseline/rollback、关系读取/层级/路径/新增/删除/批量关联，以及搜索/质量/导入/影响面入口的全局或目标资源检查已接入 shadow/enforce（模型级规则对 CI 继承，关系操作同时校验端点）。`enforce` 下搜索在计数/分页/聚合前按可见模型与显式 CI deny 限制查询；影响面按边/端点/业务服务过滤并返回 `filtered`/`filtered_count`，且不复用未授权的影响面缓存；已导出固定标签指标 `nexus_hilbert_cmdb_acl_decisions_total`、`nexus_hilbert_cmdb_acl_policy_version`、`nexus_hilbert_cmdb_audit_write_errors_total`。
 
-尚未实施：导入逐项（逐行/逐关系）校验、发现/Projection/DCIM/IPAM 入口接入、`export` 授权与服务端导出入口、租户 claim/`tenant_id` 过滤、审计保留清理任务；搜索结果过滤与影响面过滤目前仅在 `enforce` 生效，`shadow` 未记录逐模型/逐节点 would-deny。Q1–Q5 仍需评审。
+访问审计保留清理已提供显式维护命令 `--cleanup-access-audits`（默认 180 天，可用 `--audit-retention-days` 覆盖；`--dry-run` 只统计；删除与 `audit_cleanup` 审计行同事务）。
+
+尚未实施：导入逐项（逐行/逐关系）校验、发现/Projection/DCIM/IPAM 入口接入、`export` 授权与服务端导出入口、租户 claim/`tenant_id` 过滤；搜索结果过滤与影响面过滤目前仅在 `enforce` 生效，`shadow` 未记录逐模型/逐节点 would-deny。Q1–Q5 仍需评审。
 
 ## 背景与现状
 
@@ -188,7 +190,7 @@ c_access_audits
 
 - `password_read`、`read_sensitive`、`export`、`policy_change` 和所有拒绝（`deny`）**同步写审计**；审计写入失败时敏感操作必须拒绝（fail-closed），普通读写可记录指标并继续（避免因审计故障扩大可用性影响，但 `enforce` 拒绝必须至少记录到应用日志；后续可评估强制同步审计）。
 - 审计详情只记录资源 ID/字段名/结果/原因码和请求关联信息；禁止秘密值、密码、token、完整请求体、原始 IP 明文（如需客户端信息，使用受控截断/哈希并明确保留策略）。
-- 保留策略：初始默认 180 天（可配置，按部署容量评审），由显式维护任务清理；清理也必须审计或至少输出统计；审计表增长与索引纳入容量基线。
+- 保留策略：初始默认 180 天（可配置，按部署容量评审），由显式维护任务清理（已实现 `--cleanup-access-audits`，默认 180 天、可配置 `NEXUS_HILBERT_CMDB_AUDIT_RETENTION_DAYS`，删除与 `audit_cleanup` 审计行同事务）；审计表增长与索引纳入容量基线。
 - 查询接口（admin-only）：`GET /api/v1/cmdb/audit/access?from=&to=&actor=&action=&resource_type=&resource_id=&limit=`；只返回脱敏元数据，不返回任何字段值。管理策略 API（admin-only，需 `manage_acl`）：
   - `GET/POST/PATCH/DELETE /api/v1/cmdb/acl/policies`；
   - 机器 token 不可调用（保持 `requireAdmin` + 非 `Kind=api` 校验，与身份关联接口一致）；

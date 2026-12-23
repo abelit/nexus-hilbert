@@ -33,6 +33,7 @@ CMDB API 不直接发布到宿主机；外部访问走 `https://<host>/api/v1/cm
 | `NEXUS_HILBERT_CMDB_QUALITY_MONITOR_INTERVAL` | 数据质量监控器评估周期，默认 `5m`；`0` 关闭。周期评估会刷新 `/metrics` 并支持可选趋势快照；指标与告警见 [CMDB 数据质量监控与告警](../runbooks/cmdb-data-quality.md)。 |
 | `NEXUS_HILBERT_CMDB_QUALITY_SNAPSHOT_INTERVAL` | 自动记录质量趋势快照的周期，默认 `0`（关闭）。启用后启动时先记录一次，之后按周期写入 `c_quality_snapshots`。 |
 | `NEXUS_HILBERT_CMDB_ACL_MODE` | RFC-013 访问控制模式：`off`（默认，兼容当前行为）、`shadow`（评估并记录 would-deny，不拒绝）、`enforce`（对已接入入口执行拒绝）。策略管理见 `GET/POST/DELETE /v1/cmdb/acl/policies`。 |
+| `NEXUS_HILBERT_CMDB_AUDIT_RETENTION_DAYS` | 访问审计保留天数，默认 `180`；仅作为 `--cleanup-access-audits` 维护命令的默认窗口，不会自动删除审计数据。可用 `--audit-retention-days` 覆盖。 |
 | `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` | 内置 RustFS 凭据；`install.sh` 会生成 blank 的 secret。 |
 | `RUSTFS_REGION` / `NEXUS_HILBERT_RUSTFS_IMAGE` | RustFS 区域（默认 `us-east-1`）与镜像覆盖。 |
 | `NEXUS_HILBERT_OTEL_ENDPOINT` / `NEXUS_HILBERT_OTEL_SAMPLING_RATIO` | 可选；默认 `tempo:4318`，采样 `1`。 |
@@ -57,6 +58,20 @@ CMDB 文件属性的附件由 `nexus-hilbert-cmdb` 自己管理；compose 同时
 | POST/GET/DELETE | `/ci/files` | 任意已认证用户 |
 | POST | `/ci/files/preview-url` | 任意已认证用户 |
 | GET | `/ci/files/public/{capability}` | 无 Bearer；短期 HMAC capability |
+
+## 访问审计保留清理
+
+`c_access_audits` 不会自动删除旧行；由运维显式执行保留清理（默认 180 天，可用 `--audit-retention-days` 或 `NEXUS_HILBERT_CMDB_AUDIT_RETENTION_DAYS` 调整）：
+
+```bash
+# 仅统计将被清理的旧审计行
+docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --cleanup-access-audits --dry-run
+
+# 删除截止时间之前的审计行；有删除时在同一事务写入 audit_cleanup 审计行
+docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --cleanup-access-audits --audit-retention-days 180
+```
+
+清理输出 JSON 统计（`cutoff`、`dry_run`、`matched`、`deleted`、`audit_recorded`），不包含审计行内容或任何字段值。
 
 ## 健康检查
 

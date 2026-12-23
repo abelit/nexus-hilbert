@@ -518,6 +518,32 @@ func TestLoadCMDBACLMode(t *testing.T) {
 	}
 }
 
+func TestLoadCMDBACLAuditRetentionDays(t *testing.T) {
+	t.Setenv("NEXUS_HILBERT_CMDB_AUDIT_RETENTION_DAYS", "")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.CMDBACL.AuditRetentionDays != 180 {
+		t.Fatalf("default retention days = %d, want 180", cfg.CMDBACL.AuditRetentionDays)
+	}
+	for _, tc := range []struct {
+		raw  string
+		want int
+	}{
+		{"30", 30}, {" 365 ", 365}, {"0", 180}, {"-5", 180}, {"bogus", 180}, {"40000", 180},
+	} {
+		t.Setenv("NEXUS_HILBERT_CMDB_AUDIT_RETENTION_DAYS", tc.raw)
+		cfg, err := Load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.CMDBACL.AuditRetentionDays != tc.want {
+			t.Errorf("retention days %q = %d, want %d", tc.raw, cfg.CMDBACL.AuditRetentionDays, tc.want)
+		}
+	}
+}
+
 func TestEnvHelpersReadNewPrefix(t *testing.T) {
 	t.Setenv("NEXUS_HILBERT_CONFIG_STR", "new")
 	if got := getEnv("NEXUS_HILBERT_CONFIG_STR", "def"); got != "new" {

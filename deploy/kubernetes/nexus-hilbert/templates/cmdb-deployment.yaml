@@ -14,6 +14,7 @@
   "NEXUS_HILBERT_CMDB_QUALITY_MONITOR_INTERVAL" .Values.config.cmdb.qualityMonitorInterval
   "NEXUS_HILBERT_CMDB_QUALITY_SNAPSHOT_INTERVAL" .Values.config.cmdb.qualitySnapshotInterval
   "NEXUS_HILBERT_CMDB_ACL_MODE" .Values.config.cmdb.aclMode
+  "NEXUS_HILBERT_CMDB_AUDIT_RETENTION_DAYS" .Values.config.cmdb.auditRetentionDays
   "NEXUS_HILBERT_CMDB_FILE_FETCH_BASE_URL" $fileFetchBaseURL
   "NEXUS_HILBERT_OTEL_SAMPLING_RATIO" .Values.config.otelSamplingRatio
 -}}

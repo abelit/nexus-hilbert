@@ -7,11 +7,16 @@ import (
 	"strings"
 	"time"
 
+	"gorm.io/gorm"
+
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 )
 
-var _ cibiz.AccessAuditRepo = (*Repo)(nil)
+var (
+	_ cibiz.AccessAuditRepo          = (*Repo)(nil)
+	_ cibiz.AccessAuditRetentionRepo = (*Repo)(nil)
+)
 
 // RecordAccessAudit appends one immutable access-audit row. Callers treat an
 // error on a sensitive reveal/export as a failed operation (fail-closed).
@@ -85,6 +90,57 @@ func (r *Repo) ListAccessAudits(ctx context.Context, filter cibiz.AccessAuditFil
 		out = append(out, event)
 	}
 	return out, total, nil
+}
+
+// CountAccessAuditsBefore reports how many audit rows a retention run would
+// remove. Used by --dry-run without mutating the table.
+func (r *Repo) CountAccessAuditsBefore(ctx context.Context, before time.Time) (int64, error) {
+	if r.db == nil {
+		return 0, errNilDB
+	}
+	var count int64
+	if err := r.db.WithContext(ctx).Model(&cimodel.AccessAudit{}).
+		Where("occurred_at < ?", before.UTC()).Count(&count).Error; err != nil {
+		return 0, fmt.Errorf("cmdb access audit: count before cutoff: %w", err)
+	}
+	return count, nil
+}
+
+// CleanupAccessAudits deletes rows older than before and, when anything was
+// deleted, appends one audit_cleanup row in the same transaction. Deleting and
+// auditing atomically means a failed cleanup trace rolls the deletion back
+// instead of silently purging history.
+func (r *Repo) CleanupAccessAudits(ctx context.Context, before time.Time, audit cibiz.AccessAuditEvent) (int64, error) {
+	if r.db == nil {
+		return 0, errNilDB
+	}
+	var deleted int64
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		res := tx.Where("occurred_at < ?", before.UTC()).Delete(&cimodel.AccessAudit{})
+		if res.Error != nil {
+			return fmt.Errorf("cmdb access audit: cleanup delete: %w", res.Error)
+		}
+		deleted = res.RowsAffected
+		if deleted == 0 {
+			return nil
+		}
+		if audit.Detail == nil {
+			audit.Detail = map[string]any{}
+		}
+		audit.Detail["deleted"] = deleted
+		row, err := accessAuditRow(audit)
+		if err != nil {
+			return err
+		}
+		if err := tx.Create(&row).Error; err != nil {
+			return fmt.Errorf("cmdb access audit: cleanup audit: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return deleted, nil
 }
 
 func accessAuditRow(event cibiz.AccessAuditEvent) (cimodel.AccessAudit, error) {

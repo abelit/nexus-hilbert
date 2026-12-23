@@ -48,8 +48,9 @@ const (
 )
 
 func main() {
-	var cleanupRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, checkSchemaCompatibility, planHostMapping, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings bool
+	var cleanupRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, checkSchemaCompatibility, planHostMapping, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings, cleanupAccessAudits bool
 	var serviceDecisionsPath, ingestCallEdgesPath string
+	auditRetentionDays := 0
 	olderThan := cibiz.DefaultShortLivedTTL
 	args := os.Args[1:]
 	for i := 0; i < len(args); i++ {
@@ -73,6 +74,20 @@ func main() {
 			qualityReport = true
 		case "--quality-findings":
 			qualityFindings = true
+		case "--cleanup-access-audits":
+			cleanupAccessAudits = true
+		case "--audit-retention-days":
+			if i+1 >= len(args) {
+				fmt.Fprintln(os.Stderr, "--audit-retention-days requires a positive number of days")
+				os.Exit(1)
+			}
+			days, err := strconv.Atoi(args[i+1])
+			if err != nil || days <= 0 || days > 36500 {
+				fmt.Fprintln(os.Stderr, "--audit-retention-days must be an integer between 1 and 36500")
+				os.Exit(1)
+			}
+			auditRetentionDays = days
+			i++
 		case "--fail-on-findings":
 			failOnFindings = true
 		case "--skip-migrations":
@@ -143,6 +158,13 @@ func main() {
 				serviceDecisionsPath = strings.TrimPrefix(arg, "--service-decisions=")
 			case strings.HasPrefix(arg, "--ingest-call-edges="):
 				ingestCallEdgesPath = strings.TrimPrefix(arg, "--ingest-call-edges=")
+			case strings.HasPrefix(arg, "--audit-retention-days="):
+				days, err := strconv.Atoi(strings.TrimPrefix(arg, "--audit-retention-days="))
+				if err != nil || days <= 0 || days > 36500 {
+					fmt.Fprintln(os.Stderr, "--audit-retention-days must be an integer between 1 and 36500")
+					os.Exit(1)
+				}
+				auditRetentionDays = days
 			default:
 				fmt.Fprintf(os.Stderr, "unknown option: %s (try --help)\n", arg)
 				os.Exit(1)
@@ -157,18 +179,22 @@ func main() {
 		fmt.Fprintln(os.Stderr, "--service-decisions is only valid with --apply-service-layers")
 		os.Exit(1)
 	}
-	if dryRun && !cleanupRelations && !splitRelations && !ensureVocabulary && !applyServiceLayers && !applyServiceEdges && !rollbackServiceLayers && !planChoiceRepair && !applyChoiceRepair && !sweepShortLived && ingestCallEdgesPath == "" {
-		fmt.Fprintln(os.Stderr, "--dry-run is only valid with --cleanup-relations, --split-relations, --ensure-relation-vocabulary, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived or --ingest-call-edges")
+	if dryRun && !cleanupRelations && !splitRelations && !ensureVocabulary && !applyServiceLayers && !applyServiceEdges && !rollbackServiceLayers && !planChoiceRepair && !applyChoiceRepair && !sweepShortLived && !cleanupAccessAudits && ingestCallEdgesPath == "" {
+		fmt.Fprintln(os.Stderr, "--dry-run is only valid with --cleanup-relations, --split-relations, --ensure-relation-vocabulary, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --cleanup-access-audits or --ingest-call-edges")
 		os.Exit(1)
 	}
 	commands := 0
-	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureBuiltinModels, planHostMapping, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, checkSchemaCompatibility, ingestCallEdgesPath != ""} {
+	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureBuiltinModels, planHostMapping, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, cleanupAccessAudits, checkSchemaCompatibility, ingestCallEdgesPath != ""} {
 		if on {
 			commands++
 		}
 	}
 	if commands > 1 {
-		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-builtin-models, --plan-host-mapping, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --quality-findings, --check-schema-compatibility, --ingest-call-edges")
+		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-builtin-models, --plan-host-mapping, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --quality-findings, --cleanup-access-audits, --check-schema-compatibility, --ingest-call-edges")
+		os.Exit(1)
+	}
+	if auditRetentionDays > 0 && !cleanupAccessAudits {
+		fmt.Fprintln(os.Stderr, "--audit-retention-days is only valid with --cleanup-access-audits")
 		os.Exit(1)
 	}
 	if failOnFindings && !qualityFindings {
@@ -178,9 +204,9 @@ func main() {
 	if skipMigrations {
 		readOnly := qualityReport || qualityFindings || checkSchemaCompatibility ||
 			planHostMapping || planRelationSplit || planServiceLayers || planChoiceRepair ||
-			(sweepShortLived && dryRun)
+			(sweepShortLived && dryRun) || (cleanupAccessAudits && dryRun)
 		if !readOnly {
-			fmt.Fprintln(os.Stderr, "--skip-migrations is only valid with --quality-report, --quality-findings, --check-schema-compatibility, --plan-host-mapping, --plan-relation-split, --plan-service-layers, --plan-choice-repair, or --sweep-short-lived --dry-run")
+			fmt.Fprintln(os.Stderr, "--skip-migrations is only valid with --quality-report, --quality-findings, --check-schema-compatibility, --plan-host-mapping, --plan-relation-split, --plan-service-layers, --plan-choice-repair, --sweep-short-lived --dry-run, or --cleanup-access-audits --dry-run")
 			os.Exit(1)
 		}
 	}
@@ -374,6 +400,34 @@ func main() {
 		if failOnFindings && report.Total > 0 {
 			fmt.Fprintf(os.Stderr, "quality findings: %d finding(s)\n", report.Total)
 			os.Exit(1)
+		}
+		return
+	}
+	// Explicit access-audit retention cleanup (RFC-013 P1). Default window
+	// comes from config or --audit-retention-days; dry-run counts without
+	// deleting. A real cleanup writes one audit_cleanup row in the same
+	// transaction as the delete.
+	if cleanupAccessAudits {
+		days := cfg.CMDBACL.AuditRetentionDays
+		if auditRetentionDays > 0 {
+			days = auditRetentionDays
+		}
+		if days <= 0 {
+			days = cibiz.DefaultAccessAuditRetentionDays
+		}
+		cutoff := time.Now().UTC().Add(-time.Duration(days) * 24 * time.Hour)
+		ciRepo := cistore.NewRepo(db)
+		ciUC := cibiz.NewUsecase(ciRepo, nil, log)
+		report, err := ciUC.CleanupAccessAudits(rootCtx, cibiz.AccessAuditCleanupInput{
+			Cutoff: cutoff, DryRun: dryRun,
+		})
+		if err != nil {
+			fatal(log, "cleanup access audits", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode access audit cleanup report", err)
 		}
 		return
 	}
@@ -645,6 +699,7 @@ Operational commands (choose one):
   --plan-service-layers          print service layer plan (read-only)
   --plan-choice-repair           print choice repair plan (read-only)
   --sweep-short-lived            retire stale service instances (use --dry-run to preview)
+  --cleanup-access-audits        delete access audit rows older than retention (use --dry-run to preview)
   --cleanup-relations            remove semantic-noise relations (use --dry-run to preview)
   --split-relations              apply relation split (use --dry-run to preview)
   --ensure-relation-vocabulary   provision managed relation vocabulary
@@ -660,6 +715,7 @@ Options:
   --dry-run                      preview supported commands without mutations
   --fail-on-findings             exit 1 when --quality-findings reports findings
   --older-than <duration>        short-lived TTL for --sweep-short-lived (default 24h)
+  --audit-retention-days <days>  retention days for --cleanup-access-audits (default from config/180)
   --service-decisions <file>     owner decisions CSV for --apply-service-layers
   --healthcheck                  check the local HTTP health endpoint
   --version, -v                  print version
