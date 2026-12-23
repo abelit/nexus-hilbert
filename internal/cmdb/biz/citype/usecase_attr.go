@@ -92,6 +92,9 @@ type Attribute struct {
 	// "which of my attributes are actually searchable" is not answerable from
 	// the flag alone, and an operator debugging a slow search needs the answer.
 	StorageTable string `json:"storage_table"`
+	// Sensitivity is the data classification derived from storage flags, the
+	// attribute name and an optional option.sensitivity override.
+	Sensitivity string `json:"sensitivity"`
 
 	UID *model.ID `json:"uid,omitempty"`
 }
@@ -126,6 +129,7 @@ func attributeView(a citypemodel.Attribute, choices []ChoiceValue) Attribute {
 		Option:           a.Option,
 		IsIndexed:        indexed,
 		StorageTable:     table,
+		Sensitivity:      SensitivityClass(a),
 		UID:              a.UID,
 	}
 }

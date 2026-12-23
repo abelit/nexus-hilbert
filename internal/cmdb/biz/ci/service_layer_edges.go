@@ -85,6 +85,7 @@ type ServiceLayerEdgeSkipped struct {
 
 // ApplyServiceEdges projects the mapped legacy edges into the service layers.
 func (u *Usecase) ApplyServiceEdges(ctx context.Context, in ServiceLayerEdgeApplyInput) (*ServiceLayerEdgeApplyReport, error) {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}

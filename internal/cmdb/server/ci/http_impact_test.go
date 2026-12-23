@@ -61,3 +61,20 @@ func TestQualityHistoryAndSnapshotAuth(t *testing.T) {
 		t.Fatalf("snapshot without caller status = %d, want 401", snapRec.Code)
 	}
 }
+
+func TestQualityFindingsRouteValidatesThresholds(t *testing.T) {
+	r := chi.NewRouter()
+	NewHandler(cibiz.NewUsecase(nil, nil, nil)).Register(r)
+	req := httptest.NewRequest(http.MethodGet, "/v1/cmdb/quality/findings?max_host_missing_ratio=2", nil)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid threshold status = %d, want 400 (resp: %s)", rec.Code, rec.Body.String())
+	}
+	req = httptest.NewRequest(http.MethodGet, "/v1/cmdb/quality/findings", nil)
+	rec = httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNotImplemented {
+		t.Fatalf("unwired findings status = %d, want 501", rec.Code)
+	}
+}

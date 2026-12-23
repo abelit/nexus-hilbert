@@ -63,6 +63,7 @@ type AddRelationRequest struct {
 // write side forbidding the shape. cantor did neither, which is why a two-cycle
 // made `recursive_children` blow the stack.
 func (u *Usecase) AddRelation(ctx context.Context, req AddRelationRequest, audit AuditInfo) (*Relation, error) {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}
@@ -126,6 +127,7 @@ func (u *Usecase) AddRelation(ctx context.Context, req AddRelationRequest, audit
 
 // DeleteRelation removes an edge by id.
 func (u *Usecase) DeleteRelation(ctx context.Context, id model.ID, actor model.ID) error {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil {
 		return errs.ErrNotWiredYet
 	}
@@ -149,6 +151,7 @@ func (u *Usecase) DeleteRelation(ctx context.Context, id model.ID, actor model.I
 // already unlinked has got what they asked for. It reports whether anything was
 // removed so an audit trail can tell the two apart.
 func (u *Usecase) DeleteRelationBetween(ctx context.Context, ref RelationRef, actor model.ID) (bool, error) {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil {
 		return false, errs.ErrNotWiredYet
 	}
@@ -191,6 +194,7 @@ type RelateInstances struct {
 // one parent touches two instances' models and one model rule, not two hundred
 // of each.
 func (u *Usecase) BatchAddRelations(ctx context.Context, in RelateInstances, audit AuditInfo) (int, error) {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return 0, errs.ErrNotWiredYet
 	}

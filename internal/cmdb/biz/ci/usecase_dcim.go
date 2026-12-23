@@ -110,6 +110,7 @@ type DCIMNodeInput struct {
 // instance with no parent — invisible in the tree and unreachable from the room
 // that was supposed to hold it. See WriteSpec.Parent.
 func (u *Usecase) CreateDCIMNode(ctx context.Context, in DCIMNodeInput) (*WriteResult, error) {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}
@@ -203,6 +204,7 @@ func (u *Usecase) CreateDCIMNode(ctx context.Context, in DCIMNodeInput) (*WriteR
 // arithmetic when the node is a rack — see UpdateRack, which this delegates to
 // rather than duplicating.
 func (u *Usecase) UpdateDCIMNode(ctx context.Context, typeName string, ciID model.ID, in WriteRequest) (*WriteResult, error) {
+	defer u.InvalidateImpactCache()
 	name, ok := DCIMNodeType(typeName)
 	if !ok {
 		return nil, fmt.Errorf("%w: %q is not a data-centre node type", errs.ErrInvalid, typeName)
@@ -216,6 +218,7 @@ func (u *Usecase) UpdateDCIMNode(ctx context.Context, typeName string, ciID mode
 
 // DeleteDCIMNode removes a tree node.
 func (u *Usecase) DeleteDCIMNode(ctx context.Context, typeName string, ciID model.ID) error {
+	defer u.InvalidateImpactCache()
 	name, ok := DCIMNodeType(typeName)
 	if !ok {
 		return fmt.Errorf("%w: %q is not a data-centre node type", errs.ErrInvalid, typeName)

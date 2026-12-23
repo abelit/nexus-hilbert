@@ -148,6 +148,7 @@ func normalizeProjectionBatchRequest(in ProjectionBatchRequest) ProjectionBatchR
 // successful partial result, and only a complete batch takes the immutable
 // replay fast path.
 func (u *Usecase) ApplyProjectionBatch(ctx context.Context, in ProjectionBatchRequest) (*ProjectionBatchResult, error) {
+	defer u.InvalidateImpactCache()
 	if u.projection == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}

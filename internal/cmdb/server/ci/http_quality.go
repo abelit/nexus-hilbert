@@ -1,15 +1,20 @@
 package ci
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
+
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
 func (h *Handler) registerQuality(r chi.Router) {
 	r.Get("/v1/cmdb/quality", h.qualityReport)
 	r.Get("/v1/cmdb/quality/history", h.qualityHistory)
+	r.Get("/v1/cmdb/quality/findings", h.qualityFindings)
 	r.With(requireAdmin).Post("/v1/cmdb/quality/snapshots", h.recordQualitySnapshot)
 }
 
@@ -50,4 +55,41 @@ func (h *Handler) recordQualitySnapshot(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	writeJSON(w, http.StatusOK, view)
+}
+
+// qualityFindings evaluates configurable quality thresholds and returns the
+// breached metrics. Every threshold is a ratio in [0,1]; omitted parameters
+// use DefaultQualityThresholds. It is read-only and intended for alerting and
+// dashboards.
+func (h *Handler) qualityFindings(w http.ResponseWriter, r *http.Request) {
+	thresholds := cibiz.DefaultQualityThresholds()
+	q := r.URL.Query()
+	for key, dst := range map[string]*float64{
+		"max_host_missing_ratio":                  &thresholds.MaxHostMissingRatio,
+		"max_platform_missing_ratio":              &thresholds.MaxPlatformMissingRatio,
+		"max_cluster_missing_ratio":               &thresholds.MaxClusterMissingRatio,
+		"max_governance_missing_ratio":            &thresholds.MaxGovernanceMissingRatio,
+		"max_service_instance_host_missing_ratio": &thresholds.MaxServiceInstanceHostMissingRatio,
+		"max_relation_orphan_ratio":               &thresholds.MaxRelationOrphanRatio,
+		"max_relation_missing_evidence_ratio":     &thresholds.MaxRelationMissingEvidenceRatio,
+		"max_identity_stale_ratio":                &thresholds.MaxIdentityStaleRatio,
+		"max_lifecycle_missing_ratio":             &thresholds.MaxLifecycleMissingRatio,
+	} {
+		raw := q.Get(key)
+		if raw == "" {
+			continue
+		}
+		v, err := strconv.ParseFloat(raw, 64)
+		if err != nil {
+			writeErr(w, fmt.Errorf("%w: %s must be a number between 0 and 1", errs.ErrInvalid, key))
+			return
+		}
+		*dst = v
+	}
+	report, err := h.uc.QualityFindings(r.Context(), &thresholds)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, report)
 }

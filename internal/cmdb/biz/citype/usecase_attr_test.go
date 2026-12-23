@@ -738,3 +738,30 @@ func TestAttributeUsecaseWithoutRepoReportsNotWired(t *testing.T) {
 		t.Fatalf("ListTypeAttributes() error = %v, want ErrNotWiredYet", err)
 	}
 }
+
+func TestAttributeSensitivityClassification(t *testing.T) {
+	cases := []struct {
+		name string
+		attr citypemodel.Attribute
+		want string
+	}{
+		{"plain public", citypemodel.Attribute{Name: "host_kind"}, SensitivityPublic},
+		{"internal ip", citypemodel.Attribute{Name: "private_ip"}, SensitivityInternal},
+		{"secret password flag", citypemodel.Attribute{Name: "x", IsPassword: true}, SensitivitySecret},
+		{"secret link flag", citypemodel.Attribute{Name: "doc", IsLink: true}, SensitivitySecret},
+		{"secret name token", citypemodel.Attribute{Name: "api_token"}, SensitivitySecret},
+		{"computed sensitive", citypemodel.Attribute{Name: "score", IsComputed: true}, SensitivitySensitive},
+		{"option override", citypemodel.Attribute{Name: "note", Option: map[string]any{"sensitivity": "sensitive"}}, SensitivitySensitive},
+		{"invalid option ignored", citypemodel.Attribute{Name: "note", Option: map[string]any{"sensitivity": "bogus"}}, SensitivityPublic},
+		{"password flag wins over option", citypemodel.Attribute{Name: "pw", IsPassword: true, Option: map[string]any{"sensitivity": "public"}}, SensitivitySecret},
+	}
+	for _, tc := range cases {
+		if got := SensitivityClass(tc.attr); got != tc.want {
+			t.Errorf("%s: SensitivityClass = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+	view := attributeView(citypemodel.Attribute{Name: "owner_email"}, nil)
+	if view.Sensitivity != SensitivityInternal {
+		t.Fatalf("attributeView sensitivity = %q", view.Sensitivity)
+	}
+}

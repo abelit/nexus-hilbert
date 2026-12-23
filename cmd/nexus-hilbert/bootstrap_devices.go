@@ -167,6 +167,9 @@ func bootstrapDevices(rootCtx context.Context, cfg *config.Config, log *slog.Log
 		topologyNodeRepo, topologyRelationRepo, topologyRelationTypeRepo, topologyNodeTypeRepo, log,
 	).WithClusterDevices(deviceRepo).WithServiceDevices(deviceRepo)
 	topologyUC.AddClusterDeleteGuard(managerbizedge.NewUpgradeJobClusterDeleteGuard(edgeRepo))
+	if cmdbClient != nil {
+		topologyUC.SetShadowResolver(topologyShadowResolver{client: cmdbClient})
+	}
 	topologyHandler := managerservertopology.NewHandler(topologyUC)
 
 	// Persistent package rollout coordinator. It owns job/item records and

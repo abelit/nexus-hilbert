@@ -23,6 +23,7 @@ type Usecase struct {
 	types               RelationTypeRepo
 	nodeTypes           NodeTypeRepo
 	clusterDeleteGuards []ClusterDeleteGuard
+	shadowResolver      ShadowNodeResolver
 	log                 *slog.Logger
 }
 

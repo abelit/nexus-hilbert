@@ -57,6 +57,7 @@ func NewHandler(uc *citypebiz.Usecase) *Handler { return &Handler{uc: uc} }
 // The ordering below is for readability only.
 func (h *Handler) Register(r chi.Router) {
 	r.With(h.requireAdmin).Post("/v1/cmdb/ci-types/builtin-models", h.ensureBuiltinModels)
+	r.Get("/v1/cmdb/schema/compatibility", h.schemaCompatibility)
 	r.Get("/v1/cmdb/ci-types", h.list)
 	r.Get("/v1/cmdb/ci-types/icons", h.icons)
 	r.Get("/v1/cmdb/ci-types/{ref}", h.get)
@@ -325,4 +326,17 @@ func (h *Handler) ensureBuiltinModels(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, got)
+}
+
+// schemaCompatibility checks the built-in model, attribute, relation and
+// vocabulary contract against the live schema without writing anything.
+// Errors mean the deployment cannot satisfy the built-in AIOps contract;
+// warnings report operator-owned drift that the bootstrap never overwrites.
+func (h *Handler) schemaCompatibility(w http.ResponseWriter, r *http.Request) {
+	report, err := h.uc.CheckBuiltinCompatibility(r.Context(), cibiz.AllBuiltinModels(), cibiz.AllBuiltinRelations())
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, report)
 }

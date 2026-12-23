@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
@@ -104,6 +105,13 @@ type Usecase struct {
 	// Injected so a test can pin it; cantor read the wall clock inline, which
 	// made every timestamp assertion a range check.
 	Now func() time.Time
+
+	// Bound cross-request cache for repeated impact queries. Every CI/relation
+	// write invalidates it; entries also expire after impactCacheTTL.
+	impactCacheMu  sync.Mutex
+	impactCache    map[string]impactCacheEntry
+	impactCacheTTL time.Duration
+	impactCacheMax int
 }
 
 // NewUsecase builds the use case. A nil logger falls back to slog.Default.
@@ -113,8 +121,11 @@ func NewUsecase(repo Repo, types TypeResolver, log *slog.Logger) *Usecase {
 	}
 	return &Usecase{
 		repo: repo, types: types,
-		log: log.With(slog.String("comp", "cmdb-ci")),
-		Now: time.Now,
+		log:            log.With(slog.String("comp", "cmdb-ci")),
+		Now:            time.Now,
+		impactCache:    make(map[string]impactCacheEntry),
+		impactCacheTTL: defaultImpactCacheTTL,
+		impactCacheMax: defaultImpactCacheMaxEntries,
 	}
 }
 
@@ -196,6 +207,7 @@ func (u *Usecase) WriteWithRelations(ctx context.Context, in WriteRequest, relat
 // write is the shared body, taking the resolved extras so Create keeps its
 // original signature and both paths share one policy and one transaction.
 func (u *Usecase) write(ctx context.Context, in WriteRequest, relations []RelationSpec, markAutoDiscovery bool) (*WriteResult, error) {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}
@@ -280,6 +292,7 @@ func (u *Usecase) write(ctx context.Context, in WriteRequest, relations []Relati
 // required field, and a model whose required attribute was added after its
 // instances existed would otherwise become uneditable.
 func (u *Usecase) Update(ctx context.Context, ciID model.ID, in WriteRequest) (*WriteResult, error) {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}
@@ -355,6 +368,7 @@ func (u *Usecase) Update(ctx context.Context, ciID model.ID, in WriteRequest) (*
 
 // Delete removes an instance.
 func (u *Usecase) Delete(ctx context.Context, ciID model.ID) error {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil {
 		return errs.ErrNotWiredYet
 	}

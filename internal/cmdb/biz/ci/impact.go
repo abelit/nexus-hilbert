@@ -269,6 +269,12 @@ func (u *Usecase) ImpactAnalysis(ctx context.Context, query ImpactQuery) (*Impac
 	if err != nil {
 		return nil, err
 	}
+	cacheKey, cacheable := impactCacheKey(query)
+	if cacheable {
+		if cached, ok := u.impactCacheGet(cacheKey, u.Now()); ok {
+			return cached, nil
+		}
+	}
 	startCI, err := u.loadInstance(ctx, query.StartCIID)
 	if err != nil {
 		return nil, err
@@ -551,6 +557,9 @@ func (u *Usecase) ImpactAnalysis(ctx context.Context, query ImpactQuery) (*Impac
 	res.GroupBy = query.GroupBy
 	if query.GroupBy != "" {
 		res.Groups = groupImpactAffected(query.GroupBy, affected, business)
+	}
+	if cacheable {
+		u.impactCachePut(cacheKey, res, u.Now())
 	}
 	return res, nil
 }

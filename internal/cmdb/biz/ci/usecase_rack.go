@@ -76,6 +76,7 @@ type RackDeviceInput struct {
 
 // AddDeviceToRack mounts a device in a rack.
 func (u *Usecase) AddDeviceToRack(ctx context.Context, in RackDeviceInput) (*RackChangeResult, error) {
+	defer u.InvalidateImpactCache()
 	change, err := u.rackChange(ctx, RackPlace, in)
 	if err != nil {
 		return nil, err
@@ -91,6 +92,7 @@ func (u *Usecase) AddDeviceToRack(ctx context.Context, in RackDeviceInput) (*Rac
 // operation record — so a request addressing the wrong rack silently unmounted
 // the device from the rack it really was in.
 func (u *Usecase) RemoveDeviceFromRack(ctx context.Context, in RackDeviceInput) (*RackChangeResult, error) {
+	defer u.InvalidateImpactCache()
 	change, err := u.rackChange(ctx, RackRemove, in)
 	if err != nil {
 		return nil, err
@@ -102,6 +104,7 @@ func (u *Usecase) RemoveDeviceFromRack(ctx context.Context, in RackDeviceInput) 
 
 // MoveDeviceInRack repositions a device within its rack.
 func (u *Usecase) MoveDeviceInRack(ctx context.Context, in RackDeviceInput) (*RackChangeResult, error) {
+	defer u.InvalidateImpactCache()
 	change, err := u.rackChange(ctx, RackMove, in)
 	if err != nil {
 		return nil, err
@@ -130,6 +133,7 @@ type RackMigrationInput struct {
 // "removed from this rack" and "added to this rack" into the operation log —
 // two records of a thing that never left.
 func (u *Usecase) MigrateDevice(ctx context.Context, in RackMigrationInput) (*RackChangeResult, error) {
+	defer u.InvalidateImpactCache()
 	if in.FromRackID <= 0 || in.DeviceID <= 0 {
 		return nil, errs.ErrInvalid
 	}
@@ -274,6 +278,7 @@ func (u *Usecase) rackChange(ctx context.Context, kind RackChangeKind, in RackDe
 // UpdateRack writes a rack's values, maintaining its capacity when its height
 // changes.
 func (u *Usecase) UpdateRack(ctx context.Context, rackID model.ID, in WriteRequest) (*WriteResult, error) {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}
@@ -360,6 +365,7 @@ func (u *Usecase) rackHeightOf(env *RackEnv, values map[string]any) (int32, bool
 
 // DeleteRack removes a rack and unmounts what was in it.
 func (u *Usecase) DeleteRack(ctx context.Context, rackID model.ID) error {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return errs.ErrNotWiredYet
 	}
@@ -497,6 +503,7 @@ func (u *Usecase) rackContents(ctx context.Context, rackID model.ID) ([]Instance
 // or more placed devices, so a rack that had an overlap and then lost a device
 // went on being reported as overlapping forever.
 func (u *Usecase) RecalcRackUnits(ctx context.Context) (*RackRecalcResult, error) {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}

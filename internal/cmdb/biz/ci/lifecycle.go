@@ -42,6 +42,7 @@ type ShortLivedSweepReport struct {
 // to retired so dashboards and history keep the instance. Pod/container
 // collectors should refresh observed_at via the Projection API.
 func (u *Usecase) SweepStaleServiceInstances(ctx context.Context, in ShortLivedSweepInput) (*ShortLivedSweepReport, error) {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}

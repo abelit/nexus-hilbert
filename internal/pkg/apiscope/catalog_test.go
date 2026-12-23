@@ -7,11 +7,11 @@ func TestCatalogLoadsManagerOperations(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Operations: %v", err)
 	}
-	if len(ops) < 302 {
+	if len(ops) < 305 {
 		t.Fatalf("operations = %d, want at least 295", len(ops))
 	}
-	if len(OperationsFor(ServiceManager)) != 302 {
-		t.Fatalf("manager operations = %d, want 302", len(OperationsFor(ServiceManager)))
+	if len(OperationsFor(ServiceManager)) != 303 {
+		t.Fatalf("manager operations = %d, want 303", len(OperationsFor(ServiceManager)))
 	}
 	op, ok := Lookup(ServiceManager, "GET", "/v1/apm/services")
 	if !ok || op.Scope != "apm:read" {

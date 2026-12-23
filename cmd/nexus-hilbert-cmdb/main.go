@@ -48,7 +48,7 @@ const (
 )
 
 func main() {
-	var cleanupRelations, dryRun, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, planHostMapping, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport bool
+	var cleanupRelations, dryRun, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, checkSchemaCompatibility, planHostMapping, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport bool
 	var serviceDecisionsPath, ingestCallEdgesPath string
 	olderThan := cibiz.DefaultShortLivedTTL
 	args := os.Args[1:]
@@ -110,6 +110,8 @@ func main() {
 			ensureVocabulary = true
 		case "--ensure-builtin-models":
 			ensureBuiltinModels = true
+		case "--check-schema-compatibility":
+			checkSchemaCompatibility = true
 		case "--plan-host-mapping":
 			planHostMapping = true
 		case "--plan-service-layers":
@@ -148,13 +150,13 @@ func main() {
 		os.Exit(1)
 	}
 	commands := 0
-	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureBuiltinModels, planHostMapping, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, ingestCallEdgesPath != ""} {
+	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureBuiltinModels, planHostMapping, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, checkSchemaCompatibility, ingestCallEdgesPath != ""} {
 		if on {
 			commands++
 		}
 	}
 	if commands > 1 {
-		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-builtin-models, --plan-host-mapping, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --ingest-call-edges")
+		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-builtin-models, --plan-host-mapping, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --check-schema-compatibility, --ingest-call-edges")
 		os.Exit(1)
 	}
 
@@ -490,6 +492,28 @@ func main() {
 		enc.SetIndent("", "  ")
 		if err := enc.Encode(got); err != nil {
 			fatal(log, "encode builtin model report", err)
+		}
+		return
+	}
+
+	// Schema compatibility is a read-only CI gate: it compares the built-in
+	// model/relation/vocabulary contract with the live database and exits
+	// non-zero on an error-level mismatch. Warnings are reported for operator
+	// drift that the bootstrap deliberately never overwrites.
+	if checkSchemaCompatibility {
+		citypeUC := cmdbcitypebiz.NewUsecase(cmdbcitypedata.NewRepo(db), log)
+		report, err := citypeUC.CheckBuiltinCompatibility(rootCtx, cibiz.AllBuiltinModels(), cibiz.AllBuiltinRelations())
+		if err != nil {
+			fatal(log, "check schema compatibility", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode schema compatibility report", err)
+		}
+		if !report.Compatible {
+			fmt.Fprintf(os.Stderr, "schema compatibility: %d error(s), %d warning(s)\n", report.Errors, report.Warnings)
+			os.Exit(1)
 		}
 		return
 	}

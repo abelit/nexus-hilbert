@@ -134,6 +134,7 @@ func (u *Usecase) PreviewImport(ctx context.Context, req ImportRequest) (*Import
 // file, and no way to tell "the import finished" from "the import stopped". The
 // preview is what tells them what to fix.
 func (u *Usecase) CommitImport(ctx context.Context, req ImportRequest) (*ImportResult, error) {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}

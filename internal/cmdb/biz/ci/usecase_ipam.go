@@ -260,6 +260,7 @@ type IPScopeInput struct {
 // The containment is written WITH the instance, in one transaction — see
 // WriteSpec.Parent and DCIM's node create, which this shares.
 func (u *Usecase) CreateIPScope(ctx context.Context, in IPScopeInput) (*WriteResult, error) {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}
@@ -346,6 +347,7 @@ func (u *Usecase) CreateIPScope(ctx context.Context, in IPScopeInput) (*WriteRes
 // The row is named by its id, which is what lets the name change; the write
 // path's unique-value lookup would otherwise treat a rename as a new instance.
 func (u *Usecase) UpdateIPScope(ctx context.Context, id model.ID, in IPScopeInput) (*WriteResult, error) {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}
@@ -387,6 +389,7 @@ func (u *Usecase) UpdateIPScope(ctx context.Context, id model.ID, in IPScopeInpu
 
 // DeleteIPScope removes a grouping node that holds nothing.
 func (u *Usecase) DeleteIPScope(ctx context.Context, id model.ID, audit AuditInfo) error {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return errs.ErrNotWiredYet
 	}
@@ -793,6 +796,7 @@ type Subnet struct {
 // overlap check made before the write is one two callers can both pass, and
 // both of them would then have written a subnet that collides with the other.
 func (u *Usecase) CreateSubnet(ctx context.Context, in SubnetInput) (*WriteResult, error) {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}
@@ -953,6 +957,7 @@ func (u *Usecase) recordIPAMOperation(ctx context.Context, audit AuditInfo, cidr
 
 // DeleteSubnet removes a range that holds nothing.
 func (u *Usecase) DeleteSubnet(ctx context.Context, id model.ID, audit AuditInfo) error {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return errs.ErrNotWiredYet
 	}
@@ -1028,6 +1033,7 @@ type AddressAssignInput struct {
 // was created wherever the caller pointed — so a subnet could hold addresses
 // from another network, and its free count would be wrong by exactly those.
 func (u *Usecase) AssignAddresses(ctx context.Context, in AddressAssignInput) (*AddressChangeResult, error) {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}
@@ -1252,6 +1258,7 @@ func joinIPs(ips []string) string {
 // validated `None` — the port reads the STORED range when the caller sends
 // none, which is both what the rule needs and what makes a rename possible.
 func (u *Usecase) UpdateSubnet(ctx context.Context, id model.ID, in SubnetInput) (*WriteResult, error) {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}
@@ -1411,6 +1418,7 @@ func (u *Usecase) UpdateSubnet(ctx context.Context, id model.ID, in SubnetInput)
 // revalidated at the destination — a range that fits under one parent may
 // collide with its new siblings. Both are checked before anything is written.
 func (u *Usecase) MoveSubnet(ctx context.Context, id, targetParentID model.ID, audit AuditInfo) error {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return errs.ErrNotWiredYet
 	}

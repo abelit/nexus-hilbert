@@ -75,6 +75,7 @@ type CallEdgeSkippedRow struct {
 
 // IngestCallEdges writes the observed service calls into the application layer.
 func (u *Usecase) IngestCallEdges(ctx context.Context, in CallEdgeIngestInput) (*CallEdgeIngestReport, error) {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}

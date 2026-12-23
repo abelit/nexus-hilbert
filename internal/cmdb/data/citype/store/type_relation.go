@@ -302,3 +302,21 @@ func renderTypeRelation(r citypemodel.CITypeRelation) map[string]any {
 	}
 	return out
 }
+
+// RelationTypeByName returns the live relation type with this exact name, or
+// nil when it is absent. Compatibility checks use it without creating rows.
+func (r *Repo) RelationTypeByName(ctx context.Context, name string) (*citypemodel.RelationType, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return nil, nil
+	}
+	var rt citypemodel.RelationType
+	err := r.db.WithContext(ctx).Where("name = ?", name).First(&rt).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("cmdb relation type: find %q: %w", name, err)
+	}
+	return &rt, nil
+}

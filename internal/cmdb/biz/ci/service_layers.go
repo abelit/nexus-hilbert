@@ -200,6 +200,7 @@ type ServiceLayerSkippedRow struct {
 // ApplyServiceLayers projects the deterministic source models into the service
 // layers. A dry run reports the same rows without writing.
 func (u *Usecase) ApplyServiceLayers(ctx context.Context, in ServiceLayerApplyInput) (*ServiceLayerApplyReport, error) {
+	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}

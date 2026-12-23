@@ -1,7 +1,7 @@
 # CMDB 主机/平台/AIOps M5 实施记录（数据质量、双拓扑与治理基础）
 
 日期：2026-12-24
-状态：部分实施（M5.1 数据质量/查询优化/映射契约；M5.2 服务身份/身份关联/趋势快照）；权限、租户、压测与双拓扑自动对账仍待后续
+状态：大部分实施（M5.1 数据质量/查询优化/映射契约；M5.2 服务身份/身份关联/趋势快照/阈值发现/schema 兼容检查/影子对账/影响面缓存与基准/敏感字段分级）；模型与 CI 级 ACL、多租户隔离、敏感字段访问审计、质量看板前端和双拓扑自动写入仍待后续
 关联：[主机、平台与 AIOps 拓扑模型设计](cmdb-host-platform-model.md)、[M0 契约决策](cmdb-host-platform-m0-decisions.md)、[M3 实施记录](cmdb-host-platform-m3-decisions.md)、[M4 实施记录](cmdb-host-platform-m4-decisions.md)
 
 ## 1. 数据质量报告
@@ -55,7 +55,7 @@ source_id      = <manager nodes.id>
 - 工具仍按 ID 域使用：CMDB 工具用 `ci_id`，manager 拓扑工具用 `node_id`；
 - 不按名称启发式自动绑定。
 
-本轮不包含 manager 侧自动生成映射的 admin/连接器 API 与影子对账任务；该工作依赖后台服务身份与 manager/CMDB 双写权限边界，列为 M5.2。
+本轮补充了 manager 侧只读影子对账任务与切换门槛（见 5.6）；自动生成映射/自动写入外部身份的 admin/连接器能力仍未启用，依赖后台服务身份与 manager/CMDB 双写权限边界。
 
 ## 4. 生命周期与身份治理现状
 
@@ -96,17 +96,88 @@ POST /v1/cmdb/identities/link   (admin user only)
   - `POST /v1/cmdb/quality/snapshots`（admin，记录当前快照）；
 - 支持按需生成趋势点，不修改既有 CI/关系数据。
 
-## 6. 后续 M5.2 剩余项
+### 5.4 数据质量阈值发现（告警基础）
 
-- 模型级/CI 级 ACL、多租户隔离、敏感字段分级和审计扩展；
-- manager 侧 topology node↔CI 自动维护/影子对账任务和切换门槛指标；
-- 影响面查询跨请求缓存/读模型、容量基线压测与热点路径预计算；
-- 数据质量趋势可视化看板与阈值告警；
-- Schema/词表版本演进与兼容性检查流程。
+新增只读接口：
 
-## 6. 验证
+```text
+GET /v1/cmdb/quality/findings
+scope: cmdb:read
+```
+
+- 在既有 `QualityReport` 上做纯函数阈值评估，不修改报告和任何 CI/关系；
+- 可调阈值均为 `[0,1]` 比率，缺省使用 `DefaultQualityThresholds()`：
+  - `max_host_missing_ratio` / `max_platform_missing_ratio` / `max_cluster_missing_ratio`
+  - `max_governance_missing_ratio`
+  - `max_service_instance_host_missing_ratio`
+  - `max_relation_orphan_ratio` / `max_relation_missing_evidence_ratio`
+  - `max_identity_stale_ratio`
+  - `max_lifecycle_missing_ratio`
+- 返回 `generated_at`、实际生效的 `thresholds`、`findings` 和 `total`；每条发现包含 `code`、`severity`、`metric`、`subject`、`observed`、`threshold`、`message`；
+- 告警项覆盖主机/平台/集群分类缺失、治理字段缺失、服务实例宿主覆盖、关系孤儿/缺少证据、外部身份 stale 和生命周期缺失；观测值超过两倍阈值（或阈值为 0 且有缺失）标记 `critical`，否则 `warning`；
+- 无节点或分母为 0 时不产生对应发现。后端可供看板/巡检/告警采集器轮询；前端可视化页面与 Alertmanager 规则接入仍列后续。
+
+### 5.5 Schema/词表兼容性检查
+
+新增只读接口与 CI 门禁命令：
+
+```text
+GET /v1/cmdb/schema/compatibility       (cmdb:read)
+nexus-hilbert-cmdb --check-schema-compatibility
+```
+
+- 按 `AllBuiltinModels()`/`AllBuiltinRelations()` 与 `TargetRelationTypes()` 对比当前数据库；
+- 检查模型存在、属性存在且已绑定、属性值类型/列表/唯一标志、静态 choice 值、必填与 ownership、唯一键/展示键、模型关系存在、关系类型/基数以及词表方向和存在性；
+- `severity=error` 表示内建 AIOps 契约不可用（缺模型/属性/绑定/choice/关系/关系类型）；`severity=warning` 表示运维自定义漂移（ownership、required、基数、词表方向等），bootstrap 不会覆盖这些漂移；
+- 只读、不写 schema；CLI 在 `compatible=false` 时以非零退出，适合发布前门禁；HTTP 返回 `compatible`、检查计数、`errors`/`warnings` 和逐条 issue；
+- 词表检查通过可选的 `RelationTypeByName` 能力完成，测试替身可继续实现原 `Repo` 接口。
+
+### 5.6 manager 侧双拓扑影子对账
+
+新增 manager 管理接口（admin）：
+
+```text
+GET /v1/topology/shadow-reconciliation
+```
+
+- 只读遍历 manager `nodes`，通过 CMDB 确定性 Resolver（`source_system=manager`、`entity_type=topology_node`、`source_id=<nodes.id>`）批量解析（每批 500，最多 5000 节点，超出显式标记 `nodes_truncated`）；
+- 返回 `total_nodes`、`mapped`、`unmatched`、`ambiguous`、`stale`、各项比例、阈值、`blocking_reasons`、`ready_to_switch`、批次计数和可选逐节点 `items`；
+- 默认切换门槛：`min_mapped_ratio=0.95`、`max_unmatched_ratio=0.05`、`max_ambiguous_ratio=0.00`、`max_stale_ratio=0.02`；空拓扑不会声称可切换，截断也会阻塞切换；
+- 不按名称/IP 启发式匹配；节点映射仍通过 5.2 的 admin 身份关联接口人工/受控维护；影子对账本身不写任何 CI、关系或外部身份；
+- 后台自动写入/自动维护未启用：需要先明确服务身份写权限、人工审批与审计边界，当前只提供可调用的只读任务和切换门槛指标。
+
+### 5.7 影响面查询缓存与容量基准
+
+- `ImpactAnalysis` 增加默认启用的有界跨请求缓存：默认 TTL 10s、最多 128 条，达到上限时淘汰最早过期项；键为规范化后的完整查询参数 JSON；
+- 所有 CI/关系写路径（普通增删改、关系增删/批量、导入、Projection、Call Edge、生命周期清理、DCIM/IPAM/Rack）在入口调用 `InvalidateImpactCache()` 失效缓存；可用 `WithImpactCache(ttl,max)` 调整或关闭；
+- 缓存结果为只读共享对象，调用方不得修改；当前 CMDB 尚无行级租户/ACL，引入后缓存键必须纳入授权范围；
+- 当前失效模型为单进程写路径主动失效 + 10s TTL，未实现跨进程图版本水位键；多副本部署时其他实例的写入最多 10s 后可见，正式多副本强一致读模型前需要补充图版本键；
+- 新增 `BenchmarkImpactAnalysis` / `BenchmarkImpactAnalysisCached`（500 个受影响服务实例的合成内存图）：本机 AMD Ryzen 7 8845H 单次冷查询约 1.34 ms/op、2.05 MB/op、4743 allocs/op，缓存命中约 805 ns/op、640 B/op、4 allocs/op。该数字仅作为代码路径基线与回归对比，不是生产数据容量结论；生产容量基线仍需只读环境实测；
+- 未引入独立读模型/图数据库：现有每层批量读取 + 缓存 + 有界遍历已满足 M5.2 的查询基础，后续以生产 P95/P99、截断率和命中率决定是否升级。
+
+### 5.8 敏感字段分级基础
+
+- 属性视图（`GET /v1/cmdb/ci-types/{ref}/attributes` 等返回的 `Attribute`）新增 `sensitivity` 字段，取值 `public` / `internal` / `sensitive` / `secret`；
+- 派生规则：password/link/file 固定 `secret`；可显式用 `option.sensitivity` 覆盖（合法等级内）；computed/reference 默认 `sensitive`；名称含 password/secret/token/credential/key 等默认 `secret`，含 ip/mac/serial/uuid/owner/contact/email/phone/hostname 默认 `internal`；其余 `public`；
+- 该分级是元数据，供前端脱敏、导出策略和后续审计策略使用；普通读取仍沿用既有秘密字段不返回、历史脱敏与密码显式读取日志；不替代 ACL/租户隔离。
+
+## 6. 后续 M5.2 剩余项与边界
+
+- **模型级/CI 级 ACL 与多租户隔离**：未实施。当前 CMDB 仍以认证 + 角色（admin/普通用户）和模型级 schema 权限为主，`tenantctx` 仅表示调用者身份，绝大多数表没有 `tenant_id`。需要先确定隔离模型（业务域/团队/租户）、schema 与索引、与 IAM/authz 的接口、跨租户关系策略、回滚和越权测试，不能以局部过滤冒充多租户。
+- **敏感字段访问审计与审批**：只实现了敏感字段分级元数据和既有秘密字段读取日志；统一的敏感字段读取审计表、审批流和导出审计仍待后续。
+- **数据质量趋势看板前端**：后端已提供 history/snapshot/findings，前端仪表盘页面及多语言/主题/窄屏验收未实施。
+- **双拓扑自动维护/自动写入**：影子对账与切换门槛已实现，但自动把 manager node 写入 CMDB 外部身份未启用；仍需服务身份写权限、审批/审计与回滚方案。
+- **跨进程图版本缓存键**：当前影响面缓存依赖单进程失效与 TTL，多副本下不能保证写后立即可见；
+- **生产容量与告警接入**：需要在可访问的只读环境运行 `--check-schema-compatibility`、`--quality-report`、`--plan-host-mapping`、`--sweep-short-lived --dry-run` 并采集真实影响面延迟/截断率/缓存命中率；Prometheus/Alertmanager 规则尚未接入。
+- **Schema/词表版本演进流程**：兼容性门禁已具备；正式 revision/别名/废弃策略和自动化版本记录流程仍需结合发布流程评审。
+
+## 7. 验证
 
 - `internal/cmdb/data/ci/store/quality_test.go`：覆盖分类/治理/宿主覆盖/关系完整性/身份/生命周期统计；
-- `internal/cmdb/server/ci/http_impact_test.go`：质量接口未接线返回 501；
-- `internal/cmdb/biz/ci/impact_test.go`：批量读取后传播/截断/过滤回归；
-- `internal/cmdb/server/testdata/routes.golden` 与 `internal/pkg/apiscope/api_catalog.json` 已同步 `/v1/cmdb/quality`。
+- `internal/cmdb/biz/ci/quality_findings_test.go`：阈值发现、默认值、参数校验；
+- `internal/cmdb/data/citype/store/compat_test.go`：空库不兼容、bootstrap 后兼容、缺失 choice 值报错；
+- `internal/cmdb/biz/ci/impact_test.go`、`impact_cache_test.go`：批量传播/截断/过滤、缓存命中/过期/失效、基线与缓存基准；
+- `internal/manager/biz/topology/shadow_reconcile_test.go`：影子对账覆盖统计、切换门槛、缺失结果/无 CI 处理、空拓扑与参数校验；
+- `cmd/nexus-hilbert/cmdb_wiring_test.go`：manager 影子对账适配器对 Resolver HTTP 契约的请求/响应断言；
+- `internal/cmdb/biz/citype/usecase_attr_test.go`：敏感字段分级派生与覆盖；
+- `internal/cmdb/server/testdata/routes.golden` 与 `internal/pkg/apiscope/api_catalog.json` 已同步 `/v1/cmdb/quality`、`/v1/cmdb/quality/findings`、`/v1/cmdb/schema/compatibility`、`/v1/topology/shadow-reconciliation`。

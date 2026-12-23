@@ -24,6 +24,7 @@ package topology
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -54,6 +55,7 @@ func (h *Handler) Register(r chi.Router) {
 	r.With(h.requireAdmin).Patch("/v1/topology/nodes/{id}", h.updateNode)
 	r.With(h.requireAdmin).Put("/v1/topology/nodes/{id}/environment", h.setClusterEnvironment)
 	r.With(h.requireAdmin).Delete("/v1/topology/nodes/{id}", h.deleteNode)
+	r.With(h.requireAdmin).Get("/v1/topology/shadow-reconciliation", h.shadowReconciliation)
 
 	// Relations
 	r.Get("/v1/topology/relations", h.listRelations)
@@ -697,4 +699,65 @@ func errCode(err error) string {
 	default:
 		return "internal"
 	}
+}
+
+// shadowReconciliation runs one read-only CI<->Node shadow reconciliation and
+// returns coverage plus switch-gate metrics. It is admin-only because the
+// per-node items identify topology inventory. No CMDB row is written.
+func (h *Handler) shadowReconciliation(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	in := biz.ShadowReconcileInput{IncludeItems: true}
+	if raw := q.Get("include_items"); raw != "" {
+		v, err := strconv.ParseBool(raw)
+		if err != nil {
+			writeErr(w, errors.Join(errs.ErrInvalid, err))
+			return
+		}
+		in.IncludeItems = v
+	}
+	if raw := q.Get("max_items"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n <= 0 {
+			writeErr(w, errors.Join(errs.ErrInvalid, fmt.Errorf("max_items must be positive")))
+			return
+		}
+		in.MaxItems = n
+	}
+	if raw := q.Get("page_size"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n <= 0 {
+			writeErr(w, errors.Join(errs.ErrInvalid, fmt.Errorf("page_size must be positive")))
+			return
+		}
+		in.PageSize = n
+	}
+	thresholds := biz.DefaultShadowSwitchThresholds()
+	thresholdsSet := false
+	for key, dst := range map[string]*float64{
+		"min_mapped_ratio":    &thresholds.MinMappedRatio,
+		"max_unmatched_ratio": &thresholds.MaxUnmatchedRatio,
+		"max_ambiguous_ratio": &thresholds.MaxAmbiguousRatio,
+		"max_stale_ratio":     &thresholds.MaxStaleRatio,
+	} {
+		raw := q.Get(key)
+		if raw == "" {
+			continue
+		}
+		v, err := strconv.ParseFloat(raw, 64)
+		if err != nil {
+			writeErr(w, errors.Join(errs.ErrInvalid, err))
+			return
+		}
+		*dst = v
+		thresholdsSet = true
+	}
+	if thresholdsSet {
+		in.Thresholds = &thresholds
+	}
+	report, err := h.uc.ReconcileShadow(r.Context(), in)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, report)
 }

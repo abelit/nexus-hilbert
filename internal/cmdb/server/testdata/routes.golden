@@ -111,8 +111,10 @@ GET /v1/cmdb/preferences/saved-searches
 GET /v1/cmdb/preferences/service-trees
 GET /v1/cmdb/preferences/tree-levels
 GET /v1/cmdb/quality
+GET /v1/cmdb/quality/findings
 GET /v1/cmdb/quality/history
 GET /v1/cmdb/relation-types
+GET /v1/cmdb/schema/compatibility
 GET /v1/cmdb/topology-views
 GET /v1/cmdb/topology-views/groups
 GET /v1/cmdb/topology-views/type-relations/{ref}

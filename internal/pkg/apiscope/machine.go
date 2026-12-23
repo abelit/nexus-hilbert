@@ -26,6 +26,9 @@ var managerReadDeniedPrefixes = []string{
 	// machine token can never succeed there; keep im:read out of the
 	// advertised machine surface instead of offering a scope that always 403s.
 	"/v1/im/",
+	// Shadow reconciliation enumerates topology inventory and is admin-only at
+	// the handler (requireAdmin); keep it console-only.
+	"/v1/topology/shadow-reconciliation",
 }
 
 // managerReadDeniedSubstrings catch secret-bearing or administrator-only read
