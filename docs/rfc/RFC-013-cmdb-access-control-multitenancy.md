@@ -23,9 +23,9 @@ DCIM/IPAM 路由已按模块级全局 `read`/`write` 接入；Discovery 读取/�
 
 P3 核心行级隔离基础已实现（见 M5 5.12）：`auth.Claims.tenant_id`、`tenantctx.TenantID`、核心 CI/关系/历史/质量/IPAM/DCIM/ACL/Projection/文件/Discovery 规则数据表 `tenant_id` 与租户复合唯一键、GORM 自动范围回调与原生 SQL 过滤、ACL 缓存按租户分片、CLI `--tenant-id`；跨租户读写/搜索/关系/影响面/ACL/审计/Projection/文件/Discovery 测试通过。当前 IAM 登录/API key 签发 `default`，活跃 org 选择后续接入。
 
-服务端导出入口 `POST /v1/cmdb/export` 已实现：要求 `export`+`search` 权限、`secret` 永不导出、`sensitive` 在 `enforce` 下要求 `read_sensitive`、带截断上限和 `export` 访问审计；前端导出菜单迁移到该接口仍待后续。
+服务端导出入口 `POST /v1/cmdb/export` 已实现：要求 `export`+`search` 权限、`secret` 永不导出、`sensitive` 在 `enforce` 下要求 `read_sensitive`、带截断上限和 `export` 访问审计；前端搜索页与实例页的“全部/已选”导出已改用该接口，当前页与其余导出菜单仍待迁移。DCIM/IPAM 已补充逐 CI/模型校验，Projection 已按项校验模型 `projection_write` 并返回 `acl_denied`，Discovery 保持模块级；`shadow` 模式已对搜索/导入/影响面/导出/Projection 输出细粒度 would-deny 日志。
 
-尚未实施：DCIM/IPAM/Discovery 逐模型/逐 CI、Projection 逐项校验；搜索结果、影响面与导入行级过滤目前仅在 `enforce` 生效，`shadow` 未记录逐模型/逐节点/逐行 would-deny。Q1–Q5 中 Q1 已按字符串 tenant_id 落地实现、Q3 已有 180 天可配置保留，其余产品/安全确认仍待评审。
+尚未实施：Discovery 配置/池接受逐项校验、DCIM/IPAM 批量只读结果的逐项过滤、其余前端导出菜单迁移；搜索结果、影响面与导入行级过滤目前仅在 `enforce` 生效。Q1–Q5 中 Q1 已按字符串 tenant_id 落地实现、Q3 已有 180 天可配置保留，其余产品/安全确认仍待评审。
 
 ## 背景与现状
 
@@ -272,11 +272,11 @@ c_access_audits
 
 ## 开放问题（评审需决策）
 
-- **Q1 租户标识**：使用 IAM `org_id` 数值作为 `tenant_id`，还是 CMDB 自有 `workspace` 字符串？前者与现有 IAM 复用但需要处理无 org 用户/全局管理员；后者解耦但需要同步/声明。建议首期默认单租户 `default`，Phase 2 前确定；选定后不在实现中混用两套键。
-- **Q2 默认角色矩阵**：`enforce` 模式下 `user` 是否保留当前任意实例写权限，还是收紧为 curator 角色？建议保留 `user` 现有写能力并新增显式只读 `viewer`，由部署方按策略收窄；需产品/安全确认。
-- **Q3 审计保留期与合规**：180 天是否满足部署要求；是否需要对 `public/internal` 读取也采样审计（默认只强制敏感/导出/拒绝）？
-- **Q4 字段加密与审批**：secret 字段是否需要在数据库层加密/密钥轮换及密码读取审批流？本 RFC 首期只做权限与审计，建议作为后续独立 RFC。
-- **Q5 跨租户共享**：是否需要跨租户只读共享平台 CI/外部身份（如共享公有云账号）？默认禁止；如需要，单独定义带审批的显式共享策略，不用关系边或名称推断。
+- **Q1 租户标识**：使用 IAM `org_id` 数值作为 `tenant_id`，还是 CMDB 自有 `workspace` 字符串？前者与现有 IAM 复用但需要处理无 org 用户/全局管理员；后者解耦但需要同步/声明。建议首期默认单租户 `default`，Phase 2 前确定；选定后不在实现中混用两套键。**当前实现决策**：使用字符串 `tenant_id`（默认 `default`，字符集 `[A-Za-z0-9._:-]{1,64}`）；IAM org 到 tenant 的映射与活跃 org 选择作为部署策略/后续接口，不在 CMDB 内猜测。
+- **Q2 默认角色矩阵**：`enforce` 模式下 `user` 是否保留当前任意实例写权限，还是收紧为 curator 角色？建议保留 `user` 现有写能力并新增显式只读 `viewer`，由部署方按策略收窄；需产品/安全确认。**当前实现**：按建议矩阵落地（`user` 保留写/删除/导出，`viewer` 只读，`admin`/superuser 全量），最终产品/安全签字仍待确认。
+- **Q3 审计保留期与合规**：180 天是否满足部署要求；是否需要对 `public/internal` 读取也采样审计（默认只强制敏感/导出/拒绝）？**当前实现**：默认 180 天且可通过 `NEXUS_HILBERT_CMDB_AUDIT_RETENTION_DAYS`/`--audit-retention-days` 调整，保留期合规仍需确认。
+- **Q4 字段加密与审批**：secret 字段是否需要在数据库层加密/密钥轮换及密码读取审批流？本 RFC 首期只做权限与审计，建议作为后续独立 RFC。**当前实现**：未做字段加密/审批流，按后续独立 RFC 处理。
+- **Q5 跨租户共享**：是否需要跨租户只读共享平台 CI/外部身份（如共享公有云账号）？默认禁止；如需要，单独定义带审批的显式共享策略，不用关系边或名称推断。**当前实现**：默认禁止，不提供隐式跨租户读取或关系边。
 
 ## 结论
 

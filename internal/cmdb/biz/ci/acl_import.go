@@ -15,9 +15,10 @@ type importAuthorizer struct {
 	u        *Usecase
 	subject  ACLSubject
 	policies []ACLPolicy
+	enforce  bool
 }
 
-func (u *Usecase) newImportAuthorizer(ctx context.Context, subject ACLSubject) (*importAuthorizer, error) {
+func (u *Usecase) newImportAuthorizer(ctx context.Context, subject ACLSubject, enforce bool) (*importAuthorizer, error) {
 	if u.repo == nil {
 		return nil, errs.ErrNotWiredYet
 	}
@@ -29,12 +30,18 @@ func (u *Usecase) newImportAuthorizer(ctx context.Context, subject ACLSubject) (
 	if err != nil {
 		return nil, err
 	}
-	return &importAuthorizer{u: u, subject: subject, policies: policies}, nil
+	return &importAuthorizer{u: u, subject: subject, policies: policies, enforce: enforce}, nil
 }
 
 func (a *importAuthorizer) decision(resource ACLResource, action string) bool {
 	decision := EvaluateACL(ACLModeEnforce, a.subject, resource, action, a.policies)
 	a.u.recordACLDecision(&decision, action)
+	if !decision.Allowed && !a.enforce {
+		a.u.log.Warn("cmdb: import acl shadow would deny",
+			"action", action, "resource_type", resource.Type,
+			"resource_id", resource.ID, "reason", decision.Reason)
+		return true
+	}
 	return decision.Allowed
 }
 
@@ -77,11 +84,16 @@ func (a *importAuthorizer) checkRows(plan *importPlan, rows []ImportRow, action 
 // mode requires model read and read permission on every existing instance or
 // parent the sheet would mention. Off and shadow modes keep the unscoped path.
 func (u *Usecase) PreviewImportAuthorized(ctx context.Context, subject ACLSubject, req ImportRequest) (*ImportPreview, error) {
-	if u.ACLMode() != ACLModeEnforce {
+	mode := u.ACLMode()
+	if mode == ACLModeOff {
 		return u.PreviewImport(ctx, req)
 	}
-	auth, err := u.newImportAuthorizer(ctx, subject)
+	auth, err := u.newImportAuthorizer(ctx, subject, mode == ACLModeEnforce)
 	if err != nil {
+		if mode == ACLModeShadow {
+			u.log.Warn("cmdb: import shadow acl unavailable", "err", err)
+			return u.PreviewImport(ctx, req)
+		}
 		return nil, err
 	}
 	return u.previewImport(ctx, req, auth)
@@ -92,11 +104,16 @@ func (u *Usecase) PreviewImportAuthorized(ctx context.Context, subject ACLSubjec
 // parent the sheet would update/relate, checked before the all-or-nothing
 // transaction begins. Off and shadow modes keep the unscoped path.
 func (u *Usecase) CommitImportAuthorized(ctx context.Context, subject ACLSubject, req ImportRequest) (*ImportResult, error) {
-	if u.ACLMode() != ACLModeEnforce {
+	mode := u.ACLMode()
+	if mode == ACLModeOff {
 		return u.CommitImport(ctx, req)
 	}
-	auth, err := u.newImportAuthorizer(ctx, subject)
+	auth, err := u.newImportAuthorizer(ctx, subject, mode == ACLModeEnforce)
 	if err != nil {
+		if mode == ACLModeShadow {
+			u.log.Warn("cmdb: import shadow acl unavailable", "err", err)
+			return u.CommitImport(ctx, req)
+		}
 		return nil, err
 	}
 	return u.commitImport(ctx, req, auth)

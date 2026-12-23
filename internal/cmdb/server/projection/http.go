@@ -38,6 +38,12 @@ type Service interface {
 	LinkExternalIdentity(context.Context, cibiz.IdentityLinkInput) (*cibiz.IdentityLinkResult, error)
 }
 
+// authorizedService is the optional RFC-013 per-item projection path. Test
+// doubles that only implement Service keep the pre-ACL behavior.
+type authorizedService interface {
+	ApplyProjectionBatchAuthorized(context.Context, cibiz.ACLSubject, cibiz.ProjectionBatchRequest) (*cibiz.ProjectionBatchResult, error)
+}
+
 var _ Service = (*cibiz.Usecase)(nil)
 
 // aclService is the optional RFC-013 capability of the production use case.
@@ -212,7 +218,7 @@ func (h *Handler) applyBatch(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	res, err := h.uc.ApplyProjectionBatch(r.Context(), cibiz.ProjectionBatchRequest{
+	batch := cibiz.ProjectionBatchRequest{
 		SourceSystem:   req.SourceSystem,
 		BatchID:        req.BatchID,
 		SourceRevision: req.SourceRevision,
@@ -220,7 +226,13 @@ func (h *Handler) applyBatch(w http.ResponseWriter, r *http.Request) {
 		DryRun:         req.DryRun,
 		Actor:          actor,
 		Items:          items,
-	})
+	}
+	var res *cibiz.ProjectionBatchResult
+	if authSvc, ok := h.uc.(authorizedService); ok {
+		res, err = authSvc.ApplyProjectionBatchAuthorized(r.Context(), projectionACLSubject(r), batch)
+	} else {
+		res, err = h.uc.ApplyProjectionBatch(r.Context(), batch)
+	}
 	if err != nil {
 		writeErr(w, err)
 		return

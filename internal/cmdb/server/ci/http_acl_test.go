@@ -265,6 +265,22 @@ func TestInstanceAndRelationEndpointsEnforceACL(t *testing.T) {
 		t.Fatalf("export audit count = %d err=%v", exportAudits, err)
 	}
 
+	// Per-CI deny blocks a DCIM/IPAM write even though the module write action
+	// is allowed for the caller's role.
+	if _, _, err := uc.UpsertACLPolicy(context.Background(), cibiz.ACLPolicy{
+		SubjectType: cibiz.ACLSubjectUser, SubjectID: "8",
+		ResourceType: cibiz.ACLResourceCI, ResourceID: 42,
+		Action: cibiz.ACLActionWrite, Effect: cibiz.ACLEffectDeny,
+	}, cibiz.AccessAuditEvent{ActorUserID: 7}); err != nil {
+		t.Fatal(err)
+	}
+	if rec := callBody(user, http.MethodPut, "/v1/cmdb/dcim/rack/42", `{}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("user dcim node update with CI deny = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := callBody(user, http.MethodPut, "/v1/cmdb/ipam/subnets/42", `{}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("user ipam subnet update with CI deny = %d %s", rec.Code, rec.Body.String())
+	}
+
 	// Shadow mode logs would-deny but preserves the pre-ACL behavior.
 	shadow := cibiz.NewUsecase(cistore.NewRepo(db), passwordTestResolver{}, nil).WithACLMode(cibiz.ACLModeShadow)
 	sr := chi.NewRouter()

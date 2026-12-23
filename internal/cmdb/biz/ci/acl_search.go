@@ -31,6 +31,9 @@ func (u *Usecase) SearchAuthorized(ctx context.Context, subject ACLSubject, req 
 // restriction before counting, paging or aggregation.
 func (u *Usecase) searchWithACLAction(ctx context.Context, subject ACLSubject, req SearchRequest, actions []string) (*SearchPage, error) {
 	if u.ACLMode() != ACLModeEnforce {
+		if u.ACLMode() == ACLModeShadow {
+			u.observeSearchACL(ctx, subject, actions)
+		}
 		return u.Search(ctx, req)
 	}
 	if u.repo == nil || u.types == nil {
@@ -108,4 +111,60 @@ func (u *Usecase) searchWithACLAction(ctx context.Context, subject ACLSubject, r
 		}
 	}
 	return u.searchWith(ctx, req, restrict)
+}
+
+// observeSearchACL evaluates and logs would-deny decisions in shadow mode
+// without changing the search result set.
+func (u *Usecase) observeSearchACL(ctx context.Context, subject ACLSubject, actions []string) {
+	if u == nil || u.repo == nil || len(actions) == 0 {
+		return
+	}
+	repo, ok := u.repo.(ACLPolicyRepo)
+	if !ok {
+		return
+	}
+	policies, err := u.aclPoliciesForDecision(ctx, repo)
+	if err != nil {
+		u.log.Warn("cmdb: acl shadow policy load failed", "err", err)
+		return
+	}
+	for _, action := range actions {
+		decision := EvaluateACL(ACLModeShadow, subject, ACLResource{Type: ACLResourceGlobal}, action, policies)
+		u.recordACLDecision(&decision, action)
+		if !decision.Allowed {
+			u.log.Warn("cmdb: acl shadow would deny",
+				"action", action, "resource_type", ACLResourceGlobal, "reason", decision.Reason)
+		}
+	}
+	if lister, ok := u.repo.(ciTypeLister); ok {
+		types, err := lister.ListCITypes(ctx)
+		if err != nil {
+			u.log.Warn("cmdb: acl shadow model list failed", "err", err)
+		} else {
+			for _, typ := range types {
+				for _, action := range actions {
+					decision := EvaluateACL(ACLModeShadow, subject, ACLResource{Type: ACLResourceModel, ID: typ.ID}, action, policies)
+					u.recordACLDecision(&decision, action)
+					if !decision.Allowed {
+						u.log.Warn("cmdb: acl shadow would deny",
+							"action", action, "resource_type", ACLResourceModel,
+							"resource_id", typ.ID, "reason", decision.Reason)
+					}
+				}
+			}
+		}
+	}
+	actionSet := make(map[string]bool, len(actions))
+	for _, action := range actions {
+		actionSet[action] = true
+	}
+	for _, policy := range policies {
+		if policy.ResourceType == ACLResourceCI && policy.ResourceID > 0 &&
+			actionSet[policy.Action] && policy.Effect == ACLEffectDeny &&
+			aclPolicyMatchesSubject(policy, subject) {
+			u.log.Warn("cmdb: acl shadow would deny",
+				"action", policy.Action, "resource_type", ACLResourceCI,
+				"resource_id", policy.ResourceID, "reason", "acl_deny")
+		}
+	}
 }

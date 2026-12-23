@@ -15,6 +15,7 @@ import (
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // registerIPAM attaches the address-management routes.
@@ -81,6 +82,12 @@ func (h *Handler) ipamStats(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	if parentID > 0 {
+		t, _ := tenantctx.From(r.Context())
+		if !h.authorizeCIAction(w, r, t, model.ID(parentID), cibiz.ACLActionRead, map[string]any{"endpoint": "ipam_stats"}) {
+			return
+		}
+	}
 	got, err := h.uc.IPAMSummary(r.Context(), model.ID(parentID))
 	if err != nil {
 		writeErr(w, err)
@@ -127,6 +134,10 @@ func (h *Handler) ipamGetSubnet(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeCIAction(w, r, t, id, cibiz.ACLActionRead, map[string]any{"endpoint": "ipam_get_subnet"}) {
+		return
+	}
 	got, err := h.uc.GetSubnet(r.Context(), id)
 	if err != nil {
 		writeErr(w, err)
@@ -154,6 +165,13 @@ func (h *Handler) ipamCreateSubnet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.ParentID, in.CIDR = parentID, cidr
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeModelAction(w, r, t, string(cibiz.ModelIPAMSubnet), cibiz.ACLActionWrite, map[string]any{"endpoint": "ipam_create_subnet"}) {
+		return
+	}
+	if parentID > 0 && !h.authorizeCIAction(w, r, t, parentID, cibiz.ACLActionWrite, map[string]any{"endpoint": "ipam_create_subnet"}) {
+		return
+	}
 
 	got, err := h.uc.CreateSubnet(r.Context(), in)
 	if err != nil {
@@ -187,6 +205,13 @@ func (h *Handler) ipamUpdateSubnet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.ParentID, in.CIDR = parentID, cidr
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeCIAction(w, r, t, id, cibiz.ACLActionWrite, map[string]any{"endpoint": "ipam_update_subnet"}) {
+		return
+	}
+	if parentID > 0 && !h.authorizeCIAction(w, r, t, parentID, cibiz.ACLActionWrite, map[string]any{"endpoint": "ipam_update_subnet"}) {
+		return
+	}
 
 	got, err := h.uc.UpdateSubnet(r.Context(), id, in)
 	if err != nil {
@@ -205,6 +230,10 @@ func (h *Handler) ipamDeleteSubnet(w http.ResponseWriter, r *http.Request) {
 	audit, err := actor(r, &instanceRequest{})
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeCIAction(w, r, t, id, cibiz.ACLActionDelete, map[string]any{"endpoint": "ipam_delete_subnet"}) {
 		return
 	}
 	if err := h.uc.DeleteSubnet(r.Context(), id, audit); err != nil {
@@ -233,6 +262,13 @@ func (h *Handler) ipamMoveSubnet(w http.ResponseWriter, r *http.Request) {
 	target, err := nodeParentID(body)
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeCIAction(w, r, t, id, cibiz.ACLActionWrite, map[string]any{"endpoint": "ipam_move_subnet"}) {
+		return
+	}
+	if target > 0 && !h.authorizeCIAction(w, r, t, target, cibiz.ACLActionWrite, map[string]any{"endpoint": "ipam_move_subnet"}) {
 		return
 	}
 	if err := h.uc.MoveSubnet(r.Context(), id, target, audit); err != nil {
@@ -325,6 +361,13 @@ func (h *Handler) ipamCreateScope(w http.ResponseWriter, r *http.Request) {
 			name = fmt.Sprint(raw)
 		}
 	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeModelAction(w, r, t, string(cibiz.ModelIPAMScope), cibiz.ACLActionWrite, map[string]any{"endpoint": "ipam_create_scope"}) {
+		return
+	}
+	if parentID > 0 && !h.authorizeCIAction(w, r, t, parentID, cibiz.ACLActionWrite, map[string]any{"endpoint": "ipam_create_scope"}) {
+		return
+	}
 	got, err := h.uc.CreateIPScope(r.Context(), cibiz.IPScopeInput{
 		ParentID: parentID, Name: name, Audit: audit,
 	})
@@ -361,6 +404,10 @@ func (h *Handler) ipamUpdateScope(w http.ResponseWriter, r *http.Request) {
 	if name == "" {
 		name = asString(body["scope_name"])
 	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeCIAction(w, r, t, id, cibiz.ACLActionWrite, map[string]any{"endpoint": "ipam_update_scope"}) {
+		return
+	}
 	got, err := h.uc.UpdateIPScope(r.Context(), id, cibiz.IPScopeInput{Name: name, Audit: audit})
 	if err != nil {
 		writeErr(w, err)
@@ -378,6 +425,10 @@ func (h *Handler) ipamDeleteScope(w http.ResponseWriter, r *http.Request) {
 	audit, err := actor(r, &instanceRequest{})
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeCIAction(w, r, t, id, cibiz.ACLActionDelete, map[string]any{"endpoint": "ipam_delete_scope"}) {
 		return
 	}
 	if err := h.uc.DeleteIPScope(r.Context(), id, audit); err != nil {
@@ -399,6 +450,12 @@ func (h *Handler) ipamAddresses(w http.ResponseWriter, r *http.Request) {
 	if subnetID == 0 {
 		if subnetID, err = positiveIntParam(q.Get("parent_id"), 0); err != nil {
 			writeErr(w, err)
+			return
+		}
+	}
+	if subnetID > 0 {
+		t, _ := tenantctx.From(r.Context())
+		if !h.authorizeCIAction(w, r, t, model.ID(subnetID), cibiz.ACLActionRead, map[string]any{"endpoint": "ipam_addresses"}) {
 			return
 		}
 	}
@@ -454,6 +511,13 @@ func (h *Handler) ipamAssignAddresses(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.Audit = audit
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeModelAction(w, r, t, string(cibiz.ModelIPAMAddress), cibiz.ACLActionWrite, map[string]any{"endpoint": "ipam_assign_addresses"}) {
+		return
+	}
+	if in.SubnetID > 0 && !h.authorizeCIAction(w, r, t, in.SubnetID, cibiz.ACLActionWrite, map[string]any{"endpoint": "ipam_assign_addresses"}) {
+		return
+	}
 
 	got, err := h.uc.AssignAddresses(r.Context(), in)
 	if err != nil {

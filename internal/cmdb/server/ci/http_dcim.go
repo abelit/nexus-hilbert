@@ -13,6 +13,7 @@ import (
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // registerDCIM attaches the data-centre routes.
@@ -138,6 +139,15 @@ func (h *Handler) dcimCreateNode(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	t, _ := tenantctx.From(r.Context())
+	if name, ok := cibiz.DCIMNodeType(nodeType); ok {
+		if !h.authorizeModelAction(w, r, t, string(name), cibiz.ACLActionWrite, map[string]any{"endpoint": "dcim_create_node"}) {
+			return
+		}
+	}
+	if parentID > 0 && !h.authorizeCIAction(w, r, t, parentID, cibiz.ACLActionWrite, map[string]any{"endpoint": "dcim_create_node"}) {
+		return
+	}
 
 	got, err := h.uc.CreateDCIMNode(r.Context(), cibiz.DCIMNodeInput{
 		Type: nodeType, ParentID: parentID, Values: body, Audit: audit,
@@ -174,6 +184,10 @@ func (h *Handler) dcimUpdateNode(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeCIAction(w, r, t, id, cibiz.ACLActionWrite, map[string]any{"endpoint": "dcim_update_node"}) {
+		return
+	}
 
 	got, err := h.uc.UpdateDCIMNode(r.Context(), chi.URLParam(r, "type"), id, cibiz.WriteRequest{
 		Values: body, ExistPolicy: cibiz.ExistReplace, Audit: audit,
@@ -191,6 +205,10 @@ func (h *Handler) dcimDeleteNode(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeCIAction(w, r, t, id, cibiz.ACLActionDelete, map[string]any{"endpoint": "dcim_delete_node"}) {
+		return
+	}
 	if err := h.uc.DeleteDCIMNode(r.Context(), chi.URLParam(r, "type"), id); err != nil {
 		writeErr(w, err)
 		return
@@ -204,6 +222,10 @@ func (h *Handler) dcimRoomRacks(w http.ResponseWriter, r *http.Request) {
 	roomID, err := pathID(r, "roomID")
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeCIAction(w, r, t, roomID, cibiz.ACLActionRead, map[string]any{"endpoint": "dcim_room_racks"}) {
 		return
 	}
 	got, err := h.uc.ServerRoomRacks(r.Context(), roomID, strings.TrimSpace(r.URL.Query().Get("q")))
@@ -257,6 +279,10 @@ func (h *Handler) dcimMountDevice(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeCIActions(w, r, t, []model.ID{rackID, deviceID}, cibiz.ACLActionWrite, map[string]any{"endpoint": "dcim_mount_device"}) {
+		return
+	}
 	got, err := h.uc.AddDeviceToRack(r.Context(), cibiz.RackDeviceInput{
 		RackID: rackID, DeviceID: deviceID, Start: body.Start, Units: body.Units, Audit: audit,
 	})
@@ -277,6 +303,14 @@ func (h *Handler) dcimMoveDevice(w http.ResponseWriter, r *http.Request) {
 	rackID, deviceID, audit, body, err := h.dcimDeviceArgs(r)
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	t, _ := tenantctx.From(r.Context())
+	ids := []model.ID{rackID, deviceID}
+	if body.ToRackID != 0 && body.ToRackID != rackID {
+		ids = append(ids, body.ToRackID)
+	}
+	if !h.authorizeCIActions(w, r, t, ids, cibiz.ACLActionWrite, map[string]any{"endpoint": "dcim_move_device"}) {
 		return
 	}
 	start := body.Start
@@ -311,6 +345,10 @@ func (h *Handler) dcimUnmountDevice(w http.ResponseWriter, r *http.Request) {
 	rackID, deviceID, audit, _, err := h.dcimDeviceArgs(r)
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeCIActions(w, r, t, []model.ID{rackID, deviceID}, cibiz.ACLActionDelete, map[string]any{"endpoint": "dcim_unmount_device"}) {
 		return
 	}
 	got, err := h.uc.RemoveDeviceFromRack(r.Context(), cibiz.RackDeviceInput{

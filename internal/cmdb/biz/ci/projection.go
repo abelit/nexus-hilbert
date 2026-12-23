@@ -81,6 +81,9 @@ const (
 	// ProjectionReasonUniqueAttributeSupplied means the item's values included
 	// the model's unique attribute, which is reserved for the canonical key.
 	ProjectionReasonUniqueAttributeSupplied = "unique_attribute_supplied"
+	// ProjectionReasonACLDenied means RFC-013 ACL denied the item's model for
+	// the projection_write action.
+	ProjectionReasonACLDenied = "acl_denied"
 	// ProjectionReasonDuplicateAttribute means two value keys resolved to the
 	// same attribute id.
 	ProjectionReasonDuplicateAttribute = "duplicate_attribute"
@@ -148,9 +151,53 @@ func normalizeProjectionBatchRequest(in ProjectionBatchRequest) ProjectionBatchR
 // successful partial result, and only a complete batch takes the immutable
 // replay fast path.
 func (u *Usecase) ApplyProjectionBatch(ctx context.Context, in ProjectionBatchRequest) (*ProjectionBatchResult, error) {
+	return u.applyProjectionBatch(ctx, in, nil)
+}
+
+// ApplyProjectionBatchAuthorized applies a projection batch for one caller
+// subject. Enforce mode checks global projection_write and rejects an item with
+// reason acl_denied when its model denies projection_write; shadow mode logs
+// would-deny without changing outcomes; off mode keeps the legacy path.
+func (u *Usecase) ApplyProjectionBatchAuthorized(ctx context.Context, subject ACLSubject, in ProjectionBatchRequest) (*ProjectionBatchResult, error) {
+	if u.ACLMode() == ACLModeOff {
+		return u.ApplyProjectionBatch(ctx, in)
+	}
+	return u.applyProjectionBatch(ctx, in, &subject)
+}
+
+func (u *Usecase) applyProjectionBatch(ctx context.Context, in ProjectionBatchRequest, subject *ACLSubject) (*ProjectionBatchResult, error) {
 	defer u.InvalidateImpactCache()
 	if u.projection == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
+	}
+	mode := u.ACLMode()
+	enforce := mode == ACLModeEnforce
+	var policies []ACLPolicy
+	var aclSubject *ACLSubject
+	if subject != nil && mode != ACLModeOff {
+		if repo, ok := u.repo.(ACLPolicyRepo); ok {
+			loaded, err := u.aclPoliciesForDecision(ctx, repo)
+			if err != nil {
+				if enforce {
+					return nil, err
+				}
+				u.log.Warn("cmdb: projection shadow acl unavailable", "err", err)
+			} else {
+				policies = loaded
+				aclSubject = subject
+				global := EvaluateACL(ACLModeEnforce, *subject, ACLResource{Type: ACLResourceGlobal}, ACLActionProjectionWrite, policies)
+				u.recordACLDecision(&global, ACLActionProjectionWrite)
+				if !global.Allowed {
+					if enforce {
+						return nil, errs.ErrForbidden
+					}
+					u.log.Warn("cmdb: projection acl shadow would deny",
+						"action", ACLActionProjectionWrite, "resource_type", ACLResourceGlobal, "reason", global.Reason)
+				}
+			}
+		} else if enforce {
+			return nil, errs.ErrNotWiredYet
+		}
 	}
 
 	in = normalizeProjectionBatchRequest(in)
@@ -282,7 +329,7 @@ func (u *Usecase) ApplyProjectionBatch(ctx context.Context, in ProjectionBatchRe
 		pendingSeeds = seeds
 	}
 
-	preparedPending, err := u.prepareProjectionItems(ctx, in, pendingSeeds)
+	preparedPending, err := u.prepareProjectionItems(ctx, in, pendingSeeds, aclSubject, policies, enforce)
 	if err != nil {
 		return nil, fmt.Errorf("cmdb projection: prepare batch %q: %w", in.BatchID, err)
 	}
@@ -618,7 +665,7 @@ type projectionModelResolution struct {
 // resolution failures become rejected outcomes, but a canceled or expired
 // request context is a batch-level error: a timed-out batch must not be
 // reported to the connector as permanently rejected entities.
-func (u *Usecase) prepareProjectionItems(ctx context.Context, in ProjectionBatchRequest, seeds []projectionItemSeed) ([]preparedProjectionItem, error) {
+func (u *Usecase) prepareProjectionItems(ctx context.Context, in ProjectionBatchRequest, seeds []projectionItemSeed, subject *ACLSubject, policies []ACLPolicy, enforce bool) ([]preparedProjectionItem, error) {
 	cache := make(map[string]projectionModelResolution, 4)
 	out := make([]preparedProjectionItem, 0, len(seeds))
 
@@ -653,6 +700,21 @@ func (u *Usecase) prepareProjectionItems(ctx context.Context, in ProjectionBatch
 		if resolution.set == nil {
 			out = append(out, rejectedProjectionItem(seed, resolution.reason))
 			continue
+		}
+		if subject != nil {
+			decision := EvaluateACL(ACLModeEnforce, *subject,
+				ACLResource{Type: ACLResourceModel, ID: resolution.set.Type.ID},
+				ACLActionProjectionWrite, policies)
+			u.recordACLDecision(&decision, ACLActionProjectionWrite)
+			if !decision.Allowed {
+				if enforce {
+					out = append(out, rejectedProjectionItem(seed, ProjectionReasonACLDenied))
+					continue
+				}
+				u.log.Warn("cmdb: projection acl shadow would deny",
+					"action", ACLActionProjectionWrite, "resource_type", ACLResourceModel,
+					"resource_id", resolution.set.Type.ID, "reason", decision.Reason)
+			}
 		}
 		write, reason := buildProjectedItemWrite(in, seed, resolution.set)
 		if reason != "" {

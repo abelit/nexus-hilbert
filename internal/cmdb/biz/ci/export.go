@@ -129,6 +129,9 @@ func (u *Usecase) ExportAuthorized(ctx context.Context, subject ACLSubject, req 
 		if mode == ACLModeEnforce {
 			page, err = u.searchWithACLAction(ctx, subject, searchReq, []string{ACLActionSearch, ACLActionExport})
 		} else {
+			if mode == ACLModeShadow && pageNo == 1 {
+				u.observeSearchACL(ctx, subject, []string{ACLActionSearch, ACLActionExport})
+			}
 			page, err = u.Search(ctx, searchReq)
 		}
 		if err != nil {
