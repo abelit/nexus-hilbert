@@ -122,7 +122,7 @@ func (s *RequestService) Complete(ctx context.Context, id uint64, connectorID, s
 
 func validTargetType(targetType string) bool {
 	switch targetType {
-	case infrasyncmodel.TargetDevice, infrasyncmodel.TargetK8sCluster, infrasyncmodel.TargetK8sNode:
+	case infrasyncmodel.TargetDevice, infrasyncmodel.TargetNetworkDevice, infrasyncmodel.TargetK8sCluster, infrasyncmodel.TargetK8sNode:
 		return true
 	default:
 		return false

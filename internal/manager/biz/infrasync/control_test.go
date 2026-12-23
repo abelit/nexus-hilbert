@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
+	"reflect"
 	"testing"
 	"time"
 
 	infrasyncmodel "github.com/abelit/nexus-hilbert/internal/manager/model/infrasync"
 	settingmodel "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/infrasyncspec"
 )
 
 type memConfigStore struct {
@@ -47,18 +49,35 @@ func TestConfigServiceDefaultsUpdateAndValidation(t *testing.T) {
 	if !cfg.Enabled || cfg.IntervalSeconds != 300 || cfg.DryRun || cfg.DeviceModel != "host" {
 		t.Fatalf("defaults = %+v", cfg)
 	}
+	if len(cfg.Sources) != 4 {
+		t.Fatalf("default sources = %+v", cfg.Sources)
+	}
+	for _, wantSource := range []string{infrasyncspec.SourceDevice, infrasyncspec.SourceNetworkDevice, infrasyncspec.SourceK8sCluster, infrasyncspec.SourceK8sNode} {
+		found := false
+		for _, src := range cfg.Sources {
+			if src.SourceType == wantSource && src.Enabled && len(src.Fields) > 0 {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("default source %s missing or incomplete: %+v", wantSource, cfg.Sources)
+		}
+	}
 
 	want := Config{Enabled: false, IntervalSeconds: 60, DryRun: true, DeviceModel: "host_v2", K8sClusterModel: "cluster_v2", K8sNodeModel: "node_v2"}
 	got, err := svc.Update(ctx, want)
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
-	if got != want {
-		t.Fatalf("updated = %+v, want %+v", got, want)
+	if got.Enabled != want.Enabled || got.IntervalSeconds != want.IntervalSeconds || !got.DryRun || got.DeviceModel != "host_v2" || got.K8sClusterModel != "cluster_v2" || got.K8sNodeModel != "node_v2" {
+		t.Fatalf("updated = %+v", got)
 	}
 	reloaded, err := svc.Get(ctx)
-	if err != nil || reloaded != want {
-		t.Fatalf("reload = %+v, %v", reloaded, err)
+	if err != nil {
+		t.Fatalf("reload: %v", err)
+	}
+	if reloaded.DeviceModel != "host_v2" || reloaded.K8sClusterModel != "cluster_v2" || reloaded.K8sNodeModel != "node_v2" || !reflect.DeepEqual(reloaded.Sources, got.Sources) {
+		t.Fatalf("reload = %+v, want sources %+v", reloaded, got.Sources)
 	}
 
 	if _, err := svc.Update(ctx, Config{Enabled: true, IntervalSeconds: 5, DeviceModel: "host", K8sClusterModel: "c", K8sNodeModel: "n"}); !errors.Is(err, errs.ErrInvalid) {
@@ -66,6 +85,43 @@ func TestConfigServiceDefaultsUpdateAndValidation(t *testing.T) {
 	}
 	if _, err := svc.Update(ctx, Config{Enabled: true, IntervalSeconds: 60, DeviceModel: "bad model", K8sClusterModel: "c", K8sNodeModel: "n"}); !errors.Is(err, errs.ErrInvalid) {
 		t.Fatalf("model validation error = %v", err)
+	}
+}
+
+func TestConfigServicePersistsSourcesAndFieldMappings(t *testing.T) {
+	store := &memConfigStore{}
+	svc := NewConfigService(store)
+	ctx := context.Background()
+	// Keep only device and network_device with custom mappings.
+	deviceFields := []infrasyncspec.FieldMapping{{Source: "name", Target: "host_alias"}, {Source: "environment", Target: "device_environment"}}
+	networkFields := []infrasyncspec.FieldMapping{{Source: "vendor", Target: "vendor"}, {Source: "serial_number", Target: "serial_number"}}
+	sources := []infrasyncspec.SourceMapping{
+		{SourceType: infrasyncspec.SourceDevice, Enabled: true, TargetModel: "custom_host", Fields: deviceFields},
+		{SourceType: infrasyncspec.SourceNetworkDevice, Enabled: false, TargetModel: "custom_switch", Fields: networkFields},
+	}
+	got, err := svc.Update(ctx, Config{Enabled: true, IntervalSeconds: 300, Sources: sources})
+	if err != nil {
+		t.Fatalf("Update sources: %v", err)
+	}
+	if len(got.Sources) != 2 || !reflect.DeepEqual(got.Sources[0].Fields, deviceFields) || got.Sources[1].Enabled || got.Sources[1].TargetModel != "custom_switch" {
+		t.Fatalf("sources = %+v", got.Sources)
+	}
+	reloaded, err := svc.Get(ctx)
+	if err != nil || !reflect.DeepEqual(reloaded.Sources, got.Sources) {
+		t.Fatalf("reloaded = %+v, %v", reloaded, err)
+	}
+	// Unknown source field and duplicate source models are rejected.
+	if _, err := svc.Update(ctx, Config{Enabled: true, IntervalSeconds: 300, Sources: []infrasyncspec.SourceMapping{{
+		SourceType: infrasyncspec.SourceDevice, Enabled: true, TargetModel: "host",
+		Fields: []infrasyncspec.FieldMapping{{Source: "unknown", Target: "name"}},
+	}}}); !errors.Is(err, errs.ErrInvalid) {
+		t.Fatalf("unknown field error = %v", err)
+	}
+	if _, err := svc.Update(ctx, Config{Enabled: true, IntervalSeconds: 300, Sources: []infrasyncspec.SourceMapping{
+		{SourceType: infrasyncspec.SourceDevice, TargetModel: "host"},
+		{SourceType: infrasyncspec.SourceDevice, TargetModel: "host2"},
+	}}); !errors.Is(err, errs.ErrInvalid) {
+		t.Fatalf("duplicate source error = %v", err)
 	}
 }
 

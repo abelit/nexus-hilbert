@@ -12,14 +12,17 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/abelit/nexus-hilbert/internal/pkg/infrasyncspec"
 )
 
 // Entity types shared between the manager snapshot contract and the CMDB
 // projection contract.
 const (
-	EntityDevice     = "device"
-	EntityK8sCluster = "k8s_cluster"
-	EntityK8sNode    = "k8s_node"
+	EntityDevice        = "device"
+	EntityNetworkDevice = "network_device"
+	EntityK8sCluster    = "k8s_cluster"
+	EntityK8sNode       = "k8s_node"
 )
 
 // Projection ledger width limits; items exceeding them are skipped locally so
@@ -45,9 +48,10 @@ type EntitySyncSummary struct {
 
 // SyncSummary aggregates the outcome of one SyncOnce cycle per entity.
 type SyncSummary struct {
-	Devices     EntitySyncSummary `json:"devices"`
-	K8sClusters EntitySyncSummary `json:"k8s_clusters"`
-	K8sNodes    EntitySyncSummary `json:"k8s_nodes"`
+	Devices        EntitySyncSummary `json:"devices"`
+	NetworkDevices EntitySyncSummary `json:"network_devices"`
+	K8sClusters    EntitySyncSummary `json:"k8s_clusters"`
+	K8sNodes       EntitySyncSummary `json:"k8s_nodes"`
 }
 
 // Syncer maps manager snapshots into deterministic CMDB projection batches.
@@ -68,15 +72,85 @@ func NewSyncer(cfg Config, client *Client, log *slog.Logger) *Syncer {
 type syncEntitySpec struct {
 	entityType string
 	model      string
+	fields     []infrasyncspec.FieldMapping
 	fetch      func(context.Context) (Snapshot, error)
 }
 
-func (s *Syncer) entitySpecs(cfg Config) []syncEntitySpec {
-	return []syncEntitySpec{
-		{entityType: EntityDevice, model: cfg.DeviceModel, fetch: s.client.SnapshotDevices},
-		{entityType: EntityK8sCluster, model: cfg.K8sClusterModel, fetch: s.client.SnapshotK8sClusters},
-		{entityType: EntityK8sNode, model: cfg.K8sNodeModel, fetch: s.client.SnapshotK8sNodes},
+func (s *Syncer) fetchFunc(sourceType string) (func(context.Context) (Snapshot, error), bool) {
+	switch sourceType {
+	case EntityDevice:
+		return s.client.SnapshotDevices, true
+	case EntityNetworkDevice:
+		return s.client.SnapshotNetworkDevices, true
+	case EntityK8sCluster:
+		return s.client.SnapshotK8sClusters, true
+	case EntityK8sNode:
+		return s.client.SnapshotK8sNodes, true
+	default:
+		return nil, false
 	}
+}
+
+func (s *Syncer) entitySpecs(cfg Config) []syncEntitySpec {
+	mappings := effectiveSourceMappings(cfg)
+	specs := make([]syncEntitySpec, 0, len(mappings))
+	for _, mapping := range mappings {
+		if !mapping.Enabled {
+			continue
+		}
+		fetch, ok := s.fetchFunc(mapping.SourceType)
+		if !ok {
+			s.log.Warn("infra sync ignores unsupported source model", slog.String("source_type", mapping.SourceType))
+			continue
+		}
+		specs = append(specs, syncEntitySpec{
+			entityType: mapping.SourceType,
+			model:      mapping.TargetModel,
+			fields:     mapping.Fields,
+			fetch:      fetch,
+		})
+	}
+	return specs
+}
+
+// effectiveSourceMappings returns configured source mappings, or derives the
+// legacy device/K8s mappings from the startup configuration when the manager
+// did not send a sources array.
+func effectiveSourceMappings(cfg Config) []infrasyncspec.SourceMapping {
+	if cfg.Sources != nil {
+		return infrasyncspec.NormalizeSources(cfg.Sources)
+	}
+	defaults := infrasyncspec.DefaultSources()
+	out := make([]infrasyncspec.SourceMapping, 0, 3)
+	for _, mapping := range defaults {
+		switch mapping.SourceType {
+		case EntityDevice:
+			if strings.TrimSpace(cfg.DeviceModel) != "" {
+				mapping.TargetModel = cfg.DeviceModel
+			}
+			out = append(out, mapping)
+		case EntityK8sCluster:
+			if strings.TrimSpace(cfg.K8sClusterModel) != "" {
+				mapping.TargetModel = cfg.K8sClusterModel
+			}
+			out = append(out, mapping)
+		case EntityK8sNode:
+			if strings.TrimSpace(cfg.K8sNodeModel) != "" {
+				mapping.TargetModel = cfg.K8sNodeModel
+			}
+			out = append(out, mapping)
+		}
+	}
+	return out
+}
+
+func sourceMappingFor(cfg Config, sourceType string) (infrasyncspec.SourceMapping, bool) {
+	for _, mapping := range effectiveSourceMappings(cfg) {
+		if mapping.SourceType == sourceType {
+			return mapping, true
+		}
+	}
+	return infrasyncspec.SourceMapping{}, false
 }
 
 // SyncOnce runs one full sync across devices, K8s clusters and K8s nodes. A
@@ -92,20 +166,33 @@ func (s *Syncer) syncOnce(ctx context.Context, cfg Config) (SyncSummary, error) 
 		return summary, err
 	}
 
-	stats := []*EntitySyncSummary{&summary.Devices, &summary.K8sClusters, &summary.K8sNodes}
 	specs := s.entitySpecs(cfg)
 	var errs []error
-	for i, spec := range specs {
+	for _, spec := range specs {
+		stats := statsForEntity(&summary, spec.entityType)
 		if err := ctx.Err(); err != nil {
-			stats[i].Errors++
+			stats.Errors++
 			errs = append(errs, fmt.Errorf("sync %s: %w", spec.entityType, err))
 			break
 		}
-		if err := s.syncEntity(ctx, cfg, spec, stats[i]); err != nil {
+		if err := s.syncEntity(ctx, cfg, spec, stats); err != nil {
 			errs = append(errs, err)
 		}
 	}
 	return summary, errors.Join(errs...)
+}
+
+func statsForEntity(summary *SyncSummary, sourceType string) *EntitySyncSummary {
+	switch sourceType {
+	case EntityNetworkDevice:
+		return &summary.NetworkDevices
+	case EntityK8sCluster:
+		return &summary.K8sClusters
+	case EntityK8sNode:
+		return &summary.K8sNodes
+	default:
+		return &summary.Devices
+	}
 }
 
 func validateConfig(cfg Config) error {
@@ -114,6 +201,12 @@ func validateConfig(cfg Config) error {
 	}
 	if cfg.BatchSize < minBatchSize || cfg.BatchSize > maxBatchSize {
 		return fmt.Errorf("infra connector: batch size %d must be between %d and %d", cfg.BatchSize, minBatchSize, maxBatchSize)
+	}
+	if cfg.Sources != nil {
+		if err := infrasyncspec.ValidateSources(infrasyncspec.NormalizeSources(cfg.Sources)); err != nil {
+			return fmt.Errorf("infra connector: invalid source mappings: %w", err)
+		}
+		return nil
 	}
 	if strings.TrimSpace(cfg.DeviceModel) == "" || strings.TrimSpace(cfg.K8sClusterModel) == "" || strings.TrimSpace(cfg.K8sNodeModel) == "" {
 		return fmt.Errorf("infra connector: projection models must not be empty")
@@ -139,7 +232,7 @@ func (s *Syncer) syncEntity(ctx context.Context, cfg Config, spec syncEntitySpec
 		return err
 	}
 
-	items, skippedDeleted, skippedInvalid := buildBatchItems(cfg, spec.entityType, spec.model, snap.Items)
+	items, skippedDeleted, skippedInvalid := buildBatchItemsWithFields(cfg, spec.entityType, spec.model, spec.fields, snap.Items)
 	stats.SkippedDeleted = skippedDeleted
 	stats.SkippedInvalid = skippedInvalid
 	observedAt := snap.SnapshotAt.UTC()
@@ -286,6 +379,9 @@ func (c Config) withRemote(remote RemoteConfig) (Config, error) {
 		next.K8sNodeModel = strings.TrimSpace(remote.K8sNodeModel)
 	}
 	next.DryRun = remote.DryRun
+	if remote.Sources != nil {
+		next.Sources = infrasyncspec.NormalizeSources(remote.Sources)
+	}
 	if err := validateConfig(next); err != nil {
 		return Config{}, err
 	}
@@ -368,22 +464,19 @@ func (s *Syncer) handleManualRequest(ctx context.Context, cfg Config, connectorI
 		}
 	}
 
-	var (
-		model string
-		fetch func(context.Context) (Snapshot, error)
-	)
-	switch req.TargetType {
-	case EntityDevice:
-		model, fetch = cfg.DeviceModel, s.client.SnapshotDevices
-	case EntityK8sCluster:
-		model, fetch = cfg.K8sClusterModel, s.client.SnapshotK8sClusters
-	case EntityK8sNode:
-		model, fetch = cfg.K8sNodeModel, s.client.SnapshotK8sNodes
-	default:
+	mapping, mapped := sourceMappingFor(cfg, req.TargetType)
+	if !mapped {
+		status, message = "rejected", "source_mapping_not_configured"
+		complete()
+		return
+	}
+	fetch, supported := s.fetchFunc(req.TargetType)
+	if !supported {
 		status, message = "rejected", "unsupported target_type"
 		complete()
 		return
 	}
+	model := mapping.TargetModel
 	snap, err := fetch(ctx)
 	if err != nil {
 		message = "fetch snapshot: " + err.Error()
@@ -408,7 +501,7 @@ func (s *Syncer) handleManualRequest(ctx context.Context, cfg Config, connectorI
 		complete()
 		return
 	}
-	items, skippedDeleted, skippedInvalid := buildBatchItems(cfg, req.TargetType, model, []SnapshotItem{*found})
+	items, skippedDeleted, skippedInvalid := buildBatchItemsWithFields(cfg, req.TargetType, model, mapping.Fields, []SnapshotItem{*found})
 	if len(items) != 1 {
 		status, message = "rejected", "item_invalid"
 		if skippedDeleted > 0 || skippedInvalid > 0 {
@@ -491,30 +584,18 @@ func buildManualBatchIdentity(sourceSystem, entityType string, requestID uint64,
 	return revision, batchID, nil
 }
 
-// allowedValueFields is the static-field whitelist per entity type. Runtime
-// fields (online, last_seen_at, usage, status) never pass through.
-func allowedValueFields(entityType string) []string {
-	switch entityType {
-	case EntityDevice:
-		return []string{
-			"name", "hostname", "os", "os_version", "arch", "kernel_version",
-			"ip_address", "cpu_count", "mem_total_bytes", "disk_total_bytes",
-			"roles", "device_environment", "description",
-		}
-	case EntityK8sCluster:
-		return []string{"cluster_uid", "name", "version", "mode"}
-	case EntityK8sNode:
-		return []string{
-			"cluster_uid", "node_uid", "node_name", "provider_id",
-			"kubelet_version", "capacity_json", "allocatable_json",
-		}
-	default:
-		return nil
+// buildBatchItems is the legacy helper that maps using the default field
+// mapping for one entity type. Production sync uses buildBatchItemsWithFields
+// with the source mapping pulled from the manager configuration.
+func buildBatchItems(cfg Config, entityType, model string, items []SnapshotItem) ([]BatchItem, int, int) {
+	fields, ok := infrasyncspec.DefaultFields(entityType)
+	if !ok {
+		return nil, 0, len(items)
 	}
+	return buildBatchItemsWithFields(cfg, entityType, model, fields, items)
 }
 
-func buildBatchItems(cfg Config, entityType, model string, items []SnapshotItem) ([]BatchItem, int, int) {
-	allowed := allowedValueFields(entityType)
+func buildBatchItemsWithFields(cfg Config, entityType, model string, fields []infrasyncspec.FieldMapping, items []SnapshotItem) ([]BatchItem, int, int) {
 	seen := make(map[string]struct{}, len(items))
 	out := make([]BatchItem, 0, len(items))
 	skippedDeleted := 0
@@ -542,18 +623,20 @@ func buildBatchItems(cfg Config, entityType, model string, items []SnapshotItem)
 		}
 		seen[itemKey] = struct{}{}
 
-		values := make(map[string]any, len(allowed))
-		for _, field := range allowed {
-			lookup := field
-			if entityType == EntityDevice && field == "device_environment" {
-				// manager's free-form device environment is mapped to a
-				// non-choice CMDB attribute; the shared "environment" attribute
-				// in CMDB is a fixed choice list (prod/dev/test/...).
-				lookup = "environment"
+		values := make(map[string]any, len(fields))
+		for _, mapping := range fields {
+			sourceField := strings.TrimSpace(mapping.Source)
+			targetAttr := strings.TrimSpace(mapping.Target)
+			if sourceField == "" || targetAttr == "" || len(targetAttr) > 64 {
+				continue
 			}
-			if value, ok := item.Values[lookup]; ok {
-				values[field] = value
+			if value, ok := item.Values[sourceField]; ok {
+				values[targetAttr] = value
 			}
+		}
+		if len(fields) == 0 {
+			skippedInvalid++
+			continue
 		}
 		out = append(out, BatchItem{
 			ItemKey:    itemKey,

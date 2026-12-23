@@ -26,6 +26,7 @@ import (
 
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/infrasyncspec"
 )
 
 // Repo is the persistence surface the service depends on. The concrete
@@ -500,6 +501,18 @@ func validateInfraSyncSetting(key, value string) error {
 				continue
 			}
 			return fmt.Errorf("%w: %s must contain only letters, digits, underscores or hyphens", errs.ErrInvalid, key)
+		}
+		return nil
+	case model.KeyInfraSyncSources:
+		if len(value) > 64<<10 {
+			return fmt.Errorf("%w: sources is too large", errs.ErrInvalid)
+		}
+		var sources []infrasyncspec.SourceMapping
+		if err := json.Unmarshal([]byte(value), &sources); err != nil {
+			return fmt.Errorf("%w: sources must be a JSON array: %v", errs.ErrInvalid, err)
+		}
+		if err := infrasyncspec.ValidateSources(infrasyncspec.NormalizeSources(sources)); err != nil {
+			return err
 		}
 		return nil
 	default:

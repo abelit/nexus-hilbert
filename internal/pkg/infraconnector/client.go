@@ -12,15 +12,18 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/abelit/nexus-hilbert/internal/pkg/infrasyncspec"
 )
 
 // Wire paths on the manager and CMDB services.
 const (
-	tokenPath             = "/api/v1/auth/aksk/token"
-	devicesSnapshotPath   = "/api/v1/infra-sync/v1/devices"
-	clustersSnapshotPath  = "/api/v1/infra-sync/v1/k8s/clusters"
-	nodesSnapshotPath     = "/api/v1/infra-sync/v1/k8s/nodes"
-	projectionBatchesPath = "/api/v1/cmdb/projection/v1/batches"
+	tokenPath                  = "/api/v1/auth/aksk/token"
+	devicesSnapshotPath        = "/api/v1/infra-sync/v1/devices"
+	networkDevicesSnapshotPath = "/api/v1/infra-sync/v1/network-devices"
+	clustersSnapshotPath       = "/api/v1/infra-sync/v1/k8s/clusters"
+	nodesSnapshotPath          = "/api/v1/infra-sync/v1/k8s/nodes"
+	projectionBatchesPath      = "/api/v1/cmdb/projection/v1/batches"
 
 	syncConfigPath     = "/api/v1/infra-sync/v1/config"
 	claimRequestPath   = "/api/v1/infra-sync/v1/requests/claim"
@@ -116,12 +119,13 @@ type BatchResult struct {
 // RemoteConfig is the admin-editable configuration returned by the manager.
 // Zero values mean "not supplied" and keep the connector's startup config.
 type RemoteConfig struct {
-	Enabled         bool   `json:"enabled"`
-	IntervalSeconds int    `json:"interval_seconds"`
-	DryRun          bool   `json:"dry_run"`
-	DeviceModel     string `json:"device_model"`
-	K8sClusterModel string `json:"k8s_cluster_model"`
-	K8sNodeModel    string `json:"k8s_node_model"`
+	Enabled         bool                          `json:"enabled"`
+	IntervalSeconds int                           `json:"interval_seconds"`
+	DryRun          bool                          `json:"dry_run"`
+	DeviceModel     string                        `json:"device_model"`
+	K8sClusterModel string                        `json:"k8s_cluster_model"`
+	K8sNodeModel    string                        `json:"k8s_node_model"`
+	Sources         []infrasyncspec.SourceMapping `json:"sources,omitempty"`
 }
 
 // SyncRequest is one claimed manual sync request.
@@ -300,6 +304,11 @@ func NewClient(cfg Config) *Client {
 // SnapshotDevices reads the full paginated device snapshot from the manager.
 func (c *Client) SnapshotDevices(ctx context.Context) (Snapshot, error) {
 	return c.fetchSnapshot(ctx, devicesSnapshotPath, "manager devices snapshot")
+}
+
+// SnapshotNetworkDevices reads the full paginated network-device snapshot.
+func (c *Client) SnapshotNetworkDevices(ctx context.Context) (Snapshot, error) {
+	return c.fetchSnapshot(ctx, networkDevicesSnapshotPath, "manager network devices snapshot")
 }
 
 // SnapshotK8sClusters reads the full paginated K8s cluster snapshot.

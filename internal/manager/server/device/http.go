@@ -602,17 +602,37 @@ func devToItem(d *devicemodel.Device) deviceItem {
 	}
 }
 
+func deviceSyncEntity(d *devicemodel.Device) (entityType, sourceID string) {
+	if d == nil {
+		return infrasyncbiz.EntityDevice, ""
+	}
+	if d.OS == "network" {
+		return infrasyncbiz.EntityNetworkDevice, infrasyncbiz.NetworkDeviceSourceID(d.Fingerprint)
+	}
+	return infrasyncbiz.EntityDevice, infrasyncbiz.DeviceSourceID(d.Fingerprint)
+}
+
 func (h *Handler) attachSyncStatuses(ctx context.Context, rows []*devicemodel.Device, items []deviceItem) {
 	if h.syncStatus == nil || len(rows) == 0 {
 		return
 	}
-	targets := make([]infrasyncbiz.Target, len(rows))
-	for i, d := range rows {
-		targets[i] = infrasyncbiz.Target{ID: d.ID, SourceID: infrasyncbiz.DeviceSourceID(d.Fingerprint)}
+	groups := make(map[string][]infrasyncbiz.Target, 2)
+	statusByID := make(map[uint64]infrasyncbiz.SyncStatus, len(rows))
+	for _, d := range rows {
+		entityType, sourceID := deviceSyncEntity(d)
+		if sourceID == "" {
+			statusByID[d.ID] = infrasyncbiz.SyncStatus{State: "never", Reason: "identity_unavailable"}
+			continue
+		}
+		groups[entityType] = append(groups[entityType], infrasyncbiz.Target{ID: d.ID, SourceID: sourceID})
 	}
-	statuses := h.syncStatus.ForTargets(ctx, infrasyncbiz.EntityDevice, targets)
+	for entityType, targets := range groups {
+		for id, st := range h.syncStatus.ForTargets(ctx, entityType, targets) {
+			statusByID[id] = st
+		}
+	}
 	for i := range items {
-		if st, ok := statuses[items[i].ID]; ok {
+		if st, ok := statusByID[items[i].ID]; ok {
 			copy := st
 			items[i].CMDBStatus = &copy
 		}
@@ -629,8 +649,12 @@ func (h *Handler) deviceSyncStatus(ctx context.Context, d *devicemodel.Device) *
 	if h.syncStatus == nil || d == nil {
 		return nil
 	}
-	statuses := h.syncStatus.ForTargets(ctx, infrasyncbiz.EntityDevice, []infrasyncbiz.Target{{
-		ID: d.ID, SourceID: infrasyncbiz.DeviceSourceID(d.Fingerprint),
+	entityType, sourceID := deviceSyncEntity(d)
+	if sourceID == "" {
+		return &infrasyncbiz.SyncStatus{State: "never", Reason: "identity_unavailable"}
+	}
+	statuses := h.syncStatus.ForTargets(ctx, entityType, []infrasyncbiz.Target{{
+		ID: d.ID, SourceID: sourceID,
 	}})
 	st, ok := statuses[d.ID]
 	if !ok {

@@ -144,7 +144,7 @@ func bootstrapDevices(rootCtx context.Context, cfg *config.Config, log *slog.Log
 	)
 	infraSyncHandler.SetControl(infraSyncConfigSvc, infraSyncRequestSvc)
 	if cmdbClient != nil {
-		infraSyncHandler.SetModelReadiness(managerbizinfrasync.NewCMDBModelChecker(cmdbClient).ModelsReady)
+		infraSyncHandler.SetModelChecker(managerbizinfrasync.NewCMDBModelChecker(cmdbClient))
 	}
 	var infraSyncStatusProvider managerbizinfrasync.CMDBStatusProvider
 	if cmdbClient != nil {

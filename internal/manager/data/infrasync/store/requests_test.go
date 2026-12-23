@@ -7,6 +7,7 @@ import (
 	"time"
 
 	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/infrasync"
+	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
 	infrasyncmodel "github.com/abelit/nexus-hilbert/internal/manager/model/infrasync"
 	k8smodel "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
@@ -117,5 +118,41 @@ func TestStaleRunningRequestIsRequeuedOnClaim(t *testing.T) {
 	reclaimed, err := repo.Claim(ctx, "conn-new", old.Add(staleClaimAfter+time.Second))
 	if err != nil || reclaimed == nil || reclaimed.ID != req.ID || reclaimed.ClaimedBy != "conn-new" {
 		t.Fatalf("reclaimed = %+v, %v", reclaimed, err)
+	}
+}
+
+func TestTargetResolverNetworkDeviceUsesStrongIdentity(t *testing.T) {
+	db := newStoreTestDB(t)
+	if err := db.AutoMigrate(&devicemodel.DeviceNetwork{}); err != nil {
+		t.Fatalf("migrate device_network: %v", err)
+	}
+	strong := sampleDevice("network-identity:snmp:engine-9")
+	strong.OS, strong.Arch, strong.Roles = "network", "network", devicemodel.RoleBitNetwork
+	if err := db.Create(strong).Error; err != nil {
+		t.Fatalf("create strong device: %v", err)
+	}
+	if err := db.Create(&devicemodel.DeviceNetwork{DeviceID: strong.ID, DeviceKind: "switch", SysName: "core-switch"}).Error; err != nil {
+		t.Fatalf("create profile: %v", err)
+	}
+	weak := sampleDevice("network-candidate:3")
+	weak.OS, weak.Arch, weak.Roles = "network", "network", devicemodel.RoleBitNetwork
+	if err := db.Create(weak).Error; err != nil {
+		t.Fatalf("create weak device: %v", err)
+	}
+	if err := db.Create(&devicemodel.DeviceNetwork{DeviceID: weak.ID, DeviceKind: "switch"}).Error; err != nil {
+		t.Fatalf("create weak profile: %v", err)
+	}
+
+	resolver := NewTargetResolver(db)
+	sourceID, name, err := resolver.Resolve(context.Background(), infrasyncmodel.TargetNetworkDevice, strong.ID)
+	if err != nil {
+		t.Fatalf("Resolve strong: %v", err)
+	}
+	want := biz.NetworkDeviceSourceID(strong.Fingerprint)
+	if sourceID != want || sourceID == "" || name == "" {
+		t.Fatalf("resolved = %q %q, want source %q", sourceID, name, want)
+	}
+	if _, _, err := resolver.Resolve(context.Background(), infrasyncmodel.TargetNetworkDevice, weak.ID); !errors.Is(err, errs.ErrInvalid) {
+		t.Fatalf("weak identity error = %v, want ErrInvalid", err)
 	}
 }

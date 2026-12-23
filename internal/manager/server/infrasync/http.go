@@ -27,16 +27,17 @@ const machineKind = "api"
 // Service is the snapshot surface used by the HTTP handler.
 type Service interface {
 	SnapshotDevices(ctx context.Context, cursor uint64, limit int) (*infrasyncbiz.SnapshotPage, error)
+	SnapshotNetworkDevices(ctx context.Context, cursor uint64, limit int) (*infrasyncbiz.SnapshotPage, error)
 	SnapshotK8sClusters(ctx context.Context, cursor uint64, limit int) (*infrasyncbiz.SnapshotPage, error)
 	SnapshotK8sNodes(ctx context.Context, cursor uint64, limit int) (*infrasyncbiz.SnapshotPage, error)
 }
 
 // Handler serves /v1/infra-sync/v1/* and the human-facing control routes.
 type Handler struct {
-	svc            Service
-	config         ConfigService
-	requests       RequestService
-	modelReadiness func(context.Context, []string) (map[string]bool, error)
+	svc          Service
+	config       ConfigService
+	requests     RequestService
+	modelChecker MappingChecker
 }
 
 // NewHandler builds the handler around the snapshot service.
@@ -48,9 +49,9 @@ func (h *Handler) SetControl(config ConfigService, requests RequestService) {
 	h.requests = requests
 }
 
-// SetModelReadiness wires an optional CMDB model checker for the settings UI.
-func (h *Handler) SetModelReadiness(fn func(context.Context, []string) (map[string]bool, error)) {
-	h.modelReadiness = fn
+// SetModelChecker wires an optional CMDB model/field mapping checker.
+func (h *Handler) SetModelChecker(checker MappingChecker) {
+	h.modelChecker = checker
 }
 
 // RegisterProtected attaches the snapshot routes on the protected router.
@@ -62,6 +63,7 @@ func (h *Handler) SetModelReadiness(fn func(context.Context, []string) (map[stri
 //	GET /v1/infra-sync/v1/k8s/nodes
 func (h *Handler) RegisterProtected(r chi.Router) {
 	r.Get("/v1/infra-sync/v1/devices", h.snapshotDevices)
+	r.Get("/v1/infra-sync/v1/network-devices", h.snapshotNetworkDevices)
 	r.Get("/v1/infra-sync/v1/k8s/clusters", h.snapshotK8sClusters)
 	r.Get("/v1/infra-sync/v1/k8s/nodes", h.snapshotK8sNodes)
 	r.Get("/v1/infra-sync/v1/config", h.machineConfig)
@@ -77,6 +79,10 @@ type snapshotFunc func(context.Context, uint64, int) (*infrasyncbiz.SnapshotPage
 
 func (h *Handler) snapshotDevices(w http.ResponseWriter, r *http.Request) {
 	h.snapshot(w, r, h.svc.SnapshotDevices)
+}
+
+func (h *Handler) snapshotNetworkDevices(w http.ResponseWriter, r *http.Request) {
+	h.snapshot(w, r, h.svc.SnapshotNetworkDevices)
 }
 
 func (h *Handler) snapshotK8sClusters(w http.ResponseWriter, r *http.Request) {

@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/abelit/nexus-hilbert/internal/pkg/infrasyncspec"
 )
 
 // Environment variable names read by LoadConfig.
@@ -67,6 +69,9 @@ type Config struct {
 	K8sClusterModel string
 	K8sNodeModel    string
 	HTTPAddr        string
+	// Sources is populated from the manager's runtime configuration. Nil means
+	// legacy mode (device/k8s_cluster/k8s_node only).
+	Sources []infrasyncspec.SourceMapping
 }
 
 // LoadConfig resolves the connector configuration from getenv. When getenv is

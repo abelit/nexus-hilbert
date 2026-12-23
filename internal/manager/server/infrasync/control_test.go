@@ -14,6 +14,7 @@ import (
 	infrasyncbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/infrasync"
 	infrasyncmodel "github.com/abelit/nexus-hilbert/internal/manager/model/infrasync"
 	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/infrasyncspec"
 	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
@@ -180,5 +181,73 @@ func TestControlMachineConfigAndClaimResult(t *testing.T) {
 	r.ServeHTTP(rec, humanRequest(http.MethodPost, "/v1/infra-sync/v1/requests/5/result", `{"connector_id":"conn-1","status":"succeeded"}`, true))
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("human result status = %d, want 403", rec.Code)
+	}
+}
+
+type fakeChecker struct {
+	readiness map[string]infrasyncbiz.SourceReadiness
+	err       error
+	calls     int
+}
+
+func (f *fakeChecker) CheckSources(_ context.Context, _ []infrasyncspec.SourceMapping) (map[string]infrasyncbiz.SourceReadiness, error) {
+	f.calls++
+	if f.err != nil {
+		return nil, f.err
+	}
+	return f.readiness, nil
+}
+
+func TestControlSettingsSourceMappingsAndValidation(t *testing.T) {
+	cfg := &fakeConfigService{cfg: infrasyncbiz.DefaultConfig()}
+	req := &fakeRequestService{}
+	checker := &fakeChecker{readiness: map[string]infrasyncbiz.SourceReadiness{
+		"device":         {TargetModel: "custom_host", Ready: true, UniqueAttribute: "external_id"},
+		"network_device": {TargetModel: "network_device", Ready: false, Errors: []string{"field missing"}},
+	}}
+	r := chi.NewRouter()
+	h := NewHandler(&fakeService{})
+	h.SetControl(cfg, req)
+	h.SetModelChecker(checker)
+	h.RegisterProtected(r)
+
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, humanRequest(http.MethodGet, "/v1/infra-sync/settings", "", true))
+	if rec.Code != 200 {
+		t.Fatalf("GET status = %d, body %s", rec.Code, rec.Body.String())
+	}
+	var got settingsResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(got.SourceCatalog) == 0 || got.SourceReadiness["device"].UniqueAttribute != "external_id" {
+		t.Fatalf("settings response = %+v", got)
+	}
+
+	body := `{
+		"enabled": true,
+		"interval_seconds": 300,
+		"dry_run": false,
+		"sources": [
+			{"source_type":"device","enabled":true,"target_model":"custom_host","fields":[{"source":"name","target":"asset_name"}]},
+			{"source_type":"network_device","enabled":false,"target_model":"network_device","fields":[{"source":"vendor","target":"vendor"}]}
+		]
+	}`
+	rec = httptest.NewRecorder()
+	r.ServeHTTP(rec, humanRequest(http.MethodPut, "/v1/infra-sync/settings", body, true))
+	if rec.Code != 200 || cfg.updated == nil || len(cfg.updated.Sources) != 2 || cfg.updated.Sources[0].TargetModel != "custom_host" {
+		t.Fatalf("PUT sources status=%d updated=%+v body=%s", rec.Code, cfg.updated, rec.Body.String())
+	}
+	if checker.calls < 2 {
+		t.Fatalf("checker calls = %d", checker.calls)
+	}
+
+	// An enabled source with an invalid mapping is rejected and not persisted.
+	cfg.updated = nil
+	checker.readiness["device"] = infrasyncbiz.SourceReadiness{TargetModel: "custom_host", Ready: false, Errors: []string{"target attribute missing"}}
+	rec = httptest.NewRecorder()
+	r.ServeHTTP(rec, humanRequest(http.MethodPut, "/v1/infra-sync/settings", body, true))
+	if rec.Code != http.StatusBadRequest || cfg.updated != nil {
+		t.Fatalf("invalid mapping PUT status=%d updated=%+v body=%s", rec.Code, cfg.updated, rec.Body.String())
 	}
 }

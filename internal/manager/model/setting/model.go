@@ -350,4 +350,5 @@ const (
 	KeyInfraSyncDeviceModel     = "device_model"
 	KeyInfraSyncK8sClusterModel = "k8s_cluster_model"
 	KeyInfraSyncK8sNodeModel    = "k8s_node_model"
+	KeyInfraSyncSources         = "sources"
 )

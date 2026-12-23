@@ -25,18 +25,54 @@ export type CMDBStatus = {
   last_seen_at?: string;
 };
 
+export type InfraSyncSourceType = 'device' | 'network_device' | 'k8s_cluster' | 'k8s_node' | string;
+
+export type InfraSyncFieldMapping = {
+  source: string;
+  target: string;
+};
+
+export type InfraSyncSourceMapping = {
+  source_type: InfraSyncSourceType;
+  enabled: boolean;
+  target_model: string;
+  fields: InfraSyncFieldMapping[];
+};
+
+export type InfraSyncSourceFieldSpec = {
+  key: string;
+  default_target: string;
+  value_type: string;
+};
+
+export type InfraSyncSourceSpec = {
+  key: InfraSyncSourceType;
+  default_target_model: string;
+  fields: InfraSyncSourceFieldSpec[];
+};
+
+export type InfraSyncSourceReadiness = {
+  target_model: string;
+  ready: boolean;
+  unique_attribute?: string;
+  errors?: string[];
+};
+
 export type InfraSyncSettings = {
   enabled: boolean;
   interval_seconds: number;
   dry_run: boolean;
-  device_model: string;
-  k8s_cluster_model: string;
-  k8s_node_model: string;
+  sources: InfraSyncSourceMapping[];
+  source_catalog: InfraSyncSourceSpec[];
+  source_readiness?: Record<string, InfraSyncSourceReadiness>;
   models_ready?: Record<string, boolean>;
   models_ready_error?: string;
+  device_model?: string;
+  k8s_cluster_model?: string;
+  k8s_node_model?: string;
 };
 
-export type InfraSyncTargetType = 'device' | 'k8s_cluster' | 'k8s_node';
+export type InfraSyncTargetType = 'device' | 'network_device' | 'k8s_cluster' | 'k8s_node';
 
 export type InfraSyncRequest = {
   id: number;
@@ -60,12 +96,14 @@ export function getInfraSyncSettings(): Promise<InfraSyncSettings> {
   return request<InfraSyncSettings>('GET', '/infra-sync/settings');
 }
 
-export function updateInfraSyncSettings(
-  input: Pick<
-    InfraSyncSettings,
-    'enabled' | 'interval_seconds' | 'dry_run' | 'device_model' | 'k8s_cluster_model' | 'k8s_node_model'
-  >,
-): Promise<InfraSyncSettings> {
+export type InfraSyncSettingsInput = {
+  enabled: boolean;
+  interval_seconds: number;
+  dry_run: boolean;
+  sources: InfraSyncSourceMapping[];
+};
+
+export function updateInfraSyncSettings(input: InfraSyncSettingsInput): Promise<InfraSyncSettings> {
   return request<InfraSyncSettings>('PUT', '/infra-sync/settings', input);
 }
 

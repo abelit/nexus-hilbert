@@ -726,7 +726,7 @@ function NetworkDevicePage({
         </div>
         <CMDBStatusActions
           status={detail?.cmdb_sync ?? device.cmdb_sync}
-          targetType="device"
+          targetType="network_device"
           targetId={device.id}
           entityLabel={device.name || detail?.sys_name || device.hostname}
           canSync={isAdmin}

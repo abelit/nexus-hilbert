@@ -218,6 +218,8 @@ export type TypeAttribute = Attribute & {
   is_required: boolean;
   order: number;
   default_show: boolean;
+  /** RFC-012 write-ownership policy for this model binding. */
+  ownership?: string;
   inherited: boolean;
   inherited_from?: string;
 };

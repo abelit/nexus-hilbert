@@ -17,9 +17,10 @@ import (
 // Entity names returned in SnapshotPage.Entity. They align with the CMDB
 // source_entity_type vocabulary.
 const (
-	EntityDevice     = "device"
-	EntityK8sCluster = "k8s_cluster"
-	EntityK8sNode    = "k8s_node"
+	EntityDevice        = "device"
+	EntityNetworkDevice = "network_device"
+	EntityK8sCluster    = "k8s_cluster"
+	EntityK8sNode       = "k8s_node"
 )
 
 // Snapshot page size bounds. The usecase clamps caller limits into this range.
@@ -48,6 +49,34 @@ type DeviceRecord struct {
 	UpdatedAt      time.Time
 	Deleted        bool
 	DeletedAt      *time.Time
+}
+
+// NetworkDeviceRecord is the persistence-neutral network device row: the shared
+// device row plus its durable device_network profile.
+type NetworkDeviceRecord struct {
+	ID                 uint64
+	Fingerprint        string
+	Name               string
+	Description        string
+	Environment        *string
+	Hostname           string
+	IPAddress          string
+	Roles              uint8
+	DeviceKind         string
+	Vendor             string
+	Model              string
+	SerialNumber       string
+	ManagementAddress  string
+	SysName            string
+	SysDescription     string
+	SnmpEngineID       string
+	LldpChassisID      string
+	LldpChassisSubtype string
+	BridgeBaseMAC      string
+	UpdatedAt          time.Time
+	ProfileUpdatedAt   time.Time
+	Deleted            bool
+	DeletedAt          *time.Time
 }
 
 // K8sClusterRecord is the persistence-neutral cluster row needed by the snapshot.
@@ -98,6 +127,7 @@ type SnapshotPage struct {
 // callers request limit+1 to detect whether another page exists.
 type Repo interface {
 	ListDevices(ctx context.Context, afterID uint64, limit int) ([]DeviceRecord, int64, error)
+	ListNetworkDevices(ctx context.Context, afterID uint64, limit int) ([]NetworkDeviceRecord, int64, error)
 	ListK8sClusters(ctx context.Context, afterID uint64, limit int) ([]K8sClusterRecord, int64, error)
 	ListK8sNodes(ctx context.Context, afterID uint64, limit int) ([]K8sNodeRecord, int64, error)
 }
@@ -156,6 +186,64 @@ func (u *Usecase) SnapshotDevices(ctx context.Context, cursor uint64, limit int)
 	}
 	return &SnapshotPage{
 		Entity:     EntityDevice,
+		SnapshotAt: snapshotAt,
+		Items:      items,
+		NextCursor: next,
+		Total:      total,
+	}, nil
+}
+
+// SnapshotNetworkDevices returns one page of promoted network devices and
+// their static profile fields. Weakly identified devices (no strong fingerprint)
+// are included with an empty SourceID so the connector skips them rather than
+// silently merging on an address or name.
+func (u *Usecase) SnapshotNetworkDevices(ctx context.Context, cursor uint64, limit int) (*SnapshotPage, error) {
+	snapshotAt := u.now().UTC()
+	effective := normalizeLimit(limit)
+	records, total, err := u.repo.ListNetworkDevices(ctx, cursor, effective+1)
+	if err != nil {
+		return nil, err
+	}
+	records, next := trimPage(records, effective)
+	items := make([]SnapshotItem, 0, len(records))
+	for _, rec := range records {
+		updated := rec.UpdatedAt
+		if rec.ProfileUpdatedAt.After(updated) {
+			updated = rec.ProfileUpdatedAt
+		}
+		observed := observedAt(updated, rec.Deleted, rec.DeletedAt)
+		values := map[string]any{
+			"name":                 rec.Name,
+			"description":          rec.Description,
+			"hostname":             rec.Hostname,
+			"ip_address":           rec.IPAddress,
+			"roles":                devicemodel.DecodeRoles(rec.Roles),
+			"device_kind":          rec.DeviceKind,
+			"vendor":               rec.Vendor,
+			"model":                rec.Model,
+			"serial_number":        rec.SerialNumber,
+			"management_address":   rec.ManagementAddress,
+			"sys_name":             rec.SysName,
+			"sys_description":      rec.SysDescription,
+			"snmp_engine_id":       rec.SnmpEngineID,
+			"lldp_chassis_id":      rec.LldpChassisID,
+			"lldp_chassis_subtype": rec.LldpChassisSubtype,
+			"bridge_base_mac":      rec.BridgeBaseMAC,
+		}
+		if rec.Environment != nil {
+			values["environment"] = *rec.Environment
+		}
+		items = append(items, SnapshotItem{
+			SourceID:   NetworkDeviceSourceID(rec.Fingerprint),
+			Revision:   revision(observed),
+			ObservedAt: observed,
+			Deleted:    rec.Deleted,
+			DeletedAt:  deletedAt(rec.Deleted, rec.DeletedAt),
+			Values:     values,
+		})
+	}
+	return &SnapshotPage{
+		Entity:     EntityNetworkDevice,
 		SnapshotAt: snapshotAt,
 		Items:      items,
 		NextCursor: next,
@@ -248,7 +336,7 @@ func normalizeLimit(limit int) int {
 // trimPage keeps at most limit records. When the repo returned an extra row,
 // the last kept row's ID becomes the next cursor.
 func trimPage[T interface {
-	DeviceRecord | K8sClusterRecord | K8sNodeRecord
+	DeviceRecord | NetworkDeviceRecord | K8sClusterRecord | K8sNodeRecord
 }](records []T, limit int) ([]T, string) {
 	if len(records) <= limit {
 		return records, ""
@@ -258,10 +346,12 @@ func trimPage[T interface {
 }
 
 func recordID[T interface {
-	DeviceRecord | K8sClusterRecord | K8sNodeRecord
+	DeviceRecord | NetworkDeviceRecord | K8sClusterRecord | K8sNodeRecord
 }](rec T) uint64 {
 	switch v := any(rec).(type) {
 	case DeviceRecord:
+		return v.ID
+	case NetworkDeviceRecord:
 		return v.ID
 	case K8sClusterRecord:
 		return v.ID
@@ -294,6 +384,18 @@ func deletedAt(deleted bool, at *time.Time) *time.Time {
 	}
 	utc := at.UTC()
 	return &utc
+}
+
+// NetworkDeviceSourceID derives the stable source identifier for a promoted
+// network device. Only a strong promoted fingerprint ("network-identity:...")
+// qualifies; candidate ids or weak address/name identity return an empty id.
+func NetworkDeviceSourceID(fingerprint string) string {
+	fingerprint = strings.TrimSpace(fingerprint)
+	if !strings.HasPrefix(fingerprint, "network-identity:") || len(fingerprint) <= len("network-identity:") {
+		return ""
+	}
+	sum := sha256.Sum256([]byte("network_device:" + fingerprint))
+	return hex.EncodeToString(sum[:])
 }
 
 // K8sClusterSourceID is the source identifier of a Kubernetes cluster (its UID).

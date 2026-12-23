@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -233,6 +234,33 @@ func (r *TargetResolver) Resolve(ctx context.Context, targetType string, targetI
 			name = row.Hostname
 		}
 		return biz.DeviceSourceID(row.Fingerprint), name, nil
+	case infrasyncmodel.TargetNetworkDevice:
+		var row struct {
+			Fingerprint string `gorm:"column:fingerprint"`
+			Name        string `gorm:"column:name"`
+			Hostname    string `gorm:"column:hostname"`
+			SysName     string `gorm:"column:sys_name"`
+		}
+		err := r.db.WithContext(ctx).Table("devices").
+			Select("devices.fingerprint AS fingerprint, devices.name AS name, devices.hostname AS hostname, device_network.sys_name AS sys_name").
+			Joins("JOIN device_network ON device_network.device_id = devices.id").
+			Where("devices.id = ? AND devices.delete_marker = 0", targetID).
+			Take(&row).Error
+		if err != nil {
+			return "", "", mapNotFound(err)
+		}
+		sourceID := biz.NetworkDeviceSourceID(row.Fingerprint)
+		if sourceID == "" {
+			return "", "", fmt.Errorf("%w: network device has no strong network identity", errs.ErrInvalid)
+		}
+		name := row.Name
+		if strings.TrimSpace(name) == "" {
+			name = row.SysName
+		}
+		if strings.TrimSpace(name) == "" {
+			name = row.Hostname
+		}
+		return sourceID, name, nil
 	case infrasyncmodel.TargetK8sCluster:
 		var row struct {
 			UID  *string `gorm:"column:uid"`

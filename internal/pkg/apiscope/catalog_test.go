@@ -7,11 +7,11 @@ func TestCatalogLoadsManagerOperations(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Operations: %v", err)
 	}
-	if len(ops) < 301 {
+	if len(ops) < 302 {
 		t.Fatalf("operations = %d, want at least 295", len(ops))
 	}
-	if len(OperationsFor(ServiceManager)) != 301 {
-		t.Fatalf("manager operations = %d, want 301", len(OperationsFor(ServiceManager)))
+	if len(OperationsFor(ServiceManager)) != 302 {
+		t.Fatalf("manager operations = %d, want 302", len(OperationsFor(ServiceManager)))
 	}
 	op, ok := Lookup(ServiceManager, "GET", "/v1/apm/services")
 	if !ok || op.Scope != "apm:read" {
@@ -45,6 +45,7 @@ func TestCatalogLoadsManagerOperations(t *testing.T) {
 
 	for _, path := range []string{
 		"/v1/infra-sync/v1/devices",
+		"/v1/infra-sync/v1/network-devices",
 		"/v1/infra-sync/v1/k8s/clusters",
 		"/v1/infra-sync/v1/k8s/nodes",
 	} {

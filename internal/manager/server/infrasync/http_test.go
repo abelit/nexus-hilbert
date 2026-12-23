@@ -44,6 +44,10 @@ func (f *fakeService) SnapshotDevices(_ context.Context, cursor uint64, limit in
 	return f.record("devices", cursor, limit)
 }
 
+func (f *fakeService) SnapshotNetworkDevices(_ context.Context, cursor uint64, limit int) (*infrasyncbiz.SnapshotPage, error) {
+	return f.record("network_devices", cursor, limit)
+}
+
 func (f *fakeService) SnapshotK8sClusters(_ context.Context, cursor uint64, limit int) (*infrasyncbiz.SnapshotPage, error) {
 	return f.record("clusters", cursor, limit)
 }

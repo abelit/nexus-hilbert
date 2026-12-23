@@ -17,9 +17,10 @@ const (
 
 // Target types accepted by manual sync requests.
 const (
-	TargetDevice     = "device"
-	TargetK8sCluster = "k8s_cluster"
-	TargetK8sNode    = "k8s_node"
+	TargetDevice        = "device"
+	TargetNetworkDevice = "network_device"
+	TargetK8sCluster    = "k8s_cluster"
+	TargetK8sNode       = "k8s_node"
 )
 
 // SyncRequest is one operator-triggered single-entity projection request. The

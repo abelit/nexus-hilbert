@@ -170,3 +170,79 @@ func (r *Repo) ListK8sNodes(ctx context.Context, afterID uint64, limit int) ([]b
 	}
 	return out, total, nil
 }
+
+type networkDeviceRow struct {
+	ID                 uint64     `gorm:"column:id"`
+	Fingerprint        string     `gorm:"column:fingerprint"`
+	Name               string     `gorm:"column:name"`
+	Description        string     `gorm:"column:description"`
+	Environment        *string    `gorm:"column:environment"`
+	Hostname           string     `gorm:"column:hostname"`
+	IPAddress          string     `gorm:"column:ip_address"`
+	Roles              uint8      `gorm:"column:roles"`
+	DeviceKind         string     `gorm:"column:device_kind"`
+	Vendor             string     `gorm:"column:vendor"`
+	Model              string     `gorm:"column:model"`
+	SerialNumber       string     `gorm:"column:serial_number"`
+	ManagementAddress  string     `gorm:"column:management_address"`
+	SysName            string     `gorm:"column:sys_name"`
+	SysDescription     string     `gorm:"column:sys_description"`
+	SnmpEngineID       string     `gorm:"column:snmp_engine_id"`
+	LldpChassisID      string     `gorm:"column:lldp_chassis_id"`
+	LldpChassisSubtype string     `gorm:"column:lldp_chassis_subtype"`
+	BridgeBaseMAC      string     `gorm:"column:bridge_base_mac"`
+	UpdatedAt          time.Time  `gorm:"column:updated_at"`
+	ProfileUpdatedAt   time.Time  `gorm:"column:profile_updated_at"`
+	DeleteMarker       int64      `gorm:"column:delete_marker"`
+	DeletedAt          *time.Time `gorm:"column:deleted_at"`
+}
+
+func (r *Repo) networkDeviceScope(ctx context.Context) *gorm.DB {
+	return r.deviceScope(ctx).
+		Joins("JOIN device_network ON device_network.device_id = devices.id")
+}
+
+// ListNetworkDevices lists promoted network devices (including tombstones)
+// joined with their durable device_network profile.
+func (r *Repo) ListNetworkDevices(ctx context.Context, afterID uint64, limit int) ([]biz.NetworkDeviceRecord, int64, error) {
+	var total int64
+	if err := r.networkDeviceScope(ctx).Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	q := r.networkDeviceScope(ctx).
+		Select("devices.id AS id, devices.fingerprint AS fingerprint, devices.name AS name, "+
+			"devices.description AS description, devices.environment AS environment, "+
+			"devices.hostname AS hostname, devices.ip_address AS ip_address, devices.roles AS roles, "+
+			"device_network.device_kind AS device_kind, device_network.vendor AS vendor, "+
+			"device_network.model AS model, device_network.serial_number AS serial_number, "+
+			"device_network.management_address AS management_address, device_network.sys_name AS sys_name, "+
+			"device_network.sys_description AS sys_description, device_network.snmp_engine_id AS snmp_engine_id, "+
+			"device_network.lldp_chassis_id AS lldp_chassis_id, "+
+			"device_network.lldp_chassis_subtype AS lldp_chassis_subtype, "+
+			"device_network.bridge_base_mac AS bridge_base_mac, devices.updated_at AS updated_at, "+
+			"device_network.updated_at AS profile_updated_at, devices.delete_marker AS delete_marker, "+
+			"devices.deleted_at AS deleted_at").
+		Where("devices.id > ?", afterID).
+		Order("devices.id ASC")
+	if limit > 0 {
+		q = q.Limit(limit)
+	}
+	var rows []networkDeviceRow
+	if err := q.Scan(&rows).Error; err != nil {
+		return nil, 0, err
+	}
+	out := make([]biz.NetworkDeviceRecord, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, biz.NetworkDeviceRecord{
+			ID: row.ID, Fingerprint: row.Fingerprint, Name: row.Name, Description: row.Description,
+			Environment: row.Environment, Hostname: row.Hostname, IPAddress: row.IPAddress, Roles: row.Roles,
+			DeviceKind: row.DeviceKind, Vendor: row.Vendor, Model: row.Model, SerialNumber: row.SerialNumber,
+			ManagementAddress: row.ManagementAddress, SysName: row.SysName, SysDescription: row.SysDescription,
+			SnmpEngineID: row.SnmpEngineID, LldpChassisID: row.LldpChassisID,
+			LldpChassisSubtype: row.LldpChassisSubtype, BridgeBaseMAC: row.BridgeBaseMAC,
+			UpdatedAt: row.UpdatedAt, ProfileUpdatedAt: row.ProfileUpdatedAt,
+			Deleted: row.DeleteMarker != 0, DeletedAt: row.DeletedAt,
+		})
+	}
+	return out, total, nil
+}

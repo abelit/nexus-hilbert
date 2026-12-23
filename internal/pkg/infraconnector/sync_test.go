@@ -15,6 +15,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/abelit/nexus-hilbert/internal/pkg/infrasyncspec"
 )
 
 func discardLogger() *slog.Logger {
@@ -27,16 +29,17 @@ type fakeBackend struct {
 	manager *httptest.Server
 	cmdb    *httptest.Server
 
-	mu            sync.Mutex
-	snapshotAt    time.Time
-	devices       []SnapshotItem
-	clusters      []SnapshotItem
-	nodes         []SnapshotItem
-	devicePage    []SnapshotItem // optional multi-page override
-	deviceNext    string
-	snapshotCalls map[string]int
-	snapshotError map[string]int
-	tokenCalls    int
+	mu             sync.Mutex
+	snapshotAt     time.Time
+	devices        []SnapshotItem
+	networkDevices []SnapshotItem
+	clusters       []SnapshotItem
+	nodes          []SnapshotItem
+	devicePage     []SnapshotItem // optional multi-page override
+	deviceNext     string
+	snapshotCalls  map[string]int
+	snapshotError  map[string]int
+	tokenCalls     int
 
 	batchCalls  []BatchRequest
 	batchRaw    []string
@@ -157,6 +160,9 @@ func (fb *fakeBackend) handleManager(w http.ResponseWriter, r *http.Request) {
 		} else {
 			items = fb.devices
 		}
+	case networkDevicesSnapshotPath:
+		entity = EntityNetworkDevice
+		items = fb.networkDevices
 	case clustersSnapshotPath:
 		entity = EntityK8sCluster
 		items = fb.clusters
@@ -965,5 +971,122 @@ func TestRunUsesRemoteConfigAndProcessesManualRequest(t *testing.T) {
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("Run() did not exit")
+	}
+}
+
+func networkDeviceItem(sourceID string) SnapshotItem {
+	return SnapshotItem{
+		SourceID:   sourceID,
+		Revision:   "rev-" + sourceID,
+		ObservedAt: time.Date(2026, 6, 1, 11, 59, 0, 0, time.UTC),
+		Values: map[string]any{
+			"name":                 "core-switch",
+			"description":          "core",
+			"hostname":             "core-switch",
+			"ip_address":           "10.0.0.2",
+			"roles":                []string{"network"},
+			"device_kind":          "switch",
+			"vendor":               "Cisco",
+			"model":                "C9300",
+			"serial_number":        "SN-1",
+			"management_address":   "10.0.0.2",
+			"sys_name":             "core-switch",
+			"sys_description":      "Cisco IOS",
+			"snmp_engine_id":       "engine-1",
+			"lldp_chassis_id":      "chassis-1",
+			"lldp_chassis_subtype": "local",
+			"bridge_base_mac":      "aa:bb:cc:dd:ee:ff",
+			"environment":          "prod",
+		},
+	}
+}
+
+func TestSyncOnceUsesConfiguredFieldMappingsAndNetworkDevices(t *testing.T) {
+	fb := newFakeBackend(t)
+	fb.devices = []SnapshotItem{deviceItem("dev-1")}
+	fb.networkDevices = []SnapshotItem{networkDeviceItem("net-1")}
+	cfg := fb.config()
+	cfg.Sources = []infrasyncspec.SourceMapping{
+		{
+			SourceType: EntityDevice, Enabled: true, TargetModel: "host_custom",
+			Fields: []infrasyncspec.FieldMapping{
+				{Source: "name", Target: "asset_name"},
+				{Source: "environment", Target: "env"},
+			},
+		},
+		{
+			SourceType: EntityNetworkDevice, Enabled: true, TargetModel: "switch_custom",
+			Fields: []infrasyncspec.FieldMapping{
+				{Source: "vendor", Target: "vendor_brand"},
+				{Source: "serial_number", Target: "serial"},
+				{Source: "snmp_engine_id", Target: "engine"},
+			},
+		},
+		{
+			SourceType: EntityK8sCluster, Enabled: false, TargetModel: "k8s_cluster",
+			Fields: []infrasyncspec.FieldMapping{{Source: "cluster_uid", Target: "cluster_uid"}},
+		},
+	}
+	syncer := NewSyncer(cfg, fb.client(cfg), discardLogger())
+	summary, err := syncer.SyncOnce(context.Background())
+	if err != nil {
+		t.Fatalf("SyncOnce: %v", err)
+	}
+	if summary.Devices.Fetched != 1 || summary.NetworkDevices.Fetched != 1 || summary.K8sClusters.Fetched != 0 {
+		t.Fatalf("summary = %+v", summary)
+	}
+	if fb.calls(clustersSnapshotPath) != 0 {
+		t.Fatal("disabled source was fetched")
+	}
+	batches := fb.batches()
+	if len(batches) != 2 {
+		t.Fatalf("batches = %+v", batches)
+	}
+	byEntity := map[string]BatchRequest{}
+	for _, b := range batches {
+		if len(b.Items) == 1 {
+			byEntity[b.Items[0].EntityType] = b
+		}
+	}
+	devBatch := byEntity[EntityDevice]
+	if devBatch.Items[0].Model != "host_custom" || devBatch.Items[0].Values["asset_name"] != "name-dev-1" || devBatch.Items[0].Values["env"] != "prod" {
+		t.Fatalf("device batch = %+v", devBatch)
+	}
+	if _, ok := devBatch.Items[0].Values["name"]; ok {
+		t.Fatalf("unmapped field leaked: %+v", devBatch.Items[0].Values)
+	}
+	netBatch := byEntity[EntityNetworkDevice]
+	if netBatch.Items[0].Model != "switch_custom" || netBatch.Items[0].Values["vendor_brand"] != "Cisco" || netBatch.Items[0].Values["serial"] != "SN-1" || netBatch.Items[0].Values["engine"] != "engine-1" {
+		t.Fatalf("network batch = %+v", netBatch)
+	}
+	if _, ok := netBatch.Items[0].Values["vendor"]; ok {
+		t.Fatalf("unmapped network field leaked: %+v", netBatch.Items[0].Values)
+	}
+}
+
+func TestProcessNextRequestNetworkDeviceMapping(t *testing.T) {
+	fb := newFakeBackend(t)
+	fb.networkDevices = []SnapshotItem{networkDeviceItem("net-1")}
+	fb.requests = []SyncRequest{{ID: 5, TargetType: EntityNetworkDevice, SourceID: "net-1", TargetName: "core-switch"}}
+	cfg := fb.config()
+	cfg.Sources = []infrasyncspec.SourceMapping{{
+		SourceType: EntityNetworkDevice, Enabled: false, TargetModel: "switch_custom",
+		Fields: []infrasyncspec.FieldMapping{
+			{Source: "vendor", Target: "vendor_brand"},
+			{Source: "management_address", Target: "mgmt_ip"},
+		},
+	}}
+	syncer := NewSyncer(cfg, fb.client(cfg), discardLogger())
+	ran, err := syncer.ProcessNextRequest(context.Background(), cfg)
+	if err != nil || !ran {
+		t.Fatalf("ProcessNextRequest = %v, %v", ran, err)
+	}
+	batches := fb.batches()
+	if len(batches) != 1 || batches[0].Items[0].Model != "switch_custom" || batches[0].Items[0].Values["vendor_brand"] != "Cisco" || batches[0].Items[0].Values["mgmt_ip"] != "10.0.0.2" {
+		t.Fatalf("batches = %+v", batches)
+	}
+	res, ok := fb.resultForRequest(5)
+	if !ok || res.Status != "succeeded" {
+		t.Fatalf("result = %+v, ok=%v", res, ok)
 	}
 }

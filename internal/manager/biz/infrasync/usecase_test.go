@@ -14,6 +14,7 @@ import (
 
 type fakeRepo struct {
 	devices  []DeviceRecord
+	network  []NetworkDeviceRecord
 	clusters []K8sClusterRecord
 	nodes    []K8sNodeRecord
 	totals   map[string]int64
@@ -29,6 +30,14 @@ func (f *fakeRepo) ListDevices(_ context.Context, afterID uint64, limit int) ([]
 		return nil, 0, f.err
 	}
 	return filterRecords(f.devices, afterID, limit, func(r DeviceRecord) uint64 { return r.ID }), f.total("devices", int64(len(f.devices))), nil
+}
+
+func (f *fakeRepo) ListNetworkDevices(_ context.Context, afterID uint64, limit int) ([]NetworkDeviceRecord, int64, error) {
+	f.gotAfter, f.gotLimit = afterID, limit
+	if f.err != nil {
+		return nil, 0, f.err
+	}
+	return filterRecords(f.network, afterID, limit, func(r NetworkDeviceRecord) uint64 { return r.ID }), f.total("network", int64(len(f.network))), nil
 }
 
 func (f *fakeRepo) ListK8sClusters(_ context.Context, afterID uint64, limit int) ([]K8sClusterRecord, int64, error) {
