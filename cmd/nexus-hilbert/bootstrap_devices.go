@@ -6,6 +6,7 @@ import (
 	"os"
 	"time"
 
+	cmdbclient "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/cmdb"
 	managerbizdevice "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
 	managerbizedge "github.com/abelit/nexus-hilbert/internal/manager/biz/edge"
 	managerbizinfrasync "github.com/abelit/nexus-hilbert/internal/manager/biz/infrasync"
@@ -46,6 +47,7 @@ type devicesModule struct {
 	edgeHandler              *managerserveredge.Handler
 	deviceHandler            *managerserverdevice.Handler
 	infraSyncHandler         *managerserverinfrasync.Handler
+	syncStatus               *managerbizinfrasync.StatusService
 	topologyUC               *managerbiztopology.Usecase
 	topologyHandler          *managerservertopology.Handler
 	edgeUpgradeJobUC         *managerbizedge.UpgradeJobUsecase
@@ -55,7 +57,7 @@ type devicesModule struct {
 	telemetryOnlyAuthHandler *managerserveredgeauth.Handler
 }
 
-func bootstrapDevices(rootCtx context.Context, cfg *config.Config, log *slog.Logger, storage *storageModule, iam *iamModule, settings *settingsModule) *devicesModule {
+func bootstrapDevices(rootCtx context.Context, cfg *config.Config, log *slog.Logger, storage *storageModule, iam *iamModule, settings *settingsModule, cmdbClient *cmdbclient.Client) *devicesModule {
 	// manager/edge biz + service + server.
 	edgeRepo := manageredgedata.NewRepo(storage.db)
 	deviceRepo := managerdevicedata.NewRepo(storage.db)
@@ -135,6 +137,23 @@ func bootstrapDevices(rootCtx context.Context, cfg *config.Config, log *slog.Log
 	infraSyncRepo := managerinfrasyncdata.NewRepo(storage.db)
 	infraSyncUC := managerbizinfrasync.NewUsecase(infraSyncRepo)
 	infraSyncHandler := managerserverinfrasync.NewHandler(infraSyncUC)
+	infraSyncRequestRepo := managerinfrasyncdata.NewRequestRepo(storage.db)
+	infraSyncConfigSvc := managerbizinfrasync.NewConfigService(settings.settingSvc)
+	infraSyncRequestSvc := managerbizinfrasync.NewRequestService(
+		infraSyncRequestRepo, managerinfrasyncdata.NewTargetResolver(storage.db),
+	)
+	infraSyncHandler.SetControl(infraSyncConfigSvc, infraSyncRequestSvc)
+	if cmdbClient != nil {
+		infraSyncHandler.SetModelReadiness(managerbizinfrasync.NewCMDBModelChecker(cmdbClient).ModelsReady)
+	}
+	var infraSyncStatusProvider managerbizinfrasync.CMDBStatusProvider
+	if cmdbClient != nil {
+		infraSyncStatusProvider = managerbizinfrasync.NewCMDBStatusClient(cmdbClient)
+	}
+	infraSyncStatusSvc := managerbizinfrasync.NewStatusService(
+		infraSyncStatusProvider, infraSyncRequestRepo, "manager",
+	)
+	deviceHandler.SetInfraSyncStatus(infraSyncStatusSvc)
 
 	// topology layer: nodes / relations / relation types. PR-1
 	// stands up CRUD + 6 built-in relation type seeds; later PRs hook
@@ -243,6 +262,7 @@ func bootstrapDevices(rootCtx context.Context, cfg *config.Config, log *slog.Log
 		edgeHandler:              edgeHandler,
 		deviceHandler:            deviceHandler,
 		infraSyncHandler:         infraSyncHandler,
+		syncStatus:               infraSyncStatusSvc,
 		topologyUC:               topologyUC,
 		topologyHandler:          topologyHandler,
 		edgeUpgradeJobUC:         edgeUpgradeJobUC,

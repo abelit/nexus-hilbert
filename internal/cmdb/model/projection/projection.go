@@ -130,8 +130,8 @@ type Item struct {
 
 	BatchID          string        `gorm:"column:batch_id;size:128;not null;uniqueIndex:idx_c_ci_projection_items_batch_item,priority:1"`
 	ItemKey          string        `gorm:"column:item_key;size:191;not null;uniqueIndex:idx_c_ci_projection_items_batch_item,priority:2"`
-	SourceEntityType string        `gorm:"column:source_entity_type;size:32;not null;default:''"`
-	SourceID         string        `gorm:"column:source_id;size:128;not null;default:''"`
+	SourceEntityType string        `gorm:"column:source_entity_type;size:32;not null;default:'';index:idx_c_ci_projection_items_source,priority:1"`
+	SourceID         string        `gorm:"column:source_id;size:128;not null;default:'';index:idx_c_ci_projection_items_source,priority:2"`
 	CIID             *cmdbmodel.ID `gorm:"column:ci_id;index:idx_c_ci_projection_items_ci_id"`
 	Status           string        `gorm:"column:status;size:16;not null"`
 	Reason           string        `gorm:"column:reason;size:255;not null;default:''"`

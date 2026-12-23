@@ -21,6 +21,7 @@ var managerReadDeniedPrefixes = []string{
 	"/v1/webshell",
 	"/v1/mcp-servers",
 	"/v1/edge-enrollment-profiles",
+	"/v1/infra-sync/settings",
 	// IM app management is admin-only at the handler (requireAdmin), so a
 	// machine token can never succeed there; keep im:read out of the
 	// advertised machine surface instead of offering a scope that always 403s.
@@ -35,6 +36,14 @@ var managerReadDeniedSubstrings = []string{
 	"credential",
 	"system-settings",
 	"/mcp/servers",
+}
+
+// managerMachineWrites is the reviewed manager write surface for machine
+// tokens. Infrastructure sync request claim/result are limited to the
+// connector workflow; all other manager writes stay console-only.
+var managerMachineWrites = map[string]bool{
+	"POST /v1/infra-sync/v1/requests/claim":       true,
+	"POST /v1/infra-sync/v1/requests/{id}/result": true,
 }
 
 // cmdbMachineWrites is the reviewed write surface for CMDB machine tokens. It
@@ -63,7 +72,7 @@ func MachineCallable(op Operation) bool {
 		return cmdbMachineWrites[op.Method+" "+op.Path]
 	}
 	if !strings.HasSuffix(op.Scope, ":read") {
-		return false
+		return managerMachineWrites[op.Method+" "+op.Path]
 	}
 	for _, prefix := range managerReadDeniedPrefixes {
 		if strings.HasPrefix(op.Path, prefix) {

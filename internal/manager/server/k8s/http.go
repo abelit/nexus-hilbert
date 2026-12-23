@@ -12,6 +12,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	infrasyncbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/infrasync"
 	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/k8s"
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
 	"github.com/abelit/nexus-hilbert/internal/pkg/autoapm"
@@ -62,6 +63,7 @@ type Handler struct {
 	svc         Service
 	actionAudit ActionAuditReader
 	enrollSlots chan struct{}
+	syncStatus  *infrasyncbiz.StatusService
 }
 
 func NewHandler(s Service, actionAudits ...ActionAuditReader) *Handler {
@@ -71,6 +73,10 @@ func NewHandler(s Service, actionAudits ...ActionAuditReader) *Handler {
 	}
 	return h
 }
+
+// SetInfraSyncStatus wires the CMDB sync status reader used to enrich
+// cluster/node responses. Nil disables enrichment.
+func (h *Handler) SetInfraSyncStatus(svc *infrasyncbiz.StatusService) { h.syncStatus = svc }
 
 func (h *Handler) RegisterProtected(r chi.Router) {
 	r.Get("/v1/k8s/clusters/{cluster_id}/autoapm", h.getAutoAPM)
@@ -243,6 +249,7 @@ func (h *Handler) listClusters(w http.ResponseWriter, r *http.Request) {
 		clusterDTO.UpgradeCommand = h.svc.UpgradeCommand(item)
 		dto = append(dto, clusterDTO)
 	}
+	h.attachClusterStatuses(r.Context(), items, dto)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"items":  dto,
 		"total":  total,
@@ -272,6 +279,9 @@ func (h *Handler) getCluster(w http.ResponseWriter, r *http.Request) {
 	}
 	dto := clusterDTOFromModelWithCoverage(c, &coverage)
 	dto.UpgradeCommand = h.svc.UpgradeCommand(c)
+	if st := h.clusterSyncStatus(r.Context(), c); st != nil {
+		dto.CMDBStatus = st
+	}
 	writeJSON(w, http.StatusOK, dto)
 }
 
@@ -300,6 +310,27 @@ func (h *Handler) listNodes(w http.ResponseWriter, r *http.Request) {
 	dto := make([]nodeDTO, 0, len(items))
 	for _, item := range items {
 		dto = append(dto, nodeDTOFromModel(item))
+	}
+	if h.syncStatus != nil && len(items) > 0 {
+		if cluster, err := h.svc.GetCluster(r.Context(), id); err == nil {
+			clusterUID := ""
+			if cluster != nil && cluster.UID != nil {
+				clusterUID = *cluster.UID
+			}
+			targets := make([]infrasyncbiz.Target, len(items))
+			for i, item := range items {
+				targets[i] = infrasyncbiz.Target{
+					ID: item.ID, SourceID: infrasyncbiz.K8sNodeSourceID(clusterUID, item.NodeUID),
+				}
+			}
+			statuses := h.syncStatus.ForTargets(r.Context(), infrasyncbiz.EntityK8sNode, targets)
+			for i := range dto {
+				if st, ok := statuses[dto[i].ID]; ok {
+					copy := st
+					dto[i].CMDBStatus = &copy
+				}
+			}
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"items":  dto,
@@ -618,29 +649,30 @@ type telemetryRefreshRequest struct {
 }
 
 type clusterDTO struct {
-	ID                            uint64                 `json:"id"`
-	Name                          string                 `json:"name"`
-	UID                           string                 `json:"uid,omitempty"`
-	Mode                          string                 `json:"mode"`
-	Status                        string                 `json:"status"`
-	Capabilities                  []clusterCapabilityDTO `json:"capabilities,omitempty"`
-	NodeEdgeCoverage              *nodeEdgeCoverageDTO   `json:"node_edge_coverage,omitempty"`
-	ControllerEdgeID              *uint64                `json:"controller_edge_id,omitempty"`
-	ControllerNodeName            string                 `json:"controller_node_name,omitempty"`
-	ControllerNamespace           string                 `json:"controller_namespace,omitempty"`
-	ControllerPodName             string                 `json:"controller_pod_name,omitempty"`
-	Version                       string                 `json:"version,omitempty"`
-	LastSeenAt                    *time.Time             `json:"last_seen_at,omitempty"`
-	InventoryResourceVersion      string                 `json:"inventory_resource_version,omitempty"`
-	InventoryResourceVersionsJSON string                 `json:"inventory_resource_versions_json,omitempty"`
-	InventoryScope                string                 `json:"inventory_scope,omitempty"`
-	InventoryNamespace            string                 `json:"inventory_namespace,omitempty"`
-	InventorySyncDurationMS       int64                  `json:"inventory_sync_duration_ms,omitempty"`
-	InventoryWatchLagSeconds      int64                  `json:"inventory_watch_lag_seconds,omitempty"`
-	InventorySyncedAt             *time.Time             `json:"inventory_synced_at,omitempty"`
-	CreatedAt                     time.Time              `json:"created_at"`
-	UpdatedAt                     time.Time              `json:"updated_at"`
-	UpgradeCommand                string                 `json:"upgrade_command,omitempty"`
+	ID                            uint64                   `json:"id"`
+	Name                          string                   `json:"name"`
+	UID                           string                   `json:"uid,omitempty"`
+	Mode                          string                   `json:"mode"`
+	Status                        string                   `json:"status"`
+	Capabilities                  []clusterCapabilityDTO   `json:"capabilities,omitempty"`
+	NodeEdgeCoverage              *nodeEdgeCoverageDTO     `json:"node_edge_coverage,omitempty"`
+	ControllerEdgeID              *uint64                  `json:"controller_edge_id,omitempty"`
+	ControllerNodeName            string                   `json:"controller_node_name,omitempty"`
+	ControllerNamespace           string                   `json:"controller_namespace,omitempty"`
+	ControllerPodName             string                   `json:"controller_pod_name,omitempty"`
+	Version                       string                   `json:"version,omitempty"`
+	LastSeenAt                    *time.Time               `json:"last_seen_at,omitempty"`
+	InventoryResourceVersion      string                   `json:"inventory_resource_version,omitempty"`
+	InventoryResourceVersionsJSON string                   `json:"inventory_resource_versions_json,omitempty"`
+	InventoryScope                string                   `json:"inventory_scope,omitempty"`
+	InventoryNamespace            string                   `json:"inventory_namespace,omitempty"`
+	InventorySyncDurationMS       int64                    `json:"inventory_sync_duration_ms,omitempty"`
+	InventoryWatchLagSeconds      int64                    `json:"inventory_watch_lag_seconds,omitempty"`
+	InventorySyncedAt             *time.Time               `json:"inventory_synced_at,omitempty"`
+	CreatedAt                     time.Time                `json:"created_at"`
+	UpdatedAt                     time.Time                `json:"updated_at"`
+	UpgradeCommand                string                   `json:"upgrade_command,omitempty"`
+	CMDBStatus                    *infrasyncbiz.SyncStatus `json:"cmdb_sync,omitempty"`
 }
 
 type clusterCapabilityDTO struct {
@@ -721,20 +753,21 @@ type listActionAuditsResponse struct {
 }
 
 type nodeDTO struct {
-	ID             uint64          `json:"id"`
-	ClusterID      uint64          `json:"cluster_id"`
-	NodeName       string          `json:"node_name"`
-	NodeUID        string          `json:"node_uid"`
-	ProviderID     string          `json:"provider_id,omitempty"`
-	EdgeID         *uint64         `json:"edge_id,omitempty"`
-	DeviceID       *uint64         `json:"device_id,omitempty"`
-	Labels         json.RawMessage `json:"labels,omitempty"`
-	Taints         json.RawMessage `json:"taints,omitempty"`
-	Conditions     json.RawMessage `json:"conditions,omitempty"`
-	Capacity       json.RawMessage `json:"capacity,omitempty"`
-	Allocatable    json.RawMessage `json:"allocatable,omitempty"`
-	KubeletVersion string          `json:"kubelet_version,omitempty"`
-	LastSeenAt     *time.Time      `json:"last_seen_at,omitempty"`
+	ID             uint64                   `json:"id"`
+	ClusterID      uint64                   `json:"cluster_id"`
+	NodeName       string                   `json:"node_name"`
+	NodeUID        string                   `json:"node_uid"`
+	ProviderID     string                   `json:"provider_id,omitempty"`
+	EdgeID         *uint64                  `json:"edge_id,omitempty"`
+	DeviceID       *uint64                  `json:"device_id,omitempty"`
+	Labels         json.RawMessage          `json:"labels,omitempty"`
+	Taints         json.RawMessage          `json:"taints,omitempty"`
+	Conditions     json.RawMessage          `json:"conditions,omitempty"`
+	Capacity       json.RawMessage          `json:"capacity,omitempty"`
+	Allocatable    json.RawMessage          `json:"allocatable,omitempty"`
+	KubeletVersion string                   `json:"kubelet_version,omitempty"`
+	LastSeenAt     *time.Time               `json:"last_seen_at,omitempty"`
+	CMDBStatus     *infrasyncbiz.SyncStatus `json:"cmdb_sync,omitempty"`
 }
 
 type workloadDTO struct {
@@ -875,6 +908,43 @@ func registrationDTO(in *biz.ClusterRegistration) clusterRegistrationDTO {
 		NodeBootstrapToken: in.NodeBootstrapToken,
 		InstallCommand:     in.InstallCommand,
 	}
+}
+
+func (h *Handler) attachClusterStatuses(ctx context.Context, rows []*model.Cluster, dto []clusterDTO) {
+	if h.syncStatus == nil || len(rows) == 0 {
+		return
+	}
+	targets := make([]infrasyncbiz.Target, len(rows))
+	for i, c := range rows {
+		uid := ""
+		if c != nil && c.UID != nil {
+			uid = infrasyncbiz.K8sClusterSourceID(*c.UID)
+		}
+		targets[i] = infrasyncbiz.Target{ID: c.ID, SourceID: uid}
+	}
+	statuses := h.syncStatus.ForTargets(ctx, infrasyncbiz.EntityK8sCluster, targets)
+	for i := range dto {
+		if st, ok := statuses[dto[i].ID]; ok {
+			copy := st
+			dto[i].CMDBStatus = &copy
+		}
+	}
+}
+
+func (h *Handler) clusterSyncStatus(ctx context.Context, c *model.Cluster) *infrasyncbiz.SyncStatus {
+	if h.syncStatus == nil || c == nil {
+		return nil
+	}
+	uid := ""
+	if c.UID != nil {
+		uid = infrasyncbiz.K8sClusterSourceID(*c.UID)
+	}
+	statuses := h.syncStatus.ForTargets(ctx, infrasyncbiz.EntityK8sCluster, []infrasyncbiz.Target{{ID: c.ID, SourceID: uid}})
+	st, ok := statuses[c.ID]
+	if !ok {
+		return nil
+	}
+	return &st
 }
 
 func clusterDTOFromModel(c *model.Cluster) clusterDTO {

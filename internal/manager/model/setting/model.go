@@ -36,16 +36,17 @@ func (Setting) TableName() string { return "system_settings" }
 // DB-backed config.
 const (
 	CategoryLLM       = "llm"
-	CategoryEmbedding = "embedding" // knowledge-base embedding model / endpoint
-	CategoryProm      = "prom"      // external Prometheus / VictoriaMetrics / Mimir / Thanos
-	CategoryGrafana   = "grafana"   // external Grafana root URL + service-account token
-	CategoryLoki      = "loki"      // external Loki / VictoriaLogs URL + auth
-	CategoryTempo     = "tempo"     // external Tempo OTLP HTTP endpoint + auth
-	CategoryWebSearch = "websearch" // built-in web_search skill: Tavily key + future provider knobs
-	CategoryAgent     = "agent"     // AI agent behaviour toggles (write-action gate, …)
-	CategoryPlatform  = "platform"  // platform-wide infrastructure behaviour toggles
-	CategoryEdge      = "edge"      // Edge install entry points shown in the UI
-	CategoryUpgrade   = "upgrade"   // platform release feed used by the Settings → Upgrade page
+	CategoryEmbedding = "embedding"  // knowledge-base embedding model / endpoint
+	CategoryProm      = "prom"       // external Prometheus / VictoriaMetrics / Mimir / Thanos
+	CategoryGrafana   = "grafana"    // external Grafana root URL + service-account token
+	CategoryLoki      = "loki"       // external Loki / VictoriaLogs URL + auth
+	CategoryTempo     = "tempo"      // external Tempo OTLP HTTP endpoint + auth
+	CategoryWebSearch = "websearch"  // built-in web_search skill: Tavily key + future provider knobs
+	CategoryAgent     = "agent"      // AI agent behaviour toggles (write-action gate, …)
+	CategoryPlatform  = "platform"   // platform-wide infrastructure behaviour toggles
+	CategoryEdge      = "edge"       // Edge install entry points shown in the UI
+	CategoryUpgrade   = "upgrade"    // platform release feed used by the Settings → Upgrade page
+	CategoryInfraSync = "infra_sync" // infrastructure → CMDB sync configuration
 )
 
 // Well-known keys under CategoryUpgrade. The manager reads them on every
@@ -338,3 +339,15 @@ const DefaultSearxngURL = "http://searxng:8080"
 // Note: server/setting/http.go's default-mask policy treats any *_api_key,
 // *_secret, *_token, *_password suffix as sensitive — bearer_token /
 // basic_password / sa_token all match automatically, no allowlist needed.
+
+// Well-known keys under CategoryInfraSync. These values are pulled by the
+// standalone infrastructure connector at runtime; unset keys fall back to the
+// connector's environment/default configuration.
+const (
+	KeyInfraSyncEnabled         = "enabled"
+	KeyInfraSyncIntervalSeconds = "interval_seconds"
+	KeyInfraSyncDryRun          = "dry_run"
+	KeyInfraSyncDeviceModel     = "device_model"
+	KeyInfraSyncK8sClusterModel = "k8s_cluster_model"
+	KeyInfraSyncK8sNodeModel    = "k8s_node_model"
+)

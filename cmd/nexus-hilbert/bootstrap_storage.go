@@ -23,6 +23,7 @@ import (
 	manageredgedata "github.com/abelit/nexus-hilbert/internal/manager/data/edge/store"
 	managerfederationdata "github.com/abelit/nexus-hilbert/internal/manager/data/federation/store"
 	managerflowdata "github.com/abelit/nexus-hilbert/internal/manager/data/flow/store"
+	managerinfrasyncdata "github.com/abelit/nexus-hilbert/internal/manager/data/infrasync/store"
 	managerk8sdata "github.com/abelit/nexus-hilbert/internal/manager/data/k8s/store"
 	managerlogsdata "github.com/abelit/nexus-hilbert/internal/manager/data/logs/store"
 	managermarketplacedata "github.com/abelit/nexus-hilbert/internal/manager/data/marketplace/store"
@@ -90,6 +91,7 @@ func bootstrapStorage(rootCtx context.Context, cfg *config.Config, log *slog.Log
 		managerreportdata.Migrate,
 		managerflowdata.Migrate,
 		managerpacketcapturedata.Migrate,
+		managerinfrasyncdata.Migrate,
 	); err != nil {
 		log.Error("run migrations", slog.Any("err", err))
 		return nil, err

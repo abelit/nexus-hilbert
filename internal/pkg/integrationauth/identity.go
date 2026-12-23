@@ -43,7 +43,7 @@ func ScopesFor(audience string) []string {
 // Scopes returns a new slice, so appending here cannot mutate the MCP contract.
 func APIScopes() []string {
 	out := Scopes()
-	return append(out, "cmdb:read", "cmdb:write", "cmdb:projection")
+	return append(out, "cmdb:read", "cmdb:write", "cmdb:projection", "infra-sync:write")
 }
 
 // Scopes is returned as a new slice so callers cannot mutate the contract.

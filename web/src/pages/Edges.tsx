@@ -49,6 +49,7 @@ import {
   ShipWheel,
 } from "lucide-react";
 import { StatusPill } from "@/components/StatusPill";
+import { CMDBStatusChip } from "@/components/CMDBStatus";
 import { Modal } from "@/components/Modal";
 import { Button, EmptyStateCard, PageHeader } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -943,9 +944,14 @@ export default function EdgesPage() {
                           <td className="px-2.5 py-2.5 font-medium text-zinc-100">
                             <div className="flex min-w-0 items-center gap-1.5">
                               <DeviceTypeIcon device={d} attachments={[]} />
-                              <span className="min-w-0 flex-1 truncate">
-                                {displayName}
-                              </span>
+                              <div className="min-w-0 flex-1">
+                                <div className="truncate">{displayName}</div>
+                                <CMDBStatusChip
+                                  dense
+                                  status={detail?.cmdb_sync ?? d.cmdb_sync}
+                                  className="mt-0.5"
+                                />
+                              </div>
                             </div>
                           </td>
                           <td className="truncate whitespace-nowrap px-2.5 py-2.5 text-zinc-400">
@@ -1070,13 +1076,16 @@ export default function EdgesPage() {
                               device={d}
                               attachments={attachments}
                             />
-                            <span className="min-w-0 flex-1 truncate">
-                              {displayName || (
-                                <span className="italic text-zinc-500">
-                                  {tr("（待主机上线）", "(waiting for host)")}
-                                </span>
-                              )}
-                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate">
+                                {displayName || (
+                                  <span className="italic text-zinc-500">
+                                    {tr("（待主机上线）", "(waiting for host)")}
+                                  </span>
+                                )}
+                              </div>
+                              <CMDBStatusChip dense status={d.cmdb_sync} className="mt-0.5" />
+                            </div>
                           </div>
                         </td>
                         <td className="overflow-hidden px-2.5 py-2.5">

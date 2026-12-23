@@ -1,6 +1,7 @@
-// Package projection builds the HTTP route for RFC-012 machine projection
-// batches. It is mounted inside the protected CMDB group and accepts only
-// machine tokens (Kind "api"); ordinary console sessions are refused.
+// Package projection builds the HTTP routes for RFC-012 projection batches and
+// read-only sync status lookups. Batch writes accept only machine tokens
+// (Kind "api"); status lookups are read-only and available to authenticated
+// console sessions and machine tokens with cmdb:read.
 package projection
 
 import (
@@ -30,6 +31,7 @@ const maxBatchBody = 4 << 20
 // declares the interface so handler tests can substitute a fake.
 type Service interface {
 	ApplyProjectionBatch(context.Context, cibiz.ProjectionBatchRequest) (*cibiz.ProjectionBatchResult, error)
+	QueryProjectionStatuses(context.Context, string, []cibiz.ProjectionStatusQuery) ([]cibiz.ProjectionStatus, error)
 }
 
 var _ Service = (*cibiz.Usecase)(nil)
@@ -64,6 +66,7 @@ func NewHandler(uc Service) *Handler { return &Handler{uc: uc} }
 // so an ordinary user session cannot drive projection writes.
 func (h *Handler) Register(r chi.Router) {
 	r.Post("/v1/cmdb/projection/v1/batches", h.applyBatch)
+	r.Post("/v1/cmdb/projection/v1/statuses", h.queryStatuses)
 }
 
 // batchRequest is the wire shape of one projection batch submission.
@@ -267,4 +270,69 @@ func errCode(err error) string {
 		return "not_wired_yet"
 	}
 	return "internal"
+}
+
+type statusesRequest struct {
+	SourceSystem string                        `json:"source_system"`
+	Items        []cibiz.ProjectionStatusQuery `json:"items"`
+}
+
+type statusItemResponse struct {
+	EntityType    string  `json:"entity_type"`
+	SourceID      string  `json:"source_id"`
+	State         string  `json:"state"`
+	CIID          *uint64 `json:"ci_id"`
+	Reason        string  `json:"reason"`
+	BatchID       string  `json:"batch_id"`
+	IdentityState string  `json:"identity_state"`
+	ObservedAt    string  `json:"observed_at,omitempty"`
+	LastSeenAt    string  `json:"last_seen_at,omitempty"`
+	ProjectedAt   string  `json:"projected_at,omitempty"`
+}
+
+type statusesResponse struct {
+	Items []statusItemResponse `json:"items"`
+}
+
+// queryStatuses returns the external identity and latest ledger outcome for a
+// batch of source entities. It never writes data.
+func (h *Handler) queryStatuses(w http.ResponseWriter, r *http.Request) {
+	var req statusesRequest
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
+		writeErr(w, fmt.Errorf("%w: malformed JSON body", errs.ErrInvalid))
+		return
+	}
+	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		writeErr(w, fmt.Errorf("%w: body must contain a single JSON object", errs.ErrInvalid))
+		return
+	}
+	statuses, err := h.uc.QueryProjectionStatuses(r.Context(), req.SourceSystem, req.Items)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	out := make([]statusItemResponse, 0, len(statuses))
+	for _, st := range statuses {
+		item := statusItemResponse{
+			EntityType: st.EntityType, SourceID: st.SourceID, State: st.State,
+			Reason: st.Reason, BatchID: st.BatchID, IdentityState: st.IdentityState,
+		}
+		if st.CIID != nil && int64(*st.CIID) > 0 {
+			id := uint64(*st.CIID)
+			item.CIID = &id
+		}
+		if st.ObservedAt != nil {
+			item.ObservedAt = st.ObservedAt.UTC().Format(time.RFC3339Nano)
+		}
+		if st.LastSeenAt != nil {
+			item.LastSeenAt = st.LastSeenAt.UTC().Format(time.RFC3339Nano)
+		}
+		if st.ProjectedAt != nil {
+			item.ProjectedAt = st.ProjectedAt.UTC().Format(time.RFC3339Nano)
+		}
+		out = append(out, item)
+	}
+	writeJSON(w, http.StatusOK, statusesResponse{Items: out})
 }

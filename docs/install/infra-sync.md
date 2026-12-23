@@ -6,7 +6,9 @@
 - 把静态字段映射为确定性投影批次，调用 CMDB 的 `POST /api/v1/cmdb/projection/v1/batches`；
 - 不连接数据库，不 import 任何业务域实现，也不向 manager/CMDB 写入快照数据。
 
-本次交付只同步 CI 静态字段。**不同步删除/stale 生命周期、关系投影、运行态字段（online、last_seen_at、CPU/内存/磁盘使用率、Pod/Workload/Event）和模型 bootstrap**，详见文末[限制](#限制)。
+本次交付只同步 CI 静态字段，并提供设置页配置、单设备/节点手动同步和同步状态展示。**不同步删除/stale 生命周期、关系投影、运行态字段（online、last_seen_at、CPU/内存/磁盘使用率、Pod/Workload/Event）和模型 bootstrap**，详见文末[限制](#限制)。
+
+> 网络设备当前只同步 `devices` 主表字段（名称、管理地址、角色等）；SNMP 厂商/型号/序列号/接口等网络资料和强身份映射仍待后续 Plan 3 实现，设置页和手动同步入口对网络设备同样可用，但不会携带这些网络属性。
 
 ## 前置条件
 
@@ -18,11 +20,12 @@
    接口只接受 `kind=api` 的机器 JWT，普通用户会话返回 403。
 2. CMDB 已提供投影批次接口 `POST /api/v1/cmdb/projection/v1/batches`。
 3. 在 manager 创建一组 AK/SK，并在 scopes 中**同时**授予：
-   - `infra-sync:read`（读取 manager 快照）
+   - `infra-sync:read`（读取 manager 快照和运行时配置）
+   - `infra-sync:write`（领取并回报手动同步任务）
    - `cmdb:read`
    - `cmdb:projection`（提交投影批次）
 
-   三个 scope 缺一不可；AK/SK 属于高权限机器凭证，只通过容器环境变量或 Secret 注入，不要写入镜像、compose 文件或日志。
+   四个 scope 缺一不可（`infra-sync:write` 的变更操作还会按 API catalog 要求同时具备 `infra-sync:read`）；AK/SK 属于高权限机器凭证，只通过容器环境变量或 Secret 注入，不要写入镜像、compose 文件或日志。已有部署升级时需为 Access Key 补授 `infra-sync:write`。
 4. 管理员先完成 CMDB 模型准备（connector 不会自动创建模型）：
    - 为设备、集群、节点创建目标模型，默认引用名分别为 `host`、`k8s_cluster`、`k8s_node`（可通过环境变量覆盖）。
    - 模型需设置唯一属性；唯一属性的 ownership 必须是 `source_owned` 或 `system`，且不能是敏感属性。投影时 canonical key 会写入该唯一属性，connector 不会也**不能**显式提交唯一属性值。
@@ -48,6 +51,8 @@
 | `NEXUS_HILBERT_INFRA_SYNC_HTTP_ADDR` | `:8083` | 常驻模式健康端点监听地址。 |
 
 配置非法（缺少 AK/SK、非法 URL、非正间隔/超时、越界批大小、非法布尔值等）时进程打印错误并以退出码 1 启动失败，不会回退到空凭证。错误信息只包含变量名，不包含 AK/SK。
+
+环境变量是启动时的基线和兜底值。Manager 的「设置 → 基础设施同步」保存到 `system_settings` 后，连接器在常驻模式下每轮（最长约 10 秒）通过 `GET /api/v1/infra-sync/v1/config` 拉取并覆盖以下运行时配置：`enabled`、`interval_seconds`、`dry_run`、目标模型映射（`device_model` / `k8s_cluster_model` / `k8s_node_model`）。Manager 不可达或无该配置时回退到环境变量。`--once` 模式只执行一次全量同步，不拉取远端配置，也不处理手动任务。
 
 ## 镜像与运行
 
@@ -89,9 +94,15 @@ docker run --rm \
 
 `/readyz` 不反映最近一次同步结果；同步失败通过日志中的 `infra sync batch failed` / `infra sync cycle failed` 与各实体计数观测。
 
+## 设置页、手动同步与状态
+
+- **设置页**：管理员在「设置 → 基础设施同步」配置启用开关、同步周期（10–86400 秒，默认 300 秒）、dry-run 和三个目标模型映射，并查看目标模型在 CMDB 中是否就绪。`enabled=false` 只暂停周期全量同步，管理员手动触发的同步仍会执行；`dry_run=true` 同时作用于周期和手动同步。凭据不在设置页展示。
+- **手动同步**：管理员可在设备详情（含网络设备）页面点击「同步到 CMDB」，或在 Kubernetes 集群详情/节点行触发单实体同步。Manager 记录 `infra_sync_requests` 任务，连接器领取后按当前配置投影单个实体，并把 `succeeded`/`conflict`/`rejected`/`failed` 结果回报。同一目标已有 `pending`/`running` 任务时复用原任务，不重复排队；运行中任务超过 10 分钟未回报会重新变为 `pending`。手动批次使用独立的 `manual-<request_id>` 批次标识，重试保持幂等。
+- **状态展示**：CMDB 通过 `POST /api/v1/cmdb/projection/v1/statuses` 按 `source_system` 批量查询外部身份和最近投影结果（只读，需 `cmdb:read`）；Manager 在设备、网络设备、K8s 集群和节点响应中聚合为 `cmdb_sync` 字段，包含 `state`、`ci_id`、`reason`、`last_synced_at`、`request_id` 等。可能的状态为 `synced`、`pending`、`syncing`、`dry_run`、`conflict`、`rejected`、`failed`、`never`、`suppressed`、`retired`；CMDB 不可达或不可用时显式返回 `state=unavailable`（`reason=cmdb_unavailable` / `cmdb_not_configured`），不会把未知状态伪装成未同步。Manager 只通过 CMDB HTTP API 读取状态，不直接访问 `c_ci_*` 表。
+
 ## 首次上线与 dry-run 验收
 
-1. 先在 manager 创建具备 `infra-sync:read`、`cmdb:read`、`cmdb:projection` 的 AK/SK，并确认 CMDB 目标模型的唯一属性与 `source_owned` 属性配置完成。
+1. 先在 manager 创建具备 `infra-sync:read`、`infra-sync:write`、`cmdb:read`、`cmdb:projection` 的 AK/SK，并确认 CMDB 目标模型的唯一属性与 `source_owned` 属性配置完成。升级现有连接器时还需在访问密钥中补上 `infra-sync:write`、让 manager/cmdb 升级到包含状态接口的版本，并在「设置 → 基础设施同步」确认目标模型就绪。
 2. **先用 dry-run 跑一次**：
 
    ```bash
@@ -112,7 +123,7 @@ docker run --rm \
 
 | 实体 | `entity_type` / `item_key` 前缀 | 默认模型 | 同步字段 |
 | --- | --- | --- | --- |
-| 设备 | `device` / `device:` | `host` | `name, hostname, os, os_version, arch, kernel_version, ip_address, cpu_count, mem_total_bytes, disk_total_bytes, roles, environment, description` |
+| 设备 | `device` / `device:` | `host` | `name, hostname, os, os_version, arch, kernel_version, ip_address, cpu_count, mem_total_bytes, disk_total_bytes, roles, device_environment (来自 manager environment), description` |
 | K8s 集群 | `k8s_cluster` / `k8s_cluster:` | `k8s_cluster` | `cluster_uid, name, version, mode` |
 | K8s 节点 | `k8s_node` / `k8s_node:` | `k8s_node` | `cluster_uid, node_uid, node_name, provider_id, kubelet_version, capacity_json, allocatable_json` |
 

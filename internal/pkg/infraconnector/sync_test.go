@@ -41,6 +41,12 @@ type fakeBackend struct {
 	batchCalls  []BatchRequest
 	batchRaw    []string
 	cmdbRespond func(req BatchRequest, callIndex int) (status int, body []byte)
+
+	remoteConfig    RemoteConfig
+	remoteConfigSet bool
+	requests        []SyncRequest
+	claimedIDs      []uint64
+	results         map[uint64]RequestResult
 }
 
 func newFakeBackend(t *testing.T) *fakeBackend {
@@ -77,6 +83,61 @@ func (fb *fakeBackend) handleManager(w http.ResponseWriter, r *http.Request) {
 		fb.mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(exchangeResponse{AccessToken: "tok-1", TokenType: "Bearer", ExpiresIn: 3600})
+		return
+	}
+
+	switch {
+	case r.URL.Path == syncConfigPath:
+		fb.mu.Lock()
+		set, remote := fb.remoteConfigSet, fb.remoteConfig
+		fb.mu.Unlock()
+		if !set {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(remote)
+		return
+	case r.URL.Path == claimRequestPath:
+		var body struct {
+			ConnectorID string `json:"connector_id"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			http.Error(w, "decode", http.StatusBadRequest)
+			return
+		}
+		fb.mu.Lock()
+		defer fb.mu.Unlock()
+		if len(fb.requests) == 0 {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		req := fb.requests[0]
+		fb.requests = fb.requests[1:]
+		fb.claimedIDs = append(fb.claimedIDs, req.ID)
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(req)
+		return
+	case strings.HasPrefix(r.URL.Path, "/api/v1/infra-sync/v1/requests/") && strings.HasSuffix(r.URL.Path, "/result"):
+		raw := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/api/v1/infra-sync/v1/requests/"), "/result")
+		id, err := strconv.ParseUint(raw, 10, 64)
+		if err != nil {
+			http.Error(w, "bad id", http.StatusBadRequest)
+			return
+		}
+		var result RequestResult
+		if err := json.NewDecoder(r.Body).Decode(&result); err != nil {
+			http.Error(w, "decode", http.StatusBadRequest)
+			return
+		}
+		fb.mu.Lock()
+		if fb.results == nil {
+			fb.results = map[uint64]RequestResult{}
+		}
+		fb.results[id] = result
+		fb.mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"id": id, "status": result.Status})
 		return
 	}
 
@@ -204,6 +265,13 @@ func (fb *fakeBackend) calls(path string) int {
 	fb.mu.Lock()
 	defer fb.mu.Unlock()
 	return fb.snapshotCalls[path]
+}
+
+func (fb *fakeBackend) resultForRequest(id uint64) (RequestResult, bool) {
+	fb.mu.Lock()
+	defer fb.mu.Unlock()
+	res, ok := fb.results[id]
+	return res, ok
 }
 
 func deviceItem(sourceID string) SnapshotItem {
@@ -743,4 +811,159 @@ func waitUntil(t *testing.T, timeout time.Duration, cond func() bool) {
 		time.Sleep(2 * time.Millisecond)
 	}
 	t.Fatal("condition not met before timeout")
+}
+
+func TestClientRemoteConfigAndManualRequestMethods(t *testing.T) {
+	fb := newFakeBackend(t)
+	cfg := fb.config()
+	client := fb.client(cfg)
+	ctx := context.Background()
+
+	// Config endpoint 404 is an error so the caller can fall back.
+	if _, err := client.FetchConfig(ctx); err == nil {
+		t.Fatal("FetchConfig error = nil, want 404 error")
+	}
+	fb.mu.Lock()
+	fb.remoteConfig = RemoteConfig{Enabled: true, IntervalSeconds: 60, DryRun: true, DeviceModel: "host_x", K8sClusterModel: "kc_x", K8sNodeModel: "kn_x"}
+	fb.remoteConfigSet = true
+	fb.mu.Unlock()
+	remote, err := client.FetchConfig(ctx)
+	if err != nil || remote.DeviceModel != "host_x" || !remote.DryRun || remote.IntervalSeconds != 60 {
+		t.Fatalf("FetchConfig = %+v, %v", remote, err)
+	}
+
+	if req, err := client.ClaimSyncRequest(ctx, "conn-1"); err != nil || req != nil {
+		t.Fatalf("empty claim = %+v, %v", req, err)
+	}
+	fb.mu.Lock()
+	fb.requests = append(fb.requests, SyncRequest{ID: 7, TargetType: EntityDevice, TargetID: 3, SourceID: "dev-3", TargetName: "host-3"})
+	fb.mu.Unlock()
+	req, err := client.ClaimSyncRequest(ctx, "conn-1")
+	if err != nil || req == nil || req.ID != 7 || req.SourceID != "dev-3" {
+		t.Fatalf("claim = %+v, %v", req, err)
+	}
+	ciID := uint64(88)
+	if err := client.CompleteSyncRequest(ctx, 7, RequestResult{
+		ConnectorID: "conn-1", Status: "succeeded", Message: "applied", BatchID: "batch-7", CIID: &ciID,
+	}); err != nil {
+		t.Fatalf("CompleteSyncRequest: %v", err)
+	}
+	got, ok := fb.resultForRequest(7)
+	if !ok || got.Status != "succeeded" || got.BatchID != "batch-7" || got.CIID == nil || *got.CIID != 88 {
+		t.Fatalf("result = %+v, ok=%v", got, ok)
+	}
+}
+
+func TestProcessNextRequestAppliesOneEntity(t *testing.T) {
+	fb := newFakeBackend(t)
+	fb.devices = []SnapshotItem{deviceItem("dev-1"), deviceItem("dev-2")}
+	fb.requests = []SyncRequest{{ID: 9, TargetType: EntityDevice, TargetID: 2, SourceID: "dev-2", TargetName: "host-2"}}
+	cfg := fb.config()
+	syncer := NewSyncer(cfg, fb.client(cfg), discardLogger())
+
+	ran, err := syncer.ProcessNextRequest(context.Background(), cfg)
+	if err != nil || !ran {
+		t.Fatalf("ProcessNextRequest = %v, %v", ran, err)
+	}
+	batches := fb.batches()
+	if len(batches) != 1 || len(batches[0].Items) != 1 {
+		t.Fatalf("batches = %+v", batches)
+	}
+	item := batches[0].Items[0]
+	if item.SourceID != "dev-2" || item.Model != cfg.DeviceModel {
+		t.Fatalf("item = %+v", item)
+	}
+	if !strings.Contains(batches[0].BatchID, "manual-9") {
+		t.Fatalf("batch id = %q, want manual request marker", batches[0].BatchID)
+	}
+	res, ok := fb.resultForRequest(9)
+	if !ok || res.Status != "succeeded" || res.BatchID != batches[0].BatchID {
+		t.Fatalf("result = %+v, ok=%v", res, ok)
+	}
+	if again, err := syncer.ProcessNextRequest(context.Background(), cfg); err != nil || again {
+		t.Fatalf("empty ProcessNextRequest = %v, %v", again, err)
+	}
+}
+
+func TestProcessNextRequestReportsMissingDeletedAndConflict(t *testing.T) {
+	fb := newFakeBackend(t)
+	fb.requests = []SyncRequest{{ID: 1, TargetType: EntityDevice, SourceID: "missing"}}
+	cfg := fb.config()
+	syncer := NewSyncer(cfg, fb.client(cfg), discardLogger())
+	if _, err := syncer.ProcessNextRequest(context.Background(), cfg); err != nil {
+		t.Fatalf("missing request: %v", err)
+	}
+	if res, _ := fb.resultForRequest(1); res.Status != "rejected" || res.Message != "entity_not_found" {
+		t.Fatalf("missing result = %+v", res)
+	}
+
+	deleted := deviceItem("dev-del")
+	deleted.Deleted = true
+	fb.devices = []SnapshotItem{deleted}
+	fb.requests = append(fb.requests, SyncRequest{ID: 2, TargetType: EntityDevice, SourceID: "dev-del"})
+	if _, err := syncer.ProcessNextRequest(context.Background(), cfg); err != nil {
+		t.Fatalf("deleted request: %v", err)
+	}
+	if res, _ := fb.resultForRequest(2); res.Status != "rejected" || res.Message != "entity_deleted" {
+		t.Fatalf("deleted result = %+v", res)
+	}
+
+	fb.devices = []SnapshotItem{deviceItem("dev-c")}
+	fb.requests = append(fb.requests, SyncRequest{ID: 3, TargetType: EntityDevice, SourceID: "dev-c"})
+	fb.cmdbRespond = func(req BatchRequest, _ int) (int, []byte) {
+		res := defaultBatchResult(req)
+		res.Counts = BatchCounts{Total: 1, Conflict: 1}
+		res.Items[0].Status = "conflict"
+		res.Items[0].Reason = "canonical_key_exists"
+		body, _ := json.Marshal(res)
+		return http.StatusOK, body
+	}
+	if _, err := syncer.ProcessNextRequest(context.Background(), cfg); err != nil {
+		t.Fatalf("conflict request: %v", err)
+	}
+	if res, _ := fb.resultForRequest(3); res.Status != "conflict" || res.Message != "canonical_key_exists" {
+		t.Fatalf("conflict result = %+v", res)
+	}
+}
+
+func TestRunUsesRemoteConfigAndProcessesManualRequest(t *testing.T) {
+	fb := newFakeBackend(t)
+	fb.devices = []SnapshotItem{deviceItem("dev-1")}
+	fb.mu.Lock()
+	fb.remoteConfig = RemoteConfig{Enabled: false, DryRun: true, DeviceModel: "host_remote", K8sClusterModel: "kc", K8sNodeModel: "kn"}
+	fb.remoteConfigSet = true
+	fb.requests = []SyncRequest{{ID: 21, TargetType: EntityDevice, SourceID: "dev-1", TargetName: "host-1"}}
+	fb.mu.Unlock()
+	cfg := fb.config()
+	cfg.Interval = 20 * time.Millisecond
+	syncer := NewSyncer(cfg, fb.client(cfg), discardLogger())
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- syncer.Run(ctx) }()
+	waitUntil(t, time.Second, func() bool {
+		res, ok := fb.resultForRequest(21)
+		return ok && res.Status == "dry_run"
+	})
+	if fb.calls(devicesSnapshotPath) == 0 {
+		t.Fatal("manual request did not fetch device snapshot")
+	}
+	batches := fb.batches()
+	if len(batches) != 1 || !batches[0].DryRun || batches[0].Items[0].Model != "host_remote" {
+		t.Fatalf("batches = %+v", batches)
+	}
+	// Scheduled sync is disabled by the remote config; the only snapshot
+	// fetch was the manual request.
+	if got := fb.calls(devicesSnapshotPath); got != 1 {
+		t.Fatalf("device snapshot calls = %d, want 1", got)
+	}
+	cancel()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("Run() error = %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("Run() did not exit")
+	}
 }

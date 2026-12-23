@@ -66,6 +66,7 @@ const SettingsIntegrations = lazy(() => import('@/pages/settings/Integrations'))
 const SettingsFederation = lazy(() => import('@/pages/settings/Federation'));
 const SettingsCIMonitoring = lazy(() => import('@/pages/settings/CIMonitoring'));
 const SettingsGeneral = lazy(() => import('@/pages/settings/General'));
+const SettingsInfraSync = lazy(() => import('@/pages/settings/InfraSync'));
 const SettingsFileStorage = lazy(() => import('@/pages/settings/FileStorage'));
 const SettingsFilePreview = lazy(() => import('@/pages/settings/FilePreview'));
 const SettingsPreferences = lazy(() => import('@/pages/settings/Preferences'));
@@ -225,6 +226,7 @@ export default function App() {
           <Route path="federation" element={<SettingsFederation />} />
           <Route path="ci-monitoring" element={<SettingsCIMonitoring />} />
           <Route path="general" element={<SettingsGeneral />} />
+          <Route path="infra-sync" element={<SettingsInfraSync />} />
           <Route path="file-storage" element={<SettingsFileStorage />} />
           <Route path="file-preview" element={<SettingsFilePreview />} />
           <Route path="health" element={<SettingsHealth />} />

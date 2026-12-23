@@ -28,6 +28,12 @@ func TestMachineCallable(t *testing.T) {
 		{"GET", "/v1/infra-sync/v1/devices", true},                  // 基础设施同步快照
 		{"GET", "/v1/infra-sync/v1/k8s/clusters", true},             // 基础设施同步快照
 		{"GET", "/v1/infra-sync/v1/k8s/nodes", true},                // 基础设施同步快照
+		{"GET", "/v1/infra-sync/v1/config", true},                   // 基础设施同步配置
+		{"POST", "/v1/infra-sync/v1/requests/claim", true},          // 手动同步任务领取
+		{"POST", "/v1/infra-sync/v1/requests/{id}/result", true},    // 手动同步任务结果
+		{"GET", "/v1/infra-sync/settings", false},                   // 设置读仅控制台会话
+		{"PUT", "/v1/infra-sync/settings", false},                   // 设置写仅控制台管理员
+		{"POST", "/v1/infra-sync/requests", false},                  // 手动请求仅控制台管理员
 	}
 	for _, tc := range cases {
 		op, ok := Lookup(ServiceManager, tc.method, tc.path)
@@ -54,7 +60,7 @@ func TestMachineScopesCoverReviewedSurfaceOnly(t *testing.T) {
 	if len(scopes) == 0 {
 		t.Fatal("MachineScopes returned nothing")
 	}
-	for _, want := range []string{"apm:read", "cmdb:read", "cmdb:write", "cmdb:projection", "alert-bindings:read", "infra-sync:read"} {
+	for _, want := range []string{"apm:read", "cmdb:read", "cmdb:write", "cmdb:projection", "alert-bindings:read", "infra-sync:read", "infra-sync:write"} {
 		found := false
 		for _, scope := range scopes {
 			if scope == want {
@@ -66,11 +72,12 @@ func TestMachineScopesCoverReviewedSurfaceOnly(t *testing.T) {
 			t.Fatalf("MachineScopes missing %s: %v", want, scopes)
 		}
 	}
-	// Every manager scope must be a read; cmdb:write and cmdb:projection are
-	// the only reviewed non-read scopes and no execute/delete scope may leak
+	// Every manager scope must be a read except the reviewed connector
+	// claim/result write scope; cmdb:write and cmdb:projection are the only
+	// reviewed CMDB non-read scopes and no execute/delete scope may leak
 	// through.
 	for _, scope := range scopes {
-		if !strings.HasSuffix(scope, ":read") && scope != "cmdb:write" && scope != "cmdb:projection" {
+		if !strings.HasSuffix(scope, ":read") && scope != "cmdb:write" && scope != "cmdb:projection" && scope != "infra-sync:write" {
 			t.Fatalf("MachineScopes contains unreviewed scope %s", scope)
 		}
 	}

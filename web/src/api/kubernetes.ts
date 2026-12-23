@@ -1,4 +1,5 @@
 import { request } from './client';
+import type { CMDBStatus } from './infraSync';
 
 export type KubernetesCapability = {
   key: string;
@@ -39,6 +40,7 @@ export type KubernetesCluster = {
   created_at: string;
   updated_at: string;
   upgrade_command?: string;
+  cmdb_sync?: CMDBStatus;
 };
 
 export type KubernetesNode = {
@@ -56,6 +58,7 @@ export type KubernetesNode = {
   allocatable?: Record<string, unknown>;
   kubelet_version?: string;
   last_seen_at?: string | null;
+  cmdb_sync?: CMDBStatus;
 };
 
 export type KubernetesWorkload = {

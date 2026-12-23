@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
 	"sort"
 	"strings"
 	"time"
@@ -70,11 +71,11 @@ type syncEntitySpec struct {
 	fetch      func(context.Context) (Snapshot, error)
 }
 
-func (s *Syncer) entitySpecs() []syncEntitySpec {
+func (s *Syncer) entitySpecs(cfg Config) []syncEntitySpec {
 	return []syncEntitySpec{
-		{entityType: EntityDevice, model: s.cfg.DeviceModel, fetch: s.client.SnapshotDevices},
-		{entityType: EntityK8sCluster, model: s.cfg.K8sClusterModel, fetch: s.client.SnapshotK8sClusters},
-		{entityType: EntityK8sNode, model: s.cfg.K8sNodeModel, fetch: s.client.SnapshotK8sNodes},
+		{entityType: EntityDevice, model: cfg.DeviceModel, fetch: s.client.SnapshotDevices},
+		{entityType: EntityK8sCluster, model: cfg.K8sClusterModel, fetch: s.client.SnapshotK8sClusters},
+		{entityType: EntityK8sNode, model: cfg.K8sNodeModel, fetch: s.client.SnapshotK8sNodes},
 	}
 }
 
@@ -82,13 +83,17 @@ func (s *Syncer) entitySpecs() []syncEntitySpec {
 // failing chunk or entity is recorded and the remaining chunks/entities still
 // run; all errors are returned joined.
 func (s *Syncer) SyncOnce(ctx context.Context) (SyncSummary, error) {
+	return s.syncOnce(ctx, s.cfg)
+}
+
+func (s *Syncer) syncOnce(ctx context.Context, cfg Config) (SyncSummary, error) {
 	var summary SyncSummary
-	if err := s.validate(); err != nil {
+	if err := validateConfig(cfg); err != nil {
 		return summary, err
 	}
 
 	stats := []*EntitySyncSummary{&summary.Devices, &summary.K8sClusters, &summary.K8sNodes}
-	specs := s.entitySpecs()
+	specs := s.entitySpecs(cfg)
 	var errs []error
 	for i, spec := range specs {
 		if err := ctx.Err(); err != nil {
@@ -96,27 +101,29 @@ func (s *Syncer) SyncOnce(ctx context.Context) (SyncSummary, error) {
 			errs = append(errs, fmt.Errorf("sync %s: %w", spec.entityType, err))
 			break
 		}
-		if err := s.syncEntity(ctx, spec, stats[i]); err != nil {
+		if err := s.syncEntity(ctx, cfg, spec, stats[i]); err != nil {
 			errs = append(errs, err)
 		}
 	}
 	return summary, errors.Join(errs...)
 }
 
-func (s *Syncer) validate() error {
-	if strings.TrimSpace(s.cfg.SourceSystem) == "" {
+func validateConfig(cfg Config) error {
+	if strings.TrimSpace(cfg.SourceSystem) == "" {
 		return fmt.Errorf("infra connector: source system must not be empty")
 	}
-	if s.cfg.BatchSize < minBatchSize || s.cfg.BatchSize > maxBatchSize {
-		return fmt.Errorf("infra connector: batch size %d must be between %d and %d", s.cfg.BatchSize, minBatchSize, maxBatchSize)
+	if cfg.BatchSize < minBatchSize || cfg.BatchSize > maxBatchSize {
+		return fmt.Errorf("infra connector: batch size %d must be between %d and %d", cfg.BatchSize, minBatchSize, maxBatchSize)
 	}
-	if strings.TrimSpace(s.cfg.DeviceModel) == "" || strings.TrimSpace(s.cfg.K8sClusterModel) == "" || strings.TrimSpace(s.cfg.K8sNodeModel) == "" {
+	if strings.TrimSpace(cfg.DeviceModel) == "" || strings.TrimSpace(cfg.K8sClusterModel) == "" || strings.TrimSpace(cfg.K8sNodeModel) == "" {
 		return fmt.Errorf("infra connector: projection models must not be empty")
 	}
 	return nil
 }
 
-func (s *Syncer) syncEntity(ctx context.Context, spec syncEntitySpec, stats *EntitySyncSummary) error {
+func (s *Syncer) validate() error { return validateConfig(s.cfg) }
+
+func (s *Syncer) syncEntity(ctx context.Context, cfg Config, spec syncEntitySpec, stats *EntitySyncSummary) error {
 	snap, err := spec.fetch(ctx)
 	if err != nil {
 		stats.Errors++
@@ -132,26 +139,26 @@ func (s *Syncer) syncEntity(ctx context.Context, spec syncEntitySpec, stats *Ent
 		return err
 	}
 
-	items, skippedDeleted, skippedInvalid := buildBatchItems(s.cfg, spec.entityType, spec.model, snap.Items)
+	items, skippedDeleted, skippedInvalid := buildBatchItems(cfg, spec.entityType, spec.model, snap.Items)
 	stats.SkippedDeleted = skippedDeleted
 	stats.SkippedInvalid = skippedInvalid
 	observedAt := snap.SnapshotAt.UTC()
 
 	var errs []error
-	for chunkIndex := 0; chunkIndex*s.cfg.BatchSize < len(items); chunkIndex++ {
+	for chunkIndex := 0; chunkIndex*cfg.BatchSize < len(items); chunkIndex++ {
 		if err := ctx.Err(); err != nil {
 			stats.Errors++
 			errs = append(errs, fmt.Errorf("sync %s: %w", spec.entityType, err))
 			break
 		}
-		start := chunkIndex * s.cfg.BatchSize
-		end := start + s.cfg.BatchSize
+		start := chunkIndex * cfg.BatchSize
+		end := start + cfg.BatchSize
 		if end > len(items) {
 			end = len(items)
 		}
 		chunk := items[start:end]
 
-		sourceRevision, batchID, err := buildBatchIdentity(s.cfg.SourceSystem, spec.entityType, chunkIndex, observedAt, chunk)
+		sourceRevision, batchID, err := buildBatchIdentity(cfg.SourceSystem, spec.entityType, chunkIndex, observedAt, chunk)
 		if err != nil {
 			stats.Errors++
 			err = fmt.Errorf("sync %s: %w", spec.entityType, err)
@@ -162,10 +169,10 @@ func (s *Syncer) syncEntity(ctx context.Context, spec syncEntitySpec, stats *Ent
 
 		result, err := s.client.ApplyProjectionBatch(ctx, BatchRequest{
 			BatchID:        batchID,
-			SourceSystem:   s.cfg.SourceSystem,
+			SourceSystem:   cfg.SourceSystem,
 			SourceRevision: sourceRevision,
 			ObservedAt:     observedAt,
-			DryRun:         s.cfg.DryRun,
+			DryRun:         cfg.DryRun,
 			Items:          chunk,
 		})
 		if err != nil {
@@ -205,34 +212,88 @@ func (s *Syncer) syncEntity(ctx context.Context, spec syncEntitySpec, stats *Ent
 			slog.Int("unchanged", result.Counts.Unchanged),
 			slog.Int("conflict", result.Counts.Conflict),
 			slog.Int("rejected", result.Counts.Rejected),
-			slog.Bool("dry_run", s.cfg.DryRun),
+			slog.Bool("dry_run", cfg.DryRun),
 		)
 	}
 	return errors.Join(errs...)
 }
 
-// Run executes one sync immediately and then repeats on the configured
-// interval until ctx is cancelled. Cycle errors are logged and do not stop the
-// loop.
+// Run executes a full sync immediately, then repeats on the configured
+// interval and polls for admin configuration changes and manual requests. Cycle
+// errors are logged and do not stop the loop.
 func (s *Syncer) Run(ctx context.Context) error {
 	if s.cfg.Interval <= 0 {
 		return fmt.Errorf("infra connector: interval %s must be positive", s.cfg.Interval)
 	}
-	s.runCycle(ctx)
-	ticker := time.NewTicker(s.cfg.Interval)
-	defer ticker.Stop()
+	const configPollCap = 10 * time.Second
+	current := s.cfg
+	autoEnabled := true
+	var nextFull time.Time
 	for {
+		if err := ctx.Err(); err != nil {
+			return nil
+		}
+		if remote, err := s.client.FetchConfig(ctx); err == nil {
+			if next, applyErr := current.withRemote(remote); applyErr != nil {
+				s.log.Warn("infra sync remote config ignored", slog.Any("err", applyErr))
+			} else {
+				current = next
+				autoEnabled = remote.Enabled
+			}
+		} else if ctx.Err() == nil {
+			// Older managers or transient outages fall back to the startup
+			// configuration; debug level keeps this from becoming log spam.
+			s.log.Debug("infra sync remote config unavailable", slog.Any("err", err))
+		}
+		now := time.Now()
+		if nextFull.IsZero() || !now.Before(nextFull) {
+			if autoEnabled {
+				s.runCycle(ctx, current)
+			}
+			nextFull = time.Now().Add(current.Interval)
+		}
+		s.processPendingRequests(ctx, current, 4)
+
+		poll := configPollCap
+		if current.Interval > 0 && current.Interval < poll {
+			poll = current.Interval
+		}
+		timer := time.NewTimer(poll)
 		select {
 		case <-ctx.Done():
+			timer.Stop()
 			return nil
-		case <-ticker.C:
-			s.runCycle(ctx)
+		case <-timer.C:
 		}
 	}
 }
 
-func (s *Syncer) runCycle(ctx context.Context) {
-	summary, err := s.SyncOnce(ctx)
+func (c Config) withRemote(remote RemoteConfig) (Config, error) {
+	next := c
+	if remote.IntervalSeconds != 0 {
+		if remote.IntervalSeconds < 10 || remote.IntervalSeconds > 86400 {
+			return Config{}, fmt.Errorf("infra sync: interval_seconds must be between 10 and 86400")
+		}
+		next.Interval = time.Duration(remote.IntervalSeconds) * time.Second
+	}
+	if strings.TrimSpace(remote.DeviceModel) != "" {
+		next.DeviceModel = strings.TrimSpace(remote.DeviceModel)
+	}
+	if strings.TrimSpace(remote.K8sClusterModel) != "" {
+		next.K8sClusterModel = strings.TrimSpace(remote.K8sClusterModel)
+	}
+	if strings.TrimSpace(remote.K8sNodeModel) != "" {
+		next.K8sNodeModel = strings.TrimSpace(remote.K8sNodeModel)
+	}
+	next.DryRun = remote.DryRun
+	if err := validateConfig(next); err != nil {
+		return Config{}, err
+	}
+	return next, nil
+}
+
+func (s *Syncer) runCycle(ctx context.Context, cfg Config) {
+	summary, err := s.syncOnce(ctx, cfg)
 	if err != nil {
 		if ctx.Err() != nil {
 			return
@@ -241,6 +302,193 @@ func (s *Syncer) runCycle(ctx context.Context) {
 		return
 	}
 	s.log.Info("infra sync cycle completed", slog.Any("summary", summary))
+}
+
+// processPendingRequests claims and applies up to limit manual sync requests.
+func (s *Syncer) processPendingRequests(ctx context.Context, cfg Config, limit int) {
+	connectorID := connectorInstanceID()
+	for i := 0; i < limit; i++ {
+		if ctx.Err() != nil {
+			return
+		}
+		req, err := s.client.ClaimSyncRequest(ctx, connectorID)
+		if err != nil {
+			if ctx.Err() == nil {
+				s.log.Warn("infra sync claim failed", slog.Any("err", err))
+			}
+			return
+		}
+		if req == nil {
+			return
+		}
+		s.handleManualRequest(ctx, cfg, connectorID, req)
+	}
+}
+
+func connectorInstanceID() string {
+	if host, err := os.Hostname(); err == nil && strings.TrimSpace(host) != "" {
+		id := strings.TrimSpace(host)
+		if len(id) > 128 {
+			id = id[:128]
+		}
+		return id
+	}
+	return "infra-connector"
+}
+
+// ProcessNextRequest is exported for tests and one-shot tooling. It claims and
+// executes at most one manual request and reports whether a request ran.
+func (s *Syncer) ProcessNextRequest(ctx context.Context, cfg Config) (bool, error) {
+	connectorID := connectorInstanceID()
+	req, err := s.client.ClaimSyncRequest(ctx, connectorID)
+	if err != nil {
+		return false, err
+	}
+	if req == nil {
+		return false, nil
+	}
+	s.handleManualRequest(ctx, cfg, connectorID, req)
+	return true, nil
+}
+
+func (s *Syncer) handleManualRequest(ctx context.Context, cfg Config, connectorID string, req *SyncRequest) {
+	status := "failed"
+	message := ""
+	batchID := ""
+	sourceRevision := ""
+	var ciID *uint64
+	complete := func() {
+		result := RequestResult{
+			ConnectorID: connectorID, Status: status, Message: message,
+			BatchID: batchID, CIID: ciID,
+		}
+		if err := s.client.CompleteSyncRequest(ctx, req.ID, result); err != nil && ctx.Err() == nil {
+			s.log.Error("infra sync manual result report failed",
+				slog.Uint64("request_id", req.ID), slog.Any("err", err))
+		}
+	}
+
+	var (
+		model string
+		fetch func(context.Context) (Snapshot, error)
+	)
+	switch req.TargetType {
+	case EntityDevice:
+		model, fetch = cfg.DeviceModel, s.client.SnapshotDevices
+	case EntityK8sCluster:
+		model, fetch = cfg.K8sClusterModel, s.client.SnapshotK8sClusters
+	case EntityK8sNode:
+		model, fetch = cfg.K8sNodeModel, s.client.SnapshotK8sNodes
+	default:
+		status, message = "rejected", "unsupported target_type"
+		complete()
+		return
+	}
+	snap, err := fetch(ctx)
+	if err != nil {
+		message = "fetch snapshot: " + err.Error()
+		complete()
+		return
+	}
+	var found *SnapshotItem
+	for i := range snap.Items {
+		if snap.Items[i].SourceID == req.SourceID {
+			item := snap.Items[i]
+			found = &item
+			break
+		}
+	}
+	if found == nil {
+		status, message = "rejected", "entity_not_found"
+		complete()
+		return
+	}
+	if found.Deleted {
+		status, message = "rejected", "entity_deleted"
+		complete()
+		return
+	}
+	items, skippedDeleted, skippedInvalid := buildBatchItems(cfg, req.TargetType, model, []SnapshotItem{*found})
+	if len(items) != 1 {
+		status, message = "rejected", "item_invalid"
+		if skippedDeleted > 0 || skippedInvalid > 0 {
+			message = fmt.Sprintf("item_invalid (deleted=%d invalid=%d)", skippedDeleted, skippedInvalid)
+		}
+		complete()
+		return
+	}
+	observedAt := snap.SnapshotAt.UTC()
+	if observedAt.IsZero() {
+		message = "snapshot has no snapshot_at"
+		complete()
+		return
+	}
+	sourceRevision, batchID, err = buildManualBatchIdentity(cfg.SourceSystem, req.TargetType, req.ID, observedAt, items)
+	if err != nil {
+		message = err.Error()
+		complete()
+		return
+	}
+	result, err := s.client.ApplyProjectionBatch(ctx, BatchRequest{
+		BatchID: batchID, SourceSystem: cfg.SourceSystem, SourceRevision: sourceRevision,
+		ObservedAt: observedAt, DryRun: cfg.DryRun, Items: items,
+	})
+	if err != nil {
+		message = "apply projection: " + err.Error()
+		complete()
+		return
+	}
+	if result == nil || len(result.Items) == 0 {
+		message = "cmdb returned no item result"
+		complete()
+		return
+	}
+	itemRes := result.Items[0]
+	if itemRes.CIID != nil && *itemRes.CIID > 0 {
+		id := uint64(*itemRes.CIID)
+		ciID = &id
+	}
+	message = itemRes.Reason
+	if message == "" {
+		message = itemRes.Status
+	}
+	if cfg.DryRun {
+		message = "dry-run: " + message
+	}
+	switch itemRes.Status {
+	case "applied", "unchanged":
+		if cfg.DryRun {
+			status = "dry_run"
+		} else {
+			status = "succeeded"
+		}
+	case "conflict":
+		status = "conflict"
+	case "rejected":
+		status = "rejected"
+	default:
+		status = "failed"
+	}
+	complete()
+	s.log.Info("infra sync manual request processed",
+		slog.Uint64("request_id", req.ID),
+		slog.String("entity", req.TargetType),
+		slog.String("status", status),
+		slog.String("batch_id", batchID),
+		slog.Bool("dry_run", cfg.DryRun))
+}
+
+func buildManualBatchIdentity(sourceSystem, entityType string, requestID uint64, observedAt time.Time, items []BatchItem) (string, string, error) {
+	revision, _, err := buildBatchIdentity(sourceSystem, entityType, 0, observedAt, items)
+	if err != nil {
+		return "", "", err
+	}
+	batchID := fmt.Sprintf("%s-%s-manual-%d-%s", sourceSystem, entityType, requestID, revision[:16])
+	if len(batchID) > maxBatchIDLen {
+		sum := sha256.Sum256([]byte(batchID))
+		batchID = fmt.Sprintf("manual-%d-%s", requestID, hex.EncodeToString(sum[:24]))
+	}
+	return revision, batchID, nil
 }
 
 // allowedValueFields is the static-field whitelist per entity type. Runtime

@@ -85,7 +85,11 @@ func run() (runErr error) {
 
 	settings := bootstrapSettings(rootCtx, cfg, log, storage)
 	models := bootstrapModels(rootCtx, cfg, log, reg, settings)
-	devices := bootstrapDevices(rootCtx, cfg, log, storage, iam, settings)
+	// Read-only CMDB tools must be registered before bootstrapRuntime and the
+	// inventory bridge call BuildBaseTools. An unconfigured URL leaves the
+	// tools out of the bag. See ADR-037.
+	cmdbClient := newCMDBClient(cfg, iam.signer, log)
+	devices := bootstrapDevices(rootCtx, cfg, log, storage, iam, settings, cmdbClient)
 	alerts := bootstrapAlerts(rootCtx, cfg, log, storage)
 	telemetry, err := bootstrapTelemetry(rootCtx, cfg, log, storage, settings, models, devices, alerts)
 	if err != nil {
@@ -96,10 +100,6 @@ func run() (runErr error) {
 		return err
 	}
 	aiops := bootstrapAIOps(cfg, log, notifyRouter, storage, settings, models, devices, alerts, telemetry, tunnel)
-	// Read-only CMDB tools must be registered before bootstrapRuntime and the
-	// inventory bridge call BuildBaseTools. An unconfigured URL leaves the
-	// tools out of the bag. See ADR-037.
-	cmdbClient := newCMDBClient(cfg, iam.signer, log)
 	aiops.toolsReg.SetCMDB(cmdbClient)
 	federation := bootstrapFederation(log, storage, iam, cmdbClient)
 	alertBinding := bootstrapAlertBinding(log, storage, cfg, telemetry.promQueryClient, federation.uc)

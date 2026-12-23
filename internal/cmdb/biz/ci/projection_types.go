@@ -185,4 +185,31 @@ type ProjectionRepo interface {
 	// item_key) outcome is returned as-is. Dry-run computes the preview without
 	// writing any table and ignores previously recorded ledger outcomes.
 	ApplyProjectedItem(ctx context.Context, in ProjectedItemWrite) (*ProjectionItemResult, error)
+
+	// QueryProjectionStatuses returns the external identity and latest ledger
+	// outcome for each requested source entity. Unknown entities return a
+	// "never" state.
+	QueryProjectionStatuses(ctx context.Context, sourceSystem string, items []ProjectionStatusQuery) ([]ProjectionStatus, error)
+}
+
+// ProjectionStatusQuery identifies one external identity to inspect.
+type ProjectionStatusQuery struct {
+	EntityType string `json:"entity_type"`
+	SourceID   string `json:"source_id"`
+}
+
+// ProjectionStatus is the CMDB-side state of one external identity. State is
+// the user-facing summary (synced, conflict, rejected, never, suppressed,
+// retired, ...).
+type ProjectionStatus struct {
+	EntityType    string     `json:"entity_type"`
+	SourceID      string     `json:"source_id"`
+	State         string     `json:"state"`
+	CIID          *model.ID  `json:"ci_id"`
+	Reason        string     `json:"reason"`
+	BatchID       string     `json:"batch_id"`
+	IdentityState string     `json:"identity_state"`
+	ObservedAt    *time.Time `json:"observed_at"`
+	LastSeenAt    *time.Time `json:"last_seen_at"`
+	ProjectedAt   *time.Time `json:"projected_at"`
 }

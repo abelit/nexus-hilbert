@@ -1,4 +1,5 @@
 import { request } from './client';
+import type { CMDBStatus } from './infraSync';
 
 export type DeviceRole = 'host' | 'discovered';
 
@@ -33,6 +34,7 @@ export type Device = {
   // device. Null until topology.Migrate's backfill has run.
   node_id?: number | null;
   current_edge_id?: number | null;
+  cmdb_sync?: CMDBStatus;
 };
 
 export type DeviceEdgeLink = {
@@ -132,6 +134,7 @@ export type NetworkDeviceDetail = {
   source_data?: Record<string, string>;
   interfaces?: NetworkInterface[];
   links?: NetworkLink[];
+  cmdb_sync?: CMDBStatus;
 };
 
 export function listNetworkCandidates(params?: { status?: string }) {

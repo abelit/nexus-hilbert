@@ -21,6 +21,10 @@ const (
 	clustersSnapshotPath  = "/api/v1/infra-sync/v1/k8s/clusters"
 	nodesSnapshotPath     = "/api/v1/infra-sync/v1/k8s/nodes"
 	projectionBatchesPath = "/api/v1/cmdb/projection/v1/batches"
+
+	syncConfigPath     = "/api/v1/infra-sync/v1/config"
+	claimRequestPath   = "/api/v1/infra-sync/v1/requests/claim"
+	completeRequestFmt = "/api/v1/infra-sync/v1/requests/%d/result"
 )
 
 const (
@@ -107,6 +111,35 @@ type BatchResult struct {
 	DryRun         bool              `json:"dry_run"`
 	Items          []BatchItemResult `json:"items"`
 	Counts         BatchCounts       `json:"counts"`
+}
+
+// RemoteConfig is the admin-editable configuration returned by the manager.
+// Zero values mean "not supplied" and keep the connector's startup config.
+type RemoteConfig struct {
+	Enabled         bool   `json:"enabled"`
+	IntervalSeconds int    `json:"interval_seconds"`
+	DryRun          bool   `json:"dry_run"`
+	DeviceModel     string `json:"device_model"`
+	K8sClusterModel string `json:"k8s_cluster_model"`
+	K8sNodeModel    string `json:"k8s_node_model"`
+}
+
+// SyncRequest is one claimed manual sync request.
+type SyncRequest struct {
+	ID         uint64 `json:"id"`
+	TargetType string `json:"target_type"`
+	TargetID   uint64 `json:"target_id"`
+	SourceID   string `json:"source_id"`
+	TargetName string `json:"target_name"`
+}
+
+// RequestResult reports the terminal outcome of a manual request.
+type RequestResult struct {
+	ConnectorID string  `json:"connector_id"`
+	Status      string  `json:"status"`
+	Message     string  `json:"message"`
+	BatchID     string  `json:"batch_id,omitempty"`
+	CIID        *uint64 `json:"ci_id,omitempty"`
 }
 
 type exchangeRequest struct {
@@ -451,4 +484,56 @@ func statusError(op string, status int, snippet string) error {
 		return fmt.Errorf("%s: unexpected status %d", op, status)
 	}
 	return fmt.Errorf("%s: unexpected status %d: %s", op, status, snippet)
+}
+
+// FetchConfig reads the admin-editable sync configuration from the manager.
+func (c *Client) FetchConfig(ctx context.Context) (RemoteConfig, error) {
+	body, err := c.doAuthed(ctx, http.MethodGet, c.managerURL+syncConfigPath, nil, "infra sync config")
+	if err != nil {
+		return RemoteConfig{}, err
+	}
+	var cfg RemoteConfig
+	if err := json.Unmarshal(body, &cfg); err != nil {
+		return RemoteConfig{}, fmt.Errorf("infra sync config: decode response: %w", err)
+	}
+	return cfg, nil
+}
+
+// ClaimSyncRequest asks the manager for the next pending manual request. It
+// returns (nil, nil) when no request is pending.
+func (c *Client) ClaimSyncRequest(ctx context.Context, connectorID string) (*SyncRequest, error) {
+	payload, err := json.Marshal(struct {
+		ConnectorID string `json:"connector_id"`
+	}{ConnectorID: connectorID})
+	if err != nil {
+		return nil, fmt.Errorf("infra sync claim: encode request: %w", err)
+	}
+	body, err := c.doAuthed(ctx, http.MethodPost, c.managerURL+claimRequestPath, payload, "infra sync claim")
+	if err != nil {
+		return nil, err
+	}
+	if len(bytes.TrimSpace(body)) == 0 {
+		return nil, nil
+	}
+	var req SyncRequest
+	if err := json.Unmarshal(body, &req); err != nil {
+		return nil, fmt.Errorf("infra sync claim: decode response: %w", err)
+	}
+	if req.ID == 0 || req.TargetType == "" || req.SourceID == "" {
+		return nil, fmt.Errorf("infra sync claim: incomplete request")
+	}
+	return &req, nil
+}
+
+// CompleteSyncRequest reports a claimed request's terminal result.
+func (c *Client) CompleteSyncRequest(ctx context.Context, id uint64, result RequestResult) error {
+	payload, err := json.Marshal(result)
+	if err != nil {
+		return fmt.Errorf("infra sync result: encode request: %w", err)
+	}
+	endpoint := fmt.Sprintf(c.managerURL+completeRequestFmt, id)
+	if _, err := c.doAuthed(ctx, http.MethodPost, endpoint, payload, "infra sync result"); err != nil {
+		return err
+	}
+	return nil
 }

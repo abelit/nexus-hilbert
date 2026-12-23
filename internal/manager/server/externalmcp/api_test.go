@@ -15,12 +15,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/go-chi/chi/v5"
 	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
 	"github.com/abelit/nexus-hilbert/internal/pkg/apiscope"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
 	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
+	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -205,6 +205,11 @@ func TestAPICatalogAccountsForEveryStaticRoute(t *testing.T) {
 		if op.Service == apiscope.ServiceCMDB {
 			// CMDB entries are catalogued for the CMDB process, not exposed as
 			// manager external MCP tools.
+			continue
+		}
+		if !slices.Contains(integrationauth.Scopes(), op.Scope) {
+			// API-only machine operations (for example connector claim/result)
+			// are not part of the external MCP scope contract.
 			continue
 		}
 		t.Run(op.ID, func(t *testing.T) {

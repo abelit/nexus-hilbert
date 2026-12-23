@@ -15,8 +15,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/go-chi/chi/v5"
-	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/abelit/nexus-hilbert/internal/compat/minmax"
 	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/externalmcp"
 	service "github.com/abelit/nexus-hilbert/internal/manager/service/externalmcp"
@@ -24,6 +22,8 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
 	"github.com/abelit/nexus-hilbert/internal/pkg/secretbox"
+	"github.com/go-chi/chi/v5"
+	"github.com/google/jsonschema-go/jsonschema"
 )
 
 // New HTTP routes stay private until their scope, transport and effects are reviewed.
@@ -79,7 +79,13 @@ func APITools(router chi.Router, writesEnabled bool) ([]biz.Tool, error) {
 		if !routes[op.Method+" "+op.Path] || (op.mutation() && !writesEnabled) {
 			continue
 		}
-		if _, exists := ops[op.ID]; exists || !slices.Contains(integrationauth.Scopes(), op.Scope) {
+		// Manager machine-only operations (for example connector request
+		// claim/result) live in the API audience scope set, not the external
+		// MCP contract. They stay console/machine-JWT only.
+		if !slices.Contains(integrationauth.Scopes(), op.Scope) {
+			continue
+		}
+		if _, exists := ops[op.ID]; exists {
 			return nil, fmt.Errorf("invalid external API operation %s", op.ID)
 		}
 		var err error

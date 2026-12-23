@@ -39,6 +39,7 @@ const RESOURCE_LABELS: Record<string, [string, string]> = {
   iam: ['用户与组织', 'Users and organizations'],
   im: ['即时通信', 'Messaging'],
   integrations: ['集成配置', 'Integrations'],
+  'infra-sync': ['基础设施同步', 'Infrastructure sync'],
   k8s: ['Kubernetes', 'Kubernetes'],
   knowledge: ['知识与代码库', 'Knowledge and source'],
   logs: ['日志', 'Logs'],

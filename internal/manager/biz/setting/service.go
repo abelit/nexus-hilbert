@@ -235,6 +235,8 @@ func validateSetting(category, key, value string) error {
 		return validateEdgeSetting(key, value)
 	case model.CategoryUpgrade:
 		return validateUpgradeSetting(key, value)
+	case model.CategoryInfraSync:
+		return validateInfraSyncSetting(key, value)
 	default:
 		return nil
 	}
@@ -470,4 +472,37 @@ func maskValue(v string, sensitive bool) string {
 		return strings.Repeat("*", len(v))
 	}
 	return v[:4] + "***" + v[len(v)-4:]
+}
+
+// validateInfraSyncSetting guards the Settings → Infrastructure sync form.
+// The connector treats a missing row as "use env/defaults", so an explicit
+// empty model mapping is rejected while invalid booleans/intervals fail loudly.
+func validateInfraSyncSetting(key, value string) error {
+	switch key {
+	case model.KeyInfraSyncEnabled, model.KeyInfraSyncDryRun:
+		if value != "true" && value != "false" {
+			return fmt.Errorf("%w: %s must be true or false", errs.ErrInvalid, key)
+		}
+		return nil
+	case model.KeyInfraSyncIntervalSeconds:
+		n, err := strconv.Atoi(strings.TrimSpace(value))
+		if err != nil || n < 10 || n > 86400 {
+			return fmt.Errorf("%w: %s must be an integer between 10 and 86400", errs.ErrInvalid, key)
+		}
+		return nil
+	case model.KeyInfraSyncDeviceModel, model.KeyInfraSyncK8sClusterModel, model.KeyInfraSyncK8sNodeModel:
+		value = strings.TrimSpace(value)
+		if value == "" || len(value) > 64 {
+			return fmt.Errorf("%w: %s must be 1-64 characters", errs.ErrInvalid, key)
+		}
+		for _, r := range value {
+			if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' {
+				continue
+			}
+			return fmt.Errorf("%w: %s must contain only letters, digits, underscores or hyphens", errs.ErrInvalid, key)
+		}
+		return nil
+	default:
+		return fmt.Errorf("%w: unsupported infra_sync setting %q", errs.ErrInvalid, key)
+	}
 }

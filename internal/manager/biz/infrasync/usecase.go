@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"strconv"
+	"strings"
 	"time"
 
 	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
@@ -145,7 +146,7 @@ func (u *Usecase) SnapshotDevices(ctx context.Context, cursor uint64, limit int)
 			values["environment"] = *rec.Environment
 		}
 		items = append(items, SnapshotItem{
-			SourceID:   deviceSourceID(rec.Fingerprint),
+			SourceID:   DeviceSourceID(rec.Fingerprint),
 			Revision:   revision(observed),
 			ObservedAt: observed,
 			Deleted:    rec.Deleted,
@@ -211,7 +212,7 @@ func (u *Usecase) SnapshotK8sNodes(ctx context.Context, cursor uint64, limit int
 	for _, rec := range records {
 		observed := rec.UpdatedAt.UTC()
 		items = append(items, SnapshotItem{
-			SourceID:   rec.ClusterUID + "/" + rec.NodeUID,
+			SourceID:   K8sNodeSourceID(rec.ClusterUID, rec.NodeUID),
 			Revision:   revision(observed),
 			ObservedAt: observed,
 			Values: map[string]any{
@@ -271,7 +272,9 @@ func recordID[T interface {
 	}
 }
 
-func deviceSourceID(fingerprint string) string {
+// DeviceSourceID derives the stable manager source identifier for a device
+// fingerprint. The same derivation is used by snapshots and manual requests.
+func DeviceSourceID(fingerprint string) string {
 	sum := sha256.Sum256([]byte("device:" + fingerprint))
 	return hex.EncodeToString(sum[:])
 }
@@ -291,4 +294,17 @@ func deletedAt(deleted bool, at *time.Time) *time.Time {
 	}
 	utc := at.UTC()
 	return &utc
+}
+
+// K8sClusterSourceID is the source identifier of a Kubernetes cluster (its UID).
+func K8sClusterSourceID(uid string) string { return uid }
+
+// K8sNodeSourceID is the source identifier of a Kubernetes node. It returns
+// an empty string when either identifier is missing so callers never query
+// CMDB for a placeholder source identity.
+func K8sNodeSourceID(clusterUID, nodeUID string) string {
+	if strings.TrimSpace(clusterUID) == "" || strings.TrimSpace(nodeUID) == "" {
+		return ""
+	}
+	return clusterUID + "/" + nodeUID
 }

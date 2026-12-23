@@ -31,13 +31,27 @@ type Service interface {
 	SnapshotK8sNodes(ctx context.Context, cursor uint64, limit int) (*infrasyncbiz.SnapshotPage, error)
 }
 
-// Handler serves /v1/infra-sync/v1/*.
+// Handler serves /v1/infra-sync/v1/* and the human-facing control routes.
 type Handler struct {
-	svc Service
+	svc            Service
+	config         ConfigService
+	requests       RequestService
+	modelReadiness func(context.Context, []string) (map[string]bool, error)
 }
 
 // NewHandler builds the handler around the snapshot service.
 func NewHandler(svc Service) *Handler { return &Handler{svc: svc} }
+
+// SetControl wires the admin settings and manual request services.
+func (h *Handler) SetControl(config ConfigService, requests RequestService) {
+	h.config = config
+	h.requests = requests
+}
+
+// SetModelReadiness wires an optional CMDB model checker for the settings UI.
+func (h *Handler) SetModelReadiness(fn func(context.Context, []string) (map[string]bool, error)) {
+	h.modelReadiness = fn
+}
 
 // RegisterProtected attaches the snapshot routes on the protected router.
 //
@@ -50,6 +64,13 @@ func (h *Handler) RegisterProtected(r chi.Router) {
 	r.Get("/v1/infra-sync/v1/devices", h.snapshotDevices)
 	r.Get("/v1/infra-sync/v1/k8s/clusters", h.snapshotK8sClusters)
 	r.Get("/v1/infra-sync/v1/k8s/nodes", h.snapshotK8sNodes)
+	r.Get("/v1/infra-sync/v1/config", h.machineConfig)
+	r.Post("/v1/infra-sync/v1/requests/claim", h.claimRequest)
+	r.Post("/v1/infra-sync/v1/requests/{id}/result", h.completeRequest)
+
+	r.Get("/v1/infra-sync/settings", h.getSettings)
+	r.Put("/v1/infra-sync/settings", h.updateSettings)
+	r.Post("/v1/infra-sync/requests", h.createRequest)
 }
 
 type snapshotFunc func(context.Context, uint64, int) (*infrasyncbiz.SnapshotPage, error)

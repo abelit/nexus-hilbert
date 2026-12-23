@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { Modal } from '@/components/Modal';
 import { Button, Card, Chip, EmptyState, PageHeader, PaginationFooter } from '@/components/ui';
+import { CMDBStatusActions, CMDBStatusChip } from '@/components/CMDBStatus';
 import type { IconType } from '@/lib/icon';
 import { ApiError } from '@/api/client';
 import { createSession } from '@/api/chat';
@@ -233,6 +234,7 @@ export default function KubernetesPage() {
                         <div className="mt-0.5 max-w-[360px] truncate font-mono text-[11px] text-zinc-500">
                           {cluster.uid || `cluster-${cluster.id}`}
                         </div>
+                        <CMDBStatusChip dense status={cluster.cmdb_sync} className="mt-1" />
                       </td>
                       <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-zinc-400">
                         {cluster.version || '—'}
@@ -917,6 +919,15 @@ export function KubernetesClusterDetailPage({ kubernetesClusterID }: { kubernete
           subtitle={subtitle}
           actions={
             <>
+              {cluster && (
+                <CMDBStatusActions
+                  status={cluster.cmdb_sync}
+                  targetType="k8s_cluster"
+                  targetId={cluster.id}
+                  entityLabel={cluster.name}
+                  canSync={isAdmin}
+                />
+              )}
               <TopologyLinkButton />
               {clusterNode && <ClusterEnvironment cluster={clusterNode} onSaved={() => { void getNode(clusterNode.id).then(setClusterNode).catch((e: Error) => setError(e.message)); }} />}
               <Button onClick={() => refresh({ silent: true })} disabled={loading || refreshing}>
@@ -1081,6 +1092,7 @@ export function KubernetesClusterDetailPage({ kubernetesClusterID }: { kubernete
                       filtered={activeTabFilterActive}
                       emptyHint={resourceFilterHint}
                       edgeVersionsByID={edgeVersionsByID}
+                      canSync={isAdmin}
                       onClearFilters={clearResourceFilters}
                       onPageChange={updateResourcePage}
                       actions={{
@@ -3010,6 +3022,7 @@ function NodesTable({
   filtered,
   emptyHint,
   edgeVersionsByID,
+  canSync,
   onClearFilters,
   onPageChange,
   actions,
@@ -3022,6 +3035,7 @@ function NodesTable({
   filtered?: boolean;
   emptyHint?: string;
   edgeVersionsByID: Record<number, string>;
+  canSync?: boolean;
   onClearFilters?: () => void;
   onPageChange(page: number): void;
   actions?: ResourceRowActionHandlers;
@@ -3064,6 +3078,15 @@ function NodesTable({
               <td className="px-4 py-2.5">
                 <div className="font-medium text-zinc-100">{item.node_name}</div>
                 <div className="mt-0.5 max-w-[360px] truncate font-mono text-[11px] text-zinc-500">{item.node_uid}</div>
+                <CMDBStatusActions
+                  compact
+                  status={item.cmdb_sync}
+                  targetType="k8s_node"
+                  targetId={item.id}
+                  entityLabel={item.node_name}
+                  canSync={Boolean(canSync)}
+                  className="mt-1"
+                />
               </td>
               <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-zinc-400">
                 {item.device_id ? `#${item.device_id}` : '—'}

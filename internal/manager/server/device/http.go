@@ -19,6 +19,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
+	infrasyncbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/infrasync"
 	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
@@ -31,11 +32,16 @@ const roleAdmin = "admin"
 
 // Handler exposes /v1/devices.
 type Handler struct {
-	uc *devicebiz.Usecase
+	uc         *devicebiz.Usecase
+	syncStatus *infrasyncbiz.StatusService
 }
 
 // NewHandler builds the handler around a device biz Usecase.
 func NewHandler(uc *devicebiz.Usecase) *Handler { return &Handler{uc: uc} }
+
+// SetInfraSyncStatus wires the CMDB sync status reader used to enrich device
+// responses. Nil disables enrichment.
+func (h *Handler) SetInfraSyncStatus(svc *infrasyncbiz.StatusService) { h.syncStatus = svc }
 
 // Register attaches the device routes on r.
 //
@@ -120,8 +126,9 @@ type deviceItem struct {
 	// the SPA's device-detail Topology tab resolve neighbours without
 	// a separate /v1/topology lookup. Nullable until topology.Migrate
 	// has run its backfill for this row.
-	NodeID        *uint64 `json:"node_id,omitempty"`
-	CurrentEdgeID *uint64 `json:"current_edge_id,omitempty"`
+	NodeID        *uint64                  `json:"node_id,omitempty"`
+	CurrentEdgeID *uint64                  `json:"current_edge_id,omitempty"`
+	CMDBStatus    *infrasyncbiz.SyncStatus `json:"cmdb_sync,omitempty"`
 }
 
 type listResp struct {
@@ -167,35 +174,36 @@ type networkCandidateItem struct {
 }
 
 type networkDeviceDetailItem struct {
-	PollScannerHostDeviceID uint64          `json:"poll_scanner_host_device_id,omitempty"`
-	DeviceID                uint64          `json:"device_id"`
-	DeviceKind              string          `json:"device_kind"`
-	Vendor                  string          `json:"vendor,omitempty"`
-	Model                   string          `json:"model,omitempty"`
-	SerialNumber            string          `json:"serial_number,omitempty"`
-	ManagementAddress       string          `json:"management_address,omitempty"`
-	SysName                 string          `json:"sys_name,omitempty"`
-	SysDescription          string          `json:"sys_description,omitempty"`
-	SNMPEngineID            string          `json:"snmp_engine_id,omitempty"`
-	LLDPChassisID           string          `json:"lldp_chassis_id,omitempty"`
-	BridgeBaseMAC           string          `json:"bridge_base_mac,omitempty"`
-	ReachabilityStatus      string          `json:"reachability_status"`
-	LastReachableAt         *time.Time      `json:"last_reachable_at,omitempty"`
-	PollEnabled             bool            `json:"poll_enabled"`
-	PollIntervalSeconds     uint32          `json:"poll_interval_seconds,omitempty"`
-	PollCredentialName      string          `json:"poll_credential_name,omitempty"`
-	PollPort                uint16          `json:"poll_port,omitempty"`
-	LastPollAt              *time.Time      `json:"last_poll_at,omitempty"`
-	LastPollError           string          `json:"last_poll_error,omitempty"`
-	DiscoverySource         string          `json:"discovery_source,omitempty"`
-	ScannerEdgeID           uint64          `json:"scanner_edge_id,omitempty"`
-	ScannerEdgeName         string          `json:"scanner_edge_name,omitempty"`
-	ScannerHostID           *uint64         `json:"scanner_host_device_id,omitempty"`
-	ScannerHostName         string          `json:"scanner_host_name,omitempty"`
-	LastObservedAt          *time.Time      `json:"last_observed_at,omitempty"`
-	SourceData              json.RawMessage `json:"source_data,omitempty"`
-	Interfaces              json.RawMessage `json:"interfaces,omitempty"`
-	Links                   json.RawMessage `json:"links,omitempty"`
+	PollScannerHostDeviceID uint64                   `json:"poll_scanner_host_device_id,omitempty"`
+	DeviceID                uint64                   `json:"device_id"`
+	DeviceKind              string                   `json:"device_kind"`
+	Vendor                  string                   `json:"vendor,omitempty"`
+	Model                   string                   `json:"model,omitempty"`
+	SerialNumber            string                   `json:"serial_number,omitempty"`
+	ManagementAddress       string                   `json:"management_address,omitempty"`
+	SysName                 string                   `json:"sys_name,omitempty"`
+	SysDescription          string                   `json:"sys_description,omitempty"`
+	SNMPEngineID            string                   `json:"snmp_engine_id,omitempty"`
+	LLDPChassisID           string                   `json:"lldp_chassis_id,omitempty"`
+	BridgeBaseMAC           string                   `json:"bridge_base_mac,omitempty"`
+	ReachabilityStatus      string                   `json:"reachability_status"`
+	LastReachableAt         *time.Time               `json:"last_reachable_at,omitempty"`
+	PollEnabled             bool                     `json:"poll_enabled"`
+	PollIntervalSeconds     uint32                   `json:"poll_interval_seconds,omitempty"`
+	PollCredentialName      string                   `json:"poll_credential_name,omitempty"`
+	PollPort                uint16                   `json:"poll_port,omitempty"`
+	LastPollAt              *time.Time               `json:"last_poll_at,omitempty"`
+	LastPollError           string                   `json:"last_poll_error,omitempty"`
+	DiscoverySource         string                   `json:"discovery_source,omitempty"`
+	ScannerEdgeID           uint64                   `json:"scanner_edge_id,omitempty"`
+	ScannerEdgeName         string                   `json:"scanner_edge_name,omitempty"`
+	ScannerHostID           *uint64                  `json:"scanner_host_device_id,omitempty"`
+	ScannerHostName         string                   `json:"scanner_host_name,omitempty"`
+	LastObservedAt          *time.Time               `json:"last_observed_at,omitempty"`
+	SourceData              json.RawMessage          `json:"source_data,omitempty"`
+	Interfaces              json.RawMessage          `json:"interfaces,omitempty"`
+	Links                   json.RawMessage          `json:"links,omitempty"`
+	CMDBStatus              *infrasyncbiz.SyncStatus `json:"cmdb_sync,omitempty"`
 }
 
 // --- handlers ---
@@ -270,6 +278,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, item)
 	}
+	h.attachSyncStatuses(r.Context(), rows, out)
 	writeJSON(w, http.StatusOK, listResp{Items: out, Total: len(out)})
 }
 
@@ -293,6 +302,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	h.attachOneSyncStatus(r.Context(), d, &item)
 	writeJSON(w, http.StatusOK, item)
 }
 
@@ -410,7 +420,15 @@ func (h *Handler) getNetworkDevice(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, networkDeviceDetailToItem(detail))
+	item := networkDeviceDetailToItem(detail)
+	if h.syncStatus != nil {
+		if device, err := h.uc.Get(r.Context(), id); err == nil {
+			if st := h.deviceSyncStatus(r.Context(), device); st != nil {
+				item.CMDBStatus = st
+			}
+		}
+	}
+	writeJSON(w, http.StatusOK, item)
 }
 
 // configureNetworkPolling saves SNMP settings; admin only, secrets are vault references.
@@ -582,6 +600,43 @@ func devToItem(d *devicemodel.Device) deviceItem {
 		NodeID:         d.NodeID,
 		CurrentEdgeID:  d.CurrentEdgeID,
 	}
+}
+
+func (h *Handler) attachSyncStatuses(ctx context.Context, rows []*devicemodel.Device, items []deviceItem) {
+	if h.syncStatus == nil || len(rows) == 0 {
+		return
+	}
+	targets := make([]infrasyncbiz.Target, len(rows))
+	for i, d := range rows {
+		targets[i] = infrasyncbiz.Target{ID: d.ID, SourceID: infrasyncbiz.DeviceSourceID(d.Fingerprint)}
+	}
+	statuses := h.syncStatus.ForTargets(ctx, infrasyncbiz.EntityDevice, targets)
+	for i := range items {
+		if st, ok := statuses[items[i].ID]; ok {
+			copy := st
+			items[i].CMDBStatus = &copy
+		}
+	}
+}
+
+func (h *Handler) attachOneSyncStatus(ctx context.Context, d *devicemodel.Device, item *deviceItem) {
+	if item != nil {
+		item.CMDBStatus = h.deviceSyncStatus(ctx, d)
+	}
+}
+
+func (h *Handler) deviceSyncStatus(ctx context.Context, d *devicemodel.Device) *infrasyncbiz.SyncStatus {
+	if h.syncStatus == nil || d == nil {
+		return nil
+	}
+	statuses := h.syncStatus.ForTargets(ctx, infrasyncbiz.EntityDevice, []infrasyncbiz.Target{{
+		ID: d.ID, SourceID: infrasyncbiz.DeviceSourceID(d.Fingerprint),
+	}})
+	st, ok := statuses[d.ID]
+	if !ok {
+		return nil
+	}
+	return &st
 }
 
 // itemForDevice preserves Device.Online as the Host Edge presence signal and

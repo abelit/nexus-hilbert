@@ -1,6 +1,7 @@
 import { useAssistantPage } from '@/lib/assistantPage';
 import { NetworkSNMPModal } from '@/components/NetworkSNMPModal';
 import { DeviceEnvironment } from '@/components/DeviceEnvironment';
+import { CMDBStatusActions } from '@/components/CMDBStatus';
 import { Card, Label, Input, Textarea, Slider } from '@/components/ui';
 import { Hint } from '@/components/ui/Tooltip';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
@@ -237,6 +238,31 @@ export default function EdgeDetailPage() {
 
   const isNetworkDevice = device?.os === 'network';
 
+  const refreshDeviceSync = useCallback(async () => {
+    if (!device?.id) return;
+    try {
+      const next = await getDevice(device.id);
+      setDevice(next);
+    } catch {
+      // Keep the currently rendered device while a transient refresh fails.
+    }
+    if (isNetworkDevice) {
+      try {
+        const nextDetail = await getNetworkDeviceDetail(device.id);
+        setNetworkDetail(nextDetail);
+      } catch {
+        // Keep the currently rendered network profile while refresh fails.
+      }
+    }
+  }, [device?.id, isNetworkDevice]);
+
+  const syncPending =
+    device?.cmdb_sync?.state === 'pending' ||
+    device?.cmdb_sync?.state === 'syncing' ||
+    networkDetail?.cmdb_sync?.state === 'pending' ||
+    networkDetail?.cmdb_sync?.state === 'syncing';
+  usePoll(refreshDeviceSync, 3000, syncPending);
+
   useEffect(() => {
     if (!isNetworkDevice || !device?.id) {
       setNetworkDetail(null);
@@ -377,13 +403,14 @@ export default function EdgeDetailPage() {
         error={networkDetailErr ?? edgeErr}
         deviceID={deviceID}
         onBack={() => navigate('/devices')}
+        onSyncRequested={() => void refreshDeviceSync()}
       />
     );
   }
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="contents"><main className="anim-fade flex flex-1 flex-col overflow-hidden">
-        <header className="app-header flex items-center justify-between border-b border-zinc-800 px-6 py-4">
+        <header className="app-header flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 px-6 py-4">
           <div className="flex min-w-0 items-center gap-3">
             <Button variant="subtle" size="sm"
               type="button"
@@ -407,6 +434,16 @@ export default function EdgeDetailPage() {
               </div>
             </div>
           </div>
+          {device && (
+            <CMDBStatusActions
+              status={device.cmdb_sync}
+              targetType="device"
+              targetId={device.id}
+              entityLabel={displayName}
+              canSync={isAdmin}
+              onRequested={() => void refreshDeviceSync()}
+            />
+          )}
         </header>
 
         {/* tabs */}
@@ -609,12 +646,14 @@ function NetworkDevicePage({
   error,
   deviceID,
   onBack,
+  onSyncRequested,
 }: {
   device: Device;
   detail: NetworkDeviceDetail | null;
   error: string | null;
   deviceID: number | null;
   onBack(): void;
+  onSyncRequested(): void;
 }) {
   const { tr } = useI18n();
 	const { isAdmin } = usePermissions();
@@ -652,7 +691,7 @@ function NetworkDevicePage({
 
   return (
     <Tabs value={tab} onValueChange={selectTab} className="contents"><main className="anim-fade flex min-w-0 flex-1 flex-col overflow-hidden">
-      <header className="app-header flex items-center justify-between !border-b-0 px-6 py-4">
+      <header className="app-header flex flex-wrap items-center justify-between gap-3 !border-b-0 px-6 py-4">
         <div className="flex min-w-0 items-center gap-3">
           <Button variant="subtle" size="sm"
             type="button"
@@ -685,6 +724,14 @@ function NetworkDevicePage({
             </div>
           </div>
         </div>
+        <CMDBStatusActions
+          status={detail?.cmdb_sync ?? device.cmdb_sync}
+          targetType="device"
+          targetId={device.id}
+          entityLabel={device.name || detail?.sys_name || device.hostname}
+          canSync={isAdmin}
+          onRequested={onSyncRequested}
+        />
       </header>
 
       <TabsList className="flex items-center gap-1 border-b border-zinc-800 px-6">

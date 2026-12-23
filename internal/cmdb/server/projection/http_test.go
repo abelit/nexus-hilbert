@@ -28,6 +28,22 @@ type fakeService struct {
 	res    *cibiz.ProjectionBatchResult
 	err    error
 	nilRes bool
+
+	statusCalls     int
+	statusGotSource string
+	statusGotItems  []cibiz.ProjectionStatusQuery
+	statusRes       []cibiz.ProjectionStatus
+	statusErr       error
+}
+
+func (f *fakeService) QueryProjectionStatuses(_ context.Context, source string, items []cibiz.ProjectionStatusQuery) ([]cibiz.ProjectionStatus, error) {
+	f.statusCalls++
+	f.statusGotSource = source
+	f.statusGotItems = items
+	if f.statusErr != nil {
+		return nil, f.statusErr
+	}
+	return f.statusRes, nil
 }
 
 func (f *fakeService) ApplyProjectionBatch(_ context.Context, in cibiz.ProjectionBatchRequest) (*cibiz.ProjectionBatchResult, error) {
@@ -422,5 +438,43 @@ func TestApplyBatchMapsDomainErrors(t *testing.T) {
 				t.Fatalf("code = %q, want %q", body.Code, tc.code)
 			}
 		})
+	}
+}
+
+func TestQueryStatusesReturnsIdentityStateAndRejectsUnknownFields(t *testing.T) {
+	ciID := int32(42)
+	observed := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)
+	projected := observed.Add(time.Minute)
+	svc := &fakeService{statusRes: []cibiz.ProjectionStatus{{
+		EntityType: "device", SourceID: "s1", State: "synced", CIID: &ciID,
+		Reason: "", BatchID: "b1", IdentityState: "active",
+		ObservedAt: &observed, ProjectedAt: &projected,
+	}}}
+	r := newRouter(svc)
+	req := httptest.NewRequest(http.MethodPost, "/v1/cmdb/projection/v1/statuses",
+		strings.NewReader(`{"source_system":"manager","items":[{"entity_type":"device","source_id":"s1"}]}`))
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body %s", rec.Code, rec.Body.String())
+	}
+	var out statusesResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(out.Items) != 1 || out.Items[0].State != "synced" || out.Items[0].CIID == nil || *out.Items[0].CIID != 42 || out.Items[0].ProjectedAt == "" {
+		t.Fatalf("response = %+v", out)
+	}
+	if svc.statusGotSource != "manager" || len(svc.statusGotItems) != 1 || svc.statusGotItems[0].SourceID != "s1" {
+		t.Fatalf("service input = %q %+v", svc.statusGotSource, svc.statusGotItems)
+	}
+
+	// Unknown fields must be rejected rather than silently ignored.
+	bad := httptest.NewRequest(http.MethodPost, "/v1/cmdb/projection/v1/statuses",
+		strings.NewReader(`{"source_system":"manager","items":[],"unexpected":true}`))
+	badRec := httptest.NewRecorder()
+	r.ServeHTTP(badRec, bad)
+	if badRec.Code != http.StatusBadRequest {
+		t.Fatalf("unknown field status = %d, want 400", badRec.Code)
 	}
 }

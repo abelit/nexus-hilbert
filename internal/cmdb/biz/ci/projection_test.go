@@ -56,6 +56,8 @@ type projectionRepoFake struct {
 	loadItemsErr   error
 	createErr      error
 	recordErr      error
+	statuses       []ProjectionStatus
+	statusErr      error
 }
 
 func newProjectionRepoFake() *projectionRepoFake {
@@ -1513,4 +1515,11 @@ func TestValidateProjectionManifestSize(t *testing.T) {
 	if err := validateProjectionManifestSize(oversized); !errors.Is(err, errs.ErrInvalid) {
 		t.Fatalf("oversized manifest error = %v, want ErrInvalid", err)
 	}
+}
+
+func (r *projectionRepoFake) QueryProjectionStatuses(_ context.Context, _ string, _ []ProjectionStatusQuery) ([]ProjectionStatus, error) {
+	if r.statusErr != nil {
+		return nil, r.statusErr
+	}
+	return r.statuses, nil
 }
