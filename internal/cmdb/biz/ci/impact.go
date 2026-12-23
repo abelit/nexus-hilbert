@@ -160,6 +160,10 @@ type ImpactResult struct {
 	Groups            []ImpactGroup           `json:"groups,omitempty"`
 	Counts            ImpactCounts            `json:"counts"`
 	GroupBy           string                  `json:"group_by,omitempty"`
+	// Filtered marks that ACL filtering removed at least one node or edge
+	// from what the traversal could otherwise have reached.
+	Filtered      bool `json:"filtered,omitempty"`
+	FilteredCount int  `json:"filtered_count,omitempty"`
 }
 
 type impactStep struct {
@@ -258,6 +262,10 @@ func dedupeImpactSteps(steps []impactStep) []impactStep {
 // ImpactAnalysis runs a bounded, deduplicated impact traversal. It never
 // mutates CMDB state.
 func (u *Usecase) ImpactAnalysis(ctx context.Context, query ImpactQuery) (*ImpactResult, error) {
+	return u.impactAnalysis(ctx, query, nil)
+}
+
+func (u *Usecase) impactAnalysis(ctx context.Context, query ImpactQuery, visibility *impactVisibility) (*ImpactResult, error) {
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}
@@ -269,7 +277,13 @@ func (u *Usecase) ImpactAnalysis(ctx context.Context, query ImpactQuery) (*Impac
 	if err != nil {
 		return nil, err
 	}
-	cacheKey, cacheable := impactCacheKey(query)
+	// An authorization-scoped result must never reuse or populate the
+	// unscoped cache: a cached result computed for one visibility may include
+	// nodes another caller is not allowed to see.
+	cacheKey, cacheable := "", false
+	if visibility == nil {
+		cacheKey, cacheable = impactCacheKey(query)
+	}
 	if cacheable {
 		if cached, ok := u.impactCacheGet(cacheKey, u.Now()); ok {
 			return cached, nil
@@ -355,6 +369,9 @@ func (u *Usecase) ImpactAnalysis(ctx context.Context, query ImpactQuery) (*Impac
 		if err != nil {
 			return nil, err
 		}
+		if visibility != nil {
+			edges = visibility.filterEdges(edges)
+		}
 		for _, edge := range edges {
 			if edge.FirstCIID != query.StartCIID || edge.SecondCIID == 0 || edge.SecondCIID == query.StartCIID {
 				continue
@@ -421,6 +438,9 @@ func (u *Usecase) ImpactAnalysis(ctx context.Context, query ImpactQuery) (*Impac
 		levelEdges, err := graph.ImpactEdges(ctx, frontierIDs)
 		if err != nil {
 			return nil, err
+		}
+		if visibility != nil {
+			levelEdges = visibility.filterEdges(levelEdges)
 		}
 		// Index this level's edges by endpoint so the traversal issues one
 		// graph read per level rather than one per node.
@@ -539,7 +559,11 @@ func (u *Usecase) ImpactAnalysis(ctx context.Context, query ImpactQuery) (*Impac
 
 	// Business rollup through structural CONTAINS edges (business_service ->
 	// application_service) is a one-hop roll-up, not a propagation step.
-	business, businessByAffected, err := u.impactBusinessServices(ctx, graph, affected, typeSets)
+	var allowNode func(model.ID, model.ID) bool
+	if visibility != nil {
+		allowNode = visibility.allow
+	}
+	business, businessByAffected, err := u.impactBusinessServices(ctx, graph, affected, typeSets, allowNode)
 	if err != nil {
 		return nil, err
 	}
@@ -557,6 +581,9 @@ func (u *Usecase) ImpactAnalysis(ctx context.Context, query ImpactQuery) (*Impac
 	res.GroupBy = query.GroupBy
 	if query.GroupBy != "" {
 		res.Groups = groupImpactAffected(query.GroupBy, affected, business)
+	}
+	if visibility != nil {
+		res.Filtered, res.FilteredCount = visibility.summary()
 	}
 	if cacheable {
 		u.impactCachePut(cacheKey, res, u.Now())
@@ -837,7 +864,7 @@ func (u *Usecase) impactNodeCriticalities(ctx context.Context, cis map[model.ID]
 	return out
 }
 
-func (u *Usecase) impactBusinessServices(ctx context.Context, graph ImpactGraphRepo, affected []ImpactAffected, typeSets map[model.ID]*AttributeSet) ([]ImpactBusinessService, map[model.ID][]model.ID, error) {
+func (u *Usecase) impactBusinessServices(ctx context.Context, graph ImpactGraphRepo, affected []ImpactAffected, typeSets map[model.ID]*AttributeSet, allow func(model.ID, model.ID) bool) ([]ImpactBusinessService, map[model.ID][]model.ID, error) {
 	if len(affected) == 0 {
 		return nil, nil, nil
 	}
@@ -888,6 +915,9 @@ func (u *Usecase) impactBusinessServices(ctx context.Context, graph ImpactGraphR
 			}
 		}
 		if set == nil || set.Type.Name != "business_service" {
+			continue
+		}
+		if allow != nil && !allow(id, ci.TypeID) {
 			continue
 		}
 		validBusiness[id] = true

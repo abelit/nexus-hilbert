@@ -43,7 +43,7 @@ func (h *Handler) impactAnalysis(w http.ResponseWriter, r *http.Request) {
 	if !h.authorizeCIAction(w, r, t, query.StartCIID, cibiz.ACLActionImpact, map[string]any{"endpoint": "impact_analysis"}) {
 		return
 	}
-	res, err := h.uc.ImpactAnalysis(r.Context(), query)
+	res, err := h.uc.ImpactAnalysisAuthorized(r.Context(), aclSubjectForRequest(r, t), query)
 	if err != nil {
 		writeErr(w, err)
 		return

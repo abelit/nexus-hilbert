@@ -146,7 +146,11 @@ func (u *Usecase) RecordAccessAudit(ctx context.Context, event AccessAuditEvent)
 	if err != nil {
 		return nil, err
 	}
-	return repo.RecordAccessAudit(ctx, event)
+	saved, err := repo.RecordAccessAudit(ctx, event)
+	if err != nil {
+		u.recordAuditWriteError()
+	}
+	return saved, err
 }
 
 // ListAccessAudits returns append-only access audit rows, newest first.

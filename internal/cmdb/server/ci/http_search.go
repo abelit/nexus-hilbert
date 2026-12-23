@@ -61,7 +61,7 @@ func (h *Handler) searchInstances(w http.ResponseWriter, r *http.Request) {
 	if !h.authorizeGlobalAction(w, r, t, cibiz.ACLActionSearch, map[string]any{"endpoint": "search_instances"}) {
 		return
 	}
-	got, err := h.uc.Search(r.Context(), cibiz.SearchRequest{
+	got, err := h.uc.SearchAuthorized(r.Context(), aclSubjectForRequest(r, t), cibiz.SearchRequest{
 		Query:  params.query,
 		Sort:   params.sort,
 		Fields: params.fields,

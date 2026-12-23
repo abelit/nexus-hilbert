@@ -64,6 +64,10 @@ func (f *searchRepoFake) QueryTypes(context.Context, []string) ([]search.Type, e
 	return f.types, nil
 }
 
+func (f *searchRepoFake) ListCITypes(context.Context) ([]search.Type, error) {
+	return f.types, nil
+}
+
 func (f *searchRepoFake) QueryFacets(context.Context, search.Plan, []search.Attr, int) (map[model.ID][]FacetBucket, error) {
 	return f.buckets, nil
 }

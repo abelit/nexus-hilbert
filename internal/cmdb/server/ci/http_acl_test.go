@@ -14,6 +14,7 @@ import (
 	cistore "github.com/abelit/nexus-hilbert/internal/cmdb/data/ci/store"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 	"github.com/abelit/nexus-hilbert/internal/pkg/config"
 	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
@@ -123,6 +124,9 @@ func TestInstanceAndRelationEndpointsEnforceACL(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := cistore.Migrate(db); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.AutoMigrate(&citypemodel.CIType{}); err != nil {
 		t.Fatal(err)
 	}
 	for _, id := range []model.ID{42, 43} {

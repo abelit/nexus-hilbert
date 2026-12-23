@@ -71,6 +71,21 @@ func (r *Repo) QueryAttributes(ctx context.Context, refs []string) ([]search.Att
 	return out, nil
 }
 
+// ListCITypes returns every live model for callers that need the whole model
+// set, such as ACL search filtering. QueryTypes stays reference-driven so a
+// normal query reads only the rows it mentions.
+func (r *Repo) ListCITypes(ctx context.Context) ([]search.Type, error) {
+	var rows []citypemodel.CIType
+	if err := r.db.WithContext(ctx).Find(&rows).Error; err != nil {
+		return nil, fmt.Errorf("cmdb ci: list types: %w", err)
+	}
+	out := make([]search.Type, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, search.Type{ID: row.ID, Name: row.Name, Alias: row.Alias})
+	}
+	return out, nil
+}
+
 // QueryTypes loads the models a query mentions, by any of the three names.
 func (r *Repo) QueryTypes(ctx context.Context, refs []string) ([]search.Type, error) {
 	names, ids := splitRefs(refs)

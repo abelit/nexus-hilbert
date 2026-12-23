@@ -1,0 +1,92 @@
+package ci
+
+import (
+	"context"
+
+	"github.com/abelit/nexus-hilbert/internal/cmdb/biz/search"
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+)
+
+// ciTypeLister is the optional store capability ACL search filtering needs:
+// the set of models that may own visible instances. It is separate from
+// QueryRepo so existing test doubles need not grow a method unrelated to the
+// query language.
+type ciTypeLister interface {
+	ListCITypes(ctx context.Context) ([]search.Type, error)
+}
+
+// SearchAuthorized runs a search for a caller subject. In enforce mode it
+// restricts the query itself — before counting, paging or facets — to models
+// the subject may search and away from explicitly denied CIs, so an invisible
+// instance cannot leak through totals or aggregation. Off and shadow modes
+// keep the pre-ACL search behavior; shadow callers record would-deny at the
+// HTTP decision point.
+func (u *Usecase) SearchAuthorized(ctx context.Context, subject ACLSubject, req SearchRequest) (*SearchPage, error) {
+	if u.ACLMode() != ACLModeEnforce {
+		return u.Search(ctx, req)
+	}
+	if u.repo == nil || u.types == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	repo, ok := u.repo.(ACLPolicyRepo)
+	if !ok {
+		return nil, errs.ErrNotWiredYet
+	}
+	policies, err := u.aclPoliciesForDecision(ctx, repo)
+	if err != nil {
+		return nil, err
+	}
+	global := EvaluateACL(ACLModeEnforce, subject, ACLResource{Type: ACLResourceGlobal}, ACLActionSearch, policies)
+	if !global.Allowed {
+		return nil, errs.ErrForbidden
+	}
+	lister, ok := u.repo.(ciTypeLister)
+	if !ok {
+		return nil, errs.ErrNotWiredYet
+	}
+	types, err := lister.ListCITypes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	allowedTypes := make([]model.ID, 0, len(types))
+	for _, typ := range types {
+		decision := EvaluateACL(ACLModeEnforce, subject, ACLResource{Type: ACLResourceModel, ID: typ.ID}, ACLActionSearch, policies)
+		u.recordACLDecision(&decision, ACLActionSearch)
+		if decision.Allowed {
+			allowedTypes = append(allowedTypes, typ.ID)
+		}
+	}
+	deniedCIs := make([]model.ID, 0)
+	seen := map[model.ID]bool{}
+	for _, policy := range policies {
+		if policy.ResourceType != ACLResourceCI || policy.ResourceID <= 0 ||
+			policy.Action != ACLActionSearch || policy.Effect != ACLEffectDeny ||
+			!aclPolicyMatchesSubject(policy, subject) || seen[policy.ResourceID] {
+			continue
+		}
+		seen[policy.ResourceID] = true
+		deniedCIs = append(deniedCIs, policy.ResourceID)
+	}
+
+	// No model is visible: keep the normal page envelope but match no rows.
+	if len(types) > 0 && len(allowedTypes) == 0 {
+		allowedTypes = []model.ID{0}
+	}
+	if len(allowedTypes) == 0 && len(deniedCIs) == 0 {
+		return u.Search(ctx, req)
+	}
+	var restrict search.Node
+	if len(allowedTypes) > 0 {
+		restrict = &search.TypeTerm{Types: allowedTypes}
+	}
+	if len(deniedCIs) > 0 {
+		excluded := &search.Not{Inner: &search.IDTerm{IDs: deniedCIs}}
+		if restrict == nil {
+			restrict = excluded
+		} else {
+			restrict = &search.And{Left: restrict, Right: excluded}
+		}
+	}
+	return u.searchWith(ctx, req, restrict)
+}

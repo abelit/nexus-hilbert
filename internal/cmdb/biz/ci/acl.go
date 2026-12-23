@@ -190,6 +190,7 @@ func (u *Usecase) aclPoliciesForDecision(ctx context.Context, repo ACLPolicyRepo
 	if err != nil {
 		return nil, err
 	}
+	u.recordACLPolicyVersion(version)
 	u.aclCacheMu.RLock()
 	if u.aclCacheValid && u.aclCacheVersion == version {
 		policies := u.aclCachePolicies
@@ -206,6 +207,7 @@ func (u *Usecase) aclPoliciesForDecision(ctx context.Context, repo ACLPolicyRepo
 	u.aclCacheVersion = version
 	u.aclCachePolicies = policies
 	u.aclCacheMu.Unlock()
+	u.recordACLPolicyVersion(version)
 	return policies, nil
 }
 
@@ -326,6 +328,7 @@ func (u *Usecase) UpsertACLPolicy(ctx context.Context, policy ACLPolicy, audit A
 	saved, version, err := repo.UpsertACLPolicy(ctx, policy, audit)
 	if err == nil {
 		u.invalidateACLCache()
+		u.recordACLPolicyVersion(version)
 	}
 	return saved, version, err
 }
@@ -355,6 +358,7 @@ func (u *Usecase) DeleteACLPolicy(ctx context.Context, id model.ID, audit Access
 		return 0, fmt.Errorf("%w: acl policy %d", errs.ErrNotFound, id)
 	}
 	u.invalidateACLCache()
+	u.recordACLPolicyVersion(version)
 	return version, nil
 }
 
@@ -364,7 +368,9 @@ func (u *Usecase) DeleteACLPolicy(ctx context.Context, id model.ID, audit Access
 func (u *Usecase) AuthorizeAccess(ctx context.Context, subject ACLSubject, resource ACLResource, action string) (*ACLDecision, error) {
 	mode := u.ACLMode()
 	if mode == ACLModeOff {
-		return &ACLDecision{Allowed: true, Effect: ACLEffectAllow, Reason: "mode_off", Mode: mode}, nil
+		decision := &ACLDecision{Allowed: true, Effect: ACLEffectAllow, Reason: "mode_off", Mode: mode}
+		u.recordACLDecision(decision, action)
+		return decision, nil
 	}
 	if u.repo == nil {
 		return nil, errs.ErrNotWiredYet
@@ -378,6 +384,7 @@ func (u *Usecase) AuthorizeAccess(ctx context.Context, subject ACLSubject, resou
 		return nil, err
 	}
 	decision := EvaluateACL(mode, subject, resource, action, policies)
+	u.recordACLDecision(&decision, action)
 	return &decision, nil
 }
 

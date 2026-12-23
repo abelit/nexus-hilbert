@@ -117,6 +117,9 @@ type Usecase struct {
 	aclCacheVersion  model.ID
 	aclCachePolicies []ACLPolicy
 
+	// RFC-013 access-control metrics; nil until WithACLMetrics is wired.
+	aclMetrics *aclMetrics
+
 	// Bound cross-request cache for repeated impact queries. Every CI/relation
 	// write invalidates it; entries also expire after impactCacheTTL.
 	impactCacheMu  sync.Mutex

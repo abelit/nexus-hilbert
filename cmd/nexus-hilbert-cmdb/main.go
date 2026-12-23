@@ -595,6 +595,7 @@ func main() {
 
 	apiServer := httpserver.New(cfg.HTTPAddr, apiMux, log.With(slog.String("listener", "api")))
 	metricsRegistry := prom.NewRegistry()
+	qualityUC.WithACLMetrics(metricsRegistry)
 	qualityLog := log.With(slog.String("comp", "cmdb-quality-monitor"))
 	qualityMonitor := cibiz.NewQualityMonitor(qualityUC, metricsRegistry, cibiz.QualityMonitorConfig{
 		Interval:         cfg.CMDBQuality.MonitorInterval,
