@@ -251,7 +251,7 @@ func allowedValueFields(entityType string) []string {
 		return []string{
 			"name", "hostname", "os", "os_version", "arch", "kernel_version",
 			"ip_address", "cpu_count", "mem_total_bytes", "disk_total_bytes",
-			"roles", "environment", "description",
+			"roles", "device_environment", "description",
 		}
 	case EntityK8sCluster:
 		return []string{"cluster_uid", "name", "version", "mode"}
@@ -296,7 +296,14 @@ func buildBatchItems(cfg Config, entityType, model string, items []SnapshotItem)
 
 		values := make(map[string]any, len(allowed))
 		for _, field := range allowed {
-			if value, ok := item.Values[field]; ok {
+			lookup := field
+			if entityType == EntityDevice && field == "device_environment" {
+				// manager's free-form device environment is mapped to a
+				// non-choice CMDB attribute; the shared "environment" attribute
+				// in CMDB is a fixed choice list (prod/dev/test/...).
+				lookup = "environment"
+			}
+			if value, ok := item.Values[lookup]; ok {
 				values[field] = value
 			}
 		}

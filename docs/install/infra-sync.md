@@ -117,6 +117,7 @@ docker run --rm \
 | K8s 节点 | `k8s_node` / `k8s_node:` | `k8s_node` | `cluster_uid, node_uid, node_name, provider_id, kubelet_version, capacity_json, allocatable_json` |
 
 - 设备 `source_id` 是 manager 计算的 `sha256("device:" + fingerprint)` 十六进制摘要；K8s 集群为原始 UID；K8s 节点为 `<clusterUID>/<nodeUID>`。
+- manager 设备的自由文本 `environment` 映射到 CMDB 的非枚举属性 `device_environment`（CMDB 共享的 `environment` 属性是固定枚举，不能承载任意环境值）。
 - 映射采用严格白名单，manager 快照中即使出现 `online`、`last_seen_at`、使用率、`status` 等运行态字段也不会发送给 CMDB。
 - `deleted=true` 的条目当前跳过并计入 `skipped_deleted`（CMDB 尚无 stale/删除 API，不会向 CMDB 删除 CI）。
 - `source_id` 为空、超过 canonical key 128 字节/`item_key` 191 字节限制或重复的条目跳过并计入 `skipped_invalid`，不会导致整批被 CMDB 拒绝。

@@ -279,19 +279,19 @@ func TestBuildBatchItemsDeviceMapping(t *testing.T) {
 		t.Fatalf("item identity = %+v", got)
 	}
 	wantValues := map[string]any{
-		"name":             "name-dev-a",
-		"hostname":         "host-dev-a",
-		"os":               "linux",
-		"os_version":       "6.8",
-		"arch":             "amd64",
-		"kernel_version":   "6.8.0",
-		"ip_address":       "10.0.0.1",
-		"cpu_count":        8,
-		"mem_total_bytes":  int64(17_179_869_184),
-		"disk_total_bytes": int64(100_000_000_000),
-		"roles":            []string{"server", "gpu"},
-		"environment":      "prod",
-		"description":      "rack-1",
+		"name":               "name-dev-a",
+		"hostname":           "host-dev-a",
+		"os":                 "linux",
+		"os_version":         "6.8",
+		"arch":               "amd64",
+		"kernel_version":     "6.8.0",
+		"ip_address":         "10.0.0.1",
+		"cpu_count":          8,
+		"mem_total_bytes":    int64(17_179_869_184),
+		"disk_total_bytes":   int64(100_000_000_000),
+		"roles":              []string{"server", "gpu"},
+		"device_environment": "prod",
+		"description":        "rack-1",
 	}
 	if !reflect.DeepEqual(got.Values, wantValues) {
 		t.Fatalf("values = %#v, want %#v", got.Values, wantValues)
