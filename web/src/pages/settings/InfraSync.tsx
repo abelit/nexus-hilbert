@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { DatabaseZap, Loader2, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, DatabaseZap, Loader2, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
 
 import { Button, Chip, Input, Label } from '@/components/ui';
 import { Select } from '@/components/ui/Select';
@@ -103,6 +103,7 @@ export default function SettingsInfraSync() {
   const [cmdbError, setCmdbError] = useState<string | null>(null);
   const [modelAttrs, setModelAttrs] = useState<Record<string, AttrLoadState>>({});
   const requestedModels = useRef(new Set<string>());
+  const [expandedSources, setExpandedSources] = useState<Set<string>>(() => new Set());
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -208,6 +209,15 @@ export default function SettingsInfraSync() {
     setSaveError(null);
   };
 
+  const toggleFields = (sourceType: string) => {
+    setExpandedSources((current) => {
+      const next = new Set(current);
+      if (next.has(sourceType)) next.delete(sourceType);
+      else next.add(sourceType);
+      return next;
+    });
+  };
+
   const addSource = () => {
     const used = new Set(sources.map((source) => source.source_type));
     const spec = catalog.find((item) => !used.has(item.key));
@@ -221,6 +231,7 @@ export default function SettingsInfraSync() {
   const resetDefaults = () => {
     if (!settings || catalog.length === 0) return;
     setSettings({ ...settings, sources: catalog.map(defaultSourceMapping) });
+    setExpandedSources(new Set());
     setSaved(false);
     setSaveError(null);
     setNotice(tr('已恢复默认模型与字段映射，保存后生效。', 'Default models and field mappings restored; save to apply.'));
@@ -561,6 +572,8 @@ export default function SettingsInfraSync() {
             });
           }
           const canAddField = Boolean(spec && source.fields.length < spec.fields.length);
+          const fieldsExpanded = expandedSources.has(source.source_type);
+          const fieldsRegionID = `infra-sync-fields-${sourceIndex}`;
           return (
             <section key={`${sourceIndex}-${source.source_type}`} className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -641,75 +654,95 @@ export default function SettingsInfraSync() {
                 </ul>
               )}
 
-              <div className="mt-4">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-xs font-medium text-zinc-200">{tr('字段映射', 'Field mapping')}</h3>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => addField(sourceIndex)}
-                    disabled={!canAddField}
-                  >
-                    <Plus size={13} /> {tr('添加字段映射', 'Add field mapping')}
-                  </Button>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-800/60 bg-zinc-950/20 px-3 py-2.5">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                  <span className="font-medium text-zinc-200">{tr('字段映射', 'Field mapping')}</span>
+                  <span className="text-zinc-500">
+                    {tr(`已配置 ${source.fields.length} 个字段`, `${source.fields.length} field(s) configured`)}
+                  </span>
                 </div>
-                {source.fields.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-zinc-800 px-3 py-4 text-center text-[11px] text-zinc-500">
-                    {tr('还没有字段映射；至少添加一个基础设施字段。', 'No field mappings yet; add at least one infrastructure field.')}
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {source.fields.map((field, fieldIndex) => (
-                      <div
-                        key={`${fieldIndex}-${field.source}`}
-                        className="grid grid-cols-1 gap-2 rounded-lg border border-zinc-800/60 bg-zinc-950/20 p-2.5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] sm:items-center"
-                      >
-                        <Select
-                          className="w-full"
-                          aria-label={tr(`第 ${fieldIndex + 1} 行源字段`, `Row ${fieldIndex + 1} source field`)}
-                          value={field.source}
-                          onValueChange={(next) => updateField(sourceIndex, fieldIndex, { source: next })}
-                          options={sourceFieldOptions(source, fieldIndex)}
-                          placeholder={tr('选择基础设施字段', 'Select source field')}
-                          searchable={sourceFieldOptions(source, fieldIndex).length > 10}
-                        />
-                        <span className="hidden text-center text-zinc-600 sm:block" aria-hidden>→</span>
-                        <span className="text-[11px] text-zinc-500 sm:hidden">{tr('映射到 CMDB 属性', 'Maps to CMDB attribute')}</span>
-                        <Select
-                          className="w-full"
-                          aria-label={tr(`第 ${fieldIndex + 1} 行目标属性`, `Row ${fieldIndex + 1} target attribute`)}
-                          value={field.target}
-                          onValueChange={(next) => updateField(sourceIndex, fieldIndex, { target: next })}
-                          options={targetAttrOptions(source, fieldIndex)}
-                          placeholder={
-                            modelAttrs[source.target_model.trim()]?.status === 'ok'
-                              ? tr('选择 CMDB 属性', 'Select CMDB attribute')
-                              : tr('先选择可用的 CMDB 模型', 'Select an available CMDB model first')
-                          }
-                          searchable={targetAttrOptions(source, fieldIndex).length > 10}
-                        />
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          aria-label={tr(`删除第 ${fieldIndex + 1} 行字段映射`, `Remove field mapping row ${fieldIndex + 1}`)}
-                          onClick={() => removeField(sourceIndex, fieldIndex)}
-                          className="justify-self-start text-zinc-400 hover:text-red-300 sm:justify-self-center"
-                        >
-                          <Trash2 size={14} />
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                <p className="mt-2 text-[11px] leading-relaxed text-zinc-600">
-                  {tr(
-                    '只有 ownership 为 source_owned 的非敏感、非计算属性可被投影；唯一属性由系统自动写入，不在此配置。',
-                    'Only non-sensitive, non-computed attributes with source_owned ownership can be projected; the unique attribute is written automatically and is not configured here.',
-                  )}
-                </p>
+                <Button
+                  type="button"
+                  variant="subtle"
+                  size="sm"
+                  aria-expanded={fieldsExpanded}
+                  aria-controls={fieldsRegionID}
+                  onClick={() => toggleFields(source.source_type)}
+                >
+                  {fieldsExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                  {fieldsExpanded ? tr('收起字段映射', 'Hide field mapping') : tr('查看字段映射', 'View field mapping')}
+                </Button>
               </div>
+              {fieldsExpanded && (
+                <div id={fieldsRegionID} className="mt-3">
+                  <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => addField(sourceIndex)}
+                      disabled={!canAddField}
+                    >
+                      <Plus size={13} /> {tr('添加字段映射', 'Add field mapping')}
+                    </Button>
+                  </div>
+                  {source.fields.length === 0 ? (
+                    <p className="rounded-lg border border-dashed border-zinc-800 px-3 py-4 text-center text-[11px] text-zinc-500">
+                      {tr('还没有字段映射；至少添加一个基础设施字段。', 'No field mappings yet; add at least one infrastructure field.')}
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {source.fields.map((field, fieldIndex) => (
+                        <div
+                          key={`${fieldIndex}-${field.source}`}
+                          className="grid grid-cols-1 gap-2 rounded-lg border border-zinc-800/60 bg-zinc-950/20 p-2.5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] sm:items-center"
+                        >
+                          <Select
+                            className="w-full"
+                            aria-label={tr(`第 ${fieldIndex + 1} 行源字段`, `Row ${fieldIndex + 1} source field`)}
+                            value={field.source}
+                            onValueChange={(next) => updateField(sourceIndex, fieldIndex, { source: next })}
+                            options={sourceFieldOptions(source, fieldIndex)}
+                            placeholder={tr('选择基础设施字段', 'Select source field')}
+                            searchable={sourceFieldOptions(source, fieldIndex).length > 10}
+                          />
+                          <span className="hidden text-center text-zinc-600 sm:block" aria-hidden>→</span>
+                          <span className="text-[11px] text-zinc-500 sm:hidden">{tr('映射到 CMDB 属性', 'Maps to CMDB attribute')}</span>
+                          <Select
+                            className="w-full"
+                            aria-label={tr(`第 ${fieldIndex + 1} 行目标属性`, `Row ${fieldIndex + 1} target attribute`)}
+                            value={field.target}
+                            onValueChange={(next) => updateField(sourceIndex, fieldIndex, { target: next })}
+                            options={targetAttrOptions(source, fieldIndex)}
+                            placeholder={
+                              modelAttrs[source.target_model.trim()]?.status === 'ok'
+                                ? tr('选择 CMDB 属性', 'Select CMDB attribute')
+                                : tr('先选择可用的 CMDB 模型', 'Select an available CMDB model first')
+                            }
+                            searchable={targetAttrOptions(source, fieldIndex).length > 10}
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            aria-label={tr(`删除第 ${fieldIndex + 1} 行字段映射`, `Remove field mapping row ${fieldIndex + 1}`)}
+                            onClick={() => removeField(sourceIndex, fieldIndex)}
+                            className="justify-self-start text-zinc-400 hover:text-red-300 sm:justify-self-center"
+                          >
+                            <Trash2 size={14} />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <p className="mt-2 text-[11px] leading-relaxed text-zinc-600">
+                    {tr(
+                      '只有 ownership 为 source_owned 的非敏感、非计算属性可被投影；唯一属性由系统自动写入，不在此配置。',
+                      'Only non-sensitive, non-computed attributes with source_owned ownership can be projected; the unique attribute is written automatically and is not configured here.',
+                    )}
+                  </p>
+                </div>
+              )}
             </section>
           );
         })}

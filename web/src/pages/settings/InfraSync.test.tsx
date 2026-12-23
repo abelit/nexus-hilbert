@@ -151,6 +151,20 @@ describe('infrastructure sync settings', () => {
     expect(listTypeAttributesMock).toHaveBeenCalledWith('k8s_cluster');
   });
 
+  it('keeps field mappings collapsed until the user opens them', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole('combobox', { name: '基础设施模型 1' });
+    expect(screen.queryByRole('combobox', { name: '第 1 行源字段' })).not.toBeInTheDocument();
+    expect(screen.getAllByText(/已配置 \d+ 个字段/).length).toBeGreaterThanOrEqual(3);
+    const viewButton = screen.getAllByRole('button', { name: '查看字段映射' })[0];
+    expect(viewButton).toHaveAttribute('aria-expanded', 'false');
+    await user.click(viewButton);
+    expect(await screen.findByRole('combobox', { name: '第 1 行源字段' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '收起字段映射' }));
+    await waitFor(() => expect(screen.queryByRole('combobox', { name: '第 1 行源字段' })).not.toBeInTheDocument());
+  });
+
   it('changes the target CMDB model and saves source field mappings', async () => {
     const settings = baseSettings();
     updateMock.mockResolvedValue({ ...settings, sources: [{ ...settings.sources[0], target_model: 'custom_host' }, ...settings.sources.slice(1)] });
@@ -161,6 +175,7 @@ describe('infrastructure sync settings', () => {
     await waitFor(() => expect(listTypeAttributesMock).toHaveBeenCalledWith('custom_host'));
     const hostCard = target.closest('section');
     expect(hostCard).not.toBeNull();
+    await user.click(await within(hostCard!).findByRole('button', { name: '查看字段映射' }));
     await user.click(await within(hostCard!).findByRole('button', { name: '添加字段映射' }));
     await user.click(screen.getByRole('button', { name: '保存' }));
     await waitFor(() => expect(updateMock).toHaveBeenCalled());
