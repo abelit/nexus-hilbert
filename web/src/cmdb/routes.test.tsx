@@ -32,6 +32,21 @@ describe('CMDB assistant page context', () => {
     expect(useAssistantSource.getState().snapshot?.fields.route).toBe('/cmdb/models');
   });
 
+  it('registers the quality page label for the assistant', async () => {
+    render(
+      <MemoryRouter initialEntries={['/cmdb/quality']}>
+        <AssistantRoute.Provider value="route-key">
+          <PageShell>
+            <div>quality</div>
+          </PageShell>
+        </AssistantRoute.Provider>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(useAssistantSource.getState().snapshot?.page).toBe('数据质量'));
+    expect(useAssistantSource.getState().snapshot?.fields.route).toBe('/cmdb/quality');
+  });
+
   it('merges page-specific facts into the snapshot', async () => {
     render(
       <MemoryRouter initialEntries={['/cmdb/models']}>

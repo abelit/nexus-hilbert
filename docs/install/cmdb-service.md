@@ -30,6 +30,8 @@ CMDB API 不直接发布到宿主机；外部访问走 `https://<host>/api/v1/cm
 | `NEXUS_HILBERT_CMDB_FILE_PREVIEW_INTERNAL_URL` | CMDB 侧探测 kkFileView 的内部地址，默认 `http://kkfileview:8012`。 |
 | `NEXUS_HILBERT_KKFILEVIEW_BASE_URL` | kkFileView 浏览器侧路径前缀，默认 `/file-preview`，必须与 nginx 的 `/file-preview/` 和 `KK_CONTEXT_PATH` 一致；使用相对路径避免代理后生成 `http://host:80` 的 CORS/混合内容地址。 |
 | `NEXUS_HILBERT_CMDB_FILE_MAX_MB` | 管理员保存存储设置前的单文件上限，默认 `50`。 |
+| `NEXUS_HILBERT_CMDB_QUALITY_MONITOR_INTERVAL` | 数据质量监控器评估周期，默认 `5m`；`0` 关闭。周期评估会刷新 `/metrics` 并支持可选趋势快照；指标与告警见 [CMDB 数据质量监控与告警](../runbooks/cmdb-data-quality.md)。 |
+| `NEXUS_HILBERT_CMDB_QUALITY_SNAPSHOT_INTERVAL` | 自动记录质量趋势快照的周期，默认 `0`（关闭）。启用后启动时先记录一次，之后按周期写入 `c_quality_snapshots`。 |
 | `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` | 内置 RustFS 凭据；`install.sh` 会生成 blank 的 secret。 |
 | `RUSTFS_REGION` / `NEXUS_HILBERT_RUSTFS_IMAGE` | RustFS 区域（默认 `us-east-1`）与镜像覆盖。 |
 | `NEXUS_HILBERT_OTEL_ENDPOINT` / `NEXUS_HILBERT_OTEL_SAMPLING_RATIO` | 可选；默认 `tempo:4318`，采样 `1`。 |

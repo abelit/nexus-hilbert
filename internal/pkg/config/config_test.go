@@ -464,6 +464,37 @@ func TestLoadCMDBAPIURL(t *testing.T) {
 	}
 }
 
+func TestLoadCMDBQualityIntervals(t *testing.T) {
+	t.Setenv("NEXUS_HILBERT_CMDB_QUALITY_MONITOR_INTERVAL", "")
+	t.Setenv("NEXUS_HILBERT_CMDB_QUALITY_SNAPSHOT_INTERVAL", "")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.CMDBQuality.MonitorInterval != 5*time.Minute || cfg.CMDBQuality.SnapshotInterval != 0 {
+		t.Fatalf("quality defaults = %s/%s", cfg.CMDBQuality.MonitorInterval, cfg.CMDBQuality.SnapshotInterval)
+	}
+
+	t.Setenv("NEXUS_HILBERT_CMDB_QUALITY_MONITOR_INTERVAL", "2m")
+	t.Setenv("NEXUS_HILBERT_CMDB_QUALITY_SNAPSHOT_INTERVAL", "1h")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.CMDBQuality.MonitorInterval != 2*time.Minute || cfg.CMDBQuality.SnapshotInterval != time.Hour {
+		t.Fatalf("quality overrides = %s/%s", cfg.CMDBQuality.MonitorInterval, cfg.CMDBQuality.SnapshotInterval)
+	}
+
+	t.Setenv("NEXUS_HILBERT_CMDB_QUALITY_MONITOR_INTERVAL", "0")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.CMDBQuality.MonitorInterval != 0 {
+		t.Fatalf("disabled monitor interval = %s", cfg.CMDBQuality.MonitorInterval)
+	}
+}
+
 func TestEnvHelpersReadNewPrefix(t *testing.T) {
 	t.Setenv("NEXUS_HILBERT_CONFIG_STR", "new")
 	if got := getEnv("NEXUS_HILBERT_CONFIG_STR", "def"); got != "new" {

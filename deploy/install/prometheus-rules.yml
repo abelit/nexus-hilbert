@@ -76,3 +76,73 @@ groups:
         annotations:
           summary: "API 5xx rate > 5% for 5m"
           description: "Check which route(s) by `topk(5, sum by (route) (rate(nexus_hilbert_http_requests_total{status=\"5xx\"}[5m])))`."
+
+  - name: nexus-hilbert-cmdb-quality
+    interval: 30s
+    rules:
+
+      - alert: NexusHilbertCMDBDown
+        expr: up{job="nexus-hilbert-cmdb"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          source: self
+        annotations:
+          summary: "Nexus Hilbert CMDB unreachable for 2m"
+          description: "Prometheus can't scrape /metrics on nexus-hilbert-cmdb. Check CMDB pod/container status, /readyz, database reachability and logs."
+          runbook_url: https://github.com/abelit/nexus-hilbert/blob/main/docs/runbooks/cmdb-data-quality.md
+
+      - alert: NexusHilbertCMDBQualityCriticalFindings
+        expr: nexus_hilbert_cmdb_quality_findings{severity="critical"} > 0
+        for: 15m
+        labels:
+          severity: warning
+          source: self
+        annotations:
+          summary: "CMDB data-quality critical findings present for 15m"
+          description: "Inspect GET /api/v1/cmdb/quality/findings or the Data quality page; fix critical classification, governance, relation and lifecycle gaps before they distort AIOps impact analysis."
+          runbook_url: https://github.com/abelit/nexus-hilbert/blob/main/docs/runbooks/cmdb-data-quality.md
+
+      - alert: NexusHilbertCMDBQualityWarningFindings
+        expr: nexus_hilbert_cmdb_quality_findings{severity="warning"} > 0
+        for: 1h
+        labels:
+          severity: warning
+          source: self
+        annotations:
+          summary: "CMDB data-quality warning findings present for 1h"
+          description: "Review the warning findings and coverage ratios on the Data quality page; schedule governance or collector fixes or adjust thresholds for this environment."
+          runbook_url: https://github.com/abelit/nexus-hilbert/blob/main/docs/runbooks/cmdb-data-quality.md
+
+      - alert: NexusHilbertCMDBQualityMonitorStale
+        expr: absent(nexus_hilbert_cmdb_quality_last_success_timestamp_seconds) or (time() - nexus_hilbert_cmdb_quality_last_success_timestamp_seconds > 900)
+        for: 5m
+        labels:
+          severity: warning
+          source: self
+        annotations:
+          summary: "CMDB data-quality monitor has not succeeded for 15m"
+          description: "Check NEXUS_HILBERT_CMDB_QUALITY_MONITOR_INTERVAL, CMDB logs for cmdb-quality-monitor, and database availability. The 15m window assumes the default 5m interval; adjust the rule if you raise the interval."
+          runbook_url: https://github.com/abelit/nexus-hilbert/blob/main/docs/runbooks/cmdb-data-quality.md
+
+      - alert: NexusHilbertCMDBQualityEvaluationErrors
+        expr: increase(nexus_hilbert_cmdb_quality_evaluation_errors_total[30m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+          source: self
+        annotations:
+          summary: "CMDB quality evaluation errors detected"
+          description: "Check CMDB logs for cmdb quality monitor: evaluation failed and inspect database connectivity/timeout on quality report queries."
+          runbook_url: https://github.com/abelit/nexus-hilbert/blob/main/docs/runbooks/cmdb-data-quality.md
+
+      - alert: NexusHilbertCMDBQualitySnapshotErrors
+        expr: increase(nexus_hilbert_cmdb_quality_snapshot_errors_total[30m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+          source: self
+        annotations:
+          summary: "CMDB automatic quality snapshot writes failing"
+          description: "Relevant only when NEXUS_HILBERT_CMDB_QUALITY_SNAPSHOT_INTERVAL is enabled. Check c_quality_snapshots writes, database capacity and CMDB logs."
+          runbook_url: https://github.com/abelit/nexus-hilbert/blob/main/docs/runbooks/cmdb-data-quality.md

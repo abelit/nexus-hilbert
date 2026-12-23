@@ -573,7 +573,7 @@ func main() {
 	}
 
 	s3UseSSL := cfg.FileStorage.S3UseSSL
-	handlers, closeTriggers := buildHandlers(db, log, cmdbfilebiz.Options{
+	handlers, closeTriggers, qualityUC := buildHandlers(db, log, cmdbfilebiz.Options{
 		DefaultLocalPath:        cfg.FileStorage.LocalDir,
 		DefaultStorageBackend:   cfg.FileStorage.Backend,
 		DefaultS3EndpointURL:    cfg.FileStorage.S3EndpointURL,
@@ -592,13 +592,29 @@ func main() {
 	apiMux := newRouter(db, signer, handlers, version, log)
 
 	apiServer := httpserver.New(cfg.HTTPAddr, apiMux, log.With(slog.String("listener", "api")))
+	metricsRegistry := prom.NewRegistry()
+	qualityLog := log.With(slog.String("comp", "cmdb-quality-monitor"))
+	qualityMonitor := cibiz.NewQualityMonitor(qualityUC, metricsRegistry, cibiz.QualityMonitorConfig{
+		Interval:         cfg.CMDBQuality.MonitorInterval,
+		SnapshotInterval: cfg.CMDBQuality.SnapshotInterval,
+	}, qualityLog)
+	if qualityMonitor != nil {
+		qualityLog.Info("cmdb quality monitor enabled",
+			slog.Duration("interval", qualityMonitor.Interval()),
+			slog.Duration("snapshot_interval", cfg.CMDBQuality.SnapshotInterval))
+	} else {
+		qualityLog.Info("cmdb quality monitor disabled")
+	}
 	metricsMux := chi.NewRouter()
-	metricsMux.Handle("/metrics", prom.Handler(prom.NewRegistry()))
+	metricsMux.Handle("/metrics", prom.Handler(metricsRegistry))
 	metricsServer := httpserver.New(cfg.MetricsAddr, metricsMux, log.With(slog.String("listener", "metrics")))
 
 	eg, egCtx := errgroup.WithContext(rootCtx)
 	eg.Go(func() error { return apiServer.Start(egCtx) })
 	eg.Go(func() error { return metricsServer.Start(egCtx) })
+	if qualityMonitor != nil {
+		eg.Go(func() error { return qualityMonitor.Run(egCtx) })
+	}
 	if err := eg.Wait(); err != nil && !errors.Is(err, context.Canceled) {
 		fatal(log, "service stopped with error", err)
 	}

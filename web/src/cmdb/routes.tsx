@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { Boxes, Database, FileUp, GitBranch, History, Inbox, ListTree, Network, Radar, Rss, Search, Server, Share2, Waypoints } from 'lucide-react';
+import { Boxes, Database, FileUp, Gauge, GitBranch, History, Inbox, ListTree, Network, Radar, Rss, Search, Server, Share2, Waypoints } from 'lucide-react';
 
 import type { IconType } from '@/lib/icon';
 import { useAssistantPage } from '@/lib/assistantPage';
@@ -41,6 +41,7 @@ const TreeViewsPage = lazy(() => import('./pages/TreeViews'));
 const ServiceTreePage = lazy(() => import('./pages/ServiceTree'));
 const DCIMPage = lazy(() => import('./pages/DCIM'));
 const IPAMPage = lazy(() => import('./pages/IPAM'));
+const QualityPage = lazy(() => import('./pages/Quality'));
 
 /** The first page an operator lands on when they open the module. */
 export const CMDB_HOME = '/cmdb/models';
@@ -264,6 +265,14 @@ export const cmdbRoutes: CMDBRoute[] = [
       </PageShell>
     ),
   },
+  {
+    path: '/cmdb/quality',
+    element: (
+      <PageShell>
+        <QualityPage />
+      </PageShell>
+    ),
+  },
 ];
 
 /** One sidebar entry. Structurally identical to the host's own nav item type. */
@@ -311,6 +320,7 @@ export function cmdbNavSection(tr: (zh: string, en: string) => string): {
       { key: 'topology-views', to: '/cmdb/topology-views', icon: Waypoints, label: tr('拓扑视图', 'Topology views'), group: tr('资源管理', 'Resources') },
       { key: 'dcim', to: '/cmdb/dcim', icon: Server, label: tr('数据中心', 'Data centre'), group: tr('资源管理', 'Resources') },
       { key: 'ipam', to: '/cmdb/ipam', icon: Network, label: tr('IPAM', 'IPAM'), group: tr('资源管理', 'Resources') },
+      { key: 'quality', to: '/cmdb/quality', icon: Gauge, label: tr('数据质量', 'Data quality'), group: tr('资源管理', 'Resources') },
     ],
   };
 }
@@ -426,6 +436,13 @@ export const cmdbPaletteRoutes: Array<{
     zh: 'CMDB / IPAM',
     en: 'CMDB / IP address space',
     keywords: ['cmdb', 'ipam', 'subnet', 'address', 'cidr', 'ip', 'wangduan'],
+    group: 'CMDB',
+  },
+  {
+    path: '/cmdb/quality',
+    zh: 'CMDB / 数据质量',
+    en: 'CMDB / Data quality',
+    keywords: ['cmdb', 'quality', 'data quality', 'findings', 'coverage', 'zhiliang'],
     group: 'CMDB',
   },
 ];

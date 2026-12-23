@@ -1,7 +1,7 @@
 # CMDB 主机/平台/AIOps M5 实施记录（数据质量、双拓扑与治理基础）
 
 日期：2026-12-24
-状态：大部分实施（M5.1 数据质量/查询优化/映射契约；M5.2 服务身份/身份关联/趋势快照/阈值发现/schema 兼容检查/影子对账/影响面缓存与基准/敏感字段分级）；模型与 CI 级 ACL、多租户隔离、敏感字段访问审计、质量看板前端和双拓扑自动写入仍待后续
+状态：大部分实施（M5.1 数据质量/查询优化/映射契约；M5.2 服务身份/身份关联/趋势快照/阈值发现/schema 兼容检查/影子对账/影响面缓存与基准/敏感字段分级/质量看板前端/质量指标与告警规则/定时快照）；模型与 CI 级 ACL、多租户隔离、敏感字段访问审计和双拓扑自动写入仍待后续
 关联：[主机、平台与 AIOps 拓扑模型设计](cmdb-host-platform-model.md)、[M0 契约决策](cmdb-host-platform-m0-decisions.md)、[M3 实施记录](cmdb-host-platform-m3-decisions.md)、[M4 实施记录](cmdb-host-platform-m4-decisions.md)
 
 ## 1. 数据质量报告
@@ -115,8 +115,13 @@ scope: cmdb:read
   - `max_lifecycle_missing_ratio`
 - 返回 `generated_at`、实际生效的 `thresholds`、`findings` 和 `total`；每条发现包含 `code`、`severity`、`metric`、`subject`、`observed`、`threshold`、`message`；
 - 告警项覆盖主机/平台/集群分类缺失、治理字段缺失、服务实例宿主覆盖、关系孤儿/缺少证据、外部身份 stale 和生命周期缺失；观测值超过两倍阈值（或阈值为 0 且有缺失）标记 `critical`，否则 `warning`；
-- 无节点或分母为 0 时不产生对应发现。后端可供看板/巡检/告警采集器轮询；前端可视化页面与 Alertmanager 规则接入仍列后续；
-- 新增 CLI `nexus-hilbert-cmdb --quality-findings`（默认阈值，输出同结构报告）和 `--fail-on-findings`（有 finding 时非零退出，适合 cron/CI 门禁）。
+- 无节点或分母为 0 时不产生对应发现。后端可供看板/巡检/告警采集器轮询；Prometheus/Alertmanager 规则接入仍列后续；
+- 新增 CLI `nexus-hilbert-cmdb --quality-findings`（默认阈值，输出同结构报告）和 `--fail-on-findings`（有 finding 时非零退出，适合 cron/CI 门禁）；
+- 新增前端质量看板 `web/src/cmdb/pages/Quality.tsx`，路由 `/cmdb/quality`（侧栏“资源管理 / 数据质量”与命令面板入口）：
+  - 当前概览：模型/实例/关系计数，主机类型、平台类型、集群类型、服务实例宿主覆盖率环图，同时显示分子/分母和缺失数；
+  - 阈值发现表：按 `code` 本地化标题与级别，显示对象、观测/阈值，支持排序；区分“尚无 CMDB 数据”“已评估且无发现”“请求失败”；
+  - 质量趋势：基于 `/quality/history` 快照绘制 4 条覆盖率曲线（含无障碍数据表与图例），空快照/单次快照给出明确引导；
+  - 治理字段覆盖与关系/身份完整性明细；admin 可“记录快照”并刷新趋势，viewer 不渲染写入口；加载失败保留已有数据并给出重试。
 
 ### 5.5 Schema/词表兼容性检查
 
@@ -158,7 +163,24 @@ GET /v1/topology/shadow-reconciliation
 - 新增 `BenchmarkImpactAnalysis` / `BenchmarkImpactAnalysisCached`（500 个受影响服务实例的合成内存图）：本机 AMD Ryzen 7 8845H 单次冷查询约 1.34 ms/op、2.05 MB/op、4743 allocs/op，缓存命中约 805 ns/op、640 B/op、4 allocs/op。该数字仅作为代码路径基线与回归对比，不是生产数据容量结论；生产容量基线仍需只读环境实测；
 - 未引入独立读模型/图数据库：现有每层批量读取 + 缓存 + 有界遍历已满足 M5.2 的查询基础，后续以生产 P95/P99、截断率和命中率决定是否升级。
 
-### 5.8 敏感字段分级基础
+### 5.8 质量监控指标、定时快照与告警规则
+
+- CMDB 进程新增质量监控器（默认每 `5m` 评估一次，`NEXUS_HILBERT_CMDB_QUALITY_MONITOR_INTERVAL=0` 可关闭），复用 `QualityReport` 和 `EvaluateQualityFindings(DefaultQualityThresholds())`；
+- `/metrics`（CMDB 默认 `:9102`）新增低基数指标：
+  - `nexus_hilbert_cmdb_quality_findings{severity}`（`critical`/`warning`）；
+  - `nexus_hilbert_cmdb_quality_missing_ratio{metric}`（主机/平台/集群/实例宿主、孤儿关系、关系缺证据、身份 stale、生命周期缺失）；
+  - `nexus_hilbert_cmdb_quality_last_success_timestamp_seconds`、评估耗时直方图与评估错误总数；
+  - 自动快照成功时间戳与失败总数；标签不含主机名/CI ID/URL 等高基数字段；
+- 新增可选定时快照：`NEXUS_HILBERT_CMDB_QUALITY_SNAPSHOT_INTERVAL`（默认 `0` 关闭；启用后启动时先记录一次，之后按周期写入 append-only `c_quality_snapshots`）；自动快照失败不停止监控循环，失败计数和日志保留，下个到期 tick 重试；
+- 更新 `deploy/install/prometheus-rules.yml` 与 Helm `files/prometheus-rules.yml`（两份保持字节一致）：
+  - `NexusHilbertCMDBDown`：CMDB `/metrics` 2m 不可抓取；
+  - `NexusHilbertCMDBQualityCriticalFindings` / `...WarningFindings`：阈值发现持续存在；
+  - `NexusHilbertCMDBQualityMonitorStale`：15m 无成功评估（含指标缺失检测）；
+  - `...EvaluationErrors` / `...SnapshotErrors`：评估/快照错误增长；
+- 新增 Runbook [CMDB 数据质量监控与告警](../runbooks/cmdb-data-quality.md)，记录指标、配置、排查与回滚；Compose / Helm / 原生清单和 `.env.example` 已暴露两个环境变量；
+- 边界：快照表暂无自动保留清理；多个 CMDB 副本同时启用自动快照会写入重复趋势点，当前默认单副本部署；阈值调整仍需通过 HTTP 查询参数或后续配置扩展。
+
+### 5.9 敏感字段分级基础
 
 - 属性视图（`GET /v1/cmdb/ci-types/{ref}/attributes` 等返回的 `Attribute`）新增 `sensitivity` 字段，取值 `public` / `internal` / `sensitive` / `secret`；
 - 派生规则：password/link/file 固定 `secret`；可显式用 `option.sensitivity` 覆盖（合法等级内）；computed/reference 默认 `sensitive`；名称含 password/secret/token/credential/key 等默认 `secret`，含 ip/mac/serial/uuid/owner/contact/email/phone/hostname 默认 `internal`；其余 `public`；
@@ -168,7 +190,7 @@ GET /v1/topology/shadow-reconciliation
 
 - **模型级/CI 级 ACL 与多租户隔离**：未实施。当前 CMDB 仍以认证 + 角色（admin/普通用户）和模型级 schema 权限为主，`tenantctx` 仅表示调用者身份，绝大多数表没有 `tenant_id`。需要先确定隔离模型（业务域/团队/租户）、schema 与索引、与 IAM/authz 的接口、跨租户关系策略、回滚和越权测试，不能以局部过滤冒充多租户。
 - **敏感字段访问审计与审批**：只实现了敏感字段分级元数据和既有秘密字段读取日志；统一的敏感字段读取审计表、审批流和导出审计仍待后续。
-- **数据质量趋势看板前端**：后端已提供 history/snapshot/findings，前端仪表盘页面及多语言/主题/窄屏验收未实施。
+- **质量快照保留与多副本调度**：自动快照已实现；`c_quality_snapshots` 暂无自动清理/保留策略，多个副本同时启用会重复记录，尚需按部署规模补充保留与单写者约束。
 - **双拓扑自动维护/自动写入**：影子对账与切换门槛已实现，但自动把 manager node 写入 CMDB 外部身份未启用；仍需服务身份写权限、审批/审计与回滚方案。
 - **跨进程图版本缓存键**：当前影响面缓存依赖单进程失效与 TTL，多副本下不能保证写后立即可见；
 - **生产容量与告警接入**：需要在可访问的只读环境运行 `scripts/cmdb-readonly-baseline.sh`（内部使用 `--skip-migrations` 调用 `--check-schema-compatibility`、`--quality-report`、`--quality-findings`、`--plan-host-mapping`、`--sweep-short-lived --dry-run`）并采集真实影响面延迟/截断率/缓存命中率；Prometheus/Alertmanager 规则尚未接入。
@@ -178,10 +200,15 @@ GET /v1/topology/shadow-reconciliation
 
 - `internal/cmdb/data/ci/store/quality_test.go`：覆盖分类/治理/宿主覆盖/关系完整性/身份/生命周期统计；
 - `internal/cmdb/biz/ci/quality_findings_test.go`：阈值发现、默认值、参数校验；
+- `internal/cmdb/biz/ci/quality_monitor_test.go`：指标/比例计算、初始与周期快照、快照失败计数、评估失败保留上次成功、禁用/仅快照配置与 Run 取消；
+- `internal/pkg/config/config_test.go`：质量监控/快照间隔默认值与覆盖；
+- `deploy/install/prometheus-rules.yml` 与 `deploy/kubernetes/nexus-hilbert/files/prometheus-rules.yml`：新增 6 条 CMDB 质量告警规则并保持两份一致；
 - `internal/cmdb/data/citype/store/compat_test.go`：空库不兼容、bootstrap 后兼容、缺失 choice 值报错；
 - `internal/cmdb/biz/ci/impact_test.go`、`impact_cache_test.go`：批量传播/截断/过滤、缓存命中/过期/失效、基线与缓存基准；
 - `internal/manager/biz/topology/shadow_reconcile_test.go`：影子对账覆盖统计、切换门槛、缺失结果/无 CI 处理、空拓扑与参数校验；
 - `cmd/nexus-hilbert/cmdb_wiring_test.go`：manager 影子对账适配器对 Resolver HTTP 契约的请求/响应断言；
 - `internal/cmdb/biz/citype/usecase_attr_test.go`：敏感字段分级派生与覆盖；
+- `web/src/cmdb/api/quality.test.ts`、`web/src/cmdb/pages/Quality.test.tsx`、`web/src/cmdb/routes.test.tsx`：质量接口、页面状态/权限/空态/失败重试/中英文与路由标签；
+- `web/e2e/cmdb-quality-responsive.spec.ts`：真实浏览器（Chrome headless + Vite + route mock）覆盖 390/768/1280/1920px × light/dark × zh-CN/en-US、findings 表格内部横向滚动与末列可达、admin 记录快照、viewer 空库存无写入口、失败重试；截图输出在 `output/playwright/results/`（已忽略）；
 - `scripts/test-cmdb-readonly-baseline.sh`：只读基线脚本参数、JSON 校验和失败继续执行回归；
 - `internal/cmdb/server/testdata/routes.golden` 与 `internal/pkg/apiscope/api_catalog.json` 已同步 `/v1/cmdb/quality`、`/v1/cmdb/quality/findings`、`/v1/cmdb/schema/compatibility`、`/v1/topology/shadow-reconciliation`。

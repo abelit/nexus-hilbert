@@ -45,7 +45,7 @@ func newTestApp(t *testing.T) (http.Handler, *auth.Signer) {
 	}
 	signer := auth.NewSigner("test-secret", time.Minute, time.Hour)
 	log := testLogger()
-	handlers, closeTriggers := buildHandlers(db, log, fileOptions(t))
+	handlers, closeTriggers, _ := buildHandlers(db, log, fileOptions(t))
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()

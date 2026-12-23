@@ -68,6 +68,7 @@ type Config struct {
 	PacketCapture  PacketCaptureConfig
 	Skills         SkillsConfig
 	FileStorage    CMDBFileStorageConfig
+	CMDBQuality    CMDBQualityConfig
 	CMDB           CMDBConfig
 	YidaForms      YidaFormsConfig
 }
@@ -132,6 +133,15 @@ type CMDBFileStorageConfig struct {
 	// MaxFileSizeMB bounds one attachment before the saved setting exists.
 	// env: NEXUS_HILBERT_CMDB_FILE_MAX_MB; default 50.
 	MaxFileSizeMB int
+}
+
+// CMDBQualityConfig configures the standalone CMDB service's periodic data
+// quality monitor. MonitorInterval also drives optional trend snapshots.
+// env: NEXUS_HILBERT_CMDB_QUALITY_MONITOR_INTERVAL (default 5m; 0 disables)
+// env: NEXUS_HILBERT_CMDB_QUALITY_SNAPSHOT_INTERVAL (default 0; 0 disables)
+type CMDBQualityConfig struct {
+	MonitorInterval  time.Duration
+	SnapshotInterval time.Duration
 }
 
 // ExternalMCPConfig controls the independent PAT-authenticated integration.
@@ -594,6 +604,10 @@ func Load() (*Config, error) {
 			ReleaseAPIURL:  strings.TrimSpace(getEnv("NEXUS_HILBERT_RELEASE_API_URL", "")),
 			ReleaseAPIURLs: getEnvCSV("NEXUS_HILBERT_RELEASE_API_URLS", nil),
 			DownloadBase:   strings.TrimSpace(getEnv("NEXUS_HILBERT_RELEASE_DOWNLOAD_BASE", "")),
+		},
+		CMDBQuality: CMDBQualityConfig{
+			MonitorInterval:  getEnvDuration("NEXUS_HILBERT_CMDB_QUALITY_MONITOR_INTERVAL", 5*time.Minute),
+			SnapshotInterval: getEnvDuration("NEXUS_HILBERT_CMDB_QUALITY_SNAPSHOT_INTERVAL", 0),
 		},
 		FileStorage: CMDBFileStorageConfig{
 			LocalDir:           getEnv("NEXUS_HILBERT_CMDB_FILE_DIR", "/var/lib/nexus-hilbert/cmdb-files"),

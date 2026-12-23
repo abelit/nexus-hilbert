@@ -11,6 +11,8 @@
   "NEXUS_HILBERT_CMDB_FILE_DIR" "/var/lib/nexus-hilbert/cmdb-files"
   "NEXUS_HILBERT_CMDB_FILE_BACKEND" .Values.config.cmdb.fileBackend
   "NEXUS_HILBERT_CMDB_FILE_MAX_MB" .Values.config.cmdb.fileMaxMB
+  "NEXUS_HILBERT_CMDB_QUALITY_MONITOR_INTERVAL" .Values.config.cmdb.qualityMonitorInterval
+  "NEXUS_HILBERT_CMDB_QUALITY_SNAPSHOT_INTERVAL" .Values.config.cmdb.qualitySnapshotInterval
   "NEXUS_HILBERT_CMDB_FILE_FETCH_BASE_URL" $fileFetchBaseURL
   "NEXUS_HILBERT_OTEL_SAMPLING_RATIO" .Values.config.otelSamplingRatio
 -}}

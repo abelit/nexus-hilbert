@@ -51,6 +51,10 @@ spec:
               value: "http://nexus-hilbert-cmdb:8082"
             - name: NEXUS_HILBERT_CMDB_FILE_MAX_MB
               value: "50"
+            - name: NEXUS_HILBERT_CMDB_QUALITY_MONITOR_INTERVAL
+              value: "5m"
+            - name: NEXUS_HILBERT_CMDB_QUALITY_SNAPSHOT_INTERVAL
+              value: "0"
             - name: NEXUS_HILBERT_DB_DIALECT
               value: "mysql"
             - name: NEXUS_HILBERT_DB_MAX_IDLE_CONNS

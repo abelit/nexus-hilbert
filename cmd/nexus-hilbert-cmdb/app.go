@@ -48,7 +48,7 @@ import (
 // buildHandlers constructs the CMDB use cases and handlers in the same order
 // as cmd/nexus-hilbert's historical wiring. The cross-package ports stay in this
 // assembly layer: neither business package imports the other's implementation.
-func buildHandlers(db *gorm.DB, log *slog.Logger, fileOpts cmdbfilebiz.Options) (cmdbserver.Handlers, func(context.Context) error) {
+func buildHandlers(db *gorm.DB, log *slog.Logger, fileOpts cmdbfilebiz.Options) (cmdbserver.Handlers, func(context.Context) error, *cmdbcibiz.Usecase) {
 	citypeUC := cmdbcitypebiz.NewUsecase(cmdbcitypedata.NewRepo(db), log)
 	ciUC := cmdbcibiz.NewUsecase(
 		cmdbcistore.NewRepo(db),
@@ -112,7 +112,7 @@ func buildHandlers(db *gorm.DB, log *slog.Logger, fileOpts cmdbfilebiz.Options) 
 		Projection:   cmdbserverprojection.NewHandler(ciUC),
 	}, func(ctx context.Context) error {
 		return triggerEngine.Close(ctx)
-	}
+	}, ciUC
 }
 
 // newRouter builds the service's HTTP surface.
