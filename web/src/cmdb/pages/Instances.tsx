@@ -59,7 +59,7 @@ import {
   deleteInstance,
   getInstance,
   listInstances,
-  searchInstances,
+  exportInstances, searchInstances,
   updateInstance,
   type Instance,
 } from '../api/instance';
@@ -1057,28 +1057,19 @@ export default function InstancesPage() {
     if (!typeRef) return [];
     const target = Math.min(numFound, EXPORT_MAX_ROWS);
     if (target <= 0) return [];
-    const pages = Math.ceil(target / EXPORT_PAGE_SIZE);
-    const collected: Instance[] = [];
-    for (let page = 1; page <= pages; page += 1) {
-      if (search || condition) {
-        const base = instanceSearchQuery(model?.id ?? typeRef, search);
-        const got = await searchInstances({
-          q: condition ? `${base},${condition}` : base,
-          count: EXPORT_PAGE_SIZE,
-          page,
-        });
-        const items = (got.result ?? []).map(searchRowToInstance);
-        collected.push(...items);
-        if (items.length === 0) break;
-      } else {
-        const got = await listInstances(typeRef, { page, count: EXPORT_PAGE_SIZE });
-        const items = got.items ?? [];
-        collected.push(...items);
-        if (items.length === 0) break;
-      }
-      if (collected.length >= target) break;
+    let q: string;
+    if (search || condition) {
+      const base = instanceSearchQuery(model?.id ?? typeRef, search);
+      q = condition ? `${base},${condition}` : base;
+    } else {
+      q = `_type:${model?.id ?? typeRef}`;
     }
-    if (numFound > EXPORT_MAX_ROWS) {
+    const got = await exportInstances({
+      q,
+      max_rows: target,
+      file_name: model?.alias || model?.name || 'cmdb-instances',
+    });
+    if (got.truncated || numFound > EXPORT_MAX_ROWS) {
       toast.info(
         tr(
           `实例超过 ${EXPORT_MAX_ROWS} 条，已导出前 ${EXPORT_MAX_ROWS} 条`,
@@ -1086,11 +1077,12 @@ export default function InstancesPage() {
         ),
       );
     }
+    const collected = (got.rows ?? []).map(searchRowToInstance);
     // The environment/level chips are a page filter in the UI; applying them to
     // the whole export keeps the file consistent with what the operator asked
     // to see rather than silently widening the scope.
     return collected.slice(0, target).filter(matchesEnvLevel);
-  }, [typeRef, numFound, search, condition, model?.id, matchesEnvLevel, toast, tr]);
+  }, [typeRef, numFound, search, condition, model?.id, model?.alias, model?.name, matchesEnvLevel, toast, tr]);
 
   // SELECTED ROWS CAN BE ON PAGES THE OPERATOR HAS LEFT. Resolve them by id, in
   // the order they were checked, instead of exporting only what is on screen.
@@ -1104,12 +1096,12 @@ export default function InstancesPage() {
     const found = new Map<number, Instance>();
     for (let offset = 0; offset < ids.length; offset += EXPORT_PAGE_SIZE) {
       const chunk = ids.slice(offset, offset + EXPORT_PAGE_SIZE);
-      const got = await searchInstances({
+      const got = await exportInstances({
         q: `_id:(${chunk.join(';')})`,
-        count: EXPORT_PAGE_SIZE,
-        page: 1,
+        max_rows: chunk.length,
+        file_name: model?.alias || model?.name || 'cmdb-instances',
       });
-      for (const item of (got.result ?? []).map(searchRowToInstance)) {
+      for (const item of (got.rows ?? []).map(searchRowToInstance)) {
         found.set(item.ci_id, item);
       }
     }
@@ -1117,7 +1109,7 @@ export default function InstancesPage() {
       const row = found.get(id);
       return row ? [row] : [];
     });
-  }, [selected]);
+  }, [selected, model?.alias, model?.name]);
 
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-col">

@@ -40,7 +40,7 @@ import {
   type CIType,
   type TypeAttribute,
 } from '../api/citype';
-import { searchInstances, type SearchPage, type SearchRow } from '../api/instance';
+import { exportInstances, searchInstances, type SearchPage, type SearchRow } from '../api/instance';
 import {
   createSavedSearch,
   deleteSavedSearch,
@@ -552,17 +552,16 @@ export default function SearchPage() {
   // unbounded result set.
   const fetchAllRows = async (): Promise<SearchRow[]> => {
     const cap = 5000;
-    const limit = Math.min(total, cap);
-    const out: SearchRow[] = [];
-    for (let pageNo = 1; out.length < limit; pageNo += 1) {
-      const got = await searchInstances({ q: lastQuery.current, page: pageNo, count: 500, sort: '_type' });
-      out.push(...got.result);
-      if (got.result.length < 500) break;
-    }
-    if (total > cap) {
+    const got = await exportInstances({
+      q: lastQuery.current,
+      sort: '_type',
+      max_rows: cap,
+      file_name: 'cmdb-resource-search',
+    });
+    if (got.truncated || total > cap) {
       toast.info(tr(`一次最多导出 ${cap} 条，已截断。`, `Export is capped at ${cap} rows; the rest were omitted.`));
     }
-    return out.slice(0, cap);
+    return got.rows;
   };
 
   return (

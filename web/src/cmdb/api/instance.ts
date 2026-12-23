@@ -164,6 +164,29 @@ export type SearchPage = {
   facet?: Record<string, FacetBucket[]>;
 };
 
+export type ExportRequest = {
+  q?: string;
+  sort?: string;
+  fields?: string[];
+  max_rows?: number;
+  file_name?: string;
+};
+
+export type ExportResponse = {
+  filename: string;
+  fields: string[];
+  omitted_fields?: string[];
+  rows: SearchRow[];
+  exported: number;
+  total: number;
+  truncated: boolean;
+};
+
+/** Server-side export: ACL, sensitive-field redaction and export audit. */
+export function exportInstances(input: ExportRequest): Promise<ExportResponse> {
+  return cmdbPost<ExportResponse>('/export', input);
+}
+
 export type SearchParams = {
   /** The expression. `_type:host` selects a model; an empty one matches all. */
   q?: string;
