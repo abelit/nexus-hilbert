@@ -242,8 +242,9 @@ ONNXRUNTIME_TARBALL_URL ?=
 # Override on build hosts without gcr.io access:
 #   make docker-nexus-hilbert-cmdb NEXUS_HILBERT_CMDB_RUNTIME_IMAGE=gcr.m.daocloud.io/distroless/base-debian12:nonroot
 NEXUS_HILBERT_CMDB_RUNTIME_IMAGE ?= gcr.io/distroless/base-debian12:nonroot
+NEXUS_HILBERT_INFRA_CONNECTOR_RUNTIME_IMAGE ?= gcr.io/distroless/base-debian12:nonroot
 
-.PHONY: docker docker-nexus-hilbert docker-nexus-hilbert-cmdb docker-nexus-hilbert-edge
+.PHONY: docker docker-nexus-hilbert docker-nexus-hilbert-cmdb docker-nexus-hilbert-infra-connector docker-nexus-hilbert-edge
 docker: docker-nexus-hilbert docker-nexus-hilbert-cmdb docker-nexus-hilbert-edge ## 构建全部镜像
 
 docker-nexus-hilbert: ## 构建 Nexus Hilbert 镜像
@@ -257,6 +258,13 @@ docker-nexus-hilbert-cmdb: ## 构建 CMDB 独立服务镜像
 		--build-arg RUNTIME_IMAGE=$(NEXUS_HILBERT_CMDB_RUNTIME_IMAGE) \
 		-t nexus-hilbert-cmdb:$(VERSION) \
 		-f deploy/Dockerfile.nexus-hilbert-cmdb "$(NEXUS_HILBERT_BUILD_CONTEXT)"
+
+docker-nexus-hilbert-infra-connector: ## 构建 RFC-012 infra sync connector 镜像
+	docker build \
+		--build-arg VERSION=$(VERSION) \
+		--build-arg RUNTIME_IMAGE=$(NEXUS_HILBERT_INFRA_CONNECTOR_RUNTIME_IMAGE) \
+		-t nexus-hilbert-infra-connector:$(VERSION) \
+		-f deploy/Dockerfile.nexus-hilbert-infra-connector "$(NEXUS_HILBERT_BUILD_CONTEXT)"
 
 docker-nexus-hilbert-edge: ## 构建 Nexus Hilbert Edge 镜像
 	docker build \

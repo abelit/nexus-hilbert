@@ -75,6 +75,7 @@ components:
   cmd_manager: { in: cmd/nexus-hilbert/** }
   cmd_edge: { in: [cmd/nexus-hilbert-edge/**, cmd/nexus-hilbert-edge-supervisor/**] }
   cmd_nexus_hilbert_cmdb: { in: cmd/nexus-hilbert-cmdb/** }
+  cmd_infra_connector: { in: cmd/nexus-hilbert-infra-connector/** }
 
 # 允许依赖的正向清单（未列出 = 禁止）
 deps:
@@ -149,6 +150,9 @@ deps:
     mayDependOn: [cmd_edge, edgeagent_service, edgeagent_biz, edgeagent_model, edgeagent_runtime, shared_pkg, shared_skill, api]
   cmd_nexus_hilbert_cmdb:
     mayDependOn: [cmd_nexus_hilbert_cmdb, cmdb_server, cmdb_biz, cmdb_data, cmdb_model, shared_pkg, api]
+  # RFC-012 connector: HTTP-only, relies on shared_pkg and never imports a BC.
+  cmd_infra_connector:
+    mayDependOn: [cmd_infra_connector, shared_pkg, api]
 
 commonComponents: []
 # 包内测试允许组装真实存储/跨域 fixture；生产文件仍严格执行分层。

@@ -1,0 +1,48 @@
+# syntax=docker/dockerfile:1.7
+# nexus-hilbert-infra-connector — standalone RFC-012 manager snapshot connector.
+# Multi-stage, pure Go, distroless. Build context MUST be the repo root (see
+# Makefile target `docker-nexus-hilbert-infra-connector`).
+
+ARG VERSION=dev
+
+# Runtime base image. Build hosts that cannot reach gcr.io can override it, e.g.
+#   --build-arg RUNTIME_IMAGE=gcr.m.daocloud.io/distroless/base-debian12:nonroot
+ARG RUNTIME_IMAGE=gcr.io/distroless/base-debian12:nonroot
+
+# ---------- Stage 1: builder ----------
+FROM --platform=$BUILDPLATFORM golang:1.25-alpine AS builder
+
+ARG VERSION
+ARG TARGETARCH
+
+# Module proxy. Keep a reachable mirror first for CN build hosts; see the
+# same block in deploy/Dockerfile.nexus-hilbert for why the order matters.
+ARG GOPROXY=https://goproxy.cn,https://proxy.golang.org,direct
+ENV GOPROXY=${GOPROXY}
+
+WORKDIR /app
+
+COPY go.mod go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod download
+
+COPY . .
+
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=linux GOARCH="${TARGETARCH:-$(go env GOARCH)}" \
+    go build -trimpath \
+    -ldflags="-s -w -X main.version=${VERSION}" \
+    -o /out/nexus-hilbert-infra-connector ./cmd/nexus-hilbert-infra-connector
+
+# ---------- Stage 2: runtime ----------
+# Pure Go: the connector only talks HTTP to manager and CMDB.
+FROM ${RUNTIME_IMAGE}
+
+COPY --from=builder /out/nexus-hilbert-infra-connector /nexus-hilbert-infra-connector
+
+# 8083 = health endpoints (/healthz, /readyz) in daemon mode.
+EXPOSE 8083
+
+USER nonroot
+ENTRYPOINT ["/nexus-hilbert-infra-connector"]
