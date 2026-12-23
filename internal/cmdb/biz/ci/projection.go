@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/google/uuid"
+
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
@@ -92,10 +94,21 @@ func (u *Usecase) WithProjectionRepo(repo ProjectionRepo) *Usecase {
 	return u
 }
 
-// projectionCanonicalKey builds the immutable identity key a projected CI
-// carries as its unique value. The format is exact: there is no escaping,
-// truncation or hashing, so callers enforce its width limit before writing.
+// projectionCanonicalNamespace is the fixed RFC 4122 UUIDv5 namespace for
+// infrastructure projection canonical keys. Do not change it without migrating
+// every c_ci_external_identities row and projected CI unique value.
+var projectionCanonicalNamespace = uuid.MustParse("8f3c2a1e-5b7d-4c9a-9e21-7d6b4f0a1c23")
+
+// projectionCanonicalKey builds the immutable UUIDv5 identity key a projected
+// CI carries as its model unique value. The input identity tuple is
+// sourceSystem:entityType:sourceID; the UUID is deterministic across runs.
 func projectionCanonicalKey(sourceSystem, entityType, sourceID string) string {
+	return uuid.NewSHA1(projectionCanonicalNamespace, []byte(projectionLegacyCanonicalKey(sourceSystem, entityType, sourceID))).String()
+}
+
+// projectionLegacyCanonicalKey is the pre-UUIDv5 canonical key retained in the
+// compatibility external_id attribute when a target model binds one.
+func projectionLegacyCanonicalKey(sourceSystem, entityType, sourceID string) string {
 	return sourceSystem + ":" + entityType + ":" + sourceID
 }
 
@@ -719,6 +732,21 @@ func buildProjectedItemWrite(in ProjectionBatchRequest, seed projectionItemSeed,
 	// The canonical key is reserved for the unique attribute; callers cannot
 	// supply it.
 	values[set.UniqueAttrID] = seed.canonicalKey
+
+	// Compatibility: models migrated to a UUIDv5 unique key may retain a
+	// non-unique external_id attribute. Keep the historical canonical key there
+	// so existing external_id consumers and already-projected CIs keep working.
+	// An explicit field mapping to external_id takes precedence.
+	if externalIDAttrID, ok := set.ByName["external_id"]; ok && externalIDAttrID != set.UniqueAttrID {
+		if spec, exists := set.Specs[externalIDAttrID]; exists {
+			ownership := normalizedOwnership(spec.Ownership)
+			if _, supplied := values[externalIDAttrID]; !supplied &&
+				(ownership == citypemodel.OwnershipSourceOwned || ownership == citypemodel.OwnershipSystem) &&
+				!projectionSensitiveAttribute(spec) {
+				values[externalIDAttrID] = projectionLegacyCanonicalKey(in.SourceSystem, seed.item.EntityType, seed.item.SourceID)
+			}
+		}
+	}
 
 	// Validate every supplied value through the same pure planner the store's
 	// write path runs, so malformed types, out-of-range values, disallowed

@@ -29,7 +29,9 @@
    四个 scope 缺一不可（`infra-sync:write` 的变更操作还会按 API catalog 要求同时具备 `infra-sync:read`）；AK/SK 属于高权限机器凭证，只通过容器环境变量或 Secret 注入，不要写入镜像、compose 文件或日志。已有部署升级时需为 Access Key 补授 `infra-sync:write`。
 4. 管理员先完成 CMDB 模型准备（connector 不会自动创建模型）：
    - 为设备、网络设备、集群、节点创建目标模型，默认引用名分别为 `host`、`network_device`、`k8s_cluster`、`k8s_node`；也可以在设置页选择其他已有 CMDB 模型并配置字段映射。
-   - 模型需设置唯一属性；唯一属性的 ownership 必须是 `source_owned` 或 `system`，且不能是敏感属性。投影时 canonical key 会写入该唯一属性，connector 不会也**不能**显式提交唯一属性值。
+   - 模型需设置唯一属性；推荐唯一属性名为 `uuid`（与 CMDB 其他模型一致），ownership 必须是 `source_owned` 或 `system`，且不能是敏感属性。投影时 canonical key 是确定性的 **UUIDv5**（固定命名空间 `8f3c2a1e-5b7d-4c9a-9e21-7d6b4f0a1c23` + `source_system:source_entity_type:source_id`），会自动写入该唯一属性，connector 不会也**不能**显式提交唯一属性值。
+   - 如果模型还绑定一个非唯一的 `external_id` 属性（ownership `source_owned` 或 `system`、非敏感/计算），投影会自动把历史 canonical key `source_system:source_entity_type:source_id` 写入 `external_id`，保留已有 CI 的兼容字段；如果字段映射显式映射到 `external_id`，以显式映射为准。
+   - 从旧模型（唯一属性为 `external_id`）升级到 `uuid` 唯一属性时，需要先暂停连接器、绑定 `uuid` 并切换模型唯一属性、保留 `external_id`，再部署新的 CMDB 投影代码并恢复同步；已有 CI 在下一次投影时会回填 `uuid`（UUIDv5）并保留 `external_id` 原值，也可提前按相同规则迁移已有 CI 和 `c_ci_external_identities.canonical_key`。
    - 所有需要同步的属性必须使用 `source_owned` ownership 且为非敏感属性。`curated`、`observed` 或未知属性会被 CMDB 逐项拒绝（`attribute_not_allowed`、`unknown_attribute` 等），批次不会静默写入。
    - 当前仓库内的模型/属性绑定仍以历史 `curated` 为主，需要管理员按上述规则调整后才能进行真实写入。
 

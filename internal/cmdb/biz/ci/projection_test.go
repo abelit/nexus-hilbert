@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 	valuemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
@@ -396,14 +398,15 @@ func TestApplyProjectionBatchBuildsCanonicalKey(t *testing.T) {
 	}
 
 	write := repo.applied[0]
-	if write.CanonicalKey != "manager:device:fp_123" {
-		t.Fatalf("CanonicalKey = %q, want %q", write.CanonicalKey, "manager:device:fp_123")
+	wantCanonical := projectionCanonicalKey(projTestSourceSystem, projTestTypeDevice, "fp_123")
+	if write.CanonicalKey != wantCanonical {
+		t.Fatalf("CanonicalKey = %q, want %q", write.CanonicalKey, wantCanonical)
 	}
 	if write.ItemKey != "device:fp_123" {
 		t.Fatalf("ItemKey = %q, want derived %q", write.ItemKey, "device:fp_123")
 	}
 	wantValues := map[model.ID]any{
-		projTestAttrUnique:    "manager:device:fp_123",
+		projTestAttrUnique:    wantCanonical,
 		projTestAttrHostname:  "web-01",
 		projTestAttrAliasHost: "alias-value",
 	}
@@ -727,7 +730,7 @@ func TestApplyProjectionBatchCreatesBatchAndAggregatesCounts(t *testing.T) {
 	}
 	for i, write := range repo.applied {
 		wantSource := req.Items[i].SourceID
-		if write.SourceID != wantSource || write.CanonicalKey != projTestSourceSystem+":"+projTestTypeDevice+":"+wantSource {
+		if want := projectionCanonicalKey(projTestSourceSystem, projTestTypeDevice, wantSource); write.SourceID != wantSource || write.CanonicalKey != want {
 			t.Fatalf("write[%d] = %+v", i, write)
 		}
 		if write.Values[projTestAttrUnique] != write.CanonicalKey {
@@ -860,7 +863,7 @@ func TestApplyProjectionBatchDryRunDoesNotCreateBatch(t *testing.T) {
 	if len(repo.applied) != 1 || !repo.applied[0].DryRun {
 		t.Fatalf("applied = %+v, want one DryRun write", repo.applied)
 	}
-	if repo.applied[0].CanonicalKey != "manager:device:fp_1" {
+	if want := projectionCanonicalKey(projTestSourceSystem, projTestTypeDevice, "fp_1"); repo.applied[0].CanonicalKey != want {
 		t.Fatalf("CanonicalKey = %q", repo.applied[0].CanonicalKey)
 	}
 	if !got.DryRun || got.BatchID != "batch-dry" {
@@ -872,40 +875,75 @@ func TestApplyProjectionBatchDryRunDoesNotCreateBatch(t *testing.T) {
 	}
 }
 
-func TestApplyProjectionBatchCanonicalKeyLengthLimit(t *testing.T) {
-	prefix := projTestSourceSystem + ":" + projTestTypeDevice + ":"
-	exactID := strings.Repeat("x", valuemodel.MaxIndexedTextLen-len(prefix))
-	tooLongID := strings.Repeat("y", valuemodel.MaxIndexedTextLen-len(prefix)+1)
+func TestProjectionCanonicalKeyIsDeterministicUUIDv5(t *testing.T) {
+	key := projectionCanonicalKey(projTestSourceSystem, projTestTypeDevice, "fp_1")
+	if key != projectionCanonicalKey(projTestSourceSystem, projTestTypeDevice, "fp_1") {
+		t.Fatal("canonical key is not deterministic")
+	}
+	parsed, err := uuid.Parse(key)
+	if err != nil || len(key) != 36 || key != strings.ToLower(key) || parsed.Version() != 5 {
+		t.Fatalf("canonical key = %q (err=%v), want lowercase UUIDv5", key, err)
+	}
+	if legacy := projectionLegacyCanonicalKey(projTestSourceSystem, projTestTypeDevice, "fp_1"); legacy != "manager:device:fp_1" {
+		t.Fatalf("legacy canonical key = %q", legacy)
+	}
+	// A long source id no longer changes canonical key width; the UUIDv5 stays 36 chars.
+	longID := strings.Repeat("x", valuemodel.MaxIndexedTextLen)
+	if got := projectionCanonicalKey(projTestSourceSystem, projTestTypeDevice, longID); len(got) != 36 {
+		t.Fatalf("long source canonical key = %q", got)
+	}
+}
 
-	if got := projectionCanonicalKey(projTestSourceSystem, projTestTypeDevice, exactID); len(got) != valuemodel.MaxIndexedTextLen {
-		t.Fatalf("canonical key length = %d, want %d", len(got), valuemodel.MaxIndexedTextLen)
+func TestApplyProjectionBatchMirrorsLegacyExternalIDWithUUIDUniqueKey(t *testing.T) {
+	set := projectionTestSet(citypemodel.OwnershipSourceOwned)
+	uniqueID := projTestAttrUnique
+	set.Specs[uniqueID] = AttributeSpec{
+		ID: uniqueID, Name: "uuid", Alias: "UUID",
+		ValueType: valuemodel.TypeText, IsIndex: true, IsUnique: true, IsRequired: true,
+		Ownership: citypemodel.OwnershipSourceOwned,
+	}
+	externalID := model.ID(15)
+	set.Specs[externalID] = AttributeSpec{
+		ID: externalID, Name: "external_id", Alias: "外部 ID",
+		ValueType: valuemodel.TypeText, IsIndex: true, Ownership: citypemodel.OwnershipSourceOwned,
+	}
+	set.ByName["uuid"] = uniqueID
+	set.ByName["external_id"] = externalID
+	set.UniqueAttr = set.Specs[uniqueID]
+	resolver := &projectionResolverFake{sets: map[string]*AttributeSet{projTestTypeDevice: set}}
+	repo := newProjectionRepoFake()
+	uc := NewUsecase(nil, resolver, nil).WithProjectionRepo(repo)
+
+	req := projectionTestRequest("batch-uuid", projectionTestItem("fp_1", map[string]any{"hostname": "web-01"}))
+	if _, err := uc.ApplyProjectionBatch(context.Background(), req); err != nil {
+		t.Fatalf("ApplyProjectionBatch() error = %v", err)
+	}
+	if len(repo.applied) != 1 {
+		t.Fatalf("applied = %d, want 1", len(repo.applied))
+	}
+	write := repo.applied[0]
+	wantUUID := projectionCanonicalKey(projTestSourceSystem, projTestTypeDevice, "fp_1")
+	if write.UniqueAttrID != uniqueID || write.CanonicalKey != wantUUID {
+		t.Fatalf("write identity = %+v", write)
+	}
+	if write.Values[uniqueID] != wantUUID {
+		t.Fatalf("uuid value = %v, want %q", write.Values[uniqueID], wantUUID)
+	}
+	if write.Values[externalID] != "manager:device:fp_1" {
+		t.Fatalf("external_id value = %v, want legacy key", write.Values[externalID])
 	}
 
-	t.Run("length 128 is accepted unmodified", func(t *testing.T) {
-		uc, _, repo := newProjectionFixture()
-		req := projectionTestRequest("batch-128", projectionTestItem(exactID, map[string]any{"hostname": "web-01"}))
-		if _, err := uc.ApplyProjectionBatch(context.Background(), req); err != nil {
-			t.Fatalf("ApplyProjectionBatch() error = %v", err)
-		}
-		if len(repo.applied) != 1 || repo.applied[0].CanonicalKey != projectionCanonicalKey(projTestSourceSystem, projTestTypeDevice, exactID) {
-			t.Fatalf("applied = %+v", repo.applied)
-		}
-	})
-
-	t.Run("length above 128 is rejected", func(t *testing.T) {
-		uc, _, repo := newProjectionFixture()
-		req := projectionTestRequest("batch-129", projectionTestItem(tooLongID, map[string]any{"hostname": "web-01"}))
-		got, err := uc.ApplyProjectionBatch(context.Background(), req)
-		if err == nil || !errors.Is(err, errs.ErrInvalid) {
-			t.Fatalf("error = %v, want ErrInvalid", err)
-		}
-		if got != nil {
-			t.Fatalf("result = %+v, want nil", got)
-		}
-		if len(repo.created) != 0 || len(repo.applied) != 0 {
-			t.Fatalf("repo writes = created %d applied %d, want none", len(repo.created), len(repo.applied))
-		}
-	})
+	// An explicit external_id mapping wins over the compatibility mirror.
+	repo.applied = nil
+	req = projectionTestRequest("batch-uuid-external", projectionTestItem("fp_1", map[string]any{
+		"hostname": "web-01", "external_id": "mapped-external",
+	}))
+	if _, err := uc.ApplyProjectionBatch(context.Background(), req); err != nil {
+		t.Fatalf("ApplyProjectionBatch explicit external_id error = %v", err)
+	}
+	if got := repo.applied[0].Values[externalID]; got != "mapped-external" {
+		t.Fatalf("explicit external_id = %v, want mapped-external", got)
+	}
 }
 
 func TestApplyProjectionBatchRequiresProjectionRepo(t *testing.T) {
@@ -968,8 +1006,6 @@ func TestApplyProjectionBatchPropagatesContextCancellationDuringResolution(t *te
 }
 
 func TestApplyProjectionBatchEnforcesSchemaWidths(t *testing.T) {
-	prefix := projTestSourceSystem + ":" + projTestTypeDevice + ":"
-
 	t.Run("exact schema widths are accepted", func(t *testing.T) {
 		cases := []struct {
 			name   string
@@ -990,7 +1026,7 @@ func TestApplyProjectionBatchEnforcesSchemaWidths(t *testing.T) {
 				mutate: func(r *ProjectionBatchRequest) { r.SourceSystem = strings.Repeat("s", 64) },
 				check: func(t *testing.T, req *ProjectionBatchRequest, _ *ProjectionBatchResult, repo *projectionRepoFake) {
 					if repo.created[0].SourceSystem != req.SourceSystem ||
-						repo.applied[0].CanonicalKey != req.SourceSystem+":device:fp_1" {
+						repo.applied[0].CanonicalKey != projectionCanonicalKey(req.SourceSystem, req.Items[0].EntityType, req.Items[0].SourceID) {
 						t.Fatalf("source_system = %q / canonical %q", repo.created[0].SourceSystem, repo.applied[0].CanonicalKey)
 					}
 				},
@@ -1033,14 +1069,14 @@ func TestApplyProjectionBatchEnforcesSchemaWidths(t *testing.T) {
 				},
 			},
 			{
-				name: "canonical_key 128",
+				name: "source_id 128 yields UUIDv5 canonical key",
 				mutate: func(r *ProjectionBatchRequest) {
-					r.Items[0].SourceID = strings.Repeat("x", valuemodel.MaxIndexedTextLen-len(prefix))
+					r.Items[0].SourceID = strings.Repeat("x", projectionSourceIDMaxLen)
 				},
 				check: func(t *testing.T, req *ProjectionBatchRequest, got *ProjectionBatchResult, repo *projectionRepoFake) {
-					if want := prefix + req.Items[0].SourceID; len(want) != valuemodel.MaxIndexedTextLen ||
-						repo.applied[0].CanonicalKey != want || got.Items[0].SourceID != req.Items[0].SourceID {
-						t.Fatalf("canonical key = %q (len %d), want len %d", repo.applied[0].CanonicalKey, len(repo.applied[0].CanonicalKey), valuemodel.MaxIndexedTextLen)
+					want := projectionCanonicalKey(req.SourceSystem, req.Items[0].EntityType, req.Items[0].SourceID)
+					if len(want) != 36 || repo.applied[0].CanonicalKey != want || got.Items[0].SourceID != req.Items[0].SourceID {
+						t.Fatalf("canonical key = %q (len %d), want %q", repo.applied[0].CanonicalKey, len(repo.applied[0].CanonicalKey), want)
 					}
 				},
 			},
@@ -1076,9 +1112,6 @@ func TestApplyProjectionBatchEnforcesSchemaWidths(t *testing.T) {
 			{"entity_type 33", func(r *ProjectionBatchRequest) { r.Items[0].EntityType = strings.Repeat("e", 33) }, "entity_type"},
 			{"source_id 129", func(r *ProjectionBatchRequest) { r.Items[0].SourceID = strings.Repeat("i", 129) }, "source_id"},
 			{"item_key 192", func(r *ProjectionBatchRequest) { r.Items[0].ItemKey = strings.Repeat("k", 192) }, "item_key"},
-			{"canonical_key 129", func(r *ProjectionBatchRequest) {
-				r.Items[0].SourceID = strings.Repeat("z", valuemodel.MaxIndexedTextLen-len(prefix)+1)
-			}, "canonical_key"},
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
@@ -1136,7 +1169,7 @@ func TestApplyProjectionBatchTrimsBatchAndItemIdentifiers(t *testing.T) {
 		t.Fatalf("applied = %d, want 1", len(repo.applied))
 	}
 	write := repo.applied[0]
-	if write.CanonicalKey != "manager:device:fp_1" || write.ItemKey != "custom-key" ||
+	if write.CanonicalKey != projectionCanonicalKey(projTestSourceSystem, projTestTypeDevice, "fp_1") || write.ItemKey != "custom-key" ||
 		write.SourceID != "fp_1" || write.SourceEntityType != "device" {
 		t.Fatalf("write = %+v, want trimmed identity", write)
 	}
