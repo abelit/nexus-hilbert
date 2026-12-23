@@ -107,8 +107,18 @@ func (u *Usecase) Register(ctx context.Context, email, password, role string) (*
 	return user, nil
 }
 
+// TenantValidator validates a requested tenant for an authenticated user. It
+// is supplied by the IAM service layer so the user use case stays independent
+// of org/membership persistence.
+type TenantValidator func(ctx context.Context, user *model.User, tenantID string) error
+
 // Login verifies credentials and returns a fresh access/refresh pair.
 func (u *Usecase) Login(ctx context.Context, email, password string) (*TokenPair, error) {
+	return u.LoginWithTenant(ctx, email, password, tenantctx.DefaultTenantID, nil)
+}
+
+// LoginWithTenant verifies credentials and issues a pair bound to tenantID.
+func (u *Usecase) LoginWithTenant(ctx context.Context, email, password, tenantID string, validate TenantValidator) (*TokenPair, error) {
 	email = strings.TrimSpace(strings.ToLower(email))
 	if email == "" || password == "" {
 		return nil, fmt.Errorf("%w: email and password required", errs.ErrInvalid)
@@ -126,12 +136,18 @@ func (u *Usecase) Login(ctx context.Context, email, password string) (*TokenPair
 	if !verifyPassword(password, user.PassHash) {
 		return nil, errs.ErrUnauthorized
 	}
-	return u.issuePair(user)
+	return u.issueValidatedPair(ctx, user, tenantID, validate)
 }
 
-// Refresh verifies a refresh token and issues a new access/refresh pair.
-// MVP: no rotation / revocation list; signature validity is enough.
+// Refresh verifies a refresh token and issues a new access/refresh pair,
+// preserving the token's tenant claim.
 func (u *Usecase) Refresh(ctx context.Context, refreshToken string) (*TokenPair, error) {
+	return u.RefreshWithTenant(ctx, refreshToken, nil)
+}
+
+// RefreshWithTenant verifies a refresh token, preserves its tenant and gives
+// the caller a chance to revalidate membership before issuing new tokens.
+func (u *Usecase) RefreshWithTenant(ctx context.Context, refreshToken string, validate TenantValidator) (*TokenPair, error) {
 	if refreshToken == "" {
 		return nil, fmt.Errorf("%w: refresh_token required", errs.ErrInvalid)
 	}
@@ -157,7 +173,11 @@ func (u *Usecase) Refresh(ctx context.Context, refreshToken string) (*TokenPair,
 	if user.Status != model.StatusActive {
 		return nil, errs.ErrUnauthorized
 	}
-	return u.issuePair(user)
+	tenantID := claims.TenantID
+	if tenantctx.NormalizeID(tenantID) == "" {
+		return nil, errs.ErrUnauthorized
+	}
+	return u.issueValidatedPair(ctx, user, tenantID, validate)
 }
 
 // BootstrapAdmin seeds the first admin on a fresh DB. Idempotent: if the
@@ -413,13 +433,26 @@ func (u *Usecase) EnsureSuperuser(ctx context.Context) error {
 	return nil
 }
 
-func (u *Usecase) issuePair(user *model.User) (*TokenPair, error) {
+func (u *Usecase) issueValidatedPair(ctx context.Context, user *model.User, tenantID string, validate TenantValidator) (*TokenPair, error) {
+	tenantID = tenantctx.NormalizeID(tenantID)
+	if tenantID == "" {
+		return nil, fmt.Errorf("%w: invalid tenant", errs.ErrInvalid)
+	}
+	if validate != nil {
+		if err := validate(ctx, user, tenantID); err != nil {
+			return nil, err
+		}
+	}
+	return u.issuePairForTenant(user, tenantID)
+}
+
+func (u *Usecase) issuePairForTenant(user *model.User, tenantID string) (*TokenPair, error) {
 	base := auth.Claims{
 		UserID:      user.ID,
 		Email:       user.Email,
 		Role:        user.Role,
 		IsSuperuser: user.IsSuperuser,
-		TenantID:    tenantctx.DefaultTenantID,
+		TenantID:    tenantID,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject: fmt.Sprintf("%d", user.ID),
 		},

@@ -197,6 +197,9 @@ type userDTO struct {
 type loginReq struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
+	// TenantID is the RFC-013 tenant to bind the session to. Empty means the
+	// reserved default tenant; org:<id> requires membership.
+	TenantID string `json:"tenant_id,omitempty"`
 }
 
 type loginResp struct {
@@ -236,7 +239,7 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
-	pair, err := h.svc.Login(r.Context(), in.Email, in.Password)
+	pair, err := h.svc.LoginWithTenant(r.Context(), in.Email, in.Password, in.TenantID)
 	if err != nil {
 		h.throttle.recordFailure(ip, emailKey)
 		// HLD-010: record failed login. UserID stays nil; email comes

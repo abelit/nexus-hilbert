@@ -388,3 +388,49 @@ func TestCreate_EmailAndPhoneValidation(t *testing.T) {
 		t.Errorf("phone = %q, want empty string", updated.Phone)
 	}
 }
+
+func TestLoginWithTenantValidatesAndPreservesTenantClaim(t *testing.T) {
+	uc := newTestUsecase(t)
+	ctx := context.Background()
+	if err := uc.BootstrapAdmin(ctx, "tenant@example.com", "goodpass"); err != nil {
+		t.Fatalf("bootstrap: %v", err)
+	}
+	calls := 0
+	validator := func(_ context.Context, _ *model.User, tenantID string) error {
+		calls++
+		if tenantID != "org:7" {
+			return errs.ErrForbidden
+		}
+		return nil
+	}
+	denied, err := uc.LoginWithTenant(ctx, "tenant@example.com", "goodpass", "org:8", validator)
+	if !errors.Is(err, errs.ErrForbidden) || denied != nil {
+		t.Fatalf("denied login pair=%+v err=%v", denied, err)
+	}
+	pair, err := uc.LoginWithTenant(ctx, "tenant@example.com", "goodpass", "org:7", validator)
+	if err != nil || pair == nil {
+		t.Fatalf("tenant login: %v", err)
+	}
+	claims, err := uc.signer.Verify(pair.RefreshToken)
+	if err != nil || claims.TenantID != "org:7" {
+		t.Fatalf("refresh claims = %+v err=%v", claims, err)
+	}
+	// Refresh preserves the tenant claim and re-runs the validator.
+	refreshed, err := uc.RefreshWithTenant(ctx, pair.RefreshToken, validator)
+	if err != nil {
+		t.Fatalf("refresh with tenant: %v", err)
+	}
+	refreshedClaims, err := uc.signer.Verify(refreshed.AccessToken)
+	if err != nil || refreshedClaims.TenantID != "org:7" {
+		t.Fatalf("refreshed claims = %+v err=%v", refreshedClaims, err)
+	}
+	if calls < 3 {
+		t.Fatalf("validator calls = %d, want login attempts + refresh", calls)
+	}
+	// A validator rejection blocks refresh after membership loss.
+	if _, err := uc.RefreshWithTenant(ctx, pair.RefreshToken, func(context.Context, *model.User, string) error {
+		return errs.ErrForbidden
+	}); !errors.Is(err, errs.ErrForbidden) {
+		t.Fatalf("refresh validator error = %v, want ErrForbidden", err)
+	}
+}

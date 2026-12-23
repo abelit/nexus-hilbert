@@ -108,7 +108,7 @@ func buildHandlers(db *gorm.DB, log *slog.Logger, fileOpts cmdbfilebiz.Options) 
 		Topology:     cmdbservertopology.NewHandler(topologyUC),
 		CIType:       cmdbcitypeserver.NewHandler(citypeUC),
 		CI:           cmdbciserver.NewHandler(ciUC),
-		File:         cmdbfileserver.NewHandler(fileUC),
+		File:         cmdbfileserver.NewHandler(fileUC).WithACL(ciUC),
 		Projection:   cmdbserverprojection.NewHandler(ciUC),
 	}, func(ctx context.Context) error {
 		return triggerEngine.Close(ctx)

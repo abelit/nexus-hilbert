@@ -21,7 +21,7 @@ DCIM/IPAM 路由已按模块级全局 `read`/`write` 接入；Discovery 读取/�
 
 访问审计保留清理已提供显式维护命令 `--cleanup-access-audits`（默认 180 天，可用 `--audit-retention-days` 覆盖；`--dry-run` 只统计；删除与 `audit_cleanup` 审计行同事务）。
 
-P3 核心行级隔离基础已实现（见 M5 5.12）：`auth.Claims.tenant_id`、`tenantctx.TenantID`、核心 CI/关系/历史/质量/IPAM/DCIM/ACL/Projection/文件/Discovery 规则数据表 `tenant_id` 与租户复合唯一键、GORM 自动范围回调与原生 SQL 过滤、ACL 缓存按租户分片、CLI `--tenant-id`；跨租户读写/搜索/关系/影响面/ACL/审计/Projection/文件/Discovery 测试通过。当前 IAM 登录/API key 签发 `default`，活跃 org 选择后续接入。
+P3 核心行级隔离基础已实现（见 M5 5.12）：`auth.Claims.tenant_id`、`tenantctx.TenantID`、核心 CI/关系/历史/质量/IPAM/DCIM/ACL/Projection/文件/Discovery 规则数据表 `tenant_id` 与租户复合唯一键、GORM 自动范围回调与原生 SQL 过滤、ACL 缓存按租户分片、CLI `--tenant-id`；跨租户读写/搜索/关系/影响面/ACL/审计/Projection/文件/Discovery 测试通过。当前 IAM 登录支持可选 `tenant_id=default|org:<id>`（`org:<id>` 校验用户成员关系，refresh 保留并重新校验），API key 仍签发 `default`。
 
 服务端导出入口 `POST /v1/cmdb/export` 已实现：要求 `export`+`search` 权限、`secret` 永不导出、`sensitive` 在 `enforce` 下要求 `read_sensitive`、带截断上限和 `export` 访问审计；前端搜索页与实例页的“全部/已选”导出已改用该接口，当前页与其余导出菜单仍待迁移。DCIM/IPAM 已补充逐 CI/模型校验，Projection 已按项校验模型 `projection_write` 并返回 `acl_denied`，Discovery 保持模块级；`shadow` 模式已对搜索/导入/影响面/导出/Projection 输出细粒度 would-deny 日志。
 

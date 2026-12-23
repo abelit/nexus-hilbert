@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	filebiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/file"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
@@ -30,7 +31,8 @@ const (
 // Handler exposes the CMDB file routes under /v1/cmdb and the public
 // capability route under /api/v1/cmdb/ci/files/public/{token}.
 type Handler struct {
-	uc *filebiz.Usecase
+	uc  *filebiz.Usecase
+	acl ACLGate
 }
 
 func NewHandler(uc *filebiz.Usecase) *Handler { return &Handler{uc: uc} }
@@ -44,15 +46,19 @@ func (h *Handler) Register(r chi.Router) {
 
 	// The preview server URL is needed by every authenticated browser that
 	// renders an attachment, not only by admins.
-	r.Get("/v1/cmdb/file-preview", h.getPreview)
+	read := h.guard(cibiz.ACLActionRead, "file_preview")
+	write := h.guard(cibiz.ACLActionWrite, "files")
+	deleteGate := h.guard(cibiz.ACLActionDelete, "files")
+	sensitive := h.guard(cibiz.ACLActionReadSensitive, "files")
+	r.With(read).Get("/v1/cmdb/file-preview", h.getPreview)
 	r.With(h.requireAdmin).Put("/v1/cmdb/file-preview", h.putPreview)
 	r.With(h.requireAdmin).Post("/v1/cmdb/file-preview/test", h.testPreview)
 
-	r.Post("/v1/cmdb/ci/files", h.upload)
-	r.Get("/v1/cmdb/ci/files", h.download)
-	r.Head("/v1/cmdb/ci/files", h.download)
-	r.Delete("/v1/cmdb/ci/files", h.deleteFiles)
-	r.Post("/v1/cmdb/ci/files/preview-url", h.previewURL)
+	r.With(write).Post("/v1/cmdb/ci/files", h.upload)
+	r.With(sensitive).Get("/v1/cmdb/ci/files", h.download)
+	r.With(sensitive).Head("/v1/cmdb/ci/files", h.download)
+	r.With(deleteGate).Delete("/v1/cmdb/ci/files", h.deleteFiles)
+	r.With(sensitive).Post("/v1/cmdb/ci/files/preview-url", h.previewURL)
 }
 
 // RegisterPublic mounts the capability URL outside auth.Middleware. The token

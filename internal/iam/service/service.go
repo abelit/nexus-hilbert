@@ -5,13 +5,18 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
+	"strconv"
+	"strings"
 
 	"github.com/abelit/nexus-hilbert/internal/iam/biz/authz"
 	"github.com/abelit/nexus-hilbert/internal/iam/biz/membership"
 	"github.com/abelit/nexus-hilbert/internal/iam/biz/org"
 	biz "github.com/abelit/nexus-hilbert/internal/iam/biz/user"
 	"github.com/abelit/nexus-hilbert/internal/iam/model"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // Service wraps the iam/user biz usecase plus (Phase-1 additions) the
@@ -60,14 +65,57 @@ func (s *Service) Register(ctx context.Context, email, password, role string) (*
 	return s.user.Register(ctx, email, password, role)
 }
 
-// Login verifies credentials and returns a token pair.
+// Login verifies credentials and returns a token pair bound to the default
+// tenant.
 func (s *Service) Login(ctx context.Context, email, password string) (*biz.TokenPair, error) {
-	return s.user.Login(ctx, email, password)
+	return s.LoginWithTenant(ctx, email, password, tenantctx.DefaultTenantID)
 }
 
-// Refresh rotates a token pair.
+// LoginWithTenant verifies credentials and binds the token pair to tenantID.
+// The reserved default is always allowed; org:<id> requires a current
+// membership in that org.
+func (s *Service) LoginWithTenant(ctx context.Context, email, password, tenantID string) (*biz.TokenPair, error) {
+	tenantID = strings.TrimSpace(tenantID)
+	if tenantID == "" {
+		tenantID = tenantctx.DefaultTenantID
+	}
+	return s.user.LoginWithTenant(ctx, email, password, tenantID, s.validateTenant)
+}
+
+// Refresh rotates a token pair, preserving and revalidating its tenant.
 func (s *Service) Refresh(ctx context.Context, refreshToken string) (*biz.TokenPair, error) {
-	return s.user.Refresh(ctx, refreshToken)
+	return s.user.RefreshWithTenant(ctx, refreshToken, s.validateTenant)
+}
+
+func (s *Service) validateTenant(ctx context.Context, user *model.User, tenantID string) error {
+	tenantID = strings.TrimSpace(tenantID)
+	if tenantID == tenantctx.DefaultTenantID {
+		return nil
+	}
+	if tenantctx.NormalizeID(tenantID) == "" {
+		return fmt.Errorf("%w: invalid tenant", errs.ErrInvalid)
+	}
+	if !strings.HasPrefix(tenantID, "org:") {
+		return fmt.Errorf("%w: unsupported tenant %q", errs.ErrInvalid, tenantID)
+	}
+	rawID := strings.TrimPrefix(tenantID, "org:")
+	orgID, err := strconv.ParseUint(rawID, 10, 64)
+	if err != nil || orgID == 0 {
+		return fmt.Errorf("%w: invalid org tenant %q", errs.ErrInvalid, tenantID)
+	}
+	if s.memberships == nil {
+		return errs.ErrNotWiredYet
+	}
+	rows, err := s.memberships.ListByUser(ctx, user.ID)
+	if err != nil {
+		return fmt.Errorf("validate tenant membership: %w", err)
+	}
+	for _, row := range rows {
+		if row.OrgID == orgID {
+			return nil
+		}
+	}
+	return fmt.Errorf("%w: user %d is not a member of org %d", errs.ErrForbidden, user.ID, orgID)
 }
 
 // GetByID returns the user with id.
