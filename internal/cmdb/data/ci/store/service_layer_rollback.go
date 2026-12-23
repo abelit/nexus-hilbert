@@ -7,6 +7,8 @@ import (
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // LayerMappingsForBatch returns every live mapping of one migration batch.
@@ -41,8 +43,8 @@ func (r *Repo) RelationsTouching(ctx context.Context, ciIDs []model.ID) ([]cibiz
 			rt.name AS relation_type, cr.evidence_source
 		FROM c_ci_relations cr
 		JOIN c_relation_types rt ON rt.id = cr.relation_type_id
-		WHERE cr.deleted_at IS NULL AND (cr.first_ci_id IN ? OR cr.second_ci_id IN ?)`,
-		ciIDs, ciIDs).Scan(&rows).Error; err != nil {
+		WHERE cr.deleted_at IS NULL AND cr.tenant_id = ? AND (cr.first_ci_id IN ? OR cr.second_ci_id IN ?)`,
+		tenantctx.ID(ctx), ciIDs, ciIDs).Scan(&rows).Error; err != nil {
 		return nil, fmt.Errorf("cmdb ci: service layer rollback: relations: %w", err)
 	}
 	out := make([]cibiz.ServiceLayerRelation, 0, len(rows))

@@ -15,6 +15,7 @@ import (
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // The CI relation graph: the edges themselves, and the two walks over them.
@@ -258,7 +259,7 @@ func checkCardinality(tx *gorm.DB, in cibiz.RelationAddSpec) error {
 func hasRelatedOfModel(tx *gorm.DB, anchorCol string, anchorID model.ID, otherCol string, relationTypeID, otherTypeID model.ID) (bool, error) {
 	var n int64
 	err := tx.Model(&cimodel.Relation{}).
-		Joins("JOIN c_cis ON c_cis.id = c_ci_relations."+otherCol+" AND c_cis.delete_marker = 0").
+		Joins("JOIN c_cis ON c_cis.id = c_ci_relations."+otherCol+" AND c_cis.delete_marker = 0 AND c_cis.tenant_id = c_ci_relations.tenant_id").
 		Where("c_ci_relations."+anchorCol+" = ?", anchorID).
 		Where("c_ci_relations.relation_type_id = ?", relationTypeID).
 		Where("c_cis.type_id = ?", otherTypeID).
@@ -518,6 +519,7 @@ func (r *Repo) WalkChildren(ctx context.Context, frontier []cibiz.WalkKey, scope
 	}
 
 	db := r.db.WithContext(ctx)
+	tenant := tenantctx.ID(ctx)
 	out := make([]cibiz.WalkKey, 0, len(frontier))
 
 	// ancestor_ids is selected on both paths: on the scoped one it identifies
@@ -533,7 +535,7 @@ func (r *Repo) WalkChildren(ctx context.Context, frontier []cibiz.WalkKey, scope
 		// case and fall back to the plain child map; once any edge carries a
 		// path, keep cantor's strict scoped semantics so a sibling branch is not
 		// walked into.
-		used, err := ancestorPathsUsed(db)
+		used, err := ancestorPathsUsed(db, tenant)
 		if err != nil {
 			return nil, err
 		}
@@ -543,7 +545,8 @@ func (r *Repo) WalkChildren(ctx context.Context, frontier []cibiz.WalkKey, scope
 			// A row-value IN, so a frontier of a thousand keys is still one query
 			// rather than a thousand. Both dialects accept the form.
 			pairs := make([]string, 0, len(frontier))
-			args := make([]any, 0, len(frontier)*2)
+			args := make([]any, 0, len(frontier)*2+2)
+			args = append(args, tenant, tenant)
 			for _, key := range frontier {
 				pairs = append(pairs, "(?,?)")
 				args = append(args, ancestorsOf(key.Path), key.Node)
@@ -552,8 +555,8 @@ func (r *Repo) WalkChildren(ctx context.Context, frontier []cibiz.WalkKey, scope
 			if err := db.Raw(
 				"SELECT "+hopColumns+
 					"FROM c_ci_relations cr "+
-					"JOIN c_cis ci ON ci.id = cr.second_ci_id AND ci.delete_marker = 0 "+
-					"WHERE cr.delete_marker = 0 AND (cr.ancestor_ids, cr.first_ci_id) IN ("+
+					"JOIN c_cis ci ON ci.id = cr.second_ci_id AND ci.delete_marker = 0 AND ci.tenant_id = ? "+
+					"WHERE cr.delete_marker = 0 AND cr.tenant_id = ? AND (cr.ancestor_ids, cr.first_ci_id) IN ("+
 					strings.Join(pairs, ",")+") ORDER BY cr.id", args...).Scan(&rows).Error; err != nil {
 				return nil, fmt.Errorf("cmdb ci: walk scoped children: %w", err)
 			}
@@ -590,12 +593,13 @@ func (r *Repo) WalkChildren(ctx context.Context, frontier []cibiz.WalkKey, scope
 	}
 
 	var rows []relationHop
+	walkArgs := append([]any{tenant, tenant}, nodes...)
 	if err := db.Raw(
 		"SELECT "+hopColumns+
 			"FROM c_ci_relations cr "+
-			"JOIN c_cis ci ON ci.id = cr.second_ci_id AND ci.delete_marker = 0 "+
-			"WHERE cr.delete_marker = 0 AND cr.first_ci_id IN ("+placeholders(len(nodes))+") "+
-			"ORDER BY cr.id", nodes...).Scan(&rows).Error; err != nil {
+			"JOIN c_cis ci ON ci.id = cr.second_ci_id AND ci.delete_marker = 0 AND ci.tenant_id = ? "+
+			"WHERE cr.delete_marker = 0 AND cr.tenant_id = ? AND cr.first_ci_id IN ("+placeholders(len(nodes))+") "+
+			"ORDER BY cr.id", walkArgs...).Scan(&rows).Error; err != nil {
 		return nil, fmt.Errorf("cmdb ci: walk children: %w", err)
 	}
 	for _, row := range rows {
@@ -624,10 +628,11 @@ func ancestorsOf(path string) string {
 // A deployment whose edges predate the column reads the plain child map; one
 // with paths reads the scoped map. The query is served by
 // idx_c_ci_relations_ancestor_ids.
-func ancestorPathsUsed(db *gorm.DB) (bool, error) {
+func ancestorPathsUsed(db *gorm.DB, tenant string) (bool, error) {
 	var one int
 	if err := db.Raw(
-		"SELECT 1 FROM c_ci_relations WHERE delete_marker = 0 AND ancestor_ids IS NOT NULL LIMIT 1",
+		"SELECT 1 FROM c_ci_relations WHERE delete_marker = 0 AND tenant_id = ? AND ancestor_ids IS NOT NULL LIMIT 1",
+		tenant,
 	).Scan(&one).Error; err != nil {
 		return false, fmt.Errorf("cmdb ci: check ancestor paths: %w", err)
 	}
@@ -656,7 +661,8 @@ func (r *Repo) WalkParents(ctx context.Context, ids []model.ID) ([]cibiz.WalkKey
 	if len(ids) == 0 {
 		return nil, nil, nil
 	}
-	args := modelIDsToAny(ids)
+	tenant := tenantctx.ID(ctx)
+	args := append([]any{tenant, tenant}, modelIDsToAny(ids)...)
 
 	var rows []struct {
 		Parent     model.ID `gorm:"column:parent"`
@@ -666,8 +672,8 @@ func (r *Repo) WalkParents(ctx context.Context, ids []model.ID) ([]cibiz.WalkKey
 	if err := r.db.WithContext(ctx).Raw(
 		"SELECT cr.first_ci_id AS parent, ci.type_id AS parent_type_id, cr.ancestor_ids AS ancestors "+
 			"FROM c_ci_relations cr "+
-			"JOIN c_cis ci ON ci.id = cr.first_ci_id AND ci.delete_marker = 0 "+
-			"WHERE cr.delete_marker = 0 AND cr.second_ci_id IN ("+placeholders(len(args))+") "+
+			"JOIN c_cis ci ON ci.id = cr.first_ci_id AND ci.delete_marker = 0 AND ci.tenant_id = ? "+
+			"WHERE cr.delete_marker = 0 AND cr.tenant_id = ? AND cr.second_ci_id IN ("+placeholders(len(ids))+") "+
 			"ORDER BY cr.id", args...).Scan(&rows).Error; err != nil {
 		return nil, nil, fmt.Errorf("cmdb ci: walk parents: %w", err)
 	}
@@ -704,7 +710,8 @@ func (r *Repo) graphEdges(ctx context.Context, ids []model.ID, anchor string) ([
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	args := modelIDsToAny(ids)
+	tenant := tenantctx.ID(ctx)
+	args := append([]any{tenant, tenant, tenant}, modelIDsToAny(ids)...)
 	var rows []struct {
 		From       model.ID `gorm:"column:from_ci"`
 		To         model.ID `gorm:"column:to_ci"`
@@ -715,9 +722,9 @@ func (r *Repo) graphEdges(ctx context.Context, ids []model.ID, anchor string) ([
 		"SELECT cr.first_ci_id AS from_ci, cr.second_ci_id AS to_ci, "+
 			"f.type_id AS from_type_id, t.type_id AS to_type_id "+
 			"FROM c_ci_relations cr "+
-			"JOIN c_cis f ON f.id = cr.first_ci_id AND f.delete_marker = 0 "+
-			"JOIN c_cis t ON t.id = cr.second_ci_id AND t.delete_marker = 0 "+
-			"WHERE cr.delete_marker = 0 AND "+anchor+" IN ("+placeholders(len(args))+") "+
+			"JOIN c_cis f ON f.id = cr.first_ci_id AND f.delete_marker = 0 AND f.tenant_id = ? "+
+			"JOIN c_cis t ON t.id = cr.second_ci_id AND t.delete_marker = 0 AND t.tenant_id = ? "+
+			"WHERE cr.delete_marker = 0 AND cr.tenant_id = ? AND "+anchor+" IN ("+placeholders(len(ids))+") "+
 			"ORDER BY cr.id", args...).Scan(&rows).Error; err != nil {
 		return nil, fmt.Errorf("cmdb ci: graph edges: %w", err)
 	}

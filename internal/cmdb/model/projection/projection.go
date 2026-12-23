@@ -61,9 +61,10 @@ const (
 type ExternalIdentity struct {
 	cmdbmodel.Base
 
-	SourceSystem     string `gorm:"column:source_system;size:64;not null;uniqueIndex:idx_c_ci_external_identities_source,priority:1"`
-	SourceEntityType string `gorm:"column:source_entity_type;size:32;not null;uniqueIndex:idx_c_ci_external_identities_source,priority:2"`
-	SourceID         string `gorm:"column:source_id;size:128;not null;uniqueIndex:idx_c_ci_external_identities_source,priority:3"`
+	TenantID         string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ci_external_identities_tenant_id;uniqueIndex:idx_c_ci_external_identities_tenant_source,priority:1"`
+	SourceSystem     string `gorm:"column:source_system;size:64;not null;uniqueIndex:idx_c_ci_external_identities_tenant_source,priority:2"`
+	SourceEntityType string `gorm:"column:source_entity_type;size:32;not null;uniqueIndex:idx_c_ci_external_identities_tenant_source,priority:3"`
+	SourceID         string `gorm:"column:source_id;size:128;not null;uniqueIndex:idx_c_ci_external_identities_tenant_source,priority:4"`
 
 	CIID cmdbmodel.ID `gorm:"column:ci_id;not null;index:idx_c_ci_external_identities_ci_id"`
 
@@ -97,7 +98,8 @@ func (ExternalIdentity) TableName() string { return "c_ci_external_identities" }
 type Batch struct {
 	cmdbmodel.AppendOnlyBase
 
-	BatchID        string `gorm:"column:batch_id;size:128;not null;uniqueIndex:idx_c_ci_projection_batches_batch_id"`
+	TenantID       string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ci_projection_batches_tenant_id;uniqueIndex:idx_c_ci_projection_batches_tenant_batch,priority:1"`
+	BatchID        string `gorm:"column:batch_id;size:128;not null;uniqueIndex:idx_c_ci_projection_batches_tenant_batch,priority:2"`
 	SourceSystem   string `gorm:"column:source_system;size:64;not null"`
 	SourceRevision string `gorm:"column:source_revision;size:128;not null;default:''"`
 	RequestedCount int    `gorm:"column:requested_count;not null;default:0"`
@@ -128,8 +130,9 @@ func (Batch) TableName() string { return "c_ci_projection_batches" }
 type Item struct {
 	cmdbmodel.AppendOnlyBase
 
-	BatchID          string        `gorm:"column:batch_id;size:128;not null;uniqueIndex:idx_c_ci_projection_items_batch_item,priority:1"`
-	ItemKey          string        `gorm:"column:item_key;size:191;not null;uniqueIndex:idx_c_ci_projection_items_batch_item,priority:2"`
+	TenantID         string        `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ci_projection_items_tenant_id;uniqueIndex:idx_c_ci_projection_items_tenant_batch_item,priority:1"`
+	BatchID          string        `gorm:"column:batch_id;size:128;not null;uniqueIndex:idx_c_ci_projection_items_tenant_batch_item,priority:2"`
+	ItemKey          string        `gorm:"column:item_key;size:191;not null;uniqueIndex:idx_c_ci_projection_items_tenant_batch_item,priority:3"`
 	SourceEntityType string        `gorm:"column:source_entity_type;size:32;not null;default:'';index:idx_c_ci_projection_items_source,priority:1"`
 	SourceID         string        `gorm:"column:source_id;size:128;not null;default:'';index:idx_c_ci_projection_items_source,priority:2"`
 	CIID             *cmdbmodel.ID `gorm:"column:ci_id;index:idx_c_ci_projection_items_ci_id"`

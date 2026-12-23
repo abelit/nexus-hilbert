@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // AccessAuditActionCleanup is the audit row written by the explicit retention
@@ -66,6 +67,7 @@ func (u *Usecase) CleanupAccessAudits(ctx context.Context, input AccessAuditClea
 		return result, nil
 	}
 	audit, err := u.normalizeAccessAuditEvent(AccessAuditEvent{
+		TenantID:     tenantctx.ID(ctx),
 		Action:       AccessAuditActionCleanup,
 		ResourceType: "audit",
 		Result:       AccessAuditResultAllow,

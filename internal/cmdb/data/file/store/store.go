@@ -12,6 +12,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	filemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/file"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
@@ -20,7 +21,11 @@ func Migrate(db *gorm.DB) error {
 	if db == nil {
 		return fmt.Errorf("cmdb file store: nil db")
 	}
-	return db.AutoMigrate(&filemodel.Setting{}, &filemodel.File{})
+	if err := db.AutoMigrate(&filemodel.Setting{}, &filemodel.File{}); err != nil {
+		return err
+	}
+	dbx.EnsureTenantScope(db)
+	return nil
 }
 
 // Repo implements the file domain's persistence port.
@@ -28,7 +33,7 @@ type Repo struct {
 	db *gorm.DB
 }
 
-func NewRepo(db *gorm.DB) *Repo { return &Repo{db: db} }
+func NewRepo(db *gorm.DB) *Repo { return &Repo{db: dbx.EnsureTenantScope(db)} }
 
 // GetSetting returns one configuration row, or errs.ErrNotFound.
 func (r *Repo) GetSetting(ctx context.Context, kind string) (*filemodel.Setting, error) {

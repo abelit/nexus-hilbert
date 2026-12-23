@@ -10,6 +10,7 @@ import (
 
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 const (
@@ -141,6 +142,9 @@ func (u *Usecase) RecordAccessAudit(ctx context.Context, event AccessAuditEvent)
 	repo, ok := u.repo.(AccessAuditRepo)
 	if !ok {
 		return nil, errs.ErrNotWiredYet
+	}
+	if strings.TrimSpace(event.TenantID) == "" {
+		event.TenantID = tenantctx.ID(ctx)
 	}
 	event, err := u.normalizeAccessAuditEvent(event)
 	if err != nil {

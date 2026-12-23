@@ -36,6 +36,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/httpserver"
 	"github.com/abelit/nexus-hilbert/internal/pkg/logger"
 	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 	"github.com/abelit/nexus-hilbert/internal/pkg/tracing"
 )
 
@@ -51,6 +52,7 @@ func main() {
 	var cleanupRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, checkSchemaCompatibility, planHostMapping, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings, cleanupAccessAudits bool
 	var serviceDecisionsPath, ingestCallEdgesPath string
 	auditRetentionDays := 0
+	tenantID := tenantctx.DefaultTenantID
 	olderThan := cibiz.DefaultShortLivedTTL
 	args := os.Args[1:]
 	for i := 0; i < len(args); i++ {
@@ -76,6 +78,13 @@ func main() {
 			qualityFindings = true
 		case "--cleanup-access-audits":
 			cleanupAccessAudits = true
+		case "--tenant-id":
+			if i+1 >= len(args) {
+				fmt.Fprintln(os.Stderr, "--tenant-id requires a tenant id")
+				os.Exit(1)
+			}
+			tenantID = strings.TrimSpace(args[i+1])
+			i++
 		case "--audit-retention-days":
 			if i+1 >= len(args) {
 				fmt.Fprintln(os.Stderr, "--audit-retention-days requires a positive number of days")
@@ -158,6 +167,8 @@ func main() {
 				serviceDecisionsPath = strings.TrimPrefix(arg, "--service-decisions=")
 			case strings.HasPrefix(arg, "--ingest-call-edges="):
 				ingestCallEdgesPath = strings.TrimPrefix(arg, "--ingest-call-edges=")
+			case strings.HasPrefix(arg, "--tenant-id="):
+				tenantID = strings.TrimSpace(strings.TrimPrefix(arg, "--tenant-id="))
 			case strings.HasPrefix(arg, "--audit-retention-days="):
 				days, err := strconv.Atoi(strings.TrimPrefix(arg, "--audit-retention-days="))
 				if err != nil || days <= 0 || days > 36500 {
@@ -195,6 +206,10 @@ func main() {
 	}
 	if auditRetentionDays > 0 && !cleanupAccessAudits {
 		fmt.Fprintln(os.Stderr, "--audit-retention-days is only valid with --cleanup-access-audits")
+		os.Exit(1)
+	}
+	if !tenantctx.ValidID(tenantID) && tenantID != tenantctx.DefaultTenantID {
+		fmt.Fprintln(os.Stderr, "--tenant-id must contain only letters, digits, '.', '_', ':' or '-' and be at most 64 characters")
 		os.Exit(1)
 	}
 	if failOnFindings && !qualityFindings {
@@ -237,6 +252,7 @@ func main() {
 
 	rootCtx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
+	rootCtx = tenantctx.With(rootCtx, tenantctx.Tenant{TenantID: tenantID})
 
 	otelEndpoint := strings.TrimSpace(envcompat.Get("OTEL_ENDPOINT"))
 	if otelEndpoint == "" {
@@ -716,6 +732,7 @@ Options:
   --fail-on-findings             exit 1 when --quality-findings reports findings
   --older-than <duration>        short-lived TTL for --sweep-short-lived (default 24h)
   --audit-retention-days <days>  retention days for --cleanup-access-audits (default from config/180)
+  --tenant-id <id>               RFC-013 tenant scope for CLI maintenance commands (default "default")
   --service-decisions <file>     owner decisions CSV for --apply-service-layers
   --healthcheck                  check the local HTTP health endpoint
   --version, -v                  print version

@@ -8,7 +8,10 @@
 // authenticated caller.
 package tenantctx
 
-import "context"
+import (
+	"context"
+	"strings"
+)
 
 // Tenant is the caller's user id + email + role + superuser flag,
 // populated from the JWT claims by the auth middleware. Role values:
@@ -23,6 +26,70 @@ type Tenant struct {
 	Email       string
 	Role        string
 	IsSuperuser bool
+	// TenantID is the RFC-013 tenant boundary carried by a verified JWT claim.
+	// Empty means the reserved single-tenant value "default".
+	TenantID string
+}
+
+// DefaultTenantID is the reserved tenant for single-tenant deployments and
+// pre-P3 data. It is also what a context without a verified tenant claim
+// resolves to.
+const DefaultTenantID = "default"
+
+// ValidID reports whether raw is a syntactically valid tenant id. The allowed
+// alphabet is deliberately narrow so a tenant id can be used in a trusted
+// policy/audit key and never needs escaping.
+func ValidID(raw string) bool {
+	if len(raw) == 0 || len(raw) > 64 {
+		return false
+	}
+	for _, r := range raw {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
+		case r == '.', r == '_', r == ':', r == '-':
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// NormalizeID trims raw and returns the reserved default when empty. An
+// invalid non-empty value yields "" so callers (notably auth middleware) can
+// reject the token rather than silently falling back.
+func NormalizeID(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return DefaultTenantID
+	}
+	if !ValidID(raw) {
+		return ""
+	}
+	return raw
+}
+
+// ID resolves the tenant id from ctx, defaulting to DefaultTenantID.
+func ID(ctx context.Context) string {
+	if t, ok := From(ctx); ok {
+		if id := NormalizeID(t.TenantID); id != "" {
+			return id
+		}
+	}
+	return DefaultTenantID
+}
+
+type allTenantsKey struct{}
+
+// WithAllTenants disables tenant scoping for an explicit maintenance/backfill
+// path. It must never be reachable from an HTTP request.
+func WithAllTenants(ctx context.Context) context.Context {
+	return context.WithValue(ctx, allTenantsKey{}, true)
+}
+
+// AllTenants reports whether ctx opted out of tenant scoping.
+func AllTenants(ctx context.Context) bool {
+	v, _ := ctx.Value(allTenantsKey{}).(bool)
+	return v
 }
 
 type ctxKey struct{}

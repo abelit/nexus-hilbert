@@ -5,6 +5,7 @@ import (
 
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	projectionmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/projection"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // QueryProjectionStatuses reads the identity mapping and latest ledger item for
@@ -37,11 +38,13 @@ func (r *ProjectionRepo) QueryProjectionStatuses(ctx context.Context, sourceSyst
 
 	latestItems := make(map[string]*projectionmodel.Item, len(items))
 	var itemRows []projectionmodel.Item
+	tenant := tenantctx.ID(ctx)
 	sub := r.db.WithContext(ctx).
 		Table("c_ci_projection_items AS i2").
 		Select("MAX(i2.id)").
-		Joins("JOIN c_ci_projection_batches AS b2 ON b2.batch_id = i2.batch_id").
-		Where("b2.source_system = ? AND i2.source_id IN ?", sourceSystem, sourceIDs).
+		Joins("JOIN c_ci_projection_batches AS b2 ON b2.batch_id = i2.batch_id AND b2.tenant_id = i2.tenant_id").
+		Where("b2.source_system = ? AND b2.tenant_id = ? AND i2.tenant_id = ? AND i2.source_id IN ?",
+			sourceSystem, tenant, tenant, sourceIDs).
 		Group("i2.source_entity_type, i2.source_id")
 	if err := r.db.WithContext(ctx).
 		Model(&projectionmodel.Item{}).

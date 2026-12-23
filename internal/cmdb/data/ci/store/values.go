@@ -10,6 +10,7 @@ import (
 	cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
@@ -27,7 +28,7 @@ type Repo struct {
 var _ cibiz.Repo = (*Repo)(nil)
 
 // NewRepo builds the repo around an open *gorm.DB.
-func NewRepo(db *gorm.DB) *Repo { return &Repo{db: db} }
+func NewRepo(db *gorm.DB) *Repo { return &Repo{db: dbx.EnsureTenantScope(db)} }
 
 // BuildPropsDocument/ParsePropsDocument live in biz; these aliases keep call
 // sites in this package readable.

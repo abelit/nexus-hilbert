@@ -16,6 +16,7 @@ import (
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 	projectionmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/projection"
 	valuemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 )
 
 // Migrate registers the CI-side schema: the CI row, the relation edge, the
@@ -34,6 +35,12 @@ import (
 func Migrate(db *gorm.DB) error {
 	if db == nil {
 		return errNilDB
+	}
+	// P3 makes the projection source/batch identity tenant-scoped. Drop the
+	// legacy single-tenant unique indexes before AutoMigrate so the expanded
+	// unique keys can be created on both MySQL and SQLite.
+	if err := dropLegacyTenantIndexes(db); err != nil {
+		return err
 	}
 	if err := db.AutoMigrate(
 		// Instance side.
@@ -83,7 +90,34 @@ func Migrate(db *gorm.DB) error {
 	if err := ensureIndexedTextCollation(db); err != nil {
 		return err
 	}
-	return backfillRelationEvidence(db)
+	if err := backfillRelationEvidence(db); err != nil {
+		return err
+	}
+	dbx.EnsureTenantScope(db)
+	return nil
+}
+
+// dropLegacyTenantIndexes removes unique indexes whose keys did not include
+// tenant_id. AutoMigrate will recreate the tenant-scoped indexes from the
+// current model tags afterwards. Fresh databases have none of these and skip.
+func dropLegacyTenantIndexes(db *gorm.DB) error {
+	steps := []struct {
+		model any
+		index string
+	}{
+		{&projectionmodel.ExternalIdentity{}, "idx_c_ci_external_identities_source"},
+		{&projectionmodel.Batch{}, "idx_c_ci_projection_batches_batch_id"},
+		{&projectionmodel.Item{}, "idx_c_ci_projection_items_batch_item"},
+	}
+	for _, step := range steps {
+		if !db.Migrator().HasTable(step.model) || !db.Migrator().HasIndex(step.model, step.index) {
+			continue
+		}
+		if err := db.Migrator().DropIndex(step.model, step.index); err != nil {
+			return fmt.Errorf("cmdb ci store: drop legacy index %s: %w", step.index, err)
+		}
+	}
+	return nil
 }
 
 // backfillRelationEvidence gives existing edges a semantic provenance value.

@@ -124,7 +124,7 @@ func accessAuditBase(r *http.Request, t tenantctx.Tenant) cibiz.AccessAuditEvent
 	return cibiz.AccessAuditEvent{
 		RequestID:   auditString(r.Header.Get("X-Request-ID"), 128),
 		TraceID:     requestTraceID(r),
-		TenantID:    cibiz.DefaultAccessAuditTenantID,
+		TenantID:    tenantctx.ID(r.Context()),
 		ActorUserID: auditActorID(t),
 		ActorEmail:  t.Email,
 	}

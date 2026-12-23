@@ -10,8 +10,8 @@ import (
 
 // RFC-012 persists external identity mappings and an append-only projection
 // ledger. The unique keys are the idempotency contract: one identity row per
-// (source_system, source_entity_type, source_id), one batch per batch_id, and
-// one item outcome per (batch_id, item_key).
+// (tenant_id, source_system, source_entity_type, source_id), one batch per
+// (tenant_id, batch_id), and one item outcome per (tenant_id, batch_id, item_key).
 func TestProjectionTablesAndUniqueIndexes(t *testing.T) {
 	db := newTestDB(t)
 	if err := Migrate(db); err != nil {
@@ -32,11 +32,11 @@ func TestProjectionTablesAndUniqueIndexes(t *testing.T) {
 		model any
 		name  string
 	}{
-		{&projectionmodel.ExternalIdentity{}, "idx_c_ci_external_identities_source"},
+		{&projectionmodel.ExternalIdentity{}, "idx_c_ci_external_identities_tenant_source"},
 		{&projectionmodel.ExternalIdentity{}, "idx_c_ci_external_identities_ci_id"},
 		{&projectionmodel.ExternalIdentity{}, "idx_c_ci_external_identities_canonical_key"},
-		{&projectionmodel.Batch{}, "idx_c_ci_projection_batches_batch_id"},
-		{&projectionmodel.Item{}, "idx_c_ci_projection_items_batch_item"},
+		{&projectionmodel.Batch{}, "idx_c_ci_projection_batches_tenant_batch"},
+		{&projectionmodel.Item{}, "idx_c_ci_projection_items_tenant_batch_item"},
 		{&projectionmodel.Item{}, "idx_c_ci_projection_items_ci_id"},
 	}
 	for _, tc := range indexes {

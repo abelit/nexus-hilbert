@@ -10,6 +10,8 @@ import (
 type QualitySnapshot struct {
 	cmdbmodel.AppendOnlyBase
 
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_quality_snapshots_tenant_id"`
+
 	ReportJSON string `gorm:"column:report_json;type:mediumtext;not null"`
 }
 

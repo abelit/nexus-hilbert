@@ -34,7 +34,7 @@ func (r *Repo) LoadAttributeHistory(ctx context.Context, ciID cmdbmodel.ID, cuto
 	}
 
 	q := r.db.WithContext(ctx).Table("c_attribute_histories AS h").
-		Joins("JOIN c_records AS r ON r.id = h.record_id").
+		Joins("JOIN c_records AS r ON r.id = h.record_id AND r.tenant_id = h.tenant_id").
 		Where("h.ci_id = ? AND h.delete_marker = 0", ciID)
 	if cutoff.RecordID > 0 {
 		q = q.Where("h.record_id >= ?", cutoff.RecordID)

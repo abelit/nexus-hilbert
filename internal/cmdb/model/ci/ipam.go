@@ -42,6 +42,8 @@ var IPAMOperationTypes = []string{
 type IPAMSubnetScan struct {
 	cmdbmodel.Base
 
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ipam_subnet_scans_tenant_id"`
+
 	// CIID is the subnet the rule belongs to. Indexed because the whole point
 	// of the table is asking "does this subnet have a rule".
 	CIID cmdbmodel.ID `gorm:"column:ci_id;not null;index:idx_c_ipam_subnet_scans_ci_id"`
@@ -69,6 +71,8 @@ func (IPAMSubnetScan) TableName() string { return "c_ipam_subnet_scans" }
 // APPEND-ONLY: a scan happened or it did not.
 type IPAMSubnetScanHistory struct {
 	cmdbmodel.AppendOnlyBase
+
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ipam_subnet_scan_histories_tenant_id"`
 
 	SubnetScanID *cmdbmodel.ID `gorm:"column:subnet_scan_id;index:idx_c_ipam_subnet_scan_histories_subnet_scan_id"`
 
@@ -105,6 +109,8 @@ func (IPAMSubnetScanHistory) TableName() string { return "c_ipam_subnet_scan_his
 // deleted by the time somebody reads the log — and a range outlives a row.
 type IPAMOperationHistory struct {
 	cmdbmodel.AppendOnlyBase
+
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ipam_operation_histories_tenant_id"`
 
 	UID *cmdbmodel.ID `gorm:"column:uid;index:idx_c_ipam_operation_histories_uid"`
 

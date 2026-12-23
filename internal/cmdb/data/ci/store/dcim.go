@@ -78,7 +78,7 @@ func (r *Repo) ChildrenOfModel(ctx context.Context, parentIDs []model.ID, childT
 	q := r.db.WithContext(ctx).Model(&cimodel.Relation{}).
 		Select("DISTINCT cr.second_ci_id").
 		Table("c_ci_relations AS cr").
-		Joins("JOIN c_cis ci ON ci.id = cr.second_ci_id AND ci.delete_marker = 0").
+		Joins("JOIN c_cis ci ON ci.id = cr.second_ci_id AND ci.delete_marker = 0 AND ci.tenant_id = cr.tenant_id").
 		Where("cr.delete_marker = 0 AND cr.first_ci_id IN ?", parentIDs)
 	if childTypeID != 0 {
 		q = q.Where("ci.type_id = ?", childTypeID)
@@ -110,7 +110,7 @@ func (r *Repo) ChildCountsOfModel(ctx context.Context, parentIDs []model.ID, chi
 	q := r.db.WithContext(ctx).Model(&cimodel.Relation{}).
 		Select("cr.first_ci_id AS parent, COUNT(*) AS total").
 		Table("c_ci_relations AS cr").
-		Joins("JOIN c_cis ci ON ci.id = cr.second_ci_id AND ci.delete_marker = 0").
+		Joins("JOIN c_cis ci ON ci.id = cr.second_ci_id AND ci.delete_marker = 0 AND ci.tenant_id = cr.tenant_id").
 		Where("cr.delete_marker = 0 AND cr.first_ci_id IN ?", parentIDs)
 	if childTypeID != 0 {
 		q = q.Where("ci.type_id = ?", childTypeID)

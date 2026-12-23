@@ -1,7 +1,7 @@
 # CMDB 主机/平台/AIOps M5 实施记录（数据质量、双拓扑与治理基础）
 
 日期：2026-12-24
-状态：大部分实施（M5.1 数据质量/查询优化/映射契约；M5.2 服务身份/身份关联/趋势快照/阈值发现/schema 兼容检查/影子对账/影响面缓存与基准/敏感字段分级/质量看板前端/质量指标与告警规则/定时快照/RFC-013 P1 访问审计基础/RFC-013 P2 ACL 策略、实例与关系入口 shadow/enforce 基础）；搜索/影响面/导入/发现/Projection 等剩余入口 ACL 接入、多租户隔离、导出授权和双拓扑自动写入仍待后续
+状态：大部分实施（M5.1 数据质量/查询优化/映射契约；M5.2 服务身份/身份关联/趋势快照/阈值发现/schema 兼容检查/影子对账/影响面缓存与基准/敏感字段分级/质量看板前端/质量指标与告警规则/定时快照/RFC-013 P1 访问审计基础/RFC-013 P2 ACL 策略/入口 shadow/enforce/P3 核心表 tenant_id 隔离基础）；导出授权与服务端导出入口、剩余逐项模型校验、活跃 org 租户选择、双拓扑自动写入等仍待后续
 关联：[主机、平台与 AIOps 拓扑模型设计](cmdb-host-platform-model.md)、[M0 契约决策](cmdb-host-platform-m0-decisions.md)、[M3 实施记录](cmdb-host-platform-m3-decisions.md)、[M4 实施记录](cmdb-host-platform-m4-decisions.md)
 
 ## 1. 数据质量报告
@@ -216,7 +216,7 @@ GET /v1/topology/shadow-reconciliation
   - 可观测性：新增固定标签指标 `nexus_hilbert_cmdb_acl_decisions_total{mode,action,result}`、`nexus_hilbert_cmdb_acl_policy_version`、`nexus_hilbert_cmdb_audit_write_errors_total`（启动时由 `WithACLMetrics` 注册，不含 user/email/CI/model 标签）；
   - `shadow` 只记录 would-deny 日志而不改变响应；`off` 短路不做额外读取；评估错误在 `shadow` 下记录并允许，在 `enforce` 下 fail-closed；
 - 新增配置 `NEXUS_HILBERT_CMDB_ACL_MODE=off|shadow|enforce`（默认 `off`），已暴露到 Compose/Helm/原生清单和 `.env.example`；
-- 尚未实施：DCIM/IPAM/Discovery 逐模型/逐 CI 与 Projection 逐项校验、租户 scope 行过滤、导出授权与服务端导出入口、`policy_change` 之外的审计策略；搜索/影响面/导入行级过滤目前在 `enforce` 下才生效，`shadow` 未记录逐模型/逐节点/逐行 would-deny；需在 P2/P3 后续继续。
+- 尚未实施：DCIM/IPAM/Discovery 逐模型/逐 CI 与 Projection 逐项校验、导出数据授权与服务端导出入口、`policy_change` 之外的审计策略；搜索/影响面/导入行级过滤目前在 `enforce` 下才生效，`shadow` 未记录逐模型/逐节点/逐行 would-deny；租户隔离实现见 5.12；需在 P2/P3 后续继续。
 
 ### 5.11 敏感字段分级基础
 
@@ -224,9 +224,18 @@ GET /v1/topology/shadow-reconciliation
 - 派生规则：password/link/file 固定 `secret`；可显式用 `option.sensitivity` 覆盖（合法等级内）；computed/reference 默认 `sensitive`；名称含 password/secret/token/credential/key 等默认 `secret`，含 ip/mac/serial/uuid/owner/contact/email/phone/hostname 默认 `internal`；其余 `public`；
 - 该分级是元数据，供前端脱敏、导出策略和后续审计策略使用；普通读取仍沿用既有秘密字段不返回、历史脱敏与密码显式读取日志；不替代 ACL/租户隔离。
 
+### 5.12 RFC-013 P3 多租户行级隔离基础（部分实施）
+
+- 租户标识：采用字符串 `tenant_id`（Q1 实现决策），默认保留值 `default`，允许字符 `[A-Za-z0-9._:-]{1,64}`；JWT `auth.Claims` 新增 `tenant_id` claim，`auth.Middleware` 校验并写入 `tenantctx.Tenant.TenantID`，非法 claim 直接 401；manager CMDB 调用 signer 透传调用者 `tenant_id`，IAM 登录/API key exchange 当前签发 `default`（活跃 org 选择尚未暴露到登录接口）；
+- 表与索引：为 `c_cis`、`c_ci_relations`、`c_records`/属性/关系/触发器历史、`c_quality_snapshots`、`c_ipam_*` 扫描/历史、`c_dcim_operation_histories`、`c_ci_layer_mappings`、`c_acl_policies`/`c_acl_policy_versions`、`c_ci_external_identities`、`c_ci_projection_batches`/`items`、`c_files`、`c_ad_rules`/`c_ad_ci_types`/`c_ad_ci_type_relations`/`c_ad_rule_sync_histories`/`c_ad_accounts`/`c_ad_ci`/`c_ad_exec_histories` 增加 `tenant_id`（已有 `c_access_audits.tenant_id`）；外部身份、Projection 批次/条目及 Discovery 规则名称唯一键扩展为包含 `tenant_id`，CI Migrate 在 AutoMigrate 前删除旧单租户唯一索引（SQLite/MySQL 兼容）；旧数据由列默认值回填 `default`；
+- 数据层强制：新增 `dbx.EnsureTenantScope` GORM query/create/update/delete 回调，按调用 context 的租户自动写入和过滤 `tenant_id`；显式 `Table(...)` 查询和原生 SQL（搜索、关系层级、影响面、质量聚合、Service Layer、Projection 状态、IPAM/DCIM/Rack/History 联表）补充租户过滤或端点租户匹配；
+- 业务层：ACL 策略缓存按租户分片；访问审计默认使用调用者租户；Projection identity/ledger、Discovery 规则/目标/账号/池、文件元数据、触发器异步历史与文件清理保留触发方租户；CMDB CLI 增加 `--tenant-id` 用于维护命令；
+- 验证：新增跨租户隔离测试覆盖 CI 读写/搜索/关系遍历/影响面、ACL 策略隔离与缓存、访问审计、Projection 身份/状态、文件元数据、Discovery 规则及 JWT claim 校验；
+- 边界：模型/属性/关系词表 schema 继续部署级共享；agent 控制面表（principal/euler/enrollment token/receipt/task state）与拓扑视图暂不在租户行隔离范围；IAM 活跃 org 切换与跨租户超级管理员显式 claim 仍需后续；审计保留清理按选定 `--tenant-id` 执行。
+
 ## 6. 后续 M5.2 剩余项与边界
 
-- **模型级/CI 级 ACL 与多租户隔离**：设计草案已形成 [RFC-013](../rfc/RFC-013-cmdb-access-control-multitenancy.md)，其中 P1 访问审计基础、P2 ACL 策略、策略缓存及实例/关系/敏感入口接入已部分实施（见 5.9–5.10）；搜索/影响面/导入/发现/Projection 等剩余入口 ACL、导出授权和租户隔离代码尚未实施。当前 CMDB 仍以认证 + 角色（admin/普通用户）和模型级 schema 权限为主，`tenantctx` 仅表示调用者身份，绝大多数表没有 `tenant_id`；需按 RFC-013 评审 Q1–Q5 后分阶段实现，不能以局部过滤冒充多租户。
+- **模型级/CI 级 ACL 与多租户隔离**：设计草案已形成 [RFC-013](../rfc/RFC-013-cmdb-access-control-multitenancy.md)，其中 P1 访问审计基础、P2 ACL 策略、策略缓存及实例/关系/敏感入口接入已部分实施（见 5.9–5.10）；搜索/影响面/导入/发现/Projection 等剩余入口 ACL、导出授权和租户隔离代码尚未实施。当前 CMDB 仍以认证 + 角色（admin/普通用户）和模型级 schema 权限为主，`tenantctx` 仅表示调用者身份，绝大多数表没有 `tenant_id`；核心表已完成 `tenant_id` 行级隔离、claim 传播和跨租户回归测试（见 5.12）；活跃 org 选择、控制面表和蓝图边界仍需后续。
 - **敏感字段访问审计与审批**：只实现了敏感字段分级元数据和既有秘密字段读取日志；统一的敏感字段读取审计表、审批流和导出审计仍待后续。
 - **质量快照保留与多副本调度**：自动快照已实现；`c_quality_snapshots` 暂无自动清理/保留策略，多个副本同时启用会重复记录，尚需按部署规模补充保留与单写者约束。
 - **双拓扑自动维护/自动写入**：影子对账与切换门槛已实现，但自动把 manager node 写入 CMDB 外部身份未启用；仍需服务身份写权限、审批/审计与回滚方案。

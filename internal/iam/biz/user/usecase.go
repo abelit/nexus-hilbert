@@ -15,6 +15,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/iam/model"
 	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 const minPasswordLength = 8
@@ -418,6 +419,7 @@ func (u *Usecase) issuePair(user *model.User) (*TokenPair, error) {
 		Email:       user.Email,
 		Role:        user.Role,
 		IsSuperuser: user.IsSuperuser,
+		TenantID:    tenantctx.DefaultTenantID,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject: fmt.Sprintf("%d", user.ID),
 		},

@@ -36,11 +36,17 @@ func Middleware(signer *Signer) func(http.Handler) http.Handler {
 			// existing session still has full system privileges after
 			// an upgrade. Renewals will fill the explicit field.
 			isSuper := claims.IsSuperuser || claims.Role == "admin"
+			tenantID := tenantctx.NormalizeID(claims.TenantID)
+			if tenantID == "" {
+				http.Error(w, "invalid tenant claim", http.StatusUnauthorized)
+				return
+			}
 			t := tenantctx.Tenant{
 				UserID:      claims.UserID,
 				Email:       claims.Email,
 				Role:        claims.Role,
 				IsSuperuser: isSuper,
+				TenantID:    tenantID,
 			}
 			// Mirror onto the OUTER mutable slot (installed by audit
 			// middleware) so outer middlewares can see the tenant even

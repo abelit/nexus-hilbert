@@ -31,6 +31,7 @@ func (Setting) TableName() string { return "c_file_settings" }
 // reading an arbitrary S3 key or a path outside the local storage root.
 type File struct {
 	cmdbmodel.Base
+	TenantID       string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_files_tenant_id"`
 	FileID         string `gorm:"column:file_id;size:64;not null;uniqueIndex:idx_c_files_file_id"`
 	StoredPath     string `gorm:"column:stored_path;size:512;not null"`
 	StorageBackend string `gorm:"column:storage_backend;size:16;not null"`

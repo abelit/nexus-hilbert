@@ -52,7 +52,7 @@ func queryPlan(t *testing.T, db *gorm.DB, expr string) string {
 	if err != nil {
 		t.Fatalf("Resolve(%q) error = %v", expr, err)
 	}
-	built, err := repo.searchQueries(*plan, 50, 0)
+	built, err := repo.searchQueries(*plan, 50, 0, "default")
 	if err != nil {
 		t.Fatalf("searchQueries(%q) error = %v", expr, err)
 	}

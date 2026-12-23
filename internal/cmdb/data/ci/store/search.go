@@ -13,6 +13,7 @@ import (
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // The store is the instance module's query port. Asserted here rather than
@@ -99,10 +100,11 @@ type ciSelect struct {
 // compiler emits SQL for one dialect.
 type compiler struct {
 	sqlite bool
+	tenant string
 }
 
-func newCompiler(db *gorm.DB) compiler {
-	return compiler{sqlite: db.Dialector.Name() == "sqlite"}
+func newCompiler(db *gorm.DB, tenant string) compiler {
+	return compiler{sqlite: db.Dialector.Name() == "sqlite", tenant: tenant}
 }
 
 // searchQueries is the SQL one search runs: the count and the page.
@@ -119,8 +121,8 @@ type searchQueries struct {
 	pageArgs []any
 }
 
-func (r *Repo) searchQueries(plan search.Plan, limit, offset int) (searchQueries, error) {
-	c := newCompiler(r.db)
+func (r *Repo) searchQueries(plan search.Plan, limit, offset int, tenant string) (searchQueries, error) {
+	c := newCompiler(r.db, tenant)
 	set, err := c.source(plan.Root)
 	if err != nil {
 		return searchQueries{}, err
@@ -132,7 +134,8 @@ func (r *Repo) searchQueries(plan search.Plan, limit, offset int) (searchQueries
 		from = "c_cis INNER JOIN (" + set.sql + ") AS m ON m.ci_id = c_cis.id"
 		args = set.args
 	}
-	where := from + " WHERE c_cis.delete_marker = 0"
+	args = append(args, tenant)
+	where := from + " WHERE c_cis.delete_marker = 0 AND c_cis.tenant_id = ?"
 
 	order, err := c.order(plan.Sort)
 	if err != nil {
@@ -155,7 +158,7 @@ func (r *Repo) searchQueries(plan search.Plan, limit, offset int) (searchQueries
 // QueryInstances returns a page of the instances matching a plan, in the plan's
 // order, with the total match count before paging.
 func (r *Repo) QueryInstances(ctx context.Context, plan search.Plan, limit, offset int) ([]cimodel.CI, int64, error) {
-	q, err := r.searchQueries(plan, limit, offset)
+	q, err := r.searchQueries(plan, limit, offset, tenantctx.ID(ctx))
 	if err != nil {
 		return nil, 0, err
 	}
@@ -188,20 +191,22 @@ func (c compiler) source(n search.Node) (ciSelect, error) {
 		if len(x.Types) == 0 {
 			return ciSelect{}, nil
 		}
+		args := append([]any{c.tenant}, modelIDsToAny(x.Types)...)
 		return ciSelect{
-			sql: "SELECT id AS ci_id FROM c_cis WHERE c_cis.delete_marker = 0 AND c_cis.type_id IN (" +
+			sql: "SELECT id AS ci_id FROM c_cis WHERE c_cis.delete_marker = 0 AND c_cis.tenant_id = ? AND c_cis.type_id IN (" +
 				placeholders(len(x.Types)) + ")",
-			args: modelIDsToAny(x.Types),
+			args: args,
 		}, nil
 
 	case *search.IDTerm:
 		if len(x.IDs) == 0 {
 			return ciSelect{}, nil
 		}
+		args := append([]any{c.tenant}, modelIDsToAny(x.IDs)...)
 		return ciSelect{
-			sql: "SELECT id AS ci_id FROM c_cis WHERE c_cis.delete_marker = 0 AND c_cis.id IN (" +
+			sql: "SELECT id AS ci_id FROM c_cis WHERE c_cis.delete_marker = 0 AND c_cis.tenant_id = ? AND c_cis.id IN (" +
 				placeholders(len(x.IDs)) + ")",
-			args: modelIDsToAny(x.IDs),
+			args: args,
 		}, nil
 
 	case *search.And:
@@ -220,10 +225,11 @@ func (c compiler) source(n search.Node) (ciSelect, error) {
 		// here that must read all of c_cis, and it is reachable only from a bare
 		// `~` or an OR-with-NOT — never from the AND-with-NOT that the console's
 		// filter builder produces, which the anti-join in andSource handles.
+		args := append([]any{c.tenant}, inner.args...)
 		return ciSelect{
-			sql: "SELECT id AS ci_id FROM c_cis WHERE c_cis.delete_marker = 0 AND c_cis.id NOT IN (" +
+			sql: "SELECT id AS ci_id FROM c_cis WHERE c_cis.delete_marker = 0 AND c_cis.tenant_id = ? AND c_cis.id NOT IN (" +
 				inner.sql + ")",
-			args: inner.args,
+			args: args,
 		}, nil
 
 	default:
@@ -338,7 +344,10 @@ func (c compiler) orSource(x *search.Or) (ciSelect, error) {
 		if set.sql == "" {
 			// An operand that constrains nothing makes the disjunction true for
 			// every instance, so it cannot simply be dropped.
-			return ciSelect{sql: "SELECT id AS ci_id FROM c_cis WHERE c_cis.delete_marker = 0"}, nil
+			return ciSelect{
+				sql:  "SELECT id AS ci_id FROM c_cis WHERE c_cis.delete_marker = 0 AND c_cis.tenant_id = ?",
+				args: []any{c.tenant},
+			}, nil
 		}
 		parts = append(parts, "SELECT ci_id FROM ("+set.sql+")")
 		args = append(args, set.args...)
@@ -369,16 +378,21 @@ func (c compiler) attrSource(a search.Attr, m search.Match) (ciSelect, error) {
 	// defect this layer cannot rule out — cantor hid the consequences behind an
 	// outer DISTINCT, and paying ~30% on a query that matches a hundred thousand
 	// instances is cheaper than emitting a row twice.
-	b.WriteString("SELECT DISTINCT ci_id FROM ")
+	b.WriteString("SELECT DISTINCT ")
+	b.WriteString(valueAlias)
+	b.WriteString(".ci_id FROM ")
 	b.WriteString(table)
 	b.WriteString(" ")
 	b.WriteString(valueAlias)
+	b.WriteString(" INNER JOIN c_cis ON c_cis.id = ")
+	b.WriteString(valueAlias)
+	b.WriteString(".ci_id AND c_cis.delete_marker = 0 AND c_cis.tenant_id = ?")
 	b.WriteString(" WHERE ")
 	b.WriteString(valueAlias)
 	b.WriteString(".delete_marker = 0 AND ")
 	b.WriteString(valueAlias)
 	b.WriteString(".attr_id = ?")
-	args := []any{a.ID}
+	args := []any{c.tenant, a.ID}
 	if cond.sql != "" {
 		b.WriteString(" AND ")
 		b.WriteString(cond.sql)
@@ -413,8 +427,10 @@ func (c compiler) anySource(m search.Match) (ciSelect, error) {
 		if cond.sql == "" {
 			continue
 		}
-		parts = append(parts, "SELECT ci_id FROM "+table+" "+valueAlias+
+		parts = append(parts, "SELECT "+valueAlias+".ci_id FROM "+table+" "+valueAlias+
+			" INNER JOIN c_cis ON c_cis.id = "+valueAlias+".ci_id AND c_cis.delete_marker = 0 AND c_cis.tenant_id = ?"+
 			" WHERE "+valueAlias+".delete_marker = 0 AND "+cond.sql)
+		args = append(args, c.tenant)
 		args = append(args, cond.args...)
 	}
 	if len(parts) == 0 {
@@ -626,7 +642,7 @@ func (r *Repo) QueryFacets(ctx context.Context, plan search.Plan, attrs []search
 	if len(attrs) == 0 {
 		return out, nil
 	}
-	c := newCompiler(r.db)
+	c := newCompiler(r.db, tenantctx.ID(ctx))
 	set, err := c.source(plan.Root)
 	if err != nil {
 		return nil, err
@@ -665,8 +681,8 @@ func (r *Repo) facetFor(ctx context.Context, c compiler, a search.Attr, set ciSe
 	// table says nothing about whether the instance it points at is live.
 	b.WriteString(" INNER JOIN c_cis ON c_cis.id = ")
 	b.WriteString(valueAlias)
-	b.WriteString(".ci_id AND c_cis.delete_marker = 0")
-	args := []any{}
+	b.WriteString(".ci_id AND c_cis.delete_marker = 0 AND c_cis.tenant_id = ?")
+	args := []any{c.tenant}
 	if set.sql != "" {
 		b.WriteString(" INNER JOIN (")
 		b.WriteString(set.sql)

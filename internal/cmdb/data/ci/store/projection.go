@@ -14,6 +14,7 @@ import (
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 	projectionmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/projection"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
@@ -27,7 +28,9 @@ type ProjectionRepo struct {
 var _ cibiz.ProjectionRepo = (*ProjectionRepo)(nil)
 
 // NewProjectionRepo builds the projection repo around an open *gorm.DB.
-func NewProjectionRepo(db *gorm.DB) *ProjectionRepo { return &ProjectionRepo{db: db} }
+func NewProjectionRepo(db *gorm.DB) *ProjectionRepo {
+	return &ProjectionRepo{db: dbx.EnsureTenantScope(db)}
+}
 
 // CreateProjectionBatch records a batch header.
 //
@@ -59,7 +62,7 @@ func (r *ProjectionRepo) CreateProjectionBatch(ctx context.Context, state cibiz.
 	}
 	if err := r.db.WithContext(ctx).
 		Clauses(clause.OnConflict{
-			Columns:   []clause.Column{{Name: "batch_id"}},
+			Columns:   []clause.Column{{Name: "tenant_id"}, {Name: "batch_id"}},
 			DoNothing: true,
 		}).
 		Create(&batch).Error; err != nil {

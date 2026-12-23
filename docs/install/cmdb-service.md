@@ -71,7 +71,7 @@ docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --cleanup-access-audits --dry
 docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --cleanup-access-audits --audit-retention-days 180
 ```
 
-清理输出 JSON 统计（`cutoff`、`dry_run`、`matched`、`deleted`、`audit_recorded`），不包含审计行内容或任何字段值。
+清理输出 JSON 统计（`cutoff`、`dry_run`、`matched`、`deleted`、`audit_recorded`），不包含审计行内容或任何字段值。多租户部署可用 `--tenant-id <id>` 为任何维护命令指定租户；JWT 中的 `tenant_id` claim 必须符合 `[A-Za-z0-9._:-]{1,64}`，缺省未携带时为 `default`。
 
 ## 健康检查
 

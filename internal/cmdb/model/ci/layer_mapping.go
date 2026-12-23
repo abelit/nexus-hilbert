@@ -14,6 +14,8 @@ import cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 type LayerMapping struct {
 	cmdbmodel.Base
 
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ci_layer_mappings_tenant_id"`
+
 	Batch       string       `gorm:"column:batch;size:64;not null;index:idx_c_ci_layer_mappings_batch"`
 	SourceModel string       `gorm:"column:source_model;size:32;not null"`
 	SourceCIID  cmdbmodel.ID `gorm:"column:source_ci_id;not null;index:idx_c_ci_layer_mappings_source"`

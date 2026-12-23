@@ -112,10 +112,8 @@ type Usecase struct {
 	// Policy decision cache keyed by c_acl_policy_versions.id. Every
 	// authorization check reads the version marker (one indexed query) and
 	// only reloads the policy list when another process changed it.
-	aclCacheMu       sync.RWMutex
-	aclCacheValid    bool
-	aclCacheVersion  model.ID
-	aclCachePolicies []ACLPolicy
+	aclCacheMu sync.RWMutex
+	aclCache   map[string]aclPolicyCacheEntry
 
 	// RFC-013 access-control metrics; nil until WithACLMetrics is wired.
 	aclMetrics *aclMetrics
@@ -435,7 +433,7 @@ func (u *Usecase) Delete(ctx context.Context, ciID model.ID) error {
 		return err
 	}
 	u.sendTrigger(firings)
-	u.cleanupDeletedFiles(fileValues)
+	u.cleanupDeletedFiles(ctx, fileValues)
 	return nil
 }
 

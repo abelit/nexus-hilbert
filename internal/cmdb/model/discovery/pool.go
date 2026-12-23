@@ -23,6 +23,8 @@ import (
 type PoolEntry struct {
 	cmdbmodel.Base
 
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ad_ci_tenant_id"`
+
 	TypeID *cmdbmodel.ID `gorm:"column:type_id;index:idx_c_ad_ci_type_unique,priority:1"`
 	AdtID  *cmdbmodel.ID `gorm:"column:adt_id;index:idx_c_ad_ci_adt_id"`
 
@@ -72,6 +74,8 @@ func (PoolEntry) TableName() string { return "c_ad_ci" }
 // deletes rows outright, which is the one operation a log has.
 type ExecHistory struct {
 	cmdbmodel.AppendOnlyBase
+
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ad_exec_histories_tenant_id"`
 
 	TypeID *cmdbmodel.ID `gorm:"column:type_id;index:idx_c_ad_exec_histories_type_id"`
 	Stdout *string       `gorm:"column:stdout;type:text"`

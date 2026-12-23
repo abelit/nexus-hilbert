@@ -30,6 +30,8 @@ const (
 type DCIMOperationHistory struct {
 	cmdbmodel.AppendOnlyBase
 
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_dcim_operation_histories_tenant_id"`
+
 	UID *cmdbmodel.ID `gorm:"column:uid;index:idx_c_dcim_operation_histories_uid"`
 
 	// RackID is the rack the operation was performed ON. For a migration the

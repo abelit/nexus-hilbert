@@ -10,6 +10,8 @@ import (
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // ServiceLayerMappings returns the live source -> target mapping for one model
@@ -54,9 +56,10 @@ func (r *Repo) LegacyServiceApplicationEdges(ctx context.Context, serviceTypeID,
 		JOIN c_cis f ON f.id = cr.first_ci_id
 		JOIN c_cis s ON s.id = cr.second_ci_id
 		WHERE cr.deleted_at IS NULL AND rt.deleted_at IS NULL
+			AND cr.tenant_id = ? AND f.tenant_id = cr.tenant_id AND s.tenant_id = cr.tenant_id
 			AND f.deleted_at IS NULL AND s.deleted_at IS NULL
 			AND rt.name = 'DEPENDS_ON' AND f.type_id = ? AND s.type_id = ?
-		ORDER BY cr.id`, serviceTypeID, applicationTypeID).Scan(&rows).Error; err != nil {
+		ORDER BY cr.id`, tenantctx.ID(ctx), serviceTypeID, applicationTypeID).Scan(&rows).Error; err != nil {
 		return nil, fmt.Errorf("cmdb ci: service layer edges: legacy edges: %w", err)
 	}
 	out := make([]cibiz.ServiceLayerLegacyEdge, 0, len(rows))

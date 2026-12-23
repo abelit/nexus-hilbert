@@ -118,16 +118,17 @@ func (h *Handler) deleteACLPolicy(w http.ResponseWriter, r *http.Request) {
 // aclSubjectForRequest converts verified middleware identity into the ACL
 // subject shape. Machine tokens carry scopes/token_id and no user role.
 func aclSubjectForRequest(r *http.Request, t tenantctx.Tenant) cibiz.ACLSubject {
+	tenant := tenantctx.ID(r.Context())
 	if claims, ok := auth.ClaimsFrom(r.Context()); ok && claims != nil && claims.Kind == "api" {
 		return cibiz.ACLSubject{
 			TokenID:  claims.TokenID,
 			Scopes:   append([]string(nil), claims.Scopes...),
-			TenantID: cibiz.DefaultAccessAuditTenantID,
+			TenantID: tenant,
 		}
 	}
 	return cibiz.ACLSubject{
 		UserID: auditActorID(t), Email: t.Email, Role: t.Role,
-		IsSuperuser: t.IsSuperuser, TenantID: cibiz.DefaultAccessAuditTenantID,
+		IsSuperuser: t.IsSuperuser, TenantID: tenant,
 	}
 }
 

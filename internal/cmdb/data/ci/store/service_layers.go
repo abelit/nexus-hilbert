@@ -15,6 +15,8 @@ import (
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
+
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // PlanServiceLayers is the READ-ONLY first half of the RFC-011 M1 migration.
@@ -272,9 +274,10 @@ func (r *Repo) ServiceLayerEvidence(ctx context.Context, sourceTypeID model.ID) 
 		JOIN c_cis s ON s.id = cr.second_ci_id
 		JOIN c_ci_types st ON st.id = s.type_id
 		WHERE cr.deleted_at IS NULL AND rt.deleted_at IS NULL
+			AND cr.tenant_id = ? AND f.tenant_id = cr.tenant_id AND s.tenant_id = cr.tenant_id
 			AND f.deleted_at IS NULL AND s.deleted_at IS NULL
 			AND (f.type_id = ? OR s.type_id = ?)`,
-		sourceTypeID, sourceTypeID).Scan(&rows).Error; err != nil {
+		tenantctx.ID(ctx), sourceTypeID, sourceTypeID).Scan(&rows).Error; err != nil {
 		return nil, fmt.Errorf("cmdb ci: service layer evidence: %w", err)
 	}
 	add := func(ciID model.ID, apply func(*cibiz.ServiceLayerEvidence)) {
@@ -323,9 +326,9 @@ func (r *Repo) ServiceLayerEvidence(ctx context.Context, sourceTypeID model.ID) 
 		FROM c_value_index_texts v
 		JOIN c_attributes a ON a.id = v.attr_id
 		JOIN c_cis c ON c.id = v.ci_id
-		WHERE c.type_id = ? AND c.deleted_at IS NULL AND a.deleted_at IS NULL
+		WHERE c.tenant_id = ? AND c.type_id = ? AND c.deleted_at IS NULL AND a.deleted_at IS NULL
 			AND a.name IN ?`,
-		sourceTypeID, []string{"asset_use_type", "environment", "level"}).
+		tenantctx.ID(ctx), sourceTypeID, []string{"asset_use_type", "environment", "level"}).
 		Scan(&attrs).Error; err != nil {
 		return nil, fmt.Errorf("cmdb ci: service layer evidence: attributes: %w", err)
 	}

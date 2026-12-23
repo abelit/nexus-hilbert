@@ -28,9 +28,10 @@ type Claims struct {
 	IsSuperuser bool   `json:"is_superuser,omitempty"`
 	// Kind distinguishes API access keys from ordinary user tokens. It is
 	// empty for legacy/user tokens, which keep the historical behavior.
-	Kind    string   `json:"kind,omitempty"`
-	Scopes  []string `json:"scopes,omitempty"`
-	TokenID string   `json:"token_id,omitempty"`
+	Kind     string   `json:"kind,omitempty"`
+	Scopes   []string `json:"scopes,omitempty"`
+	TokenID  string   `json:"token_id,omitempty"`
+	TenantID string   `json:"tenant_id,omitempty"`
 	jwt.RegisteredClaims
 }
 

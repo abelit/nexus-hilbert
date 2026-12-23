@@ -119,10 +119,11 @@ func NewServiceSignerMinter(s *auth.Signer, ttl time.Duration) ServiceTokenMinte
 			return "", errors.New("cmdb: signer not configured")
 		}
 		return s.SignWithTTL(auth.Claims{
-			Kind:    "api",
-			TokenID: "aiops-service",
-			Email:   "aiops-service@nexus-hilbert",
-			Scopes:  []string{"cmdb:read"},
+			Kind:     "api",
+			TokenID:  "aiops-service",
+			Email:    "aiops-service@nexus-hilbert",
+			Scopes:   []string{"cmdb:read"},
+			TenantID: tenantctx.DefaultTenantID,
 		}, ttl)
 	}
 }
@@ -140,6 +141,7 @@ func NewSignerMinter(s *auth.Signer, ttl time.Duration) TokenMinter {
 			Email:       t.Email,
 			Role:        t.Role,
 			IsSuperuser: t.IsSuperuser,
+			TenantID:    tenantctx.NormalizeID(t.TenantID),
 		}, ttl)
 	}
 }

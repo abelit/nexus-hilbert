@@ -39,9 +39,11 @@ const (
 type Rule struct {
 	cmdbmodel.Base
 
-	// Name identifies the rule and is unique across the table, because a
-	// target's console row is labelled by it.
-	Name string `gorm:"column:name;size:32;not null;uniqueIndex:idx_c_ad_rules_name"`
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ad_rules_tenant_id;uniqueIndex:idx_c_ad_rules_tenant_name,priority:1"`
+
+	// Name identifies the rule within a tenant; a target's console row is
+	// labelled by it.
+	Name string `gorm:"column:name;size:32;not null;uniqueIndex:idx_c_ad_rules_tenant_name,priority:2"`
 
 	// Type is one of the provider kinds. It decides which catalogue a target
 	// built on this rule reads its field list from.
@@ -154,6 +156,8 @@ func (a *AttributeList) UnmarshalJSON(raw []byte) error {
 type Target struct {
 	cmdbmodel.Base
 
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ad_ci_types_tenant_id"`
+
 	// TypeID is the model the discovered instances become. It is a foreign key
 	// into c_ci_types and, like every other CMDB foreign key, is an Nexus Hilbert-safe
 	// 32-bit id rather than a declared constraint: the tables must adopt a
@@ -228,6 +232,8 @@ func (Target) TableName() string { return "c_ad_ci_types" }
 type TargetRelation struct {
 	cmdbmodel.Base
 
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ad_ci_type_relations_tenant_id"`
+
 	// AdTypeID is the model the target discovers — NOT the target's own id.
 	// cantor named it after the CI type and keyed the table by it, so two
 	// targets of the same model share one relation set. That is worth keeping:
@@ -257,6 +263,8 @@ func (TargetRelation) TableName() string { return "c_ad_ci_type_relations" }
 type RuleSyncHistory struct {
 	cmdbmodel.AppendOnlyBase
 
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ad_rule_sync_histories_tenant_id"`
+
 	// AdtID is the target that was handed over.
 	AdtID *cmdbmodel.ID `gorm:"column:adt_id;index:idx_c_ad_rule_sync_histories_adt_id"`
 
@@ -285,6 +293,8 @@ func (RuleSyncHistory) TableName() string { return "c_ad_rule_sync_histories" }
 // return them at all. See the biz layer's account handling.
 type Account struct {
 	cmdbmodel.Base
+
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ad_accounts_tenant_id"`
 
 	// UID is the account's owner. An account with a secret may only be changed
 	// by its owner, which is the one ownership rule cantor enforced here.

@@ -420,7 +420,7 @@ func subnetAddressesTx(ctx context.Context, tx *gorm.DB, change cibiz.AddressCha
 	if err := tx.WithContext(ctx).Model(&cimodel.CI{}).
 		Select("ci.id AS id, v.value AS ip").
 		Table("c_cis AS ci").
-		Joins("JOIN c_ci_relations cr ON cr.second_ci_id = ci.id AND cr.delete_marker = 0").
+		Joins("JOIN c_ci_relations cr ON cr.second_ci_id = ci.id AND cr.delete_marker = 0 AND cr.tenant_id = ci.tenant_id").
 		Joins("JOIN c_value_index_texts v ON v.ci_id = ci.id AND v.attr_id = ?", change.Attrs.IP).
 		Where("ci.delete_marker = 0 AND cr.first_ci_id = ?", change.SubnetID).
 		Scan(&rows).Error; err != nil {
@@ -485,7 +485,7 @@ func subnetAddressStatesTx(ctx context.Context, tx *gorm.DB, change cibiz.Addres
 	if err := tx.WithContext(ctx).Model(&cimodel.CI{}).
 		Select("ci.id").
 		Table("c_cis AS ci").
-		Joins("JOIN c_ci_relations cr ON cr.second_ci_id = ci.id AND cr.delete_marker = 0").
+		Joins("JOIN c_ci_relations cr ON cr.second_ci_id = ci.id AND cr.delete_marker = 0 AND cr.tenant_id = ci.tenant_id").
 		Where("ci.delete_marker = 0 AND cr.first_ci_id = ?", change.SubnetID).
 		Pluck("ci.id", &ids).Error; err != nil {
 		return nil, fmt.Errorf("cmdb ci: load subnet addresses: %w", err)

@@ -12,6 +12,8 @@ import (
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // Trigger-dispatch errors.
@@ -101,6 +103,10 @@ type TriggerFiring struct {
 	// Test marks a manual test. cantor left operate_type NULL on those firings,
 	// because no instance write caused them.
 	Test bool
+
+	// TenantID is the tenant of the write that caused the firing, carried onto
+	// the background delivery queue so history rows stay in that tenant.
+	TenantID string
 }
 
 // TriggerEngine matches committed instance writes and delivers their webhooks
@@ -235,7 +241,7 @@ func (e *TriggerEngine) Prepare(ctx context.Context, event TriggerEvent) ([]Trig
 		out = append(out, TriggerFiring{
 			TriggerID: config.ID, TriggerName: rule.Name, Action: rule.Action,
 			TypeID: event.TypeID, CIID: event.CIID, RecordID: event.RecordID,
-			Webhook: webhook, Values: event.Values,
+			Webhook: webhook, Values: event.Values, TenantID: tenantctx.ID(ctx),
 		})
 	}
 	return out, nil
@@ -308,7 +314,8 @@ func (e *TriggerEngine) deliver(ctx context.Context, firing TriggerFiring) error
 		if payload, err := webhookHistoryFor(firing.Webhook, delivery, firing.Values); err == nil {
 			row.Webhook = &payload
 		}
-		historyCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		historyBase := tenantctx.With(context.Background(), tenantctx.Tenant{TenantID: firing.TenantID})
+		historyCtx, cancel := context.WithTimeout(historyBase, 5*time.Second)
 		err := e.history.InsertTriggerRecord(historyCtx, row)
 		cancel()
 		if err != nil {
@@ -367,7 +374,7 @@ func (e *TriggerEngine) TestTrigger(ctx context.Context, triggerID model.ID) err
 	firing := TriggerFiring{
 		TriggerID: config.ID, TriggerName: rule.Name, Action: rule.Action,
 		TypeID: config.TypeID, CIID: event.CIID,
-		Webhook: webhook, Values: event.Values, Test: true,
+		Webhook: webhook, Values: event.Values, Test: true, TenantID: tenantctx.ID(ctx),
 	}
 	runCtx, cancel := context.WithTimeout(ctx, e.timeout)
 	defer cancel()

@@ -7,6 +7,7 @@ import (
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 var _ cibiz.QualityRepo = (*Repo)(nil)
@@ -118,6 +119,7 @@ func (r *Repo) textCoverage(ctx context.Context, modelName, attrName string) (ci
 		return cov, nil
 	}
 	byCI := map[model.ID]string{}
+	tenant := tenantctx.ID(ctx)
 	for _, table := range []string{value.TableIndexTexts, value.TableTexts} {
 		var rows []struct {
 			CIID  model.ID `gorm:"column:ci_id"`
@@ -128,9 +130,9 @@ func (r *Repo) textCoverage(ctx context.Context, modelName, attrName string) (ci
 				"JOIN c_cis c ON c.id = v.ci_id "+
 				"JOIN c_ci_types ct ON ct.id = c.type_id "+
 				"WHERE v.attr_id = ? AND ct.name = ? AND c.delete_marker = 0 AND c.deleted_at IS NULL "+
-				"AND ct.delete_marker = 0 AND ct.deleted_at IS NULL AND v.value <> ''",
+				"AND c.tenant_id = ? AND ct.delete_marker = 0 AND ct.deleted_at IS NULL AND v.value <> ''",
 			table)
-		if err := r.db.WithContext(ctx).Raw(query, attrID, modelName).Scan(&rows).Error; err != nil {
+		if err := r.db.WithContext(ctx).Raw(query, attrID, modelName, tenant).Scan(&rows).Error; err != nil {
 			return cov, fmt.Errorf("cmdb quality: %s.%s coverage: %w", modelName, attrName, err)
 		}
 		for _, row := range rows {
@@ -165,10 +167,12 @@ func (r *Repo) serviceInstanceCoverage(ctx context.Context) (cibiz.ServiceInstan
 		JOIN c_relation_types rt ON rt.id = cr.relation_type_id
 		WHERE sit.name = 'service_instance' AND sit.delete_marker = 0 AND sit.deleted_at IS NULL
 		  AND si.delete_marker = 0 AND si.deleted_at IS NULL
+		  AND si.tenant_id = ? AND cr.tenant_id = ? AND cr.tenant_id = si.tenant_id
 		  AND cr.delete_marker = 0 AND cr.deleted_at IS NULL
 		  AND rt.delete_marker = 0 AND rt.deleted_at IS NULL
 		  AND rt.name = 'RUNS_ON'`
-	if err := r.db.WithContext(ctx).Raw(query).Scan(&out.WithHost).Error; err != nil {
+	tenant := tenantctx.ID(ctx)
+	if err := r.db.WithContext(ctx).Raw(query, tenant, tenant).Scan(&out.WithHost).Error; err != nil {
 		return out, fmt.Errorf("cmdb quality: service instance host coverage: %w", err)
 	}
 	out.MissingHost = total - out.WithHost
@@ -201,28 +205,30 @@ func (r *Repo) relationQuality(ctx context.Context) (cibiz.RelationQuality, erro
 	if len(out.ByType) == 0 {
 		out.ByType = nil
 	}
+	tenant := tenantctx.ID(ctx)
 	queries := []struct {
 		dest  *int64
 		query string
+		args  []any
 	}{
 		{&out.OrphanEndpoints, `SELECT COUNT(*) FROM c_ci_relations cr
-			LEFT JOIN c_cis f ON f.id = cr.first_ci_id AND f.delete_marker = 0 AND f.deleted_at IS NULL
-			LEFT JOIN c_cis s ON s.id = cr.second_ci_id AND s.delete_marker = 0 AND s.deleted_at IS NULL
-			WHERE cr.delete_marker = 0 AND cr.deleted_at IS NULL AND (f.id IS NULL OR s.id IS NULL)`},
+			LEFT JOIN c_cis f ON f.id = cr.first_ci_id AND f.delete_marker = 0 AND f.deleted_at IS NULL AND f.tenant_id = cr.tenant_id
+			LEFT JOIN c_cis s ON s.id = cr.second_ci_id AND s.delete_marker = 0 AND s.deleted_at IS NULL AND s.tenant_id = cr.tenant_id
+			WHERE cr.delete_marker = 0 AND cr.deleted_at IS NULL AND cr.tenant_id = ? AND (f.id IS NULL OR s.id IS NULL)`, []any{tenant}},
 		{&out.OrphanRelationType, `SELECT COUNT(*) FROM c_ci_relations cr
 			LEFT JOIN c_relation_types rt ON rt.id = cr.relation_type_id AND rt.delete_marker = 0 AND rt.deleted_at IS NULL
-			WHERE cr.delete_marker = 0 AND cr.deleted_at IS NULL AND rt.id IS NULL`},
+			WHERE cr.delete_marker = 0 AND cr.deleted_at IS NULL AND cr.tenant_id = ? AND rt.id IS NULL`, []any{tenant}},
 		{&out.SelfLoops, `SELECT COUNT(*) FROM c_ci_relations
-			WHERE delete_marker = 0 AND deleted_at IS NULL AND first_ci_id = second_ci_id`},
+			WHERE delete_marker = 0 AND deleted_at IS NULL AND tenant_id = ? AND first_ci_id = second_ci_id`, []any{tenant}},
 		{&out.MissingEvidence, `SELECT COUNT(*) FROM c_ci_relations
-			WHERE delete_marker = 0 AND deleted_at IS NULL AND (evidence_source = '' OR evidence_source IS NULL)`},
+			WHERE delete_marker = 0 AND deleted_at IS NULL AND tenant_id = ? AND (evidence_source = '' OR evidence_source IS NULL)`, []any{tenant}},
 		{&out.LegacyEvidence, `SELECT COUNT(*) FROM c_ci_relations
-			WHERE delete_marker = 0 AND deleted_at IS NULL AND evidence_source = 'legacy'`},
+			WHERE delete_marker = 0 AND deleted_at IS NULL AND tenant_id = ? AND evidence_source = 'legacy'`, []any{tenant}},
 		{&out.MissingObservedAt, `SELECT COUNT(*) FROM c_ci_relations
-			WHERE delete_marker = 0 AND deleted_at IS NULL AND observed_at IS NULL`},
+			WHERE delete_marker = 0 AND deleted_at IS NULL AND tenant_id = ? AND observed_at IS NULL`, []any{tenant}},
 	}
 	for _, q := range queries {
-		if err := db.Raw(q.query).Scan(q.dest).Error; err != nil {
+		if err := db.Raw(q.query, q.args...).Scan(q.dest).Error; err != nil {
 			return out, fmt.Errorf("cmdb quality: relation integrity: %w", err)
 		}
 	}
@@ -250,8 +256,8 @@ func (r *Repo) identityQuality(ctx context.Context) (cibiz.IdentityQuality, erro
 		out.ByState = nil
 	}
 	if err := db.Raw(`SELECT COUNT(*) FROM c_ci_external_identities
-		WHERE delete_marker = 0 AND deleted_at IS NULL
-		  AND (stale_at IS NOT NULL OR identity_state IN ('retired', 'suppressed'))`).Scan(&out.Stale).Error; err != nil {
+		WHERE delete_marker = 0 AND deleted_at IS NULL AND tenant_id = ?
+		  AND (stale_at IS NOT NULL OR identity_state IN ('retired', 'suppressed'))`, tenantctx.ID(ctx)).Scan(&out.Stale).Error; err != nil {
 		return out, fmt.Errorf("cmdb quality: stale identities: %w", err)
 	}
 	var outcomeRows []struct {

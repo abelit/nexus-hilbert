@@ -30,26 +30,27 @@ func (h *Handler) WithACL(gate ACLGate) *Handler {
 }
 
 func discoveryACLSubject(r *http.Request) cibiz.ACLSubject {
+	tenant := tenantctx.ID(r.Context())
 	if claims, ok := auth.ClaimsFrom(r.Context()); ok && claims != nil {
 		if claims.Kind == "api" {
 			return cibiz.ACLSubject{
 				TokenID:  claims.TokenID,
 				Scopes:   append([]string(nil), claims.Scopes...),
-				TenantID: cibiz.DefaultAccessAuditTenantID,
+				TenantID: tenant,
 			}
 		}
 		return cibiz.ACLSubject{
 			UserID: model.ID(claims.UserID), Email: claims.Email, Role: claims.Role,
-			IsSuperuser: claims.IsSuperuser, TenantID: cibiz.DefaultAccessAuditTenantID,
+			IsSuperuser: claims.IsSuperuser, TenantID: tenant,
 		}
 	}
 	if t, ok := tenantctx.From(r.Context()); ok {
 		return cibiz.ACLSubject{
 			UserID: model.ID(t.UserID), Email: t.Email, Role: t.Role,
-			IsSuperuser: t.IsSuperuser, TenantID: cibiz.DefaultAccessAuditTenantID,
+			IsSuperuser: t.IsSuperuser, TenantID: tenant,
 		}
 	}
-	return cibiz.ACLSubject{TenantID: cibiz.DefaultAccessAuditTenantID}
+	return cibiz.ACLSubject{TenantID: tenant}
 }
 
 // guard gates one route on a global action. Shadow mode logs would-deny and

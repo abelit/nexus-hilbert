@@ -9,6 +9,7 @@ import (
 
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // ACL modes (RFC-013). Off preserves the pre-ACL behavior; shadow evaluates
@@ -174,26 +175,31 @@ func (u *Usecase) WithACLMode(mode ACLMode) *Usecase {
 	return u
 }
 
+type aclPolicyCacheEntry struct {
+	version  model.ID
+	policies []ACLPolicy
+}
+
 func (u *Usecase) invalidateACLCache() {
 	if u == nil {
 		return
 	}
 	u.aclCacheMu.Lock()
-	u.aclCacheValid = false
-	u.aclCacheVersion = 0
-	u.aclCachePolicies = nil
+	u.aclCache = nil
 	u.aclCacheMu.Unlock()
 }
 
 func (u *Usecase) aclPoliciesForDecision(ctx context.Context, repo ACLPolicyRepo) ([]ACLPolicy, error) {
+	tenant := tenantctx.ID(ctx)
 	version, err := repo.ACLPolicyVersion(ctx)
 	if err != nil {
 		return nil, err
 	}
 	u.recordACLPolicyVersion(version)
 	u.aclCacheMu.RLock()
-	if u.aclCacheValid && u.aclCacheVersion == version {
-		policies := u.aclCachePolicies
+	entry, ok := u.aclCache[tenant]
+	if ok && entry.version == version {
+		policies := entry.policies
 		u.aclCacheMu.RUnlock()
 		return policies, nil
 	}
@@ -203,11 +209,11 @@ func (u *Usecase) aclPoliciesForDecision(ctx context.Context, repo ACLPolicyRepo
 		return nil, err
 	}
 	u.aclCacheMu.Lock()
-	u.aclCacheValid = true
-	u.aclCacheVersion = version
-	u.aclCachePolicies = policies
+	if u.aclCache == nil {
+		u.aclCache = map[string]aclPolicyCacheEntry{}
+	}
+	u.aclCache[tenant] = aclPolicyCacheEntry{version: version, policies: policies}
 	u.aclCacheMu.Unlock()
-	u.recordACLPolicyVersion(version)
 	return policies, nil
 }
 

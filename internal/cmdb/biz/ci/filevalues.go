@@ -10,6 +10,8 @@ import (
 
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // FileCleaner is the file domain's lifecycle port. The CI usecase owns the
@@ -133,7 +135,7 @@ func fileIDs(raw string) map[string]bool {
 	return out
 }
 
-func (u *Usecase) cleanupChangedFiles(_ context.Context, set *AttributeSet, rows []ValueRow, values map[model.ID]any) {
+func (u *Usecase) cleanupChangedFiles(ctx context.Context, set *AttributeSet, rows []ValueRow, values map[model.ID]any) {
 	if u.fileCleaner == nil || len(rows) == 0 {
 		return
 	}
@@ -146,7 +148,7 @@ func (u *Usecase) cleanupChangedFiles(_ context.Context, set *AttributeSet, rows
 		if !supplied || sameFileValue(row.Text, incoming) {
 			continue
 		}
-		cleanupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		cleanupCtx, cancel := context.WithTimeout(tenantctx.With(ctx, tenantctx.Tenant{TenantID: tenantctx.ID(ctx)}), 5*time.Second)
 		err := u.fileCleaner.CleanupFileValueChange(cleanupCtx, row.Text, fileValueText(incoming))
 		cancel()
 		if err != nil {
@@ -156,11 +158,11 @@ func (u *Usecase) cleanupChangedFiles(_ context.Context, set *AttributeSet, rows
 	}
 }
 
-func (u *Usecase) cleanupDeletedFiles(values []string) {
+func (u *Usecase) cleanupDeletedFiles(ctx context.Context, values []string) {
 	if u.fileCleaner == nil || len(values) == 0 {
 		return
 	}
-	cleanupCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	cleanupCtx, cancel := context.WithTimeout(tenantctx.With(context.Background(), tenantctx.Tenant{TenantID: tenantctx.ID(ctx)}), 10*time.Second)
 	defer cancel()
 	if err := u.fileCleaner.CleanupFileValues(cleanupCtx, values); err != nil {
 		u.log.Warn("cmdb ci: could not clean up files for deleted instance", slog.Any("err", err))

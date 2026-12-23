@@ -17,7 +17,11 @@ import (
 type CI struct {
 	cmdbmodel.Base
 
-	TypeID cmdbmodel.ID `gorm:"column:type_id;not null;index:idx_c_cis_type_id"`
+	// TenantID is the RFC-013 P3 isolation boundary. Existing rows default to
+	// the reserved single-tenant value "default".
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_cis_tenant_id;index:idx_c_cis_tenant_type,priority:1"`
+
+	TypeID cmdbmodel.ID `gorm:"column:type_id;not null;index:idx_c_cis_type_id;index:idx_c_cis_tenant_type,priority:2"`
 
 	// Status is a model.CIStatus code. cantor used a MySQL ENUM; a CHECK
 	// constraint is avoided here for the migration reasons documented in
@@ -76,7 +80,9 @@ func (CI) TableName() string { return "c_cis" }
 type Relation struct {
 	cmdbmodel.Base
 
-	FirstCIID  cmdbmodel.ID `gorm:"column:first_ci_id;not null;index:idx_c_ci_relations_first_ci_id;index:idx_c_ci_relations_first_type,priority:1;index:idx_c_ci_relations_ancestor_parent,priority:2"`
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ci_relations_tenant_id;index:idx_c_ci_relations_tenant_first,priority:1"`
+
+	FirstCIID  cmdbmodel.ID `gorm:"column:first_ci_id;not null;index:idx_c_ci_relations_first_ci_id;index:idx_c_ci_relations_tenant_first,priority:2;index:idx_c_ci_relations_first_type,priority:1;index:idx_c_ci_relations_ancestor_parent,priority:2"`
 	SecondCIID cmdbmodel.ID `gorm:"column:second_ci_id;not null;index:idx_c_ci_relations_second_ci_id;index:idx_c_ci_relations_second_type,priority:1"`
 
 	RelationTypeID cmdbmodel.ID `gorm:"column:relation_type_id;not null;index:idx_c_ci_relations_relation_type_id;index:idx_c_ci_relations_first_type,priority:2;index:idx_c_ci_relations_second_type,priority:2"`
@@ -136,6 +142,8 @@ func (Relation) TableName() string { return "c_ci_relations" }
 type OperationRecord struct {
 	cmdbmodel.AppendOnlyBase
 
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_records_tenant_id"`
+
 	UID      cmdbmodel.ID  `gorm:"column:uid;not null;index:idx_c_records_uid"`
 	Origin   *string       `gorm:"column:origin;size:32"`
 	TicketID *string       `gorm:"column:ticket_id;size:32"`
@@ -148,6 +156,8 @@ func (OperationRecord) TableName() string { return "c_records" }
 // AttributeHistory is one attribute-level change under an OperationRecord.
 type AttributeHistory struct {
 	cmdbmodel.Base
+
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_attribute_histories_tenant_id"`
 
 	OperateType *string       `gorm:"column:operate_type;size:1"`
 	RecordID    cmdbmodel.ID  `gorm:"column:record_id;not null;index:idx_c_attribute_histories_record_id"`
@@ -165,6 +175,8 @@ func (AttributeHistory) TableName() string { return "c_attribute_histories" }
 // RelationHistory is one relation-level change under an OperationRecord.
 type RelationHistory struct {
 	cmdbmodel.Base
+
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_relation_histories_tenant_id"`
 
 	OperateType    *string       `gorm:"column:operate_type;size:1"`
 	RecordID       cmdbmodel.ID  `gorm:"column:record_id;not null;index:idx_c_relation_histories_record_id"`
@@ -199,6 +211,8 @@ func (TypeHistory) TableName() string { return "c_ci_type_histories" }
 // TriggerHistory records one CI-trigger firing (c_ci_trigger_histories).
 type TriggerHistory struct {
 	cmdbmodel.Base
+
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ci_trigger_histories_tenant_id"`
 
 	OperateType *string       `gorm:"column:operate_type;size:1"`
 	RecordID    *cmdbmodel.ID `gorm:"column:record_id;index:idx_c_ci_trigger_histories_record_id"`

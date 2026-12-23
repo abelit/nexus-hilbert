@@ -12,6 +12,7 @@ import (
 	discoverybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	discoverymodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/discovery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 )
 
 var _ discoverybiz.Repo = (*Repo)(nil)
@@ -22,7 +23,7 @@ type Repo struct {
 }
 
 // NewRepo builds the repository.
-func NewRepo(db *gorm.DB) *Repo { return &Repo{db: db} }
+func NewRepo(db *gorm.DB) *Repo { return &Repo{db: dbx.EnsureTenantScope(db)} }
 
 // Migrate registers the discovery tables.
 //
@@ -34,7 +35,13 @@ func Migrate(db *gorm.DB) error {
 	if db == nil {
 		return errors.New("cmdb discovery store: nil db")
 	}
-	return db.AutoMigrate(
+	if db.Migrator().HasTable(&discoverymodel.Rule{}) &&
+		db.Migrator().HasIndex(&discoverymodel.Rule{}, "idx_c_ad_rules_name") {
+		if err := db.Migrator().DropIndex(&discoverymodel.Rule{}, "idx_c_ad_rules_name"); err != nil {
+			return fmt.Errorf("cmdb discovery store: drop legacy rule index: %w", err)
+		}
+	}
+	if err := db.AutoMigrate(
 		&discoverymodel.Rule{},
 		&discoverymodel.Account{},
 		&discoverymodel.Target{},
@@ -47,7 +54,11 @@ func Migrate(db *gorm.DB) error {
 		&discoverymodel.EnrollmentToken{},
 		&discoverymodel.EulerTaskState{},
 		&discoverymodel.ReportReceipt{},
-	)
+	); err != nil {
+		return err
+	}
+	dbx.EnsureTenantScope(db)
+	return nil
 }
 
 // errNilDB mirrors the other stores' refusal to run against no database.

@@ -271,9 +271,10 @@ func (u *Usecase) Upload(ctx context.Context, callerID uint64, _ string, inputs 
 
 	out := make([]FileDTO, 0, len(inputs))
 	cleanup := func() {
+		cleanupCtx := context.WithoutCancel(ctx)
 		for _, item := range out {
-			_ = backend.Delete(context.Background(), item.StoredPath)
-			_ = u.repo.DeleteFile(context.Background(), item.FileID)
+			_ = backend.Delete(cleanupCtx, item.StoredPath)
+			_ = u.repo.DeleteFile(cleanupCtx, item.FileID)
 		}
 	}
 	for _, input := range inputs {
@@ -336,7 +337,7 @@ func (u *Usecase) Upload(ctx context.Context, callerID uint64, _ string, inputs 
 			UploadedBy:     callerID,
 		}
 		if err := u.repo.CreateFile(ctx, row); err != nil {
-			_ = backend.Delete(context.Background(), key)
+			_ = backend.Delete(context.WithoutCancel(ctx), key)
 			cleanup()
 			return nil, err
 		}

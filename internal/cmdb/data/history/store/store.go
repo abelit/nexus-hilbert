@@ -11,6 +11,7 @@ import (
 	historybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/history"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 )
 
 // Repo implements the history reads over GORM, plus the one write the
@@ -27,7 +28,7 @@ type Repo struct {
 }
 
 // NewRepo builds the repository.
-func NewRepo(db *gorm.DB) *Repo { return &Repo{db: db} }
+func NewRepo(db *gorm.DB) *Repo { return &Repo{db: dbx.EnsureTenantScope(db)} }
 
 // --- attribute history ---
 
@@ -51,7 +52,7 @@ type attributeJoin struct {
 
 func (r *Repo) attributeBase(ctx context.Context, f historybiz.AttributeFilter) *gorm.DB {
 	q := r.db.WithContext(ctx).Table("c_attribute_histories AS h").
-		Joins("JOIN c_records AS r ON r.id = h.record_id").
+		Joins("JOIN c_records AS r ON r.id = h.record_id AND r.tenant_id = h.tenant_id").
 		Joins("LEFT JOIN c_attributes AS a ON a.id = h.attr_id").
 		Where("h.delete_marker = 0")
 	if !f.Start.IsZero() {
@@ -129,7 +130,7 @@ type relationJoin struct {
 
 func (r *Repo) relationBase(ctx context.Context, f historybiz.RelationFilter) *gorm.DB {
 	q := r.db.WithContext(ctx).Table("c_relation_histories AS h").
-		Joins("JOIN c_records AS r ON r.id = h.record_id").
+		Joins("JOIN c_records AS r ON r.id = h.record_id AND r.tenant_id = h.tenant_id").
 		Where("h.delete_marker = 0")
 	if !f.Start.IsZero() {
 		q = q.Where("r.created_at >= ?", f.Start)
@@ -258,7 +259,7 @@ type triggerJoin struct {
 
 func (r *Repo) triggerBase(ctx context.Context, f historybiz.TriggerFilter) *gorm.DB {
 	q := r.db.WithContext(ctx).Table("c_ci_trigger_histories AS h").
-		Joins("LEFT JOIN c_records AS r ON r.id = h.record_id").
+		Joins("LEFT JOIN c_records AS r ON r.id = h.record_id AND r.tenant_id = h.tenant_id").
 		Where("h.delete_marker = 0")
 	if !f.Start.IsZero() {
 		q = q.Where("h.created_at >= ?", f.Start)

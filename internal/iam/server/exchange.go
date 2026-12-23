@@ -19,6 +19,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/abelit/nexus-hilbert/internal/pkg/integrationauth"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 const (
@@ -208,6 +209,7 @@ func (h *ExchangeHandler) exchange(w http.ResponseWriter, r *http.Request) {
 		Kind:        "api",
 		Scopes:      identity.Scopes,
 		TokenID:     identity.TokenID,
+		TenantID:    tenantctx.DefaultTenantID,
 	}
 	token, err := h.signer.SignAccess(claims)
 	if err != nil {

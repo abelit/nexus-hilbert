@@ -55,7 +55,7 @@ func occupancyInto(ctx context.Context, tx *gorm.DB, rackIDs []model.ID, uStartA
 	}
 	if err := tx.WithContext(ctx).Table("c_ci_relations AS cr").
 		Select("cr.first_ci_id AS rack_id, cr.second_ci_id AS device_id").
-		Joins("JOIN c_cis ci ON ci.id = cr.second_ci_id AND ci.delete_marker = 0").
+		Joins("JOIN c_cis ci ON ci.id = cr.second_ci_id AND ci.delete_marker = 0 AND ci.tenant_id = cr.tenant_id").
 		Where("cr.delete_marker = 0 AND cr.first_ci_id IN ?", rackIDs).
 		Order("cr.first_ci_id, cr.second_ci_id").
 		Scan(&rows).Error; err != nil {
@@ -434,7 +434,7 @@ func requireOnlyThisRack(ctx context.Context, tx *gorm.DB, change cibiz.RackChan
 	err := tx.WithContext(ctx).Model(&cimodel.Relation{}).
 		Select("cr.first_ci_id").
 		Table("c_ci_relations AS cr").
-		Joins("JOIN c_cis ci ON ci.id = cr.first_ci_id AND ci.delete_marker = 0").
+		Joins("JOIN c_cis ci ON ci.id = cr.first_ci_id AND ci.delete_marker = 0 AND ci.tenant_id = cr.tenant_id").
 		Where("cr.delete_marker = 0 AND cr.second_ci_id = ? AND cr.first_ci_id <> ? AND ci.type_id = ?",
 			change.DeviceID, change.RackID, change.RackTypeID).
 		Limit(1).Scan(&other).Error
