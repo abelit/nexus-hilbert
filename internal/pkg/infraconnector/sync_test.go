@@ -872,7 +872,7 @@ func TestProcessNextRequestAppliesOneEntity(t *testing.T) {
 		t.Fatalf("ProcessNextRequest = %v, %v", ran, err)
 	}
 	batches := fb.batches()
-	if len(batches) != 1 || len(batches[0].Items) != 1 {
+	if len(batches) != 1 || len(batches[0].Items) != 1 || !batches[0].AllowRecreate {
 		t.Fatalf("batches = %+v", batches)
 	}
 	item := batches[0].Items[0]
@@ -1049,6 +1049,9 @@ func TestSyncOnceUsesConfiguredFieldMappingsAndNetworkDevices(t *testing.T) {
 		}
 	}
 	devBatch := byEntity[EntityDevice]
+	if devBatch.AllowRecreate {
+		t.Fatal("scheduled sync must not allow recreating deleted CIs")
+	}
 	if devBatch.Items[0].Model != "host_custom" || devBatch.Items[0].Values["asset_name"] != "name-dev-1" || devBatch.Items[0].Values["env"] != "prod" {
 		t.Fatalf("device batch = %+v", devBatch)
 	}

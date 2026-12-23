@@ -563,7 +563,7 @@ func TestProjectionConflictsWhenCanonicalKeyExistsWithoutIdentity(t *testing.T) 
 	}
 }
 
-func TestProjectionConflictsWhenMappedCIMissing(t *testing.T) {
+func TestProjectionSuppressesMissingMappedCIAndAllowsManualRecreate(t *testing.T) {
 	f := newProjectionFixture(t)
 	ctx := context.Background()
 	observed := time.Date(2026, 12, 22, 10, 0, 0, 0, time.UTC)
@@ -586,11 +586,8 @@ func TestProjectionConflictsWhenMappedCIMissing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ApplyProjectedItem() error = %v", err)
 	}
-	if res.Status != string(cibiz.ProjectionStatusConflict) {
-		t.Fatalf("status = %q, want conflict", res.Status)
-	}
-	if res.Reason != cibiz.ProjectionReasonMappedCIMissing {
-		t.Fatalf("reason = %q, want %q", res.Reason, cibiz.ProjectionReasonMappedCIMissing)
+	if res.Status != string(cibiz.ProjectionStatusRejected) || res.Reason != cibiz.ProjectionReasonIdentitySuppressed {
+		t.Fatalf("status/reason = %q/%q, want rejected/identity_suppressed", res.Status, res.Reason)
 	}
 	if res.CIID != nil {
 		t.Fatalf("CIID = %v, want nil", res.CIID)
@@ -602,8 +599,100 @@ func TestProjectionConflictsWhenMappedCIMissing(t *testing.T) {
 		t.Fatalf("external identity rows = %d, want 1", n)
 	}
 	item := projLoadItem(t, f.db, "batch-missing-ci", "device:fp_missing")
-	if item.Status != "conflict" || item.Reason != "mapped_ci_missing" {
-		t.Fatalf("item status/reason = %q/%q, want conflict/mapped_ci_missing", item.Status, item.Reason)
+	if item.Status != "rejected" || item.Reason != "identity_suppressed" {
+		t.Fatalf("item status/reason = %q/%q, want rejected/identity_suppressed", item.Status, item.Reason)
+	}
+	var suppressed projectionmodel.ExternalIdentity
+	if err := f.db.First(&suppressed, identity.ID).Error; err != nil {
+		t.Fatalf("reload identity: %v", err)
+	}
+	if suppressed.IdentityState != projectionmodel.IdentityStateSuppressed {
+		t.Fatalf("identity_state = %q, want suppressed", suppressed.IdentityState)
+	}
+
+	// Explicit manual sync (allow_recreate) rebinds the identity and creates a
+	// replacement CI with the same canonical key.
+	f.createBatch(t, "batch-recreate", "rev-2")
+	recreate := f.item("batch-recreate", "device:fp_missing", "fp_missing", identity.CanonicalKey, "web-01", observed.Add(time.Minute))
+	recreate.AllowRecreate = true
+	created, err := f.repo.ApplyProjectedItem(ctx, recreate)
+	if err != nil {
+		t.Fatalf("recreate ApplyProjectedItem() error = %v", err)
+	}
+	if created.Status != string(cibiz.ProjectionStatusApplied) || created.CIID == nil {
+		t.Fatalf("recreate result = %+v", created)
+	}
+	if created.CIID != nil && *created.CIID == identity.CIID {
+		t.Fatalf("recreate reused missing CI id %d", *created.CIID)
+	}
+	var rebound projectionmodel.ExternalIdentity
+	if err := f.db.First(&rebound, identity.ID).Error; err != nil {
+		t.Fatalf("reload rebound identity: %v", err)
+	}
+	if rebound.IdentityState != projectionmodel.IdentityStateActive || rebound.CIID != *created.CIID {
+		t.Fatalf("rebound identity = %+v", rebound)
+	}
+	if n := projCountRows(t, f.db, &cimodel.CI{}); n != 1 {
+		t.Fatalf("c_cis rows = %d, want 1 after recreate", n)
+	}
+}
+
+func TestDeleteCISuppressesProjectionIdentity(t *testing.T) {
+	f := newProjectionFixture(t)
+	ctx := context.Background()
+	observed := time.Date(2026, 12, 22, 10, 0, 0, 0, time.UTC)
+	canonicalKey := "manager:device:fp_deleted"
+	f.createBatch(t, "batch-delete", "rev-1")
+	res, err := f.repo.ApplyProjectedItem(ctx,
+		f.item("batch-delete", "device:fp_deleted", "fp_deleted", canonicalKey, "web-01", observed))
+	if err != nil {
+		t.Fatalf("create projected CI: %v", err)
+	}
+	if res.CIID == nil || res.Status != string(cibiz.ProjectionStatusApplied) {
+		t.Fatalf("create result = %+v", res)
+	}
+	ciID := *res.CIID
+	if err := NewRepo(f.db).DeleteCI(ctx, ciID); err != nil {
+		t.Fatalf("DeleteCI: %v", err)
+	}
+	var identity projectionmodel.ExternalIdentity
+	if err := f.db.Where("source_system = ? AND source_entity_type = ? AND source_id = ?", "manager", "device", "fp_deleted").First(&identity).Error; err != nil {
+		t.Fatalf("load identity: %v", err)
+	}
+	if identity.IdentityState != projectionmodel.IdentityStateSuppressed {
+		t.Fatalf("identity_state = %q, want suppressed", identity.IdentityState)
+	}
+
+	// Automatic sync must not recreate the manually deleted CI.
+	f.createBatch(t, "batch-auto-after-delete", "rev-2")
+	autoRes, err := f.repo.ApplyProjectedItem(ctx,
+		f.item("batch-auto-after-delete", "device:fp_deleted", "fp_deleted", canonicalKey, "web-01", observed.Add(time.Minute)))
+	if err != nil {
+		t.Fatalf("auto after delete: %v", err)
+	}
+	if autoRes.Status != string(cibiz.ProjectionStatusRejected) || autoRes.Reason != cibiz.ProjectionReasonIdentitySuppressed {
+		t.Fatalf("auto after delete = %+v", autoRes)
+	}
+	if n := projCountRows(t, f.db, &cimodel.CI{}); n != 0 {
+		t.Fatalf("c_cis rows = %d, want 0", n)
+	}
+
+	// Explicit manual sync recreates it and reactivates the identity.
+	f.createBatch(t, "batch-manual-after-delete", "rev-3")
+	manual := f.item("batch-manual-after-delete", "device:fp_deleted", "fp_deleted", canonicalKey, "web-01", observed.Add(2*time.Minute))
+	manual.AllowRecreate = true
+	manualRes, err := f.repo.ApplyProjectedItem(ctx, manual)
+	if err != nil {
+		t.Fatalf("manual after delete: %v", err)
+	}
+	if manualRes.Status != string(cibiz.ProjectionStatusApplied) || manualRes.CIID == nil {
+		t.Fatalf("manual after delete = %+v", manualRes)
+	}
+	if err := f.db.Where("source_system = ? AND source_entity_type = ? AND source_id = ?", "manager", "device", "fp_deleted").First(&identity).Error; err != nil {
+		t.Fatalf("reload identity: %v", err)
+	}
+	if identity.IdentityState != projectionmodel.IdentityStateActive || identity.CIID != *manualRes.CIID {
+		t.Fatalf("identity after manual sync = %+v", identity)
 	}
 }
 

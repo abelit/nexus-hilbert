@@ -76,6 +76,7 @@ type batchRequest struct {
 	SourceRevision string        `json:"source_revision"`
 	ObservedAt     string        `json:"observed_at"`
 	DryRun         bool          `json:"dry_run"`
+	AllowRecreate  bool          `json:"allow_recreate"`
 	Items          []itemRequest `json:"items"`
 }
 
@@ -127,6 +128,7 @@ func (h *Handler) applyBatch(w http.ResponseWriter, r *http.Request) {
 		SourceRevision: req.SourceRevision,
 		ObservedAt:     observedAt,
 		DryRun:         req.DryRun,
+		AllowRecreate:  req.AllowRecreate,
 		Actor:          actor,
 		Items:          items,
 	})

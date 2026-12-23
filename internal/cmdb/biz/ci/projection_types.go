@@ -36,6 +36,10 @@ const (
 	// ProjectionReasonMappedCIMissing means the identity maps to a CI that no
 	// longer exists.
 	ProjectionReasonMappedCIMissing = "mapped_ci_missing"
+	// ProjectionReasonIdentitySuppressed means the source identity maps to a
+	// CI that was manually deleted. Automatic projection does not recreate it;
+	// an explicit manual sync may recreate it.
+	ProjectionReasonIdentitySuppressed = "identity_suppressed"
 	// ProjectionReasonModelMismatch means the mapped CI belongs to a different
 	// model than the projection item targets.
 	ProjectionReasonModelMismatch = "model_mismatch"
@@ -55,13 +59,16 @@ const (
 
 // ProjectionBatchRequest is one projection batch submitted by a connector.
 type ProjectionBatchRequest struct {
-	SourceSystem   string                  `json:"source_system"`
-	BatchID        string                  `json:"batch_id"`
-	SourceRevision string                  `json:"source_revision,omitempty"`
-	ObservedAt     time.Time               `json:"observed_at"`
-	DryRun         bool                    `json:"dry_run"`
-	Actor          string                  `json:"-"`
-	Items          []ProjectionItemRequest `json:"items"`
+	SourceSystem   string    `json:"source_system"`
+	BatchID        string    `json:"batch_id"`
+	SourceRevision string    `json:"source_revision,omitempty"`
+	ObservedAt     time.Time `json:"observed_at"`
+	DryRun         bool      `json:"dry_run"`
+	// AllowRecreate lets an explicit manual sync recreate a CI whose identity
+	// was suppressed by a manual CMDB delete. Scheduled syncs leave it false.
+	AllowRecreate bool                    `json:"allow_recreate,omitempty"`
+	Actor         string                  `json:"-"`
+	Items         []ProjectionItemRequest `json:"items"`
 }
 
 // ProjectionItemRequest is one entity in a projection batch.
@@ -139,6 +146,7 @@ type ProjectedItemWrite struct {
 	ObservedAt       time.Time
 	Audit            AuditInfo
 	DryRun           bool
+	AllowRecreate    bool
 }
 
 // ProjectedItemOutcome is a per-item outcome decided before the store's apply

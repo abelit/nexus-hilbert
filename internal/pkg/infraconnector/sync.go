@@ -524,7 +524,7 @@ func (s *Syncer) handleManualRequest(ctx context.Context, cfg Config, connectorI
 	}
 	result, err := s.client.ApplyProjectionBatch(ctx, BatchRequest{
 		BatchID: batchID, SourceSystem: cfg.SourceSystem, SourceRevision: sourceRevision,
-		ObservedAt: observedAt, DryRun: cfg.DryRun, Items: items,
+		ObservedAt: observedAt, DryRun: cfg.DryRun, AllowRecreate: true, Items: items,
 	})
 	if err != nil {
 		message = "apply projection: " + err.Error()

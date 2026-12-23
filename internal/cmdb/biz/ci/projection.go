@@ -774,7 +774,8 @@ func buildProjectedItemWrite(in ProjectionBatchRequest, seed projectionItemSeed,
 			Origin:     "projection",
 			Reason:     fmt.Sprintf("batch %s source %s", in.BatchID, in.SourceSystem),
 		},
-		DryRun: in.DryRun,
+		DryRun:        in.DryRun,
+		AllowRecreate: in.AllowRecreate,
 	}, ""
 }
 

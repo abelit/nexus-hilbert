@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -349,11 +350,80 @@ func applyProjectedItemTx(tx *gorm.DB, in cibiz.ProjectedItemWrite) (cibiz.Proje
 		return emit(cibiz.ProjectionStatusApplied, "", &ciID, res.Changes)
 	}
 
+	if identity.IdentityState == projectionmodel.IdentityStateSuppressed && !in.AllowRecreate {
+		return emit(cibiz.ProjectionStatusRejected, cibiz.ProjectionReasonIdentitySuppressed, nil, nil)
+	}
+
 	var ci cimodel.CI
 	err = tx.Where("delete_marker = 0").First(&ci, identity.CIID).Error
 	switch {
 	case errors.Is(err, gorm.ErrRecordNotFound):
-		return emit(cibiz.ProjectionStatusConflict, cibiz.ProjectionReasonMappedCIMissing, nil, nil)
+		if !in.AllowRecreate {
+			if identity.IdentityState != projectionmodel.IdentityStateSuppressed {
+				if err := tx.Model(&projectionmodel.ExternalIdentity{}).
+					Where("id = ?", identity.ID).
+					Updates(map[string]any{
+						"identity_state": projectionmodel.IdentityStateSuppressed,
+						"updated_at":     time.Now().UTC(),
+					}).Error; err != nil {
+					return cibiz.ProjectionItemResult{}, fmt.Errorf("suppress external identity %d: %w", identity.ID, err)
+				}
+			}
+			return emit(cibiz.ProjectionStatusRejected, cibiz.ProjectionReasonIdentitySuppressed, nil, nil)
+		}
+		// Explicit manual sync may recreate a CI removed from CMDB. Reuse the
+		// same canonical key and rebind the existing identity to the new CI;
+		// the old soft-deleted CI row stays in history.
+		conflicting, err := findCIByUnique(tx, in.TypeID, in.UniqueAttrID, in.Specs, values[in.UniqueAttrID])
+		if err != nil {
+			return cibiz.ProjectionItemResult{}, err
+		}
+		if conflicting != nil {
+			return emit(cibiz.ProjectionStatusConflict, cibiz.ProjectionReasonCanonicalKeyExists, nil, nil)
+		}
+		if reason := cibiz.ProjectionValueRejectionReason(in.Specs, in.TypeID, values, true); reason != "" {
+			return emit(cibiz.ProjectionStatusRejected, reason, nil, nil)
+		}
+		if in.DryRun {
+			_, changes, err := planUpsert(0, in.TypeID, in.Specs, nil, values)
+			if err != nil {
+				return cibiz.ProjectionItemResult{}, err
+			}
+			status := cibiz.ProjectionStatusApplied
+			if len(changes) == 0 {
+				status = cibiz.ProjectionStatusUnchanged
+			}
+			return emit(status, "", nil, changes)
+		}
+		res, err := writeCITx(tx, cibiz.WriteSpec{
+			TypeRef:      fmt.Sprint(in.TypeID),
+			TypeID:       in.TypeID,
+			UniqueAttrID: in.UniqueAttrID,
+			UniqueValue:  values[in.UniqueAttrID],
+			Policy:       cibiz.ExistReject,
+			Specs:        in.Specs,
+			Values:       values,
+			Audit:        audit,
+		})
+		if err != nil {
+			return cibiz.ProjectionItemResult{}, err
+		}
+		observed := in.ObservedAt
+		if err := tx.Model(&projectionmodel.ExternalIdentity{}).
+			Where("id = ?", identity.ID).
+			Updates(map[string]any{
+				"ci_id":          res.CIID,
+				"canonical_key":  in.CanonicalKey,
+				"identity_state": projectionmodel.IdentityStateActive,
+				"observed_at":    observed,
+				"last_seen_at":   observed,
+				"stale_at":       nil,
+				"updated_at":     time.Now().UTC(),
+			}).Error; err != nil {
+			return cibiz.ProjectionItemResult{}, fmt.Errorf("rebind external identity %d: %w", identity.ID, err)
+		}
+		ciID := res.CIID
+		return emit(cibiz.ProjectionStatusApplied, "", &ciID, res.Changes)
 	case err != nil:
 		return cibiz.ProjectionItemResult{}, fmt.Errorf("load mapped CI %d: %w", identity.CIID, err)
 	}
