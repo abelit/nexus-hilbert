@@ -10,3 +10,4 @@ resources:
   - mysql.yaml
   - frontier.yaml
   - qdrant.yaml
+  - infra-connector.yaml

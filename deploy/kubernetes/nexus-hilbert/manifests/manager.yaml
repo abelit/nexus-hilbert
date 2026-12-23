@@ -90,7 +90,7 @@ spec:
       terminationGracePeriodSeconds: 45
       containers:
         - name: manager
-          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:cf1239a5"
+          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:a4bb52fa"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

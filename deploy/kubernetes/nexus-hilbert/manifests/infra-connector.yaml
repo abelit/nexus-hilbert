@@ -1,0 +1,98 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nexus-hilbert-infra-connector
+  namespace: cgzair-aiops
+  labels:
+    app.kubernetes.io/name: nexus-hilbert
+    app.kubernetes.io/instance: nexus-hilbert
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/component: infra-connector
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nexus-hilbert
+      app.kubernetes.io/instance: nexus-hilbert
+      app.kubernetes.io/component: infra-connector
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nexus-hilbert
+        app.kubernetes.io/instance: nexus-hilbert
+        app.kubernetes.io/component: infra-connector
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: connector
+          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-infra-connector:4454f06b"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8083
+              protocol: TCP
+          env:
+            - name: NEXUS_HILBERT_INFRA_SYNC_MANAGER_URL
+              value: "http://nexus-hilbert-manager:8080"
+            - name: NEXUS_HILBERT_INFRA_SYNC_CMDB_URL
+              value: "http://nexus-hilbert-cmdb:8082"
+            - name: NEXUS_HILBERT_INFRA_SYNC_INTERVAL
+              value: "5m"
+            - name: NEXUS_HILBERT_INFRA_SYNC_HTTP_TIMEOUT
+              value: "30s"
+            - name: NEXUS_HILBERT_INFRA_SYNC_BATCH_SIZE
+              value: "200"
+            - name: NEXUS_HILBERT_INFRA_SYNC_DRY_RUN
+              value: "false"
+            - name: NEXUS_HILBERT_INFRA_SYNC_SOURCE_SYSTEM
+              value: "manager"
+            - name: NEXUS_HILBERT_INFRA_SYNC_DEVICE_MODEL
+              value: "host"
+            - name: NEXUS_HILBERT_INFRA_SYNC_K8S_CLUSTER_MODEL
+              value: "k8s_cluster"
+            - name: NEXUS_HILBERT_INFRA_SYNC_K8S_NODE_MODEL
+              value: "k8s_node"
+            - name: NEXUS_HILBERT_INFRA_SYNC_HTTP_ADDR
+              value: ":8083"
+            - name: NEXUS_HILBERT_INFRA_SYNC_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: nexus-hilbert-infra-connector
+                  key: NEXUS_HILBERT_INFRA_SYNC_ACCESS_KEY
+            - name: NEXUS_HILBERT_INFRA_SYNC_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: nexus-hilbert-infra-connector
+                  key: NEXUS_HILBERT_INFRA_SYNC_SECRET_KEY
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 12
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "256Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
