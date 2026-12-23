@@ -249,6 +249,22 @@ func TestInstanceAndRelationEndpointsEnforceACL(t *testing.T) {
 		t.Fatalf("viewer dcim global deny = %d %s", rec.Code, rec.Body.String())
 	}
 
+	// Server export requires export permission and writes an access audit on
+	// success; page formatting stays in the caller.
+	if rec := callBody(guest, http.MethodPost, "/v1/cmdb/export", `{"max_rows":10}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("guest export = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := callBody(viewer, http.MethodPost, "/v1/cmdb/export", `{"max_rows":10}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("viewer export = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := callBody(user, http.MethodPost, "/v1/cmdb/export", `{"max_rows":10,"fields":["hostname"]}`); rec.Code != http.StatusOK {
+		t.Fatalf("user export = %d %s", rec.Code, rec.Body.String())
+	}
+	var exportAudits int64
+	if err := db.Table("c_access_audits").Where("action = ? AND result = ?", cibiz.AccessAuditActionExport, cibiz.AccessAuditResultAllow).Count(&exportAudits).Error; err != nil || exportAudits != 1 {
+		t.Fatalf("export audit count = %d err=%v", exportAudits, err)
+	}
+
 	// Shadow mode logs would-deny but preserves the pre-ACL behavior.
 	shadow := cibiz.NewUsecase(cistore.NewRepo(db), passwordTestResolver{}, nil).WithACLMode(cibiz.ACLModeShadow)
 	sr := chi.NewRouter()

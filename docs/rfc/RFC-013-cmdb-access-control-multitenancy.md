@@ -23,7 +23,9 @@ DCIM/IPAM 路由已按模块级全局 `read`/`write` 接入；Discovery 读取/�
 
 P3 核心行级隔离基础已实现（见 M5 5.12）：`auth.Claims.tenant_id`、`tenantctx.TenantID`、核心 CI/关系/历史/质量/IPAM/DCIM/ACL/Projection/文件/Discovery 规则数据表 `tenant_id` 与租户复合唯一键、GORM 自动范围回调与原生 SQL 过滤、ACL 缓存按租户分片、CLI `--tenant-id`；跨租户读写/搜索/关系/影响面/ACL/审计/Projection/文件/Discovery 测试通过。当前 IAM 登录/API key 签发 `default`，活跃 org 选择后续接入。
 
-尚未实施：DCIM/IPAM/Discovery 逐模型/逐 CI、Projection 逐项校验、`export` 数据导出授权与服务端导出入口；搜索结果、影响面与导入行级过滤目前仅在 `enforce` 生效，`shadow` 未记录逐模型/逐节点/逐行 would-deny。Q1–Q5 中 Q1 已按字符串 tenant_id 落地实现、Q3 已有 180 天可配置保留，其余产品/安全确认仍待评审。
+服务端导出入口 `POST /v1/cmdb/export` 已实现：要求 `export`+`search` 权限、`secret` 永不导出、`sensitive` 在 `enforce` 下要求 `read_sensitive`、带截断上限和 `export` 访问审计；前端导出菜单迁移到该接口仍待后续。
+
+尚未实施：DCIM/IPAM/Discovery 逐模型/逐 CI、Projection 逐项校验；搜索结果、影响面与导入行级过滤目前仅在 `enforce` 生效，`shadow` 未记录逐模型/逐节点/逐行 would-deny。Q1–Q5 中 Q1 已按字符串 tenant_id 落地实现、Q3 已有 180 天可配置保留，其余产品/安全确认仍待评审。
 
 ## 背景与现状
 

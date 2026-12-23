@@ -63,6 +63,7 @@ func NewHandler(uc *cibiz.Usecase) *Handler { return &Handler{uc: uc} }
 // where the model is resolved.
 func (h *Handler) Register(r chi.Router) {
 	h.registerSearch(r)
+	h.registerExport(r)
 	h.registerRelations(r)
 	h.registerDCIM(r)
 	h.registerIPAM(r)
@@ -81,6 +82,10 @@ func (h *Handler) Register(r chi.Router) {
 	r.Put("/v1/cmdb/instances", h.replaceInstance)
 	r.Put("/v1/cmdb/instances/{id}", h.updateInstance)
 	r.Delete("/v1/cmdb/instances/{id}", h.deleteInstance)
+}
+
+func (h *Handler) registerExport(r chi.Router) {
+	r.Post("/v1/cmdb/export", h.exportInstances)
 }
 
 // instanceRequest is the write body.

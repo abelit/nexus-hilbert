@@ -99,6 +99,7 @@ func (r *CIResolver) setFromView(ctx context.Context, view *View) (*cibiz.Attrib
 			IsFile:     item.IsFile,
 
 			IsComputed:       item.IsComputed,
+			Sensitivity:      item.Sensitivity,
 			HasComputeScript: item.HasComputeScript,
 
 			IsChoice:         item.IsChoice,

@@ -212,11 +212,12 @@ GET /v1/topology/shadow-reconciliation
   - 实例：列表/详情（`read`）、创建/替换/更新（`write`）、删除（`delete`）、baseline（`read`）、rollback（`write`）；创建/替换按模型级规则判定，其余按 CI 级规则并继承所属模型策略；
   - 关系：children/parents 读取、层级搜索/全树/统计（按根 CI `read`）、路径搜索（按 source 与路径模型 `read`）、两点新增/删除（两端 CI `write`/`delete`）、按边 ID 删除（关系资源 + 两端 CI `delete`）、批量关联（所有涉及 CI `write`）；删除两点关系时已不存在的端点跳过校验，保持 DELETE 幂等 204 语义；
   - 搜索/质量/导入/影响面检查：实例搜索要求全局 `search`，`enforce` 下按模型 `search` 权限构造查询限制，并把显式 CI `search` deny 作为排除条件，过滤在计数/分页/聚合之前完成；质量报告/历史/发现要求全局 `read`；导入预览要求目标模型 `read` 及涉及既有 CI/父端点的 `read`，提交要求目标模型 `write` 及涉及既有 CI/父端点的 `write`，逐项在单事务写入前校验，任一拒绝整体返回 403 且不产生部分写入；影响面要求全局和起点 CI 的 `impact`/`read`，遍历时按边和端点过滤不可见关系，业务服务 rollup 同样过滤，响应返回 `filtered`/`filtered_count`，且授权过滤结果不走跨请求影响面缓存；搜索/影响面过滤在 `enforce` 生效，`shadow`/`off` 保持原有行为；
+  - 服务端导出：新增 `POST /v1/cmdb/export`（请求 `q/sort/fields/max_rows/file_name`，默认 5000、上限 10000 行），要求全局和可见模型的 `export`+`search` 权限；`secret` 字段永不导出，`sensitive` 字段在 `enforce` 下需 `read_sensitive`（`shadow` 记录 would-deny 但保留字段，`off` 兼容）；返回搜索行结构 `{filename,fields,omitted_fields,rows,exported,total,truncated}`；成功前同步写 `export` 访问审计（`filename/row_count/total/truncated/fields/omitted_fields`，不写行内容），审计失败 fail-closed；已登记 API catalog；
   - DCIM/IPAM、Discovery 与 Projection/identity：DCIM/IPAM 路由按模块级全局 `read`/`write` 准入；Discovery 读取/写入按全局 `read`/`write`、模板导出按全局 `export` 准入；Projection 批次写、批次状态查询、身份解析、身份关联分别要求全局 `projection_write`/`read`/`resolve_identity`/`link_identity`；`shadow` 记录 would-deny，`enforce` 拒绝并写访问审计；DCIM/IPAM、Discovery 逐模型/逐 CI 与 Projection 逐项校验尚未接入；
   - 可观测性：新增固定标签指标 `nexus_hilbert_cmdb_acl_decisions_total{mode,action,result}`、`nexus_hilbert_cmdb_acl_policy_version`、`nexus_hilbert_cmdb_audit_write_errors_total`（启动时由 `WithACLMetrics` 注册，不含 user/email/CI/model 标签）；
   - `shadow` 只记录 would-deny 日志而不改变响应；`off` 短路不做额外读取；评估错误在 `shadow` 下记录并允许，在 `enforce` 下 fail-closed；
 - 新增配置 `NEXUS_HILBERT_CMDB_ACL_MODE=off|shadow|enforce`（默认 `off`），已暴露到 Compose/Helm/原生清单和 `.env.example`；
-- 尚未实施：DCIM/IPAM/Discovery 逐模型/逐 CI 与 Projection 逐项校验、导出数据授权与服务端导出入口、`policy_change` 之外的审计策略；搜索/影响面/导入行级过滤目前在 `enforce` 下才生效，`shadow` 未记录逐模型/逐节点/逐行 would-deny；租户隔离实现见 5.12；需在 P2/P3 后续继续。
+- 尚未实施：DCIM/IPAM/Discovery 逐模型/逐 CI 与 Projection 逐项校验、前端导出菜单迁移到服务端导出接口（当前页面/已选仍由前端本地分页拉取）、`policy_change` 之外的审计策略；搜索/影响面/导入行级过滤目前在 `enforce` 下才生效，`shadow` 未记录逐模型/逐节点/逐行 would-deny；租户隔离实现见 5.12；需在 P2/P3 后续继续。
 
 ### 5.11 敏感字段分级基础
 

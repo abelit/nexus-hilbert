@@ -161,6 +161,42 @@ func readSearchParams(r *http.Request) (searchParams, error) {
 	}, nil
 }
 
+// searchHitRow renders one hit in cantor's flat row shape. Shared by search
+// and server export so both expose the same metadata and attribute keys.
+func searchHitRow(hit cibiz.SearchHit) map[string]any {
+	row := map[string]any{
+		"_id":     hit.ID,
+		"_type":   hit.TypeID,
+		"ci_id":   hit.ID,
+		"ci_type": hit.TypeName,
+	}
+	if hit.TypeAlias != "" {
+		row["ci_type_alias"] = hit.TypeAlias
+	}
+	if hit.UniqueAttr != "" {
+		row["unique"] = hit.UniqueAttr
+	}
+	if hit.UniqueAlias != "" {
+		row["unique_alias"] = hit.UniqueAlias
+	}
+	if !hit.CreatedAt.IsZero() {
+		row["_created_at"] = hit.CreatedAt.Format("2006-01-02 15:04:05")
+	}
+	if hit.CreatedBy != "" {
+		row["_created_by"] = hit.CreatedBy
+	}
+	if !hit.UpdatedAt.IsZero() {
+		row["_updated_at"] = hit.UpdatedAt.Format("2006-01-02 15:04:05")
+	}
+	if hit.UpdatedBy != "" {
+		row["_updated_by"] = hit.UpdatedBy
+	}
+	for k, v := range hit.Values {
+		row[k] = v
+	}
+	return row
+}
+
 // decodeOptionalBody reads a JSON object body, treating an empty one as no
 // body at all.
 func decodeOptionalBody(r *http.Request) (map[string]any, error) {
@@ -192,37 +228,7 @@ func decodeOptionalBody(r *http.Request) (map[string]any, error) {
 func searchResponse(got *cibiz.SearchPage) map[string]any {
 	result := make([]map[string]any, 0, len(got.Hits))
 	for _, hit := range got.Hits {
-		row := map[string]any{
-			"_id":     hit.ID,
-			"_type":   hit.TypeID,
-			"ci_id":   hit.ID,
-			"ci_type": hit.TypeName,
-		}
-		if hit.TypeAlias != "" {
-			row["ci_type_alias"] = hit.TypeAlias
-		}
-		if hit.UniqueAttr != "" {
-			row["unique"] = hit.UniqueAttr
-		}
-		if hit.UniqueAlias != "" {
-			row["unique_alias"] = hit.UniqueAlias
-		}
-		if !hit.CreatedAt.IsZero() {
-			row["_created_at"] = hit.CreatedAt.Format("2006-01-02 15:04:05")
-		}
-		if hit.CreatedBy != "" {
-			row["_created_by"] = hit.CreatedBy
-		}
-		if !hit.UpdatedAt.IsZero() {
-			row["_updated_at"] = hit.UpdatedAt.Format("2006-01-02 15:04:05")
-		}
-		if hit.UpdatedBy != "" {
-			row["_updated_by"] = hit.UpdatedBy
-		}
-		for k, v := range hit.Values {
-			row[k] = v
-		}
-		result = append(result, row)
+		result = append(result, searchHitRow(hit))
 	}
 
 	body := map[string]any{

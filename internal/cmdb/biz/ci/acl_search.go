@@ -23,6 +23,13 @@ type ciTypeLister interface {
 // keep the pre-ACL search behavior; shadow callers record would-deny at the
 // HTTP decision point.
 func (u *Usecase) SearchAuthorized(ctx context.Context, subject ACLSubject, req SearchRequest) (*SearchPage, error) {
+	return u.searchWithACLAction(ctx, subject, req, []string{ACLActionSearch})
+}
+
+// searchWithACLAction applies one or more ACL actions (for example search and
+// export for a server-side export) to the global check and the query
+// restriction before counting, paging or aggregation.
+func (u *Usecase) searchWithACLAction(ctx context.Context, subject ACLSubject, req SearchRequest, actions []string) (*SearchPage, error) {
 	if u.ACLMode() != ACLModeEnforce {
 		return u.Search(ctx, req)
 	}
@@ -37,9 +44,11 @@ func (u *Usecase) SearchAuthorized(ctx context.Context, subject ACLSubject, req 
 	if err != nil {
 		return nil, err
 	}
-	global := EvaluateACL(ACLModeEnforce, subject, ACLResource{Type: ACLResourceGlobal}, ACLActionSearch, policies)
-	if !global.Allowed {
-		return nil, errs.ErrForbidden
+	for _, action := range actions {
+		global := EvaluateACL(ACLModeEnforce, subject, ACLResource{Type: ACLResourceGlobal}, action, policies)
+		if !global.Allowed {
+			return nil, errs.ErrForbidden
+		}
 	}
 	lister, ok := u.repo.(ciTypeLister)
 	if !ok {
@@ -51,17 +60,27 @@ func (u *Usecase) SearchAuthorized(ctx context.Context, subject ACLSubject, req 
 	}
 	allowedTypes := make([]model.ID, 0, len(types))
 	for _, typ := range types {
-		decision := EvaluateACL(ACLModeEnforce, subject, ACLResource{Type: ACLResourceModel, ID: typ.ID}, ACLActionSearch, policies)
-		u.recordACLDecision(&decision, ACLActionSearch)
-		if decision.Allowed {
+		allowed := true
+		for _, action := range actions {
+			decision := EvaluateACL(ACLModeEnforce, subject, ACLResource{Type: ACLResourceModel, ID: typ.ID}, action, policies)
+			u.recordACLDecision(&decision, action)
+			if !decision.Allowed {
+				allowed = false
+			}
+		}
+		if allowed {
 			allowedTypes = append(allowedTypes, typ.ID)
 		}
+	}
+	actionSet := make(map[string]bool, len(actions))
+	for _, action := range actions {
+		actionSet[action] = true
 	}
 	deniedCIs := make([]model.ID, 0)
 	seen := map[model.ID]bool{}
 	for _, policy := range policies {
 		if policy.ResourceType != ACLResourceCI || policy.ResourceID <= 0 ||
-			policy.Action != ACLActionSearch || policy.Effect != ACLEffectDeny ||
+			!actionSet[policy.Action] || policy.Effect != ACLEffectDeny ||
 			!aclPolicyMatchesSubject(policy, subject) || seen[policy.ResourceID] {
 			continue
 		}

@@ -155,6 +155,7 @@ POST /v1/cmdb/discovery/rules
 POST /v1/cmdb/discovery/rules/builtin
 POST /v1/cmdb/discovery/targets/{id}/test
 POST /v1/cmdb/discovery/templates/import
+POST /v1/cmdb/export
 POST /v1/cmdb/file-preview/test
 POST /v1/cmdb/file-storage/test
 POST /v1/cmdb/identities/link

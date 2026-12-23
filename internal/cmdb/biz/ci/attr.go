@@ -81,6 +81,12 @@ type AttributeSpec struct {
 	Choices          []Choice
 
 	IsComputed bool
+
+	// Sensitivity is the RFC-013 field classification copied from the model
+	// dictionary (public/internal/sensitive/secret). Empty is treated as public
+	// by callers that pre-date the classification.
+	Sensitivity string
+
 	// HasComputeScript reports that the attribute carries user-supplied Python.
 	// The planner refuses to produce a value for it rather than storing
 	// nothing, because a silently absent value is indistinguishable from an
