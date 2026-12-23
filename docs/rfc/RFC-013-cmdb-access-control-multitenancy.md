@@ -15,11 +15,11 @@
 - admin-only `GET /v1/cmdb/audit/access` 查询接口；
 - 审计 detail 上限 4 KiB，禁止写入秘密值/请求正文。
 
-进一步实现 P2 基础：`c_acl_policies`、`c_acl_policy_versions`、`ACLPolicyRepo`/策略管理 API、默认角色矩阵与 `EvaluateACL`，配置 `NEXUS_HILBERT_CMDB_ACL_MODE=off|shadow|enforce`；文件属性读取的 `read_sensitive` 和密码读取的 `password_read` 已接入 shadow/enforce；策略列表按 `c_acl_policy_versions` 版本缓存并在策略变更/本进程写入后失效；实例 CRUD/list/baseline/rollback、关系读取/层级/路径/新增/删除/批量关联，以及搜索/质量/导入/影响面入口的全局或目标资源检查已接入 shadow/enforce（模型级规则对 CI 继承，关系操作同时校验端点）。`enforce` 下搜索在计数/分页/聚合前按可见模型与显式 CI deny 限制查询；影响面按边/端点/业务服务过滤并返回 `filtered`/`filtered_count`，且不复用未授权的影响面缓存；已导出固定标签指标 `nexus_hilbert_cmdb_acl_decisions_total`、`nexus_hilbert_cmdb_acl_policy_version`、`nexus_hilbert_cmdb_audit_write_errors_total`。
+进一步实现 P2 基础：`c_acl_policies`、`c_acl_policy_versions`、`ACLPolicyRepo`/策略管理 API、默认角色矩阵与 `EvaluateACL`，配置 `NEXUS_HILBERT_CMDB_ACL_MODE=off|shadow|enforce`；文件属性读取的 `read_sensitive` 和密码读取的 `password_read` 已接入 shadow/enforce；策略列表按 `c_acl_policy_versions` 版本缓存并在策略变更/本进程写入后失效；实例 CRUD/list/baseline/rollback、关系读取/层级/路径/新增/删除/批量关联，以及搜索/质量/导入/影响面入口的全局或目标资源检查已接入 shadow/enforce（模型级规则对 CI 继承，关系操作同时校验端点）；`enforce` 下导入在单事务写入前逐项校验既有 CI 与父端点权限，任一拒绝整体 403 且无部分写入。`enforce` 下搜索在计数/分页/聚合前按可见模型与显式 CI deny 限制查询；影响面按边/端点/业务服务过滤并返回 `filtered`/`filtered_count`，且不复用未授权的影响面缓存；已导出固定标签指标 `nexus_hilbert_cmdb_acl_decisions_total`、`nexus_hilbert_cmdb_acl_policy_version`、`nexus_hilbert_cmdb_audit_write_errors_total`。
 
 访问审计保留清理已提供显式维护命令 `--cleanup-access-audits`（默认 180 天，可用 `--audit-retention-days` 覆盖；`--dry-run` 只统计；删除与 `audit_cleanup` 审计行同事务）。
 
-尚未实施：导入逐项（逐行/逐关系）校验、发现/Projection/DCIM/IPAM 入口接入、`export` 授权与服务端导出入口、租户 claim/`tenant_id` 过滤；搜索结果过滤与影响面过滤目前仅在 `enforce` 生效，`shadow` 未记录逐模型/逐节点 would-deny。Q1–Q5 仍需评审。
+尚未实施：发现/Projection/DCIM/IPAM 入口接入、`export` 授权与服务端导出入口、租户 claim/`tenant_id` 过滤；搜索结果、影响面与导入行级过滤目前仅在 `enforce` 生效，`shadow` 未记录逐模型/逐节点/逐行 would-deny。Q1–Q5 仍需评审。
 
 ## 背景与现状
 

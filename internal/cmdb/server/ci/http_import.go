@@ -85,7 +85,7 @@ func (h *Handler) importPreview(w http.ResponseWriter, r *http.Request) {
 	if !h.authorizeModelAction(w, r, t, in.TypeRef, cibiz.ACLActionRead, map[string]any{"endpoint": "import_preview"}) {
 		return
 	}
-	got, err := h.uc.PreviewImport(r.Context(), in)
+	got, err := h.uc.PreviewImportAuthorized(r.Context(), aclSubjectForRequest(r, t), in)
 	if err != nil {
 		writeErr(w, err)
 		return
@@ -103,7 +103,7 @@ func (h *Handler) importCommit(w http.ResponseWriter, r *http.Request) {
 	if !h.authorizeModelAction(w, r, t, in.TypeRef, cibiz.ACLActionWrite, map[string]any{"endpoint": "import_commit"}) {
 		return
 	}
-	got, err := h.uc.CommitImport(r.Context(), in)
+	got, err := h.uc.CommitImportAuthorized(r.Context(), aclSubjectForRequest(r, t), in)
 	if err != nil {
 		writeErr(w, err)
 		return

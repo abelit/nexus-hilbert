@@ -113,6 +113,10 @@ type importPlan struct {
 
 // PreviewImport validates a sheet and writes nothing.
 func (u *Usecase) PreviewImport(ctx context.Context, req ImportRequest) (*ImportPreview, error) {
+	return u.previewImport(ctx, req, nil)
+}
+
+func (u *Usecase) previewImport(ctx context.Context, req ImportRequest, auth *importAuthorizer) (*ImportPreview, error) {
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
 	}
@@ -120,9 +124,17 @@ func (u *Usecase) PreviewImport(ctx context.Context, req ImportRequest) (*Import
 	if err != nil {
 		return nil, err
 	}
+	if auth != nil && !auth.allowModel(plan.set.Type.ID, ACLActionRead) {
+		return nil, errs.ErrForbidden
+	}
 	rows, err := u.buildImportRows(ctx, plan, req)
 	if err != nil {
 		return nil, err
+	}
+	if auth != nil {
+		if err := auth.checkRows(plan, rows, ACLActionRead); err != nil {
+			return nil, err
+		}
 	}
 	return summariseImport(plan, rows), nil
 }
@@ -134,6 +146,10 @@ func (u *Usecase) PreviewImport(ctx context.Context, req ImportRequest) (*Import
 // file, and no way to tell "the import finished" from "the import stopped". The
 // preview is what tells them what to fix.
 func (u *Usecase) CommitImport(ctx context.Context, req ImportRequest) (*ImportResult, error) {
+	return u.commitImport(ctx, req, nil)
+}
+
+func (u *Usecase) commitImport(ctx context.Context, req ImportRequest, auth *importAuthorizer) (*ImportResult, error) {
 	defer u.InvalidateImpactCache()
 	if u.repo == nil || u.types == nil {
 		return nil, errs.ErrNotWiredYet
@@ -142,9 +158,17 @@ func (u *Usecase) CommitImport(ctx context.Context, req ImportRequest) (*ImportR
 	if err != nil {
 		return nil, err
 	}
+	if auth != nil && !auth.allowModel(plan.set.Type.ID, ACLActionWrite) {
+		return nil, errs.ErrForbidden
+	}
 	rows, err := u.buildImportRows(ctx, plan, req)
 	if err != nil {
 		return nil, err
+	}
+	if auth != nil {
+		if err := auth.checkRows(plan, rows, ACLActionWrite); err != nil {
+			return nil, err
+		}
 	}
 	preview := summariseImport(plan, rows)
 	if preview.Invalid > 0 {
