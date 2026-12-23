@@ -968,7 +968,7 @@ test-k8s-cloud-chart: package-k8s-cloud-chart ## [test] 校验云端 Kubernetes 
 fetch-embedding-model: ## [release] 预拉 BGE 离线嵌入模型到 .cache/（幂等；package 会把它打进 tarball）
 	bash dist/fetch-embedding-model.sh
 
-.PHONY: check-release-target package package-all test-release-package
+.PHONY: check-release-target package package-all test-release-package test-cmdb-baseline
 check-release-target:
 	@if [ "$(PLATFORM)" != "$(TARGET_OS)/$(TARGET_ARCH)" ]; then \
 		echo "PLATFORM=$(PLATFORM) does not match TARGET_OS/TARGET_ARCH=$(TARGET_OS)/$(TARGET_ARCH)"; \
@@ -1130,8 +1130,12 @@ package-all: ## [release] 打 amd64 + arm64 两个生产安装包到 dist/out/
 		[ -f "$$f" ] && cat "$$f"; \
 	done
 
+test-cmdb-baseline: ## [test] 校验 CMDB 只读基线采集脚本
+	bash scripts/test-cmdb-readonly-baseline.sh
+
 test-release-package: ## [test] 校验安装 URL 与 Compose 发布包内容
 	$(MAKE) --no-print-directory test-edge-root-install
+	$(MAKE) --no-print-directory test-cmdb-baseline
 	bash scripts/test-public-url.sh
 	bash scripts/test-upgrade-data-permissions.sh
 	bash scripts/test-install-asset-modes.sh

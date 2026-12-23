@@ -75,7 +75,7 @@ func openMySQL(cfg config.DBConfig, log *slog.Logger) (*gorm.DB, error) {
 	}
 
 	gdb, err := gorm.Open(gormmysql.Open(dsn), &gorm.Config{
-		Logger: instrumentGORMLogger(newGORMLogger(os.Stdout), "mysql"),
+		Logger: instrumentGORMLogger(newGORMLogger(os.Stderr), "mysql"),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("dbx: mysql open: %w", err)
@@ -128,7 +128,7 @@ func openSQLite(path string, log *slog.Logger) (*gorm.DB, error) {
 	dsn := buildSQLiteDSN(path)
 
 	gdb, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{
-		Logger: instrumentGORMLogger(newGORMLogger(os.Stdout), "sqlite"),
+		Logger: instrumentGORMLogger(newGORMLogger(os.Stderr), "sqlite"),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("dbx: sqlite open %q: %w", path, err)

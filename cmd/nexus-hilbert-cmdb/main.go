@@ -48,7 +48,7 @@ const (
 )
 
 func main() {
-	var cleanupRelations, dryRun, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, checkSchemaCompatibility, planHostMapping, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport bool
+	var cleanupRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, checkSchemaCompatibility, planHostMapping, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings bool
 	var serviceDecisionsPath, ingestCallEdgesPath string
 	olderThan := cibiz.DefaultShortLivedTTL
 	args := os.Args[1:]
@@ -71,6 +71,15 @@ func main() {
 			sweepShortLived = true
 		case "--quality-report":
 			qualityReport = true
+		case "--quality-findings":
+			qualityFindings = true
+		case "--fail-on-findings":
+			failOnFindings = true
+		case "--skip-migrations":
+			skipMigrations = true
+		case "-h", "--help":
+			printUsage()
+			return
 		case "--service-decisions":
 			if i+1 >= len(args) {
 				fmt.Fprintln(os.Stderr, "--service-decisions requires a file path")
@@ -129,11 +138,14 @@ func main() {
 		case "--apply-choice-repair":
 			applyChoiceRepair = true
 		default:
-			if strings.HasPrefix(arg, "--service-decisions=") {
+			switch {
+			case strings.HasPrefix(arg, "--service-decisions="):
 				serviceDecisionsPath = strings.TrimPrefix(arg, "--service-decisions=")
-			}
-			if strings.HasPrefix(arg, "--ingest-call-edges=") {
+			case strings.HasPrefix(arg, "--ingest-call-edges="):
 				ingestCallEdgesPath = strings.TrimPrefix(arg, "--ingest-call-edges=")
+			default:
+				fmt.Fprintf(os.Stderr, "unknown option: %s (try --help)\n", arg)
+				os.Exit(1)
 			}
 		}
 	}
@@ -150,14 +162,27 @@ func main() {
 		os.Exit(1)
 	}
 	commands := 0
-	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureBuiltinModels, planHostMapping, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, checkSchemaCompatibility, ingestCallEdgesPath != ""} {
+	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureBuiltinModels, planHostMapping, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, checkSchemaCompatibility, ingestCallEdgesPath != ""} {
 		if on {
 			commands++
 		}
 	}
 	if commands > 1 {
-		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-builtin-models, --plan-host-mapping, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --check-schema-compatibility, --ingest-call-edges")
+		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-builtin-models, --plan-host-mapping, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --quality-findings, --check-schema-compatibility, --ingest-call-edges")
 		os.Exit(1)
+	}
+	if failOnFindings && !qualityFindings {
+		fmt.Fprintln(os.Stderr, "--fail-on-findings is only valid with --quality-findings")
+		os.Exit(1)
+	}
+	if skipMigrations {
+		readOnly := qualityReport || qualityFindings || checkSchemaCompatibility ||
+			planHostMapping || planRelationSplit || planServiceLayers || planChoiceRepair ||
+			(sweepShortLived && dryRun)
+		if !readOnly {
+			fmt.Fprintln(os.Stderr, "--skip-migrations is only valid with --quality-report, --quality-findings, --check-schema-compatibility, --plan-host-mapping, --plan-relation-split, --plan-service-layers, --plan-choice-repair, or --sweep-short-lived --dry-run")
+			os.Exit(1)
+		}
 	}
 
 	// The standalone binary's defaults are its own ports, not the manager's
@@ -228,7 +253,9 @@ func main() {
 	// The CMDB service is the ONLY owner of these migrations. The manager no
 	// longer calls cmdbdata.Migrate; keeping it out of the manager also keeps
 	// two processes from AutoMigrating the same schema at once.
-	if err := dbx.RunMigrationsLocked(rootCtx, db, 60*time.Second, log, cmdbdata.Migrate); err != nil {
+	if skipMigrations {
+		log.Info("cmdb schema migrations skipped", slog.Bool("skip_migrations", true))
+	} else if err := dbx.RunMigrationsLocked(rootCtx, db, 60*time.Second, log, cmdbdata.Migrate); err != nil {
 		fatal(log, "run cmdb migrations", err)
 	}
 
@@ -326,6 +353,27 @@ func main() {
 		enc.SetIndent("", "  ")
 		if err := enc.Encode(report); err != nil {
 			fatal(log, "encode quality report", err)
+		}
+		return
+	}
+	// Threshold-evaluated quality findings: same read-only report as the HTTP
+	// findings endpoint, with optional non-zero exit for cron/CI gating.
+	if qualityFindings {
+		citypeUC := cmdbcitypebiz.NewUsecase(cmdbcitypedata.NewRepo(db), log)
+		ciRepo := cistore.NewRepo(db)
+		ciUC := cibiz.NewUsecase(ciRepo, cmdbcitypebiz.NewCIResolver(citypeUC), log)
+		report, err := ciUC.QualityFindings(rootCtx, nil)
+		if err != nil {
+			fatal(log, "quality findings", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode quality findings report", err)
+		}
+		if failOnFindings && report.Total > 0 {
+			fmt.Fprintf(os.Stderr, "quality findings: %d finding(s)\n", report.Total)
+			os.Exit(1)
 		}
 		return
 	}
@@ -564,6 +612,39 @@ func main() {
 		log.Warn("trigger dispatcher did not drain", slog.Any("err", err))
 	}
 	log.Info("shutdown complete", slog.String("version", version))
+}
+
+func printUsage() {
+	fmt.Fprintln(os.Stdout, `usage: nexus-hilbert-cmdb [option]
+
+Operational commands (choose one):
+  --check-schema-compatibility   compare built-in schema/vocabulary contract (read-only)
+  --quality-report               print data-quality snapshot (read-only)
+  --quality-findings             print threshold-evaluated quality findings (read-only)
+  --plan-host-mapping            print legacy host mapping plan (read-only)
+  --plan-relation-split          print relation split plan (read-only)
+  --plan-service-layers          print service layer plan (read-only)
+  --plan-choice-repair           print choice repair plan (read-only)
+  --sweep-short-lived            retire stale service instances (use --dry-run to preview)
+  --cleanup-relations            remove semantic-noise relations (use --dry-run to preview)
+  --split-relations              apply relation split (use --dry-run to preview)
+  --ensure-relation-vocabulary   provision managed relation vocabulary
+  --ensure-builtin-models        create built-in AIOps models/relations
+  --apply-service-layers         apply service layer plan
+  --apply-service-edges          apply service layer edges
+  --rollback-service-layers      roll back service layer apply
+  --apply-choice-repair          apply choice label repair
+  --ingest-call-edges <file>     ingest CALLS edges JSON
+
+Options:
+  --skip-migrations              do not run startup migrations; valid only with read-only commands
+  --dry-run                      preview supported commands without mutations
+  --fail-on-findings             exit 1 when --quality-findings reports findings
+  --older-than <duration>        short-lived TTL for --sweep-short-lived (default 24h)
+  --service-decisions <file>     owner decisions CSV for --apply-service-layers
+  --healthcheck                  check the local HTTP health endpoint
+  --version, -v                  print version
+  -h, --help                     show this help`)
 }
 
 // readCallEdges reads the collector's CALLS edges: a JSON array of the fields

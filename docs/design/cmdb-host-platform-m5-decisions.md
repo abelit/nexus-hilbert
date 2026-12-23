@@ -115,7 +115,8 @@ scope: cmdb:read
   - `max_lifecycle_missing_ratio`
 - 返回 `generated_at`、实际生效的 `thresholds`、`findings` 和 `total`；每条发现包含 `code`、`severity`、`metric`、`subject`、`observed`、`threshold`、`message`；
 - 告警项覆盖主机/平台/集群分类缺失、治理字段缺失、服务实例宿主覆盖、关系孤儿/缺少证据、外部身份 stale 和生命周期缺失；观测值超过两倍阈值（或阈值为 0 且有缺失）标记 `critical`，否则 `warning`；
-- 无节点或分母为 0 时不产生对应发现。后端可供看板/巡检/告警采集器轮询；前端可视化页面与 Alertmanager 规则接入仍列后续。
+- 无节点或分母为 0 时不产生对应发现。后端可供看板/巡检/告警采集器轮询；前端可视化页面与 Alertmanager 规则接入仍列后续；
+- 新增 CLI `nexus-hilbert-cmdb --quality-findings`（默认阈值，输出同结构报告）和 `--fail-on-findings`（有 finding 时非零退出，适合 cron/CI 门禁）。
 
 ### 5.5 Schema/词表兼容性检查
 
@@ -130,6 +131,8 @@ nexus-hilbert-cmdb --check-schema-compatibility
 - 检查模型存在、属性存在且已绑定、属性值类型/列表/唯一标志、静态 choice 值、必填与 ownership、唯一键/展示键、模型关系存在、关系类型/基数以及词表方向和存在性；
 - `severity=error` 表示内建 AIOps 契约不可用（缺模型/属性/绑定/choice/关系/关系类型）；`severity=warning` 表示运维自定义漂移（ownership、required、基数、词表方向等），bootstrap 不会覆盖这些漂移；
 - 只读、不写 schema；CLI 在 `compatible=false` 时以非零退出，适合发布前门禁；HTTP 返回 `compatible`、检查计数、`errors`/`warnings` 和逐条 issue；
+- CLI 新增 `--skip-migrations`，仅允许与只读命令组合，避免基线命令在启动阶段执行 AutoMigrate/回填或触发迁移锁；默认启动仍执行迁移；未知 `--` 选项改为显式报错；
+- 只读基线采集脚本与清单见 [CMDB 只读基线采集](../install/cmdb-readonly-baseline.md)（仓库内路径 `docs/install/cmdb-readonly-baseline.md`）；
 - 词表检查通过可选的 `RelationTypeByName` 能力完成，测试替身可继续实现原 `Repo` 接口。
 
 ### 5.6 manager 侧双拓扑影子对账
@@ -168,7 +171,7 @@ GET /v1/topology/shadow-reconciliation
 - **数据质量趋势看板前端**：后端已提供 history/snapshot/findings，前端仪表盘页面及多语言/主题/窄屏验收未实施。
 - **双拓扑自动维护/自动写入**：影子对账与切换门槛已实现，但自动把 manager node 写入 CMDB 外部身份未启用；仍需服务身份写权限、审批/审计与回滚方案。
 - **跨进程图版本缓存键**：当前影响面缓存依赖单进程失效与 TTL，多副本下不能保证写后立即可见；
-- **生产容量与告警接入**：需要在可访问的只读环境运行 `--check-schema-compatibility`、`--quality-report`、`--plan-host-mapping`、`--sweep-short-lived --dry-run` 并采集真实影响面延迟/截断率/缓存命中率；Prometheus/Alertmanager 规则尚未接入。
+- **生产容量与告警接入**：需要在可访问的只读环境运行 `scripts/cmdb-readonly-baseline.sh`（内部使用 `--skip-migrations` 调用 `--check-schema-compatibility`、`--quality-report`、`--quality-findings`、`--plan-host-mapping`、`--sweep-short-lived --dry-run`）并采集真实影响面延迟/截断率/缓存命中率；Prometheus/Alertmanager 规则尚未接入。
 - **Schema/词表版本演进流程**：兼容性门禁已具备；正式 revision/别名/废弃策略和自动化版本记录流程仍需结合发布流程评审。
 
 ## 7. 验证
@@ -180,4 +183,5 @@ GET /v1/topology/shadow-reconciliation
 - `internal/manager/biz/topology/shadow_reconcile_test.go`：影子对账覆盖统计、切换门槛、缺失结果/无 CI 处理、空拓扑与参数校验；
 - `cmd/nexus-hilbert/cmdb_wiring_test.go`：manager 影子对账适配器对 Resolver HTTP 契约的请求/响应断言；
 - `internal/cmdb/biz/citype/usecase_attr_test.go`：敏感字段分级派生与覆盖；
+- `scripts/test-cmdb-readonly-baseline.sh`：只读基线脚本参数、JSON 校验和失败继续执行回归；
 - `internal/cmdb/server/testdata/routes.golden` 与 `internal/pkg/apiscope/api_catalog.json` 已同步 `/v1/cmdb/quality`、`/v1/cmdb/quality/findings`、`/v1/cmdb/schema/compatibility`、`/v1/topology/shadow-reconciliation`。

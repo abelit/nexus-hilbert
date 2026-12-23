@@ -73,6 +73,14 @@ curl -fsSk -H "Authorization: Bearer $TOKEN" https://localhost/api/v1/cmdb/healt
 
 `/healthz` 只表示进程存活；`/readyz` 还要求数据库可达且 `c_schema_meta` 存在。首次启动或升级时 CMDB 需要先跑完 AutoMigrate，ready 之前 nginx 会返回 502。
 
+## 只读基线采集
+
+升级前后或定期巡检可通过 `--skip-migrations` 采集 schema 兼容性、数据质量、主机映射和生命周期基线，不会触发迁移或写 CI。脚本与完整清单见 [CMDB 只读基线采集](cmdb-readonly-baseline.md)。
+
+```bash
+scripts/cmdb-readonly-baseline.sh --output-dir /tmp/cmdb-baseline-$(date +%Y%m%d)
+```
+
 ## 升级顺序
 
 1. 拉取新镜像（install/upgrade 脚本用 `docker compose config --images` 自动包含 `nexus-hilbert-cmdb`）。
