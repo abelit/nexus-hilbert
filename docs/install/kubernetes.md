@@ -594,6 +594,36 @@ Helm 各组件通过 `*.persistence.storageClass`（缺省回退到 `global.stor
 
 Edge 安装制品目录可通过 `edgeArtifacts.existingClaim` 挂载一个包含 `install.sh`、`nexus-hilbert-edge-*`、`edge-bundles` 等内容的 PVC，manager 会只读挂载到 `/usr/share/nexus-hilbert/edge-bundles`，Web 会只读挂载到 `/usr/share/nginx/html/edge`。不提供时 Web 不会提供 `/install.sh` 与 `/edge/*` 下载路径，但控制面其余功能正常。
 
+### Edge 安装制品暂存（`/edge` 与 `/edge/windows/`）
+
+原生清单和 Chart 的 `edge-artifacts` PVC 是节点本地 PV（默认 `/data/k8s/nexus-hilbert/edge-artifacts`），且在 web / manager Pod 内**只读**挂载。只把服务部署起来不会自动生成制品：缺少目录时 `/install.sh`、`/edge/*`、`/edge/windows/*` 会返回 404。
+
+Windows 制品（含 `manifest.json`）按当前 `VERSION` 构建并写入该 PV：
+
+```bash
+# 首次构建需要 Windows 插件（输出 bin/windows-amd64/<plugin>.exe）
+make fetch-edge-plugins-windows
+
+# 构建 modern/legacy supervisor+worker 与 installer，生成 manifest.json，
+# 通过临时 hostPath Pod 原子替换 <PV 目录>/windows/，完成后自动删除该 Pod
+scripts/stage-k8s-edge-windows.sh
+```
+
+脚本默认命名空间 `cgzair-aiops`、PVC `nexus-hilbert-edge-artifacts`，自动从 PV 读取节点与宿主目录、从 `deploy/nexus-hilbert-web` 读取辅助 Pod 镜像；跨命名空间、自定义 PV 或未部署 web Deployment 时用 `--namespace`、`--claim`、`--node`、`--host-path`、`--image` 指定。已构建过二进制时可加 `--skip-build`，配合 `--bin-dir` 复用自定义构建目录。
+
+暂存后验证：
+
+```bash
+curl -kI https://nxhilbert.aiops.cgzair.com/edge/windows/nexus-hilbert-edge-installer.exe
+curl -k  https://nxhilbert.aiops.cgzair.com/edge/windows/manifest.json
+kubectl -n cgzair-aiops exec deploy/nexus-hilbert-web -- \
+  ls -la /usr/share/nginx/html/edge/windows/
+```
+
+Linux 制品（`install.sh`、`nexus-hilbert-edge-linux-*`、插件等）同样需要暂存到该 PV 根目录，可从发布包或 `deploy/install/edge/fetch-edge-assets.sh` 取得，属主需与 Web 容器读取权限一致（如 `1000:1000`）。Windows 制品目录独立于 Linux bundle，升级后如需与新版本一致，应重新执行 `scripts/stage-k8s-edge-windows.sh`（脚本按仓库 `VERSION` 重写 `manifest.json` 和全部文件）。
+
+如果暂时没有可调度到 PV 节点的 Pod 写权限，也可以直接在节点 `aiops-node-172030006099` 上准备 `/data/k8s/nexus-hilbert/edge-artifacts/windows/`：文件名采用扁平命名（`nexus-hilbert-edge-installer.exe`、`nexus-hilbert-edge-supervisor-windows-amd64.exe`、`nexus-hilbert-edge-worker-windows-amd64.exe`、`*-legacy-windows-amd64.exe`、`<plugin>-windows-amd64.exe`），并运行 `bash dist/build-windows-manifest.sh /data/k8s/nexus-hilbert/edge-artifacts/windows "$(cat VERSION)"` 生成 `manifest.json`。
+
 ## Web 入口与 TLS
 
 默认 `web.ingress.enabled=true`，IngressClass 为集群现有的 `nginx`，host 为 `nxhilbert.aiops.cgzair.com`，并默认引用共享通配符 TLS Secret `aiops-wildcard-tls`（`web.ingress.annotations` 使用 `nginx.org/*` 调整请求体上限和超时）。`web.service.type=ClusterIP`，Service 监听 80 转发到 nginx 的 8080（HTTP，TLS 由入口层终止）。

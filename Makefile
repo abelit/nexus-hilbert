@@ -1080,6 +1080,7 @@ test-edge-attachments: ## [test] 校验附件构建、直链下载和 checksum �
 	bash scripts/test-windows-attachments.sh
 	bash scripts/test-windows-plugin-assets.sh
 	bash scripts/test-windows-manifest.sh
+	bash scripts/test-stage-k8s-edge-windows.sh
 	bash scripts/test-verify-release-assets.sh
 	bash scripts/test-ensure-cnb-release.sh
 	bash scripts/test-publish-cnb-release-attachments.sh
