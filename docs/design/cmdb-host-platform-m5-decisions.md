@@ -210,9 +210,10 @@ GET /v1/topology/shadow-reconciliation
   - 敏感读取：`GET /v1/cmdb/instances/{id}/files` 的 `read_sensitive` 和密码显式读取的 `password_read`；`enforce` 下默认 `user` 不能读文件属性值，`admin` 允许，可用显式 `allow`/`deny` 覆盖；
   - 实例：列表/详情（`read`）、创建/替换/更新（`write`）、删除（`delete`）、baseline（`read`）、rollback（`write`）；创建/替换按模型级规则判定，其余按 CI 级规则并继承所属模型策略；
   - 关系：children/parents 读取、层级搜索/全树/统计（按根 CI `read`）、路径搜索（按 source 与路径模型 `read`）、两点新增/删除（两端 CI `write`/`delete`）、按边 ID 删除（关系资源 + 两端 CI `delete`）、批量关联（所有涉及 CI `write`）；删除两点关系时已不存在的端点跳过校验，保持 DELETE 幂等 204 语义；
+  - 搜索/质量/导入/影响面入口级检查：实例搜索要求全局 `search`；质量报告/历史/发现要求全局 `read`；导入预览要求目标模型 `read`、提交要求目标模型 `write`；影响面要求起点 CI `impact`；
   - `shadow` 只记录 would-deny 日志而不改变响应；`off` 短路不做额外读取；评估错误在 `shadow` 下记录并允许，在 `enforce` 下 fail-closed；
 - 新增配置 `NEXUS_HILBERT_CMDB_ACL_MODE=off|shadow|enforce`（默认 `off`），已暴露到 Compose/Helm/原生清单和 `.env.example`；
-- 尚未实施：搜索/影响面/质量/导入/发现/Projection/DCIM/IPAM 等剩余入口的 ACL 接入与搜索结果过滤、租户 scope 行过滤、导出授权与服务端导出入口、审计保留清理、`policy_change` 之外的审计策略；需在 P2/P3 后续继续。
+- 尚未实施：搜索结果按可见模型/CI 过滤与计数/聚合隐藏、影响面遍历节点/边过滤（以及过滤后影响面缓存键按授权域隔离）、导入逐行逐关系校验、发现/Projection/DCIM/IPAM 入口接入、租户 scope 行过滤、导出授权与服务端导出入口、审计保留清理、`policy_change` 之外的审计策略；需在 P2/P3 后续继续。
 
 ### 5.11 敏感字段分级基础
 

@@ -8,6 +8,7 @@ import (
 
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // registerImport attaches the sheet-import routes.
@@ -80,6 +81,10 @@ func (h *Handler) importPreview(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeModelAction(w, r, t, in.TypeRef, cibiz.ACLActionRead, map[string]any{"endpoint": "import_preview"}) {
+		return
+	}
 	got, err := h.uc.PreviewImport(r.Context(), in)
 	if err != nil {
 		writeErr(w, err)
@@ -92,6 +97,10 @@ func (h *Handler) importCommit(w http.ResponseWriter, r *http.Request) {
 	in, err := decodeImport(r)
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeModelAction(w, r, t, in.TypeRef, cibiz.ACLActionWrite, map[string]any{"endpoint": "import_commit"}) {
 		return
 	}
 	got, err := h.uc.CommitImport(r.Context(), in)

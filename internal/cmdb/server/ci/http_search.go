@@ -11,6 +11,7 @@ import (
 
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // registerSearch attaches the search routes.
@@ -54,6 +55,10 @@ func (h *Handler) searchInstances(w http.ResponseWriter, r *http.Request) {
 	params, err := readSearchParams(r)
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeGlobalAction(w, r, t, cibiz.ACLActionSearch, map[string]any{"endpoint": "search_instances"}) {
 		return
 	}
 	got, err := h.uc.Search(r.Context(), cibiz.SearchRequest{

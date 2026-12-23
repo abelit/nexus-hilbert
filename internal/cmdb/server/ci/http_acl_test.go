@@ -141,14 +141,17 @@ func TestInstanceAndRelationEndpointsEnforceACL(t *testing.T) {
 	uc := cibiz.NewUsecase(cistore.NewRepo(db), passwordTestResolver{}, nil).WithACLMode(cibiz.ACLModeEnforce)
 	r := chi.NewRouter()
 	NewHandler(uc).Register(r)
-	call := func(tenant *tenantctx.Tenant, method, path string) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(method, path, nil)
+	callBody := func(tenant *tenantctx.Tenant, method, path, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
 		if tenant != nil {
 			req = req.WithContext(tenantctx.With(req.Context(), *tenant))
 		}
 		rec := httptest.NewRecorder()
 		r.ServeHTTP(rec, req)
 		return rec
+	}
+	call := func(tenant *tenantctx.Tenant, method, path string) *httptest.ResponseRecorder {
+		return callBody(tenant, method, path, "")
 	}
 	guest := &tenantctx.Tenant{UserID: 20, Role: "guest"}
 	viewer := &tenantctx.Tenant{UserID: 9, Role: "viewer"}
@@ -189,6 +192,32 @@ func TestInstanceAndRelationEndpointsEnforceACL(t *testing.T) {
 	// relation resource itself has no explicit rule.
 	if rec := call(user, http.MethodDelete, "/v1/cmdb/ci-relations/100"); rec.Code != http.StatusForbidden {
 		t.Fatalf("user delete relation with endpoint deny = %d %s", rec.Code, rec.Body.String())
+	}
+
+	// Global/read entry points gate guest roles before reaching the usecase.
+	if rec := call(guest, http.MethodGet, "/v1/cmdb/ci/s?q="); rec.Code != http.StatusForbidden {
+		t.Fatalf("guest search = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := call(viewer, http.MethodGet, "/v1/cmdb/ci/s?q="); rec.Code != http.StatusOK {
+		t.Fatalf("viewer search = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := callBody(guest, http.MethodPost, "/v1/cmdb/impact", `{"start_ci_id":42}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("guest impact = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := call(viewer, http.MethodPost, "/v1/cmdb/impact"); rec.Code != http.StatusBadRequest {
+		t.Fatalf("viewer impact with empty body = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := callBody(guest, http.MethodPost, "/v1/cmdb/import/preview", `{"ci_type":"1","headers":[],"rows":[]}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("guest import preview = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := callBody(guest, http.MethodPost, "/v1/cmdb/import/commit", `{"ci_type":"1","headers":[],"rows":[]}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("guest import commit = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := call(guest, http.MethodGet, "/v1/cmdb/quality"); rec.Code != http.StatusForbidden {
+		t.Fatalf("guest quality report = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := call(guest, http.MethodGet, "/v1/cmdb/quality/findings"); rec.Code != http.StatusForbidden {
+		t.Fatalf("guest quality findings = %d %s", rec.Code, rec.Body.String())
 	}
 
 	// Shadow mode logs would-deny but preserves the pre-ACL behavior.

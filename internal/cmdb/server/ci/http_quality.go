@@ -9,6 +9,7 @@ import (
 
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 func (h *Handler) registerQuality(r chi.Router) {
@@ -22,6 +23,10 @@ func (h *Handler) registerQuality(r chi.Router) {
 // counts, classification and governance coverage, relation/identity integrity
 // and lifecycle distribution. It never mutates state.
 func (h *Handler) qualityReport(w http.ResponseWriter, r *http.Request) {
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeGlobalAction(w, r, t, cibiz.ACLActionRead, map[string]any{"endpoint": "quality_report"}) {
+		return
+	}
 	report, err := h.uc.QualityReport(r.Context())
 	if err != nil {
 		writeErr(w, err)
@@ -32,6 +37,10 @@ func (h *Handler) qualityReport(w http.ResponseWriter, r *http.Request) {
 
 // qualityHistory lists persisted trend snapshots, newest first.
 func (h *Handler) qualityHistory(w http.ResponseWriter, r *http.Request) {
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeGlobalAction(w, r, t, cibiz.ACLActionRead, map[string]any{"endpoint": "quality_history"}) {
+		return
+	}
 	limit := 20
 	if raw := r.URL.Query().Get("limit"); raw != "" {
 		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
@@ -85,6 +94,10 @@ func (h *Handler) qualityFindings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		*dst = v
+	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeGlobalAction(w, r, t, cibiz.ACLActionRead, map[string]any{"endpoint": "quality_findings"}) {
+		return
 	}
 	report, err := h.uc.QualityFindings(r.Context(), &thresholds)
 	if err != nil {

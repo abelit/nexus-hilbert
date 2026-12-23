@@ -11,6 +11,7 @@ import (
 
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 func (h *Handler) registerImpact(r chi.Router) {
@@ -36,6 +37,10 @@ func (h *Handler) impactAnalysis(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
 		writeErr(w, fmt.Errorf("%w: body must contain a single JSON object", errs.ErrInvalid))
+		return
+	}
+	t, _ := tenantctx.From(r.Context())
+	if !h.authorizeCIAction(w, r, t, query.StartCIID, cibiz.ACLActionImpact, map[string]any{"endpoint": "impact_analysis"}) {
 		return
 	}
 	res, err := h.uc.ImpactAnalysis(r.Context(), query)

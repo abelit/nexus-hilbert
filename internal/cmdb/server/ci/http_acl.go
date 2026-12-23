@@ -176,6 +176,13 @@ func (h *Handler) enforceACL(w http.ResponseWriter, r *http.Request, t tenantctx
 	return true
 }
 
+func (h *Handler) authorizeGlobalAction(w http.ResponseWriter, r *http.Request, t tenantctx.Tenant, action string, detail map[string]any) bool {
+	subject := aclSubjectForRequest(r, t)
+	resource := cibiz.ACLResource{Type: cibiz.ACLResourceGlobal}
+	decision, err := h.uc.AuthorizeAccess(r.Context(), subject, resource, action)
+	return h.enforceACL(w, r, t, resource, action, "", detail, decision, err)
+}
+
 func (h *Handler) authorizeModelAction(w http.ResponseWriter, r *http.Request, t tenantctx.Tenant, ref, action string, detail map[string]any) bool {
 	subject := aclSubjectForRequest(r, t)
 	decision, resource, err := h.uc.AuthorizeModelRef(r.Context(), subject, ref, action)
