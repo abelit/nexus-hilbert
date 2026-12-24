@@ -14,7 +14,6 @@ import (
 	"strings"
 	"time"
 
-	store "github.com/abelit/nexus-hilbert/internal/manager/data/alertbinding/store"
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/alertbinding"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
@@ -215,15 +214,31 @@ type UpdateInput struct {
 	Draft    json.RawMessage `json:"draft"`
 }
 
+// Repo is the persistence port the alert-binding use case consumes. It is
+// declared here in the consumer so the biz layer does not import data.
+type Repo interface {
+	ListBindings(ctx context.Context) ([]model.Binding, error)
+	GetBinding(ctx context.Context, key string) (*model.Binding, error)
+	CreateBinding(ctx context.Context, b *model.Binding) error
+	UpdateDraft(ctx context.Context, key, draftJSON string, updatedBy uint64) error
+	UpdateMeta(ctx context.Context, key, name string, enabled bool, priority int, updatedBy uint64) error
+	DeleteBinding(ctx context.Context, key string) error
+	PublishBinding(ctx context.Context, key, defJSON string, publishedBy uint64) (int, error)
+	RollbackBinding(ctx context.Context, key string, version int, updatedBy uint64) error
+	ListVersions(ctx context.Context, key string) ([]model.Version, error)
+	GetVersion(ctx context.Context, key string, version int) (*model.Version, error)
+	SyncRows(ctx context.Context) (model.Meta, []model.Binding, map[string]model.Version, error)
+}
+
 type Usecase struct {
-	repo           *store.Repo
+	repo           Repo
 	forwarder      MorseForwarder
 	yidaForms      YidaFormFieldsProvider
 	sampleProvider SampleAlertProvider
 	log            *slog.Logger
 }
 
-func NewUsecase(repo *store.Repo, forwarder MorseForwarder, log *slog.Logger) *Usecase {
+func NewUsecase(repo Repo, forwarder MorseForwarder, log *slog.Logger) *Usecase {
 	if log == nil {
 		log = slog.Default()
 	}
