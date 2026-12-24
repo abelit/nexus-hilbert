@@ -471,6 +471,24 @@ const (
 
 // DCIMBuiltinRelations is the fixed data-centre tree. The rack -> device edge is
 // deliberately absent: which models are devices is the deployment's decision.
+// BuiltinStandardModels are the newly introduced AIOps models that share the
+// standard name/alias display fields. Their business ID is the model-specific
+// unique key (host_uuid/platform_code/cluster_code/node_uid/workload_uid/
+// database_code/cache_code/mq_code); the CI row id remains the API-level id.
+func BuiltinStandardModels() []BuiltinModel {
+	return []BuiltinModel{
+		ModelHost, ModelPlatform, ModelCluster,
+		ModelK8sNode, ModelK8sWorkload,
+		ModelDatabase, ModelCache, ModelMessageQueue,
+	}
+}
+
+func standardModelFields() []BuiltinAttributeSpec {
+	return []BuiltinAttributeSpec{
+		{Name: "alias", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
+	}
+}
+
 func DCIMBuiltinRelations() []BuiltinRelationSpec {
 	return []BuiltinRelationSpec{
 		{ParentModel: string(ModelDCIMRegion), ChildModel: string(ModelDCIMIDC), RelationTypeName: BuiltinLocationRelation, Constraint: model.ConstraintOne2Many},
@@ -838,6 +856,7 @@ func HostPlatformBuiltinModels() []BuiltinModelSpec {
 		{Name: "observed_at", ValueType: builtinDateTimeType, IsIndex: true, Ownership: "source_owned"},
 	}
 	hostAttrs = append(hostAttrs, governance()...)
+	hostAttrs = append(hostAttrs, standardModelFields()...)
 
 	platformAttrs := []BuiltinAttributeSpec{
 		{Name: AttrPlatformCode, ValueType: builtinTextType, IsIndex: true, IsUnique: true, Ownership: "system"},
@@ -863,6 +882,7 @@ func HostPlatformBuiltinModels() []BuiltinModelSpec {
 		{Name: "observed_at", ValueType: builtinDateTimeType, IsIndex: true, Ownership: "source_owned"},
 	}
 	platformAttrs = append(platformAttrs, governance()...)
+	platformAttrs = append(platformAttrs, standardModelFields()...)
 
 	clusterAttrs := []BuiltinAttributeSpec{
 		{Name: AttrClusterCode, ValueType: builtinTextType, IsIndex: true, IsUnique: true, Ownership: "system"},
@@ -880,6 +900,7 @@ func HostPlatformBuiltinModels() []BuiltinModelSpec {
 		{Name: "observed_at", ValueType: builtinDateTimeType, IsIndex: true, Ownership: "source_owned"},
 	}
 	clusterAttrs = append(clusterAttrs, governance()...)
+	clusterAttrs = append(clusterAttrs, standardModelFields()...)
 
 	return []BuiltinModelSpec{
 		{Name: string(ModelHost), Alias: "主机", UniqueKey: AttrHostUUID, ShowKey: "name", LegacyUniqueKeys: []string{"uuid", "external_id"}, LegacyShowKeys: []string{"hostname"}, Attributes: hostAttrs},
@@ -961,6 +982,7 @@ func K8sBuiltinModels() []BuiltinModelSpec {
 		{Name: "observed_at", ValueType: builtinDateTimeType, IsIndex: true, Ownership: "source_owned"},
 	}
 	nodeAttrs = append(nodeAttrs, governance()...)
+	nodeAttrs = append(nodeAttrs, standardModelFields()...)
 
 	workloadAttrs := []BuiltinAttributeSpec{
 		{Name: AttrWorkloadUID, ValueType: builtinTextType, IsIndex: true, IsUnique: true, Ownership: "system"},
@@ -979,6 +1001,7 @@ func K8sBuiltinModels() []BuiltinModelSpec {
 		{Name: "observed_at", ValueType: builtinDateTimeType, IsIndex: true, Ownership: "source_owned"},
 	}
 	workloadAttrs = append(workloadAttrs, governance()...)
+	workloadAttrs = append(workloadAttrs, standardModelFields()...)
 
 	return []BuiltinModelSpec{
 		{Name: string(ModelK8sNode), Alias: "K8s 节点", UniqueKey: AttrNodeUID, ShowKey: "name", LegacyUniqueKeys: []string{"uuid"}, LegacyShowKeys: []string{"node_name"}, Attributes: nodeAttrs},
@@ -1019,6 +1042,7 @@ func DependencyBuiltinModels() []BuiltinModelSpec {
 				{Value: "archived", Label: "已归档"},
 			}},
 		}...)
+		attrs = append(attrs, standardModelFields()...)
 		return attrs
 	}
 	return []BuiltinModelSpec{

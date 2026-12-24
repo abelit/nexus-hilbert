@@ -49,7 +49,7 @@ const (
 )
 
 func main() {
-	var cleanupRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, ensureBuiltinChoices, checkSchemaCompatibility, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings, cleanupAccessAudits bool
+	var cleanupRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, ensureBuiltinChoices, backfillModelAliases, checkSchemaCompatibility, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings, cleanupAccessAudits bool
 	var serviceDecisionsPath, ingestCallEdgesPath string
 	var hostKindOverridesArg, platformTypeOverridesArg string
 	auditRetentionDays := 0
@@ -146,6 +146,8 @@ func main() {
 			ensureBuiltinModels = true
 		case "--ensure-builtin-choices":
 			ensureBuiltinChoices = true
+		case "--backfill-model-aliases":
+			backfillModelAliases = true
 		case "--check-schema-compatibility":
 			checkSchemaCompatibility = true
 		case "--plan-host-mapping":
@@ -215,18 +217,18 @@ func main() {
 		fmt.Fprintln(os.Stderr, "--service-decisions is only valid with --apply-service-layers")
 		os.Exit(1)
 	}
-	if dryRun && !cleanupRelations && !splitRelations && !ensureVocabulary && !applyServiceLayers && !applyServiceEdges && !rollbackServiceLayers && !planChoiceRepair && !applyChoiceRepair && !sweepShortLived && !cleanupAccessAudits && !migrateHostAttributeTypes && !ensureBuiltinChoices && !applyHostMapping && ingestCallEdgesPath == "" {
-		fmt.Fprintln(os.Stderr, "--dry-run is only valid with --cleanup-relations, --split-relations, --ensure-relation-vocabulary, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --cleanup-access-audits, --migrate-host-attribute-types, --ensure-builtin-choices, --apply-host-mapping or --ingest-call-edges")
+	if dryRun && !cleanupRelations && !splitRelations && !ensureVocabulary && !applyServiceLayers && !applyServiceEdges && !rollbackServiceLayers && !planChoiceRepair && !applyChoiceRepair && !sweepShortLived && !cleanupAccessAudits && !migrateHostAttributeTypes && !ensureBuiltinChoices && !backfillModelAliases && !applyHostMapping && ingestCallEdgesPath == "" {
+		fmt.Fprintln(os.Stderr, "--dry-run is only valid with --cleanup-relations, --split-relations, --ensure-relation-vocabulary, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --cleanup-access-audits, --migrate-host-attribute-types, --ensure-builtin-choices, --backfill-model-aliases, --apply-host-mapping or --ingest-call-edges")
 		os.Exit(1)
 	}
 	commands := 0
-	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureBuiltinModels, ensureBuiltinChoices, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, cleanupAccessAudits, checkSchemaCompatibility, ingestCallEdgesPath != ""} {
+	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureBuiltinModels, ensureBuiltinChoices, backfillModelAliases, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, cleanupAccessAudits, checkSchemaCompatibility, ingestCallEdgesPath != ""} {
 		if on {
 			commands++
 		}
 	}
 	if commands > 1 {
-		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-builtin-models, --ensure-builtin-choices, --plan-host-mapping, --apply-host-mapping, --migrate-host-attribute-types, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --quality-findings, --cleanup-access-audits, --check-schema-compatibility, --ingest-call-edges")
+		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-builtin-models, --ensure-builtin-choices, --backfill-model-aliases, --plan-host-mapping, --apply-host-mapping, --migrate-host-attribute-types, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --quality-findings, --cleanup-access-audits, --check-schema-compatibility, --ingest-call-edges")
 		os.Exit(1)
 	}
 	if auditRetentionDays > 0 && !cleanupAccessAudits {
@@ -259,9 +261,9 @@ func main() {
 		readOnly := qualityReport || qualityFindings || checkSchemaCompatibility ||
 			planHostMapping || planRelationSplit || planServiceLayers || planChoiceRepair ||
 			(sweepShortLived && dryRun) || (cleanupAccessAudits && dryRun) ||
-			(migrateHostAttributeTypes && dryRun) || (ensureBuiltinChoices && dryRun) || (applyHostMapping && dryRun)
+			(migrateHostAttributeTypes && dryRun) || (ensureBuiltinChoices && dryRun) || (backfillModelAliases && dryRun) || (applyHostMapping && dryRun)
 		if !readOnly {
-			fmt.Fprintln(os.Stderr, "--skip-migrations is only valid with --quality-report, --quality-findings, --check-schema-compatibility, --plan-host-mapping, --plan-relation-split, --plan-service-layers, --plan-choice-repair, --sweep-short-lived --dry-run, --cleanup-access-audits --dry-run, --migrate-host-attribute-types --dry-run, --ensure-builtin-choices --dry-run, or --apply-host-mapping --dry-run")
+			fmt.Fprintln(os.Stderr, "--skip-migrations is only valid with --quality-report, --quality-findings, --check-schema-compatibility, --plan-host-mapping, --plan-relation-split, --plan-service-layers, --plan-choice-repair, --sweep-short-lived --dry-run, --cleanup-access-audits --dry-run, --migrate-host-attribute-types --dry-run, --ensure-builtin-choices --dry-run, --backfill-model-aliases --dry-run, or --apply-host-mapping --dry-run")
 			os.Exit(1)
 		}
 	}
@@ -421,6 +423,19 @@ func main() {
 		}
 		return
 	}
+	if backfillModelAliases {
+		report, err := cistore.BackfillModelAliases(rootCtx, db, dryRun)
+		if err != nil {
+			fatal(log, "backfill model aliases", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode model alias report", err)
+		}
+		return
+	}
+
 	// Explicit operator migration for the two host byte-count attributes whose
 	// production dictionary entries predate the numeric contract. Dry-run
 	// validates every value without writing; apply moves the EAV rows and
@@ -817,6 +832,7 @@ Operational commands (choose one):
   --ensure-relation-vocabulary   provision managed relation vocabulary
   --ensure-builtin-models        create built-in AIOps models/relations
   --ensure-builtin-choices       add missing built-in choice values (use --dry-run to preview)
+  --backfill-model-aliases       fill missing standard alias fields on new AIOps models (use --dry-run to preview)
   --apply-service-layers         apply service layer plan
   --apply-service-edges          apply service layer edges
   --rollback-service-layers      roll back service layer apply

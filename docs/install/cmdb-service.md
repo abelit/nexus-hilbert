@@ -125,6 +125,23 @@ docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --apply-host-mapping \
 
 `--skip-migrations` 仅允许与 `--apply-host-mapping --dry-run` 组合。
 
+## 新模型标准字段（name/alias）
+
+`host`、`platform`、`cluster`、`k8s_node`、`k8s_workload`、`database`、`cache`、`message_queue` 均包含 `name` 和 `alias` 标准属性；业务 ID 沿用各模型已有的唯一键（`host_uuid`/`platform_code`/`cluster_code`/`node_uid`/`workload_uid`/`database_code`/`cache_code`/`mq_code`），CI 响应顶层 `id` 仍为数据库主键。`id` 是 CMDB 搜索 DSL 的保留字段，不能作为模型属性名。
+
+升级后先执行 bootstrap 补齐 `alias` 属性和绑定，再回填已有 CI：
+
+```bash
+docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --ensure-builtin-models
+
+# 预览：alias 缺失时取 name，已有 alias 不覆盖
+docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --backfill-model-aliases --dry-run
+
+docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --backfill-model-aliases
+```
+
+`--skip-migrations` 仅允许与 `--backfill-model-aliases --dry-run` 组合。
+
 ## 健康检查
 
 ```bash

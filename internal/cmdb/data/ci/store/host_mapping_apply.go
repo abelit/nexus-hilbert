@@ -382,7 +382,9 @@ func buildHostMappingValues(item HostMappingItem, sourceMeta *hostMappingModelMe
 			values["external_id"] = fmt.Sprintf("legacy:%s:%s", item.SourceModel, id)
 		}
 		values["host_kind"] = kind
-		values["name"] = first(text("name", "server_name", "vserver_name", "host_name"), item.Name, id)
+		name := first(text("name", "server_name", "vserver_name", "host_name"), item.Name, id)
+		values["name"] = name
+		values["alias"] = first(text("alias"), name)
 		values["hostname"] = first(text("host_name", "hostname", "name"), item.Name, id)
 		values["kind_evidence_source"] = first(item.EvidenceSource, "legacy:"+item.SourceModel)
 		if !observedAt.IsZero() {
@@ -414,7 +416,9 @@ func buildHostMappingValues(item HostMappingItem, sourceMeta *hostMappingModelMe
 		}
 	} else {
 		values["platform_code"] = id
-		values["name"] = first(text("name", "platform_name"), item.Name, id)
+		name := first(text("name", "platform_name"), item.Name, id)
+		values["name"] = name
+		values["alias"] = first(text("alias"), name)
 		values["platform_type"] = item.PlatformType
 		vendor := text("platform_vendor", "vendor", "platform_provider")
 		if vendor == "" && item.SourceModel == "vmware" {

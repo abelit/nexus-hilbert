@@ -128,3 +128,28 @@ func TestK8sAndDependencyBuiltinSpecs(t *testing.T) {
 		}
 	}
 }
+
+func TestStandardAIOpsModelsDeclareNameAndAlias(t *testing.T) {
+	models := map[string]BuiltinModelSpec{}
+	for _, spec := range append(append(HostPlatformBuiltinModels(), K8sBuiltinModels()...), DependencyBuiltinModels()...) {
+		models[spec.Name] = spec
+	}
+	for _, model := range BuiltinStandardModels() {
+		spec, ok := models[string(model)]
+		if !ok {
+			t.Fatalf("standard model %s has no built-in spec", model)
+		}
+		attrs := map[string]BuiltinAttributeSpec{}
+		for _, attr := range spec.Attributes {
+			attrs[attr.Name] = attr
+		}
+		for _, field := range []string{"name", "alias"} {
+			if _, ok := attrs[field]; !ok {
+				t.Fatalf("standard model %s is missing %s", model, field)
+			}
+		}
+		if spec.UniqueKey == "" {
+			t.Fatalf("standard model %s has no unique business key", model)
+		}
+	}
+}
