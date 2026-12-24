@@ -73,6 +73,20 @@ docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --cleanup-access-audits --aud
 
 清理输出 JSON 统计（`cutoff`、`dry_run`、`matched`、`deleted`、`audit_recorded`），不包含审计行内容或任何字段值。多租户部署可用 `--tenant-id <id>` 为任何维护命令指定租户；JWT 中的 `tenant_id` claim 必须符合 `[A-Za-z0-9._:-]{1,64}`，缺省未携带时为 `default`。
 
+## 主机属性类型迁移
+
+历史库中的 `host.mem_total_bytes` / `host.disk_total_bytes` 可能以 TEXT 存储，而模型契约要求 FLOAT。使用显式维护命令校验并转换（先备份数据库，写入期间建议停止写入或使用维护窗口）：
+
+```bash
+# 仅校验和统计，不写入
+docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --migrate-host-attribute-types --dry-run
+
+# 事务内将文本值迁移到 FLOAT 表并更新属性类型；重复执行幂等
+docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --migrate-host-attribute-types
+```
+
+命令输出每个属性的行数与迁移结果；遇到空值、非数字或负值会整体失败并回滚。`--skip-migrations` 仅允许与 `--migrate-host-attribute-types --dry-run` 组合。
+
 ## 健康检查
 
 ```bash

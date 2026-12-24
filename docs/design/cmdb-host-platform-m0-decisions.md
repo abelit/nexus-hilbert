@@ -27,6 +27,7 @@
   - 分类、云/虚拟化/物理事实、观测与证据字段 `source_owned`（由 Projection/受控采集写入；人工纠正走后续受控 override，不在普通写路径偷偷修改）；
   - 治理字段（`environment`、`owner_team`、`owner`、`criticality`、`lifecycle_status`、`name`）`curated`。
 - `environment`、`owner_team`、`owner`、`criticality` 在 M1 bootstrap 中使用普通 text+index，不设置全局 choice/reference：属性字典是共享的，强制类型会影响已有模型和已有数据；引用/受控枚举升级在后续治理阶段评估。
+- 现网核对后的限制消解（2026-12-24）：共享属性 `owner` 在生产库中已是 `members` 模型引用（`value_type=0`、`is_reference=true`），AI/Ops 模型契约接受该引用，`owner_team` 继续使用 text；`host.mem_total_bytes` / `host.disk_total_bytes` 的历史 TEXT 值通过显式维护命令 `--migrate-host-attribute-types [--dry-run]` 原值转换为 FLOAT，不修改启动迁移行为。
 
 ## 2. 关系规则与模型图约束
 

@@ -49,7 +49,7 @@ const (
 )
 
 func main() {
-	var cleanupRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, checkSchemaCompatibility, planHostMapping, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings, cleanupAccessAudits bool
+	var cleanupRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, checkSchemaCompatibility, planHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings, cleanupAccessAudits bool
 	var serviceDecisionsPath, ingestCallEdgesPath string
 	auditRetentionDays := 0
 	tenantID := tenantctx.DefaultTenantID
@@ -147,6 +147,8 @@ func main() {
 			checkSchemaCompatibility = true
 		case "--plan-host-mapping":
 			planHostMapping = true
+		case "--migrate-host-attribute-types":
+			migrateHostAttributeTypes = true
 		case "--plan-service-layers":
 			planServiceLayers = true
 		case "--apply-service-layers":
@@ -190,18 +192,18 @@ func main() {
 		fmt.Fprintln(os.Stderr, "--service-decisions is only valid with --apply-service-layers")
 		os.Exit(1)
 	}
-	if dryRun && !cleanupRelations && !splitRelations && !ensureVocabulary && !applyServiceLayers && !applyServiceEdges && !rollbackServiceLayers && !planChoiceRepair && !applyChoiceRepair && !sweepShortLived && !cleanupAccessAudits && ingestCallEdgesPath == "" {
-		fmt.Fprintln(os.Stderr, "--dry-run is only valid with --cleanup-relations, --split-relations, --ensure-relation-vocabulary, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --cleanup-access-audits or --ingest-call-edges")
+	if dryRun && !cleanupRelations && !splitRelations && !ensureVocabulary && !applyServiceLayers && !applyServiceEdges && !rollbackServiceLayers && !planChoiceRepair && !applyChoiceRepair && !sweepShortLived && !cleanupAccessAudits && !migrateHostAttributeTypes && ingestCallEdgesPath == "" {
+		fmt.Fprintln(os.Stderr, "--dry-run is only valid with --cleanup-relations, --split-relations, --ensure-relation-vocabulary, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --cleanup-access-audits, --migrate-host-attribute-types or --ingest-call-edges")
 		os.Exit(1)
 	}
 	commands := 0
-	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureBuiltinModels, planHostMapping, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, cleanupAccessAudits, checkSchemaCompatibility, ingestCallEdgesPath != ""} {
+	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureBuiltinModels, planHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, cleanupAccessAudits, checkSchemaCompatibility, ingestCallEdgesPath != ""} {
 		if on {
 			commands++
 		}
 	}
 	if commands > 1 {
-		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-builtin-models, --plan-host-mapping, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --quality-findings, --cleanup-access-audits, --check-schema-compatibility, --ingest-call-edges")
+		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-builtin-models, --plan-host-mapping, --migrate-host-attribute-types, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --quality-findings, --cleanup-access-audits, --check-schema-compatibility, --ingest-call-edges")
 		os.Exit(1)
 	}
 	if auditRetentionDays > 0 && !cleanupAccessAudits {
@@ -219,9 +221,10 @@ func main() {
 	if skipMigrations {
 		readOnly := qualityReport || qualityFindings || checkSchemaCompatibility ||
 			planHostMapping || planRelationSplit || planServiceLayers || planChoiceRepair ||
-			(sweepShortLived && dryRun) || (cleanupAccessAudits && dryRun)
+			(sweepShortLived && dryRun) || (cleanupAccessAudits && dryRun) ||
+			(migrateHostAttributeTypes && dryRun)
 		if !readOnly {
-			fmt.Fprintln(os.Stderr, "--skip-migrations is only valid with --quality-report, --quality-findings, --check-schema-compatibility, --plan-host-mapping, --plan-relation-split, --plan-service-layers, --plan-choice-repair, --sweep-short-lived --dry-run, or --cleanup-access-audits --dry-run")
+			fmt.Fprintln(os.Stderr, "--skip-migrations is only valid with --quality-report, --quality-findings, --check-schema-compatibility, --plan-host-mapping, --plan-relation-split, --plan-service-layers, --plan-choice-repair, --sweep-short-lived --dry-run, --cleanup-access-audits --dry-run, or --migrate-host-attribute-types --dry-run")
 			os.Exit(1)
 		}
 	}
@@ -381,6 +384,23 @@ func main() {
 		}
 		return
 	}
+	// Explicit operator migration for the two host byte-count attributes whose
+	// production dictionary entries predate the numeric contract. Dry-run
+	// validates every value without writing; apply moves the EAV rows and
+	// updates the dictionary type in one transaction.
+	if migrateHostAttributeTypes {
+		report, err := cistore.MigrateHostAttributeTypes(rootCtx, db, dryRun)
+		if err != nil {
+			fatal(log, "migrate host attribute types", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode host attribute migration report", err)
+		}
+		return
+	}
+
 	// The quality report is a read-only aggregate snapshot for AIOps
 	// governance dashboards and periodic inspections.
 	if qualityReport {
@@ -711,6 +731,7 @@ Operational commands (choose one):
   --quality-report               print data-quality snapshot (read-only)
   --quality-findings             print threshold-evaluated quality findings (read-only)
   --plan-host-mapping            print legacy host mapping plan (read-only)
+  --migrate-host-attribute-types move host byte attributes from TEXT to FLOAT (use --dry-run to preview)
   --plan-relation-split          print relation split plan (read-only)
   --plan-service-layers          print service layer plan (read-only)
   --plan-choice-repair           print choice repair plan (read-only)

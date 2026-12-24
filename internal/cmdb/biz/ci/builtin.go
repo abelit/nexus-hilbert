@@ -99,9 +99,13 @@ const (
 	AttrClusterType     = "cluster_type"
 	AttrNodeUID         = "node_uid"
 	AttrWorkloadUID     = "workload_uid"
-	AttrDatabaseCode    = "database_code"
-	AttrCacheCode       = "cache_code"
-	AttrMQCode          = "mq_code"
+	// BuiltinOwnerReferenceModel is the existing member dictionary model that
+	// production `owner` attributes reference. Fresh deployments without that
+	// model keep the text fallback declared by the service/governance specs.
+	BuiltinOwnerReferenceModel = "members"
+	AttrDatabaseCode           = "database_code"
+	AttrCacheCode              = "cache_code"
+	AttrMQCode                 = "mq_code"
 )
 
 // The built-in RACK attributes, by name.
@@ -378,6 +382,12 @@ type BuiltinAttributeSpec struct {
 	// Choices, when non-empty, create a static choice attribute whose stored
 	// values are the listed Values. Labels are display text only.
 	Choices []BuiltinChoice
+
+	// ReferenceTypeName, when non-empty, marks this attribute as compatible
+	// with an existing reference attribute pointing at the named model. The
+	// production `owner` dictionary attribute is an integer reference to
+	// `members`; fresh deployments without that model use ValueType instead.
+	ReferenceTypeName string
 }
 
 // BuiltinChoice is one static choice of a built-in attribute.
@@ -646,6 +656,12 @@ func ServiceBuiltinModels() []BuiltinModelSpec {
 	text := func(attr string) BuiltinAttributeSpec {
 		return BuiltinAttributeSpec{Name: attr, ValueType: builtinTextType, IsIndex: true}
 	}
+	owner := func() BuiltinAttributeSpec {
+		return BuiltinAttributeSpec{
+			Name: "owner", ValueType: builtinTextType, IsIndex: true,
+			ReferenceTypeName: BuiltinOwnerReferenceModel,
+		}
+	}
 	return []BuiltinModelSpec{
 		{
 			Name: string(ModelBusinessService), Alias: "业务服务",
@@ -653,7 +669,7 @@ func ServiceBuiltinModels() []BuiltinModelSpec {
 			Attributes: []BuiltinAttributeSpec{
 				identity("business_service_code"),
 				text("name"),
-				text("owner"),
+				owner(),
 				text("criticality"),
 			},
 		},
@@ -665,7 +681,7 @@ func ServiceBuiltinModels() []BuiltinModelSpec {
 				text("name"),
 				text("service_type"),
 				text("protocol"),
-				text("owner"),
+				owner(),
 				text("criticality"),
 				text("environment"),
 			},
@@ -734,7 +750,7 @@ func HostPlatformBuiltinModels() []BuiltinModelSpec {
 		return []BuiltinAttributeSpec{
 			{Name: "environment", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
 			{Name: "owner_team", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
-			{Name: "owner", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
+			{Name: "owner", ValueType: builtinTextType, IsIndex: true, Ownership: "curated", ReferenceTypeName: BuiltinOwnerReferenceModel},
 			{Name: "criticality", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
 			{Name: "lifecycle_status", ValueType: builtinTextType, IsIndex: true, Ownership: "curated", Choices: []BuiltinChoice{
 				{Value: "planned", Label: "规划中"},
@@ -899,7 +915,7 @@ func K8sBuiltinModels() []BuiltinModelSpec {
 		return []BuiltinAttributeSpec{
 			{Name: "environment", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
 			{Name: "owner_team", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
-			{Name: "owner", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
+			{Name: "owner", ValueType: builtinTextType, IsIndex: true, Ownership: "curated", ReferenceTypeName: BuiltinOwnerReferenceModel},
 			{Name: "criticality", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
 			{Name: "lifecycle_status", ValueType: builtinTextType, IsIndex: true, Ownership: "curated", Choices: []BuiltinChoice{
 				{Value: "planned", Label: "规划中"},
@@ -969,7 +985,7 @@ func DependencyBuiltinModels() []BuiltinModelSpec {
 		attrs = append(attrs, []BuiltinAttributeSpec{
 			{Name: "environment", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
 			{Name: "owner_team", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
-			{Name: "owner", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
+			{Name: "owner", ValueType: builtinTextType, IsIndex: true, Ownership: "curated", ReferenceTypeName: BuiltinOwnerReferenceModel},
 			{Name: "criticality", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
 			{Name: "lifecycle_status", ValueType: builtinTextType, IsIndex: true, Ownership: "curated", Choices: []BuiltinChoice{
 				{Value: "planned", Label: "规划中"},

@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
@@ -66,5 +67,48 @@ func TestCheckBuiltinCompatibilityReportsMissingThenCompatible(t *testing.T) {
 	}
 	if drift.Compatible || !found {
 		t.Fatalf("drift report did not flag missing choice: %+v", drift)
+	}
+}
+
+func TestCheckBuiltinCompatibilityAcceptsOwnerMemberReference(t *testing.T) {
+	repo, db := newWriteRepo(t)
+	if err := db.AutoMigrate(&valuemodel.ChoiceInt{}, &valuemodel.ChoiceFloat{}, &valuemodel.ChoiceText{}); err != nil {
+		t.Fatalf("migrate choice tables: %v", err)
+	}
+	uc := citypebiz.NewUsecase(repo, nil)
+	ctx := context.Background()
+	if _, err := uc.EnsureBuiltinModels(ctx, citypebiz.BuiltinEnsureInput{
+		Models: cibiz.AllBuiltinModels(), Relations: cibiz.AllBuiltinRelations(),
+	}); err != nil {
+		t.Fatalf("ensure builtins: %v", err)
+	}
+
+	members := citypemodel.CIType{Name: cibiz.BuiltinOwnerReferenceModel, Alias: "成员", UniqueID: 1, Enabled: true}
+	if err := db.Create(&members).Error; err != nil {
+		t.Fatalf("create members model: %v", err)
+	}
+	var owner citypemodel.Attribute
+	if err := db.Where("name = ?", "owner").First(&owner).Error; err != nil {
+		t.Fatalf("load owner attribute: %v", err)
+	}
+	if err := db.Model(&owner).Updates(map[string]any{
+		"value_type":        "0",
+		"is_reference":      true,
+		"reference_type_id": members.ID,
+	}).Error; err != nil {
+		t.Fatalf("make owner a members reference: %v", err)
+	}
+
+	report, err := uc.CheckBuiltinCompatibility(ctx, cibiz.AllBuiltinModels(), cibiz.AllBuiltinRelations())
+	if err != nil {
+		t.Fatalf("check compatibility: %v", err)
+	}
+	if !report.Compatible {
+		for _, issue := range report.Issues {
+			if issue.Severity == "error" && (strings.HasSuffix(issue.Subject, ".owner")) {
+				t.Fatalf("owner reference compatibility issue: %+v", issue)
+			}
+		}
+		t.Fatalf("compatibility report = %+v, want compatible", report)
 	}
 }

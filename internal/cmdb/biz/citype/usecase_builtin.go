@@ -6,6 +6,7 @@ import (
 
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	valuemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
@@ -259,15 +260,30 @@ func (u *Usecase) ensureAttribute(ctx context.Context, spec cibiz.BuiltinAttribu
 			Option: map[string]any{"label": label},
 		})
 	}
+	valueType := spec.ValueType
+	var referenceTypeID *model.ID
+	if spec.ReferenceTypeName != "" {
+		referenceType, err := u.repo.GetTypeByName(ctx, spec.ReferenceTypeName)
+		if err != nil {
+			return 0, err
+		}
+		if referenceType != nil {
+			valueType = string(valuemodel.TypeInt)
+			id := referenceType.ID
+			referenceTypeID = &id
+		}
+	}
 	created, err := u.CreateAttribute(ctx, CreateAttributeInput{
-		Name:        spec.Name,
-		Alias:       spec.Name,
-		ValueType:   spec.ValueType,
-		IsList:      spec.IsList,
-		IsIndex:     spec.IsIndex,
-		IsUnique:    spec.IsUnique,
-		ChoiceValue: choices,
-		Actor:       actor,
+		Name:            spec.Name,
+		Alias:           spec.Name,
+		ValueType:       valueType,
+		IsList:          spec.IsList,
+		IsIndex:         spec.IsIndex,
+		IsUnique:        spec.IsUnique,
+		IsReference:     referenceTypeID != nil,
+		ReferenceTypeID: referenceTypeID,
+		ChoiceValue:     choices,
+		Actor:           actor,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("create the built-in attribute %s: %w", spec.Name, err)

@@ -113,7 +113,7 @@ AIOps 需要把主机、虚拟化平台、宿主物理机、机柜/IDC、业务�
 | `tenancy` | choice，受控 | `source_owned`（带证据） | 云主机/公有云裸金属适用：`shared` / `dedicated_host` / `bare_metal`；普通物理机和虚拟化 VM 不填 |
 | `kind_evidence_source` / `kind_observed_at` / `kind_confidence` | text/datetime/数值 | `observed`/`system` | `host_kind`（及适用时的 `tenancy`）分类证据；缺失或冲突进入 review |
 | `environment` | choice，必填（M1 初版 text+index） | `curated` | 生产/测试/开发等，禁止随意值 |
-| `owner_team` / `owner` | reference（M1 初版 text） | `curated` | 优先团队/角色，不存放个人敏感信息 |
+| `owner_team` / `owner` | `owner_team` text；`owner` text 或已有 `members` reference（现存部署兼容） | `curated` | 优先团队/角色，不存放个人敏感信息；已有 `owner` 引用继续指向 `members` |
 | `criticality` | choice，必填（M1 初版 text+index） | `curated` | AIOps 排序与业务影响上卷 |
 | `lifecycle_status` | choice（`planned`/`in_use`/`maintenance`/`retired`/`archived`） | `curated` | 规划/在用/维护/退役；与运行态健康区分 |
 | `os` / `os_version` | text，校验 | `source_owned` | 统一命名，兼容 server/vserver 的 `os_type`/`os_version` |

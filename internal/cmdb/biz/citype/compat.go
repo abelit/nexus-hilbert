@@ -66,9 +66,11 @@ func (u *Usecase) CheckBuiltinCompatibility(ctx context.Context, models []cibiz.
 		return nil, fmt.Errorf("cmdb schema compatibility: list models: %w", err)
 	}
 	byName := make(map[string]citypemodel.CIType, len(types))
+	typeNameByID := make(map[model.ID]string, len(types))
 	typeIDs := make([]model.ID, 0, len(types))
 	for _, t := range types {
 		byName[t.Name] = t
+		typeNameByID[t.ID] = t.Name
 		typeIDs = append(typeIDs, t.ID)
 	}
 
@@ -144,8 +146,17 @@ func (u *Usecase) CheckBuiltinCompatibility(ctx context.Context, models []cibiz.
 			if !bound {
 				add("error", "missing_binding", subject, "attribute exists in the dictionary but is not bound to the model")
 			}
-			if dictAttr.ValueType != attr.ValueType {
+			referenceMatches := attr.ReferenceTypeName != "" && dictAttr.IsReference &&
+				dictAttr.ReferenceTypeID != nil && typeNameByID[*dictAttr.ReferenceTypeID] == attr.ReferenceTypeName
+			if dictAttr.ValueType != attr.ValueType && !referenceMatches {
 				add("error", "attribute_type_mismatch", subject, fmt.Sprintf("value type is %q, contract expects %q", dictAttr.ValueType, attr.ValueType))
+			}
+			if attr.ReferenceTypeName != "" && dictAttr.IsReference && !referenceMatches {
+				actual := ""
+				if dictAttr.ReferenceTypeID != nil {
+					actual = typeNameByID[*dictAttr.ReferenceTypeID]
+				}
+				add("error", "attribute_reference_mismatch", subject, fmt.Sprintf("reference model is %q, contract expects %q", actual, attr.ReferenceTypeName))
 			}
 			if dictAttr.IsList != attr.IsList {
 				add("warning", "attribute_list_mismatch", subject, fmt.Sprintf("is_list is %t, contract expects %t", dictAttr.IsList, attr.IsList))
