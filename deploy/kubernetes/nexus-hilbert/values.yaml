@@ -258,6 +258,10 @@ prometheus:
   # Default to the cluster's kube-prometheus-stack. Set enabled=true to run the
   # chart's optional single-replica Prometheus instead.
   enabled: false
+  # Alertmanager targets (host:port) for the chart's Prometheus instance.
+  # Empty keeps alerting unconfigured, matching the default single-replica
+  # deployment; point at the namespace's Alertmanager service to deliver rules.
+  alertmanagerTargets: []
   external:
     url: "https://prom.aiops.cgzair.com"
     # The cluster wildcard TLS certificate is self-signed.
