@@ -11,8 +11,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	relationtypebiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/relationtype"
 	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
+	cmdbacl "github.com/abelit/nexus-hilbert/internal/cmdb/server/acl"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
@@ -24,11 +26,24 @@ const roleAdmin = "admin"
 
 // Handler exposes /v1/cmdb/relation-types.
 type Handler struct {
-	uc *relationtypebiz.Usecase
+	uc  *relationtypebiz.Usecase
+	acl cmdbacl.Gate
 }
 
 // NewHandler builds the handler around the relation-type usecase.
 func NewHandler(uc *relationtypebiz.Usecase) *Handler { return &Handler{uc: uc} }
+
+// WithACL attaches the RFC-013 authorization gate.
+func (h *Handler) WithACL(gate cmdbacl.Gate) *Handler {
+	if h != nil {
+		h.acl = gate
+	}
+	return h
+}
+
+func (h *Handler) guard(action, endpoint string) func(http.Handler) http.Handler {
+	return cmdbacl.Guard(h.acl, func(*http.Request) string { return action }, endpoint, writeErr)
+}
 
 // Register attaches the relation-type routes on r.
 //
@@ -48,10 +63,12 @@ func NewHandler(uc *relationtypebiz.Usecase) *Handler { return &Handler{uc: uc} 
 // relation-type dictionary is system vocabulary, not per-instance data, so the
 // per-CI-type authorization the rest of CMDB uses does not apply to it.
 func (h *Handler) Register(r chi.Router) {
-	r.Get("/v1/cmdb/relation-types", h.list)
-	r.With(h.requireAdmin).Post("/v1/cmdb/relation-types", h.create)
-	r.With(h.requireAdmin).Put("/v1/cmdb/relation-types/{id}", h.update)
-	r.With(h.requireAdmin).Delete("/v1/cmdb/relation-types/{id}", h.delete)
+	read := h.guard(cibiz.ACLActionRead, "relation_types")
+	schema := h.guard(cibiz.ACLActionManageSchema, "relation_types")
+	r.With(read).Get("/v1/cmdb/relation-types", h.list)
+	r.With(schema).With(h.requireAdmin).Post("/v1/cmdb/relation-types", h.create)
+	r.With(schema).With(h.requireAdmin).Put("/v1/cmdb/relation-types/{id}", h.update)
+	r.With(schema).With(h.requireAdmin).Delete("/v1/cmdb/relation-types/{id}", h.delete)
 }
 
 // requireAdmin 403s callers without the admin role. A missing identity is

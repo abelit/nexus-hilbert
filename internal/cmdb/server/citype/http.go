@@ -14,6 +14,7 @@ import (
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	citypebiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/citype"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cmdbacl "github.com/abelit/nexus-hilbert/internal/cmdb/server/acl"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
@@ -30,11 +31,28 @@ const roleAdmin = "admin"
 
 // Handler exposes the model-configuration routes under /v1/cmdb.
 type Handler struct {
-	uc *citypebiz.Usecase
+	uc  *citypebiz.Usecase
+	acl cmdbacl.Gate
 }
 
 // NewHandler builds the handler around the CI-type usecase.
 func NewHandler(uc *citypebiz.Usecase) *Handler { return &Handler{uc: uc} }
+
+// WithACL attaches the RFC-013 authorization gate.
+func (h *Handler) WithACL(gate cmdbacl.Gate) *Handler {
+	if h != nil {
+		h.acl = gate
+	}
+	return h
+}
+
+func (h *Handler) guard(action, endpoint string) func(http.Handler) http.Handler {
+	return cmdbacl.Guard(h.acl, func(*http.Request) string { return action }, endpoint, writeErr)
+}
+
+func (h *Handler) guardMethod(readAction, writeAction, endpoint string) func(http.Handler) http.Handler {
+	return cmdbacl.Guard(h.acl, cmdbacl.MethodAction(readAction, writeAction), endpoint, writeErr)
+}
 
 // Register attaches the model-configuration read routes on r.
 //
@@ -56,37 +74,41 @@ func NewHandler(uc *citypebiz.Usecase) *Handler { return &Handler{uc: uc} }
 // named "icons" would not be addressable by name — it remains reachable by id.
 // The ordering below is for readability only.
 func (h *Handler) Register(r chi.Router) {
-	r.With(h.requireAdmin).Post("/v1/cmdb/ci-types/builtin-models", h.ensureBuiltinModels)
-	r.Get("/v1/cmdb/schema/compatibility", h.schemaCompatibility)
-	r.Get("/v1/cmdb/ci-types", h.list)
-	r.Get("/v1/cmdb/ci-types/icons", h.icons)
-	r.Get("/v1/cmdb/ci-types/{ref}", h.get)
-	h.registerWrites(r)
+	read := h.guard(cibiz.ACLActionRead, "model_config")
+	schema := h.guard(cibiz.ACLActionManageSchema, "model_config")
+	schemaByMethod := h.guardMethod(cibiz.ACLActionRead, cibiz.ACLActionManageSchema, "model_config")
+	writeByMethod := h.guardMethod(cibiz.ACLActionRead, cibiz.ACLActionWrite, "preferences")
+	r.With(schema).With(h.requireAdmin).Post("/v1/cmdb/ci-types/builtin-models", h.ensureBuiltinModels)
+	r.With(read).Get("/v1/cmdb/schema/compatibility", h.schemaCompatibility)
+	r.With(read).Get("/v1/cmdb/ci-types", h.list)
+	r.With(read).Get("/v1/cmdb/ci-types/icons", h.icons)
+	r.With(read).Get("/v1/cmdb/ci-types/{ref}", h.get)
+	h.registerWrites(r.With(schemaByMethod))
 	// Attribute management is its own sub-tree: the attribute dictionary is a
 	// shared namespace, not a property of any one model, while the bindings and
 	// form sections belong to a model and are addressed through it.
-	h.registerAttributeRoutes(r)
-	h.registerAttributeGroupRoutes(r)
+	h.registerAttributeRoutes(r.With(schemaByMethod))
+	h.registerAttributeGroupRoutes(r.With(schemaByMethod))
 	// Unique constraints and triggers are the other two per-model rule
 	// families. Unlike the attribute routes, their reads are admin-gated too:
 	// a trigger names the endpoints the product calls and the filters it
 	// matches on, which is deployment configuration rather than something a
 	// reader of the model needs.
-	h.registerRuleRoutes(r)
+	h.registerRuleRoutes(r.With(schemaByMethod))
 	// Model relations are the schema the service tree and the resource
 	// hierarchy are built on: an edge says which models may be connected, by
 	// which relation type, with what cardinality.
-	h.registerRelationRoutes(r)
+	h.registerRelationRoutes(r.With(schemaByMethod))
 	// Per-user preferences and the console's model groupings. The preferences
 	// are deliberately NOT admin-gated — a subscription is one person's view of
 	// the inventory — while the groupings are, because everyone sees them.
-	h.registerPreferenceRoutes(r)
-	h.registerLevelViews(r)
+	h.registerPreferenceRoutes(r.With(writeByMethod))
+	h.registerLevelViews(r.With(writeByMethod))
 
 	// Service-tree definitions and saved searches. The definitions are also
 	// read by the resource menu, which is why they are written here and
 	// consumed there.
-	h.registerServiceTreeRoutes(r)
+	h.registerServiceTreeRoutes(r.With(writeByMethod))
 }
 
 // citTypeDTO is the wire shape of one CI model.

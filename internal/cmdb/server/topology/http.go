@@ -9,19 +9,34 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	topologybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/topology"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cmdbacl "github.com/abelit/nexus-hilbert/internal/cmdb/server/acl"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // Handler serves the topology routes.
 type Handler struct {
-	uc *topologybiz.Usecase
+	uc  *topologybiz.Usecase
+	acl cmdbacl.Gate
 }
 
 // NewHandler builds the handler.
 func NewHandler(uc *topologybiz.Usecase) *Handler { return &Handler{uc: uc} }
+
+// WithACL attaches the RFC-013 authorization gate.
+func (h *Handler) WithACL(gate cmdbacl.Gate) *Handler {
+	if h != nil {
+		h.acl = gate
+	}
+	return h
+}
+
+func (h *Handler) guard(action, endpoint string) func(http.Handler) http.Handler {
+	return cmdbacl.Guard(h.acl, func(*http.Request) string { return action }, endpoint, writeErr)
+}
 
 // Register attaches the topology routes.
 //
@@ -46,21 +61,23 @@ func NewHandler(uc *topologybiz.Usecase) *Handler { return &Handler{uc: uc} }
 // `/preview` and `/type-relations` would otherwise be read as view ids — the
 // route test pins each one.
 func (h *Handler) Register(r chi.Router) {
-	r.Get("/v1/cmdb/topology-views/groups", h.listGroups)
-	r.Post("/v1/cmdb/topology-views/groups", h.createGroup)
-	r.Put("/v1/cmdb/topology-views/groups/order", h.reorderGroups)
-	r.Put("/v1/cmdb/topology-views/groups/{id}", h.updateGroup)
-	r.Delete("/v1/cmdb/topology-views/groups/{id}", h.deleteGroup)
+	read := h.guard(cibiz.ACLActionRead, "topology_views")
+	write := h.guard(cibiz.ACLActionWrite, "topology_views")
+	r.With(read).Get("/v1/cmdb/topology-views/groups", h.listGroups)
+	r.With(write).Post("/v1/cmdb/topology-views/groups", h.createGroup)
+	r.With(write).Put("/v1/cmdb/topology-views/groups/order", h.reorderGroups)
+	r.With(write).Put("/v1/cmdb/topology-views/groups/{id}", h.updateGroup)
+	r.With(write).Delete("/v1/cmdb/topology-views/groups/{id}", h.deleteGroup)
 
-	r.Get("/v1/cmdb/topology-views", h.listViews)
-	r.Post("/v1/cmdb/topology-views", h.createView)
-	r.Put("/v1/cmdb/topology-views/order", h.reorderViews)
-	r.Post("/v1/cmdb/topology-views/preview", h.preview)
-	r.Get("/v1/cmdb/topology-views/type-relations/{ref}", h.typeRelations)
-	r.Get("/v1/cmdb/topology-views/{id}", h.getView)
-	r.Put("/v1/cmdb/topology-views/{id}", h.updateView)
-	r.Delete("/v1/cmdb/topology-views/{id}", h.deleteView)
-	r.Get("/v1/cmdb/topology-views/{id}/graph", h.viewGraph)
+	r.With(read).Get("/v1/cmdb/topology-views", h.listViews)
+	r.With(write).Post("/v1/cmdb/topology-views", h.createView)
+	r.With(write).Put("/v1/cmdb/topology-views/order", h.reorderViews)
+	r.With(read).Post("/v1/cmdb/topology-views/preview", h.preview)
+	r.With(read).Get("/v1/cmdb/topology-views/type-relations/{ref}", h.typeRelations)
+	r.With(read).Get("/v1/cmdb/topology-views/{id}", h.getView)
+	r.With(write).Put("/v1/cmdb/topology-views/{id}", h.updateView)
+	r.With(write).Delete("/v1/cmdb/topology-views/{id}", h.deleteView)
+	r.With(read).Get("/v1/cmdb/topology-views/{id}/graph", h.viewGraph)
 }
 
 func isAdmin(r *http.Request) bool {

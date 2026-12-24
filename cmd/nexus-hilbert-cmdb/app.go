@@ -102,11 +102,11 @@ func buildHandlers(db *gorm.DB, log *slog.Logger, fileOpts cmdbfilebiz.Options) 
 
 	return cmdbserver.Handlers{
 		Meta:         cmdbservermeta.NewHandler(cmdbmetabiz.NewUsecase(cmdbmetastore.NewRepo(db), log)),
-		RelationType: cmdbserverrelationtype.NewHandler(cmdbrelationtypebiz.NewUsecase(cmdbrelationtypedata.NewRepo(db), log)),
+		RelationType: cmdbserverrelationtype.NewHandler(cmdbrelationtypebiz.NewUsecase(cmdbrelationtypedata.NewRepo(db), log)).WithACL(ciUC),
 		Discovery:    cmdbdiscoveryserver.NewHandler(discoveryUC).WithACL(ciUC),
-		History:      cmdbhistoryserver.NewHandler(historyUC),
-		Topology:     cmdbservertopology.NewHandler(topologyUC),
-		CIType:       cmdbcitypeserver.NewHandler(citypeUC),
+		History:      cmdbhistoryserver.NewHandler(historyUC).WithACL(ciUC),
+		Topology:     cmdbservertopology.NewHandler(topologyUC).WithACL(ciUC),
+		CIType:       cmdbcitypeserver.NewHandler(citypeUC).WithACL(ciUC),
 		CI:           cmdbciserver.NewHandler(ciUC),
 		File:         cmdbfileserver.NewHandler(fileUC).WithACL(ciUC),
 		Projection:   cmdbserverprojection.NewHandler(ciUC),

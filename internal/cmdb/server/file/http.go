@@ -199,6 +199,10 @@ func (h *Handler) download(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer reader.Close()
+	if err := h.auditSensitiveFileRead(r, fileID, "file_download"); err != nil {
+		writeErr(w, fmt.Errorf("cmdb file access audit: %w", err))
+		return
+	}
 	writeFile(w, r, row.OriginalName, row.MimeType, row.Size, object.Size, download, reader)
 }
 
@@ -243,6 +247,10 @@ func (h *Handler) previewURL(w http.ResponseWriter, r *http.Request) {
 	url, expires, err := h.uc.PreviewLink(r.Context(), body.FileID, body.Download)
 	if err != nil {
 		writeErr(w, err)
+		return
+	}
+	if err := h.auditSensitiveFileRead(r, strings.TrimSpace(body.FileID), "file_preview_url"); err != nil {
+		writeErr(w, fmt.Errorf("cmdb file access audit: %w", err))
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{

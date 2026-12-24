@@ -102,3 +102,17 @@ func (h *Handler) guard(action, endpoint string) func(http.Handler) http.Handler
 		})
 	}
 }
+
+// auditSensitiveFileRead records an allowed attachment read before bytes are
+// served. The detail carries only the file id and endpoint, never contents.
+func (h *Handler) auditSensitiveFileRead(r *http.Request, fileID, endpoint string) error {
+	if h == nil || h.acl == nil {
+		return nil
+	}
+	_, err := h.acl.RecordAccessAudit(r.Context(), cibiz.AccessAuditEvent{
+		Action: cibiz.ACLActionReadSensitive, ResourceType: "file",
+		Result: cibiz.AccessAuditResultAllow, ReasonCode: "file_read_allowed",
+		Detail: map[string]any{"endpoint": endpoint, "file_id": fileID},
+	})
+	return err
+}

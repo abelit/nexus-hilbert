@@ -11,19 +11,34 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	historybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/history"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
+	cmdbacl "github.com/abelit/nexus-hilbert/internal/cmdb/server/acl"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // Handler serves the history routes.
 type Handler struct {
-	uc *historybiz.Usecase
+	uc  *historybiz.Usecase
+	acl cmdbacl.Gate
 }
 
 // NewHandler builds the handler.
 func NewHandler(uc *historybiz.Usecase) *Handler { return &Handler{uc: uc} }
+
+// WithACL attaches the RFC-013 authorization gate.
+func (h *Handler) WithACL(gate cmdbacl.Gate) *Handler {
+	if h != nil {
+		h.acl = gate
+	}
+	return h
+}
+
+func (h *Handler) guardRead() func(http.Handler) http.Handler {
+	return cmdbacl.Guard(h.acl, func(*http.Request) string { return cibiz.ACLActionRead }, "history", writeErr)
+}
 
 // Register attaches the history routes.
 //
@@ -41,12 +56,13 @@ func NewHandler(uc *historybiz.Usecase) *Handler { return &Handler{uc: uc} }
 // read what happened to it. cantor drew the same line with an ACL, and this is
 // the closest expression of it without one.
 func (h *Handler) Register(r chi.Router) {
-	r.Get("/v1/cmdb/history/attributes", h.listAttributes)
-	r.Get("/v1/cmdb/history/relations", h.listRelations)
-	r.Get("/v1/cmdb/history/ci-types", h.listCITypes)
-	r.Get("/v1/cmdb/history/ci-triggers", h.listCITriggers)
-	r.Get("/v1/cmdb/history/ci/{id}", h.listCIHistory)
-	r.Get("/v1/cmdb/history/ci/{id}/triggers", h.listCITriggerHistory)
+	read := h.guardRead()
+	r.With(read).Get("/v1/cmdb/history/attributes", h.listAttributes)
+	r.With(read).Get("/v1/cmdb/history/relations", h.listRelations)
+	r.With(read).Get("/v1/cmdb/history/ci-types", h.listCITypes)
+	r.With(read).Get("/v1/cmdb/history/ci-triggers", h.listCITriggers)
+	r.With(read).Get("/v1/cmdb/history/ci/{id}", h.listCIHistory)
+	r.With(read).Get("/v1/cmdb/history/ci/{id}/triggers", h.listCITriggerHistory)
 }
 
 // isAdmin reads the caller's role from the request context.
