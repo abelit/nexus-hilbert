@@ -3,12 +3,14 @@ package store
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"gorm.io/gorm"
 
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	cmdbmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	projectionmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/projection"
 	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
@@ -236,6 +238,18 @@ func deleteCITx(tx *gorm.DB, ciID cmdbmodel.ID) error {
 
 	if err := tx.Delete(&ci).Error; err != nil {
 		return fmt.Errorf("delete CI: %w", err)
+	}
+
+	// Manual CMDB deletion suppresses the external identities that point at
+	// this CI. Scheduled projection will not silently resurrect it; an explicit
+	// manual sync may recreate it with allow_recreate=true.
+	if err := tx.Model(&projectionmodel.ExternalIdentity{}).
+		Where("ci_id = ?", ciID).
+		Updates(map[string]any{
+			"identity_state": projectionmodel.IdentityStateSuppressed,
+			"updated_at":     time.Now().UTC(),
+		}).Error; err != nil {
+		return fmt.Errorf("suppress external identities: %w", err)
 	}
 	return nil
 }

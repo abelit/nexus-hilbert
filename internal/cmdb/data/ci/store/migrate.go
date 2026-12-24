@@ -9,6 +9,7 @@ package store
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -93,7 +94,28 @@ func Migrate(db *gorm.DB) error {
 	if err := backfillRelationEvidence(db); err != nil {
 		return err
 	}
+	if err := suppressDeletedCIIdentities(db); err != nil {
+		return err
+	}
 	dbx.EnsureTenantScope(db)
+	return nil
+}
+
+// suppressDeletedCIIdentities repairs external identities whose mapped CI is
+// already gone (deleted before deletion started writing the suppression
+// tombstone). It is idempotent and keeps scheduled projection from repeatedly
+// reporting a dangling identity as a conflict.
+func suppressDeletedCIIdentities(db *gorm.DB) error {
+	live := db.Model(&cimodel.CI{}).Select("id").Where("delete_marker = 0")
+	if err := db.Model(&projectionmodel.ExternalIdentity{}).
+		Where("identity_state <> ?", projectionmodel.IdentityStateSuppressed).
+		Where("ci_id NOT IN (?)", live).
+		Updates(map[string]any{
+			"identity_state": projectionmodel.IdentityStateSuppressed,
+			"updated_at":     time.Now().UTC(),
+		}).Error; err != nil {
+		return fmt.Errorf("suppress external identities with deleted CI: %w", err)
+	}
 	return nil
 }
 

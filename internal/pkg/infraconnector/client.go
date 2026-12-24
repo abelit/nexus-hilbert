@@ -84,6 +84,7 @@ type BatchRequest struct {
 	SourceRevision string      `json:"source_revision"`
 	ObservedAt     time.Time   `json:"observed_at"`
 	DryRun         bool        `json:"dry_run"`
+	AllowRecreate  bool        `json:"allow_recreate,omitempty"`
 	Items          []BatchItem `json:"items"`
 }
 

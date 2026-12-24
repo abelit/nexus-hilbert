@@ -343,3 +343,17 @@ func (f fakeGetter) Get(context.Context, string, url.Values) (json.RawMessage, e
 	}
 	return json.RawMessage(f.raw), nil
 }
+
+func TestStatusServiceKeepsSuppressedStateOnRejectedRequest(t *testing.T) {
+	now := time.Date(2026, 12, 23, 10, 0, 0, 0, time.UTC)
+	provider := &fakeStatusProvider{statuses: []ProjectionStatus{
+		{EntityType: "device", SourceID: "s1", State: "suppressed", Reason: "identity_suppressed"},
+	}}
+	requests := &fakeRequestStatusStore{latest: map[uint64]*infrasyncmodel.SyncRequest{
+		1: {ID: 21, TargetID: 1, Status: infrasyncmodel.RequestStatusRejected, Message: "identity_suppressed", FinishedAt: &now},
+	}}
+	got := NewStatusService(provider, requests, "manager").ForTargets(context.Background(), "device", []Target{{ID: 1, SourceID: "s1"}})
+	if got[1].State != "suppressed" || got[1].Reason != "identity_suppressed" || got[1].RequestID == nil {
+		t.Fatalf("status = %+v", got[1])
+	}
+}

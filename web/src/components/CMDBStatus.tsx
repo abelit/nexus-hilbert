@@ -24,6 +24,7 @@ const REASON_LABELS: Record<string, [string, string]> = {
   stale_observation: ['观测时间早于已同步数据', 'Observation is older than synced data'],
   model_mismatch: ['CMDB 模型不匹配', 'CMDB model mismatch'],
   mapped_ci_missing: ['映射的 CI 已不存在', 'Mapped CI no longer exists'],
+  identity_suppressed: ['CMDB 中的 CI 已被手工删除；自动同步不会重建，点击“同步到 CMDB”可显式重建', 'The CMDB CI was manually deleted; automatic sync will not recreate it. Click Sync to CMDB to recreate it explicitly'],
   required_attribute_missing: ['缺少必填属性', 'Required attribute missing'],
   required_attribute_empty: ['必填属性为空', 'Required attribute is empty'],
   cmdb_unavailable: ['CMDB 暂不可用', 'CMDB unavailable'],

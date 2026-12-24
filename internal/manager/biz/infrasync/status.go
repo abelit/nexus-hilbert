@@ -197,6 +197,18 @@ func mergeRequestStatus(base SyncStatus, req *infrasyncmodel.SyncRequest) SyncSt
 		if base.State == "synced" && req.FinishedAt != nil && base.LastSyncedAt != nil && base.LastSyncedAt.After(*req.FinishedAt) {
 			return base
 		}
+		// A manually deleted CI stays suppressed after an automatic sync
+		// rejection; an explicit successful manual sync clears it.
+		if (base.State == "suppressed" || base.State == "retired") &&
+			(req.Status == infrasyncmodel.RequestStatusRejected ||
+				req.Status == infrasyncmodel.RequestStatusConflict ||
+				req.Status == infrasyncmodel.RequestStatusFailed) {
+			base.RequestID = &requestID
+			if req.Message != "" {
+				base.Reason = req.Message
+			}
+			return base
+		}
 		base.RequestID = &requestID
 		if req.BatchID != "" {
 			base.BatchID = req.BatchID
