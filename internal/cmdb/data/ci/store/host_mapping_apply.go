@@ -212,6 +212,14 @@ func applyHostMappingTx(ctx context.Context, tx *gorm.DB, plan *HostMappingPlan,
 	if appUUIDAttr == 0 {
 		appUUIDAttr = appMeta.Type.UniqueID
 	}
+	appDataStatusAttr := appAttrID(appMeta, "data_status")
+	if appDataStatusAttr == 0 {
+		appDataStatusAttr = dictionaryAttrID(tx, "data_status")
+	}
+	appStatusAttr := appAttrID(appMeta, "status")
+	if appStatusAttr == 0 {
+		appStatusAttr = dictionaryAttrID(tx, "status")
+	}
 	for _, appCI := range appCIs {
 		uuid := rowsText(allValues[appCI.ID], appUUIDAttr)
 		if uuid == "" {
@@ -242,8 +250,8 @@ func applyHostMappingTx(ctx context.Context, tx *gorm.DB, plan *HostMappingPlan,
 		backfill := map[string]any{
 			"source_system": "legacy",
 			"lifecycle_status": mapLegacyLifecycle(
-				rowsText(allValues[appCI.ID], appAttrID(appMeta, "data_status")),
-				rowsText(allValues[appCI.ID], appAttrID(appMeta, "status")),
+				rowsText(allValues[appCI.ID], appDataStatusAttr),
+				rowsText(allValues[appCI.ID], appStatusAttr),
 			),
 		}
 		vals, _ := buildTargetValues(svcMeta, backfill)
@@ -743,4 +751,12 @@ func mapLegacyLifecycle(values ...string) string {
 		}
 	}
 	return ""
+}
+
+func dictionaryAttrID(tx *gorm.DB, name string) model.ID {
+	var a citypemodel.Attribute
+	if err := tx.Where("name = ?", name).First(&a).Error; err != nil {
+		return 0
+	}
+	return a.ID
 }
