@@ -125,22 +125,24 @@ docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --apply-host-mapping \
 
 `--skip-migrations` 仅允许与 `--apply-host-mapping --dry-run` 组合。
 
-## 新模型标准字段（name/alias）
+## 新模型标准字段（uuid/name/alias）
 
-`host`、`platform`、`cluster`、`k8s_node`、`k8s_workload`、`database`、`cache`、`message_queue` 均包含 `name` 和 `alias` 标准属性；业务 ID 沿用各模型已有的唯一键（`host_uuid`/`platform_code`/`cluster_code`/`node_uid`/`workload_uid`/`database_code`/`cache_code`/`mq_code`），CI 响应顶层 `id` 仍为数据库主键。`id` 是 CMDB 搜索 DSL 的保留字段，不能作为模型属性名。
+`host`、`platform`、`cluster`、`k8s_node`、`k8s_workload`、`database`、`cache`、`message_queue` 均包含 `uuid`、`name`、`alias` 标准属性。`uuid` 沿用 vserver 的 ID 字段约定：text、唯一、必填、system 所有权；CI 响应顶层 `id` 仍为数据库主键（`id` 是搜索 DSL 保留字段，不能作为属性名）。模型专属唯一键继续保留用于领域查找。
 
-升级后先执行 bootstrap 补齐 `alias` 属性和绑定，再回填已有 CI：
+升级后先执行 bootstrap 补齐 `uuid`/`alias` 属性和绑定，再回填已有 CI：
 
 ```bash
 docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --ensure-builtin-models
 
-# 预览：alias 缺失时取 name，已有 alias 不覆盖
+# 预览：uuid 优先沿用合法唯一键 UUID，否则生成确定性 UUIDv5；alias 缺失取 name
+docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --backfill-model-uuids --dry-run
 docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --backfill-model-aliases --dry-run
 
+docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --backfill-model-uuids
 docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --backfill-model-aliases
 ```
 
-`--skip-migrations` 仅允许与 `--backfill-model-aliases --dry-run` 组合。
+`--skip-migrations` 仅允许与对应 `--dry-run` 组合。
 
 ## 健康检查
 

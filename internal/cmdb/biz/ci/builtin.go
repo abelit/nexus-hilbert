@@ -472,9 +472,9 @@ const (
 // DCIMBuiltinRelations is the fixed data-centre tree. The rack -> device edge is
 // deliberately absent: which models are devices is the deployment's decision.
 // BuiltinStandardModels are the newly introduced AIOps models that share the
-// standard name/alias display fields. Their business ID is the model-specific
-// unique key (host_uuid/platform_code/cluster_code/node_uid/workload_uid/
-// database_code/cache_code/mq_code); the CI row id remains the API-level id.
+// standard uuid/name/alias fields. `uuid` follows the vserver ID field and is
+// the immutable UUID-style identifier; the model-specific contract key remains
+// available for domain lookups.
 func BuiltinStandardModels() []BuiltinModel {
 	return []BuiltinModel{
 		ModelHost, ModelPlatform, ModelCluster,
@@ -485,6 +485,7 @@ func BuiltinStandardModels() []BuiltinModel {
 
 func standardModelFields() []BuiltinAttributeSpec {
 	return []BuiltinAttributeSpec{
+		{Name: "uuid", ValueType: builtinTextType, IsIndex: true, IsUnique: true, Required: true, Ownership: "system", LegacyOwnerships: []string{"curated"}},
 		{Name: "alias", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"},
 	}
 }

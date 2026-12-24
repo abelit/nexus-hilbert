@@ -143,10 +143,13 @@ func TestStandardAIOpsModelsDeclareNameAndAlias(t *testing.T) {
 		for _, attr := range spec.Attributes {
 			attrs[attr.Name] = attr
 		}
-		for _, field := range []string{"name", "alias"} {
+		for _, field := range []string{"uuid", "name", "alias"} {
 			if _, ok := attrs[field]; !ok {
 				t.Fatalf("standard model %s is missing %s", model, field)
 			}
+		}
+		if !attrs["uuid"].Required || !attrs["uuid"].IsUnique || attrs["uuid"].Ownership != "system" {
+			t.Fatalf("standard model %s uuid spec = %+v", model, attrs["uuid"])
 		}
 		if spec.UniqueKey == "" {
 			t.Fatalf("standard model %s has no unique business key", model)

@@ -240,7 +240,7 @@ GET /v1/topology/shadow-reconciliation
 - **模型级/CI 级 ACL 与多租户隔离**：设计草案见 [RFC-013](../rfc/RFC-013-cmdb-access-control-multitenancy.md)；P1 访问审计、P2 ACL 策略/入口/敏感读取/服务端导出、P3 核心表 `tenant_id` 行级隔离、claim 传播、活跃 org 选择与跨租户回归测试已实施（见 5.9–5.12）。剩余边界包括部分前端导出菜单/批量统计过滤、agent 控制面表与跨租户共享策略，以及 Q2–Q5 产品/安全确认。
 - **敏感字段访问审计与审批**：只实现了敏感字段分级元数据和既有秘密字段读取日志；统一的敏感字段读取审计表、审批流和导出审计仍待后续。
 - **质量快照保留与多副本调度**：自动快照已实现；`c_quality_snapshots` 暂无自动清理/保留策略，多个副本同时启用会重复记录，尚需按部署规模补充保留与单写者约束。
-- **新模型标准字段**：`host`、`platform`、`cluster`、`k8s_node`、`k8s_workload`、`database`、`cache`、`message_queue` 统一声明 `name` 与 `alias`；业务 ID 沿用模型专属唯一键，CI 顶层 `id` 保持数据库主键，`id` 保留给搜索 DSL；新增 `--backfill-model-aliases [--dry-run]` 从 `name` 回填缺失 `alias`。
+- **新模型标准字段**：`host`、`platform`、`cluster`、`k8s_node`、`k8s_workload`、`database`、`cache`、`message_queue` 统一声明 `uuid`（参考 vserver ID 字段，text 唯一必填 system 所有权）、`name` 与 `alias`；模型专属唯一键继续保留，CI 顶层 `id` 保持数据库主键，`id` 保留给搜索 DSL；新增 `--backfill-model-uuids`/`--backfill-model-aliases`（均支持 `--dry-run`）回填已有值。
 - **存量映射回填**：新增 `--apply-host-mapping [--dry-run]`（显式维护命令，事务内执行/回滚），将可映射 legacy server/vserver/vmware 物化为 host/platform，写入 `legacy` 外部身份，镜像目标关系，并按稳定 UUID 匹配回填 `service_instance` 生命周期与宿主关系；legacy CI/关系保留，幂等可重跑。`virtual_platform` 的明确 provider 自动分类为 platform_type，剩余 review 项支持 `--host-kind-overrides` / `--platform-type-overrides` 显式人工决策。
 - **双拓扑自动维护/自动写入**：影子对账与切换门槛已实现，但自动把 manager node 写入 CMDB 外部身份未启用；仍需服务身份写权限、审批/审计与回滚方案。
 - **跨进程图版本缓存键**：当前影响面缓存依赖单进程失效与 TTL，多副本下不能保证写后立即可见；

@@ -416,6 +416,7 @@ func buildHostMappingValues(item HostMappingItem, sourceMeta *hostMappingModelMe
 		}
 	} else {
 		values["platform_code"] = id
+		values["uuid"] = id
 		name := first(text("name", "platform_name"), item.Name, id)
 		values["name"] = name
 		values["alias"] = first(text("alias"), name)

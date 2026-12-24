@@ -147,7 +147,10 @@ func TestCheckBuiltinCompatibilityAcceptsDocumentedLegacyShapes(t *testing.T) {
 		return int64(typ.ID)
 	}
 	bindAttr := func(typeName, attrName string) {
-		ct := citypemodel.CITypeAttribute{TypeID: model.ID(typeID(typeName)), AttrID: model.ID(attrID(attrName)), DefaultShow: true}
+		ct := citypemodel.CITypeAttribute{
+			TypeID: model.ID(typeID(typeName)), AttrID: model.ID(attrID(attrName)),
+			DefaultShow: true, IsRequired: attrName == "uuid",
+		}
 		if err := db.Create(&ct).Error; err != nil {
 			t.Fatalf("bind %s.%s: %v", typeName, attrName, err)
 		}
