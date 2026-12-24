@@ -13,9 +13,8 @@ export type RelationType = {
   /** A `#rrggbb` colour the topology draws the edge in, or ''. */
   color: string;
 
-  // Read-only mirror of nexus-topocortex's RelationTypeInfo. The console shows
-  // these so an operator can see what an edge means; the write form below
-  // deliberately does not accept them.
+  // Semantic fields. CMDB is authoritative: the write form below edits all of
+  // them, and the ontology sync only seeds rows CMDB has not touched.
   category: string;
   direction: string;
   propagates_default: boolean;
@@ -38,6 +37,20 @@ export type RelationType = {
 export type RelationTypeInput = {
   name: string;
   color: string;
+  category: string;
+  direction: string;
+  propagates_default: boolean;
+  weight_default: number;
+  inverse_of: string;
+  transitive: boolean;
+  sub_property_of: string[];
+  display_name_zh: string;
+  display_name_en: string;
+  description: string;
+  deprecated: boolean;
+  replacement: string;
+  revision: number;
+  display_name_override: string;
 };
 
 /**

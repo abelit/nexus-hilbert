@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"math"
 	"strings"
 	"unicode/utf8"
 
@@ -27,6 +28,31 @@ var (
 	ErrColorTooLong = fmt.Errorf("%w: relation type colour is too long", errs.ErrInvalid)
 	// ErrColorInvalid is returned for a colour that is not a #rrggbb literal.
 	ErrColorInvalid = fmt.Errorf("%w: relation type colour must be a #rrggbb literal", errs.ErrInvalid)
+	// ErrCategoryTooLong is returned when category exceeds its column width.
+	ErrCategoryTooLong = fmt.Errorf("%w: relation type category is too long", errs.ErrInvalid)
+	// ErrDirectionInvalid is returned for a direction outside the known set.
+	ErrDirectionInvalid = fmt.Errorf("%w: relation type direction must be empty, src_to_dst, dst_to_src or bidirectional", errs.ErrInvalid)
+	// ErrWeightInvalid is returned for a weight outside 0..1 or not finite.
+	ErrWeightInvalid = fmt.Errorf("%w: relation type weight must be between 0 and 1", errs.ErrInvalid)
+	// ErrInverseOfTooLong is returned when inverse_of exceeds its column width.
+	ErrInverseOfTooLong = fmt.Errorf("%w: relation type inverse_of is too long", errs.ErrInvalid)
+	// ErrSubPropertyOfInvalid is returned for an empty sub_property_of entry.
+	ErrSubPropertyOfInvalid = fmt.Errorf("%w: sub_property_of entries must be non-empty", errs.ErrInvalid)
+	// ErrSubPropertyOfTooLong is returned when sub_property_of has too many or
+	// too-long entries.
+	ErrSubPropertyOfTooLong = fmt.Errorf("%w: sub_property_of has too many or too-long entries", errs.ErrInvalid)
+	// ErrDisplayNameZHLong is returned when display_name_zh exceeds its column width.
+	ErrDisplayNameZHLong = fmt.Errorf("%w: relation type display_name_zh is too long", errs.ErrInvalid)
+	// ErrDisplayNameENLong is returned when display_name_en exceeds its column width.
+	ErrDisplayNameENLong = fmt.Errorf("%w: relation type display_name_en is too long", errs.ErrInvalid)
+	// ErrDescriptionTooLong is returned when description exceeds the input cap.
+	ErrDescriptionTooLong = fmt.Errorf("%w: relation type description is too long", errs.ErrInvalid)
+	// ErrReplacementTooLong is returned when replacement exceeds its column width.
+	ErrReplacementTooLong = fmt.Errorf("%w: relation type replacement is too long", errs.ErrInvalid)
+	// ErrRevisionInvalid is returned for a negative revision.
+	ErrRevisionInvalid = fmt.Errorf("%w: relation type revision must not be negative", errs.ErrInvalid)
+	// ErrDisplayNameOverrideTooLong is returned when display_name_override exceeds its column width.
+	ErrDisplayNameOverrideTooLong = fmt.Errorf("%w: relation type display_name_override is too long", errs.ErrInvalid)
 )
 
 // Column widths. The colour stays cantor's String(7). The name was widened
@@ -40,7 +66,46 @@ var (
 const (
 	MaxNameLen  = 64
 	MaxColorLen = 7
+
+	MaxCategoryLen            = 32
+	MaxInverseOfLen           = 64
+	MaxDisplayNameLen         = 128
+	MaxDescriptionLen         = 4096
+	MaxReplacementLen         = 64
+	MaxDisplayNameOverrideLen = 128
+	MaxSubPropertyOfItems     = 32
+	MaxSubPropertyOfItemLen   = 64
 )
+
+// Direction values accepted for a relation type. An empty value means the
+// direction has not been declared.
+const (
+	DirectionSrcToDst      = "src_to_dst"
+	DirectionDstToSrc      = "dst_to_src"
+	DirectionBidirectional = "bidirectional"
+)
+
+// Fields is the optional write payload for a relation type. A nil pointer
+// means "not supplied": Create uses defaults and Update preserves the stored
+// value. Non-nil zero values (empty string, false, 0, empty list) are written.
+type Fields struct {
+	Name                *string
+	Color               *string
+	Category            *string
+	Direction           *string
+	PropagatesDefault   *bool
+	WeightDefault       *float64
+	InverseOf           *string
+	Transitive          *bool
+	SubPropertyOf       *[]string
+	DisplayNameZH       *string
+	DisplayNameEN       *string
+	Description         *string
+	Deprecated          *bool
+	Replacement         *string
+	Revision            *int32
+	DisplayNameOverride *string
+}
 
 // DefaultColor mirrors cantor's server-side default for c_relation_types.color.
 const DefaultColor = "#1890ff"
@@ -98,11 +163,18 @@ func (u *Usecase) ListUsable(ctx context.Context) ([]citypemodel.RelationType, e
 // without a data-cleanup migration for any existing cantor database that
 // already holds duplicates, so the race is accepted and documented rather than
 // silently papered over.
-func (u *Usecase) Create(ctx context.Context, name, color string) (*citypemodel.RelationType, error) {
+func (u *Usecase) Create(ctx context.Context, in Fields) (*citypemodel.RelationType, error) {
 	if u.repo == nil {
 		return nil, errs.ErrNotWiredYet
 	}
-	name, color, err := NormalizeInput(name, color)
+	if in.Name == nil {
+		return nil, ErrNameRequired
+	}
+	name, err := NormalizeName(*in.Name)
+	if err != nil {
+		return nil, err
+	}
+	color, err := NormalizeColor(derefString(in.Color))
 	if err != nil {
 		return nil, err
 	}
@@ -113,24 +185,29 @@ func (u *Usecase) Create(ctx context.Context, name, color string) (*citypemodel.
 		return nil, fmt.Errorf("%w: %s", ErrNameExists, name)
 	}
 
-	rt := &citypemodel.RelationType{Name: name, Color: color}
+	rt := &citypemodel.RelationType{
+		Name: name, Color: color, SemanticEdited: true,
+		// Mirror the column default explicitly so an omitted weight and an
+		// explicit 0 stay distinguishable at the storage layer.
+		WeightDefault: 1,
+	}
+	if err := applyFields(rt, in); err != nil {
+		return nil, err
+	}
 	if err := u.repo.Create(ctx, rt); err != nil {
 		return nil, err
 	}
 	return rt, nil
 }
 
-// Update renames and/or recolours a relation type.
-func (u *Usecase) Update(ctx context.Context, id int32, name, color string) (*citypemodel.RelationType, error) {
+// Update patches a relation type. Fields left nil keep their stored value, so
+// a caller that only sends name/colour cannot wipe the semantic columns.
+func (u *Usecase) Update(ctx context.Context, id int32, in Fields) (*citypemodel.RelationType, error) {
 	if u.repo == nil {
 		return nil, errs.ErrNotWiredYet
 	}
 	if id == 0 {
 		return nil, fmt.Errorf("%w: relation type id is required", errs.ErrInvalid)
-	}
-	name, color, err := NormalizeInput(name, color)
-	if err != nil {
-		return nil, err
 	}
 
 	existing, err := u.repo.Get(ctx, id)
@@ -139,6 +216,22 @@ func (u *Usecase) Update(ctx context.Context, id int32, name, color string) (*ci
 	}
 	if existing == nil {
 		return nil, errs.ErrNotFound
+	}
+
+	name := existing.Name
+	if in.Name != nil {
+		normalized, err := NormalizeName(*in.Name)
+		if err != nil {
+			return nil, err
+		}
+		name = normalized
+	}
+	if in.Color != nil {
+		color, err := NormalizeColor(*in.Color)
+		if err != nil {
+			return nil, err
+		}
+		existing.Color = color
 	}
 
 	// Renaming to a name held by a DIFFERENT row is a conflict; renaming to its
@@ -150,11 +243,145 @@ func (u *Usecase) Update(ctx context.Context, id int32, name, color string) (*ci
 	}
 
 	existing.Name = name
-	existing.Color = color
+	if err := applyFields(existing, in); err != nil {
+		return nil, err
+	}
+	existing.SemanticEdited = true
 	if err := u.repo.Update(ctx, existing); err != nil {
 		return nil, err
 	}
 	return existing, nil
+}
+
+func derefString(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
+}
+
+func applyFields(rt *citypemodel.RelationType, in Fields) error {
+	if in.Category != nil {
+		value, err := trimmedField(*in.Category, MaxCategoryLen, ErrCategoryTooLong)
+		if err != nil {
+			return err
+		}
+		rt.Category = value
+	}
+	if in.Direction != nil {
+		value := strings.TrimSpace(*in.Direction)
+		if !validDirection(value) {
+			return fmt.Errorf("%w: %q", ErrDirectionInvalid, value)
+		}
+		rt.Direction = value
+	}
+	if in.PropagatesDefault != nil {
+		rt.PropagatesDefault = *in.PropagatesDefault
+	}
+	if in.WeightDefault != nil {
+		weight := *in.WeightDefault
+		if math.IsNaN(weight) || math.IsInf(weight, 0) || weight < 0 || weight > 1 {
+			return fmt.Errorf("%w: %v", ErrWeightInvalid, weight)
+		}
+		rt.WeightDefault = weight
+	}
+	if in.InverseOf != nil {
+		value, err := trimmedField(*in.InverseOf, MaxInverseOfLen, ErrInverseOfTooLong)
+		if err != nil {
+			return err
+		}
+		rt.InverseOf = value
+	}
+	if in.Transitive != nil {
+		rt.Transitive = *in.Transitive
+	}
+	if in.SubPropertyOf != nil {
+		list, err := normalizeSubPropertyOf(*in.SubPropertyOf)
+		if err != nil {
+			return err
+		}
+		rt.SubPropertyOf = list
+	}
+	if in.DisplayNameZH != nil {
+		value, err := trimmedField(*in.DisplayNameZH, MaxDisplayNameLen, ErrDisplayNameZHLong)
+		if err != nil {
+			return err
+		}
+		rt.DisplayNameZH = value
+	}
+	if in.DisplayNameEN != nil {
+		value, err := trimmedField(*in.DisplayNameEN, MaxDisplayNameLen, ErrDisplayNameENLong)
+		if err != nil {
+			return err
+		}
+		rt.DisplayNameEN = value
+	}
+	if in.Description != nil {
+		value, err := trimmedField(*in.Description, MaxDescriptionLen, ErrDescriptionTooLong)
+		if err != nil {
+			return err
+		}
+		rt.Description = value
+	}
+	if in.Deprecated != nil {
+		rt.Deprecated = *in.Deprecated
+	}
+	if in.Replacement != nil {
+		value, err := trimmedField(*in.Replacement, MaxReplacementLen, ErrReplacementTooLong)
+		if err != nil {
+			return err
+		}
+		rt.Replacement = value
+	}
+	if in.Revision != nil {
+		if *in.Revision < 0 {
+			return fmt.Errorf("%w: %d", ErrRevisionInvalid, *in.Revision)
+		}
+		rt.Revision = *in.Revision
+	}
+	if in.DisplayNameOverride != nil {
+		value, err := trimmedField(*in.DisplayNameOverride, MaxDisplayNameOverrideLen, ErrDisplayNameOverrideTooLong)
+		if err != nil {
+			return err
+		}
+		rt.DisplayNameOverride = value
+	}
+	return nil
+}
+
+func validDirection(value string) bool {
+	switch value {
+	case "", DirectionSrcToDst, DirectionDstToSrc, DirectionBidirectional:
+		return true
+	default:
+		return false
+	}
+}
+
+func trimmedField(raw string, max int, tooLong error) (string, error) {
+	value := strings.TrimSpace(raw)
+	if utf8.RuneCountInString(value) > max {
+		return "", fmt.Errorf("%w: %d > %d", tooLong, utf8.RuneCountInString(value), max)
+	}
+	return value, nil
+}
+
+func normalizeSubPropertyOf(items []string) (citypemodel.StringList, error) {
+	if len(items) > MaxSubPropertyOfItems {
+		return nil, fmt.Errorf("%w: %d > %d items", ErrSubPropertyOfTooLong, len(items), MaxSubPropertyOfItems)
+	}
+	out := make(citypemodel.StringList, 0, len(items))
+	for _, raw := range items {
+		value := strings.TrimSpace(raw)
+		if value == "" {
+			return nil, ErrSubPropertyOfInvalid
+		}
+		if utf8.RuneCountInString(value) > MaxSubPropertyOfItemLen {
+			return nil, fmt.Errorf("%w: entry %q exceeds %d", ErrSubPropertyOfTooLong, value, MaxSubPropertyOfItemLen)
+		}
+		out = append(out, value)
+	}
+	return out, nil
 }
 
 // Delete soft-deletes a relation type.
@@ -182,33 +409,48 @@ func (u *Usecase) Delete(ctx context.Context, id int32) error {
 
 // NormalizeInput trims and validates a name/colour pair, applying the default
 // colour when none is supplied.
-//
-// It is exported so the HTTP layer can pre-validate without duplicating the
-// rules, and so tests can drive it directly.
 func NormalizeInput(name, color string) (string, string, error) {
+	normalizedName, err := NormalizeName(name)
+	if err != nil {
+		return "", "", err
+	}
+	normalizedColor, err := NormalizeColor(color)
+	if err != nil {
+		return "", "", err
+	}
+	return normalizedName, normalizedColor, nil
+}
+
+// NormalizeName trims and validates a relation-type name.
+func NormalizeName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return "", "", ErrNameRequired
+		return "", ErrNameRequired
 	}
 	if utf8.RuneCountInString(name) > MaxNameLen {
-		return "", "", fmt.Errorf("%w: %d > %d", ErrNameTooLong, utf8.RuneCountInString(name), MaxNameLen)
+		return "", fmt.Errorf("%w: %d > %d", ErrNameTooLong, utf8.RuneCountInString(name), MaxNameLen)
 	}
+	return name, nil
+}
 
+// NormalizeColor trims and validates a colour, applying DefaultColor when it is
+// empty.
+func NormalizeColor(color string) (string, error) {
 	color = strings.TrimSpace(color)
 	if color == "" {
-		return name, DefaultColor, nil
+		return DefaultColor, nil
 	}
 	if len(color) > MaxColorLen {
-		return "", "", fmt.Errorf("%w: %d > %d", ErrColorTooLong, len(color), MaxColorLen)
+		return "", fmt.Errorf("%w: %d > %d", ErrColorTooLong, len(color), MaxColorLen)
 	}
 	// cantor accepted any 7-character string into a varchar(7); a malformed
 	// colour then broke the UI in ways that were hard to trace back. Validating
 	// the shape here is a strict improvement that cannot reject a value cantor
 	// would have stored correctly.
 	if !isHexColor(color) {
-		return "", "", fmt.Errorf("%w: %q", ErrColorInvalid, color)
+		return "", fmt.Errorf("%w: %q", ErrColorInvalid, color)
 	}
-	return name, color, nil
+	return color, nil
 }
 
 // isHexColor reports whether s is a "#rrggbb" literal. The three-digit CSS

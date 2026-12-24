@@ -251,6 +251,45 @@ func TestBackfillRelationTypeSemantics(t *testing.T) {
 	}
 }
 
+// A row authored or edited through CMDB is authoritative: clearing its
+// semantics or inverse_of must survive the boot-time backfills.
+func TestBackfillSkipsCMDBEditedRelationTypes(t *testing.T) {
+	db := newTestDB(t)
+	if err := Migrate(db); err != nil {
+		t.Fatalf("Migrate() error = %v", err)
+	}
+
+	cleared := citypemodel.RelationType{Name: "contain", SemanticEdited: true}
+	if err := db.Create(&cleared).Error; err != nil {
+		t.Fatal(err)
+	}
+	clearedInverse := citypemodel.RelationType{
+		Name: "manage", Category: "ownership", Revision: 1, SemanticEdited: true,
+	}
+	if err := db.Create(&clearedInverse).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	if err := Migrate(db); err != nil {
+		t.Fatalf("second Migrate() error = %v", err)
+	}
+
+	var got citypemodel.RelationType
+	if err := db.First(&got, cleared.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if got.Category != "" || got.Direction != "" || got.Revision != 0 || got.InverseOf != "" {
+		t.Fatalf("backfill overwrote a CMDB-edited row: %+v", got)
+	}
+	var gotInverse citypemodel.RelationType
+	if err := db.First(&gotInverse, clearedInverse.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if gotInverse.InverseOf != "" {
+		t.Fatalf("inverse backfill overwrote a CMDB-edited row: %+v", gotInverse)
+	}
+}
+
 // Existing bindings predate the ownership column and carry no policy. The
 // migration must treat every unset ownership as curated without touching a
 // binding that already names a policy, and running it again must be a no-op.

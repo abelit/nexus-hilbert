@@ -100,9 +100,8 @@ type relationTypeDTO struct {
 	Name  string `json:"name"`
 	Color string `json:"color"`
 
-	// Read-only mirror of nexus-topocortex's RelationTypeInfo. These fields are
-	// populated by the ontology sync; the write endpoints below do not accept
-	// them.
+	// Semantic fields. CMDB is authoritative: the write endpoints accept them
+	// and the ontology sync only seeds rows CMDB has not edited.
 	Category            string                 `json:"category"`
 	Direction           string                 `json:"direction"`
 	PropagatesDefault   bool                   `json:"propagates_default"`
@@ -184,14 +183,55 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, listResponse{Items: items, Total: len(items)})
 }
 
+// writeRequest uses pointers so an omitted field is distinguishable from an
+// explicit zero value: omitted keeps the stored value on PUT and takes the
+// default on POST, while zero clears/overwrites. This keeps older callers that
+// send only {name, color} from wiping the semantic columns.
 type writeRequest struct {
-	Name  string `json:"name"`
-	Color string `json:"color"`
+	Name                *string   `json:"name"`
+	Color               *string   `json:"color"`
+	Category            *string   `json:"category"`
+	Direction           *string   `json:"direction"`
+	PropagatesDefault   *bool     `json:"propagates_default"`
+	WeightDefault       *float64  `json:"weight_default"`
+	InverseOf           *string   `json:"inverse_of"`
+	Transitive          *bool     `json:"transitive"`
+	SubPropertyOf       *[]string `json:"sub_property_of"`
+	DisplayNameZH       *string   `json:"display_name_zh"`
+	DisplayNameEN       *string   `json:"display_name_en"`
+	Description         *string   `json:"description"`
+	Deprecated          *bool     `json:"deprecated"`
+	Replacement         *string   `json:"replacement"`
+	Revision            *int32    `json:"revision"`
+	DisplayNameOverride *string   `json:"display_name_override"`
+}
+
+func (req writeRequest) fields() relationtypebiz.Fields {
+	return relationtypebiz.Fields{
+		Name:                req.Name,
+		Color:               req.Color,
+		Category:            req.Category,
+		Direction:           req.Direction,
+		PropagatesDefault:   req.PropagatesDefault,
+		WeightDefault:       req.WeightDefault,
+		InverseOf:           req.InverseOf,
+		Transitive:          req.Transitive,
+		SubPropertyOf:       req.SubPropertyOf,
+		DisplayNameZH:       req.DisplayNameZH,
+		DisplayNameEN:       req.DisplayNameEN,
+		Description:         req.Description,
+		Deprecated:          req.Deprecated,
+		Replacement:         req.Replacement,
+		Revision:            req.Revision,
+		DisplayNameOverride: req.DisplayNameOverride,
+	}
 }
 
 func decodeWriteRequest(r *http.Request) (writeRequest, error) {
 	var req writeRequest
-	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 8<<10))
+	// 64 KiB: the description cap alone is 4096 characters (up to ~12 KiB as
+	// UTF-8) and the rest of the fields still need room.
+	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 64<<10))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&req); err != nil {
 		return writeRequest{}, err
@@ -205,7 +245,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, errs.ErrInvalid)
 		return
 	}
-	created, err := h.uc.Create(r.Context(), req.Name, req.Color)
+	created, err := h.uc.Create(r.Context(), req.fields())
 	if err != nil {
 		writeErr(w, err)
 		return
@@ -224,7 +264,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, errs.ErrInvalid)
 		return
 	}
-	updated, err := h.uc.Update(r.Context(), id, req.Name, req.Color)
+	updated, err := h.uc.Update(r.Context(), id, req.fields())
 	if err != nil {
 		writeErr(w, err)
 		return

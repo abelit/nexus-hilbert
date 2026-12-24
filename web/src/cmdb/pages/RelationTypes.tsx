@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useCMDBAssistantFacts } from '../lib/assistantFacts';
 import { MoreHorizontal, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 
@@ -6,7 +6,10 @@ import { Button } from '@/components/ui';
 import { Card } from '@/components/ui/Card';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/DropdownMenu';
 import { Hint } from '@/components/ui/Tooltip';
+import { Checkbox } from '@/components/ui/Checkbox';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
+import { Textarea } from '@/components/ui/Textarea';
 import { Label } from '@/components/ui/Label';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Modal } from '@/components/Modal';
@@ -413,6 +416,46 @@ export default function RelationTypesPage() {
 
 // --- the form ---
 
+type FormState = {
+  name: string;
+  color: string;
+  category: string;
+  direction: string;
+  propagatesDefault: boolean;
+  weightDefault: string;
+  inverseOf: string;
+  transitive: boolean;
+  subPropertyOf: string;
+  displayNameZH: string;
+  displayNameEN: string;
+  description: string;
+  deprecated: boolean;
+  replacement: string;
+  revision: string;
+  displayNameOverride: string;
+};
+
+function initialState(row: RelationType | null, suggestion?: { name: string; color: string }): FormState {
+  return {
+    name: row?.name ?? suggestion?.name ?? '',
+    color: row?.color ?? suggestion?.color ?? '',
+    category: row?.category ?? '',
+    direction: row?.direction ?? '',
+    propagatesDefault: row?.propagates_default ?? false,
+    weightDefault: row ? String(row.weight_default ?? 0) : '1',
+    inverseOf: row?.inverse_of ?? '',
+    transitive: row?.transitive ?? false,
+    subPropertyOf: row?.sub_property_of?.join(', ') ?? '',
+    displayNameZH: row?.display_name_zh ?? '',
+    displayNameEN: row?.display_name_en ?? '',
+    description: row?.description ?? '',
+    deprecated: row?.deprecated ?? false,
+    replacement: row?.replacement ?? '',
+    revision: row ? String(row.revision ?? 0) : '',
+    displayNameOverride: row?.display_name_override ?? '',
+  };
+}
+
 function RelationTypeForm({
   row,
   suggestion,
@@ -428,8 +471,7 @@ function RelationTypeForm({
 }) {
   const { tr, locale } = useI18n();
   const { isAdmin } = usePermissions();
-  const [name, setName] = useState(row?.name ?? suggestion?.name ?? '');
-  const [color, setColor] = useState(row?.color ?? suggestion?.color ?? '');
+  const [form, setForm] = useState<FormState>(() => initialState(row, suggestion));
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [assistOpen, setAssistOpen] = useState(initialAssist);
@@ -440,12 +482,22 @@ function RelationTypeForm({
     relation_type_name: row?.name,
   });
 
+  const update = (patch: Partial<FormState>) => setForm((current) => ({ ...current, ...patch }));
+
   const nameId = 'cmdb-relation-type-name';
   const colorId = 'cmdb-relation-type-color';
-  const colorInvalid = color.trim() !== '' && !isValidColor(color.trim());
+  const colorInvalid = form.color.trim() !== '' && !isValidColor(form.color.trim());
+
+  const directionOptions = [
+    { value: '', label: tr('未设置', 'Not set') },
+    ...Object.entries(DIRECTION_LABELS).map(([value, label]) => ({ value, label: tr(label.zh, label.en) })),
+  ];
+  if (form.direction && !DIRECTION_LABELS[form.direction]) {
+    directionOptions.push({ value: form.direction, label: form.direction });
+  }
 
   const submit = async () => {
-    const trimmed = name.trim();
+    const trimmed = form.name.trim();
     if (!trimmed) {
       setErr(tr('名称不能为空', 'A name is required'));
       return;
@@ -454,9 +506,39 @@ function RelationTypeForm({
       setErr(tr('颜色要写成 #rrggbb', 'The colour must look like #rrggbb'));
       return;
     }
+    const weightRaw = form.weightDefault.trim();
+    const weightDefault = weightRaw === '' ? 0 : Number(weightRaw);
+    if (!Number.isFinite(weightDefault) || weightDefault < 0 || weightDefault > 1) {
+      setErr(tr('传播权重需为 0–1 之间的数字', 'The propagation weight must be between 0 and 1'));
+      return;
+    }
+    const revisionRaw = form.revision.trim();
+    const revision = revisionRaw === '' ? 0 : Number(revisionRaw);
+    if (!Number.isInteger(revision) || revision < 0 || revision > 2147483647) {
+      setErr(tr('修订号需为非负整数', 'The revision must be a non-negative integer'));
+      return;
+    }
+    const subPropertyOf = form.subPropertyOf.split(/[,，]/).map((item) => item.trim()).filter(Boolean);
+    const input: RelationTypeInput = {
+      name: trimmed,
+      color: form.color.trim(),
+      category: form.category.trim(),
+      direction: form.direction,
+      propagates_default: form.propagatesDefault,
+      weight_default: weightDefault,
+      inverse_of: form.inverseOf.trim(),
+      transitive: form.transitive,
+      sub_property_of: subPropertyOf,
+      display_name_zh: form.displayNameZH.trim(),
+      display_name_en: form.displayNameEN.trim(),
+      description: form.description.trim(),
+      deprecated: form.deprecated,
+      replacement: form.replacement.trim(),
+      revision,
+      display_name_override: form.displayNameOverride.trim(),
+    };
     setSubmitting(true);
     setErr(null);
-    const input: RelationTypeInput = { name: trimmed, color: color.trim() };
     try {
       if (row) await updateRelationType(row.id, input);
       else await createRelationType(input);
@@ -473,6 +555,7 @@ function RelationTypeForm({
     <Modal
       open
       onClose={onClose}
+      size="lg"
       title={row ? tr('编辑关系类型', 'Edit relation type') : tr('新建关系类型', 'New relation type')}
       footer={
         <div className="flex justify-end gap-2">
@@ -490,11 +573,12 @@ function RelationTypeForm({
           submit would not happen at all. */}
       <form
         id="cmdb-relation-type-form"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
         }}
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-4"
       >
         {err && (
           <div role="alert" className="rounded-md border border-red-500/40 bg-red-500/5 px-3 py-2 text-xs text-red-300">
@@ -516,8 +600,8 @@ function RelationTypeForm({
             onClick={() =>
               openAssistant({
                 prompt: tr(
-                  '我在 CMDB 里新建或编辑关系类型。关系类型是模型关系共用的词表；请结合当前页面上下文帮我确认名称和颜色，并说明它适合哪些模型关系。不要直接写入数据。',
-                  'I am creating or editing a CMDB relation type, the shared vocabulary for model relations. Use the current page context to help confirm its name and colour and explain which model relations suit it. Do not write data.',
+                  '我在 CMDB 里新建或编辑关系类型。关系类型是模型关系共用的词表；请结合当前页面上下文帮我确认名称、颜色和语义字段，并说明它适合哪些模型关系。不要直接写入数据。',
+                  'I am creating or editing a CMDB relation type, the shared vocabulary for model relations. Use the current page context to help confirm its name, colour and semantic fields and explain which model relations suit it. Do not write data.',
                 ),
               })
             }
@@ -530,41 +614,230 @@ function RelationTypeForm({
           )}
         </div>
 
-        <div>
-          <Label htmlFor={nameId}>{tr('名称', 'Name')}</Label>
-          <Input
-            id={nameId}
-            required
-            maxLength={64}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            aria-invalid={err !== null && !name.trim() ? true : undefined}
-            className="mt-1 w-full"
-          />
-        </div>
+        <FormSection title={tr('基本信息', 'Basics')}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <Label htmlFor={nameId}>{tr('名称', 'Name')}</Label>
+              <Input
+                id={nameId}
+                required
+                maxLength={64}
+                value={form.name}
+                onChange={(event) => update({ name: event.target.value })}
+                aria-invalid={err !== null && !form.name.trim() ? true : undefined}
+                className="mt-1 w-full"
+              />
+            </div>
+            <div>
+              <Label htmlFor={colorId}>{tr('颜色', 'Colour')}</Label>
+              <div className="mt-1 flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="h-6 w-6 shrink-0 rounded border border-border"
+                  style={{ backgroundColor: isValidColor(form.color.trim()) ? form.color.trim() : 'transparent' }}
+                />
+                <Input
+                  id={colorId}
+                  value={form.color}
+                  placeholder="#6366f1"
+                  onChange={(event) => update({ color: event.target.value })}
+                  aria-invalid={colorInvalid || undefined}
+                  aria-describedby={`${colorId}-hint`}
+                  className="w-40 font-mono"
+                />
+              </div>
+              <p id={`${colorId}-hint`} className="mt-1 text-[11px] text-text-faint">
+                {tr('留空表示不指定颜色；关系图按它着色。', 'Leave empty for no colour; the relation graph uses it.')}
+              </p>
+            </div>
+          </div>
+        </FormSection>
 
-        <div>
-          <Label htmlFor={colorId}>{tr('颜色', 'Colour')}</Label>
-          <div className="mt-1 flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="h-6 w-6 shrink-0 rounded border border-border"
-              style={{ backgroundColor: isValidColor(color.trim()) ? color.trim() : 'transparent' }}
-            />
-            <Input
-              id={colorId}
-              value={color}
-              placeholder="#6366f1"
-              onChange={(event) => setColor(event.target.value)}
-              aria-invalid={colorInvalid || undefined}
-              aria-describedby={`${colorId}-hint`}
-              className="w-40 font-mono"
+        <FormSection title={tr('语义与传播', 'Semantics and propagation')}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="cmdb-relation-type-category">{tr('语义分类', 'Category')}</Label>
+              <Input
+                id="cmdb-relation-type-category"
+                list="cmdb-relation-type-category-options"
+                maxLength={32}
+                value={form.category}
+                onChange={(event) => update({ category: event.target.value })}
+                aria-describedby="cmdb-relation-type-category-hint"
+                className="mt-1 w-full"
+              />
+              <datalist id="cmdb-relation-type-category-options">
+                {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>{tr(label.zh, label.en)}</option>
+                ))}
+              </datalist>
+              <p id="cmdb-relation-type-category-hint" className="mt-1 text-[11px] text-text-faint">
+                {tr('如 structure、runtime、dependency，可填写新分类。', 'e.g. structure, runtime, dependency; new categories are allowed.')}
+              </p>
+            </div>
+            <div>
+              <Label htmlFor="cmdb-relation-type-direction">{tr('方向', 'Direction')}</Label>
+              <Select
+                id="cmdb-relation-type-direction"
+                label={tr('方向', 'Direction')}
+                value={form.direction}
+                onValueChange={(value) => update({ direction: value })}
+                options={directionOptions}
+                className="mt-1 w-full"
+              />
+            </div>
+            <div>
+              <Label htmlFor="cmdb-relation-type-inverse">{tr('反向关系', 'Inverse relation')}</Label>
+              <Input
+                id="cmdb-relation-type-inverse"
+                maxLength={64}
+                value={form.inverseOf}
+                placeholder="PART_OF"
+                onChange={(event) => update({ inverseOf: event.target.value })}
+                aria-describedby="cmdb-relation-type-inverse-hint"
+                className="mt-1 w-full font-mono"
+              />
+              <p id="cmdb-relation-type-inverse-hint" className="mt-1 text-[11px] text-text-faint">
+                {tr('connector 读取该类型时反转端点。', 'The connector reverses the endpoints when it reads this type.')}
+              </p>
+            </div>
+            <div>
+              <Label htmlFor="cmdb-relation-type-weight">{tr('传播权重', 'Propagation weight')}</Label>
+              <Input
+                id="cmdb-relation-type-weight"
+                type="number"
+                min={0}
+                max={1}
+                step={0.1}
+                value={form.weightDefault}
+                onChange={(event) => update({ weightDefault: event.target.value })}
+                aria-describedby="cmdb-relation-type-weight-hint"
+                className="mt-1 w-40"
+              />
+              <p id="cmdb-relation-type-weight-hint" className="mt-1 text-[11px] text-text-faint">
+                {tr('0–1 之间；仅在开启传播时生效。', 'Between 0 and 1; used when propagation is on.')}
+              </p>
+            </div>
+            <div>
+              <Label htmlFor="cmdb-relation-type-sub-property">{tr('子属性', 'Sub-properties')}</Label>
+              <Input
+                id="cmdb-relation-type-sub-property"
+                value={form.subPropertyOf}
+                placeholder="DEPENDS_ON, CALLS"
+                onChange={(event) => update({ subPropertyOf: event.target.value })}
+                aria-describedby="cmdb-relation-type-sub-property-hint"
+                className="mt-1 w-full font-mono"
+              />
+              <p id="cmdb-relation-type-sub-property-hint" className="mt-1 text-[11px] text-text-faint">
+                {tr('多个名称用逗号分隔。', 'Separate multiple names with commas.')}
+              </p>
+            </div>
+            <div className="flex flex-col justify-end gap-2 pb-1">
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-text">
+                <Checkbox
+                  checked={form.transitive}
+                  onCheckedChange={(next) => update({ transitive: next === true })}
+                />
+                <span>{tr('可传递', 'Transitive')}</span>
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-text">
+                <Checkbox
+                  checked={form.propagatesDefault}
+                  onCheckedChange={(next) => update({ propagatesDefault: next === true })}
+                />
+                <span>{tr('默认传播故障', 'Propagates by default')}</span>
+              </label>
+            </div>
+          </div>
+        </FormSection>
+
+        <FormSection title={tr('显示与说明', 'Display and description')}>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <Label htmlFor="cmdb-relation-type-display-zh">{tr('中文显示名', 'Chinese display name')}</Label>
+              <Input
+                id="cmdb-relation-type-display-zh"
+                maxLength={128}
+                value={form.displayNameZH}
+                onChange={(event) => update({ displayNameZH: event.target.value })}
+                className="mt-1 w-full"
+              />
+            </div>
+            <div>
+              <Label htmlFor="cmdb-relation-type-display-en">{tr('英文显示名', 'English display name')}</Label>
+              <Input
+                id="cmdb-relation-type-display-en"
+                maxLength={128}
+                value={form.displayNameEN}
+                onChange={(event) => update({ displayNameEN: event.target.value })}
+                className="mt-1 w-full"
+              />
+            </div>
+            <div>
+              <Label htmlFor="cmdb-relation-type-display-override">{tr('列表显示名', 'List display override')}</Label>
+              <Input
+                id="cmdb-relation-type-display-override"
+                maxLength={128}
+                value={form.displayNameOverride}
+                onChange={(event) => update({ displayNameOverride: event.target.value })}
+                aria-describedby="cmdb-relation-type-display-override-hint"
+                className="mt-1 w-full"
+              />
+              <p id="cmdb-relation-type-display-override-hint" className="mt-1 text-[11px] text-text-faint">
+                {tr('仅影响 CMDB 本地展示。', 'Presentation in CMDB only.')}
+              </p>
+            </div>
+          </div>
+          <div>
+            <Label htmlFor="cmdb-relation-type-description">{tr('说明', 'Description')}</Label>
+            <Textarea
+              id="cmdb-relation-type-description"
+              maxLength={4096}
+              value={form.description}
+              onChange={(event) => update({ description: event.target.value })}
+              className="mt-1 w-full"
             />
           </div>
-          <p id={`${colorId}-hint`} className="mt-1 text-[11px] text-text-faint">
-            {tr('留空表示不指定颜色；关系图按它着色。', 'Leave empty for no colour; the relation graph uses it.')}
-          </p>
-        </div>
+        </FormSection>
+
+        <FormSection title={tr('状态', 'Status')}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="cmdb-relation-type-replacement">{tr('替代关系', 'Replacement')}</Label>
+              <Input
+                id="cmdb-relation-type-replacement"
+                maxLength={64}
+                value={form.replacement}
+                placeholder="RUNS_ON"
+                onChange={(event) => update({ replacement: event.target.value })}
+                aria-describedby="cmdb-relation-type-replacement-hint"
+                className="mt-1 w-full font-mono"
+              />
+              <p id="cmdb-relation-type-replacement-hint" className="mt-1 text-[11px] text-text-faint">
+                {tr('弃用后建议使用的关系类型名称。', 'Relation type to use instead once deprecated.')}
+              </p>
+            </div>
+            <div>
+              <Label htmlFor="cmdb-relation-type-revision">{tr('修订号', 'Revision')}</Label>
+              <Input
+                id="cmdb-relation-type-revision"
+                type="number"
+                min={0}
+                step={1}
+                value={form.revision}
+                onChange={(event) => update({ revision: event.target.value })}
+                className="mt-1 w-40"
+              />
+            </div>
+          </div>
+          <label className="flex w-fit cursor-pointer items-center gap-2 text-xs text-text">
+            <Checkbox
+              checked={form.deprecated}
+              onCheckedChange={(next) => update({ deprecated: next === true })}
+            />
+            <span>{tr('已弃用', 'Deprecated')}</span>
+          </label>
+        </FormSection>
       </form>
       <FormAssistDialog
         open={assistOpen}
@@ -572,12 +845,20 @@ function RelationTypeForm({
         mode="relation_type"
         locale={locale}
         onAccept={(suggested) => {
-          setName(suggested.name);
-          setColor(suggested.color);
+          update({ name: suggested.name, color: suggested.color });
         }}
       />
       {submitting && <span className="sr-only" role="status">{tr('保存中', 'Saving')}</span>}
     </Modal>
+  );
+}
+
+function FormSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-3 rounded-md border border-border p-3">
+      <legend className="px-1 text-[11px] font-medium text-text-muted">{title}</legend>
+      {children}
+    </fieldset>
   );
 }
 

@@ -119,6 +119,12 @@ func (f *fakeRepo) SoftDelete(_ context.Context, id int32) error {
 	return nil
 }
 
+func ptr[T any](v T) *T { return &v }
+
+func nameColor(name, color string) Fields {
+	return Fields{Name: &name, Color: &color}
+}
+
 func TestListReturnsEverything(t *testing.T) {
 	uc := NewUsecase(newFakeRepo(
 		newRT(1, "runs_on", "#1890ff"),
@@ -165,12 +171,15 @@ func TestCreateAppliesDefaultColour(t *testing.T) {
 	repo := newFakeRepo()
 	uc := NewUsecase(repo, nil)
 
-	got, err := uc.Create(context.Background(), "runs_on", "")
+	got, err := uc.Create(context.Background(), nameColor("runs_on", ""))
 	if err != nil {
 		t.Fatalf("Create() error = %v", err)
 	}
 	if got.Color != DefaultColor {
 		t.Fatalf("color = %q, want the default %q", got.Color, DefaultColor)
+	}
+	if got.WeightDefault != 1 {
+		t.Fatalf("weight = %v, want the default 1", got.WeightDefault)
 	}
 	if got.ID == 0 {
 		t.Fatal("Create() did not assign an id")
@@ -180,7 +189,7 @@ func TestCreateAppliesDefaultColour(t *testing.T) {
 func TestCreateTrimsName(t *testing.T) {
 	uc := NewUsecase(newFakeRepo(), nil)
 
-	got, err := uc.Create(context.Background(), "  runs_on  ", "#AABBCC")
+	got, err := uc.Create(context.Background(), nameColor("  runs_on  ", "#AABBCC"))
 	if err != nil {
 		t.Fatalf("Create() error = %v", err)
 	}
@@ -197,7 +206,7 @@ func TestCreateTrimsName(t *testing.T) {
 func TestCreateRejectsDuplicateName(t *testing.T) {
 	uc := NewUsecase(newFakeRepo(newRT(1, "runs_on", "")), nil)
 
-	_, err := uc.Create(context.Background(), "runs_on", "")
+	_, err := uc.Create(context.Background(), nameColor("runs_on", ""))
 	if !errors.Is(err, ErrNameExists) {
 		t.Fatalf("error = %v, want ErrNameExists", err)
 	}
@@ -235,7 +244,7 @@ func TestCreateValidation(t *testing.T) {
 			// would otherwise collide.
 			uc := NewUsecase(newFakeRepo(), nil)
 
-			_, err := uc.Create(ctx, tc.input, tc.color)
+			_, err := uc.Create(ctx, nameColor(tc.input, tc.color))
 			if tc.wantValid {
 				if err != nil {
 					t.Fatalf("Create(%q, %q) error = %v, want nil", tc.input, tc.color, err)
@@ -255,7 +264,7 @@ func TestCreateValidation(t *testing.T) {
 func TestUpdateRenamesAndRecolours(t *testing.T) {
 	uc := NewUsecase(newFakeRepo(newRT(1, "runs_on", "#1890ff")), nil)
 
-	got, err := uc.Update(context.Background(), 1, "hosted_on", "#ff0000")
+	got, err := uc.Update(context.Background(), 1, nameColor("hosted_on", "#ff0000"))
 	if err != nil {
 		t.Fatalf("Update() error = %v", err)
 	}
@@ -269,7 +278,7 @@ func TestUpdateRenamesAndRecolours(t *testing.T) {
 func TestUpdateToOwnNameIsAllowed(t *testing.T) {
 	uc := NewUsecase(newFakeRepo(newRT(1, "runs_on", "#1890ff")), nil)
 
-	if _, err := uc.Update(context.Background(), 1, "runs_on", "#000000"); err != nil {
+	if _, err := uc.Update(context.Background(), 1, nameColor("runs_on", "#000000")); err != nil {
 		t.Fatalf("Update() to its own name error = %v, want nil", err)
 	}
 }
@@ -280,7 +289,7 @@ func TestUpdateRejectsNameHeldByAnotherRow(t *testing.T) {
 		newRT(2, "belongs_to", ""),
 	), nil)
 
-	_, err := uc.Update(context.Background(), 1, "belongs_to", "")
+	_, err := uc.Update(context.Background(), 1, nameColor("belongs_to", ""))
 	if !errors.Is(err, ErrNameExists) {
 		t.Fatalf("error = %v, want ErrNameExists", err)
 	}
@@ -289,7 +298,7 @@ func TestUpdateRejectsNameHeldByAnotherRow(t *testing.T) {
 func TestUpdateMissingRowIsNotFound(t *testing.T) {
 	uc := NewUsecase(newFakeRepo(), nil)
 
-	_, err := uc.Update(context.Background(), 99, "runs_on", "")
+	_, err := uc.Update(context.Background(), 99, nameColor("runs_on", ""))
 	if !errors.Is(err, errs.ErrNotFound) {
 		t.Fatalf("error = %v, want errs.ErrNotFound", err)
 	}
@@ -298,7 +307,7 @@ func TestUpdateMissingRowIsNotFound(t *testing.T) {
 func TestUpdateRejectsZeroID(t *testing.T) {
 	uc := NewUsecase(newFakeRepo(), nil)
 
-	if _, err := uc.Update(context.Background(), 0, "runs_on", ""); !errors.Is(err, errs.ErrInvalid) {
+	if _, err := uc.Update(context.Background(), 0, nameColor("runs_on", "")); !errors.Is(err, errs.ErrInvalid) {
 		t.Fatalf("error = %v, want errs.ErrInvalid", err)
 	}
 }
@@ -346,10 +355,10 @@ func TestUnwiredRepoReportsNotWiredYet(t *testing.T) {
 	if _, err := uc.List(ctx); !errors.Is(err, errs.ErrNotWiredYet) {
 		t.Fatalf("List() error = %v, want errs.ErrNotWiredYet", err)
 	}
-	if _, err := uc.Create(ctx, "x", ""); !errors.Is(err, errs.ErrNotWiredYet) {
+	if _, err := uc.Create(ctx, nameColor("x", "")); !errors.Is(err, errs.ErrNotWiredYet) {
 		t.Fatalf("Create() error = %v, want errs.ErrNotWiredYet", err)
 	}
-	if _, err := uc.Update(ctx, 1, "x", ""); !errors.Is(err, errs.ErrNotWiredYet) {
+	if _, err := uc.Update(ctx, 1, nameColor("x", "")); !errors.Is(err, errs.ErrNotWiredYet) {
 		t.Fatalf("Update() error = %v, want errs.ErrNotWiredYet", err)
 	}
 	if err := uc.Delete(ctx, 1); !errors.Is(err, errs.ErrNotWiredYet) {
@@ -381,5 +390,140 @@ func TestIsHexColor(t *testing.T) {
 		if isHexColor(s) {
 			t.Errorf("isHexColor(%q) = true, want false", s)
 		}
+	}
+}
+
+func TestCreatePersistsAllEditableFields(t *testing.T) {
+	uc := NewUsecase(newFakeRepo(), nil)
+	sub := []string{"DEPENDS_ON", "CALLS"}
+
+	got, err := uc.Create(context.Background(), Fields{
+		Name:                ptr("CALLS"),
+		Color:               ptr("#123456"),
+		Category:            ptr(" dependency "),
+		Direction:           ptr(DirectionSrcToDst),
+		PropagatesDefault:   ptr(true),
+		WeightDefault:       ptr(0.8),
+		InverseOf:           ptr("CALLED_BY"),
+		Transitive:          ptr(true),
+		SubPropertyOf:       &sub,
+		DisplayNameZH:       ptr("调用"),
+		DisplayNameEN:       ptr("Calls"),
+		Description:         ptr("caller invokes callee"),
+		Deprecated:          ptr(true),
+		Replacement:         ptr("RUNS_ON"),
+		Revision:            ptr(int32(3)),
+		DisplayNameOverride: ptr("服务调用"),
+	})
+	if err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+	if got.Category != "dependency" || got.Direction != DirectionSrcToDst ||
+		!got.PropagatesDefault || got.WeightDefault != 0.8 ||
+		got.InverseOf != "CALLED_BY" || !got.Transitive ||
+		len(got.SubPropertyOf) != 2 || got.SubPropertyOf[1] != "CALLS" ||
+		got.DisplayNameZH != "调用" || got.DisplayNameEN != "Calls" ||
+		got.Description != "caller invokes callee" || !got.Deprecated ||
+		got.Replacement != "RUNS_ON" || got.Revision != 3 ||
+		got.DisplayNameOverride != "服务调用" {
+		t.Fatalf("Create() = %+v, want all editable fields persisted", got)
+	}
+	if !got.SemanticEdited {
+		t.Fatal("Create() did not mark the row as CMDB-edited")
+	}
+}
+
+func TestUpdatePatchesOnlySuppliedFields(t *testing.T) {
+	seed := newRT(1, "CALLS", "#1890ff")
+	seed.Category = "dependency"
+	seed.Direction = DirectionSrcToDst
+	seed.PropagatesDefault = true
+	seed.WeightDefault = 0.8
+	seed.InverseOf = "CALLED_BY"
+	seed.Transitive = true
+	seed.SubPropertyOf = citypemodel.StringList{"DEPENDS_ON"}
+	seed.DisplayNameZH = "调用"
+	seed.Description = "keep me"
+	seed.Revision = 3
+	uc := NewUsecase(newFakeRepo(seed), nil)
+
+	// Old-style caller: only name/color. Semantic fields must survive.
+	got, err := uc.Update(context.Background(), 1, nameColor("CALLS_V2", "#ff0000"))
+	if err != nil {
+		t.Fatalf("Update() error = %v", err)
+	}
+	if got.Name != "CALLS_V2" || got.Color != "#ff0000" ||
+		got.Category != "dependency" || got.Direction != DirectionSrcToDst ||
+		!got.PropagatesDefault || got.WeightDefault != 0.8 ||
+		got.InverseOf != "CALLED_BY" || !got.Transitive ||
+		got.DisplayNameZH != "调用" || got.Description != "keep me" || got.Revision != 3 {
+		t.Fatalf("partial update wiped fields: %+v", got)
+	}
+	if !got.SemanticEdited {
+		t.Fatal("Update() did not mark the row as CMDB-edited")
+	}
+
+	// Explicit zero values clear/overwrite.
+	empty := []string{}
+	cleared, err := uc.Update(context.Background(), 1, Fields{
+		Category: ptr(""), Direction: ptr(""), PropagatesDefault: ptr(false),
+		WeightDefault: ptr(0.0), InverseOf: ptr(""), Transitive: ptr(false),
+		SubPropertyOf: &empty, DisplayNameZH: ptr(""), DisplayNameEN: ptr(""),
+		Description: ptr(""), Deprecated: ptr(false), Replacement: ptr(""),
+		Revision: ptr(int32(0)), DisplayNameOverride: ptr(""),
+	})
+	if err != nil {
+		t.Fatalf("clear Update() error = %v", err)
+	}
+	if cleared.Category != "" || cleared.Direction != "" || cleared.PropagatesDefault ||
+		cleared.WeightDefault != 0 || cleared.InverseOf != "" || cleared.Transitive ||
+		len(cleared.SubPropertyOf) != 0 || cleared.DisplayNameZH != "" ||
+		cleared.DisplayNameEN != "" || cleared.Description != "" || cleared.Deprecated ||
+		cleared.Replacement != "" || cleared.Revision != 0 || cleared.DisplayNameOverride != "" {
+		t.Fatalf("explicit zero update did not clear fields: %+v", cleared)
+	}
+}
+
+func TestValidationRejectsBadSemanticFields(t *testing.T) {
+	cases := []struct {
+		name  string
+		field Fields
+		want  error
+	}{
+		{"direction", Fields{Name: ptr("ok"), Direction: ptr("sideways")}, ErrDirectionInvalid},
+		{"negative weight", Fields{Name: ptr("ok"), WeightDefault: ptr(-0.1)}, ErrWeightInvalid},
+		{"weight above one", Fields{Name: ptr("ok"), WeightDefault: ptr(1.1)}, ErrWeightInvalid},
+		{"category too long", Fields{Name: ptr("ok"), Category: ptr(strings.Repeat("中", 33))}, ErrCategoryTooLong},
+		{"inverse too long", Fields{Name: ptr("ok"), InverseOf: ptr(strings.Repeat("a", 65))}, ErrInverseOfTooLong},
+		{"zh name too long", Fields{Name: ptr("ok"), DisplayNameZH: ptr(strings.Repeat("中", 129))}, ErrDisplayNameZHLong},
+		{"en name too long", Fields{Name: ptr("ok"), DisplayNameEN: ptr(strings.Repeat("a", 129))}, ErrDisplayNameENLong},
+		{"description too long", Fields{Name: ptr("ok"), Description: ptr(strings.Repeat("a", 4097))}, ErrDescriptionTooLong},
+		{"replacement too long", Fields{Name: ptr("ok"), Replacement: ptr(strings.Repeat("a", 65))}, ErrReplacementTooLong},
+		{"revision negative", Fields{Name: ptr("ok"), Revision: ptr(int32(-1))}, ErrRevisionInvalid},
+		{"override too long", Fields{Name: ptr("ok"), DisplayNameOverride: ptr(strings.Repeat("a", 129))}, ErrDisplayNameOverrideTooLong},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			uc := NewUsecase(newFakeRepo(), nil)
+			if _, err := uc.Create(context.Background(), tc.field); !errors.Is(err, tc.want) {
+				t.Fatalf("Create() error = %v, want %v", err, tc.want)
+			}
+			if !errors.Is(tc.want, errs.ErrInvalid) {
+				t.Fatalf("sentinel %v must wrap errs.ErrInvalid for HTTP 400", tc.want)
+			}
+		})
+	}
+
+	uc := NewUsecase(newFakeRepo(), nil)
+	emptyItem := []string{"DEPENDS_ON", " "}
+	if _, err := uc.Create(context.Background(), Fields{Name: ptr("ok"), SubPropertyOf: &emptyItem}); !errors.Is(err, ErrSubPropertyOfInvalid) {
+		t.Fatalf("empty sub_property_of entry error = %v, want ErrSubPropertyOfInvalid", err)
+	}
+	many := make([]string, MaxSubPropertyOfItems+1)
+	for i := range many {
+		many[i] = "X"
+	}
+	if _, err := uc.Create(context.Background(), Fields{Name: ptr("ok"), SubPropertyOf: &many}); !errors.Is(err, ErrSubPropertyOfTooLong) {
+		t.Fatalf("too many sub_property_of entries error = %v, want ErrSubPropertyOfTooLong", err)
 	}
 }

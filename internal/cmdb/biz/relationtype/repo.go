@@ -28,7 +28,7 @@ type Repo interface {
 	// Create inserts a relation type.
 	Create(ctx context.Context, rt *citypemodel.RelationType) error
 
-	// Update writes name and colour of an existing row.
+	// Update writes every editable field of an existing row.
 	Update(ctx context.Context, rt *citypemodel.RelationType) error
 
 	// SoftDelete marks a relation type deleted.

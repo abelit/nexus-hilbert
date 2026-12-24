@@ -22,19 +22,20 @@ import (
 // "runs on / belongs to / connects to" vocabulary shared by model-level
 // relations and CI instance relations.
 //
-// THE SEMANTIC FIELDS BELOW ARE A READ-ONLY MIRROR of nexus-topocortex's
-// RelationTypeInfo. They are written by the ontology sync, never by CMDB's
-// create/update use case: the repository's Update selects only name and colour,
-// and a CMDB administrator's semantic edit is a proposal to topocortex. Keeping
-// the mirror in the row lets the CMDB UI and the AI tools answer "what does this
-// edge mean?" without a second HTTP call.
+// THE SEMANTIC FIELDS BELOW ORIGINATED AS A MIRROR of nexus-topocortex's
+// RelationTypeInfo and are now editable in CMDB: CMDB is the authoritative
+// store for them. The ontology sync may still seed rows, but a row created or
+// edited through CMDB's relation-type endpoints sets SemanticEdited and is
+// never overwritten by boot-time backfills. Keeping the semantics in the row
+// lets the CMDB UI and the AI tools answer "what does this edge mean?" without
+// a second HTTP call.
 type RelationType struct {
 	cmdbmodel.Base
 
 	Name  string `gorm:"column:name;size:64;not null;index:idx_c_relation_types_name"`
 	Color string `gorm:"column:color;size:7;not null;default:'#1890ff'"`
 
-	// Semantic mirror, owned by nexus-topocortex.
+	// Semantic fields, authoritative in CMDB.
 	Category          string       `gorm:"column:category;size:32;not null;default:''"`
 	Direction         string       `gorm:"column:direction;size:16;not null;default:''"`
 	PropagatesDefault bool         `gorm:"column:propagates_default;not null;default:false"`
@@ -50,8 +51,13 @@ type RelationType struct {
 	Revision          cmdbmodel.ID `gorm:"column:revision;not null;default:0"`
 
 	// DisplayNameOverride is CMDB-local presentation only. It must never change
-	// the semantic name or be written back to topocortex.
+	// the semantic name.
 	DisplayNameOverride string `gorm:"column:display_name_override;size:128;not null;default:''"`
+
+	// SemanticEdited marks a row created or edited through CMDB's relation-type
+	// admin endpoints. Boot-time backfills skip it, so an operator clearing a
+	// field is not silently overwritten on the next restart.
+	SemanticEdited bool `gorm:"column:semantic_edited;not null;default:false"`
 }
 
 func (RelationType) TableName() string { return "c_relation_types" }

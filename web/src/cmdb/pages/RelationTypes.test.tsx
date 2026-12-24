@@ -154,7 +154,13 @@ describe('writes', () => {
     await waitFor(() => expect(posted).toHaveLength(1));
     // THE NAME IS TRIMMED before it is sent, so a stray space does not become a
     // different dictionary entry.
-    expect(posted[0]).toEqual({ name: 'contains', color: '' });
+    expect(posted[0]).toEqual({
+      name: 'contains', color: '', category: '', direction: '',
+      propagates_default: false, weight_default: 1, inverse_of: '',
+      transitive: false, sub_property_of: [], display_name_zh: '',
+      display_name_en: '', description: '', deprecated: false,
+      replacement: '', revision: 0, display_name_override: '',
+    });
     expect(await screen.findByText('已创建')).toBeInTheDocument();
   });
 
@@ -212,6 +218,78 @@ describe('writes', () => {
 
     expect(await screen.findByLabelText('名称')).toHaveValue('depends_on');
     expect(screen.getByLabelText('颜色')).toHaveValue('#6366f1');
+    expect(screen.getByLabelText('语义分类')).toHaveValue('dependency');
+    expect(screen.getByRole('combobox', { name: '方向' })).toHaveTextContent('目标→源');
+    expect(screen.getByLabelText('传播权重')).toHaveValue(0.8);
+    expect(screen.getByLabelText('中文显示名')).toHaveValue('依赖');
+  });
+
+  it('edits every semantic field and sends the full payload', async () => {
+    const user = userEvent.setup();
+    const updated: unknown[] = [];
+    server.use(
+      http.get('/api/v1/cmdb/relation-types', () => HttpResponse.json({ items: rows, total: rows.length })),
+      http.put('/api/v1/cmdb/relation-types/:id', async ({ request }) => {
+        updated.push(await request.json());
+        return HttpResponse.json(rows[3]);
+      }),
+    );
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: '关系类型 CONTAINS 的更多操作' }));
+    await user.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: '编辑' }));
+
+    expect(await screen.findByLabelText('反向关系')).toHaveValue('PART_OF');
+    expect(screen.getByLabelText('说明')).toHaveValue('');
+
+    await user.clear(screen.getByLabelText('语义分类'));
+    await user.type(screen.getByLabelText('语义分类'), 'dependency');
+    await user.click(screen.getByRole('combobox', { name: '方向' }));
+    await user.click(await screen.findByRole('option', { name: '双向' }));
+    await user.clear(screen.getByLabelText('反向关系'));
+    await user.type(screen.getByLabelText('反向关系'), 'CONTAINED_BY');
+    await user.clear(screen.getByLabelText('传播权重'));
+    await user.type(screen.getByLabelText('传播权重'), '0.6');
+    await user.click(screen.getByRole('checkbox', { name: '默认传播故障' }));
+    await user.type(screen.getByLabelText('子属性'), 'DEPENDS_ON, CALLS');
+    await user.type(screen.getByLabelText('英文显示名'), 'Contains');
+    await user.type(screen.getByLabelText('列表显示名'), '包含关系');
+    await user.type(screen.getByLabelText('说明'), 'whole contains part');
+    await user.type(screen.getByLabelText('替代关系'), 'PART_OF');
+    await user.click(screen.getByRole('checkbox', { name: '已弃用' }));
+    await user.click(screen.getByRole('button', { name: '保存' }));
+
+    await waitFor(() => expect(updated).toHaveLength(1));
+    expect(updated[0]).toEqual({
+      name: 'CONTAINS', color: '#0ea5e9', category: 'dependency',
+      direction: 'bidirectional', propagates_default: true, weight_default: 0.6,
+      inverse_of: 'CONTAINED_BY', transitive: true,
+      sub_property_of: ['DEPENDS_ON', 'CALLS'], display_name_zh: '包含',
+      display_name_en: 'Contains', description: 'whole contains part',
+      deprecated: true, replacement: 'PART_OF', revision: 0,
+      display_name_override: '包含关系',
+    });
+  });
+
+  it('rejects an out-of-range weight before sending it', async () => {
+    const user = userEvent.setup();
+    const posted: unknown[] = [];
+    server.use(
+      http.get('/api/v1/cmdb/relation-types', () => HttpResponse.json({ items: rows, total: rows.length })),
+      http.post('/api/v1/cmdb/relation-types', async ({ request }) => {
+        posted.push(await request.json());
+        return HttpResponse.json({ id: 9, name: 'x', color: '' }, { status: 201 });
+      }),
+    );
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: /新建/ }));
+    await user.type(screen.getByLabelText('名称'), 'x');
+    await user.type(screen.getByLabelText('传播权重'), '1.5');
+    await user.click(screen.getByRole('button', { name: '保存' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('0–1');
+    expect(posted).toHaveLength(0);
   });
 
   it('opens a prefilled create form from an AI suggestion', async () => {

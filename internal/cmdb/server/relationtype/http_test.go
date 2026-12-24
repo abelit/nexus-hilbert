@@ -402,7 +402,9 @@ func TestCreateValidationIsBadRequest(t *testing.T) {
 		{"missing name", `{}`},
 		{"empty name", `{"name":""}`},
 		{"name too long", `{"name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}`},
-		{"semantic field is read-only", `{"name":"CALLS","category":"dependency"}`},
+		{"bad direction", `{"name":"ok","direction":"sideways"}`},
+		{"weight above one", `{"name":"ok","weight_default":1.1}`},
+		{"negative weight", `{"name":"ok","weight_default":-0.1}`},
 		{"bad colour", `{"name":"ok","color":"#gggggg"}`},
 		{"unknown field", `{"name":"ok","nope":1}`},
 		{"malformed json", `{"name":`},
@@ -538,5 +540,111 @@ func TestErrCodeAlwaysReturnsASlug(t *testing.T) {
 		if got := errCode(err); got == "" {
 			t.Errorf("errCode(%v) = empty, want a slug", err)
 		}
+	}
+}
+
+func TestCreateAcceptsSemanticFields(t *testing.T) {
+	router := newRouter(t, newStubRepo(), "admin", false)
+
+	body := `{"name":"CALLS","color":"#123456","category":"dependency","direction":"src_to_dst",
+		"propagates_default":true,"weight_default":0.8,"inverse_of":"CALLED_BY","transitive":true,
+		"sub_property_of":["DEPENDS_ON","CALLS"],"display_name_zh":"调用","display_name_en":"Calls",
+		"description":"caller invokes callee","deprecated":true,"replacement":"RUNS_ON",
+		"revision":3,"display_name_override":"服务调用"}`
+	rec := do(t, router, http.MethodPost, "/v1/cmdb/relation-types", body)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("status = %d, want 201 (body %s)", rec.Code, rec.Body.String())
+	}
+	var got relationTypeDTO
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Category != "dependency" || got.Direction != "src_to_dst" ||
+		!got.PropagatesDefault || got.WeightDefault != 0.8 ||
+		got.InverseOf != "CALLED_BY" || !got.Transitive ||
+		len(got.SubPropertyOf) != 2 || got.SubPropertyOf[0] != "DEPENDS_ON" ||
+		got.DisplayNameZH != "调用" || got.DisplayNameEN != "Calls" ||
+		got.Description != "caller invokes callee" || !got.Deprecated ||
+		got.Replacement != "RUNS_ON" || got.Revision != 3 ||
+		got.DisplayNameOverride != "服务调用" {
+		t.Fatalf("response = %+v, want all semantic fields echoed", got)
+	}
+}
+
+// A PUT that only carries name/colour must leave the semantic fields alone;
+// explicit zero values in a full-form PUT must clear them.
+func TestUpdatePatchesSemanticFields(t *testing.T) {
+	repo := newStubRepo()
+	seed := row(5, "CALLS", "#1890ff")
+	seed.Category = "dependency"
+	seed.Direction = "src_to_dst"
+	seed.PropagatesDefault = true
+	seed.WeightDefault = 0.8
+	seed.InverseOf = "CALLED_BY"
+	seed.Transitive = true
+	seed.SubPropertyOf = citypemodel.StringList{"DEPENDS_ON"}
+	seed.DisplayNameZH = "调用"
+	seed.Description = "keep me"
+	seed.Revision = 3
+	repo.rows = []citypemodel.RelationType{seed}
+	repo.byName["CALLS"] = seed
+	repo.nextID = 6
+	router := newRouter(t, repo, "admin", false)
+
+	rec := do(t, router, http.MethodPut, "/v1/cmdb/relation-types/5", `{"name":"CALLS_V2","color":"#ff0000"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200 (body %s)", rec.Code, rec.Body.String())
+	}
+	var got relationTypeDTO
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Name != "CALLS_V2" || got.Color != "#ff0000" ||
+		got.Category != "dependency" || got.Direction != "src_to_dst" ||
+		!got.PropagatesDefault || got.WeightDefault != 0.8 ||
+		got.InverseOf != "CALLED_BY" || !got.Transitive ||
+		got.DisplayNameZH != "调用" || got.Description != "keep me" || got.Revision != 3 {
+		t.Fatalf("partial PUT wiped semantic fields: %+v", got)
+	}
+
+	clearBody := `{"name":"CALLS_V2","color":"#ff0000","category":"","direction":"",
+		"propagates_default":false,"weight_default":0,"inverse_of":"","transitive":false,
+		"sub_property_of":[],"display_name_zh":"","display_name_en":"","description":"",
+		"deprecated":false,"replacement":"","revision":0,"display_name_override":""}`
+	rec = do(t, router, http.MethodPut, "/v1/cmdb/relation-types/5", clearBody)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("clear status = %d, want 200 (body %s)", rec.Code, rec.Body.String())
+	}
+	got = relationTypeDTO{}
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Category != "" || got.Direction != "" || got.PropagatesDefault ||
+		got.WeightDefault != 0 || got.InverseOf != "" || got.Transitive ||
+		len(got.SubPropertyOf) != 0 || got.DisplayNameZH != "" ||
+		got.Description != "" || got.Revision != 0 {
+		t.Fatalf("clear PUT did not clear fields: %+v", got)
+	}
+}
+
+func TestUpdateValidationIsBadRequest(t *testing.T) {
+	cases := []struct{ name, body string }{
+		{"bad direction", `{"direction":"sideways"}`},
+		{"weight above one", `{"weight_default":1.1}`},
+		{"negative revision", `{"revision":-1}`},
+		{"bad colour", `{"color":"#gggggg"}`},
+		{"unknown field", `{"nope":1}`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := newStubRepo()
+			repo.rows = []citypemodel.RelationType{row(5, "runs_on", "#1890ff")}
+			repo.byName["runs_on"] = repo.rows[0]
+			router := newRouter(t, repo, "admin", false)
+			rec := do(t, router, http.MethodPut, "/v1/cmdb/relation-types/5", tc.body)
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want 400 (body %s)", rec.Code, rec.Body.String())
+			}
+		})
 	}
 }

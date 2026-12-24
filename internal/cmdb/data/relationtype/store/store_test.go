@@ -188,10 +188,9 @@ func TestUpdateWritesNameAndColour(t *testing.T) {
 	}
 }
 
-// The semantic mirror is owned by nexus-topocortex. A CMDB update must change
-// only the local name/colour, even if the caller loaded a row, mutated a
-// semantic field in memory, and wrote it back.
-func TestUpdateDoesNotWriteSemanticMirror(t *testing.T) {
+// CMDB is authoritative for the semantic fields: Update writes every editable
+// column, including clearing values back to zero.
+func TestUpdateWritesAllEditableFields(t *testing.T) {
 	repo, _ := newTestRepo(t)
 	ctx := context.Background()
 
@@ -209,7 +208,19 @@ func TestUpdateDoesNotWriteSemanticMirror(t *testing.T) {
 	rt.Color = "#ff0000"
 	rt.Category = "association"
 	rt.Direction = "bidirectional"
+	rt.PropagatesDefault = false
 	rt.WeightDefault = 0.1
+	rt.InverseOf = "CALLED_BY"
+	rt.Transitive = true
+	rt.SubPropertyOf = citypemodel.StringList{"DEPENDS_ON", "CALLS"}
+	rt.DisplayNameZH = "调用2"
+	rt.DisplayNameEN = "Calls v2"
+	rt.Description = "updated"
+	rt.Deprecated = true
+	rt.Replacement = "RUNS_ON"
+	rt.Revision = 4
+	rt.DisplayNameOverride = "服务调用"
+	rt.SemanticEdited = true
 	if err := repo.Update(ctx, rt); err != nil {
 		t.Fatalf("Update() error = %v", err)
 	}
@@ -218,12 +229,46 @@ func TestUpdateDoesNotWriteSemanticMirror(t *testing.T) {
 	if err != nil || got == nil {
 		t.Fatalf("Get() = %+v, %v", got, err)
 	}
-	if got.Name != "CALLS_V2" || got.Color != "#ff0000" {
-		t.Fatalf("local fields = %+v, want the updated name and colour", got)
+	if got.Name != "CALLS_V2" || got.Color != "#ff0000" ||
+		got.Category != "association" || got.Direction != "bidirectional" ||
+		got.PropagatesDefault || got.WeightDefault != 0.1 ||
+		got.InverseOf != "CALLED_BY" || !got.Transitive ||
+		len(got.SubPropertyOf) != 2 || got.SubPropertyOf[1] != "CALLS" ||
+		got.DisplayNameZH != "调用2" || got.DisplayNameEN != "Calls v2" ||
+		got.Description != "updated" || !got.Deprecated ||
+		got.Replacement != "RUNS_ON" || got.Revision != 4 ||
+		got.DisplayNameOverride != "服务调用" || !got.SemanticEdited {
+		t.Fatalf("row = %+v, want every editable field written", got)
 	}
-	if got.Category != "dependency" || got.Direction != "src_to_dst" ||
-		!got.PropagatesDefault || got.WeightDefault != 0.8 || got.Revision != 3 {
-		t.Fatalf("semantic mirror was overwritten by a local update: %+v", got)
+
+	// Explicit zeros must overwrite too.
+	rt.Category = ""
+	rt.Direction = ""
+	rt.PropagatesDefault = false
+	rt.WeightDefault = 0
+	rt.InverseOf = ""
+	rt.Transitive = false
+	rt.SubPropertyOf = citypemodel.StringList{}
+	rt.DisplayNameZH = ""
+	rt.DisplayNameEN = ""
+	rt.Description = ""
+	rt.Deprecated = false
+	rt.Replacement = ""
+	rt.Revision = 0
+	rt.DisplayNameOverride = ""
+	if err := repo.Update(ctx, rt); err != nil {
+		t.Fatalf("clear Update() error = %v", err)
+	}
+	got, err = repo.Get(ctx, rt.ID)
+	if err != nil || got == nil {
+		t.Fatalf("Get() = %+v, %v", got, err)
+	}
+	if got.Category != "" || got.Direction != "" || got.PropagatesDefault ||
+		got.WeightDefault != 0 || got.InverseOf != "" || got.Transitive ||
+		len(got.SubPropertyOf) != 0 || got.DisplayNameZH != "" ||
+		got.DisplayNameEN != "" || got.Description != "" || got.Deprecated ||
+		got.Replacement != "" || got.Revision != 0 || got.DisplayNameOverride != "" {
+		t.Fatalf("cleared row = %+v, want zeros persisted", got)
 	}
 }
 
@@ -277,4 +322,23 @@ func testDSN(t *testing.T) string {
 	t.Helper()
 	name := strings.NewReplacer("/", "_", " ", "_", "?", "_", "#", "_").Replace(t.Name())
 	return "file:cmdb-" + name + "?mode=memory&cache=shared"
+}
+
+// GORM substitutes the column default (1) for a zero weight on insert, so the
+// store writes an explicit 0 back after creating the row.
+func TestCreatePersistsExplicitZeroWeight(t *testing.T) {
+	repo, _ := newTestRepo(t)
+	ctx := context.Background()
+
+	rt := &citypemodel.RelationType{Name: "contain", WeightDefault: 0, SemanticEdited: true}
+	if err := repo.Create(ctx, rt); err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+	got, err := repo.Get(ctx, rt.ID)
+	if err != nil || got == nil {
+		t.Fatalf("Get() = %+v, %v", got, err)
+	}
+	if got.WeightDefault != 0 || !got.SemanticEdited {
+		t.Fatalf("row = %+v, want explicit weight 0 preserved", got)
+	}
 }

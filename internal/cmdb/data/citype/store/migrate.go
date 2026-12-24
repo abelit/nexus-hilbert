@@ -90,15 +90,17 @@ func backfillInverseRelationTypes(db *gorm.DB) error {
 		{"manage", "OWNED_BY"},
 	}
 	for _, seed := range inverses {
+		// semantic_edited rows are CMDB-authored or operator-edited; an
+		// operator clearing inverse_of must not be refilled on restart.
 		if err := db.Model(&citypemodel.RelationType{}).
-			Where("name = ? AND inverse_of = '' AND revision >= 1", seed.name).
+			Where("name = ? AND inverse_of = '' AND revision >= 1 AND semantic_edited = ?", seed.name, false).
 			Update("inverse_of", seed.inverse).Error; err != nil {
 			return fmt.Errorf("cmdb citype: backfill inverse for %q: %w", seed.name, err)
 		}
 		// Bump the revision only forward; a later ontology sync may already
 		// have a higher revision.
 		if err := db.Model(&citypemodel.RelationType{}).
-			Where("name = ? AND inverse_of = ? AND revision < 2", seed.name, seed.inverse).
+			Where("name = ? AND inverse_of = ? AND revision < 2 AND semantic_edited = ?", seed.name, seed.inverse, false).
 			Update("revision", 2).Error; err != nil {
 			return fmt.Errorf("cmdb citype: bump revision for %q: %w", seed.name, err)
 		}
@@ -111,8 +113,10 @@ func backfillInverseRelationTypes(db *gorm.DB) error {
 // THIS IS A BACKFILL, NOT A SEED. It runs inside Migrate because the semantics
 // columns are new and every existing row predates them; unlike seeding business
 // rows, filling a column that has no value yet is a migration. It only touches
-// rows whose category is empty AND whose revision is zero, so an operator edit
-// or a later topocortex sync is never overwritten.
+// rows whose category is empty, whose revision is zero and which were never
+// written through CMDB (semantic_edited = false), so an operator edit is never
+// overwritten. Clearing a field in the console sets semantic_edited and keeps
+// the cleared value on the next restart.
 func backfillRelationTypeSemantics(db *gorm.DB) error {
 	type seed struct {
 		name, category, direction, displayZH, displayEN, description, replacement string
@@ -144,7 +148,7 @@ func backfillRelationTypeSemantics(db *gorm.DB) error {
 			"revision":           1,
 		}
 		if err := db.Model(&citypemodel.RelationType{}).
-			Where("name = ? AND category = '' AND revision = 0", s.name).
+			Where("name = ? AND category = '' AND revision = 0 AND semantic_edited = ?", s.name, false).
 			Updates(updates).Error; err != nil {
 			return fmt.Errorf("cmdb citype: backfill relation type %q: %w", s.name, err)
 		}

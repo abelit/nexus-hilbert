@@ -68,13 +68,25 @@ func (r *Repo) Create(ctx context.Context, rt *citypemodel.RelationType) error {
 	if rt == nil {
 		return fmt.Errorf("cmdb relation type: create: nil row")
 	}
+	// Capture before Create: GORM fills the struct field with the column
+	// default (1) when the value is zero, so the zero must be detected first.
+	explicitZeroWeight := rt.WeightDefault == 0
 	if err := r.db.WithContext(ctx).Create(rt).Error; err != nil {
 		return fmt.Errorf("cmdb relation type: create %q: %w", rt.Name, err)
+	}
+	// GORM substitutes the column default (1) for a zero WeightDefault, so an
+	// explicit 0 has to be written back.
+	if explicitZeroWeight {
+		if err := r.db.WithContext(ctx).Model(&citypemodel.RelationType{}).
+			Where("id = ?", rt.ID).Update("weight_default", 0).Error; err != nil {
+			return fmt.Errorf("cmdb relation type: create %q: set weight: %w", rt.Name, err)
+		}
+		rt.WeightDefault = 0
 	}
 	return nil
 }
 
-// Update writes the mutable fields of an existing relation type.
+// Update writes the editable fields of an existing relation type.
 //
 // It selects the columns explicitly rather than saving a whole row, so an
 // unrelated field loaded by the caller cannot be written back by accident.
@@ -84,7 +96,13 @@ func (r *Repo) Update(ctx context.Context, rt *citypemodel.RelationType) error {
 	}
 	res := r.db.WithContext(ctx).Model(&citypemodel.RelationType{}).
 		Where("id = ?", rt.ID).
-		Updates(map[string]any{"name": rt.Name, "color": rt.Color})
+		Select(
+			"name", "color", "category", "direction", "propagates_default",
+			"weight_default", "inverse_of", "transitive", "sub_property_of",
+			"display_name_zh", "display_name_en", "description", "deprecated",
+			"replacement", "revision", "display_name_override", "semantic_edited",
+		).
+		Updates(rt)
 	if res.Error != nil {
 		return fmt.Errorf("cmdb relation type: update %d: %w", rt.ID, res.Error)
 	}
