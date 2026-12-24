@@ -356,36 +356,53 @@ func classifyVirtualPlatformSource(db *gorm.DB, source hostMappingSource) hostMa
 	providerAttr := hostMappingAttrID(db, ct.ID, "platform_provider")
 	nameAttr := hostMappingAttrID(db, ct.ID, "name")
 	aliasAttr := hostMappingAttrID(db, ct.ID, "alias")
-	var rows []cimodel.CI
-	if err := db.Where("type_id = ?", ct.ID).Order("id").Find(&rows).Error; err != nil {
+	attrIDs := make([]model.ID, 0, 3)
+	for _, id := range []model.ID{providerAttr, nameAttr, aliasAttr} {
+		if id > 0 {
+			attrIDs = append(attrIDs, id)
+		}
+	}
+	if len(attrIDs) == 0 {
 		return source
+	}
+	var cis []cimodel.CI
+	if err := db.Where("type_id = ?", ct.ID).Order("id").Find(&cis).Error; err != nil || len(cis) == 0 {
+		return source
+	}
+	ciIDs := make([]model.ID, 0, len(cis))
+	for _, ci := range cis {
+		ciIDs = append(ciIDs, ci.ID)
+	}
+	type textRow struct {
+		CIID   model.ID
+		AttrID model.ID
+		Value  string
+	}
+	var rows []textRow
+	if err := db.Table("c_value_index_texts").
+		Select("ci_id, attr_id, value").
+		Where("ci_id IN ? AND attr_id IN ? AND delete_marker = 0", ciIDs, attrIDs).
+		Find(&rows).Error; err != nil {
+		return source
+	}
+	byCI := make(map[model.ID]map[model.ID]string, len(cis))
+	for _, row := range rows {
+		if byCI[row.CIID] == nil {
+			byCI[row.CIID] = map[model.ID]string{}
+		}
+		byCI[row.CIID][row.AttrID] = row.Value
 	}
 	platformType := ""
 	evidence := ""
-	for _, ci := range rows {
-		var values []cibiz.ValueRow
-		for _, attrID := range []model.ID{providerAttr, nameAttr, aliasAttr} {
-			if attrID == 0 {
-				continue
-			}
-			var found []cibiz.ValueRow
-			if err := db.Table("c_value_index_texts").
-				Select("ci_id, attr_id, value AS text").
-				Where("ci_id = ? AND attr_id = ? AND delete_marker = 0", ci.ID, attrID).
-				Limit(1).Scan(&found).Error; err != nil {
-				return source
-			}
-			values = append(values, found...)
-		}
-		provider := hostMappingValue(values, providerAttr)
-		name := hostMappingValue(values, nameAttr)
-		alias := hostMappingValue(values, aliasAttr)
-		pt, ev, ok := classifyVirtualPlatform(provider, name, alias)
+	for _, ci := range cis {
+		values := byCI[ci.ID]
+		pt, ev, ok := classifyVirtualPlatform(
+			values[providerAttr], values[nameAttr], values[aliasAttr],
+		)
 		if !ok {
 			continue
 		}
 		if platformType != "" && platformType != pt {
-			// Mixed provider shapes in one model need human review.
 			return source
 		}
 		platformType, evidence = pt, ev
