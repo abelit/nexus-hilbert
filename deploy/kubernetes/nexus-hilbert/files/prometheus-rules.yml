@@ -146,3 +146,50 @@ groups:
           summary: "CMDB automatic quality snapshot writes failing"
           description: "Relevant only when NEXUS_HILBERT_CMDB_QUALITY_SNAPSHOT_INTERVAL is enabled. Check c_quality_snapshots writes, database capacity and CMDB logs."
           runbook_url: https://github.com/abelit/nexus-hilbert/blob/main/docs/runbooks/cmdb-data-quality.md
+
+  - name: nexus-hilbert-cmdb-acl
+    interval: 30s
+    rules:
+      - alert: NexusHilbertCMDBAccessAuditWriteErrors
+        expr: increase(nexus_hilbert_cmdb_audit_write_errors_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+          source: self
+        annotations:
+          summary: "CMDB access-audit writes are failing"
+          description: "Sensitive access/export/policy-change auditing failed to persist. Sensitive operations fail closed; check c_access_audits writes, database availability and CMDB logs. See the CMDB access-control runbook."
+          runbook_url: https://github.com/abelit/nexus-hilbert/blob/main/docs/runbooks/cmdb-access-control.md
+
+      - alert: NexusHilbertCMDBACLDenySpike
+        expr: sum by (action) (rate(nexus_hilbert_cmdb_acl_decisions_total{mode="enforce",result="deny"}[5m])) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+          source: self
+        annotations:
+          summary: "CMDB ACL denials elevated for 10m"
+          description: "A sustained increase in enforce-mode deny decisions was observed. Inspect c_access_audits, ACL policies and client role/scope changes; confirm whether this is a misconfiguration or a probing attempt."
+          runbook_url: https://github.com/abelit/nexus-hilbert/blob/main/docs/runbooks/cmdb-access-control.md
+
+      - alert: NexusHilbertCMDBACLShadowWouldDeny
+        expr: sum by (action) (rate(nexus_hilbert_cmdb_acl_decisions_total{mode="shadow",result="deny"}[15m])) > 0
+        for: 15m
+        labels:
+          severity: warning
+          source: self
+        annotations:
+          summary: "CMDB ACL shadow mode is recording would-deny decisions"
+          description: "Shadow mode is collecting requests that enforce mode would reject. Review shadow logs and audit rows, add explicit allow/deny policies or migrate roles before switching to enforce."
+          runbook_url: https://github.com/abelit/nexus-hilbert/blob/main/docs/runbooks/cmdb-access-control.md
+
+      - alert: NexusHilbertCMDBACLPolicyVersionChanged
+        expr: changes(nexus_hilbert_cmdb_acl_policy_version[15m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          source: self
+        annotations:
+          summary: "CMDB ACL policy version changed"
+          description: "An ACL policy was created, updated or deleted (or another tenant advanced the shared version marker). Confirm the change was intentional and review policy_change audit rows."
+          runbook_url: https://github.com/abelit/nexus-hilbert/blob/main/docs/runbooks/cmdb-access-control.md
