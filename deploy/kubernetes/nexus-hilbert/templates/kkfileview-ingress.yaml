@@ -1,0 +1,35 @@
+{{- if and .Values.kkfileview.enabled .Values.kkfileview.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "nexus-hilbert.componentName" (dict "root" . "component" "kkfileview") }}
+  namespace: {{ include "nexus-hilbert.namespace" . }}
+  labels:
+    {{- include "nexus-hilbert.labels" . | nindent 4 }}
+    app.kubernetes.io/component: kkfileview
+  {{- with .Values.kkfileview.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- if .Values.kkfileview.ingress.className }}
+  ingressClassName: {{ .Values.kkfileview.ingress.className }}
+  {{- end }}
+  {{- with .Values.kkfileview.ingress.tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.kkfileview.ingress.host | quote }}
+      http:
+        paths:
+          - path: /file-preview
+            pathType: Prefix
+            backend:
+              # Preview traffic goes through the web nginx so it keeps the
+              # viewer.mjs encoding fix and the same-origin asset paths.
+              service:
+                name: {{ include "nexus-hilbert.componentName" (dict "root" . "component" "web") }}
+                port:
+                  number: {{ .Values.web.service.port }}
+{{- end }}

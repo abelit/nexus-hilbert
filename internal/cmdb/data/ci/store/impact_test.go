@@ -61,3 +61,34 @@ func TestImpactEdgesReturnsPropagationSemantics(t *testing.T) {
 		t.Fatalf("edge = %+v", e)
 	}
 }
+
+func TestImpactDeploymentGroupIsContextOnly(t *testing.T) {
+	repo, db := newRelationRepo(t, nil)
+	if err := db.AutoMigrate(&citypemodel.CIType{}); err != nil {
+		t.Fatal(err)
+	}
+	for i, name := range []string{"application_service", "deployment_group", "platform"} {
+		row := citypemodel.CIType{Name: name, Alias: name, Enabled: true}
+		row.ID = model.ID(701 + i)
+		if err := db.Create(&row).Error; err != nil {
+			t.Fatal(err)
+		}
+		if err := db.Model(&cimodel.CI{}).Where("id = ?", isolatedA+model.ID(i)).Update("type_id", row.ID).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	rt := citypemodel.RelationType{Name: "DEPLOYED_TO", PropagatesDefault: true, WeightDefault: 0.7}
+	rt.ID = 70
+	if err := db.Create(&rt).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []model.ID{isolatedB, isolatedC} {
+		if err := db.Create(&cimodel.Relation{FirstCIID: isolatedA, SecondCIID: id, RelationTypeID: rt.ID}).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := repo.ImpactEdges(context.Background(), []model.ID{isolatedA})
+	if err != nil || len(got) != 2 || *got[0].Propagates || *got[0].Weight != 0 || !*got[1].Propagates {
+		t.Fatalf("deployment impact: %+v, %v", got, err)
+	}
+}

@@ -1,0 +1,141 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nexus-hilbert-kkfileview
+  namespace: cgzair-aiops
+  labels:
+    app.kubernetes.io/name: nexus-hilbert
+    app.kubernetes.io/instance: nexus-hilbert
+    app.kubernetes.io/version: "dev"
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/component: kkfileview
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nexus-hilbert
+      app.kubernetes.io/instance: nexus-hilbert
+      app.kubernetes.io/component: kkfileview
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nexus-hilbert
+        app.kubernetes.io/instance: nexus-hilbert
+        app.kubernetes.io/component: kkfileview
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: kkfileview
+          image: "harbor.aiops.cgzair.com/aiopsnexusnova/kkfileview:5.1.0"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8012
+              protocol: TCP
+          env:
+            - name: TZ
+              value: Asia/Shanghai
+            # Same-origin preview: nginx proxies /file-preview/ to this service
+            # and kkFileView builds its browser asset URLs under that prefix.
+            - name: KK_CONTEXT_PATH
+              value: /file-preview
+            - name: KK_BASE_URL
+              value: /file-preview
+            - name: KK_WATERMARK_TXT
+              value: "Nexus Hilbert"
+            - name: TRUST_HOST_ENABLE
+              value: "false"
+            - name: KK_TRUST_HOST
+              value: "*"
+            - name: LOGGING_LEVEL_ROOT
+              value: INFO
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 6
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 24
+          resources:
+            limits:
+              cpu: "2"
+              memory: 2Gi
+            requests:
+              cpu: 100m
+              memory: 512Mi
+          # The upstream image runs as root (Java/LibreOffice work files under
+          # /opt/kkFileView-*); keep privilege escalation disabled.
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nexus-hilbert-kkfileview
+  namespace: cgzair-aiops
+  labels:
+    app.kubernetes.io/name: nexus-hilbert
+    app.kubernetes.io/instance: nexus-hilbert
+    app.kubernetes.io/version: "dev"
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/component: kkfileview
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: nexus-hilbert
+    app.kubernetes.io/instance: nexus-hilbert
+    app.kubernetes.io/component: kkfileview
+  ports:
+    - name: http
+      port: 8012
+      targetPort: http
+      protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: nexus-hilbert-kkfileview
+  namespace: cgzair-aiops
+  labels:
+    app.kubernetes.io/name: nexus-hilbert
+    app.kubernetes.io/instance: nexus-hilbert
+    app.kubernetes.io/version: "dev"
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/component: kkfileview
+  annotations:
+    nginx.org/client-max-body-size: 100m
+    nginx.org/proxy-connect-timeout: 30s
+    nginx.org/proxy-read-timeout: 600s
+    nginx.org/proxy-send-timeout: 600s
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - nxpreview.aiops.cgzair.com
+      # 共享通配符证书 Secret（*.aiops.cgzair.com）
+      secretName: aiops-wildcard-tls
+  rules:
+    - host: "nxpreview.aiops.cgzair.com"
+      http:
+        paths:
+          - path: /file-preview
+            pathType: Prefix
+            backend:
+              # Preview traffic goes through the web nginx so it keeps the
+              # viewer.mjs encoding fix and the same-origin asset paths.
+              service:
+                name: nexus-hilbert-web
+                port:
+                  number: 80

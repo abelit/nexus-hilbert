@@ -1,0 +1,20 @@
+{{- if .Values.kkfileview.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "nexus-hilbert.componentName" (dict "root" . "component" "kkfileview") }}
+  namespace: {{ include "nexus-hilbert.namespace" . }}
+  labels:
+    {{- include "nexus-hilbert.labels" . | nindent 4 }}
+    app.kubernetes.io/component: kkfileview
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "nexus-hilbert.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: kkfileview
+  ports:
+    - name: http
+      port: 8012
+      targetPort: http
+      protocol: TCP
+{{- end }}

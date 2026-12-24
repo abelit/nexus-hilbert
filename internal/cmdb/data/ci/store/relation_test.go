@@ -875,3 +875,31 @@ func TestNeighbourListings(t *testing.T) {
 		t.Fatalf("parents = %+v, want instance 2", parents)
 	}
 }
+
+func TestRouteCycleRollsBackWholeBatch(t *testing.T) {
+	repo, db := newRelationRepo(t, nil)
+	rt := citypemodel.RelationType{Name: "ROUTES_TO"}
+	rt.ID = 75
+	if err := db.Create(&rt).Error; err != nil {
+		t.Fatal(err)
+	}
+	route := func(a, b model.ID) cibiz.RelationAddSpec {
+		spec := addSpec(a, b, model.ConstraintMany2Many)
+		spec.RelationTypeID = rt.ID
+		return spec
+	}
+	ctx := context.Background()
+	if _, err := repo.AddRelation(ctx, route(isolatedA, isolatedB)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.BatchAddRelations(ctx, []cibiz.RelationAddSpec{route(isolatedB, isolatedC), route(isolatedC, isolatedA)}); !errors.Is(err, cibiz.ErrRelationSemantics) {
+		t.Fatalf("expected route loop, got %v", err)
+	}
+	var count int64
+	if err := db.Model(&cimodel.Relation{}).Where("relation_type_id=?", rt.ID).Count(&count).Error; err != nil || count != 1 {
+		t.Fatalf("routes after rollback %d, %v", count, err)
+	}
+	if _, err := repo.AddRelation(ctx, addSpec(isolatedB, isolatedA, model.ConstraintMany2Many)); err != nil {
+		t.Fatalf("different predicate must remain independent: %v", err)
+	}
+}

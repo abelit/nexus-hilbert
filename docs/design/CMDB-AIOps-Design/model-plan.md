@@ -1,6 +1,10 @@
 # Nexus Hilbert · 混合架构 CMDB 与 AIOps 最终设计方案
 
-合并评审版 · `main@4672f605` · 2026-12-24 11:17 本地备份 · 未对业务库执行迁移
+合并评审基线 · `main@4672f605` · 2026-12-24 11:17 本地备份
+
+2026-12-25 已执行 14 个模型、17 个存量模型扩展和 59 项主图关系增量。以下统计保留评审时点口径，当前结果见[上线复核](deployment-report.md)和[验收明细](deployment-audit.json)。
+
+2026-12-25 第二次复核见[P0 实例关联治理与 26 类架构复核](p0-governance.md)。新增 32 条有来源的实例关系，软删除 8 条重复规则，缺证据的成员及宿主关系继续待核实。
 
 [模型定义、配置与关系清单](catalog.md) · [逐架构核验表](architecture-checks.md) · [JSON 字典](model-relations.json) · [离线校验器](verify_design.py)
 

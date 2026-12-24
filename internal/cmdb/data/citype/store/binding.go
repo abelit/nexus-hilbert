@@ -175,6 +175,13 @@ func (r *Repo) AddBindings(ctx context.Context, in citypebiz.BindingsAddSpec) ([
 			if err := tx.Create(&row).Error; err != nil {
 				return fmt.Errorf("bind attribute %d: %w", attrID, err)
 			}
+			// A false bool is replaced by the column default (true) on Create.
+			// Respect explicitly hidden additions without rewriting old bindings.
+			if !in.DefaultShow && row.DefaultShow {
+				if err := tx.Model(&row).UpdateColumn("default_show", false).Error; err != nil {
+					return fmt.Errorf("hide added attribute %d: %w", attrID, err)
+				}
+			}
 			added = append(added, attrID)
 
 			var attr citypemodel.Attribute

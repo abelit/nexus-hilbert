@@ -51,7 +51,7 @@ if [[ -n "$version" ]]; then
 fi
 
 manifests_dir="${chart_dir%/}/manifests"
-for file in namespace.yaml kustomization.yaml pv-local.yaml manager.yaml cmdb.yaml web.yaml mysql.yaml frontier.yaml qdrant.yaml create-secrets.sh; do
+for file in namespace.yaml kustomization.yaml pv-local.yaml manager.yaml cmdb.yaml kkfileview.yaml web.yaml mysql.yaml frontier.yaml qdrant.yaml create-secrets.sh; do
   test -f "$manifests_dir/$file"
 done
 test ! -e "$manifests_dir/prometheus.yaml"
@@ -72,8 +72,20 @@ grep -Fq 'host: "nxhilbert.aiops.cgzair.com"' "$manifests_dir/web.yaml"
 ! grep -Fq 'prometheus_backend' "$manifests_dir/web.yaml"
 ! grep -Eq 'kind: Secret|helm\.sh/chart' "$manifests_dir"/*.yaml
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:c556b366-charttls"' "$manifests_dir/manager.yaml"
-grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:4672f605-modeltext-104c3163b4"' "$manifests_dir/cmdb.yaml"
+grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:a93f392b-aiops-1ee650048e"' "$manifests_dir/cmdb.yaml"
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:4672f605-modeltext-104c3163b4"' "$manifests_dir/web.yaml"
+grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/kkfileview:5.1.0"' "$manifests_dir/kkfileview.yaml"
+grep -Fq 'host: "nxpreview.aiops.cgzair.com"' "$manifests_dir/kkfileview.yaml"
+grep -Fq 'name: nexus-hilbert-web' "$manifests_dir/kkfileview.yaml"
+grep -Fq 'path: /file-preview' "$manifests_dir/kkfileview.yaml"
+grep -Fq "frame-ancestors 'self' https://nxhilbert.aiops.cgzair.com" "$manifests_dir/web.yaml"
+grep -Fq 'server nexus-hilbert-kkfileview:8012;' "$manifests_dir/web.yaml"
+grep -Fq 'location /file-preview/' "$manifests_dir/web.yaml"
+grep -Fq "sub_filter 'file = new URL(file).href;' 'file = new URL(file, document.location.href).href;';" "$manifests_dir/web.yaml"
+grep -Fq 'NEXUS_HILBERT_CMDB_FILE_PREVIEW_URL' "$manifests_dir/cmdb.yaml"
+grep -Fq 'value: "/file-preview/onlinePreview"' "$manifests_dir/cmdb.yaml"
+grep -Fq 'value: "http://nexus-hilbert-kkfileview:8012"' "$manifests_dir/cmdb.yaml"
+grep -Fq -- '- kkfileview.yaml' "$manifests_dir/kustomization.yaml"
 grep -Fq 'ingressClassName: nginx' "$manifests_dir/web.yaml"
 grep -Fq 'secretName: aiops-wildcard-tls' "$manifests_dir/web.yaml"
 grep -Fq 'path: "/data/k8s/nexus-hilbert/manager"' "$manifests_dir/pv-local.yaml"
@@ -92,6 +104,9 @@ for source in \
   cmdb-deployment.yaml \
   cmdb-service.yaml \
   cmdb-pvc.yaml \
+  kkfileview-deployment.yaml \
+  kkfileview-service.yaml \
+  kkfileview-ingress.yaml \
   web-deployment.yaml \
   web-service.yaml \
   web-configmap.yaml \
@@ -115,6 +130,8 @@ done
 grep -Fq 'host: "nxhilbert.aiops.cgzair.com"' "$tmp_dir/default.yaml"
 grep -Fq 'ingressClassName: nginx' "$tmp_dir/default.yaml"
 grep -Fq 'secretName: aiops-wildcard-tls' "$tmp_dir/default.yaml"
+grep -Fq 'host: "nxpreview.aiops.cgzair.com"' "$tmp_dir/default.yaml"
+grep -Fq 'path: /file-preview' "$tmp_dir/default.yaml"
 ! grep -q 'ssl_certificate' "$tmp_dir/default.yaml"
 test "$(grep -c '^kind: PersistentVolume$' "$tmp_dir/default.yaml")" -eq 4
 grep -Fq 'path: "/data/k8s/nexus-hilbert/manager"' "$tmp_dir/default.yaml"
@@ -140,6 +157,7 @@ fi
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/mysql:8.0"' "$tmp_dir/default.yaml"
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/frontier:1.2.6"' "$tmp_dir/default.yaml"
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/qdrant:v1.11.3"' "$tmp_dir/default.yaml"
+grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/kkfileview:5.1.0"' "$tmp_dir/default.yaml"
 
 extract_source 'nexus-hilbert/templates/secret.yaml' "$tmp_dir/default.yaml" "$tmp_dir/secret.yaml"
 for key in \
@@ -195,7 +213,19 @@ grep -Fq 'containerPort: 9102' "$tmp_dir/cmdb.yaml"
 grep -Fq 'path: /readyz' "$tmp_dir/cmdb.yaml"
 grep -Fq 'NEXUS_HILBERT_CMDB_FILE_FETCH_BASE_URL' "$tmp_dir/cmdb.yaml"
 grep -Fq 'value: "http://nexus-hilbert-cmdb:8082"' "$tmp_dir/cmdb.yaml"
+grep -Fq 'NEXUS_HILBERT_CMDB_FILE_PREVIEW_URL' "$tmp_dir/cmdb.yaml"
+grep -Fq 'value: "/file-preview/onlinePreview"' "$tmp_dir/cmdb.yaml"
+grep -Fq 'NEXUS_HILBERT_CMDB_FILE_PREVIEW_INTERNAL_URL' "$tmp_dir/cmdb.yaml"
+grep -Fq 'value: "http://nexus-hilbert-kkfileview:8012"' "$tmp_dir/cmdb.yaml"
 grep -Fq 'claimName: nexus-hilbert-cmdb-files' "$tmp_dir/cmdb.yaml"
+
+extract_source 'nexus-hilbert/templates/kkfileview-deployment.yaml' "$tmp_dir/default.yaml" "$tmp_dir/kkfileview.yaml"
+grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/kkfileview:5.1.0"' "$tmp_dir/kkfileview.yaml"
+grep -Fq 'containerPort: 8012' "$tmp_dir/kkfileview.yaml"
+grep -Fq 'value: /file-preview' "$tmp_dir/kkfileview.yaml"
+grep -Fq 'value: "Nexus Hilbert"' "$tmp_dir/kkfileview.yaml"
+extract_source 'nexus-hilbert/templates/kkfileview-service.yaml' "$tmp_dir/default.yaml" "$tmp_dir/kkfileview-service.yaml"
+grep -Fq 'port: 8012' "$tmp_dir/kkfileview-service.yaml"
 
 extract_source 'nexus-hilbert/templates/web-configmap.yaml' "$tmp_dir/default.yaml" "$tmp_dir/web-config.yaml"
 grep -Fq 'listen 8080 default_server;' "$tmp_dir/web-config.yaml"
@@ -203,6 +233,11 @@ grep -Fq 'server nexus-hilbert-manager:8080;' "$tmp_dir/web-config.yaml"
 grep -Fq 'server nexus-hilbert-cmdb:8082;' "$tmp_dir/web-config.yaml"
 ! grep -Fq 'server nexus-hilbert-prometheus:9090;' "$tmp_dir/web-config.yaml"
 grep -Fq 'location /api/v1/cmdb/' "$tmp_dir/web-config.yaml"
+grep -Fq 'server nexus-hilbert-kkfileview:8012;' "$tmp_dir/web-config.yaml"
+grep -Fq 'location /file-preview/' "$tmp_dir/web-config.yaml"
+grep -Fq "sub_filter 'src=\"viewer.mjs\"' 'src=\"viewer.mjs?v=utf8fix\"';" "$tmp_dir/web-config.yaml"
+grep -Fq "sub_filter 'file = new URL(file).href;' 'file = new URL(file, document.location.href).href;';" "$tmp_dir/web-config.yaml"
+grep -Fq "frame-ancestors 'self' https://nxhilbert.example.com" "$tmp_dir/web-config.yaml"
 grep -Fq 'location = /cmdb-readyz' "$tmp_dir/web-config.yaml"
 grep -Fq 'location = /internal/edge/enroll' "$tmp_dir/web-config.yaml"
 ! grep -Fq 'location /prometheus/' "$tmp_dir/web-config.yaml"
@@ -313,6 +348,21 @@ helm template no-optional "$chart_package" "${common_args[@]}" \
 extract_source 'nexus-hilbert/templates/manager-configmap.yaml' "$tmp_dir/no-optional.yaml" "$tmp_dir/no-optional-manager-config.yaml"
 grep -Fq '  NEXUS_HILBERT_PROM_ENABLED: "false"' "$tmp_dir/no-optional-manager-config.yaml"
 ! grep -q 'NEXUS_HILBERT_QDRANT_URL' "$tmp_dir/no-optional-manager-config.yaml"
+
+# Disabling the bundled preview service removes its workload, proxy route, and
+# CMDB default endpoints so an external preview service can be configured.
+helm template no-kkfileview "$chart_package" "${common_args[@]}" \
+  --set kkfileview.enabled=false >"$tmp_dir/no-kkfileview.yaml"
+for source in kkfileview-deployment.yaml kkfileview-service.yaml kkfileview-ingress.yaml; do
+  ! grep -q "# Source: nexus-hilbert/templates/${source}" "$tmp_dir/no-kkfileview.yaml"
+done
+extract_source 'nexus-hilbert/templates/web-configmap.yaml' "$tmp_dir/no-kkfileview.yaml" "$tmp_dir/no-kkfileview-web-config.yaml"
+! grep -q 'kkfileview_backend' "$tmp_dir/no-kkfileview-web-config.yaml"
+! grep -q 'location /file-preview/' "$tmp_dir/no-kkfileview-web-config.yaml"
+! grep -q 'viewer.mjs' "$tmp_dir/no-kkfileview-web-config.yaml"
+extract_source 'nexus-hilbert/templates/cmdb-deployment.yaml' "$tmp_dir/no-kkfileview.yaml" "$tmp_dir/no-kkfileview-cmdb.yaml"
+! grep -q 'NEXUS_HILBERT_CMDB_FILE_PREVIEW_URL' "$tmp_dir/no-kkfileview-cmdb.yaml"
+! grep -q 'NEXUS_HILBERT_CMDB_FILE_PREVIEW_INTERNAL_URL' "$tmp_dir/no-kkfileview-cmdb.yaml"
 
 # Ingress, external tunnel Service, edge artifacts, and data-plane routes.
 helm template exposed "$chart_package" "${common_args[@]}" \

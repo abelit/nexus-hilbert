@@ -108,6 +108,11 @@ func addRelationTx(tx *gorm.DB, in cibiz.RelationAddSpec) (*cimodel.Relation, er
 		return nil, err
 	}
 
+	if relationType.Name == "ROUTES_TO" {
+		if err := guardRoute(tx, in); err != nil {
+			return nil, err
+		}
+	}
 	if err := lockCI(tx, in.SecondCIID); err != nil {
 		return nil, err
 	}
@@ -786,4 +791,45 @@ func lastPathSegment(path string) (model.ID, bool) {
 		return 0, false
 	}
 	return model.ID(id), true
+}
+
+// Serialize route graph changes and use current reads even in a MySQL
+// REPEATABLE READ batch. A path from the target back to the proposed source
+// would close a forwarding loop. Only follow routes, never dependency edges.
+func guardRoute(tx *gorm.DB, in cibiz.RelationAddSpec) error {
+	lock := clause.Locking{Strength: "UPDATE"}
+	var rt citypemodel.RelationType
+	if err := tx.Clauses(lock).First(&rt, in.RelationTypeID).Error; err != nil {
+		return fmt.Errorf("lock route vocabulary: %w", err)
+	}
+	const maxEdges = 4096
+	remaining := maxEdges
+	visited := map[model.ID]bool{in.SecondCIID: true}
+	frontier := []model.ID{in.SecondCIID}
+	for depth := 0; len(frontier) > 0; depth++ {
+		if depth >= 64 {
+			return fmt.Errorf("%w: route depth exceeds check limit", cibiz.ErrRelationSemantics)
+		}
+		var targets []model.ID
+		if err := tx.Model(&cimodel.Relation{}).Clauses(lock).
+			Where("relation_type_id = ? AND first_ci_id IN ?", rt.ID, frontier).
+			Limit(remaining+1).Pluck("second_ci_id", &targets).Error; err != nil {
+			return fmt.Errorf("inspect route targets: %w", err)
+		}
+		remaining -= len(targets)
+		if remaining < 0 {
+			return fmt.Errorf("%w: route fanout exceeds check limit", cibiz.ErrRelationSemantics)
+		}
+		frontier = nil
+		for _, id := range targets {
+			if id == in.FirstCIID {
+				return fmt.Errorf("%w: ROUTES_TO would close a forwarding loop", cibiz.ErrRelationSemantics)
+			}
+			if !visited[id] {
+				visited[id] = true
+				frontier = append(frontier, id)
+			}
+		}
+	}
+	return nil
 }

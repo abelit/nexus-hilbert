@@ -482,3 +482,32 @@ func TestValidateK8sAndDependencyRelationSemantics(t *testing.T) {
 		t.Fatalf("database -> bad platform error = %v", err)
 	}
 }
+
+func TestAIOpsCatalogSemantics(t *testing.T) {
+	for _, tc := range []struct {
+		model, field   string
+		valid, invalid int
+	}{
+		{"service_endpoint", "listen_port", 65535, 65536},
+		{"deployment_group", "min_ready", 0, -1},
+		{"monitor_target", "refresh_seconds", 30, 0},
+		{"message_topic", "partition_count", 1, -1},
+		{"slo", "window_seconds", 60, 0},
+	} {
+		set := semSet(tc.model, semAttr{tc.field, "0"})
+		for _, v := range []int{tc.valid, tc.invalid} {
+			values := semValues(set, map[string]any{tc.field: v})
+			err := (&Usecase{}).validateEntityWrite(context.Background(), set, 0, values, SemanticWriteCreate)
+			if (err == nil) != (v == tc.valid) {
+				t.Errorf("%s = %d: %v", tc.field, v, err)
+			}
+		}
+	}
+	host := hostSemSet()
+	for _, kind := range []string{"virtual_machine", "cloud_instance", "physical_server", ""} {
+		err := ValidateRelationSemantics("POWERED_BY", "host", "pdu", host, nil, semValues(host, map[string]any{AttrHostKind: kind}), nil)
+		if (err == nil) != (kind == "physical_server") {
+			t.Errorf("power for %q: %v", kind, err)
+		}
+	}
+}

@@ -1,0 +1,88 @@
+{{- if .Values.kkfileview.enabled }}
+{{- $name := include "nexus-hilbert.componentName" (dict "root" . "component" "kkfileview") }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ include "nexus-hilbert.namespace" . }}
+  labels:
+    {{- include "nexus-hilbert.labels" . | nindent 4 }}
+    app.kubernetes.io/component: kkfileview
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "nexus-hilbert.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: kkfileview
+  template:
+    metadata:
+      labels:
+        {{- include "nexus-hilbert.componentLabels" (dict "root" . "component" "kkfileview") | nindent 8 }}
+    spec:
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.kkfileview.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.kkfileview.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.kkfileview.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: kkfileview
+          image: {{ include "nexus-hilbert.image" (dict "root" . "component" "kkfileview") | quote }}
+          imagePullPolicy: {{ default "IfNotPresent" .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8012
+              protocol: TCP
+          env:
+            - name: TZ
+              value: Asia/Shanghai
+            # Same-origin preview: nginx proxies /file-preview/ to this service
+            # and kkFileView builds its browser asset URLs under that prefix.
+            - name: KK_CONTEXT_PATH
+              value: /file-preview
+            - name: KK_BASE_URL
+              value: /file-preview
+            - name: KK_WATERMARK_TXT
+              value: {{ .Values.kkfileview.watermark | quote }}
+            - name: TRUST_HOST_ENABLE
+              value: "false"
+            - name: KK_TRUST_HOST
+              value: "*"
+            - name: LOGGING_LEVEL_ROOT
+              value: INFO
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 6
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 24
+          resources:
+            {{- toYaml .Values.kkfileview.resources | nindent 12 }}
+          # The upstream image runs as root (Java/LibreOffice work files under
+          # /opt/kkFileView-*); keep privilege escalation disabled.
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+{{- end }}

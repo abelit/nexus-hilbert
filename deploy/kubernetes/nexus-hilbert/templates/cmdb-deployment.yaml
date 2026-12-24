@@ -1,6 +1,15 @@
 {{- $name := include "nexus-hilbert.componentName" (dict "root" . "component" "cmdb") -}}
+{{- $kkfileviewName := include "nexus-hilbert.componentName" (dict "root" . "component" "kkfileview") -}}
 {{- $secretName := include "nexus-hilbert.secretName" . -}}
 {{- $fileFetchBaseURL := default (printf "http://%s:8082" $name) .Values.config.cmdb.fileFetchBaseURL -}}
+{{- $filePreviewURL := .Values.config.cmdb.filePreviewURL -}}
+{{- if and (not $filePreviewURL) .Values.kkfileview.enabled -}}
+{{- $filePreviewURL = "/file-preview/onlinePreview" -}}
+{{- end -}}
+{{- $filePreviewInternalURL := .Values.config.cmdb.filePreviewInternalURL -}}
+{{- if and (not $filePreviewInternalURL) .Values.kkfileview.enabled -}}
+{{- $filePreviewInternalURL = printf "http://%s:8012" $kkfileviewName -}}
+{{- end -}}
 {{- $defaultEnv := dict
   "NEXUS_HILBERT_HTTP_ADDR" ":8082"
   "NEXUS_HILBERT_METRICS_ADDR" ":9102"
@@ -18,11 +27,11 @@
   "NEXUS_HILBERT_CMDB_FILE_FETCH_BASE_URL" $fileFetchBaseURL
   "NEXUS_HILBERT_OTEL_SAMPLING_RATIO" .Values.config.otelSamplingRatio
 -}}
-{{- if .Values.config.cmdb.filePreviewURL -}}
-{{- $_ := set $defaultEnv "NEXUS_HILBERT_CMDB_FILE_PREVIEW_URL" .Values.config.cmdb.filePreviewURL -}}
+{{- if $filePreviewURL -}}
+{{- $_ := set $defaultEnv "NEXUS_HILBERT_CMDB_FILE_PREVIEW_URL" $filePreviewURL -}}
 {{- end -}}
-{{- if .Values.config.cmdb.filePreviewInternalURL -}}
-{{- $_ := set $defaultEnv "NEXUS_HILBERT_CMDB_FILE_PREVIEW_INTERNAL_URL" .Values.config.cmdb.filePreviewInternalURL -}}
+{{- if $filePreviewInternalURL -}}
+{{- $_ := set $defaultEnv "NEXUS_HILBERT_CMDB_FILE_PREVIEW_INTERNAL_URL" $filePreviewInternalURL -}}
 {{- end -}}
 {{- if .Values.config.otelEndpoint -}}
 {{- $_ := set $defaultEnv "NEXUS_HILBERT_OTEL_ENDPOINT" .Values.config.otelEndpoint -}}

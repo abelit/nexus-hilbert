@@ -49,7 +49,7 @@ const (
 )
 
 func main() {
-	var cleanupRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, ensureBuiltinChoices, backfillModelAliases, backfillModelUUIDs, checkSchemaCompatibility, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings, cleanupAccessAudits bool
+	var cleanupRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureAIOpsModels, ensureBuiltinModels, ensureBuiltinChoices, backfillModelAliases, backfillModelUUIDs, checkSchemaCompatibility, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings, cleanupAccessAudits bool
 	var serviceDecisionsPath, ingestCallEdgesPath string
 	var hostKindOverridesArg, platformTypeOverridesArg string
 	auditRetentionDays := 0
@@ -142,6 +142,8 @@ func main() {
 			splitRelations = true
 		case "--ensure-relation-vocabulary":
 			ensureVocabulary = true
+		case "--ensure-aiops-models":
+			ensureAIOpsModels = true
 		case "--ensure-builtin-models":
 			ensureBuiltinModels = true
 		case "--ensure-builtin-choices":
@@ -224,13 +226,13 @@ func main() {
 		os.Exit(1)
 	}
 	commands := 0
-	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureBuiltinModels, ensureBuiltinChoices, backfillModelAliases, backfillModelUUIDs, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, cleanupAccessAudits, checkSchemaCompatibility, ingestCallEdgesPath != ""} {
+	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureAIOpsModels, ensureBuiltinModels, ensureBuiltinChoices, backfillModelAliases, backfillModelUUIDs, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, cleanupAccessAudits, checkSchemaCompatibility, ingestCallEdgesPath != ""} {
 		if on {
 			commands++
 		}
 	}
 	if commands > 1 {
-		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-builtin-models, --ensure-builtin-choices, --backfill-model-aliases, --backfill-model-uuids, --plan-host-mapping, --apply-host-mapping, --migrate-host-attribute-types, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --quality-findings, --cleanup-access-audits, --check-schema-compatibility, --ingest-call-edges")
+		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-aiops-models, --ensure-builtin-models, --ensure-builtin-choices, --backfill-model-aliases, --backfill-model-uuids, --plan-host-mapping, --apply-host-mapping, --migrate-host-attribute-types, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --quality-findings, --cleanup-access-audits, --check-schema-compatibility, --ingest-call-edges")
 		os.Exit(1)
 	}
 	if auditRetentionDays > 0 && !cleanupAccessAudits {
@@ -698,6 +700,18 @@ func main() {
 		}
 		return
 	}
+	if ensureAIOpsModels {
+		ctx, cancel := context.WithTimeout(rootCtx, 2*time.Minute)
+		defer cancel()
+		report, err := cmdbcitypedata.NewRepo(db).EnsureAIOpsModels(ctx)
+		if err != nil {
+			fatal(log, "install AIOps catalogue", err)
+		}
+		if err := json.NewEncoder(os.Stdout).Encode(report); err != nil {
+			fatal(log, "encode AIOps catalogue report", err)
+		}
+		return
+	}
 	// The built-in model bootstrap is the same explicit admin action the HTTP
 	// endpoint exposes, available to an operator without a session. It creates
 	// the DCIM/IPAM models and the RFC-011 service-layer template, and leaves
@@ -845,6 +859,7 @@ Operational commands (choose one):
   --cleanup-relations            remove semantic-noise relations (use --dry-run to preview)
   --split-relations              apply relation split (use --dry-run to preview)
   --ensure-relation-vocabulary   provision managed relation vocabulary
+  --ensure-aiops-models          extend an existing CMDB with the reviewed AIOps catalogue
   --ensure-builtin-models        create built-in AIOps models/relations
   --ensure-builtin-choices       add missing built-in choice values (use --dry-run to preview)
   --backfill-model-aliases       fill missing standard alias fields on new AIOps models (use --dry-run to preview)

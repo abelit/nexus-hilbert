@@ -1,13 +1,13 @@
 # Values for the Nexus Hilbert cloud control-plane chart.
 #
 # Defaults mirror the Compose install layout closely enough for a single
-# cluster deployment: the chart runs manager, CMDB, web/nginx, MySQL, Frontier,
-# and Qdrant. Prometheus and Grafana default to the observability stack already
-# running in the cluster (prom.aiops.cgzair.com / grafana.aiops.cgzair.com);
-# set prometheus.enabled=true to run the chart's single-replica Prometheus
-# instead. Other external or optional services (Loki, Tempo, Pyroscope,
-# kkFileView, RustFS, pcap-parser) are wired through the endpoint settings
-# under `config`.
+# cluster deployment: the chart runs manager, CMDB, web/nginx, kkFileView,
+# MySQL, Frontier, and Qdrant. Prometheus and Grafana default to the
+# observability stack already running in the cluster (prom.aiops.cgzair.com /
+# grafana.aiops.cgzair.com); set prometheus.enabled=true to run the chart's
+# single-replica Prometheus instead. Other external or optional services (Loki,
+# Tempo, Pyroscope, RustFS, pcap-parser) are wired through the endpoint
+# settings under `config`.
 
 # Namespace used by every rendered resource. When empty, the Helm release
 # namespace (--namespace) is used; a plain `helm install` uses release namespace
@@ -55,6 +55,9 @@ image:
   web:
     repository: nexus-hilbert-web
     tag: ""
+  kkfileview:
+    repository: kkfileview
+    tag: "5.1.0"
   mysql:
     repository: mysql
     tag: "8.0"
@@ -129,6 +132,8 @@ config:
   cmdb:
     fileBackend: "local"
     fileMaxMB: "50"
+    # Empty values derive the bundled kkFileView entry (`/file-preview/onlinePreview`)
+    # and its cluster-internal probe address when kkfileview.enabled=true.
     filePreviewURL: ""
     fileFetchBaseURL: ""
     filePreviewInternalURL: ""
@@ -212,6 +217,39 @@ cmdb:
   tolerations: []
   affinity: {}
   terminationGracePeriodSeconds: 30
+
+kkfileview:
+  # Bundled kkFileView is served behind the web nginx at /file-preview/. Set
+  # enabled=false to leave the preview route out and use an external preview
+  # service through config.cmdb.filePreviewURL/filePreviewInternalURL.
+  enabled: true
+  watermark: "Nexus Hilbert"
+  # Dedicated preview domain. Routes /file-preview to the web nginx so the
+  # bundled kkFileView keeps its /file-preview context path and viewer fixes.
+  ingress:
+    enabled: true
+    className: "nginx"
+    annotations:
+      nginx.org/client-max-body-size: "100m"
+      nginx.org/proxy-connect-timeout: "30s"
+      nginx.org/proxy-read-timeout: "600s"
+      nginx.org/proxy-send-timeout: "600s"
+    host: nxpreview.aiops.cgzair.com
+    tls:
+      # 共享通配符证书 Secret（*.aiops.cgzair.com）。
+      - secretName: aiops-wildcard-tls
+        hosts:
+          - nxpreview.aiops.cgzair.com
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
 
 mysql:
   enabled: true

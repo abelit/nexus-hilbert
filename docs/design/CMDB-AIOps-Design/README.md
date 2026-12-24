@@ -1,5 +1,11 @@
 # Nexus-Hilbert CMDB 评审与 AI 迁移准备包
 
+## 上线结果
+
+2026-12-25 第二次复核见[P0 实例关联治理与 26 类架构复核](p0-governance.md)。新增 32 条有来源的实例关系，软删除 8 条重复规则，缺证据的成员及宿主关系继续待核实。
+
+[2026-12-25 模型上线与链路复核](deployment-report.md)记录 115 个模型、17 个存量模型扩展、59 项新增主图规则和 26 类架构的实例断点。[执行目录](../../../internal/cmdb/biz/citype/aiops_catalog.json)随后端编译，[核验明细](deployment-audit.json)记录本次快照。下方评审稿保留原始基线。
+
 ## 混合架构合并版
 
 基于 `main@4672f605` 和 2026-12-24 11:17 离线备份，覆盖虚拟化、私有云、超融合、Kubernetes、容器、公有云与 IDC。先读[最终设计方案](model-plan.md)，再按[模型定义、描述与关系清单](catalog.md)和[架构链路核验表](architecture-checks.md)审阅各场景。配套 [model-relations.json](model-relations.json) 供评审与校验，不可直接导入。

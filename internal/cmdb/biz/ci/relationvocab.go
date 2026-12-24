@@ -25,6 +25,10 @@ type RelationTypeSpec struct {
 // The slice is ordered so a migration report lists types deterministically.
 func TargetRelationTypes() []RelationTypeSpec {
 	return []RelationTypeSpec{
+		{Name: "MANAGES", Category: "ownership", Direction: "src_to_dst", DisplayZH: "管理", DisplayEN: "Manages", Description: "责任方管理对象，反向查询对象的责任方。", InverseOf: "OWNED_BY"},
+		{Name: "ROUTES_TO", Category: "dependency", Direction: "dst_to_src", DisplayZH: "路由至", DisplayEN: "Routes to", Description: "入口到可选后端的路由配置。流量、健康及权重由有效观测判定。"},
+		{Name: "RESOLVES_TO", Category: "dependency", Direction: "dst_to_src", DisplayZH: "解析至", DisplayEN: "Resolves to", Description: "解析记录指向访问端点，作用域及有效期由来源限定。"},
+		{Name: "USES", Category: "dependency", Direction: "dst_to_src", DisplayZH: "使用", DisplayEN: "Uses", Description: "对象使用受管资源，使用关系本身不推断故障。"},
 		{
 			Name: "RUNS_ON", Category: "runtime", Direction: "dst_to_src",
 			DisplayZH: "运行于", DisplayEN: "Runs on",

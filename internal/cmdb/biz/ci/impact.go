@@ -1019,3 +1019,21 @@ func groupImpactAffected(groupBy string, affected []ImpactAffected, business []I
 	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
 	return out
 }
+
+// RequiresImpactAggregation keeps deployment, routing and redundant power
+// relationships visible without treating reachability as loss of service.
+// The existing vocabulary defaults still apply to other model pairs.
+func RequiresImpactAggregation(relation, src, dst string) bool {
+	switch relation {
+	case "DEPLOYED_TO":
+		return src == "application_service" && dst == "deployment_group" ||
+			src == "deployment_group" && dst == "k8s_workload" ||
+			src == "resource_pool" && dst == "platform" ||
+			src == "storage_pool" && (dst == "cluster" || dst == "platform")
+	case "RUNS_ON":
+		return src == "service_endpoint" && (dst == "lb_cluster" || dst == "api_gateway_cluster")
+	case "POWERED_BY":
+		return src == "host" && dst == "pdu"
+	}
+	return false
+}

@@ -7,6 +7,7 @@ import (
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 )
 
 var _ cibiz.ImpactGraphRepo = (*Repo)(nil)
@@ -55,6 +56,27 @@ func (r *Repo) ImpactEdges(ctx context.Context, ciIDs []model.ID) ([]cibiz.Impac
 		return nil, err
 	}
 
+	names := make(map[model.ID]string)
+	for _, rt := range relationTypes {
+		if rt.Name != "DEPLOYED_TO" && rt.Name != "POWERED_BY" && rt.Name != "RUNS_ON" {
+			continue
+		}
+		var selected []citypemodel.CIType
+		ids := make([]model.ID, 0)
+		for _, id := range types {
+			if _, ok := names[id]; !ok {
+				ids = append(ids, id)
+				names[id] = ""
+			}
+		}
+		if err := r.db.WithContext(ctx).Select("id", "name").Where("id IN ?", ids).Find(&selected).Error; err != nil {
+			return nil, fmt.Errorf("load impact model names: %w", err)
+		}
+		for _, t := range selected {
+			names[t.ID] = t.Name
+		}
+		break
+	}
 	out := make([]cibiz.ImpactEdge, 0, len(rows))
 	for _, row := range rows {
 		firstType, firstLive := types[row.FirstCIID]
@@ -68,6 +90,10 @@ func (r *Repo) ImpactEdges(ctx context.Context, ciIDs []model.ID) ([]cibiz.Impac
 		}
 		propagates := rt.PropagatesDefault
 		weight := rt.WeightDefault
+		if cibiz.RequiresImpactAggregation(rt.Name, names[firstType], names[secondType]) {
+			propagates = false
+			weight = 0
+		}
 		out = append(out, cibiz.ImpactEdge{
 			RelationID:            row.ID,
 			FirstCIID:             row.FirstCIID,

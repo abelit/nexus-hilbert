@@ -6,6 +6,7 @@ resources:
   - pv-local.yaml
   - manager.yaml
   - cmdb.yaml
+  - kkfileview.yaml
   - web.yaml
   - mysql.yaml
   - frontier.yaml

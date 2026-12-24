@@ -47,6 +47,10 @@ data:
             server nexus-hilbert-cmdb:8082;
             keepalive 16;
         }
+        upstream kkfileview_backend {
+            server nexus-hilbert-kkfileview:8012;
+            keepalive 8;
+        }
 
         limit_req_zone $http_authorization zone=edge_dataplane:16m rate=100r/s;
         limit_req_zone $binary_remote_addr zone=k8s_enrollment:10m rate=120r/m;
@@ -61,6 +65,82 @@ data:
             add_header Referrer-Policy strict-origin-when-cross-origin always;
 
             client_max_body_size 4M;
+
+            # kkFileView file preview. The service is configured with
+            # KK_CONTEXT_PATH=/file-preview so its generated asset URLs stay under
+            # this same prefix.
+            location /file-preview/ {
+                proxy_pass http://kkfileview_backend;
+                proxy_http_version 1.1;
+                proxy_set_header Host              $http_host;
+                proxy_set_header X-Real-IP         $remote_addr;
+                proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+                proxy_set_header Connection        "";
+                proxy_connect_timeout 10s;
+                proxy_send_timeout    300s;
+                proxy_read_timeout    300s;
+                proxy_redirect        off;
+                client_max_body_size  20M;
+                # Preview pages may be embedded by the console, including from the
+                # dedicated preview domain; add_header overrides the server-level
+                # X-Frame-Options SAMEORIGIN for this location.
+                add_header X-Content-Type-Options nosniff always;
+                add_header Referrer-Policy strict-origin-when-cross-origin always;
+                add_header Content-Security-Policy "frame-ancestors 'self' https://nxhilbert.aiops.cgzair.com" always;
+            }
+
+            # kkFileView 5.1.0's patched pdf.js viewer.mjs encodeURIComponent()s
+            # root-relative file URLs when new URL(file) throws, double-encoding
+            # non-ASCII converted filenames (%E9... -> %25E9...) and making PDF.js
+            # request a 404. Resolve relative URLs against the viewer document
+            # and load the fixed script under a fresh URL to bypass old caches.
+            location = /file-preview/pdfjs/web/viewer.html {
+                proxy_pass http://kkfileview_backend;
+                proxy_http_version 1.1;
+                proxy_set_header Host              $http_host;
+                proxy_set_header X-Real-IP         $remote_addr;
+                proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+                proxy_set_header Connection        "";
+                proxy_set_header Accept-Encoding   "";
+                proxy_connect_timeout 10s;
+                proxy_send_timeout    300s;
+                proxy_read_timeout    300s;
+                proxy_redirect        off;
+                # Preview pages may be embedded by the console, including from the
+                # dedicated preview domain; add_header overrides the server-level
+                # X-Frame-Options SAMEORIGIN for this location.
+                add_header X-Content-Type-Options nosniff always;
+                add_header Referrer-Policy strict-origin-when-cross-origin always;
+                add_header Content-Security-Policy "frame-ancestors 'self' https://nxhilbert.aiops.cgzair.com" always;
+                sub_filter 'src="viewer.mjs"' 'src="viewer.mjs?v=utf8fix"';
+                sub_filter_once on;
+            }
+
+            location = /file-preview/pdfjs/web/viewer.mjs {
+                proxy_pass http://kkfileview_backend;
+                proxy_http_version 1.1;
+                proxy_set_header Host              $http_host;
+                proxy_set_header X-Real-IP         $remote_addr;
+                proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $forwarded_proto;
+                proxy_set_header Connection        "";
+                proxy_set_header Accept-Encoding   "";
+                proxy_connect_timeout 10s;
+                proxy_send_timeout    300s;
+                proxy_read_timeout    300s;
+                proxy_redirect        off;
+                # Preview pages may be embedded by the console, including from the
+                # dedicated preview domain; add_header overrides the server-level
+                # X-Frame-Options SAMEORIGIN for this location.
+                add_header X-Content-Type-Options nosniff always;
+                add_header Referrer-Policy strict-origin-when-cross-origin always;
+                add_header Content-Security-Policy "frame-ancestors 'self' https://nxhilbert.aiops.cgzair.com" always;
+                sub_filter 'file = new URL(file).href;' 'file = new URL(file, document.location.href).href;';
+                sub_filter_once on;
+                sub_filter_types application/javascript text/javascript;
+            }
 
             location /api/v1/cmdb/ {
                 proxy_pass http://nexus_hilbert_cmdb_backend;
@@ -285,7 +365,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: d287b326eee7fc5e344e91d6569ce6c89c6ffba2caec7860895ba3cd7ff86d9d
+        checksum/config: 47e912bd6c453fe4a25946f85b9fa472cb0766fd4d984e9be139841234dddf70
       labels:
         app.kubernetes.io/name: nexus-hilbert
         app.kubernetes.io/instance: nexus-hilbert

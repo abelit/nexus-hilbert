@@ -29,16 +29,18 @@ Nexus Hilbert 云端控制面提供两种 Kubernetes 部署方式，默认参数
 | `nexus-hilbert-manager` | 启用 | 核心 API、设备/告警/AIOps、Edge 隧道控制面。单副本，Recreate 策略 |
 | `nexus-hilbert-cmdb` | 启用 | 独立 CMDB API，与 manager 共享数据库和 JWT 密钥 |
 | `nexus-hilbert-web` | 启用 | SPA 静态资源 + nginx 反向代理，ConfigMap 内配置 `nginx.conf` |
+| `nexus-hilbert-kkfileview` | 启用 | 内置 kkFileView 文件预览服务，web nginx 将 `/file-preview/` 代理到该服务；设置 `kkfileview.enabled=false` 后可改用外部预览服务 |
 | `nexus-hilbert-mysql` | 启用 | 单实例 MySQL 8.0，适合简单部署；也可关闭并连接外部 MySQL |
 | `nexus-hilbert-frontier` | 启用 | Edge 隧道 broker（内部 40011，Edge 接入 40012） |
 | `nexus-hilbert-prometheus` | 关闭（可选） | Chart 内置单副本 Prometheus；默认改用集群已有的 kube-prometheus-stack `https://prom.aiops.cgzair.com`，设置 `prometheus.enabled=true` 可启用内置实例 |
 | `nexus-hilbert-qdrant` | 启用 | 知识库/向量检索存储 |
 
+kkFileView 默认随 Chart / 清单内置部署，web nginx 将 `/file-preview/` 反向代理到 `nexus-hilbert-kkfileview:8012`，CMDB 默认预览地址为 `/file-preview/onlinePreview`、内部探测地址为 `http://nexus-hilbert-kkfileview:8012`。如需使用外部预览服务，设置 `kkfileview.enabled=false`，再用 `config.cmdb.filePreviewURL` / `filePreviewInternalURL` 指定外部地址；此时 nginx 不再生成 `/file-preview/` 路由。 Chart / 清单同时创建 `nxpreview.aiops.cgzair.com` 的预览 Ingress（`/file-preview` 转发到 web nginx，TLS 复用 `aiops-wildcard-tls`）；在「设置 → 文件预览」选择自定义服务并填写预览服务地址 `https://nxpreview.aiops.cgzair.com/file-preview/onlinePreview`、文件访问地址 `http://nexus-hilbert-cmdb:8082` 即可使用该域名。该域名的 DNS 记录需在 `cgzair-devops` 的 CoreDNS `custom.hosts` 中指向入口地址 `172.30.6.220`。
+
 以下 Compose 安装中的可选服务**没有**内置到 Chart/清单中，可通过外部服务和 `config` 中的地址接入：
 
 - Loki / Tempo / Pyroscope / profiles-gateway：查询地址用 `config.logsQueryURL`、`config.tracesQueryURL`、`config.profilesQueryURL` 配置（默认 `off`）；Edge 数据面推送路由可通过 `config.ingest.*Upstream` 配置到 nginx。
 - Grafana：默认指向集群已有 Grafana `https://grafana.aiops.cgzair.com`（`config.grafanaInternalURL`），首次启动写入 `system_settings`；需在「设置 → 集成」配置 Grafana Service Account Token 后才能测试和同步。
-- kkFileView：通过 `config.cmdb.filePreviewURL` / `filePreviewInternalURL` 指定外部预览服务；nginx 不内置 `/file-preview/` 代理路由。
 - RustFS 或其他 S3：CMDB 文件存储可在首次部署后通过管理页「设置 → 文件存储」配置；默认使用本地 PVC（`cmdb-files`）。
 - SearXNG：在管理页「设置 → 网页搜索」配置地址。
 - pcap-parser：通过 `config.packetParser.*` 配置地址、回调地址和私钥文件路径；需要自行提供私钥卷并挂载（`manager.extraVolumes` / `manager.extraVolumeMounts`）。
@@ -108,7 +110,7 @@ LLM 密钥、通知渠道等运行时配置可通过 `manager.env`（写入 Conf
 
 - `namespace.yaml`（`cgzair-aiops`）
 - `pv-local.yaml`（5 个静态本地 PV，绑定默认 PVC；Prometheus 默认使用集群外部实例，不再包含其数据卷）
-- `manager.yaml`、`cmdb.yaml`、`web.yaml`（含默认域名 Ingress 和默认 TLS Secret 引用）
+- `manager.yaml`、`cmdb.yaml`、`kkfileview.yaml`、`web.yaml`（含默认域名 Ingress 和默认 TLS Secret 引用）
 - `mysql.yaml`、`frontier.yaml`、`qdrant.yaml`
 - `kustomization.yaml`
 
@@ -168,7 +170,7 @@ kubectl -n cgzair-aiops get secret nexus-hilbert-secrets \
 
 脚本支持 `--skip-tls` 跳过 TLS Secret，使用 `--force` 重建已存在的应用 Secret（注意 MySQL 已初始化后轮换数据库密码需要同步更新数据库用户）。脚本在 `manifests/create-secrets.sh`，不会把任何密钥或证书提交到仓库；Secret 的具体键同样适用于下方「密钥」章节。如需手工创建或自定义证书，命令见下文「Web 入口与 TLS」。
 
-原生清单中的 `manager.yaml` 已包含默认 `NEXUS_HILBERT_PUBLIC_URL=https://nxhilbert.aiops.cgzair.com`、`NEXUS_HILBERT_PROM_QUERY_URL=https://prom.aiops.cgzair.com`、`NEXUS_HILBERT_GRAFANA_INTERNAL_URL=https://grafana.aiops.cgzair.com` 及对应自签证书的 `*_TLS_INSECURE=true`，`web.yaml` 已包含 host 为 `nxhilbert.aiops.cgzair.com`、IngressClass 为 `nginx` 的 Ingress，并引用共享通配符 TLS Secret `aiops-wildcard-tls`。修改域名或观测地址时同步修改这些位置（以及 TLS Secret/hosts）；如果同时存在多种配置需求，建议改用 Helm Chart 管理。清单升级时重新应用新版本清单即可；升级前先备份数据和 Secret 定义。
+原生清单中的 `manager.yaml` 已包含默认 `NEXUS_HILBERT_PUBLIC_URL=https://nxhilbert.aiops.cgzair.com`、`NEXUS_HILBERT_PROM_QUERY_URL=https://prom.aiops.cgzair.com`、`NEXUS_HILBERT_GRAFANA_INTERNAL_URL=https://grafana.aiops.cgzair.com` 及对应自签证书的 `*_TLS_INSECURE=true`，`web.yaml` 已包含 host 为 `nxhilbert.aiops.cgzair.com`、IngressClass 为 `nginx` 的 Ingress、共享通配符 TLS Secret `aiops-wildcard-tls` 以及 `/file-preview/` 的 kkFileView 代理路由；`cmdb.yaml` 已包含内置 kkFileView 的预览地址和内部探测地址。修改域名或观测地址时同步修改这些位置（以及 TLS Secret/hosts）；如果同时存在多种配置需求，建议改用 Helm Chart 管理。清单升级时重新应用新版本清单即可；升级前先备份数据和 Secret 定义。
 
 ## 网页搜索 DeepSeek 来源（v0.27.11）
 

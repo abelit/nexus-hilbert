@@ -15,6 +15,10 @@ func (u *Usecase) validateEntityWrite(ctx context.Context, set *AttributeSet, ci
 	if set == nil {
 		return nil
 	}
+	// The catalogue numeric limits need only the supplied value.
+	if set.Type.Name == "service_endpoint" || set.Type.Name == "deployment_group" || set.Type.Name == "monitor_target" || set.Type.Name == "message_topic" || set.Type.Name == "slo" {
+		return ValidateEntitySemantics(set, values, mode)
+	}
 	if set.Type.Name != "host" && set.Type.Name != "platform" && set.Type.Name != "cluster" {
 		return nil
 	}
@@ -122,7 +126,7 @@ func (u *Usecase) relationTypeName(ctx context.Context, rule TypeRelationRule, r
 
 func isSemanticRelationType(name string) bool {
 	switch name {
-	case "RUNS_ON", "DEPLOYED_TO", "HAS_MEMBER", "HAS_LOCATION":
+	case "RUNS_ON", "DEPLOYED_TO", "HAS_MEMBER", "HAS_LOCATION", "POWERED_BY":
 		return true
 	}
 	return false

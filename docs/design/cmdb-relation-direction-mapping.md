@@ -7,7 +7,7 @@ CMDB 里有三类关系的存储方向与 topocortex 的目标词汇相反。**�
 | CMDB 类型 | CMDB 存储方向 | topocortex 目标 | topocortex 方向 | `inverse_of` |
 |---|---|---|---|---|
 | `contain` | 整体 → 部分 | `PART_OF` | 部分 → 整体 | `PART_OF` |
-| `manage` | 人员/团队 → 资源 | `OWNED_BY` | 资源 → 负责人/团队 | `OWNED_BY` |
+| `manage` / `MANAGES` | 人员/团队 → 资源 | `OWNED_BY` | 资源 → 负责人/团队 | `OWNED_BY` |
 | `bind` / `COVERS` | 合同/SLA → 资源 | `UNDER_CONTRACT` | 资源 → 合同 | `UNDER_CONTRACT` |
 
 其余类型（`deploy`、`run`、`depend`、`connect`）的存储方向与当前 topocortex 映射一致或为双向，不声明 inverse。`bind` 已由拆分命令迁移为 `COVERS`；拆分前它同样是合同→资源，方向映射不变。
@@ -61,3 +61,13 @@ WHERE name IN ('contain', 'manage', 'COVERS');
 `COVERS.inverse_of=UNDER_CONTRACT` 是 CMDB 侧的目标映射记录。topocortex 目前只在 `docs/examples/enterprise-aiops` 示例中声明 `UNDER_CONTRACT`，运行时 seed 尚未包含该类型，也没有 `Service→Contract` 的反向端点对。connector 在导出 OWL `inverseOf` 或做反向推理前，需要 topocortex 先声明该类型和端点对；否则 CMDB 的 `inverse_of` 只能在本地读取，不能完成 topocortex 侧的 `NX-INVERSE-01` 校验。
 
 API `GET /v1/cmdb/relation-types` 与 AIOps 工具 `cmdb_list_relation_types` 都会返回 `inverse_of`。
+
+## AIOps 模型增量
+
+[混合架构目录](CMDB-AIOps-Design/deployment-report.md)新增三个方向一致的谓词。它们均不声明 inverse_of，默认不传播，权重为 0。dst_to_src 表示未来有有效策略时从目标向依赖方分析，查询时保留原始存储方向。这些词的 CMDB 登记不保证外部连接器已支持导出。
+
+| 关系 | 存储方向 | 使用限制 |
+| --- | --- | --- |
+| ROUTES_TO | 访问端点 → 下一级端点、部署组、实例或数据后端 | 端点链不可闭环，实际接流需要健康和权重证据 |
+| RESOLVES_TO | DNS 记录 → 访问端点 | 按解析范围和生效窗口使用 |
+| USES | 访问端点 → 证书 | 证书引用不代表实际请求或必然中断 |

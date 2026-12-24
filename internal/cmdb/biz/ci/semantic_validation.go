@@ -61,6 +61,16 @@ func ValidateEntitySemantics(set *AttributeSet, values map[model.ID]any, mode Se
 		return nil
 	}
 	switch set.Type.Name {
+	case "service_endpoint":
+		return checkIntegerRange(set, values, "listen_port", 1, 65535)
+	case "deployment_group":
+		return checkIntegerRange(set, values, "min_ready", 0, math.MaxInt32)
+	case "monitor_target":
+		return checkIntegerRange(set, values, "refresh_seconds", 1, math.MaxInt32)
+	case "slo":
+		return checkIntegerRange(set, values, "window_seconds", 1, math.MaxInt32)
+	case "message_topic":
+		return checkIntegerRange(set, values, "partition_count", 1, math.MaxInt32)
 	case "host":
 		return validateHostSemantics(set, values, mode)
 	case "platform":
@@ -70,6 +80,16 @@ func ValidateEntitySemantics(set *AttributeSet, values map[model.ID]any, mode Se
 	default:
 		return nil
 	}
+}
+
+func checkIntegerRange(set *AttributeSet, values map[model.ID]any, name string, min, max int) error {
+	if raw, ok := fieldValue(set, values, name); ok {
+		n, valid := numericValue(raw)
+		if !valid || n != math.Trunc(n) || n < float64(min) || n > float64(max) {
+			return fmt.Errorf("%w: %s must be an integer between %d and %d", errs.ErrInvalid, name, min, max)
+		}
+	}
+	return nil
 }
 
 func validateHostSemantics(set *AttributeSet, values map[model.ID]any, mode SemanticWriteMode) error {
@@ -212,6 +232,10 @@ func validateClusterSemantics(set *AttributeSet, values map[model.ID]any, mode S
 // location. It is pure and is called before the relation write transaction.
 func ValidateRelationSemantics(relationTypeName, firstModel, secondModel string, firstSet, secondSet *AttributeSet, firstValues, secondValues map[model.ID]any) error {
 	switch relationTypeName {
+	case "POWERED_BY":
+		if firstModel == "host" && secondModel == "pdu" && (!hasAttribute(firstSet, AttrHostKind) || textField(firstSet, firstValues, AttrHostKind) != "physical_server") {
+			return fmt.Errorf("%w: host POWERED_BY pdu requires a physical_server", ErrRelationSemantics)
+		}
 	case "RUNS_ON":
 		return validateRunsOnSemantics(firstModel, secondModel, firstSet, secondSet, firstValues, secondValues)
 	case "DEPLOYED_TO":
