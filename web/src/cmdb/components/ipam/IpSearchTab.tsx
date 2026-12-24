@@ -10,7 +10,7 @@ import { Select } from '@/components/ui/Select';
 import { useI18n } from '@/i18n/locale';
 
 import { describeError } from '../../api/http';
-import { searchInstances } from '../../api/instance';
+import { exportInstances, searchInstances } from '../../api/instance';
 import {
   ADDRESS_ASSIGNED,
   ADDRESS_RESERVED,
@@ -176,6 +176,28 @@ export function IpSearchTab() {
     },
   ];
 
+  const fetchPageForExport = useCallback(async (): Promise<Row[]> => {
+    const ids = filtered
+      .map((row) => Number(row.ciID || row.id))
+      .filter((id) => Number.isSafeInteger(id) && id > 0);
+    if (ids.length === 0) return [];
+    const got = await exportInstances({
+      q: `_id:(${ids.join(';')})`,
+      max_rows: ids.length,
+      file_name: 'cmdb-ipam-ip-search',
+    });
+    const byID = new Map<number, Row>();
+    for (const exported of got.rows ?? []) {
+      const address = addressFromRow(exported);
+      const subnet = findSubnetForIP(tree.flat.filter(isSubnet), address.ip);
+      byID.set(address.ciID, { ...address, subnet });
+    }
+    return ids.flatMap((id) => {
+      const row = byID.get(id);
+      return row ? [row] : [];
+    });
+  }, [filtered, tree.flat]);
+
   const exportColumns: ExportColumn<Row>[] = [
     { key: 'ip', header: 'IP', value: (row) => row.ip },
     { key: 'status', header: tr('状态', 'State'), value: (row) => derivedStatusLabel(derivedStatus(row), tr) },
@@ -241,7 +263,13 @@ export function IpSearchTab() {
           >
             {tr('重置', 'Reset')}
           </Button>
-          <ExportMenu filename="cmdb-ipam-ip-search" columns={exportColumns} rows={filtered} disabled={filtered.length === 0} />
+          <ExportMenu
+            filename="cmdb-ipam-ip-search"
+            columns={exportColumns}
+            rows={filtered}
+            fetchPage={fetchPageForExport}
+            disabled={filtered.length === 0}
+          />
         </div>
       </div>
 

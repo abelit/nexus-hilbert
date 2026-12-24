@@ -25,7 +25,7 @@ P3 核心行级隔离基础已实现（见 M5 5.12）：`auth.Claims.tenant_id`�
 
 服务端导出入口 `POST /v1/cmdb/export` 已实现：要求 `export`+`search` 权限、`secret` 永不导出、`sensitive` 在 `enforce` 下要求 `read_sensitive`、带截断上限和 `export` 访问审计；前端搜索页与实例页的“全部/当前页/已选”导出已改用该接口，其余导出菜单仍待迁移。DCIM/IPAM 已补充逐 CI/模型校验，并对 DCIM/IPAM 树与 IPAM 地址列表按 `read` 过滤且重算可见计数；拓扑/历史/关系词表/模型配置/偏好路由已接入模块级或按方法 `read`/`write`/`manage_schema` ACL 守卫；文件下载/预览 URL 成功访问前同步写 `read_sensitive` 审计；Projection 已按项校验模型 `projection_write` 并返回 `acl_denied`；Discovery target/pool 接受已增加模型/CI 校验；`shadow` 模式已对搜索/导入/影响面/导出/Projection 输出细粒度 would-deny 日志；`enforce` 下普通实例 get/list/search 对 `secret`/`sensitive` 字段执行分级省略/授权。
 
-DCIM 房间机柜列表与 IPAM 子网汇总/地址列表已按可见结果过滤并重算计数；尚未实施：IPAM/DCIM/OperationLog 等其余前端导出菜单迁移；搜索结果、影响面与导入行级过滤目前仅在 `enforce` 生效。Q1–Q5 中 Q1 已按字符串 tenant_id 落地实现、Q3 已有 180 天可配置保留，其余产品/安全确认仍待评审。
+DCIM 房间机柜列表与 IPAM 子网汇总/地址列表已按可见结果过滤并重算计数；尚未实施：DCIM/OperationLog 及包含派生字段/未登记主机的 IPAM 导出菜单迁移；搜索结果、影响面与导入行级过滤目前仅在 `enforce` 生效。Q1–Q5 中 Q1 已按字符串 tenant_id 落地实现、Q3 已有 180 天可配置保留，其余产品/安全确认仍待评审。
 
 ## 背景与现状
 
