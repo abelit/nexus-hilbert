@@ -51,6 +51,7 @@ const (
 func main() {
 	var cleanupRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, ensureBuiltinChoices, checkSchemaCompatibility, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings, cleanupAccessAudits bool
 	var serviceDecisionsPath, ingestCallEdgesPath string
+	var hostKindOverridesArg, platformTypeOverridesArg string
 	auditRetentionDays := 0
 	tenantID := tenantctx.DefaultTenantID
 	olderThan := cibiz.DefaultShortLivedTTL
@@ -151,6 +152,20 @@ func main() {
 			planHostMapping = true
 		case "--apply-host-mapping":
 			applyHostMapping = true
+		case "--host-kind-overrides":
+			if i+1 >= len(args) {
+				fmt.Fprintln(os.Stderr, "--host-kind-overrides requires ci_id=kind pairs")
+				os.Exit(1)
+			}
+			hostKindOverridesArg = args[i+1]
+			i++
+		case "--platform-type-overrides":
+			if i+1 >= len(args) {
+				fmt.Fprintln(os.Stderr, "--platform-type-overrides requires ci_id=type pairs")
+				os.Exit(1)
+			}
+			platformTypeOverridesArg = args[i+1]
+			i++
 		case "--migrate-host-attribute-types":
 			migrateHostAttributeTypes = true
 		case "--plan-service-layers":
@@ -173,6 +188,10 @@ func main() {
 				serviceDecisionsPath = strings.TrimPrefix(arg, "--service-decisions=")
 			case strings.HasPrefix(arg, "--ingest-call-edges="):
 				ingestCallEdgesPath = strings.TrimPrefix(arg, "--ingest-call-edges=")
+			case strings.HasPrefix(arg, "--host-kind-overrides="):
+				hostKindOverridesArg = strings.TrimPrefix(arg, "--host-kind-overrides=")
+			case strings.HasPrefix(arg, "--platform-type-overrides="):
+				platformTypeOverridesArg = strings.TrimPrefix(arg, "--platform-type-overrides=")
 			case strings.HasPrefix(arg, "--tenant-id="):
 				tenantID = strings.TrimSpace(strings.TrimPrefix(arg, "--tenant-id="))
 			case strings.HasPrefix(arg, "--audit-retention-days="):
@@ -220,6 +239,20 @@ func main() {
 	}
 	if failOnFindings && !qualityFindings {
 		fmt.Fprintln(os.Stderr, "--fail-on-findings is only valid with --quality-findings")
+		os.Exit(1)
+	}
+	if (hostKindOverridesArg != "" || platformTypeOverridesArg != "") && !applyHostMapping {
+		fmt.Fprintln(os.Stderr, "--host-kind-overrides/--platform-type-overrides are only valid with --apply-host-mapping")
+		os.Exit(1)
+	}
+	hostKinds, err := parseHostMappingOverrides(hostKindOverridesArg, "host_kind", validHostKindOverride)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	platformTypes, err := parseHostMappingOverrides(platformTypeOverridesArg, "platform_type", validPlatformTypeOverride)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 	if skipMigrations {
@@ -409,7 +442,9 @@ func main() {
 	// mapping in a transaction and rolls it back; apply materializes host and
 	// platform CIs, legacy external identities and mirrored relations.
 	if applyHostMapping {
-		report, err := cistore.ApplyHostMapping(rootCtx, db, dryRun)
+		report, err := cistore.ApplyHostMapping(rootCtx, db, dryRun, cistore.HostMappingApplyOptions{
+			HostKinds: hostKinds, PlatformTypes: platformTypes,
+		})
 		if err != nil {
 			fatal(log, "apply host mapping", err)
 		}
@@ -769,6 +804,8 @@ Operational commands (choose one):
   --quality-findings             print threshold-evaluated quality findings (read-only)
   --plan-host-mapping            print legacy host mapping plan (read-only)
   --apply-host-mapping           materialize legacy host/platform mapping (use --dry-run to preview)
+  --host-kind-overrides <list>   explicit host review decisions: ci_id=physical_server|virtual_machine|cloud_instance,...
+  --platform-type-overrides <list> explicit platform review decisions: ci_id=bare_metal|virtualization|hci|private_cloud|public_cloud|other,...
   --migrate-host-attribute-types move host byte attributes from TEXT to FLOAT (use --dry-run to preview)
   --plan-relation-split          print relation split plan (read-only)
   --plan-service-layers          print service layer plan (read-only)
@@ -854,4 +891,50 @@ func readServiceDecisions(path string) (map[model.ID]string, error) {
 func fatal(log *slog.Logger, msg string, err error) {
 	log.Error(msg, slog.Any("err", err))
 	os.Exit(1)
+}
+
+func parseHostMappingOverrides(raw, label string, valid func(string) bool) (map[model.ID]string, error) {
+	out := map[model.ID]string{}
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return out, nil
+	}
+	for _, pair := range strings.Split(raw, ",") {
+		pair = strings.TrimSpace(pair)
+		if pair == "" {
+			continue
+		}
+		parts := strings.SplitN(pair, "=", 2)
+		if len(parts) != 2 {
+			return nil, fmt.Errorf("--%s overrides must use ci_id=value pairs", strings.ReplaceAll(label, "_", "-"))
+		}
+		id, err := strconv.ParseInt(strings.TrimSpace(parts[0]), 10, 64)
+		if err != nil || id <= 0 {
+			return nil, fmt.Errorf("--%s override has invalid CI id %q", strings.ReplaceAll(label, "_", "-"), parts[0])
+		}
+		value := strings.TrimSpace(parts[1])
+		if !valid(value) {
+			return nil, fmt.Errorf("--%s override has invalid value %q", strings.ReplaceAll(label, "_", "-"), value)
+		}
+		out[model.ID(id)] = value
+	}
+	return out, nil
+}
+
+func validHostKindOverride(kind string) bool {
+	switch kind {
+	case "physical_server", "virtual_machine", "cloud_instance":
+		return true
+	default:
+		return false
+	}
+}
+
+func validPlatformTypeOverride(platformType string) bool {
+	switch platformType {
+	case "bare_metal", "virtualization", "hci", "private_cloud", "public_cloud", "other":
+		return true
+	default:
+		return false
+	}
 }

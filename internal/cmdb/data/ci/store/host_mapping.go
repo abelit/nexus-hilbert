@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 
 	"gorm.io/gorm"
 
@@ -140,6 +141,9 @@ func PlanHostMapping(ctx context.Context, db *gorm.DB) (*HostMappingPlan, error)
 	}
 
 	for _, source := range hostMappingSources {
+		if source.Source == "virtual_platform" {
+			source = classifyVirtualPlatformSource(db, source)
+		}
 		var ct citypemodel.CIType
 		err := db.WithContext(ctx).Where("name = ?", source.Source).First(&ct).Error
 		switch {
@@ -339,4 +343,80 @@ func hostMappingValue(rows []cibiz.ValueRow, attrID model.ID) string {
 		}
 	}
 	return ""
+}
+
+// classifyVirtualPlatformSource turns the reviewed virtual_platform shape into
+// an explicit platform classification when the legacy provider/name gives a
+// clear answer. Unknown providers stay in review.
+func classifyVirtualPlatformSource(db *gorm.DB, source hostMappingSource) hostMappingSource {
+	ct := citypemodel.CIType{}
+	if err := db.Where("name = ?", source.Source).First(&ct).Error; err != nil {
+		return source
+	}
+	providerAttr := hostMappingAttrID(db, ct.ID, "platform_provider")
+	nameAttr := hostMappingAttrID(db, ct.ID, "name")
+	aliasAttr := hostMappingAttrID(db, ct.ID, "alias")
+	var rows []cimodel.CI
+	if err := db.Where("type_id = ?", ct.ID).Order("id").Find(&rows).Error; err != nil {
+		return source
+	}
+	platformType := ""
+	evidence := ""
+	for _, ci := range rows {
+		var values []cibiz.ValueRow
+		for _, attrID := range []model.ID{providerAttr, nameAttr, aliasAttr} {
+			if attrID == 0 {
+				continue
+			}
+			var found []cibiz.ValueRow
+			if err := db.Table("c_value_index_texts").
+				Select("ci_id, attr_id, value AS text").
+				Where("ci_id = ? AND attr_id = ? AND delete_marker = 0", ci.ID, attrID).
+				Limit(1).Scan(&found).Error; err != nil {
+				return source
+			}
+			values = append(values, found...)
+		}
+		provider := hostMappingValue(values, providerAttr)
+		name := hostMappingValue(values, nameAttr)
+		alias := hostMappingValue(values, aliasAttr)
+		pt, ev, ok := classifyVirtualPlatform(provider, name, alias)
+		if !ok {
+			continue
+		}
+		if platformType != "" && platformType != pt {
+			// Mixed provider shapes in one model need human review.
+			return source
+		}
+		platformType, evidence = pt, ev
+	}
+	if platformType == "" {
+		return source
+	}
+	source.RequireReview = false
+	source.PlatformType = platformType
+	source.Evidence = evidence
+	source.Reason = "virtual_platform classified from legacy provider/name"
+	return source
+}
+
+func classifyVirtualPlatform(provider, name, alias string) (string, string, bool) {
+	all := strings.ToLower(strings.TrimSpace(provider + " " + name + " " + alias))
+	containsAny := func(parts ...string) bool {
+		for _, part := range parts {
+			if strings.Contains(all, strings.ToLower(part)) {
+				return true
+			}
+		}
+		return false
+	}
+	switch {
+	case containsAny("深信服", "sangfor", "超融合", "hci", "nutanix", "smartx"):
+		return "hci", "legacy:virtual_platform:provider=" + strings.TrimSpace(provider), true
+	case containsAny("私有云", "private cloud", "私有云平台", "openstack", "zstack", "cloudstack", "huawei cloud stack"):
+		return "private_cloud", "legacy:virtual_platform:provider=" + strings.TrimSpace(provider), true
+	case containsAny("vmware", "vsphere", "esxi", "kvm", "hyper-v", "hyperv", "xen", "proxmox", "虚拟化"):
+		return "virtualization", "legacy:virtual_platform:provider=" + strings.TrimSpace(provider), true
+	}
+	return "", "", false
 }

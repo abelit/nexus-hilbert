@@ -113,6 +113,16 @@ docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --apply-host-mapping --dry-ru
 docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --apply-host-mapping
 ```
 
+`virtual_platform` 的 `platform_type` 会按 `platform_provider`/名称中的明确厂商语义自动分类（VMware/KVM → virtualization，深信服/超融合 → hci，私有云/OpenStack → private_cloud）；仍无法判断的 review 项可通过显式覆盖参数处理：
+
+```bash
+docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --apply-host-mapping \
+  --host-kind-overrides '4971=physical_server,4976=virtual_machine' \
+  --platform-type-overrides '1817=private_cloud'
+```
+
+覆盖参数只接受合法的 `host_kind`/`platform_type` 值，并且仅对 `--apply-host-mapping` 生效。
+
 `--skip-migrations` 仅允许与 `--apply-host-mapping --dry-run` 组合。
 
 ## 健康检查

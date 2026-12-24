@@ -59,12 +59,23 @@ type hostMappingRule struct {
 	Constraint     *string
 }
 
+// HostMappingApplyOptions carries explicit operator review decisions for rows
+// the planner keeps in review. Keys are CI ids in the legacy source model.
+type HostMappingApplyOptions struct {
+	HostKinds     map[model.ID]string
+	PlatformTypes map[model.ID]string
+}
+
 // ApplyHostMapping materializes the mappable legacy server/vserver/vmware
 // instances into host/platform CIs, records legacy external identities, mirrors
 // relations onto the target AIOps graph, and backfills the matching
 // service_instance lifecycle/host relationships. It is additive: legacy CIs and
 // edges are left untouched, and a second run is a no-op.
-func ApplyHostMapping(ctx context.Context, db *gorm.DB, dryRun bool) (*HostMappingApplyReport, error) {
+func ApplyHostMapping(ctx context.Context, db *gorm.DB, dryRun bool, options ...HostMappingApplyOptions) (*HostMappingApplyReport, error) {
+	var opts HostMappingApplyOptions
+	if len(options) > 0 {
+		opts = options[0]
+	}
 	if db == nil {
 		return nil, errNilDB
 	}
@@ -73,15 +84,54 @@ func ApplyHostMapping(ctx context.Context, db *gorm.DB, dryRun bool) (*HostMappi
 	if err != nil {
 		return nil, err
 	}
+	items := append([]HostMappingItem{}, plan.Items...)
+	review := append([]HostMappingReviewRow{}, plan.Review...)
+	if len(opts.HostKinds) > 0 || len(opts.PlatformTypes) > 0 {
+		remaining := make([]HostMappingReviewRow, 0, len(review))
+		for _, row := range review {
+			switch row.SourceModel {
+			case "host":
+				kind, ok := opts.HostKinds[row.CIID]
+				if !ok || !validHostKind(kind) {
+					remaining = append(remaining, row)
+					continue
+				}
+				items = append(items, HostMappingItem{
+					SourceModel: "host", SourceCIID: row.CIID, Name: row.Name,
+					SourceSystem: "legacy", EntityType: "host", SourceID: row.Identifier,
+					TargetModel: "host", HostKind: kind, EvidenceSource: "review:operator",
+				})
+			case "virtual_platform":
+				platformType, ok := opts.PlatformTypes[row.CIID]
+				if !ok || !validPlatformType(platformType) {
+					remaining = append(remaining, row)
+					continue
+				}
+				items = append(items, HostMappingItem{
+					SourceModel: "virtual_platform", SourceCIID: row.CIID, Name: row.Name,
+					SourceSystem: "legacy", EntityType: "virtual_platform", SourceID: row.Identifier,
+					TargetModel: "platform", PlatformType: platformType, EvidenceSource: "review:operator",
+				})
+			default:
+				remaining = append(remaining, row)
+			}
+		}
+		review = remaining
+	}
+	resolvedPlan := *plan
+	resolvedPlan.Items = items
+	resolvedPlan.Review = review
+	resolvedPlan.ReviewCount = int64(len(review))
+	resolvedPlan.Mappable = int64(len(items))
 	report := &HostMappingApplyReport{
 		DryRun:      dryRun,
-		Planned:     len(plan.Items),
-		ReviewCount: int(plan.ReviewCount),
-		Review:      plan.Review,
+		Planned:     len(items),
+		ReviewCount: len(review),
+		Review:      review,
 		Conflicts:   plan.Conflicts,
 	}
 	err = db.Transaction(func(tx *gorm.DB) error {
-		if err := applyHostMappingTx(ctx, tx, plan, report); err != nil {
+		if err := applyHostMappingTx(ctx, tx, &resolvedPlan, report); err != nil {
 			return err
 		}
 		if dryRun {
@@ -160,6 +210,8 @@ func applyHostMappingTx(ctx context.Context, tx *gorm.DB, plan *HostMappingPlan,
 		var observedAt time.Time
 		if sourceCI, ok := sourceCIs[item.SourceCIID]; ok {
 			switch {
+			case item.SourceModel == item.TargetModel && !sourceCI.CreatedAt.IsZero():
+				observedAt = sourceCI.CreatedAt
 			case !sourceCI.UpdatedAt.IsZero():
 				observedAt = sourceCI.UpdatedAt
 			case !sourceCI.CreatedAt.IsZero():
@@ -312,7 +364,9 @@ func buildHostMappingValues(item HostMappingItem, sourceMeta *hostMappingModelMe
 		kind := item.HostKind
 		values["uuid"] = id
 		values["host_uuid"] = id
-		values["external_id"] = fmt.Sprintf("legacy:%s:%s", item.SourceModel, id)
+		if item.SourceModel != "host" {
+			values["external_id"] = fmt.Sprintf("legacy:%s:%s", item.SourceModel, id)
+		}
 		values["host_kind"] = kind
 		values["name"] = first(text("name", "server_name", "vserver_name", "host_name"), item.Name, id)
 		values["hostname"] = first(text("host_name", "hostname", "name"), item.Name, id)
@@ -739,6 +793,24 @@ func rowsAny(rows []cibiz.ValueRow, attrID model.ID) (any, bool) {
 	return nil, false
 }
 
+func validHostKind(kind string) bool {
+	switch kind {
+	case "physical_server", "virtual_machine", "cloud_instance":
+		return true
+	default:
+		return false
+	}
+}
+
+func validPlatformType(platformType string) bool {
+	switch platformType {
+	case "bare_metal", "virtualization", "hci", "private_cloud", "public_cloud", "other":
+		return true
+	default:
+		return false
+	}
+}
+
 func mapLegacyLifecycle(values ...string) string {
 	for _, raw := range values {
 		switch strings.ToLower(strings.TrimSpace(raw)) {
@@ -754,7 +826,7 @@ func mapLegacyLifecycle(values ...string) string {
 			return "archived"
 		}
 	}
-	return ""
+	return "in_use"
 }
 
 func dictionaryAttrID(tx *gorm.DB, name string) model.ID {

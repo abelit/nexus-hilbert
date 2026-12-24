@@ -283,3 +283,89 @@ func TestApplyHostMappingCreatesHostIdentitiesRelationsAndServiceLifecycle(t *te
 		t.Fatalf("second apply counts = %+v", again)
 	}
 }
+
+func TestClassifyVirtualPlatformLegacyProviders(t *testing.T) {
+	cases := []struct {
+		provider, name, alias string
+		want                  string
+		ok                    bool
+	}{
+		{"VMWare", "vcenter-1", "", "virtualization", true},
+		{"深信服", "深信服超融合", "", "hci", true},
+		{"华为云", "华为私有云", "", "private_cloud", true},
+		{"unknown", "legacy platform", "", "", false},
+	}
+	for _, tc := range cases {
+		got, _, ok := classifyVirtualPlatform(tc.provider, tc.name, tc.alias)
+		if got != tc.want || ok != tc.ok {
+			t.Fatalf("classify(%q,%q,%q) = %q/%v, want %q/%v", tc.provider, tc.name, tc.alias, got, ok, tc.want, tc.ok)
+		}
+	}
+}
+
+func TestApplyHostMappingResolvesHostReviewOverride(t *testing.T) {
+	db := newTestDB(t)
+	if err := Migrate(db); err != nil {
+		t.Fatalf("migrate CI: %v", err)
+	}
+	if err := db.AutoMigrate(&citypemodel.CIType{}, &citypemodel.Attribute{}, &citypemodel.CITypeAttribute{}, &citypemodel.CITypeRelation{}); err != nil {
+		t.Fatalf("migrate citype: %v", err)
+	}
+	host, hostAttrs := seedApplyModel(t, db, "host", "uuid", []applyAttrSeed{
+		{name: "uuid", typ: "2", indexed: true, unique: true, required: true},
+		{name: "host_uuid", typ: "2", indexed: true, unique: true},
+		{name: "external_id", typ: "2", indexed: true, unique: true, required: true},
+		{name: "host_kind", typ: "2", indexed: true},
+		{name: "name", typ: "2", indexed: true},
+		{name: "hostname", typ: "2", indexed: true},
+		{name: "environment", typ: "2", indexed: true},
+		{name: "lifecycle_status", typ: "2", indexed: true},
+		{name: "criticality", typ: "2", indexed: true},
+		{name: "owner_team", typ: "2", indexed: true},
+		{name: "source_system", typ: "2", indexed: true},
+		{name: "observed_at", typ: "3", indexed: true},
+		{name: "kind_evidence_source", typ: "2", indexed: true},
+		{name: "kind_observed_at", typ: "3", indexed: true},
+		{name: "kind_confidence", typ: "1"},
+	})
+	existing := seedApplyCI(t, db, host, hostAttrs, map[string]any{
+		"uuid": "uuid-existing-host", "external_id": "manager:device:fp-existing",
+		"name": "grafana", "hostname": "grafana",
+	})
+
+	ctx := context.Background()
+	dry, err := ApplyHostMapping(ctx, db, true, HostMappingApplyOptions{
+		HostKinds: map[model.ID]string{existing.ID: "virtual_machine"},
+	})
+	if err != nil {
+		t.Fatalf("dry run override: %v", err)
+	}
+	if dry.Planned != 1 || dry.ReviewCount != 0 {
+		t.Fatalf("dry override report = %+v", dry)
+	}
+	if n := countCIs(t, db, host.ID); n != 1 {
+		t.Fatalf("dry override created duplicate hosts: %d", n)
+	}
+
+	applied, err := ApplyHostMapping(ctx, db, false, HostMappingApplyOptions{
+		HostKinds: map[model.ID]string{existing.ID: "virtual_machine"},
+	})
+	if err != nil {
+		t.Fatalf("apply override: %v", err)
+	}
+	if applied.UpdatedTargets != 1 || applied.ReviewCount != 0 || applied.IdentitiesCreated != 1 {
+		t.Fatalf("apply override report = %+v", applied)
+	}
+	if n := countCIs(t, db, host.ID); n != 1 {
+		t.Fatalf("apply override duplicated host: %d", n)
+	}
+	if got := applyValueByAttr(t, db, existing.ID, hostAttrs["host_kind"].ID); got != "virtual_machine" {
+		t.Fatalf("host_kind = %v, want virtual_machine", got)
+	}
+	if got := applyValueByAttr(t, db, existing.ID, hostAttrs["external_id"].ID); got != "manager:device:fp-existing" {
+		t.Fatalf("external_id = %v, want existing manager device identity preserved", got)
+	}
+	if got := applyValueByAttr(t, db, existing.ID, hostAttrs["host_uuid"].ID); got != "uuid-existing-host" {
+		t.Fatalf("host_uuid = %v", got)
+	}
+}
