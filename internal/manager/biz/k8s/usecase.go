@@ -184,6 +184,9 @@ type Config struct {
 	EventRetention       time.Duration
 	EventMaxPerCluster   int
 	EventCleanupInterval time.Duration
+	// ChartTLSInsecure adds Helm's --insecure-skip-tls-verify when the chart
+	// OCI registry serves a private or self-signed certificate.
+	ChartTLSInsecure bool
 }
 
 // RemoteWriteTarget is the exact data-plane destination published to a
@@ -2561,6 +2564,9 @@ func (u *Usecase) installCommand(clusterID uint64, mode, controllerToken, nodeTo
 		"helm upgrade --install nexus-hilbert-edge",
 		shellQuote(defaultK8sChartRef),
 	}
+	if u.cfg.ChartTLSInsecure {
+		args = append(args, "--insecure-skip-tls-verify")
+	}
 	if chartVersion := installChartVersion(u.cfg.ImageTag); chartVersion != "" {
 		args = append(args, "--version "+shellQuote(chartVersion))
 	}
@@ -2589,6 +2595,9 @@ func (u *Usecase) UpgradeCommand(cluster *model.Cluster) string {
 	args := []string{
 		"helm upgrade nexus-hilbert-edge",
 		shellQuote(defaultK8sChartRef),
+	}
+	if u.cfg.ChartTLSInsecure {
+		args = append(args, "--insecure-skip-tls-verify")
 	}
 	if chartVersion := installChartVersion(u.cfg.ImageTag); chartVersion != "" {
 		args = append(args, "--version "+shellQuote(chartVersion))

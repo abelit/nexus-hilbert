@@ -184,6 +184,7 @@ services:
       NEXUS_HILBERT_K8S_EVENT_RETENTION: ${NEXUS_HILBERT_K8S_EVENT_RETENTION:-24h}
       NEXUS_HILBERT_K8S_EVENT_MAX_PER_CLUSTER: ${NEXUS_HILBERT_K8S_EVENT_MAX_PER_CLUSTER:-5000}
       NEXUS_HILBERT_K8S_EVENT_CLEANUP_INTERVAL: ${NEXUS_HILBERT_K8S_EVENT_CLEANUP_INTERVAL:-1h}
+      NEXUS_HILBERT_K8S_CHART_TLS_INSECURE: ${NEXUS_HILBERT_K8S_CHART_TLS_INSECURE:-false}
       # Grafana first-boot seed: manager uses this URL to call Grafana
       # over the docker network. Admin overrides it in the UI for an
       # external Grafana. The /grafana sub-path matches GF_SERVER_SERVE_FROM_SUB_PATH.

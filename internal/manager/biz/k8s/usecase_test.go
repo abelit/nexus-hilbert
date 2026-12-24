@@ -162,9 +162,10 @@ func TestUsecaseCreateClusterRejectsUnsupportedMode(t *testing.T) {
 
 func TestInstallCommandDerivesExternalTunnelAddr(t *testing.T) {
 	uc := NewUsecase(newFakeRepo(), newFakeIssuer(), Config{
-		PublicURL:  "https://manager.example.com",
-		TunnelAddr: ":40012",
-		ImageTag:   "v0.10.0",
+		PublicURL:        "https://manager.example.com",
+		TunnelAddr:       ":40012",
+		ImageTag:         "v0.10.0",
+		ChartTLSInsecure: true,
 	})
 	cmd := uc.installCommand(6, model.ModeFullNode, "controller-token", "node-token")
 	if !strings.Contains(cmd, "--set-string manager.publicURL='https://manager.example.com'") {
@@ -178,6 +179,9 @@ func TestInstallCommandDerivesExternalTunnelAddr(t *testing.T) {
 	}
 	if !strings.Contains(cmd, "'oci://harbor.aiops.cgzair.com/aiopsnexusnova/charts/nexus-hilbert-edge'") {
 		t.Fatalf("install command should use the CNB OCI chart: %s", cmd)
+	}
+	if !strings.Contains(cmd, "--insecure-skip-tls-verify") {
+		t.Fatalf("install command should skip chart registry TLS when configured: %s", cmd)
 	}
 	if !strings.Contains(cmd, "--version '0.10.0'") {
 		t.Fatalf("install command should pin the chart version: %s", cmd)
@@ -196,19 +200,24 @@ func TestInstallCommandOmitsChartVersionForDevBuild(t *testing.T) {
 	if strings.Contains(cmd, "--version") {
 		t.Fatalf("development builds should not request a non-SemVer chart version: %s", cmd)
 	}
+	if strings.Contains(cmd, "--insecure-skip-tls-verify") {
+		t.Fatalf("install command should verify chart registry TLS by default: %s", cmd)
+	}
 }
 
 func TestUpgradeCommandUsesManagerConfig(t *testing.T) {
 	uc := NewUsecase(newFakeRepo(), newFakeIssuer(), Config{
-		PublicURL:  "https://manager.example.com:8443",
-		TunnelAddr: "manager.example.com:40012",
-		ImageTag:   "v0.9.1",
+		PublicURL:        "https://manager.example.com:8443",
+		TunnelAddr:       "manager.example.com:40012",
+		ImageTag:         "v0.9.1",
+		ChartTLSInsecure: true,
 	})
 	command := uc.UpgradeCommand(&model.Cluster{ControllerNamespace: "nexus-hilbert-system"})
 	for _, want := range []string{
 		"helm upgrade nexus-hilbert-edge",
 		"'oci://harbor.aiops.cgzair.com/aiopsnexusnova/charts/nexus-hilbert-edge'",
 		"--version '0.9.1'",
+		"--insecure-skip-tls-verify",
 		"--namespace 'nexus-hilbert-system'",
 		"--reset-then-reuse-values",
 		"manager.publicURL='https://manager.example.com:8443'",
@@ -222,6 +231,18 @@ func TestUpgradeCommandUsesManagerConfig(t *testing.T) {
 		if !strings.Contains(command, want) {
 			t.Fatalf("UpgradeCommand() = %q, missing %q", command, want)
 		}
+	}
+}
+
+func TestUpgradeCommandOmitsInsecureSkipTLSVerifyByDefault(t *testing.T) {
+	uc := NewUsecase(newFakeRepo(), newFakeIssuer(), Config{
+		PublicURL:  "https://manager.example.com",
+		TunnelAddr: "manager.example.com:40012",
+		ImageTag:   "v0.9.1",
+	})
+	command := uc.UpgradeCommand(&model.Cluster{ControllerNamespace: "nexus-hilbert-system"})
+	if strings.Contains(command, "--insecure-skip-tls-verify") {
+		t.Fatalf("UpgradeCommand() = %q, should verify chart registry TLS by default", command)
 	}
 }
 

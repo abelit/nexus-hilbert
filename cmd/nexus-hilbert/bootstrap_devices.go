@@ -99,6 +99,7 @@ func bootstrapDevices(rootCtx context.Context, cfg *config.Config, log *slog.Log
 		EventRetention:       cfg.K8sEventRetention,
 		EventMaxPerCluster:   cfg.K8sEventMaxPerCluster,
 		EventCleanupInterval: cfg.K8sEventCleanupInterval,
+		ChartTLSInsecure:     cfg.K8sChartTLSInsecure,
 	})
 	k8sUC.SetRemoteWriteResolver(managersvctelemetry.NewRemoteWriteResolver(settings.promResolver, cfg.Prom, cfg.PublicURL))
 	k8sSvc := managersvck8s.New(k8sUC)

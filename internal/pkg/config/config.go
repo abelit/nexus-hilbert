@@ -48,6 +48,11 @@ type Config struct {
 	// Kubernetes Event retention guards.
 	// env: NEXUS_HILBERT_K8S_EVENT_CLEANUP_INTERVAL; default 1h.
 	K8sEventCleanupInterval time.Duration
+	// K8sChartTLSInsecure allows generated Kubernetes Edge Helm commands to
+	// skip TLS verification when pulling the chart from a self-signed OCI
+	// registry. Keep false unless the chart registry uses a private certificate.
+	// env: NEXUS_HILBERT_K8S_CHART_TLS_INSECURE; default false.
+	K8sChartTLSInsecure bool
 
 	DB             DBConfig
 	JWT            JWTConfig
@@ -608,6 +613,7 @@ func Load() (*Config, error) {
 		K8sEventRetention:       getEnvDuration("NEXUS_HILBERT_K8S_EVENT_RETENTION", 24*time.Hour),
 		K8sEventMaxPerCluster:   getEnvInt("NEXUS_HILBERT_K8S_EVENT_MAX_PER_CLUSTER", 5000),
 		K8sEventCleanupInterval: getEnvDuration("NEXUS_HILBERT_K8S_EVENT_CLEANUP_INTERVAL", time.Hour),
+		K8sChartTLSInsecure:     getEnvBool("NEXUS_HILBERT_K8S_CHART_TLS_INSECURE", false),
 		Logs:                    LogsConfig{URL: getOptionalURL("NEXUS_HILBERT_LOG_QUERY_URL", "http://loki:3100")},
 		Traces:                  TracesConfig{URL: getOptionalURL("NEXUS_HILBERT_TRACE_QUERY_URL", "http://tempo:3200")},
 		Profiles:                ProfilesConfig{URL: getOptionalURL("NEXUS_HILBERT_PROFILE_QUERY_URL", "http://pyroscope:4040")},

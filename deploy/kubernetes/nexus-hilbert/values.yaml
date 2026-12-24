@@ -118,6 +118,9 @@ config:
   # The cluster wildcard TLS certificate is self-signed; skip verification for
   # manager-side Grafana calls until a trusted CA is installed.
   grafanaTLSInsecure: true
+  # The same self-signed certificate fronts the Harbor OCI chart registry, so
+  # generated Kubernetes Edge Helm commands need --insecure-skip-tls-verify.
+  k8sChartTLSInsecure: true
   qdrant:
     embeddingProvider: "openai"
     embeddingModel: "text-embedding-3-small"

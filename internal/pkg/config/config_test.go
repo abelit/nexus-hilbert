@@ -12,6 +12,7 @@ func TestLoadDefaults(t *testing.T) {
 		"NEXUS_HILBERT_HTTP_ADDR", "NEXUS_HILBERT_METRICS_ADDR", "NEXUS_HILBERT_TUNNEL_ADDR",
 		"NEXUS_HILBERT_K8S_EVENT_RETENTION", "NEXUS_HILBERT_K8S_EVENT_MAX_PER_CLUSTER",
 		"NEXUS_HILBERT_K8S_EVENT_CLEANUP_INTERVAL",
+		"NEXUS_HILBERT_K8S_CHART_TLS_INSECURE",
 		"NEXUS_HILBERT_DB_DIALECT", "NEXUS_HILBERT_DB_DSN", "NEXUS_HILBERT_DB_PATH",
 		"NEXUS_HILBERT_DB_MAX_OPEN_CONNS", "NEXUS_HILBERT_DB_MAX_IDLE_CONNS",
 		"NEXUS_HILBERT_JWT_SECRET", "NEXUS_HILBERT_JWT_ACCESS_TTL", "NEXUS_HILBERT_JWT_REFRESH_TTL",
@@ -58,6 +59,9 @@ func TestLoadDefaults(t *testing.T) {
 	}
 	if cfg.K8sEventCleanupInterval != time.Hour {
 		t.Errorf("K8sEventCleanupInterval default = %v, want 1h", cfg.K8sEventCleanupInterval)
+	}
+	if cfg.K8sChartTLSInsecure {
+		t.Errorf("K8sChartTLSInsecure default = true, want false")
 	}
 	if cfg.DB.Dialect != "mysql" {
 		t.Errorf("DB.Dialect default = %q, want mysql", cfg.DB.Dialect)
@@ -275,6 +279,18 @@ func TestLoadK8sEventRetentionOverrides(t *testing.T) {
 	}
 	if cfg.K8sEventCleanupInterval != 30*time.Minute {
 		t.Errorf("K8sEventCleanupInterval = %v, want 30m", cfg.K8sEventCleanupInterval)
+	}
+}
+
+func TestLoadK8sChartTLSInsecureOverride(t *testing.T) {
+	t.Setenv("NEXUS_HILBERT_K8S_CHART_TLS_INSECURE", "true")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if !cfg.K8sChartTLSInsecure {
+		t.Errorf("K8sChartTLSInsecure = false, want true")
 	}
 }
 

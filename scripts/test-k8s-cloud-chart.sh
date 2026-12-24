@@ -67,6 +67,7 @@ grep -Fq 'NEXUS_HILBERT_PROM_QUERY_URL: "https://prom.aiops.cgzair.com"' "$manif
 grep -Fq 'NEXUS_HILBERT_PROM_TLS_INSECURE: "true"' "$manifests_dir/manager.yaml"
 grep -Fq 'NEXUS_HILBERT_GRAFANA_INTERNAL_URL: "https://grafana.aiops.cgzair.com"' "$manifests_dir/manager.yaml"
 grep -Fq 'NEXUS_HILBERT_GRAFANA_TLS_INSECURE: "true"' "$manifests_dir/manager.yaml"
+grep -Fq 'NEXUS_HILBERT_K8S_CHART_TLS_INSECURE: "true"' "$manifests_dir/manager.yaml"
 grep -Fq 'host: "nxhilbert.aiops.cgzair.com"' "$manifests_dir/web.yaml"
 ! grep -Fq 'prometheus_backend' "$manifests_dir/web.yaml"
 ! grep -Eq 'kind: Secret|helm\.sh/chart' "$manifests_dir"/*.yaml
@@ -167,6 +168,7 @@ grep -Fq '  NEXUS_HILBERT_PROM_QUERY_URL: "https://prom.aiops.cgzair.com"' "$tmp
 grep -Fq '  NEXUS_HILBERT_PROM_TLS_INSECURE: "true"' "$tmp_dir/manager-config.yaml"
 grep -Fq '  NEXUS_HILBERT_GRAFANA_INTERNAL_URL: "https://grafana.aiops.cgzair.com"' "$tmp_dir/manager-config.yaml"
 grep -Fq '  NEXUS_HILBERT_GRAFANA_TLS_INSECURE: "true"' "$tmp_dir/manager-config.yaml"
+grep -Fq '  NEXUS_HILBERT_K8S_CHART_TLS_INSECURE: "true"' "$tmp_dir/manager-config.yaml"
 grep -Fq '  NEXUS_HILBERT_QDRANT_URL: "http://nexus-hilbert-qdrant:6333"' "$tmp_dir/manager-config.yaml"
 grep -Fq '  NEXUS_HILBERT_ADMIN_EMAIL: "admin@nexus-hilbert.local"' "$tmp_dir/manager-config.yaml"
 grep -Fq '  NEXUS_HILBERT_PUBLIC_URL: "https://nxhilbert.example.com"' "$tmp_dir/manager-config.yaml"
