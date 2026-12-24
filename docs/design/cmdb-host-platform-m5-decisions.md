@@ -217,7 +217,7 @@ GET /v1/topology/shadow-reconciliation
   - 可观测性：新增固定标签指标 `nexus_hilbert_cmdb_acl_decisions_total{mode,action,result}`、`nexus_hilbert_cmdb_acl_policy_version`、`nexus_hilbert_cmdb_audit_write_errors_total`（启动时由 `WithACLMetrics` 注册，不含 user/email/CI/model 标签）；同步新增 `nexus-hilbert-cmdb-acl` Prometheus 告警组（审计写失败、enforce 拒绝升高、shadow would-deny、策略版本变化）与 [CMDB 访问控制 Runbook](../runbooks/cmdb-access-control.md)；
   - `shadow` 只记录 would-deny 日志而不改变响应；`off` 短路不做额外读取；评估错误在 `shadow` 下记录并允许，在 `enforce` 下 fail-closed；
 - 新增配置 `NEXUS_HILBERT_CMDB_ACL_MODE=off|shadow|enforce`（默认 `off`），已暴露到 Compose/Helm/原生清单和 `.env.example`；
-- 尚未实施：`policy_change` 之外的审计策略；搜索/影响面/导入行级过滤目前在 `enforce` 下才生效；租户隔离实现见 5.12；Q2–Q5 仍需产品/安全最终确认；需在后续继续。
+- 实现决策：Q1–Q5 默认决策见 [ADR-040](../adr/ADR-040-cmdb-access-control-defaults.md)；搜索/影响面/导入行级过滤在 `enforce` 下生效，`shadow` 记录 would-deny；租户隔离实现见 5.12；Q4 字段加密/审批流按后续独立 RFC 处理。
 
 ### 5.11 敏感字段分级基础
 
