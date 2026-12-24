@@ -141,9 +141,6 @@ func PlanHostMapping(ctx context.Context, db *gorm.DB) (*HostMappingPlan, error)
 	}
 
 	for _, source := range hostMappingSources {
-		if source.Source == "virtual_platform" {
-			source = classifyVirtualPlatformSource(db, source)
-		}
 		var ct citypemodel.CIType
 		err := db.WithContext(ctx).Where("name = ?", source.Source).First(&ct).Error
 		switch {
@@ -186,6 +183,12 @@ func PlanHostMapping(ctx context.Context, db *gorm.DB) (*HostMappingPlan, error)
 		}
 		kindAttrID := hostMappingAttrID(db, ct.ID, "host_kind")
 		platformTypeAttrID := hostMappingAttrID(db, ct.ID, "platform_type")
+		var vpProviderAttrID, vpNameAttrID, vpAliasAttrID model.ID
+		if source.Source == "virtual_platform" {
+			vpProviderAttrID = dictionaryAttrID(db, "platform_provider")
+			vpNameAttrID = dictionaryAttrID(db, "name")
+			vpAliasAttrID = dictionaryAttrID(db, "alias")
+		}
 		identifiers := make(map[model.ID]string, len(cis))
 		names := make(map[model.ID]string, len(cis))
 		identifierCounts := make(map[string]int, len(cis))
@@ -203,13 +206,28 @@ func PlanHostMapping(ctx context.Context, db *gorm.DB) (*HostMappingPlan, error)
 			if name == "" {
 				name = identifier
 			}
+			platformType := source.PlatformType
+			evidence := source.Evidence
+			requireReview := source.RequireReview
+			if source.Source == "virtual_platform" {
+				pt, ev, ok := classifyVirtualPlatform(
+					hostMappingValue(values[ci.ID], vpProviderAttrID),
+					hostMappingValue(values[ci.ID], vpNameAttrID),
+					hostMappingValue(values[ci.ID], vpAliasAttrID),
+				)
+				if ok {
+					platformType, evidence, requireReview = pt, ev, false
+				} else {
+					platformType, requireReview = "", true
+				}
+			}
 			reason := ""
 			switch {
 			case identifier == "":
 				reason = "missing the model's unique identifier"
 			case identifierCounts[identifier] > 1:
 				reason = "duplicate unique identifier " + identifier
-			case source.RequireReview:
+			case requireReview:
 				reason = source.Reason
 			case source.Target == "host" && source.Source == "host":
 				kind := hostMappingValue(values[ci.ID], kindAttrID)
@@ -239,13 +257,13 @@ func PlanHostMapping(ctx context.Context, db *gorm.DB) (*HostMappingPlan, error)
 			item := HostMappingItem{
 				SourceModel: source.Source, SourceCIID: ci.ID, Name: name,
 				SourceSystem: "legacy", EntityType: source.Source, SourceID: identifier,
-				TargetModel: source.Target, HostKind: source.HostKind, PlatformType: source.PlatformType,
-				EvidenceSource: source.Evidence,
+				TargetModel: source.Target, HostKind: source.HostKind, PlatformType: platformType,
+				EvidenceSource: evidence,
 			}
 			if source.Source == "host" {
 				item.HostKind = hostMappingValue(values[ci.ID], kindAttrID)
 			}
-			if source.Target == "platform" && source.PlatformType == "" {
+			if source.Target == "platform" && item.PlatformType == "" {
 				item.PlatformType = hostMappingValue(values[ci.ID], platformTypeAttrID)
 			}
 			row.Mappable++
@@ -348,75 +366,6 @@ func hostMappingValue(rows []cibiz.ValueRow, attrID model.ID) string {
 // classifyVirtualPlatformSource turns the reviewed virtual_platform shape into
 // an explicit platform classification when the legacy provider/name gives a
 // clear answer. Unknown providers stay in review.
-func classifyVirtualPlatformSource(db *gorm.DB, source hostMappingSource) hostMappingSource {
-	ct := citypemodel.CIType{}
-	if err := db.Where("name = ?", source.Source).First(&ct).Error; err != nil {
-		return source
-	}
-	providerAttr := hostMappingAttrID(db, ct.ID, "platform_provider")
-	nameAttr := hostMappingAttrID(db, ct.ID, "name")
-	aliasAttr := hostMappingAttrID(db, ct.ID, "alias")
-	attrIDs := make([]model.ID, 0, 3)
-	for _, id := range []model.ID{providerAttr, nameAttr, aliasAttr} {
-		if id > 0 {
-			attrIDs = append(attrIDs, id)
-		}
-	}
-	if len(attrIDs) == 0 {
-		return source
-	}
-	var cis []cimodel.CI
-	if err := db.Where("type_id = ?", ct.ID).Order("id").Find(&cis).Error; err != nil || len(cis) == 0 {
-		return source
-	}
-	ciIDs := make([]model.ID, 0, len(cis))
-	for _, ci := range cis {
-		ciIDs = append(ciIDs, ci.ID)
-	}
-	type textRow struct {
-		CIID   model.ID
-		AttrID model.ID
-		Value  string
-	}
-	var rows []textRow
-	if err := db.Table("c_value_index_texts").
-		Select("ci_id, attr_id, value").
-		Where("ci_id IN ? AND attr_id IN ? AND delete_marker = 0", ciIDs, attrIDs).
-		Find(&rows).Error; err != nil {
-		return source
-	}
-	byCI := make(map[model.ID]map[model.ID]string, len(cis))
-	for _, row := range rows {
-		if byCI[row.CIID] == nil {
-			byCI[row.CIID] = map[model.ID]string{}
-		}
-		byCI[row.CIID][row.AttrID] = row.Value
-	}
-	platformType := ""
-	evidence := ""
-	for _, ci := range cis {
-		values := byCI[ci.ID]
-		pt, ev, ok := classifyVirtualPlatform(
-			values[providerAttr], values[nameAttr], values[aliasAttr],
-		)
-		if !ok {
-			continue
-		}
-		if platformType != "" && platformType != pt {
-			return source
-		}
-		platformType, evidence = pt, ev
-	}
-	if platformType == "" {
-		return source
-	}
-	source.RequireReview = false
-	source.PlatformType = platformType
-	source.Evidence = evidence
-	source.Reason = "virtual_platform classified from legacy provider/name"
-	return source
-}
-
 func classifyVirtualPlatform(provider, name, alias string) (string, string, bool) {
 	all := strings.ToLower(strings.TrimSpace(provider + " " + name + " " + alias))
 	containsAny := func(parts ...string) bool {
