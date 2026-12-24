@@ -483,6 +483,13 @@ func BuiltinStandardModels() []BuiltinModel {
 	}
 }
 
+// BuiltinAliasModels are the new built-in models that also carry the standard
+// display alias field (the three RFC-011 service-layer models included).
+func BuiltinAliasModels() []BuiltinModel {
+	return append(BuiltinStandardModels(),
+		ModelBusinessService, ModelApplicationService, ModelServiceInstance)
+}
+
 func standardModelFields() []BuiltinAttributeSpec {
 	return []BuiltinAttributeSpec{
 		{Name: "uuid", ValueType: builtinTextType, IsIndex: true, IsUnique: true, Required: true, Ownership: "system", LegacyOwnerships: []string{"curated"}},
@@ -705,6 +712,9 @@ func ServiceBuiltinModels() []BuiltinModelSpec {
 			ReferenceTypeName: BuiltinOwnerReferenceModel,
 		}
 	}
+	alias := func() BuiltinAttributeSpec {
+		return BuiltinAttributeSpec{Name: "alias", ValueType: builtinTextType, IsIndex: true, Ownership: "curated"}
+	}
 	return []BuiltinModelSpec{
 		{
 			Name: string(ModelBusinessService), Alias: "业务服务",
@@ -712,6 +722,7 @@ func ServiceBuiltinModels() []BuiltinModelSpec {
 			Attributes: []BuiltinAttributeSpec{
 				identity("business_service_code"),
 				text("name"),
+				alias(),
 				owner(),
 				text("criticality"),
 			},
@@ -722,6 +733,7 @@ func ServiceBuiltinModels() []BuiltinModelSpec {
 			Attributes: []BuiltinAttributeSpec{
 				identity("application_service_code"),
 				text("name"),
+				alias(),
 				text("service_type"),
 				text("protocol"),
 				owner(),
@@ -735,6 +747,7 @@ func ServiceBuiltinModels() []BuiltinModelSpec {
 			Attributes: []BuiltinAttributeSpec{
 				identity("service_instance_code"),
 				text("name"),
+				alias(),
 				text("version"),
 				text("status"),
 				{Name: "source_system", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},

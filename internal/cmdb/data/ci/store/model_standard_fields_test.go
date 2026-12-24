@@ -21,7 +21,7 @@ func TestBackfillModelAliasesFillsFromNamePreservingExisting(t *testing.T) {
 		attrs map[string]citypemodel.Attribute
 	}
 	models := map[string]seeded{}
-	for _, modelName := range cibiz.BuiltinStandardModels() {
+	for _, modelName := range cibiz.BuiltinAliasModels() {
 		ct, attrs := seedApplyModel(t, db, string(modelName), "uid", []applyAttrSeed{
 			{name: "uid", typ: "2", indexed: true, unique: true, required: true},
 			{name: "name", typ: "2", indexed: true},

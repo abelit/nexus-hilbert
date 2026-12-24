@@ -127,7 +127,7 @@ docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --apply-host-mapping \
 
 ## 新模型标准字段（uuid/name/alias）
 
-`host`、`platform`、`cluster`、`k8s_node`、`k8s_workload`、`database`、`cache`、`message_queue` 均包含 `uuid`、`name`、`alias` 标准属性。`uuid` 沿用 vserver 的 ID 字段约定：text、唯一、必填、system 所有权；CI 响应顶层 `id` 仍为数据库主键（`id` 是搜索 DSL 保留字段，不能作为属性名）。模型专属唯一键继续保留用于领域查找。
+`host`、`platform`、`cluster`、`k8s_node`、`k8s_workload`、`database`、`cache`、`message_queue` 均包含 `uuid`、`name`、`alias` 标准属性；`business_service`、`application_service`、`service_instance` 同样包含 `name`、`alias`。`uuid` 沿用 vserver 的 ID 字段约定：text、唯一、必填、system 所有权；CI 响应顶层 `id` 仍为数据库主键（`id` 是搜索 DSL 保留字段，不能作为属性名）。模型专属唯一键继续保留用于领域查找。
 
 升级后先执行 bootstrap 补齐 `uuid`/`alias` 属性和绑定，再回填已有 CI：
 

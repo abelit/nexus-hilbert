@@ -37,8 +37,8 @@ func BackfillModelAliases(ctx context.Context, db *gorm.DB, dryRun bool) (*Model
 		return nil, errNilDB
 	}
 	db = dbx.EnsureTenantScope(db.WithContext(ctx))
-	modelNames := make([]string, 0, len(cibiz.BuiltinStandardModels()))
-	for _, m := range cibiz.BuiltinStandardModels() {
+	modelNames := make([]string, 0, len(cibiz.BuiltinAliasModels()))
+	for _, m := range cibiz.BuiltinAliasModels() {
 		modelNames = append(modelNames, string(m))
 	}
 	report := &ModelAliasBackfillReport{DryRun: dryRun, Models: []ModelAliasBackfillItem{}}

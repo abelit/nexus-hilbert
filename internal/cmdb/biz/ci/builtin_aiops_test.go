@@ -156,3 +156,17 @@ func TestStandardAIOpsModelsDeclareNameAndAlias(t *testing.T) {
 		}
 	}
 }
+
+func TestServiceBuiltinModelsDeclareNameAndAlias(t *testing.T) {
+	for _, spec := range ServiceBuiltinModels() {
+		attrs := map[string]BuiltinAttributeSpec{}
+		for _, attr := range spec.Attributes {
+			attrs[attr.Name] = attr
+		}
+		for _, field := range []string{"name", "alias"} {
+			if _, ok := attrs[field]; !ok {
+				t.Fatalf("service model %s is missing %s", spec.Name, field)
+			}
+		}
+	}
+}
