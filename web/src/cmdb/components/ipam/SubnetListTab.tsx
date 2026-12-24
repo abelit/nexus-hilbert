@@ -202,7 +202,7 @@ export function SubnetListTab({
           >
             {tr('重置', 'Reset')}
           </Button>
-          <ExportMenu filename="cmdb-ipam-subnets" columns={exportColumns} rows={rows} disabled={rows.length === 0} />
+          <ExportMenu filename="cmdb-ipam-subnets" columns={exportColumns} rows={rows} auditSource="ipam.subnets" disabled={rows.length === 0} />
         </div>
       </div>
 

@@ -380,6 +380,7 @@ function DcimShell() {
                     filename="dcim-racks"
                     columns={exportColumns}
                     rows={selectedRows.length > 0 ? selectedRows : filtered}
+                    auditSource="dcim.racks"
                     disabled={filtered.length === 0}
                   />
                   {canMutate && (

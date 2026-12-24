@@ -370,6 +370,7 @@ export function AddressesTab() {
             filename="cmdb-ipam-address"
             columns={exportColumns}
             rows={filtered}
+            auditSource="ipam.addresses"
             disabled={filtered.length === 0}
           />
           <div className="flex items-center rounded-md border border-border">

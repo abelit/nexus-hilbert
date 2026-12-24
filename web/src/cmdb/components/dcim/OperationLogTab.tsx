@@ -153,7 +153,7 @@ export function OperationLogTab({ rackID, tick }: { rackID: number; tick: number
           ]}
           className="w-40"
         />
-        <ExportMenu filename="dcim-operation-log" columns={exportColumns} rows={rows} disabled={rows.length === 0} />
+        <ExportMenu filename="dcim-operation-log" columns={exportColumns} rows={rows} auditSource="dcim.operations" disabled={rows.length === 0} />
       </div>
 
       <DataTable

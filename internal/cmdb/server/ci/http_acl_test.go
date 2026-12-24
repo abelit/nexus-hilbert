@@ -264,6 +264,22 @@ func TestInstanceAndRelationEndpointsEnforceACL(t *testing.T) {
 	if err := db.Table("c_access_audits").Where("action = ? AND result = ?", cibiz.AccessAuditActionExport, cibiz.AccessAuditResultAllow).Count(&exportAudits).Error; err != nil || exportAudits != 1 {
 		t.Fatalf("export audit count = %d err=%v", exportAudits, err)
 	}
+	// Client-generated derived exports use the same export action and audit.
+	if rec := callBody(guest, http.MethodPost, "/v1/cmdb/export/authorize", `{"source":"dcim.devices","file_name":"dcim-devices","row_count":2,"fields":["name"]}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("guest export authorize = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := callBody(viewer, http.MethodPost, "/v1/cmdb/export/authorize", `{"source":"dcim.devices","file_name":"dcim-devices","row_count":2,"fields":["name"]}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("viewer export authorize = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := callBody(user, http.MethodPost, "/v1/cmdb/export/authorize", `{"source":"dcim.devices","file_name":"dcim-devices","row_count":2,"fields":["name"]}`); rec.Code != http.StatusOK {
+		t.Fatalf("user export authorize = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := callBody(user, http.MethodPost, "/v1/cmdb/export/authorize", `{"source":"","file_name":"x"}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid export authorize = %d %s", rec.Code, rec.Body.String())
+	}
+	if err := db.Table("c_access_audits").Where("action = ? AND result = ? AND reason_code = ?", cibiz.AccessAuditActionExport, cibiz.AccessAuditResultAllow, "export_authorized_local").Count(&exportAudits).Error; err != nil || exportAudits != 1 {
+		t.Fatalf("local export audit count = %d err=%v", exportAudits, err)
+	}
 
 	// Per-CI deny blocks a DCIM/IPAM write even though the module write action
 	// is allowed for the caller's role.

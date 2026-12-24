@@ -17,15 +17,15 @@
 
 进一步实现 P2 基础：`c_acl_policies`、`c_acl_policy_versions`、`ACLPolicyRepo`/策略管理 API（`allow` 策略校验资源存在性，`deny` 可预创建）、默认角色矩阵与 `EvaluateACL`，配置 `NEXUS_HILBERT_CMDB_ACL_MODE=off|shadow|enforce`；文件属性读取的 `read_sensitive` 和密码读取的 `password_read` 已接入 shadow/enforce；策略列表按 `c_acl_policy_versions` 版本缓存并在策略变更/本进程写入后失效；实例 CRUD/list/baseline/rollback、关系读取/层级/路径/新增/删除/批量关联，以及搜索/质量/导入/影响面入口的全局或目标资源检查已接入 shadow/enforce（模型级规则对 CI 继承，关系操作同时校验端点）；`enforce` 下导入在单事务写入前逐项校验既有 CI 与父端点权限，任一拒绝整体 403 且无部分写入。`enforce` 下搜索在计数/分页/聚合前按可见模型与显式 CI deny 限制查询；影响面按边/端点/业务服务过滤并返回 `filtered`/`filtered_count`，且不复用未授权的影响面缓存；已导出固定标签指标 `nexus_hilbert_cmdb_acl_decisions_total`、`nexus_hilbert_cmdb_acl_policy_version`、`nexus_hilbert_cmdb_audit_write_errors_total`。
 
-DCIM/IPAM 路由已按模块级全局 `read`/`write` 接入；Discovery 读取/写入按全局 `read`/`write`、模板导出按全局 `export` 接入；Projection 批次写、状态查询、身份解析、身份关联分别接入全局 `projection_write`/`read`/`resolve_identity`/`link_identity`（`shadow` 记录、`enforce` 拒绝并写访问审计）。DCIM/IPAM/Discovery 逐模型/逐 CI 与 Projection 逐项模型/CI 校验尚未接入。
+DCIM/IPAM 路由已按模块级全局 `read`/`write` 接入；Discovery 读取/写入按全局 `read`/`write`、模板导出按全局 `export` 接入；Projection 批次写、状态查询、身份解析、身份关联分别接入全局 `projection_write`/`read`/`resolve_identity`/`link_identity`（`shadow` 记录、`enforce` 拒绝并写访问审计）。DCIM/IPAM 逐 CI/模型、Discovery target/pool 模型/CI 与 Projection 逐项模型校验均已接入（见下文进展）。
 
 访问审计保留清理已提供显式维护命令 `--cleanup-access-audits`（默认 180 天，可用 `--audit-retention-days` 覆盖；`--dry-run` 只统计；删除与 `audit_cleanup` 审计行同事务）。
 
 P3 核心行级隔离基础已实现（见 M5 5.12）：`auth.Claims.tenant_id`、`tenantctx.TenantID`、核心 CI/关系/历史/质量/IPAM/DCIM/ACL/Projection/文件/Discovery 规则与 agent 控制面数据表 `tenant_id` 与租户复合唯一键、GORM 自动范围回调与原生 SQL 过滤、ACL 缓存按租户分片、CLI `--tenant-id`、IAM 活跃 org 登录与 API key 租户绑定；跨租户读写/搜索/关系/影响面/ACL/审计/Projection/文件/Discovery/agent 测试通过。当前 IAM 登录支持可选 `tenant_id=default|org:<id>`（`org:<id>` 校验用户成员关系，refresh 保留并重新校验），API access key 创建时绑定创建者当前租户，exchange 写入 token 的 `tenant_id`。
 
-服务端导出入口 `POST /v1/cmdb/export` 已实现：要求 `export`+`search` 权限、`secret` 永不导出、`sensitive` 在 `enforce` 下要求 `read_sensitive`、带截断上限和 `export` 访问审计；前端搜索页与实例页的“全部/当前页/已选”导出已改用该接口，其余导出菜单仍待迁移。DCIM/IPAM 已补充逐 CI/模型校验，并对 DCIM/IPAM 树与 IPAM 地址列表按 `read` 过滤且重算可见计数；拓扑/历史/关系词表/模型配置/偏好路由已接入模块级或按方法 `read`/`write`/`manage_schema` ACL 守卫；文件下载/预览 URL 成功访问前同步写 `read_sensitive` 审计；Projection 已按项校验模型 `projection_write` 并返回 `acl_denied`；Discovery target/pool 接受已增加模型/CI 校验；`shadow` 模式已对搜索/导入/影响面/导出/Projection 输出细粒度 would-deny 日志；`enforce` 下普通实例 get/list/search 对 `secret`/`sensitive` 字段执行分级省略/授权。
+服务端导出入口 `POST /v1/cmdb/export` 已实现：要求 `export`+`search` 权限、`secret` 永不导出、`sensitive` 在 `enforce` 下要求 `read_sensitive`、带截断上限和 `export` 访问审计；前端搜索页/实例页/IPAM 地址搜索页已改用服务端导出接口；包含派生字段、关系槽位或非 CI 历史的本地导出（DCIM/IPAM 历史等）通过 `POST /v1/cmdb/export/authorize` 校验 `export` 并写导出审计后生成文件。DCIM/IPAM 已补充逐 CI/模型校验，并对 DCIM/IPAM 树与 IPAM 地址列表按 `read` 过滤且重算可见计数；拓扑/历史/关系词表/模型配置/偏好路由已接入模块级或按方法 `read`/`write`/`manage_schema` ACL 守卫；文件下载/预览 URL 成功访问前同步写 `read_sensitive` 审计；Projection 已按项校验模型 `projection_write` 并返回 `acl_denied`；Discovery target/pool 接受已增加模型/CI 校验；`shadow` 模式已对搜索/导入/影响面/导出/Projection 输出细粒度 would-deny 日志；`enforce` 下普通实例 get/list/search 对 `secret`/`sensitive` 字段执行分级省略/授权。
 
-DCIM 房间机柜列表与 IPAM 子网汇总/地址列表已按可见结果过滤并重算计数；尚未实施：DCIM/OperationLog 及包含派生字段/未登记主机的 IPAM 导出菜单迁移；搜索结果、影响面与导入行级过滤目前仅在 `enforce` 生效。Q1–Q5 中 Q1 已按字符串 tenant_id 落地实现、Q3 已有 180 天可配置保留，其余产品/安全确认仍待评审。
+DCIM 房间机柜列表与 IPAM 子网汇总/地址列表已按可见结果过滤并重算计数；搜索结果、影响面与导入行级过滤目前仅在 `enforce` 生效。Q1–Q5 中 Q1 已按字符串 tenant_id 落地实现、Q3 已有 180 天可配置保留，其余产品/安全确认仍待评审。
 
 ## 背景与现状
 

@@ -221,7 +221,7 @@ export function OverviewTab({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <ExportMenu filename="cmdb-ipam-subnets" columns={exportColumns} rows={rows} disabled={rows.length === 0} />
+            <ExportMenu filename="cmdb-ipam-subnets" columns={exportColumns} rows={rows} auditSource="ipam.overview" disabled={rows.length === 0} />
           </div>
         </div>
         <DataTable

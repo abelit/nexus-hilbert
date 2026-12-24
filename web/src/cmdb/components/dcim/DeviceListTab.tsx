@@ -182,6 +182,7 @@ export function DeviceListTab({ devices, models }: { devices: RackDevice[]; mode
           filename="dcim-devices"
           columns={exportColumns}
           rows={rows}
+          auditSource="dcim.devices"
           disabled={rows.length === 0}
         />
       </div>

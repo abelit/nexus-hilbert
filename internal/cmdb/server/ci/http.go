@@ -86,6 +86,7 @@ func (h *Handler) Register(r chi.Router) {
 
 func (h *Handler) registerExport(r chi.Router) {
 	r.Post("/v1/cmdb/export", h.exportInstances)
+	r.Post("/v1/cmdb/export/authorize", h.authorizeExport)
 }
 
 // instanceRequest is the write body.

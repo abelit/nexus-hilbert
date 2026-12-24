@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu';
 import { useI18n } from '@/i18n/locale';
+import { authorizeExport } from '../../api/instance';
 import { cn } from '@/lib/cn';
 
 import {
@@ -65,6 +66,7 @@ export function ExportMenu<T>({
   fetchSelected,
   scopes = ['page'],
   label,
+  auditSource,
   onExported,
 }: {
   filename: string;
@@ -85,6 +87,8 @@ export function ExportMenu<T>({
   scopes?: ExportScope[];
   /** Trigger label override; defaults to 导出. */
   label?: string;
+  /** When set, authorize and audit a client-generated (derived) export. */
+  auditSource?: string;
   onExported?(format: ExportFormat): void;
 }) {
   const { tr } = useI18n();
@@ -111,6 +115,14 @@ export function ExportMenu<T>({
       if (data.length === 0) {
         toast.error(tr('没有可导出的数据', 'There is nothing to export'));
         return;
+      }
+      if (auditSource) {
+        await authorizeExport({
+          source: auditSource,
+          file_name: filename,
+          row_count: data.length,
+          fields: columns.map((column) => column.key),
+        });
       }
       await exportRows(filename, columns, data, format);
       toast.success(tr('已导出', 'Exported'));

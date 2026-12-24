@@ -199,6 +199,7 @@ export function HistoryTab() {
         filename="cmdb-ipam-operations"
         columns={operationExport}
         rows={operations}
+        auditSource="ipam.operations"
         disabled={operations.length === 0}
       />
     ) : (
@@ -206,6 +207,7 @@ export function HistoryTab() {
         filename="cmdb-ipam-scans"
         columns={scanExport}
         rows={scans}
+        auditSource="ipam.scans"
         disabled={scans.length === 0}
       />
     );

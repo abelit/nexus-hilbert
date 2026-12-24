@@ -182,6 +182,18 @@ export type ExportResponse = {
   truncated: boolean;
 };
 
+export type ExportAuthorization = {
+  source: string;
+  file_name: string;
+  row_count: number;
+  fields: string[];
+};
+
+/** Authorize and audit a client-generated export (derived/history data). */
+export function authorizeExport(input: ExportAuthorization): Promise<{ authorized: boolean }> {
+  return cmdbPost<{ authorized: boolean }>('/export/authorize', input);
+}
+
 /** Server-side export: ACL, sensitive-field redaction and export audit. */
 export function exportInstances(input: ExportRequest): Promise<ExportResponse> {
   return cmdbPost<ExportResponse>('/export', input);
