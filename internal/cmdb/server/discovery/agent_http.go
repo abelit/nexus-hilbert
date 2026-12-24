@@ -11,6 +11,7 @@ import (
 
 	discoverybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // The agent-facing API.
@@ -33,7 +34,12 @@ func (h *Handler) AgentMiddleware() func(http.Handler) http.Handler {
 				writeErr(w, err)
 				return
 			}
-			ctx := context.WithValue(r.Context(), agentPrincipalKey{}, *principal)
+			tenantID := tenantctx.NormalizeID(principal.TenantID)
+			if tenantID == "" {
+				tenantID = tenantctx.DefaultTenantID
+			}
+			ctx := tenantctx.With(r.Context(), tenantctx.Tenant{TenantID: tenantID})
+			ctx = context.WithValue(ctx, agentPrincipalKey{}, *principal)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}

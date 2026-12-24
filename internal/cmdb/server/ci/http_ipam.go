@@ -83,13 +83,13 @@ func (h *Handler) ipamStats(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
+	t, _ := tenantctx.From(r.Context())
 	if parentID > 0 {
-		t, _ := tenantctx.From(r.Context())
 		if !h.authorizeCIAction(w, r, t, model.ID(parentID), cibiz.ACLActionRead, map[string]any{"endpoint": "ipam_stats"}) {
 			return
 		}
 	}
-	got, err := h.uc.IPAMSummary(r.Context(), model.ID(parentID))
+	got, err := h.uc.IPAMSummaryAuthorized(r.Context(), aclSubjectForRequest(r, t), model.ID(parentID))
 	if err != nil {
 		writeErr(w, err)
 		return

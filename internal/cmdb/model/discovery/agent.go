@@ -24,6 +24,8 @@ import (
 type AgentPrincipal struct {
 	cmdbmodel.Base
 
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ad_agent_principals_tenant_id"`
+
 	Name string `gorm:"column:name;size:128"`
 
 	// PublicID is the lookup key embedded in the token.
@@ -66,6 +68,8 @@ func (p AgentPrincipal) Scopes() []string {
 // compilation know its public key.
 type Euler struct {
 	cmdbmodel.Base
+
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ad_eulers_tenant_id"`
 
 	// EulerID is the collector's persisted identity, e.g. 0x + 32 hex.
 	EulerID string `gorm:"column:euler_id;size:64;uniqueIndex:idx_c_ad_eulers_euler_id"`
@@ -123,6 +127,8 @@ func (e Euler) Capabilities() map[string]any {
 type EnrollmentToken struct {
 	cmdbmodel.Base
 
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ad_enrollment_tokens_tenant_id"`
+
 	TokenSHA256 string `gorm:"column:token_sha256;size:64;uniqueIndex:idx_c_ad_enrollment_tokens_hash"`
 
 	// EulerID optionally binds the token to one collector identity.
@@ -143,6 +149,8 @@ func (EnrollmentToken) TableName() string { return "c_ad_enrollment_tokens" }
 type EulerTaskState struct {
 	cmdbmodel.Base
 
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ad_euler_task_states_tenant_id"`
+
 	EulerID string `gorm:"column:euler_id;size:64;index:idx_c_ad_euler_task_states_euler_task,priority:1"`
 	TaskID  string `gorm:"column:task_id;size:64;index:idx_c_ad_euler_task_states_euler_task,priority:2"`
 
@@ -159,6 +167,8 @@ func (EulerTaskState) TableName() string { return "c_ad_euler_task_states" }
 // applying the report twice.
 type ReportReceipt struct {
 	cmdbmodel.Base
+
+	TenantID string `gorm:"column:tenant_id;size:64;not null;default:'default';index:idx_c_ad_report_receipts_tenant_id"`
 
 	ReportID string        `gorm:"column:report_id;size:64;uniqueIndex:idx_c_ad_report_receipts_report_id"`
 	TaskID   string        `gorm:"column:task_id;size:64;index:idx_c_ad_report_receipts_task_id"`

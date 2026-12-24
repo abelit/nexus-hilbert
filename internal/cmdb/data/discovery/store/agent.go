@@ -12,6 +12,7 @@ import (
 	discoverybiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/discovery"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	discoverymodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/discovery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 var _ discoverybiz.AgentRepo = (*Repo)(nil)
@@ -163,7 +164,7 @@ func (r *Repo) CreateEnrollmentToken(ctx context.Context, in discoverybiz.Enroll
 
 func (r *Repo) ConsumeEnrollmentToken(ctx context.Context, hash string, at time.Time) (*discoverymodel.EnrollmentToken, error) {
 	var row discoverymodel.EnrollmentToken
-	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	err := r.db.WithContext(tenantctx.WithAllTenants(ctx)).Transaction(func(tx *gorm.DB) error {
 		res := tx.Model(&discoverymodel.EnrollmentToken{}).
 			Where("token_sha256 = ? AND used_at IS NULL AND expires_at > ?", hash, at).
 			Update("used_at", at)

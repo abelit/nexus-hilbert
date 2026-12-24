@@ -13,6 +13,7 @@ import (
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	discoverymodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/discovery"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 type stubAgentRepo struct {
@@ -33,10 +34,11 @@ func newAgentStub() *stubAgentRepo {
 	}
 }
 
-func (s *stubAgentRepo) CreateAgentPrincipal(_ context.Context, in AgentPrincipalWrite) (*discoverymodel.AgentPrincipal, error) {
+func (s *stubAgentRepo) CreateAgentPrincipal(ctx context.Context, in AgentPrincipalWrite) (*discoverymodel.AgentPrincipal, error) {
 	s.nextID++
 	row := discoverymodel.AgentPrincipal{
-		Name: in.Name, PublicID: in.PublicID, SecretSHA256: in.SecretSHA256,
+		TenantID: tenantctx.ID(ctx),
+		Name:     in.Name, PublicID: in.PublicID, SecretSHA256: in.SecretSHA256,
 		RiemannID: in.RiemannID, ScopesJSON: in.ScopesJSON, ExpiresAt: in.ExpiresAt,
 	}
 	row.ID = s.nextID
@@ -548,5 +550,22 @@ func TestAgentReportsRejectAnotherEuler(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatalf("another euler was accepted: %+v", results)
+	}
+}
+
+func TestAgentPrincipalBindsCreatingTenant(t *testing.T) {
+	uc, _, _, _ := agentFixture(t)
+	ctx := tenantctx.With(context.Background(), tenantctx.Tenant{TenantID: "org:7"})
+	admin := Actor{UserID: 1, IsAdmin: true}
+	created, err := uc.CreateAgentPrincipal(ctx, "site-org", "riemann-1", nil, time.Hour, admin)
+	if err != nil {
+		t.Fatalf("create principal: %v", err)
+	}
+	got, err := uc.AuthenticateAgent(context.Background(), created.Secret)
+	if err != nil {
+		t.Fatalf("authenticate across tenants: %v", err)
+	}
+	if got.TenantID != "org:7" {
+		t.Fatalf("principal tenant = %q, want org:7", got.TenantID)
 	}
 }

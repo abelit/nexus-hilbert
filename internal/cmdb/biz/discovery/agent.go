@@ -16,6 +16,8 @@ import (
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	discoverymodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/discovery"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+
+	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 // AgentTokenPrefix is the visible prefix of a riemann service credential.
@@ -42,6 +44,9 @@ type AgentPrincipalView struct {
 	PublicID  string   `json:"public_id"`
 	RiemannID string   `json:"riemann_id"`
 	Scopes    []string `json:"scopes"`
+	// TenantID is the tenant boundary for this machine identity. It is internal
+	// to the server/agent context and not echoed in console DTOs.
+	TenantID string `json:"-"`
 }
 
 // Allows reports whether the principal holds every requested scope.
@@ -416,7 +421,7 @@ func (u *Usecase) AuthenticateAgent(ctx context.Context, raw string) (*AgentPrin
 	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
 		return nil, errs.ErrUnauthorized
 	}
-	row, err := u.agents.FindAgentPrincipalByPublicID(ctx, parts[0])
+	row, err := u.agents.FindAgentPrincipalByPublicID(tenantctx.WithAllTenants(ctx), parts[0])
 	if err != nil {
 		return nil, err
 	}
@@ -432,13 +437,23 @@ func (u *Usecase) AuthenticateAgent(ctx context.Context, raw string) (*AgentPrin
 	if row.RevokedAt != nil || (row.ExpiresAt != nil && !row.ExpiresAt.After(now)) {
 		return nil, errs.ErrUnauthorized
 	}
-	_ = u.agents.TouchAgentPrincipal(ctx, row.ID, now)
+	tenantID := tenantctx.NormalizeID(row.TenantID)
+	if tenantID == "" {
+		tenantID = tenantctx.DefaultTenantID
+	}
+	tenantCtx := tenantctx.With(ctx, tenantctx.Tenant{TenantID: tenantID})
+	_ = u.agents.TouchAgentPrincipal(tenantCtx, row.ID, now)
 	view := principalView(*row)
+	view.TenantID = tenantID
 	return &view, nil
 }
 
 func principalView(row discoverymodel.AgentPrincipal) AgentPrincipalView {
-	return AgentPrincipalView{ID: row.ID, PublicID: row.PublicID, RiemannID: row.RiemannID, Scopes: row.Scopes()}
+	tenantID := tenantctx.NormalizeID(row.TenantID)
+	if tenantID == "" {
+		tenantID = tenantctx.DefaultTenantID
+	}
+	return AgentPrincipalView{ID: row.ID, PublicID: row.PublicID, RiemannID: row.RiemannID, Scopes: row.Scopes(), TenantID: tenantID}
 }
 
 // RegisterEuler records a collector's identity and capabilities.

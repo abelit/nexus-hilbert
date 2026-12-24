@@ -21,11 +21,11 @@ DCIM/IPAM 路由已按模块级全局 `read`/`write` 接入；Discovery 读取/�
 
 访问审计保留清理已提供显式维护命令 `--cleanup-access-audits`（默认 180 天，可用 `--audit-retention-days` 覆盖；`--dry-run` 只统计；删除与 `audit_cleanup` 审计行同事务）。
 
-P3 核心行级隔离基础已实现（见 M5 5.12）：`auth.Claims.tenant_id`、`tenantctx.TenantID`、核心 CI/关系/历史/质量/IPAM/DCIM/ACL/Projection/文件/Discovery 规则数据表 `tenant_id` 与租户复合唯一键、GORM 自动范围回调与原生 SQL 过滤、ACL 缓存按租户分片、CLI `--tenant-id`；跨租户读写/搜索/关系/影响面/ACL/审计/Projection/文件/Discovery 测试通过。当前 IAM 登录支持可选 `tenant_id=default|org:<id>`（`org:<id>` 校验用户成员关系，refresh 保留并重新校验），API access key 创建时绑定创建者当前租户，exchange 写入 token 的 `tenant_id`。
+P3 核心行级隔离基础已实现（见 M5 5.12）：`auth.Claims.tenant_id`、`tenantctx.TenantID`、核心 CI/关系/历史/质量/IPAM/DCIM/ACL/Projection/文件/Discovery 规则与 agent 控制面数据表 `tenant_id` 与租户复合唯一键、GORM 自动范围回调与原生 SQL 过滤、ACL 缓存按租户分片、CLI `--tenant-id`、IAM 活跃 org 登录与 API key 租户绑定；跨租户读写/搜索/关系/影响面/ACL/审计/Projection/文件/Discovery/agent 测试通过。当前 IAM 登录支持可选 `tenant_id=default|org:<id>`（`org:<id>` 校验用户成员关系，refresh 保留并重新校验），API access key 创建时绑定创建者当前租户，exchange 写入 token 的 `tenant_id`。
 
 服务端导出入口 `POST /v1/cmdb/export` 已实现：要求 `export`+`search` 权限、`secret` 永不导出、`sensitive` 在 `enforce` 下要求 `read_sensitive`、带截断上限和 `export` 访问审计；前端搜索页与实例页的“全部/当前页/已选”导出已改用该接口，其余导出菜单仍待迁移。DCIM/IPAM 已补充逐 CI/模型校验，并对 DCIM/IPAM 树与 IPAM 地址列表按 `read` 过滤；Projection 已按项校验模型 `projection_write` 并返回 `acl_denied`；Discovery target/pool 接受已增加模型/CI 校验；`shadow` 模式已对搜索/导入/影响面/导出/Projection 输出细粒度 would-deny 日志；`enforce` 下普通实例 get/list/search 对 `secret`/`sensitive` 字段执行分级省略/授权。
 
-尚未实施：IPAM/DCIM/OperationLog 等其余前端导出菜单迁移、DCIM 房间机柜列表与 IPAM 统计计数按逐项结果重算；搜索结果、影响面与导入行级过滤目前仅在 `enforce` 生效。Q1–Q5 中 Q1 已按字符串 tenant_id 落地实现、Q3 已有 180 天可配置保留，其余产品/安全确认仍待评审。
+DCIM 房间机柜列表与 IPAM 子网汇总/地址列表已按可见结果过滤并重算计数；尚未实施：IPAM/DCIM/OperationLog 等其余前端导出菜单迁移；搜索结果、影响面与导入行级过滤目前仅在 `enforce` 生效。Q1–Q5 中 Q1 已按字符串 tenant_id 落地实现、Q3 已有 180 天可配置保留，其余产品/安全确认仍待评审。
 
 ## 背景与现状
 

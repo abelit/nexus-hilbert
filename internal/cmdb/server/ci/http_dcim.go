@@ -229,7 +229,7 @@ func (h *Handler) dcimRoomRacks(w http.ResponseWriter, r *http.Request) {
 	if !h.authorizeCIAction(w, r, t, roomID, cibiz.ACLActionRead, map[string]any{"endpoint": "dcim_room_racks"}) {
 		return
 	}
-	got, err := h.uc.ServerRoomRacks(r.Context(), roomID, strings.TrimSpace(r.URL.Query().Get("q")))
+	got, err := h.uc.ServerRoomRacksAuthorized(r.Context(), aclSubjectForRequest(r, t), roomID, strings.TrimSpace(r.URL.Query().Get("q")))
 	if err != nil {
 		writeErr(w, err)
 		return

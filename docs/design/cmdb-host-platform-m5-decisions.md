@@ -217,7 +217,7 @@ GET /v1/topology/shadow-reconciliation
   - 可观测性：新增固定标签指标 `nexus_hilbert_cmdb_acl_decisions_total{mode,action,result}`、`nexus_hilbert_cmdb_acl_policy_version`、`nexus_hilbert_cmdb_audit_write_errors_total`（启动时由 `WithACLMetrics` 注册，不含 user/email/CI/model 标签）；
   - `shadow` 只记录 would-deny 日志而不改变响应；`off` 短路不做额外读取；评估错误在 `shadow` 下记录并允许，在 `enforce` 下 fail-closed；
 - 新增配置 `NEXUS_HILBERT_CMDB_ACL_MODE=off|shadow|enforce`（默认 `off`），已暴露到 Compose/Helm/原生清单和 `.env.example`；
-- 尚未实施：IPAM/DCIM/OperationLog 等其余前端导出菜单迁移到服务端导出接口（搜索页与实例页的全部/当前页/已选范围已改用服务端导出）、DCIM 房间机柜列表与 IPAM 统计计数按逐项结果重算、`policy_change` 之外的审计策略；搜索/影响面/导入行级过滤目前在 `enforce` 下才生效；租户隔离实现见 5.12；需在 P2/P3 后续继续。
+- 尚未实施：IPAM/DCIM/OperationLog 等其余前端导出菜单迁移到服务端导出接口（搜索页与实例页的全部/当前页/已选范围已改用服务端导出）、`policy_change` 之外的审计策略；搜索/影响面/导入行级过滤目前在 `enforce` 下才生效；租户隔离实现见 5.12；需在 P2/P3 后续继续。
 
 ### 5.11 敏感字段分级基础
 
@@ -228,11 +228,11 @@ GET /v1/topology/shadow-reconciliation
 ### 5.12 RFC-013 P3 多租户行级隔离基础（部分实施）
 
 - 租户标识：采用字符串 `tenant_id`（Q1 实现决策），默认保留值 `default`，允许字符 `[A-Za-z0-9._:-]{1,64}`；JWT `auth.Claims` 新增 `tenant_id` claim，`auth.Middleware` 校验并写入 `tenantctx.Tenant.TenantID`，非法 claim 直接 401；manager CMDB 调用 signer 透传调用者 `tenant_id`；IAM 登录请求支持可选 `tenant_id`（`default` 或 `org:<id>`，`org:<id>` 通过用户当前成员关系校验，superuser/admin 可显式跨租户选择 org；refresh 保留租户并重新校验成员关系）；API access key 创建时绑定创建者当前租户，exchange 把绑定租户写入 token claim；
-- 表与索引：为 `c_cis`、`c_ci_relations`、`c_records`/属性/关系/触发器历史、`c_quality_snapshots`、`c_ipam_*` 扫描/历史、`c_dcim_operation_histories`、`c_ci_layer_mappings`、`c_topology_views`/`c_topology_view_groups`、`c_acl_policies`/`c_acl_policy_versions`、`c_ci_external_identities`、`c_ci_projection_batches`/`items`、`c_files`、`c_ad_rules`/`c_ad_ci_types`/`c_ad_ci_type_relations`/`c_ad_rule_sync_histories`/`c_ad_accounts`/`c_ad_ci`/`c_ad_exec_histories` 增加 `tenant_id`（已有 `c_access_audits.tenant_id`）；外部身份、Projection 批次/条目及 Discovery 规则名称唯一键扩展为包含 `tenant_id`，CI Migrate 在 AutoMigrate 前删除旧单租户唯一索引（SQLite/MySQL 兼容）；旧数据由列默认值回填 `default`；
+- 表与索引：为 `c_cis`、`c_ci_relations`、`c_records`/属性/关系/触发器历史、`c_quality_snapshots`、`c_ipam_*` 扫描/历史、`c_dcim_operation_histories`、`c_ci_layer_mappings`、`c_topology_views`/`c_topology_view_groups`、`c_acl_policies`/`c_acl_policy_versions`、`c_ci_external_identities`、`c_ci_projection_batches`/`items`、`c_files`、`c_ad_rules`/`c_ad_ci_types`/`c_ad_ci_type_relations`/`c_ad_rule_sync_histories`/`c_ad_accounts`/`c_ad_ci`/`c_ad_exec_histories` 以及 agent 控制面表 `c_ad_agent_principals`/`c_ad_eulers`/`c_ad_enrollment_tokens`/`c_ad_euler_task_states`/`c_ad_report_receipts` 增加 `tenant_id`（已有 `c_access_audits.tenant_id`）；外部身份、Projection 批次/条目及 Discovery 规则名称唯一键扩展为包含 `tenant_id`，CI Migrate 在 AutoMigrate 前删除旧单租户唯一索引（SQLite/MySQL 兼容）；旧数据由列默认值回填 `default`；
 - 数据层强制：新增 `dbx.EnsureTenantScope` GORM query/create/update/delete 回调，按调用 context 的租户自动写入和过滤 `tenant_id`；显式 `Table(...)` 查询和原生 SQL（搜索、关系层级、影响面、质量聚合、Service Layer、Projection 状态、IPAM/DCIM/Rack/History 联表）补充租户过滤或端点租户匹配；
-- 业务层：ACL 策略缓存按租户分片；访问审计默认使用调用者租户；Projection identity/ledger、Discovery 规则/目标/账号/池、文件元数据、触发器异步历史与文件清理保留触发方租户；CMDB CLI 增加 `--tenant-id` 用于维护命令；
+- 业务层：ACL 策略缓存按租户分片；访问审计默认使用调用者租户；Projection identity/ledger、Discovery 规则/目标/账号/池、Discovery agent 控制面（principal 认证跨租户按 PublicID 查找后写入 principal 租户上下文，agent 后续 euler/task/receipt 均在所属租户内）、文件元数据、触发器异步历史与文件清理保留触发方租户；CMDB CLI 增加 `--tenant-id` 用于维护命令；
 - 验证：新增跨租户隔离测试覆盖 CI 读写/搜索/关系遍历/影响面、ACL 策略隔离与缓存、访问审计、Projection 身份/状态、文件元数据、Discovery 规则及 JWT claim 校验；
-- 边界：模型/属性/关系词表 schema 继续部署级共享；agent 控制面表（principal/euler/enrollment token/receipt/task state）与拓扑视图暂不在租户行隔离范围；API key 绑定租户与跨租户超级管理员显式 claim 仍需后续；审计保留清理按选定 `--tenant-id` 执行。
+- 边界：模型/属性/关系词表 schema 继续部署级共享；API key 绑定租户、跨租户超级管理员显式 claim 与拓扑视图/agent 控制面租户隔离已实现；审计保留清理按选定 `--tenant-id` 执行。
 
 ## 6. 后续 M5.2 剩余项与边界
 
