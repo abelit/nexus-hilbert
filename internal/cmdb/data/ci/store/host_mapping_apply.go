@@ -157,9 +157,14 @@ func applyHostMappingTx(ctx context.Context, tx *gorm.DB, plan *HostMappingPlan,
 			return fmt.Errorf("cmdb host mapping apply: unknown target model %q", item.TargetModel)
 		}
 		sourceMeta := metas[item.SourceModel]
-		observedAt := now
-		if sourceCI, ok := sourceCIs[item.SourceCIID]; ok && !sourceCI.UpdatedAt.IsZero() {
-			observedAt = sourceCI.UpdatedAt
+		var observedAt time.Time
+		if sourceCI, ok := sourceCIs[item.SourceCIID]; ok {
+			switch {
+			case !sourceCI.UpdatedAt.IsZero():
+				observedAt = sourceCI.UpdatedAt
+			case !sourceCI.CreatedAt.IsZero():
+				observedAt = sourceCI.CreatedAt
+			}
 		}
 		values, _ := buildHostMappingValues(item, sourceMeta, allValues[item.SourceCIID], observedAt)
 		incoming, _ := buildTargetValues(targetMeta, values)
@@ -242,11 +247,6 @@ func applyHostMappingTx(ctx context.Context, tx *gorm.DB, plan *HostMappingPlan,
 		} else {
 			report.IdentitiesExisting++
 		}
-		observedAt := now
-		if !appCI.UpdatedAt.IsZero() {
-			observedAt = appCI.UpdatedAt
-		}
-		_ = observedAt
 		backfill := map[string]any{
 			"source_system": "legacy",
 			"lifecycle_status": mapLegacyLifecycle(
@@ -317,10 +317,12 @@ func buildHostMappingValues(item HostMappingItem, sourceMeta *hostMappingModelMe
 		values["name"] = first(text("name", "server_name", "vserver_name", "host_name"), item.Name, id)
 		values["hostname"] = first(text("host_name", "hostname", "name"), item.Name, id)
 		values["kind_evidence_source"] = first(item.EvidenceSource, "legacy:"+item.SourceModel)
-		values["kind_observed_at"] = observedAt
+		if !observedAt.IsZero() {
+			values["kind_observed_at"] = observedAt
+			values["observed_at"] = observedAt
+		}
 		values["kind_confidence"] = float64(0.8)
 		values["source_system"] = "legacy"
-		values["observed_at"] = observedAt
 		values["environment"] = text("environment")
 		values["criticality"] = "medium"
 		values["owner_team"] = "unassigned"
@@ -360,7 +362,9 @@ func buildHostMappingValues(item HostMappingItem, sourceMeta *hostMappingModelMe
 		values["endpoint"] = text("endpoint")
 		values["console_url"] = text("console_url")
 		values["source_system"] = "legacy"
-		values["observed_at"] = observedAt
+		if !observedAt.IsZero() {
+			values["observed_at"] = observedAt
+		}
 		values["environment"] = text("environment")
 		values["lifecycle_status"] = "in_use"
 		values["criticality"] = "medium"
