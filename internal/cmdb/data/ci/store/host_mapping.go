@@ -210,6 +210,13 @@ func PlanHostMapping(ctx context.Context, db *gorm.DB) (*HostMappingPlan, error)
 			evidence := source.Evidence
 			requireReview := source.RequireReview
 			if source.Source == "virtual_platform" {
+				legacyName := hostMappingValue(values[ci.ID], vpNameAttrID)
+				if legacyName == "" {
+					legacyName = hostMappingValue(values[ci.ID], vpAliasAttrID)
+				}
+				if legacyName != "" {
+					name = legacyName
+				}
 				pt, ev, ok := classifyVirtualPlatform(
 					hostMappingValue(values[ci.ID], vpProviderAttrID),
 					hostMappingValue(values[ci.ID], vpNameAttrID),

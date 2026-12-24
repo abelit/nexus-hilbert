@@ -147,10 +147,18 @@ func ApplyHostMapping(ctx context.Context, db *gorm.DB, dryRun bool, options ...
 
 func applyHostMappingTx(ctx context.Context, tx *gorm.DB, plan *HostMappingPlan, report *HostMappingApplyReport) error {
 	now := time.Now().UTC()
-	modelNames := []string{"server", "vserver", "vmware", "host", "platform", "app_instance", "service_instance"}
+	modelNames := []string{"server", "vserver", "vmware", "virtual_platform", "host", "platform", "app_instance", "service_instance"}
 	metas, err := loadHostMappingModelMetas(tx, modelNames)
 	if err != nil {
 		return err
+	}
+	var dictionaryAttrs []citypemodel.Attribute
+	if err := tx.Find(&dictionaryAttrs).Error; err != nil {
+		return fmt.Errorf("cmdb host mapping apply: load attribute dictionary: %w", err)
+	}
+	dictionaryAttrIDs := make(map[string]model.ID, len(dictionaryAttrs))
+	for _, a := range dictionaryAttrs {
+		dictionaryAttrIDs[a.Name] = a.ID
 	}
 	for _, item := range plan.Items {
 		if metas[item.SourceModel] == nil {
@@ -218,7 +226,7 @@ func applyHostMappingTx(ctx context.Context, tx *gorm.DB, plan *HostMappingPlan,
 				observedAt = sourceCI.CreatedAt
 			}
 		}
-		values, _ := buildHostMappingValues(item, sourceMeta, allValues[item.SourceCIID], observedAt)
+		values, _ := buildHostMappingValues(item, sourceMeta, dictionaryAttrIDs, allValues[item.SourceCIID], observedAt)
 		incoming, _ := buildTargetValues(targetMeta, values)
 		res, err := writeMappedCIIncoming(tx, targetMeta, item.SourceID, incoming, item.SourceModel)
 		if err != nil {
@@ -325,11 +333,17 @@ func applyHostMappingTx(ctx context.Context, tx *gorm.DB, plan *HostMappingPlan,
 	return nil
 }
 
-func buildHostMappingValues(item HostMappingItem, sourceMeta *hostMappingModelMeta, rows []cibiz.ValueRow, observedAt time.Time) (map[string]any, string) {
+func buildHostMappingValues(item HostMappingItem, sourceMeta *hostMappingModelMeta, dictionaryAttrIDs map[string]model.ID, rows []cibiz.ValueRow, observedAt time.Time) (map[string]any, string) {
 	id := strings.TrimSpace(item.SourceID)
+	sourceAttrID := func(name string) model.ID {
+		if attrID := hostMappingSourceAttrID(sourceMeta, name); attrID != 0 {
+			return attrID
+		}
+		return dictionaryAttrIDs[name]
+	}
 	text := func(names ...string) string {
 		for _, name := range names {
-			attrID := hostMappingSourceAttrID(sourceMeta, name)
+			attrID := sourceAttrID(name)
 			if attrID == 0 {
 				continue
 			}
@@ -341,7 +355,7 @@ func buildHostMappingValues(item HostMappingItem, sourceMeta *hostMappingModelMe
 	}
 	anyValue := func(names ...string) any {
 		for _, name := range names {
-			attrID := hostMappingSourceAttrID(sourceMeta, name)
+			attrID := sourceAttrID(name)
 			if attrID == 0 {
 				continue
 			}
@@ -402,7 +416,7 @@ func buildHostMappingValues(item HostMappingItem, sourceMeta *hostMappingModelMe
 		values["platform_code"] = id
 		values["name"] = first(text("name", "platform_name"), item.Name, id)
 		values["platform_type"] = item.PlatformType
-		vendor := text("platform_vendor", "vendor")
+		vendor := text("platform_vendor", "vendor", "platform_provider")
 		if vendor == "" && item.SourceModel == "vmware" {
 			vendor = "vmware"
 		}
