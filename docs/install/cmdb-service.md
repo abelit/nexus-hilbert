@@ -87,6 +87,20 @@ docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --migrate-host-attribute-type
 
 命令输出每个属性的行数与迁移结果；遇到空值、非数字或负值会整体失败并回滚。`--skip-migrations` 仅允许与 `--migrate-host-attribute-types --dry-run` 组合。
 
+## 内置属性 Choice 值补齐
+
+模型契约声明了静态 choice 值，但历史共享属性可能已有其他业务的值（例如 `cluster_type` 同时被 `db_cluster`/`cache` 使用）。使用显式修复命令只追加缺失值，不删除、不重写已有值：
+
+```bash
+# 预览将追加的 choice 值
+docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --ensure-builtin-choices --dry-run
+
+# 追加缺失值（幂等，保留既有值与 label）
+docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --ensure-builtin-choices
+```
+
+`--skip-migrations` 仅允许与 `--ensure-builtin-choices --dry-run` 组合。
+
 ## 健康检查
 
 ```bash

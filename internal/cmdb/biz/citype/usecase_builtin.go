@@ -291,3 +291,109 @@ func (u *Usecase) ensureAttribute(ctx context.Context, spec cibiz.BuiltinAttribu
 	out.Created = append(out.Created, "attribute "+spec.Name)
 	return created.ID, nil
 }
+
+// BuiltinChoiceRepairItem describes the missing choice values found for one
+// shared attribute dictionary entry.
+type BuiltinChoiceRepairItem struct {
+	Attribute      string   `json:"attribute"`
+	AttributeID    model.ID `json:"attribute_id"`
+	ExistingValues int      `json:"existing_values"`
+	MissingValues  []string `json:"missing_values,omitempty"`
+	AddedValues    []string `json:"added_values,omitempty"`
+}
+
+// BuiltinChoiceRepairReport is the operator-facing result of ensuring the
+// static choices declared by built-in model specifications.
+type BuiltinChoiceRepairReport struct {
+	DryRun      bool                      `json:"dry_run"`
+	Checked     int                       `json:"checked"`
+	AddedValues int                       `json:"added_values"`
+	Attributes  []BuiltinChoiceRepairItem `json:"attributes"`
+}
+
+// EnsureBuiltinChoices adds missing static choice values to existing shared
+// attributes without removing or rewriting any operator-managed value. Some
+// attributes are shared with legacy models (for example cluster_type is also
+// used by db_cluster), so the repair is additive and idempotent. It is an
+// explicit maintenance action; missing attributes or non-choice attributes are
+// left for bootstrap/compatibility reporting rather than guessed at.
+func (u *Usecase) EnsureBuiltinChoices(ctx context.Context, models []cibiz.BuiltinModelSpec, dryRun bool) (*BuiltinChoiceRepairReport, error) {
+	if u == nil || u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	report := &BuiltinChoiceRepairReport{
+		DryRun:     dryRun,
+		Attributes: []BuiltinChoiceRepairItem{},
+	}
+	seenAttrs := map[string]bool{}
+	for _, modelSpec := range models {
+		for _, attrSpec := range modelSpec.Attributes {
+			if len(attrSpec.Choices) == 0 || seenAttrs[attrSpec.Name] {
+				continue
+			}
+			seenAttrs[attrSpec.Name] = true
+			report.Checked++
+			attr, err := u.repo.GetAttributeByName(ctx, attrSpec.Name)
+			if err != nil {
+				return nil, err
+			}
+			if attr == nil {
+				continue
+			}
+			if !attr.IsChoice {
+				return nil, fmt.Errorf("builtin choice repair: attribute %s is not a choice attribute", attrSpec.Name)
+			}
+			byAttr, err := u.repo.ChoiceValues(ctx, []model.ID{attr.ID})
+			if err != nil {
+				return nil, err
+			}
+			existingValues := byAttr[attr.ID]
+			existing := make(map[string]bool, len(existingValues))
+			effective := make([]ChoiceValue, 0, len(existingValues)+len(attrSpec.Choices))
+			for _, cv := range existingValues {
+				existing[fmt.Sprint(cv.Value)] = true
+				effective = append(effective, cv)
+			}
+			missingNames := make([]string, 0)
+			missingChoices := make([]cibiz.BuiltinChoice, 0)
+			for _, choice := range attrSpec.Choices {
+				if existing[choice.Value] {
+					continue
+				}
+				missingNames = append(missingNames, choice.Value)
+				missingChoices = append(missingChoices, choice)
+			}
+			if len(missingChoices) == 0 {
+				continue
+			}
+			item := BuiltinChoiceRepairItem{
+				Attribute:      attrSpec.Name,
+				AttributeID:    attr.ID,
+				ExistingValues: len(existingValues),
+				MissingValues:  missingNames,
+			}
+			if !dryRun {
+				for _, choice := range missingChoices {
+					label := choice.Label
+					if label == "" {
+						label = choice.Value
+					}
+					effective = append(effective, ChoiceValue{
+						Value:  choice.Value,
+						Option: map[string]any{"label": label},
+					})
+				}
+				if _, err := u.UpdateAttribute(ctx, UpdateAttributeInput{
+					ID:          attr.ID,
+					ChoiceValue: &effective,
+				}); err != nil {
+					return nil, fmt.Errorf("builtin choice repair: update %s: %w", attrSpec.Name, err)
+				}
+				item.AddedValues = append([]string{}, missingNames...)
+				report.AddedValues += len(missingNames)
+			}
+			report.Attributes = append(report.Attributes, item)
+		}
+	}
+	return report, nil
+}

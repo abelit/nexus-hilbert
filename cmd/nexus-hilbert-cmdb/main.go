@@ -49,7 +49,7 @@ const (
 )
 
 func main() {
-	var cleanupRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, checkSchemaCompatibility, planHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings, cleanupAccessAudits bool
+	var cleanupRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureBuiltinModels, ensureBuiltinChoices, checkSchemaCompatibility, planHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings, cleanupAccessAudits bool
 	var serviceDecisionsPath, ingestCallEdgesPath string
 	auditRetentionDays := 0
 	tenantID := tenantctx.DefaultTenantID
@@ -143,6 +143,8 @@ func main() {
 			ensureVocabulary = true
 		case "--ensure-builtin-models":
 			ensureBuiltinModels = true
+		case "--ensure-builtin-choices":
+			ensureBuiltinChoices = true
 		case "--check-schema-compatibility":
 			checkSchemaCompatibility = true
 		case "--plan-host-mapping":
@@ -192,18 +194,18 @@ func main() {
 		fmt.Fprintln(os.Stderr, "--service-decisions is only valid with --apply-service-layers")
 		os.Exit(1)
 	}
-	if dryRun && !cleanupRelations && !splitRelations && !ensureVocabulary && !applyServiceLayers && !applyServiceEdges && !rollbackServiceLayers && !planChoiceRepair && !applyChoiceRepair && !sweepShortLived && !cleanupAccessAudits && !migrateHostAttributeTypes && ingestCallEdgesPath == "" {
-		fmt.Fprintln(os.Stderr, "--dry-run is only valid with --cleanup-relations, --split-relations, --ensure-relation-vocabulary, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --cleanup-access-audits, --migrate-host-attribute-types or --ingest-call-edges")
+	if dryRun && !cleanupRelations && !splitRelations && !ensureVocabulary && !applyServiceLayers && !applyServiceEdges && !rollbackServiceLayers && !planChoiceRepair && !applyChoiceRepair && !sweepShortLived && !cleanupAccessAudits && !migrateHostAttributeTypes && !ensureBuiltinChoices && ingestCallEdgesPath == "" {
+		fmt.Fprintln(os.Stderr, "--dry-run is only valid with --cleanup-relations, --split-relations, --ensure-relation-vocabulary, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --cleanup-access-audits, --migrate-host-attribute-types, --ensure-builtin-choices or --ingest-call-edges")
 		os.Exit(1)
 	}
 	commands := 0
-	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureBuiltinModels, planHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, cleanupAccessAudits, checkSchemaCompatibility, ingestCallEdgesPath != ""} {
+	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureBuiltinModels, ensureBuiltinChoices, planHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, cleanupAccessAudits, checkSchemaCompatibility, ingestCallEdgesPath != ""} {
 		if on {
 			commands++
 		}
 	}
 	if commands > 1 {
-		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-builtin-models, --plan-host-mapping, --migrate-host-attribute-types, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --quality-findings, --cleanup-access-audits, --check-schema-compatibility, --ingest-call-edges")
+		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-builtin-models, --ensure-builtin-choices, --plan-host-mapping, --migrate-host-attribute-types, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --quality-findings, --cleanup-access-audits, --check-schema-compatibility, --ingest-call-edges")
 		os.Exit(1)
 	}
 	if auditRetentionDays > 0 && !cleanupAccessAudits {
@@ -222,9 +224,9 @@ func main() {
 		readOnly := qualityReport || qualityFindings || checkSchemaCompatibility ||
 			planHostMapping || planRelationSplit || planServiceLayers || planChoiceRepair ||
 			(sweepShortLived && dryRun) || (cleanupAccessAudits && dryRun) ||
-			(migrateHostAttributeTypes && dryRun)
+			(migrateHostAttributeTypes && dryRun) || (ensureBuiltinChoices && dryRun)
 		if !readOnly {
-			fmt.Fprintln(os.Stderr, "--skip-migrations is only valid with --quality-report, --quality-findings, --check-schema-compatibility, --plan-host-mapping, --plan-relation-split, --plan-service-layers, --plan-choice-repair, --sweep-short-lived --dry-run, --cleanup-access-audits --dry-run, or --migrate-host-attribute-types --dry-run")
+			fmt.Fprintln(os.Stderr, "--skip-migrations is only valid with --quality-report, --quality-findings, --check-schema-compatibility, --plan-host-mapping, --plan-relation-split, --plan-service-layers, --plan-choice-repair, --sweep-short-lived --dry-run, --cleanup-access-audits --dry-run, --migrate-host-attribute-types --dry-run, or --ensure-builtin-choices --dry-run")
 			os.Exit(1)
 		}
 	}
@@ -634,6 +636,23 @@ func main() {
 		return
 	}
 
+	// Explicit additive repair for built-in static choice values. It preserves
+	// existing operator values (cluster_type is shared with legacy DB cluster
+	// models) and only appends missing contract values.
+	if ensureBuiltinChoices {
+		citypeUC := cmdbcitypebiz.NewUsecase(cmdbcitypedata.NewRepo(db), log)
+		report, err := citypeUC.EnsureBuiltinChoices(rootCtx, cibiz.AllBuiltinModels(), dryRun)
+		if err != nil {
+			fatal(log, "ensure builtin choices", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode builtin choices report", err)
+		}
+		return
+	}
+
 	// Schema compatibility is a read-only CI gate: it compares the built-in
 	// model/relation/vocabulary contract with the live database and exits
 	// non-zero on an error-level mismatch. Warnings are reported for operator
@@ -741,6 +760,7 @@ Operational commands (choose one):
   --split-relations              apply relation split (use --dry-run to preview)
   --ensure-relation-vocabulary   provision managed relation vocabulary
   --ensure-builtin-models        create built-in AIOps models/relations
+  --ensure-builtin-choices       add missing built-in choice values (use --dry-run to preview)
   --apply-service-layers         apply service layer plan
   --apply-service-edges          apply service layer edges
   --rollback-service-layers      roll back service layer apply
