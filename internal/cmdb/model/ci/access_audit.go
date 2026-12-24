@@ -34,7 +34,7 @@ type AccessAudit struct {
 	Sensitivity  string        `gorm:"column:sensitivity;size:16;not null;default:''"`
 	Result       string        `gorm:"column:result;size:16;not null;index"`
 	ReasonCode   string        `gorm:"column:reason_code;size:64;not null;default:''"`
-	DetailJSON   string        `gorm:"column:detail_json;type:text;not null;default:''"`
+	DetailJSON   string        `gorm:"column:detail_json;type:text;not null"`
 }
 
 func (AccessAudit) TableName() string { return "c_access_audits" }

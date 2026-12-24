@@ -2,6 +2,7 @@ package store
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -70,6 +71,35 @@ func TestMigrateCreatesTheCMDBTableSet(t *testing.T) {
 	for _, dead := range []string{"c_value_integers", "c_value_floats", "c_value_datetime"} {
 		if db.Migrator().HasTable(dead) {
 			t.Errorf("deprecated table %s must not be created on a fresh database", dead)
+		}
+	}
+}
+
+// MySQL rejects literal defaults on TEXT/MEDIUMTEXT/JSON columns. GORM's
+// AutoMigrate generates the table DDL from model tags, so a default on one of
+// these fields would only fail against MySQL while passing SQLite tests.
+func TestMigrateModelsAvoidTextColumnDefaults(t *testing.T) {
+	models := []any{
+		&cimodel.AccessAudit{},
+		&cimodel.ACLPolicy{},
+		&cimodel.ACLPolicyVersion{},
+		&cimodel.CI{},
+		&cimodel.Relation{},
+		&projectionmodel.ExternalIdentity{},
+		&projectionmodel.Batch{},
+		&projectionmodel.Item{},
+	}
+	for _, model := range models {
+		typ := reflect.TypeOf(model).Elem()
+		for i := 0; i < typ.NumField(); i++ {
+			field := typ.Field(i)
+			tag := field.Tag.Get("gorm")
+			if !strings.Contains(tag, "type:text") && !strings.Contains(tag, "type:mediumtext") && !strings.Contains(tag, "type:json") {
+				continue
+			}
+			if strings.Contains(tag, "default:") {
+				t.Errorf("%s.%s uses a literal default on a text/json column: %s", typ.Name(), field.Name, tag)
+			}
 		}
 	}
 }
