@@ -388,6 +388,15 @@ type BuiltinAttributeSpec struct {
 	// production `owner` dictionary attribute is an integer reference to
 	// `members`; fresh deployments without that model use ValueType instead.
 	ReferenceTypeName string
+
+	// LegacyNonUnique accepts an existing shared attribute whose unique bit
+	// was never set in an adopted deployment (for example the shared `ip`
+	// dictionary entry). Fresh attributes are still created unique.
+	LegacyNonUnique bool
+
+	// LegacyOwnerships accepts existing binding ownership policies on legacy
+	// deployments. Fresh bindings still use Ownership.
+	LegacyOwnerships []string
 }
 
 // BuiltinChoice is one static choice of a built-in attribute.
@@ -413,6 +422,10 @@ type BuiltinRelationSpec struct {
 	RelationTypeName string
 
 	Constraint model.Constraint
+
+	// LegacyConstraints accepts adopted relation cardinalities that differ
+	// from the contract while existing data is preserved.
+	LegacyConstraints []model.Constraint
 
 	// AllowSelf is true only for a structural self-hierarchy, currently
 	// ipam_subnet -> ipam_subnet.
@@ -470,7 +483,7 @@ func DCIMBuiltinRelations() []BuiltinRelationSpec {
 // subnet hierarchy. A subnet has one container, so the default is one2many.
 func IPAMBuiltinRelations() []BuiltinRelationSpec {
 	return []BuiltinRelationSpec{
-		{ParentModel: string(ModelIPAMScope), ChildModel: string(ModelIPAMSubnet), RelationTypeName: BuiltinPartOfRelation, Constraint: model.ConstraintOne2Many},
+		{ParentModel: string(ModelIPAMScope), ChildModel: string(ModelIPAMSubnet), RelationTypeName: BuiltinPartOfRelation, Constraint: model.ConstraintOne2Many, LegacyConstraints: []model.Constraint{model.ConstraintMany2Many}},
 		{ParentModel: string(ModelIPAMSubnet), ChildModel: string(ModelIPAMSubnet), RelationTypeName: BuiltinPartOfRelation, Constraint: model.ConstraintOne2Many, AllowSelf: true},
 		{ParentModel: string(ModelIPAMSubnet), ChildModel: string(ModelIPAMAddress), RelationTypeName: BuiltinAllocatedRelation, Constraint: model.ConstraintOne2Many},
 	}
@@ -494,6 +507,12 @@ type BuiltinModelSpec struct {
 	ShowKey string
 
 	Attributes []BuiltinAttributeSpec
+
+	// LegacyUniqueKeys and LegacyShowKeys name adopted legacy identity/label
+	// attributes that remain valid on an existing deployment. The bootstrap
+	// never rewrites them; the compatibility gate accepts them without drift.
+	LegacyUniqueKeys []string
+	LegacyShowKeys   []string
 }
 
 // The value-type codes the built-in specs use.
@@ -526,18 +545,22 @@ func DCIMBuiltinModels() []BuiltinModelSpec {
 	return []BuiltinModelSpec{
 		{
 			Name: string(ModelDCIMRegion), Alias: "region", UniqueKey: "region_name",
-			Attributes: []BuiltinAttributeSpec{name("region_name")},
+			LegacyUniqueKeys: []string{"name"},
+			Attributes:       []BuiltinAttributeSpec{name("region_name")},
 		},
 		{
 			Name: string(ModelDCIMIDC), Alias: "idc", UniqueKey: "idc_name",
-			Attributes: []BuiltinAttributeSpec{name("idc_name")},
+			LegacyUniqueKeys: []string{"name"},
+			Attributes:       []BuiltinAttributeSpec{name("idc_name")},
 		},
 		{
 			Name: string(ModelDCIMServerRoom), Alias: "server_room", UniqueKey: "room_name",
-			Attributes: []BuiltinAttributeSpec{name("room_name")},
+			LegacyUniqueKeys: []string{"name"},
+			Attributes:       []BuiltinAttributeSpec{name("room_name")},
 		},
 		{
 			Name: string(ModelDCIMRack), Alias: "rack", UniqueKey: "rack_name",
+			LegacyUniqueKeys: []string{"name"},
 			Attributes: []BuiltinAttributeSpec{
 				name("rack_name"),
 				{Name: AttrUnitCount, ValueType: builtinIntType, IsIndex: true},
@@ -615,8 +638,9 @@ func IPAMBuiltinModels() []BuiltinModelSpec {
 		},
 		{
 			Name: string(ModelIPAMAddress), Alias: "address", UniqueKey: AttrIP,
+			LegacyUniqueKeys: []string{"ipam_address_id"},
 			Attributes: []BuiltinAttributeSpec{
-				{Name: AttrIP, ValueType: builtinTextType, IsIndex: true, IsUnique: true},
+				{Name: AttrIP, ValueType: builtinTextType, IsIndex: true, IsUnique: true, LegacyNonUnique: true},
 				name,
 				{Name: AttrDescription, ValueType: builtinTextType, IsIndex: false},
 				// A status is an ordinary indexable number here; making it a
@@ -858,7 +882,7 @@ func HostPlatformBuiltinModels() []BuiltinModelSpec {
 	clusterAttrs = append(clusterAttrs, governance()...)
 
 	return []BuiltinModelSpec{
-		{Name: string(ModelHost), Alias: "主机", UniqueKey: AttrHostUUID, ShowKey: "name", Attributes: hostAttrs},
+		{Name: string(ModelHost), Alias: "主机", UniqueKey: AttrHostUUID, ShowKey: "name", LegacyUniqueKeys: []string{"uuid", "external_id"}, LegacyShowKeys: []string{"hostname"}, Attributes: hostAttrs},
 		{Name: string(ModelPlatform), Alias: "平台", UniqueKey: AttrPlatformCode, ShowKey: "name", Attributes: platformAttrs},
 		{Name: string(ModelCluster), Alias: "集群", UniqueKey: AttrClusterCode, ShowKey: "name", Attributes: clusterAttrs},
 	}
@@ -927,7 +951,7 @@ func K8sBuiltinModels() []BuiltinModelSpec {
 		}
 	}
 	nodeAttrs := []BuiltinAttributeSpec{
-		{Name: AttrNodeUID, ValueType: builtinTextType, IsIndex: true, IsUnique: true, Ownership: "system"},
+		{Name: AttrNodeUID, ValueType: builtinTextType, IsIndex: true, IsUnique: true, Ownership: "system", LegacyNonUnique: true, LegacyOwnerships: []string{"source_owned"}},
 		text("name", true),
 		sourceText("kubelet_version", false),
 		{Name: "cpu_capacity_cores", ValueType: builtinFloatType, IsIndex: false, Ownership: "source_owned"},
@@ -957,7 +981,7 @@ func K8sBuiltinModels() []BuiltinModelSpec {
 	workloadAttrs = append(workloadAttrs, governance()...)
 
 	return []BuiltinModelSpec{
-		{Name: string(ModelK8sNode), Alias: "K8s 节点", UniqueKey: AttrNodeUID, ShowKey: "name", Attributes: nodeAttrs},
+		{Name: string(ModelK8sNode), Alias: "K8s 节点", UniqueKey: AttrNodeUID, ShowKey: "name", LegacyUniqueKeys: []string{"uuid"}, LegacyShowKeys: []string{"node_name"}, Attributes: nodeAttrs},
 		{Name: string(ModelK8sWorkload), Alias: "K8s 工作负载", UniqueKey: AttrWorkloadUID, ShowKey: "name", Attributes: workloadAttrs},
 	}
 }
@@ -998,7 +1022,7 @@ func DependencyBuiltinModels() []BuiltinModelSpec {
 		return attrs
 	}
 	return []BuiltinModelSpec{
-		{Name: string(ModelDatabase), Alias: "数据库", UniqueKey: AttrDatabaseCode, ShowKey: "name", Attributes: base(AttrDatabaseCode, "database_code")},
+		{Name: string(ModelDatabase), Alias: "数据库", UniqueKey: AttrDatabaseCode, ShowKey: "name", LegacyUniqueKeys: []string{"uuid"}, Attributes: base(AttrDatabaseCode, "database_code")},
 		{Name: string(ModelCache), Alias: "缓存", UniqueKey: AttrCacheCode, ShowKey: "name", Attributes: base(AttrCacheCode, "cache_code")},
 		{Name: string(ModelMessageQueue), Alias: "消息队列", UniqueKey: AttrMQCode, ShowKey: "name", Attributes: base(AttrMQCode, "mq_code")},
 	}

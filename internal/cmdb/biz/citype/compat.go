@@ -126,12 +126,12 @@ func (u *Usecase) CheckBuiltinCompatibility(ctx context.Context, models []cibiz.
 			continue
 		}
 		if spec.UniqueKey != "" {
-			if unique, ok := attrsByID[t.UniqueID]; ok && unique.Name != spec.UniqueKey {
+			if unique, ok := attrsByID[t.UniqueID]; ok && unique.Name != spec.UniqueKey && !containsString(spec.LegacyUniqueKeys, unique.Name) {
 				add("warning", "unique_key_mismatch", spec.Name, fmt.Sprintf("unique key is %q, contract expects %q", unique.Name, spec.UniqueKey))
 			}
 		}
 		if spec.ShowKey != "" && t.ShowID != nil {
-			if show, ok := attrsByID[*t.ShowID]; ok && show.Name != spec.ShowKey {
+			if show, ok := attrsByID[*t.ShowID]; ok && show.Name != spec.ShowKey && !containsString(spec.LegacyShowKeys, show.Name) {
 				add("warning", "show_key_mismatch", spec.Name, fmt.Sprintf("show key is %q, contract expects %q", show.Name, spec.ShowKey))
 			}
 		}
@@ -161,14 +161,14 @@ func (u *Usecase) CheckBuiltinCompatibility(ctx context.Context, models []cibiz.
 			if dictAttr.IsList != attr.IsList {
 				add("warning", "attribute_list_mismatch", subject, fmt.Sprintf("is_list is %t, contract expects %t", dictAttr.IsList, attr.IsList))
 			}
-			if dictAttr.IsUnique != attr.IsUnique {
+			if dictAttr.IsUnique != attr.IsUnique && !(attr.LegacyNonUnique && !dictAttr.IsUnique) {
 				add("warning", "attribute_unique_mismatch", subject, fmt.Sprintf("is_unique is %t, contract expects %t", dictAttr.IsUnique, attr.IsUnique))
 			}
 			if bound {
 				if attr.Required && !binding.IsRequired {
 					add("warning", "binding_required_mismatch", subject, "binding is not required; contract declares it required")
 				}
-				if attr.Ownership != "" && binding.Ownership != attr.Ownership {
+				if attr.Ownership != "" && binding.Ownership != attr.Ownership && !containsString(attr.LegacyOwnerships, binding.Ownership) {
 					add("warning", "binding_ownership_mismatch", subject, fmt.Sprintf("ownership is %q, contract expects %q", binding.Ownership, attr.Ownership))
 				}
 			}
@@ -243,7 +243,7 @@ func (u *Usecase) CheckBuiltinCompatibility(ctx context.Context, models []cibiz.
 		if rel.Constraint != nil {
 			actualConstraint = strings.TrimSpace(*rel.Constraint)
 		}
-		if actualConstraint != string(spec.Constraint) {
+		if actualConstraint != string(spec.Constraint) && !legacyConstraintMatches(spec.LegacyConstraints, actualConstraint) {
 			add("warning", "relation_constraint_mismatch", subject, fmt.Sprintf("constraint is %q, contract expects %q", actualConstraint, spec.Constraint))
 		}
 	}
@@ -274,4 +274,22 @@ func (u *Usecase) CheckBuiltinCompatibility(ctx context.Context, models []cibiz.
 	}
 	report.Compatible = report.Errors == 0
 	return report, nil
+}
+
+func containsString(values []string, want string) bool {
+	for _, v := range values {
+		if v == want {
+			return true
+		}
+	}
+	return false
+}
+
+func legacyConstraintMatches(values []model.Constraint, actual string) bool {
+	for _, v := range values {
+		if string(v) == actual {
+			return true
+		}
+	}
+	return false
 }

@@ -138,7 +138,8 @@ nexus-hilbert-cmdb --check-schema-compatibility
 - 只读、不写 schema；CLI 在 `compatible=false` 时以非零退出，适合发布前门禁；HTTP 返回 `compatible`、检查计数、`errors`/`warnings` 和逐条 issue；
 - CLI 新增 `--skip-migrations`，仅允许与只读命令组合，避免基线命令在启动阶段执行 AutoMigrate/回填或触发迁移锁；默认启动仍执行迁移；未知 `--` 选项改为显式报错；
 - 只读基线采集脚本与清单见 [CMDB 只读基线采集](../install/cmdb-readonly-baseline.md)（仓库内路径 `docs/install/cmdb-readonly-baseline.md`）；
-- 词表检查通过可选的 `RelationTypeByName` 能力完成，测试替身可继续实现原 `Repo` 接口。
+- 词表检查通过可选的 `RelationTypeByName` 能力完成，测试替身可继续实现原 `Repo` 接口；
+- 兼容性检查显式接受已评审的存量 legacy 形态，不再将其作为 warning：`host` 保留 `uuid`/`hostname` 标识、DCIM 模型保留共享 `name` 唯一键、`database` 保留 `uuid`、`ipam_address` 保留 `ipam_address_id` 与非 unique 共享 `ip`、`k8s_node` 保留 `uuid`/`node_name` 及 `node_uid` 非 unique/source_owned、`ipam_scope->ipam_subnet` 保留 many2many 基数。声明位于 `BuiltinModelSpec.Legacy*` / `BuiltinAttributeSpec.Legacy*` / `BuiltinRelationSpec.LegacyConstraints`；其他未声明的漂移仍按 warning 报告。
 
 ### 5.6 manager 侧双拓扑影子对账
 
