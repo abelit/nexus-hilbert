@@ -12,6 +12,7 @@ import (
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
 	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
+	projectionmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/projection"
 )
 
 // HostMappingPlan is the READ-ONLY inventory for converging legacy server,
@@ -122,6 +123,22 @@ func PlanHostMapping(ctx context.Context, db *gorm.DB) (*HostMappingPlan, error)
 	reviewedCI := map[model.ID]bool{}
 	var items []HostMappingItem
 
+	// Host CIs already attached to a legacy external identity are materialized
+	// targets of an earlier apply, not legacy source rows to map again.
+	var mappedHostIDs []model.ID
+	if err := db.WithContext(ctx).Model(&projectionmodel.ExternalIdentity{}).
+		Joins("JOIN c_cis ON c_cis.id = c_ci_external_identities.ci_id").
+		Joins("JOIN c_ci_types ON c_ci_types.id = c_cis.type_id").
+		Where("c_ci_external_identities.source_system = ? AND c_ci_types.name = ?",
+			"legacy", string(cibiz.ModelHost)).
+		Pluck("c_ci_external_identities.ci_id", &mappedHostIDs).Error; err != nil {
+		return nil, fmt.Errorf("cmdb ci: plan host mapping: load mapped host targets: %w", err)
+	}
+	skipHostTargets := make(map[model.ID]bool, len(mappedHostIDs))
+	for _, id := range mappedHostIDs {
+		skipHostTargets[id] = true
+	}
+
 	for _, source := range hostMappingSources {
 		var ct citypemodel.CIType
 		err := db.WithContext(ctx).Where("name = ?", source.Source).First(&ct).Error
@@ -135,6 +152,15 @@ func PlanHostMapping(ctx context.Context, db *gorm.DB) (*HostMappingPlan, error)
 		var cis []cimodel.CI
 		if err := db.WithContext(ctx).Where("type_id = ?", ct.ID).Order("id").Find(&cis).Error; err != nil {
 			return nil, fmt.Errorf("cmdb ci: plan host mapping: list %s: %w", source.Source, err)
+		}
+		if source.Source == string(cibiz.ModelHost) && len(skipHostTargets) > 0 {
+			kept := cis[:0]
+			for _, ci := range cis {
+				if !skipHostTargets[ci.ID] {
+					kept = append(kept, ci)
+				}
+			}
+			cis = kept
 		}
 		row := HostMappingPlanRow{
 			SourceModel: source.Source, TargetModel: source.Target,

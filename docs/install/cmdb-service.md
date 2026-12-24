@@ -101,6 +101,20 @@ docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --ensure-builtin-choices
 
 `--skip-migrations` 仅允许与 `--ensure-builtin-choices --dry-run` 组合。
 
+## 存量主机/平台映射回填
+
+在 review 项评审后，将可映射的 legacy `server` / `vserver` / `vmware` CI 回填为 `host` / `platform` CI，并写入 `(legacy, source_model, source_id)` 外部身份、镜像目标关系、按 `app_instance.uuid == service_instance_code` 补齐 `service_instance` 生命周期和宿主关系。legacy CI 与关系保留不删除。
+
+```bash
+# 在事务中模拟完整回填并回滚，检查计数和错误
+docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --apply-host-mapping --dry-run
+
+# 执行回填（幂等，可重复执行）
+docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --apply-host-mapping
+```
+
+`--skip-migrations` 仅允许与 `--apply-host-mapping --dry-run` 组合。
+
 ## 健康检查
 
 ```bash

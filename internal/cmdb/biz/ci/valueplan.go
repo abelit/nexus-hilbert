@@ -248,7 +248,7 @@ func planSingleValued(
 	// and the next read's "last row wins" could show a stale value.
 	keptMatch := false
 	for _, row := range rows {
-		if rowText(row) == fmt.Sprint(stored) {
+		if rowMatchesStored(row, stored) {
 			if keptMatch {
 				plan.Deletes = append(plan.Deletes, ValueOp{Kind: OpDelete, Table: table, AttrID: spec.ID, RowID: row.RowID})
 				continue
@@ -604,4 +604,17 @@ func sortedAttrIDs[V any](m map[model.ID]V) []model.ID {
 	}
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	return ids
+}
+
+// rowMatchesStored compares an existing row with a validated incoming value
+// without restarting a write for a timezone/format-only difference. In
+// particular a DATETIME row and a time.Time carrier have different String()
+// spellings even when they represent the same stored instant.
+func rowMatchesStored(row ValueRow, stored value.StoredValue) bool {
+	if row.Table == value.TableIndexDateTime {
+		if t, ok := stored.(time.Time); ok {
+			return row.Time.Format("2006-01-02 15:04:05") == t.Format("2006-01-02 15:04:05")
+		}
+	}
+	return rowText(row) == fmt.Sprint(stored)
 }

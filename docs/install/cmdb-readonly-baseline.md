@@ -28,7 +28,7 @@ CMDB CLI 默认在**所有命令之前**执行 `cmdbdata.Migrate`（AutoMigrate�
 --skip-migrations
 ```
 
-- 仅允许与只读命令组合：`--quality-report`、`--quality-findings`、`--check-schema-compatibility`、`--plan-host-mapping`、`--plan-relation-split`、`--plan-service-layers`、`--plan-choice-repair`、`--cleanup-access-audits --dry-run`、`--migrate-host-attribute-types --dry-run`、`--ensure-builtin-choices --dry-run`，以及 `--sweep-short-lived --dry-run`；
+- 仅允许与只读命令组合：`--quality-report`、`--quality-findings`、`--check-schema-compatibility`、`--plan-host-mapping`、`--plan-relation-split`、`--plan-service-layers`、`--plan-choice-repair`、`--cleanup-access-audits --dry-run`、`--migrate-host-attribute-types --dry-run`、`--ensure-builtin-choices --dry-run`、`--apply-host-mapping --dry-run`，以及 `--sweep-short-lived --dry-run`；
 - 与任何写命令（例如 `--cleanup-relations`、`--ensure-builtin-models`、`--sweep-short-lived` 非 dry-run、`--apply-*`）组合会在启动前被拒绝；
 - 跳过迁移意味着脚本**假设 schema 已就绪**；如果库未迁移，命令会直接报缺表/缺列错误，而不是自动升级；
 - 未知选项（如拼写错误）现在会直接报错退出，不会静默忽略后启动 HTTP 服务。
