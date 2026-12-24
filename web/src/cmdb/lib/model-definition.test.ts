@@ -160,6 +160,8 @@ describe('buildModelDefinition', () => {
       id: 1,
       name: 'host',
       alias: '主机',
+      definition: null,
+      description: null,
       enabled: true,
       icon: 'server$$#6366f1$$false$$',
       order: 2,

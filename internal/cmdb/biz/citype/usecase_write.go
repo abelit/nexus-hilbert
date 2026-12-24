@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
@@ -55,10 +56,32 @@ var (
 // Column widths, copied from cantor's model so nothing this layer accepts can
 // fail to store: name and alias are String(32), default_order_attr String(33).
 const (
-	MaxNameLen      = 32
-	MaxAliasLen     = 32
-	MaxOrderAttrLen = 33
+	MaxNameLen        = 32
+	MaxAliasLen       = 32
+	MaxOrderAttrLen   = 33
+	MaxDefinitionLen  = 256
+	MaxDescriptionLen = 4096
 )
+
+//go:generate python3 -B ../../../../docs/design/CMDB-AIOps-Design/verify_design.py --go-defaults model_text_gen.go
+
+func applyModelText(ct *citypemodel.CIType, definition, description *string) error {
+	if definition != nil {
+		value := strings.TrimSpace(*definition)
+		if utf8.RuneCountInString(value) > MaxDefinitionLen {
+			return fmt.Errorf("%w: definition exceeds %d characters", errs.ErrInvalid, MaxDefinitionLen)
+		}
+		ct.Definition = &value
+	}
+	if description != nil {
+		value := strings.TrimSpace(*description)
+		if utf8.RuneCountInString(value) > MaxDescriptionLen {
+			return fmt.Errorf("%w: description exceeds %d characters", errs.ErrInvalid, MaxDescriptionLen)
+		}
+		ct.Description = &value
+	}
+	return nil
+}
 
 // Create makes a new CI model.
 //
@@ -123,6 +146,13 @@ func (u *Usecase) Create(ctx context.Context, in CreateInput) (*View, error) {
 		Enabled:  true,
 		Order:    in.Order,
 	}
+	// Bootstrap and old clients can omit both fields. Only registered model
+	// codes get defaults, and an explicit empty string takes precedence.
+	definition, description := ModelTextDefaults(name)
+	ct.Definition, ct.Description = &definition, &description
+	if err := applyModelText(&ct, in.Definition, in.Description); err != nil {
+		return nil, err
+	}
 	if in.Icon != "" {
 		icon := in.Icon
 		ct.Icon = &icon
@@ -151,7 +181,7 @@ func (u *Usecase) Create(ctx context.Context, in CreateInput) (*View, error) {
 	return u.Get(ctx, created.ID)
 }
 
-// Update changes a model's name, alias, icon, ordering or unique attribute.
+// Update changes a model's metadata and explicitly supplied bindings.
 func (u *Usecase) Update(ctx context.Context, in UpdateInput) (*View, error) {
 	if u.repo == nil {
 		return nil, errs.ErrNotWiredYet
@@ -191,6 +221,9 @@ func (u *Usecase) Update(ctx context.Context, in UpdateInput) (*View, error) {
 	updated := previous
 	updated.Name = name
 	updated.Alias = alias
+	if err := applyModelText(&updated, in.Definition, in.Description); err != nil {
+		return nil, err
+	}
 
 	var newUniqueID model.ID
 	if ref := strings.TrimSpace(in.UniqueKey); ref != "" {
@@ -352,6 +385,8 @@ type ActorInfo struct {
 type CreateInput struct {
 	Name             string
 	Alias            string
+	Definition       *string
+	Description      *string
 	UniqueKey        string
 	ShowKey          string
 	Icon             string
@@ -367,6 +402,8 @@ type UpdateInput struct {
 	ID               model.ID
 	Name             string
 	Alias            string
+	Definition       *string
+	Description      *string
 	UniqueKey        string
 	ShowKey          *string
 	Icon             *string
@@ -408,8 +445,10 @@ func normalizeNameAlias(name, alias string) (string, string, error) {
 	if alias == "" {
 		alias = name
 	}
-	if len(alias) > MaxAliasLen {
-		return "", "", fmt.Errorf("%w: alias %d > %d", ErrNameTooLong, len(alias), MaxAliasLen)
+	// Existing multilingual aliases can exceed 32 bytes while fitting the
+	// 32-character column. They must remain editable on partial updates.
+	if n := utf8.RuneCountInString(alias); n > MaxAliasLen {
+		return "", "", fmt.Errorf("%w: alias %d > %d", ErrNameTooLong, n, MaxAliasLen)
 	}
 	return name, alias, nil
 }

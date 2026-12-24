@@ -71,9 +71,9 @@ grep -Fq 'NEXUS_HILBERT_K8S_CHART_TLS_INSECURE: "true"' "$manifests_dir/manager.
 grep -Fq 'host: "nxhilbert.aiops.cgzair.com"' "$manifests_dir/web.yaml"
 ! grep -Fq 'prometheus_backend' "$manifests_dir/web.yaml"
 ! grep -Eq 'kind: Secret|helm\.sh/chart' "$manifests_dir"/*.yaml
-grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:v0.27.11"' "$manifests_dir/manager.yaml"
-grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:dev"' "$manifests_dir/cmdb.yaml"
-grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:v0.27.11"' "$manifests_dir/web.yaml"
+grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:c556b366-charttls"' "$manifests_dir/manager.yaml"
+grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:4672f605-modeltext-104c3163b4"' "$manifests_dir/cmdb.yaml"
+grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:4672f605-modeltext-104c3163b4"' "$manifests_dir/web.yaml"
 grep -Fq 'ingressClassName: nginx' "$manifests_dir/web.yaml"
 grep -Fq 'secretName: aiops-wildcard-tls' "$manifests_dir/web.yaml"
 grep -Fq 'path: "/data/k8s/nexus-hilbert/manager"' "$manifests_dir/pv-local.yaml"

@@ -1,5 +1,17 @@
 # Nexus-Hilbert CMDB 评审与 AI 迁移准备包
 
+## 混合架构合并版
+
+基于 `main@4672f605` 和 2026-12-24 11:17 离线备份，覆盖虚拟化、私有云、超融合、Kubernetes、容器、公有云与 IDC。先读[最终设计方案](model-plan.md)，再按[模型定义、描述与关系清单](catalog.md)和[架构链路核验表](architecture-checks.md)审阅各场景。配套 [model-relations.json](model-relations.json) 供评审与校验，不可直接导入。
+
+在仓库根目录执行 `python3 -B docs/design/CMDB-AIOps-Design/verify_design.py`，可离线检查字典、示例路径和两张清单是否一致。更新字典后使用 `--render` 重建两张清单。静态检查不能证明生产数据已经接通。
+
+修改存量模型的定义或描述后，在仓库根目录运行 `go generate ./internal/cmdb/biz/citype` 生成编译期默认值，再运行 `go test ./internal/cmdb/data/citype/store -run TestModelText` 核对回填与人工编辑。运行中的 CMDB 无需读取设计文件。发布顺序与回退方式见[模型配置与兼容决策](model-plan.md#模型配置与兼容决策)。
+
+## 早期导出与候选设计
+
+以下资料保留原始快照口径，供对账和回溯。原 HTML、提示词和 `cmdb-v2.json` 均对应早期方案。评审混合架构时以本页上方的合并版为准。
+
 适用 2026-12-24 00:50:07 的导出。工具包没有拷入原始 CI 值表，目录、枚举、样例定位号仍属内部资料。请在授权环境中使用。
 
 1. 浏览器打开 CMDB-Review.html 查看方案与字典。每个标签页的筛选框支持用空格组合关键词，例如 k8s_cluster mode、145 powered_by、database_instance RUNS_ON。移动端可横向滚动导航与宽表。纯文本报告在方案.md。
@@ -11,6 +23,6 @@
 python3 audit.py 'cmdb-export(2).json' > local-review.json
 ~~~
 
-## 核验记录
+### 早期核验记录
 
 对本次上传的五份资料核对了整包与拆分文件的业务段。审计脚本已执行并复跑比对。验证了所有模型、规则、属性绑定和选项的映射覆盖，关系目标和方向一致性，以及 HTML 表格行数、JavaScript 语法、基于提取表格数据的选项卡与筛选逻辑。未做浏览器视觉验收、生产数据回放或写入。统计只描述给定快照。

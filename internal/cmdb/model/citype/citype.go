@@ -94,6 +94,11 @@ type CIType struct {
 	Name  string `gorm:"column:name;size:32;not null;index:idx_c_ci_types_name"`
 	Alias string `gorm:"column:alias;size:32;not null;index:idx_c_ci_types_alias"`
 
+	// NULL predates model documentation. An empty string is deliberately blank
+	// and must not be filled again on the next migration.
+	Definition  *string `gorm:"column:definition;type:text"`
+	Description *string `gorm:"column:description;type:text"`
+
 	// UniqueID is the attribute that identifies an instance of this type. It
 	// is the attribute auto-discovery and batch import key on, so it is not
 	// nullable. The FK to c_attributes is declared as a plain column: CMDB

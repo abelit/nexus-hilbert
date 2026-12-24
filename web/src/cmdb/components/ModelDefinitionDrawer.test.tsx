@@ -11,6 +11,8 @@ const model = {
   id: 1,
   name: 'host',
   alias: '主机',
+  definition: '一个独立的计算节点。',
+  description: '按节点标识识别。\n容器单独记录。',
   enabled: true,
   is_attached: true,
   icon: '',
@@ -107,6 +109,12 @@ describe('the model definition drawer', () => {
     renderDrawer();
 
     const json = await screen.findByLabelText('模型定义 JSON');
+    expect(screen.getByText('一个独立的计算节点。')).toBeVisible();
+    expect(screen.getByText(/按节点标识识别。 容器单独记录。/, { selector: 'dd' })).toBeVisible();
+    expect(JSON.parse(json.textContent ?? '').model).toMatchObject({
+      definition: model.definition,
+      description: model.description,
+    });
     expect(json).toHaveTextContent('"format": "nexus_hilbert.cmdb.model"');
     expect(json).toHaveTextContent('"form_sections"');
     expect(json).toHaveTextContent('"unique_constraints"');

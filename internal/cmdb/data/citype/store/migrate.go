@@ -9,6 +9,7 @@ import (
 
 	"gorm.io/gorm"
 
+	citypebiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/citype"
 	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 )
 
@@ -57,6 +58,9 @@ func Migrate(db *gorm.DB) error {
 	); err != nil {
 		return err
 	}
+	if err := backfillModelText(db); err != nil {
+		return err
+	}
 	if err := backfillBindingOwnership(db); err != nil {
 		return err
 	}
@@ -64,6 +68,36 @@ func Migrate(db *gorm.DB) error {
 		return err
 	}
 	return backfillInverseRelationTypes(db)
+}
+
+// Match live rows by exact code in Go, even on case-insensitive MySQL
+// collations. Never create types, modify an instance, or overwrite a user
+// edit (including an explicit clear). UpdateColumns preserves updated_at.
+func backfillModelText(db *gorm.DB) error {
+	const missing = "deleted_at IS NULL AND (definition IS NULL OR description IS NULL)"
+	var batch []citypemodel.CIType
+	err := db.Model(&citypemodel.CIType{}).Select("id", "name").Where(missing).
+		FindInBatches(&batch, 100, func(tx *gorm.DB, _ int) error {
+			for _, ct := range batch {
+				definition, description := citypebiz.ModelTextDefaults(ct.Name)
+				if definition == "" {
+					continue
+				}
+				if err := tx.Model(&citypemodel.CIType{}).
+					Where("id = ? AND name = ?", ct.ID, ct.Name).Where(missing).
+					UpdateColumns(map[string]any{
+						"definition":  gorm.Expr("COALESCE(definition, ?)", definition),
+						"description": gorm.Expr("COALESCE(description, ?)", description),
+					}).Error; err != nil {
+					return fmt.Errorf("model %d: %w", ct.ID, err)
+				}
+			}
+			return nil
+		}).Error
+	if err != nil {
+		return fmt.Errorf("cmdb citype: backfill model text: %w", err)
+	}
+	return nil
 }
 
 // backfillBindingOwnership classifies bindings that predate the ownership

@@ -38,10 +38,11 @@ type Props = {
   /** Sticky footer, typically the save / cancel pair. */
   footer?: ReactNode;
   size?: keyof typeof WIDTHS;
+  layer?: 'elevated';
   children: ReactNode;
 };
 
-export function Drawer({ open, onClose, title, description, icon, header, footer, size = 'md', children }: Props) {
+export function Drawer({ open, onClose, title, description, icon, header, footer, size = 'md', layer, children }: Props) {
   const { tr } = useI18n();
 
   return (
@@ -51,7 +52,7 @@ export function Drawer({ open, onClose, title, description, icon, header, footer
         if (!next) onClose();
       }}
     >
-      <DialogContent placement="right" className={cn('max-w-none gap-0', WIDTHS[size])}>
+      <DialogContent placement="right" layer={layer} className={cn('max-w-none gap-0', WIDTHS[size])}>
         {header ?? (
           <header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
             <div className="flex min-w-0 items-start gap-2.5">

@@ -25,6 +25,8 @@ const maxWriteBody = 64 << 10
 type createRequest struct {
 	Name             string         `json:"name"`
 	Alias            string         `json:"alias"`
+	Definition       *string        `json:"definition"`
+	Description      *string        `json:"description"`
 	UniqueKey        string         `json:"unique_key"`
 	ShowKey          string         `json:"show_key"`
 	Icon             string         `json:"icon"`
@@ -39,6 +41,8 @@ type createRequest struct {
 type updateRequest struct {
 	Name             *string         `json:"name"`
 	Alias            *string         `json:"alias"`
+	Definition       *string         `json:"definition"`
+	Description      *string         `json:"description"`
 	UniqueKey        *string         `json:"unique_key"`
 	ShowKey          *string         `json:"show_key"`
 	Icon             *string         `json:"icon"`
@@ -139,6 +143,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 
 	view, err := h.uc.Create(r.Context(), citypebiz.CreateInput{
 		Name: req.Name, Alias: req.Alias, UniqueKey: req.UniqueKey, ShowKey: req.ShowKey,
+		Definition: req.Definition, Description: req.Description,
 		Icon: req.Icon, Order: req.Order, DefaultOrderAttr: req.DefaultOrderAttr,
 		ParentIDs: req.ParentIDs, Actor: actor.UserID,
 	})
@@ -168,6 +173,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 
 	in := citypebiz.UpdateInput{
 		ID: id, Actor: actor.UserID,
+		Definition: req.Definition, Description: req.Description,
 		ShowKey: req.ShowKey,
 		Icon:    req.Icon, Order: req.Order, DefaultOrderAttr: req.DefaultOrderAttr,
 	}

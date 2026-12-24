@@ -150,6 +150,7 @@ export function ModelDefinitionDrawer({
       open
       onClose={onClose}
       size="xl"
+      layer="elevated"
       title={`${tr('模型定义', 'Model definition')} · ${modelLabel}`}
       description={
         isAdmin
@@ -215,13 +216,29 @@ export function ModelDefinitionDrawer({
           </Button>
         </div>
       ) : (
-        <pre
-          tabIndex={0}
-          aria-label={tr('模型定义 JSON', 'Model definition JSON')}
-          className="min-w-0 max-w-full overflow-auto rounded-lg border border-border bg-bg/60 p-3 font-mono text-[11px] leading-relaxed text-text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
-        >
-          <code>{json}</code>
-        </pre>
+        <>
+          <dl className="mb-4 space-y-3 text-xs leading-5">
+            <div>
+              <dt className="font-medium text-text-muted">{tr('模型定义', 'Model definition')}</dt>
+              <dd className="whitespace-pre-wrap text-text [overflow-wrap:anywhere]">
+                {definition?.model.definition || tr('未填写', 'Not set')}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-medium text-text-muted">{tr('模型描述', 'Model description')}</dt>
+              <dd className="whitespace-pre-wrap text-text [overflow-wrap:anywhere]">
+                {definition?.model.description || tr('未填写', 'Not set')}
+              </dd>
+            </div>
+          </dl>
+          <pre
+            tabIndex={0}
+            aria-label={tr('模型定义 JSON', 'Model definition JSON')}
+            className="min-w-0 max-w-full overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-bg/60 p-3 font-mono text-[11px] leading-relaxed text-text-muted [overflow-wrap:anywhere] focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
+          >
+            <code>{json}</code>
+          </pre>
+        </>
       )}
     </Drawer>
   );

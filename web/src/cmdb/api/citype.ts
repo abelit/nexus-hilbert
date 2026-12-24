@@ -16,6 +16,8 @@ export type CIType = {
   id: number;
   name: string;
   alias: string;
+  definition?: string;
+  description?: string;
   enabled: boolean;
   /**
    * cantor's stored flag, NOT "has bound attributes". cantor data has false on
@@ -39,6 +41,9 @@ export type CIType = {
 export type CITypeInput = {
   name: string;
   alias: string;
+  /** On update, omission preserves the stored text and '' explicitly clears it. */
+  definition?: string;
+  description?: string;
   unique_key: string;
   /** The NAME of the attribute used as a row's title; empty clears it. */
   show_key?: string;

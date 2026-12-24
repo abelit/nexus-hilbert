@@ -91,7 +91,7 @@ func (r *Repo) CreateType(ctx context.Context, in citypebiz.CreateTypeInput) (*c
 func (r *Repo) UpdateType(ctx context.Context, in citypebiz.UpdateTypeInput) error {
 	ct := in.Type
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		res := tx.Model(&citypemodel.CIType{}).Where("id = ?", ct.ID).Updates(map[string]any{
+		updates := map[string]any{
 			"name":               ct.Name,
 			"alias":              ct.Alias,
 			"unique_id":          ct.UniqueID,
@@ -99,7 +99,15 @@ func (r *Repo) UpdateType(ctx context.Context, in citypebiz.UpdateTypeInput) err
 			"icon":               ct.Icon,
 			"order":              ct.Order,
 			"default_order_attr": ct.DefaultOrderAttr,
-		})
+		}
+		// An unrelated edit must not write back stale documentation.
+		if ct.Definition != nil && (in.Previous.Definition == nil || *ct.Definition != *in.Previous.Definition) {
+			updates["definition"] = *ct.Definition
+		}
+		if ct.Description != nil && (in.Previous.Description == nil || *ct.Description != *in.Previous.Description) {
+			updates["description"] = *ct.Description
+		}
+		res := tx.Model(&citypemodel.CIType{}).Where("id = ?", ct.ID).Updates(updates)
 		if res.Error != nil {
 			return fmt.Errorf("update ci type %d: %w", ct.ID, res.Error)
 		}
@@ -429,6 +437,12 @@ func renderType(ct citypemodel.CIType) map[string]any {
 	}
 	if ct.ShowID != nil {
 		out["show_id"] = *ct.ShowID
+	}
+	if ct.Definition != nil {
+		out["definition"] = *ct.Definition
+	}
+	if ct.Description != nil {
+		out["description"] = *ct.Description
 	}
 	if ct.Icon != nil {
 		out["icon"] = *ct.Icon

@@ -121,11 +121,13 @@ func (h *Handler) Register(r chi.Router) {
 // two names for one field is how a frontend ends up branching on which
 // endpoint it called.
 type citTypeDTO struct {
-	ID         model.ID `json:"id"`
-	Name       string   `json:"name"`
-	Alias      string   `json:"alias"`
-	Enabled    bool     `json:"enabled"`
-	IsAttached bool     `json:"is_attached"`
+	ID          model.ID `json:"id"`
+	Name        string   `json:"name"`
+	Alias       string   `json:"alias"`
+	Definition  *string  `json:"definition,omitempty"`
+	Description *string  `json:"description,omitempty"`
+	Enabled     bool     `json:"enabled"`
+	IsAttached  bool     `json:"is_attached"`
 
 	// Icon is opaque user data: cantor stores an iconfont literal here (e.g.
 	// "caise-jiaohuanji$$") and the SPA resolves it. Never reinterpreted.
@@ -165,6 +167,7 @@ func toDTO(v citypebiz.View) citTypeDTO {
 	}
 	dto := citTypeDTO{
 		ID: ct.ID, Name: ct.Name, Alias: ct.Alias,
+		Definition: ct.Definition, Description: ct.Description,
 		Enabled: ct.Enabled, IsAttached: ct.IsAttached,
 		Icon: icon, Order: ct.Order, DefaultOrderAttr: orderAttr,
 		UniqueKey: v.UniqueKey, ShowName: v.ShowName, ParentIDs: parents,

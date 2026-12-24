@@ -1898,6 +1898,102 @@ test('the model definition drawer stays inside a phone viewport', async ({ page 
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
+for (const width of DETAIL_WIDTHS) {
+  for (const theme of DETAIL_THEMES) {
+    for (const locale of DETAIL_LOCALES) {
+      test(`model text ${width}px ${theme} ${locale}`, async ({ page }, testInfo) => {
+        const english = locale === 'en-US';
+        const role = english && theme === 'light' ? 'user' : 'admin';
+        const model = {
+          ...HOST, name: 'base_extend_model_with_monitor', alias: '基础扩展模型（带监控参数）',
+          definition: '用于继承通用资产信息与监控参数的基础模板。',
+          description: '派生模型继承资产标识和监控参数。\n请按实际资源类型登记实例。',
+        };
+        const long = { ...SWITCH, alias: 'NetworkSwitch'.repeat(2), definition: 'A'.repeat(256) };
+        await page.setViewportSize({ width, height: 900 });
+        await page.addInitScript(({ locale, theme, role }) => {
+          localStorage.setItem('nexus-hilbert-locale', locale);
+          localStorage.setItem('nexus-hilbert-theme-preference', theme);
+          localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
+            state: { token: 'e2e-token', refreshToken: null, email: 'e2e@example.com', role }, version: 0,
+          }));
+        }, { locale, theme, role });
+        await mockAPI(page);
+        await mockModelDefinition(page);
+        await page.route('**/api/v1/me', (route) => route.fulfill({ json: { ...USER, role, memberships: [] } }));
+        await page.route('**/api/v1/cmdb/ci-types/1', (route) => route.fulfill({ json: model }));
+        await page.route('**/api/v1/cmdb/ci-types', (route) =>
+          route.fulfill({ json: { items: [model, long], total: 2 } }));
+        await page.route('**/api/v1/cmdb/attributes*', (route) =>
+          route.fulfill({ json: { items: DEFINITION_ATTRIBUTES, total: DEFINITION_ATTRIBUTES.length } }));
+        const checkPage = async (name: string) => {
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+          await page.screenshot({ path: testInfo.outputPath(`${name}-${width}-${theme}-${locale}.png`), animations: 'disabled' });
+        };
+        await page.goto('/cmdb/models');
+        await page.getByRole('button', { name: english ? 'Grid' : '网格', exact: true }).click();
+        const cards = page.locator('article.cmdb-liquid-card');
+        await expect(cards).toHaveCount(2);
+        await expect(cards.getByText(model.definition)).toBeVisible();
+        expect(await cards.evaluateAll((nodes) => nodes.every((card) => card.scrollWidth <= card.clientWidth + 1))).toBe(true);
+        await checkPage('cards');
+        await page.locator('.cmdb-model-table-scroll').evaluate((box) => { box.scrollTop = box.scrollHeight; });
+        const lastAction = cards.last().getByRole('button').last();
+        if (role === 'user') await expect(lastAction).toBeDisabled();
+        else await lastAction.click({ trial: true, timeout: 3000 });
+
+        await page.getByRole('button', { name: english ? 'List' : '列表', exact: true }).click();
+        const table = page.locator('.cmdb-table');
+        await expect(table.getByText(model.definition)).toBeVisible();
+        await checkPage('list');
+        const scroller = table.locator('div.overflow-x-auto').first();
+        for (const end of [false, true]) {
+          const fits = await scroller.evaluate((box, end) => {
+            box.scrollLeft = end ? box.scrollWidth : 0;
+            const bounds = box.getBoundingClientRect();
+            return Array.from(box.querySelectorAll('tbody tr')).every((row) => {
+              const first = row.querySelector('a')!.getBoundingClientRect();
+              const last = row.querySelector('td:last-child')!.getBoundingClientRect();
+              // Below 2xl the action column scrolls with its header.
+              if (end) return last.right <= bounds.right + 1 && last.left >= bounds.left - 1;
+              return first.left >= bounds.left - 1 && first.right <= Math.min(bounds.right, last.left) + 1;
+            });
+          }, end);
+          expect(fits).toBe(true);
+        }
+
+        await page.goto('/cmdb/models/1');
+        const edit = page.getByRole('button', { name: english ? 'Edit model' : '编辑模型', exact: true });
+        const definition = english ? 'Model definition' : '模型定义';
+        await page.getByRole('button', { name: definition, exact: true }).click();
+        const dialog = page.getByRole('dialog');
+        await expect(dialog.locator('dd')).toHaveText([model.definition, model.description]);
+        await expect(dialog.getByLabel(`${definition} JSON`)).toContainText(model.definition);
+        await checkPage('drawer');
+        await dialog.getByRole('button', { name: english ? 'Download JSON' : '下载 JSON' }).click({ trial: true, timeout: 3000 });
+        await page.keyboard.press('Escape');
+        await expect(dialog).toHaveCount(0);
+        if (role === 'user') {
+          await expect(edit).toBeDisabled();
+          return;
+        }
+        await edit.click();
+        await expect(dialog.getByLabel(definition, { exact: true })).toHaveValue(model.definition);
+        await expect(dialog.getByLabel(english ? 'Model description' : '模型描述')).toHaveValue(model.description);
+        expect(await dialog.locator('form').evaluate((form) => form.scrollWidth - form.clientWidth)).toBeLessThanOrEqual(1);
+        await checkPage('edit');
+        const save = dialog.getByRole('button', { name: english ? 'Save' : '保存', exact: true });
+        await save.click({ trial: true, timeout: 3000 });
+        const saveBox = await save.boundingBox();
+        const launcher = await page.locator('.og-assistant-launcher').boundingBox();
+        if (saveBox && launcher && saveBox.x + saveBox.width > launcher.x) {
+          expect(saveBox.y + saveBox.height).toBeLessThanOrEqual(launcher.y);
+        }
+      });
+    }
+  }
+}
+
 test('the attribute type filter and effective type icon work in both views', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {

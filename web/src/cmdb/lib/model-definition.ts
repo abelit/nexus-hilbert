@@ -110,6 +110,8 @@ export type ModelDefinition = {
     id: number;
     name: string;
     alias: string;
+    definition: string | null;
+    description: string | null;
     enabled: boolean;
     icon: string | null;
     order: number;
@@ -314,6 +316,8 @@ export function buildModelDefinition(input: BuildModelDefinitionInput): ModelDef
       id: model.id,
       name: model.name,
       alias: model.alias,
+      definition: model.definition ?? null,
+      description: model.description ?? null,
       enabled: Boolean(model.enabled),
       icon: model.icon ?? null,
       order: model.order,

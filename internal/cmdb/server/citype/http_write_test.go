@@ -473,3 +473,59 @@ func TestUpdateCanClearTheShowKey(t *testing.T) {
 		t.Fatalf("show_id = %v after clearing, want nil", repo.types[0].ShowID)
 	}
 }
+
+func TestModelTextHTTP(t *testing.T) {
+	repo := adminRepo()
+	admin := writeRouter(t, repo, "admin", false, 7)
+	viewer := writeRouter(t, repo, "user", false, 8)
+	const path = "/v1/cmdb/ci-types"
+	const ref = path + "/app_ext"
+	check := func(rec *httptest.ResponseRecorder, status int, def, desc string) {
+		t.Helper()
+		var dto citTypeDTO
+		if rec.Code != status || json.Unmarshal(rec.Body.Bytes(), &dto) != nil || dto.Definition == nil || *dto.Definition != def || dto.Description == nil || *dto.Description != desc {
+			t.Fatalf("unexpected status or text: %d %s", rec.Code, rec.Body.String())
+		}
+	}
+	check(send(t, admin, http.MethodPost, path, `{"name":"app_ext","unique_key":"hostname","definition":"  一个服务  ","description":"  首行\n次行  "}`), 201, "一个服务", "首行\n次行")
+	check(send(t, admin, http.MethodPut, ref, `{"alias":"基础扩展模型（带监控参数）"}`), 200, "一个服务", "首行\n次行")
+	check(send(t, admin, http.MethodPut, ref, `{"definition":"服务副本","description":null}`), 200, "服务副本", "首行\n次行")
+	check(send(t, admin, http.MethodPut, ref, `{"description":""}`), 200, "服务副本", "")
+	if rec := send(t, viewer, http.MethodPut, ref, `{"definition":"new"}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("viewer PUT returned %d", rec.Code)
+	}
+	check(send(t, viewer, http.MethodGet, ref, ""), 200, "服务副本", "")
+	rec := send(t, viewer, http.MethodGet, path, "")
+	var list listResponse
+	if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &list) != nil || len(list.Items) != 3 || list.Items[2].Definition == nil || *list.Items[2].Definition != "服务副本" {
+		t.Fatalf("list: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestModelTextUnicodeLimits(t *testing.T) {
+	admin := writeRouter(t, adminRepo(), "admin", false, 7)
+	const path = "/v1/cmdb/ci-types"
+	body := func(payload map[string]string) string {
+		t.Helper()
+		raw, err := json.Marshal(payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(raw)
+	}
+	for key, limit := range map[string]int{"definition": citypebiz.MaxDefinitionLen, "description": citypebiz.MaxDescriptionLen, "alias": citypebiz.MaxAliasLen} {
+		payload := map[string]string{key: strings.Repeat("测", limit)}
+		if rec := send(t, admin, http.MethodPut, path+"/1", body(payload)); rec.Code != 200 {
+			t.Fatalf("%s limit rejected: %d", key, rec.Code)
+		}
+		payload[key] += "试"
+		if rec := send(t, admin, http.MethodPut, path+"/1", body(payload)); rec.Code != 400 {
+			t.Fatalf("%s overflow accepted: %d", key, rec.Code)
+		}
+		payload["name"] = "custom"
+		payload["unique_key"] = "hostname"
+		if rec := send(t, admin, http.MethodPost, path, body(payload)); rec.Code != 400 {
+			t.Fatalf("create with long %s: %d", key, rec.Code)
+		}
+	}
+}

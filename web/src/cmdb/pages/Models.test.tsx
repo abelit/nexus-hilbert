@@ -386,7 +386,43 @@ describe('creating a model', () => {
     expect(posted).toHaveLength(0);
   });
 
-  it('carries the display attribute, default sort and inherited parents on create', async () => {
+  it('preserves unchanged text, validates code points and keeps an explicit clear across retries', async () => {
+    const user = userEvent.setup();
+    const host = { ...models[0], definition: '一台主机。', description: '按设备编号识别。' };
+    const updates: Record<string, unknown>[] = [];
+    server.use(
+      http.get('/api/v1/cmdb/ci-types', () => HttpResponse.json({ items: [host], total: 1 })),
+      http.get('/api/v1/cmdb/attributes', () => HttpResponse.json({ items: attributes, total: attributes.length })),
+      http.get('/api/v1/cmdb/ci-types/1/attributes', () => HttpResponse.json({ attributes })),
+      http.put('/api/v1/cmdb/ci-types/1', async ({ request }) => {
+        updates.push((await request.json()) as Record<string, unknown>);
+        if (updates.length === 1) return HttpResponse.json({ message: 'retry' }, { status: 409 });
+        return HttpResponse.json({ ...host, ...updates[1] });
+      }),
+    );
+    renderPage();
+    expect(await screen.findByText(host.definition)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '编辑 host' }));
+    const definition = screen.getByLabelText('模型定义');
+    const save = screen.getByRole('button', { name: '保存' });
+    expect(definition).toHaveValue(host.definition);
+    expect(screen.getByLabelText('模型描述')).toHaveValue(host.description);
+    await user.clear(definition);
+    await user.paste('🌐'.repeat(256));
+    expect(save).toBeEnabled();
+    await user.paste('界');
+    expect(save).toBeDisabled();
+    expect(definition).toHaveAttribute('aria-invalid', 'true');
+    await user.clear(definition);
+    await user.click(save);
+    await screen.findByRole('alert');
+    expect(definition).toHaveValue('');
+    await user.click(save);
+    await waitFor(() => expect(updates).toHaveLength(2));
+    expect(updates).toEqual([{ definition: '' }, { definition: '' }]);
+  });
+
+  it('carries model text, the display attribute, default sort and inherited parents on create', async () => {
     const user = userEvent.setup();
     const posted: Record<string, unknown>[] = [];
     server.use(
@@ -410,6 +446,8 @@ describe('creating a model', () => {
     await user.click(await screen.findByRole('button', { name: /新建模型/ }));
     await user.type(screen.getByLabelText('名称（唯一标识）'), 'database');
     await user.type(screen.getByLabelText('别名（显示名）'), '数据库');
+    await user.type(screen.getByLabelText('模型定义'), ' 一个数据库实例。 ');
+    await user.type(screen.getByLabelText('模型描述'), '按实例标识区分。{Enter}集群单独建模。');
     await selectOption(screen.getByLabelText('标识属性'), 'hostname（主机名）');
     await selectOption(screen.getByLabelText('展示属性'), '主机名（hostname）');
     await selectOption(screen.getByLabelText('默认排序列'), '主机名（hostname）');
@@ -420,6 +458,8 @@ describe('creating a model', () => {
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0]).toMatchObject({
       name: 'database',
+      definition: '一个数据库实例。',
+      description: '按实例标识区分。\n集群单独建模。',
       unique_key: 'hostname',
       show_key: 'hostname',
       default_order_attr: '-hostname',
@@ -466,6 +506,8 @@ describe('creating a model', () => {
     // THE INLINE ATTRIBUTE BECAME THE UNIQUE KEY, which is the only reason the
     // inline form exists.
     expect(createdModels[0]).toMatchObject({ name: 'database', alias: '数据库', unique_key: 'db_name' });
+    expect(createdModels[0]).not.toHaveProperty('definition');
+    expect(createdModels[0]).not.toHaveProperty('description');
   });
 });
 

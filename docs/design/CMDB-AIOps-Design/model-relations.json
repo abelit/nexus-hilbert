@@ -1,0 +1,7251 @@
+{
+  "mode": "review_only",
+  "source_commit": "4672f605",
+  "backup_sha256": "24f48d9e134ea1d464ef982e18a66ecd43535584b5a0bbba8391c869efc74f3e",
+  "layers": {
+    "L1": "业务与产品",
+    "L2": "应用与逻辑服务",
+    "L3": "访问入口与路由",
+    "L4": "部署与运行实例",
+    "L5": "数据与中间件",
+    "L6": "计算与平台",
+    "L7": "网络、存储与物理设施",
+    "G": "组织与责任",
+    "O": "可观测性与目标",
+    "X": "模板与复核区"
+  },
+  "existing_models": [
+    {
+      "code": "biz",
+      "zh": "业务域",
+      "id": 83,
+      "layer": "L1",
+      "action": "复用",
+      "note": "保留业务域、产品线、产品层级。建立到业务服务的归属。",
+      "count": 7,
+      "current_unique": "uuid",
+      "definition": "一条记录代表按业务能力划分的管理范围。",
+      "description": "用业务目录核对边界，按域汇总产品线。域内产品可以使用其他域提供的服务。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "business_service",
+      "zh": "业务服务",
+      "id": 135,
+      "layer": "L1",
+      "action": "增强",
+      "note": "服务代码、能力范围、关键操作、责任团队、服务时间与 SLO。",
+      "count": 89,
+      "current_unique": "business_service_code",
+      "definition": "一项能对业务用户承诺服务质量的能力。",
+      "description": "记录业务对象、关键操作与服务时段。通过业务依赖确认实际使用的应用服务，按操作 SLI 判断是否受损。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "product",
+      "zh": "产品",
+      "id": 2,
+      "layer": "L1",
+      "action": "复用",
+      "note": "保留业务域、产品线、产品层级。建立到业务服务的归属。",
+      "count": 80,
+      "current_unique": "uuid",
+      "definition": "一个独立管理和交付的业务产品。",
+      "description": "按产品代码关联业务服务。不同产品共享能力时保留多项使用关系。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "product_line",
+      "zh": "产品线",
+      "id": 84,
+      "layer": "L1",
+      "action": "复用",
+      "note": "保留业务域、产品线、产品层级。建立到业务服务的归属。",
+      "count": 17,
+      "current_unique": "uuid",
+      "definition": "按产品战略或职责组织的一组产品。",
+      "description": "由产品目录确定归属。用于汇总业务覆盖面，不作为部署边界。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "resource_category",
+      "zh": "资源分类",
+      "id": 125,
+      "layer": "L1",
+      "action": "复用",
+      "note": "服务申请目录及分类，不自动参与故障传播。",
+      "count": 9,
+      "current_unique": "uuid",
+      "definition": "服务目录中的一个资源分类。",
+      "description": "用于查找申请项目，分类变更不改变底层资产身份。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "service",
+      "zh": "业务服务",
+      "id": 85,
+      "layer": "L1",
+      "action": "映射",
+      "note": "保留旧 ID 和 SLA。按业务能力、技术服务、台账分别认领。",
+      "count": 149,
+      "current_unique": "uuid",
+      "definition": "旧服务台账中的一项服务记录。",
+      "description": "核实其承诺对象、SLA 和提供方后，再映射到业务服务、应用服务或申请目录。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "service_catalog",
+      "zh": "服务目录",
+      "id": 88,
+      "layer": "L1",
+      "action": "复用",
+      "note": "服务申请目录及分类，不自动参与故障传播。",
+      "count": 173,
+      "current_unique": "uuid",
+      "definition": "一项可以申请或交付的目录条目。",
+      "description": "由服务目录维护申请条件和交付范围，运行实例另行登记。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "application",
+      "zh": "业务应用",
+      "id": 82,
+      "layer": "L2",
+      "action": "增强",
+      "note": "资产与研发归属，允许一应用提供多个技术服务。",
+      "count": 172,
+      "current_unique": "uuid",
+      "definition": "一个由研发或运维团队管理的软件应用资产。",
+      "description": "按应用登记号认领。同一应用可提供多个独立部署的逻辑服务。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "application_service",
+      "zh": "应用服务",
+      "id": 136,
+      "layer": "L2",
+      "action": "增强",
+      "note": "保持服务代码，补命名空间、服务类型、环境策略、依赖与团队。外部服务使用 external。",
+      "count": 172,
+      "current_unique": "application_service_code",
+      "definition": "由应用或外部提供方独立提供的一项逻辑技术能力。",
+      "description": "以服务代码和命名空间区分服务。多站点部署沿用服务身份，部署组承载运行差异。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "module",
+      "zh": "应用模块",
+      "id": 86,
+      "layer": "L2",
+      "action": "复用",
+      "note": "按需表达应用模块，静态代码模块不代表可部署服务。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "应用内一个有明确边界的软件模块。",
+      "description": "以研发目录为准。只有具备独立运行和调用证据的模块才映射为应用服务。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "service_link",
+      "zh": "服务连接",
+      "id": 108,
+      "layer": "L2",
+      "action": "证据",
+      "note": "作为调用证据入口，校验端点后形成 CALLS，禁止按名称自动绑定。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "一次归集后可追溯来源的服务连接线索。",
+      "description": "以采集来源和时间窗复核两端。只有连接信息时保留线索，不推断调用方向。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "api_gateway_cluster",
+      "zh": "API网关集群",
+      "id": 119,
+      "layer": "L3",
+      "action": "增强",
+      "note": "保留集群与成员。监听器、虚拟地址、规则和有效后端由端点投影表达。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "协同处理 API 请求的一组网关实例。",
+      "description": "用网关控制面确认成员与转发规则，面向调用方的路径由端点表示。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "api_gateway_instance",
+      "zh": "API网关实例",
+      "id": 120,
+      "layer": "L3",
+      "action": "增强",
+      "note": "保留集群与成员。监听器、虚拟地址、规则和有效后端由端点投影表达。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "一个可独立观测和处置的网关运行成员。",
+      "description": "核对运行代次、实际宿主和接流状态，按集群有效成员聚合。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "certificate",
+      "zh": "证书",
+      "id": 51,
+      "layer": "L3",
+      "action": "增强",
+      "note": "保留解析链、有效期、证书指纹与实际挂载点。私钥不入图。",
+      "count": 10,
+      "current_unique": "uuid",
+      "definition": "一个可独立轮换的证书版本。",
+      "description": "通过指纹、有效期和监听器绑定定位使用范围。仅保存公开元数据和受控引用。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "dns_record",
+      "zh": "DNS",
+      "id": 62,
+      "layer": "L3",
+      "action": "增强",
+      "note": "保留解析链、有效期、证书指纹与实际挂载点。私钥不入图。",
+      "count": 2,
+      "current_unique": "uuid",
+      "definition": "某个 DNS 视图内由名称、类型和记录集身份确定的解析条目。",
+      "description": "记录目标、权重、TTL 和生效范围。区分内外网视图，解析结果不能证明实际接流。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "domain",
+      "zh": "域名",
+      "id": 61,
+      "layer": "L3",
+      "action": "增强",
+      "note": "保留解析链、有效期、证书指纹与实际挂载点。私钥不入图。",
+      "count": 18,
+      "current_unique": "uuid",
+      "definition": "由责任方管理的一个域名。",
+      "description": "规范化域名后关联解析记录，区分域名归属、解析和入口路由。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "lb_cluster",
+      "zh": "负载均衡集群",
+      "id": 111,
+      "layer": "L3",
+      "action": "增强",
+      "note": "保留集群与成员。监听器、虚拟地址、规则和有效后端由端点投影表达。",
+      "count": 5,
+      "current_unique": "uuid",
+      "definition": "共同提供流量分配能力的一组负载均衡成员。",
+      "description": "按实际成员和高可用策略判断剩余能力。虚拟地址与端口组合归访问端点。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "lb_instance",
+      "zh": "负载均衡实例",
+      "id": 112,
+      "layer": "L3",
+      "action": "增强",
+      "note": "保留集群与成员。监听器、虚拟地址、规则和有效后端由端点投影表达。",
+      "count": 9,
+      "current_unique": "uuid",
+      "definition": "负载均衡资源中的一个独立运行成员。",
+      "description": "用管理清单和健康检查确认活动角色，主备切换后保留历史。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "app_cluster",
+      "zh": "应用集群",
+      "id": 106,
+      "layer": "L4",
+      "action": "映射",
+      "note": "按服务、环境、站点和路由核准后映射 deployment_group，混合组拆分。",
+      "count": 172,
+      "current_unique": "uuid",
+      "definition": "旧应用台账中登记的一组部署实例。",
+      "description": "按环境、站点、发布单元复核成员。混合部署需拆分到多个部署组。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "app_instance",
+      "zh": "应用实例",
+      "id": 102,
+      "layer": "L4",
+      "action": "映射",
+      "note": "使用分层映射对齐 service_instance，保留原始承载与依赖证据。",
+      "count": 227,
+      "current_unique": "uuid",
+      "definition": "旧应用台账中标记的一份应用运行记录。",
+      "description": "通过历史映射核实新服务实例，保留原容器、宿主和数据库依赖作为证据。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "app_mw_cluster",
+      "zh": "应用容器集群",
+      "id": 113,
+      "layer": "L4",
+      "action": "增强",
+      "note": "JVM 等共享应用运行时独立成组。核实服务实例到中间件的直接承载。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "共同承载业务应用的一组应用服务器运行时。",
+      "description": "用于共享应用容器或 JVM 集群。与操作系统容器分开取证。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "app_mw_instance",
+      "zh": "应用容器实例",
+      "id": 114,
+      "layer": "L4",
+      "action": "增强",
+      "note": "JVM 等共享应用运行时独立成组。核实服务实例到中间件的直接承载。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "一个能够承载多个应用组件的应用服务器运行时。",
+      "description": "用运行时登记和进程定位宿主，按应用实际部署关系追踪业务副本。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "container",
+      "zh": "容器实例",
+      "id": 110,
+      "layer": "L4",
+      "action": "增强",
+      "note": "独立容器按运行时 ID 与宿主确认。K8s 容器作短期明细。",
+      "count": 11,
+      "current_unique": "uuid",
+      "definition": "容器运行时创建的一个隔离执行单元。",
+      "description": "以运行时 ID、宿主和代次认领。独立容器可建档，短寿命 Pod 内的容器优先保留运行明细。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "docker",
+      "zh": "Docker",
+      "id": 98,
+      "layer": "L4",
+      "action": "映射",
+      "note": "按运行时和容器 ID 与 container 对齐，同名禁止合并。",
+      "count": 11,
+      "current_unique": "uuid",
+      "definition": "旧 Docker 台账中的一条运行对象记录。",
+      "description": "先判断来源代表容器、运行时还是宿主。仅将已确认的容器映射到 container。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "k8s_workload",
+      "zh": "K8s 工作负载",
+      "id": 144,
+      "layer": "L4",
+      "action": "增强",
+      "note": "按集群 UID、工作负载 UID 和控制器树定位部署组及工作副本。",
+      "count": 0,
+      "current_unique": "workload_uid",
+      "definition": "Kubernetes 集群中负责创建或管理业务副本的工作负载对象。",
+      "description": "用集群、命名空间和控制器 UID 识别。沿控制器引用查 Pod，副本以 Pod UID 与组件区分。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "service_instance",
+      "zh": "服务实例",
+      "id": 137,
+      "layer": "L4",
+      "action": "增强",
+      "note": "明确一个运行副本的代次。新增运行类型、原生 ID、起止时间、发布引用和观测时间。",
+      "count": 227,
+      "current_unique": "service_instance_code",
+      "definition": "某个应用服务的一份可独立定位的运行副本。",
+      "description": "按来源、组件和运行代次区分重建。直接承载只选进程宿主、节点、容器或应用运行时之一。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "aps_mw_cluster",
+      "zh": "应用支持集群",
+      "id": 115,
+      "layer": "L5",
+      "action": "增强",
+      "note": "中间件与数据集成保留服务组、成员、端点及消费方式。",
+      "count": 8,
+      "current_unique": "uuid",
+      "definition": "共同提供应用支持功能的一组中间件成员。",
+      "description": "核实组件用途及服务发现配置，依据实际访问角色判断应用依赖。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "aps_mw_instance",
+      "zh": "应用支持实例",
+      "id": 116,
+      "layer": "L5",
+      "action": "增强",
+      "note": "中间件与数据集成保留服务组、成员、端点及消费方式。",
+      "count": 18,
+      "current_unique": "uuid",
+      "definition": "一个独立部署的应用支持中间件成员。",
+      "description": "通过组件注册记录与宿主核实运行状态，区分同一主机的多个成员。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "cache",
+      "zh": "缓存",
+      "id": 145,
+      "layer": "L5",
+      "action": "增强",
+      "note": "按服务资源粒度建档。实例、集群与托管入口不可混淆。",
+      "count": 0,
+      "current_unique": "cache_code",
+      "definition": "一个具有独立服务身份的缓存资源。",
+      "description": "区分托管、自建及容器化部署。记录失效后的回源、降级和共享范围。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "cache_mw_cluster",
+      "zh": "数据缓存集群",
+      "id": 117,
+      "layer": "L5",
+      "action": "映射",
+      "note": "核实是否与 cache 重合，集群与成员分开。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "旧平台中的一组缓存中间件成员。",
+      "description": "核实对外地址、键空间和管理域。映射统一缓存资源后只计算一次影响。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "cache_mw_instance",
+      "zh": "数据缓存实例",
+      "id": 118,
+      "layer": "L5",
+      "action": "映射",
+      "note": "核实是否与 cache 重合，集群与成员分开。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "旧缓存集群中的一个运行成员。",
+      "description": "按实例 ID、分片和角色核对故障转移，保留旧接入来源。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "clickhouse",
+      "zh": "ClickHouse",
+      "id": 75,
+      "layer": "L5",
+      "action": "映射",
+      "note": "按引擎原生标识对齐 database 或 cache。区分引擎实例、逻辑库和用途。",
+      "count": 1,
+      "current_unique": "uuid",
+      "definition": "按原有 ClickHouse 类型登记的数据库对象。",
+      "description": "核实集群、分片和副本粒度后关联数据库实例。集群地址不能代替每个副本。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "data_mw_cluster",
+      "zh": "数据集成处理集群",
+      "id": 121,
+      "layer": "L5",
+      "action": "增强",
+      "note": "中间件与数据集成保留服务组、成员、端点及消费方式。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "共同执行数据集成或处理任务的一组中间件成员。",
+      "description": "依据任务分配、处理时限和积压判断故障范围，避免把单个任务失败扩大到整个集群。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "data_mw_instance",
+      "zh": "数据集成处理实例",
+      "id": 122,
+      "layer": "L5",
+      "action": "增强",
+      "note": "中间件与数据集成保留服务组、成员、端点及消费方式。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "一个可独立调度或监控的数据处理成员。",
+      "description": "以运行注册信息确认宿主与任务角色，关联所在处理集群。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "database",
+      "zh": "数据库实例",
+      "id": 32,
+      "layer": "L5",
+      "action": "增强",
+      "note": "自建实例与托管资源分型。补引擎、原生 ID、部署方式和端点。",
+      "count": 96,
+      "current_unique": "uuid",
+      "definition": "一个有独立身份和健康状态的数据库实例。",
+      "description": "以数据库管理面或运行证据区分实例。逻辑库、集群及读写地址分别建模。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "db_cluster",
+      "zh": "数据库集群",
+      "id": 60,
+      "layer": "L5",
+      "action": "增强",
+      "note": "保留数据库集群语义。补读写入口、角色、路由、选举与切换窗口。",
+      "count": 60,
+      "current_unique": "uuid",
+      "definition": "按复制、选举、分片或故障切换策略协同的一组数据库实例。",
+      "description": "核对数据角色、实际路由和切换记录。集群全部成员不一定都接受当前请求。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "db_config",
+      "zh": "数据库配置",
+      "id": 67,
+      "layer": "L5",
+      "action": "复用",
+      "note": "仅保留参数类型与受控版本引用，避免配置明文。",
+      "count": 3,
+      "current_unique": "uuid",
+      "definition": "与数据库运行有关的一份配置记录。",
+      "description": "记录配置类型、版本和生效对象的受控引用。避免写入连接密码和配置原文。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "message_queue",
+      "zh": "消息队列",
+      "id": 146,
+      "layer": "L5",
+      "action": "增强",
+      "note": "按服务资源粒度建档。实例、集群与托管入口不可混淆。",
+      "count": 0,
+      "current_unique": "mq_code",
+      "definition": "一个向生产者和消费者提供消息传输能力的服务资源。",
+      "description": "核实消息平台的服务边界，细分到主题或队列时分别记录生产、订阅及确认语义。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "mongo",
+      "zh": "Mongo",
+      "id": 73,
+      "layer": "L5",
+      "action": "映射",
+      "note": "按引擎原生标识对齐 database 或 cache。区分引擎实例、逻辑库和用途。",
+      "count": 8,
+      "current_unique": "uuid",
+      "definition": "按旧 Mongo 类型登记的文档数据库对象。",
+      "description": "核实副本集、分片与进程身份，将访问入口和真实成员分开。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "mysql",
+      "zh": "MySQL",
+      "id": 71,
+      "layer": "L5",
+      "action": "映射",
+      "note": "按引擎原生标识对齐 database 或 cache。区分引擎实例、逻辑库和用途。",
+      "count": 39,
+      "current_unique": "uuid",
+      "definition": "按旧 MySQL 类型登记的数据库对象。",
+      "description": "核实实例、集群及库名粒度。按读写入口和切换记录确认影响。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "oracle",
+      "zh": "Oracle",
+      "id": 70,
+      "layer": "L5",
+      "action": "映射",
+      "note": "按引擎原生标识对齐 database 或 cache。区分引擎实例、逻辑库和用途。",
+      "count": 13,
+      "current_unique": "uuid",
+      "definition": "按旧 Oracle 类型登记的数据库对象。",
+      "description": "区分实例、数据库服务和逻辑库。保留共享部署与集群成员的关联。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "postgresql",
+      "zh": "PostgreSQL",
+      "id": 72,
+      "layer": "L5",
+      "action": "映射",
+      "note": "按引擎原生标识对齐 database 或 cache。区分引擎实例、逻辑库和用途。",
+      "count": 4,
+      "current_unique": "uuid",
+      "definition": "按旧 PostgreSQL 类型登记的数据库对象。",
+      "description": "核对实例身份和复制角色，同一实例中的业务库按需要单独建模。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "redis",
+      "zh": "Redis",
+      "id": 74,
+      "layer": "L5",
+      "action": "映射",
+      "note": "按引擎原生标识对齐 database 或 cache。区分引擎实例、逻辑库和用途。",
+      "count": 13,
+      "current_unique": "uuid",
+      "definition": "按旧 Redis 类型登记的服务对象。",
+      "description": "先确认缓存、数据存储或消息用途，再选择目标模型。保持分片和主从证据。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "cluster",
+      "zh": "集群",
+      "id": 143,
+      "layer": "L6",
+      "action": "增强",
+      "note": "按管理域与集群原生 ID 绑定 virtualization、hci、kubernetes。成员分计算、存储、见证角色。数据库优先沿用 db_cluster。",
+      "count": 0,
+      "current_unique": "cluster_code",
+      "definition": "一个拥有独立成员清单和调度或容错边界的资源集合。",
+      "description": "按管理域、集群原生 ID 与类型识别。虚拟化、HCI 和 K8s 集群可叠加，区分计算、存储和见证角色。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "host",
+      "zh": "主机",
+      "id": 138,
+      "layer": "L6",
+      "action": "增强",
+      "note": "区分 physical_server、virtual_machine、cloud_instance。核实原生 ID、租用类型、放置有效期与迁移记录。HCI 一机多角色只建一次。",
+      "count": 383,
+      "current_unique": "uuid",
+      "definition": "一台可独立识别并承载运行负载的物理机、虚拟机或云实例。",
+      "description": "同一资源可有多个来源身份。按主机类型、租用形式和有效期确认宿主。HCI 节点兼任计算和存储时仍用同一记录。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "k8s_cluster",
+      "zh": "K8s 集群",
+      "id": 139,
+      "layer": "L6",
+      "action": "映射",
+      "note": "旧类型或同步目标。按集群 UID 桥接到 cluster，保留来源身份。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "旧 Kubernetes 同步目录中的一个集群对象。",
+      "description": "按集群 UID 映射统一 cluster 并保留来源类型。字段和所有权校验通过后再接入节点。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "k8s_node",
+      "zh": "K8s 节点",
+      "id": 140,
+      "layer": "L6",
+      "action": "增强",
+      "note": "按集群 UID、节点 UID 区分重建代次。用 provider_id 或受控映射找 host，禁止仅凭节点名关联。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "Kubernetes 注册的一个节点对象。",
+      "description": "用集群 UID、节点 UID 识别。通过 provider_id 或已核准的映射找到实际主机。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "kubernetes",
+      "zh": "Kubernetes",
+      "id": 123,
+      "layer": "L6",
+      "action": "映射",
+      "note": "旧类型或同步目标。按集群 UID 桥接到 cluster，保留来源身份。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "历史 Kubernetes 技术分类下的管理对象。",
+      "description": "先核实对象粒度和来源。集群、工作负载与节点分别映射，禁止按名称合并。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "platform",
+      "zh": "平台",
+      "id": 142,
+      "layer": "L6",
+      "action": "增强",
+      "note": "一个独立管理域一条。virtualization、private_cloud、hci、public_cloud、bare_metal 分型。厂商、账号、地域与管理范围可追溯。控制面失联单独告警。",
+      "count": 1,
+      "current_unique": "platform_code",
+      "definition": "一个拥有独立资源标识范围和管理接口的基础设施管理域。",
+      "description": "按管理域原生 ID 和来源范围识别。私有云可以纳管虚拟化或 HCI 集群。控制面失联时单独核查业务可用性。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "server",
+      "zh": "物理机",
+      "id": 4,
+      "layer": "L6",
+      "action": "映射",
+      "note": "沿用旧映射到物理 host。机柜为位置证据。空 kvm_uuids 不提供宿主证明。",
+      "count": 78,
+      "current_unique": "uuid",
+      "definition": "旧硬件台账中的一台物理服务器。",
+      "description": "对照序列号、机柜和管理域核准物理主机身份。仅凭机位不能推断虚机放置。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "virtual_platform",
+      "zh": "虚拟化与私有云平台",
+      "id": 89,
+      "layer": "L6",
+      "action": "映射",
+      "note": "旧 7 条逐项核对管理域及与 vmware 的重复。按证据拆分平台、集群和独立资源池，保留原 ID。",
+      "count": 7,
+      "current_unique": "uuid",
+      "definition": "历史虚拟化、私有云或超融合平台台账中的一个管理对象。",
+      "description": "核实管理范围、平台原生 ID 及重复登记。区分管理平台、集群和独立资源池。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "vmware",
+      "zh": "VMware",
+      "id": 87,
+      "layer": "L6",
+      "action": "映射",
+      "note": "已有一条 legacy/vmware 平台身份。对齐管理域，禁止与旧 virtual_platform 按品牌重复创建。",
+      "count": 1,
+      "current_unique": "uuid",
+      "definition": "旧 VMware 专用台账中的一条管理对象记录。",
+      "description": "核实对象指向管理域还是节点，沿用已确认的平台映射并保留监控引用。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "vserver",
+      "zh": "虚拟机",
+      "id": 5,
+      "layer": "L6",
+      "action": "映射",
+      "note": "映射到虚拟 host。沿用旧 uuid 的 vm_uuid 须与管理面核实，保留新旧身份来源。",
+      "count": 303,
+      "current_unique": "uuid",
+      "definition": "旧虚机台账中的一台虚拟服务器。",
+      "description": "将旧编码与管理面原生身份核对，按调度记录还原历史宿主。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "NIC",
+      "zh": "网卡",
+      "id": 8,
+      "layer": "L7",
+      "action": "复用",
+      "note": "保留硬件部件。网卡按设备与原生接口 ID 绑定 IP，磁盘区分本地与共享。",
+      "count": 0,
+      "current_unique": "nic_mac",
+      "definition": "一块由设备或虚拟化平台识别的网络接口。",
+      "description": "按设备范围和接口 ID 核准挂载及地址窗口。MAC 地址复用时保留来源范围。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "RAM",
+      "zh": "内存",
+      "id": 6,
+      "layer": "L7",
+      "action": "复用",
+      "note": "保留硬件部件。网卡按设备与原生接口 ID 绑定 IP，磁盘区分本地与共享。",
+      "count": 0,
+      "current_unique": "ram_sn",
+      "definition": "一个可独立盘点的内存部件。",
+      "description": "使用硬件清单和插槽记录定位。容量总量仍保留在主机上。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "bigip",
+      "zh": "F5",
+      "id": 43,
+      "layer": "L7",
+      "action": "映射",
+      "note": "对齐 network_device，按设备种类保留专用字段。虚拟服务归入口层。",
+      "count": 0,
+      "current_unique": "app_id",
+      "definition": "旧 F5 台账中的一个设备或管理对象。",
+      "description": "核实物理或虚拟设备身份，另行关联虚拟服务、监听器与后端池。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "breaker",
+      "zh": "总控开关",
+      "id": 66,
+      "layer": "L7",
+      "action": "增强",
+      "note": "核实 A/B 供电路径、上游共因、剩余支撑和切换状态。",
+      "count": 68,
+      "current_unique": "uuid",
+      "definition": "配电链路中一个可独立控制的开关。",
+      "description": "根据配电图和现场回路确认上下游，核实旁路和双路供电。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "circuit",
+      "zh": "带宽线路",
+      "id": 49,
+      "layer": "L7",
+      "action": "复用",
+      "note": "线路与环境采集提供上下文。按真实接入或测点定位。",
+      "count": 4,
+      "current_unique": "uuid",
+      "definition": "一条可独立交付和监测的通信线路。",
+      "description": "按运营商线路号和两端交付点识别，确认主备路由后再估算影响。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "dcim_idc",
+      "zh": "数据中心",
+      "id": 47,
+      "layer": "L7",
+      "action": "复用",
+      "note": "保留现有位置方向，从机柜定位实体设备。",
+      "count": 17,
+      "current_unique": "name",
+      "definition": "一个具有明确物理边界的数据中心站点。",
+      "description": "通过设施目录关联机房。与云平台区域或可用区分别管理。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "dcim_rack",
+      "zh": "机柜",
+      "id": 48,
+      "layer": "L7",
+      "action": "复用",
+      "note": "保留现有位置方向，从机柜定位实体设备。",
+      "count": 17,
+      "current_unique": "name",
+      "definition": "机房内一个具有独立标识的机柜。",
+      "description": "按机房和柜号核准实际上架设备及供电。虚机位置从宿主反查。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "dcim_region",
+      "zh": "区域",
+      "id": 45,
+      "layer": "L7",
+      "action": "复用",
+      "note": "保留现有位置方向，从机柜定位实体设备。",
+      "count": 2,
+      "current_unique": "name",
+      "definition": "设施管理目录中的一个地理区域。",
+      "description": "用于按区域汇总数据中心。不能据此推断所有机房共用网络或电源。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "dcim_server_room",
+      "zh": "机房",
+      "id": 46,
+      "layer": "L7",
+      "action": "复用",
+      "note": "保留现有位置方向，从机柜定位实体设备。",
+      "count": 4,
+      "current_unique": "name",
+      "definition": "数据中心内一个可独立定位的设备房间。",
+      "description": "核对站点、房间编号、机柜和环境测点，保留物理位置边界。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "env_monitor",
+      "zh": "环境监控",
+      "id": 94,
+      "layer": "L7",
+      "action": "复用",
+      "note": "线路与环境采集提供上下文。按真实接入或测点定位。",
+      "count": 4,
+      "current_unique": "uuid",
+      "definition": "一个监测机房环境状态的测点或监控设备。",
+      "description": "登记实际覆盖的空间与指标来源，区分传感器失联和环境异常。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "fc_switch",
+      "zh": "光纤交换机",
+      "id": 44,
+      "layer": "L7",
+      "action": "映射",
+      "note": "对齐 network_device，按设备种类保留专用字段。虚拟服务归入口层。",
+      "count": 0,
+      "current_unique": "sn",
+      "definition": "存储网络中的一台光纤通道交换设备。",
+      "description": "核实交换域、端口及多路径状态。单条链路告警需与存储 I/O 对照。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "firewall",
+      "zh": "防火墙",
+      "id": 30,
+      "layer": "L7",
+      "action": "映射",
+      "note": "对齐 network_device，按设备种类保留专用字段。虚拟服务归入口层。",
+      "count": 0,
+      "current_unique": "sn",
+      "definition": "一台或一个可独立运维的防火墙设备。",
+      "description": "按管理域核对设备和高可用成员。只有生效策略与实际路径能证明流量受阻。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "harddisk",
+      "zh": "硬盘",
+      "id": 7,
+      "layer": "L7",
+      "action": "复用",
+      "note": "物理盘按序列号及设备作用域核验。区别本地盘、共享卷和分布式存储池成员。",
+      "count": 0,
+      "current_unique": "hd_sn",
+      "definition": "一块可独立定位的物理磁盘。",
+      "description": "用序列号、槽位和设备清单确认所属主机及存储池角色，逻辑卷单独记录。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "ipam_address",
+      "zh": "IP地址",
+      "id": 42,
+      "layer": "L7",
+      "action": "增强",
+      "note": "保留地址空间、子网与 IP。按 VRF、作用域、分配有效期和接口标识定位。",
+      "count": 471,
+      "current_unique": "ipam_address_id",
+      "definition": "某个地址作用域内的一条 IP 地址记录。",
+      "description": "按地址空间和有效期追踪分配历史。重叠地址或漂移 VIP 不能单独标识主机。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "ipam_scope",
+      "zh": "作用范围",
+      "id": 41,
+      "layer": "L7",
+      "action": "增强",
+      "note": "保留地址空间、子网与 IP。按 VRF、作用域、分配有效期和接口标识定位。",
+      "count": 2,
+      "current_unique": "name",
+      "definition": "定义地址唯一性范围的一个 IPAM 地址空间。",
+      "description": "用于区分网络域中的重叠地址，按已确认映射关联云网络。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "ipam_subnet",
+      "zh": "子网",
+      "id": 39,
+      "layer": "L7",
+      "action": "增强",
+      "note": "保留地址空间、子网与 IP。按 VRF、作用域、分配有效期和接口标识定位。",
+      "count": 9,
+      "current_unique": "name",
+      "definition": "一个地址空间内可管理的网络前缀。",
+      "description": "以网络作用域和前缀确定地址分配范围。实际连通性另查路由和策略。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "load_balance",
+      "zh": "负载均衡",
+      "id": 31,
+      "layer": "L7",
+      "action": "映射",
+      "note": "对齐 network_device，按设备种类保留专用字段。虚拟服务归入口层。",
+      "count": 0,
+      "current_unique": "load_balance_sn",
+      "definition": "旧负载均衡设备台账中的一个对象。",
+      "description": "核实设备、实例和逻辑入口的层级，设备故障结合活动后端与冗余判断。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "network_device",
+      "zh": "网络设备",
+      "id": 141,
+      "layer": "L7",
+      "action": "增强",
+      "note": "统一网络设备身份、角色与故障域，连接只作邻接。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "一台可独立管理的物理或虚拟网络设备。",
+      "description": "记录设备角色、接口、管理域和冗余关系。网络邻接不等于应用调用。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "pdu",
+      "zh": "PDU",
+      "id": 65,
+      "layer": "L7",
+      "action": "增强",
+      "note": "核实 A/B 供电路径、上游共因、剩余支撑和切换状态。",
+      "count": 31,
+      "current_unique": "uuid",
+      "definition": "一台向机柜设备提供电力的配电单元。",
+      "description": "按插座、供电分支和上游回路定位实际设备，复核同源风险。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "power_source",
+      "zh": "电源电路",
+      "id": 63,
+      "layer": "L7",
+      "action": "增强",
+      "note": "核实 A/B 供电路径、上游共因、剩余支撑和切换状态。",
+      "count": 2,
+      "current_unique": "uuid",
+      "definition": "配电图中的一个供电来源。",
+      "description": "用于追溯供电路径是否独立，切换时结合电源状态和切换记录。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "router",
+      "zh": "路由器",
+      "id": 29,
+      "layer": "L7",
+      "action": "映射",
+      "note": "对齐 network_device，按设备种类保留专用字段。虚拟服务归入口层。",
+      "count": 0,
+      "current_unique": "sn",
+      "definition": "一个承担三层转发的路由设备对象。",
+      "description": "核实路由域和事件时刻的转发路径。仅配置路由不证明命中。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "switch",
+      "zh": "交换机",
+      "id": 28,
+      "layer": "L7",
+      "action": "映射",
+      "note": "对齐 network_device，按设备种类保留专用字段。虚拟服务归入口层。",
+      "count": 0,
+      "current_unique": "sn",
+      "definition": "一个承担网络交换功能的设备对象。",
+      "description": "按设备身份核实接口、堆叠和链路聚合，避免把单端口故障视作整机故障。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "ups",
+      "zh": "UPS",
+      "id": 64,
+      "layer": "L7",
+      "action": "增强",
+      "note": "核实 A/B 供电路径、上游共因、剩余支撑和切换状态。",
+      "count": 2,
+      "current_unique": "uuid",
+      "definition": "一套能独立监测和切换的不间断电源设备。",
+      "description": "核实负载、供电分支、旁路与续航状态，判断后续设备的断电风险。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "accounts",
+      "zh": "账号",
+      "id": 57,
+      "layer": "G",
+      "action": "复用",
+      "note": "合同、账号、凭证资料仅提供治理上下文，禁止故障传播。",
+      "count": 1,
+      "current_unique": "uuid",
+      "definition": "一个按系统作用域登记的运维账号对象。",
+      "description": "用于责任和权限核查。仅存受控身份引用，禁止将口令纳入模型说明或推理上下文。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "apple_profiles",
+      "zh": "苹果概要文件",
+      "id": 58,
+      "layer": "G",
+      "action": "复用",
+      "note": "合同、账号、凭证资料仅提供治理上下文，禁止故障传播。",
+      "count": 11,
+      "current_unique": "uuid",
+      "definition": "一条与应用签名或分发相关的苹果描述文件记录。",
+      "description": "核实应用范围、有效期和维护责任。只展示授权元数据。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "department",
+      "zh": "部门",
+      "id": 52,
+      "layer": "G",
+      "action": "增强",
+      "note": "统一人员与团队引用，分离业务归属、运维职责和代理。",
+      "count": 30,
+      "current_unique": "deptid",
+      "definition": "组织内承担正式管理职责的一个部门。",
+      "description": "来自组织目录，部门归属不能直接代替故障当班安排。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "duty_members",
+      "zh": "公司值班成员",
+      "id": 92,
+      "layer": "G",
+      "action": "增强",
+      "note": "按地点、岗位、时段、时区解析当班人。",
+      "count": 140,
+      "current_unique": "uuid",
+      "definition": "一条值班人员及其岗位分配记录。",
+      "description": "根据班表、替班和生效时间匹配事件时刻的人员，人员主档另行维护。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "duty_schedule",
+      "zh": "公司值班列表",
+      "id": 93,
+      "layer": "G",
+      "action": "增强",
+      "note": "按地点、岗位、时段、时区解析当班人。",
+      "count": 31,
+      "current_unique": "duty_date",
+      "definition": "一份按时间组织的值班安排。",
+      "description": "核实时区、岗位、交接和代班规则。多份班表冲突时返回待确认。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "members",
+      "zh": "人员",
+      "id": 54,
+      "layer": "G",
+      "action": "增强",
+      "note": "统一人员与团队引用，分离业务归属、运维职责和代理。",
+      "count": 44,
+      "current_unique": "userid",
+      "definition": "一个经组织身份确认的人员对象。",
+      "description": "按授权引用人员目录，区分人员、所属团队和值班角色。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "opsinfo",
+      "zh": "维保信息",
+      "id": 99,
+      "layer": "G",
+      "action": "复用",
+      "note": "合同、账号、凭证资料仅提供治理上下文，禁止故障传播。",
+      "count": 17,
+      "current_unique": "uuid",
+      "definition": "一项资产或服务的维保记录。",
+      "description": "用于确认合同期限、支持范围和升级渠道，不用于运行依赖传播。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "organization",
+      "zh": "组织",
+      "id": 56,
+      "layer": "G",
+      "action": "增强",
+      "note": "统一人员与团队引用，分离业务归属、运维职责和代理。",
+      "count": 1,
+      "current_unique": "orgid",
+      "definition": "企业目录中的一个组织主体。",
+      "description": "归集部门与组织职责。资源访问权限按授权体系独立校验。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "product_team",
+      "zh": "产品线团队",
+      "id": 100,
+      "layer": "G",
+      "action": "映射",
+      "note": "映射 team，保留产品职责。",
+      "count": 6,
+      "current_unique": "uuid",
+      "definition": "旧目录中与产品线关联的一组责任人。",
+      "description": "核实当前团队及负责的产品范围，映射后保留历史职责。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "sla",
+      "zh": "SLA",
+      "id": 97,
+      "layer": "G",
+      "action": "增强",
+      "note": "保留协议，关联业务服务及 SLO，分离目标与实测。",
+      "count": 6,
+      "current_unique": "uuid",
+      "definition": "供需双方约定的一份服务等级协议。",
+      "description": "定义覆盖时段、服务对象和承诺范围。业务目标由 SLO 量化，实际表现由 SLI 提供。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "team",
+      "zh": "小组",
+      "id": 53,
+      "layer": "G",
+      "action": "增强",
+      "note": "分开记录业务、应用、平台与存储主责。用有效值班安排解析当班人，故障不沿管理边传播。",
+      "count": 120,
+      "current_unique": "teamid",
+      "definition": "对一组资源或服务承担明确职能的工作团队。",
+      "description": "按责任目录区分主责、协作和值班角色。由事件时间解析联系人。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "base_extend_model",
+      "zh": "基础扩展模型",
+      "id": 96,
+      "layer": "X",
+      "action": "模板",
+      "note": "保留继承及覆盖来源，排除技术传播。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "供多类资产继承通用扩展字段的模板。",
+      "description": "只传递经过核实的字段约定，实例应使用对应业务类型。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "base_extend_model_with_monitor",
+      "zh": "基础扩展模型（带监控参数）",
+      "id": 68,
+      "layer": "X",
+      "action": "模板",
+      "note": "保留继承及覆盖来源，排除技术传播。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "包含扩展字段和监控参数的继承模板。",
+      "description": "用于复用监控配置。配置存在不证明采集链路已经生效。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "base_model",
+      "zh": "基础模型",
+      "id": 69,
+      "layer": "X",
+      "action": "模板",
+      "note": "保留继承及覆盖来源，排除技术传播。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "存放通用基础属性的模型模板。",
+      "description": "作为字段继承来源，避免把基类当作具体资产计入影响面。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "base_model_with_monitor",
+      "zh": "基础模型（带监控参数）",
+      "id": 95,
+      "layer": "X",
+      "action": "模板",
+      "note": "保留继承及覆盖来源，排除技术传播。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "包含基础属性及监控参数的模型模板。",
+      "description": "继承监控字段后仍需核实监控目标和对象身份。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "datacenter",
+      "zh": "数据中心",
+      "id": 50,
+      "layer": "X",
+      "action": "模板",
+      "note": "保留继承及覆盖来源，排除技术传播。",
+      "count": 0,
+      "current_unique": "name",
+      "definition": "旧数据中心分类下的基础模型。",
+      "description": "核实继承关系及实际粒度，真实站点优先沿用 dcim_idc。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "demo",
+      "zh": "demo",
+      "id": 127,
+      "layer": "X",
+      "action": "隔离复核",
+      "note": "待负责人认领，排除自动推理，不删除。",
+      "count": 2,
+      "current_unique": "uuid",
+      "definition": "用途待确认的 demo 历史记录。",
+      "description": "先查创建用途和现存引用，经负责人核准后决定是否纳管。",
+      "definition_status": "待确认"
+    },
+    {
+      "code": "demo111",
+      "zh": "demo111",
+      "id": 126,
+      "layer": "X",
+      "action": "隔离复核",
+      "note": "待负责人认领，排除自动推理，不删除。",
+      "count": 2,
+      "current_unique": "uuid",
+      "definition": "用途待确认的 demo111 历史记录。",
+      "description": "区分演示对象和实际服务，保留原有 ID 供引用核查。",
+      "definition_status": "待确认"
+    },
+    {
+      "code": "demo111_call_demo111",
+      "zh": "demo111_call_demo111",
+      "id": 129,
+      "layer": "X",
+      "action": "隔离复核",
+      "note": "待负责人认领，排除自动推理，不删除。",
+      "count": 1,
+      "current_unique": "uuid",
+      "definition": "名称含调用含义、尚待确认来源的历史对象。",
+      "description": "核查两端身份和调用证据。名称中的 call 不能据以生成 CALLS。",
+      "definition_status": "待确认"
+    },
+    {
+      "code": "demoserver",
+      "zh": "demoserver",
+      "id": 132,
+      "layer": "X",
+      "action": "隔离复核",
+      "note": "待负责人认领，排除自动推理，不删除。",
+      "count": 0,
+      "current_unique": "uuid",
+      "definition": "待确认粒度与来源的 demoserver 历史模型。",
+      "description": "复核是否仅用于演示，未确认时不承担主机身份。",
+      "definition_status": "待确认"
+    },
+    {
+      "code": "hello1111",
+      "zh": "hello1111",
+      "id": 128,
+      "layer": "X",
+      "action": "隔离复核",
+      "note": "待负责人认领，排除自动推理，不删除。",
+      "count": 2,
+      "current_unique": "uuid",
+      "definition": "待确认业务边界的 hello1111 历史记录。",
+      "description": "确认创建者、数据来源和依赖后再决定类型与保留策略。",
+      "definition_status": "待确认"
+    },
+    {
+      "code": "ipam",
+      "zh": "IP地址管理",
+      "id": 40,
+      "layer": "X",
+      "action": "模板",
+      "note": "保留继承及覆盖来源，排除技术传播。",
+      "count": 0,
+      "current_unique": "name",
+      "definition": "IP 地址管理类对象共享的基础模型。",
+      "description": "子网、地址和作用域分别按具体模型维护，基类不作为运行端点。",
+      "definition_status": "建议"
+    },
+    {
+      "code": "myserver",
+      "zh": "我的server",
+      "id": 130,
+      "layer": "X",
+      "action": "隔离复核",
+      "note": "待负责人认领，排除自动推理，不删除。",
+      "count": 1,
+      "current_unique": "uuid",
+      "definition": "待确认资源归属的 myserver 历史记录。",
+      "description": "先核实设备身份和来源，再决定是否与统一主机建立映射。",
+      "definition_status": "待确认"
+    },
+    {
+      "code": "newserver",
+      "zh": "新server",
+      "id": 131,
+      "layer": "X",
+      "action": "隔离复核",
+      "note": "待负责人认领，排除自动推理，不删除。",
+      "count": 1,
+      "current_unique": "uuid",
+      "definition": "待确认生命周期的 newserver 历史记录。",
+      "description": "核查是否与旧服务器台账重叠，不通过名称自动绑定。",
+      "definition_status": "待确认"
+    },
+    {
+      "code": "panserver",
+      "zh": "panserver",
+      "id": 133,
+      "layer": "X",
+      "action": "隔离复核",
+      "note": "待负责人认领，排除自动推理，不删除。",
+      "count": 4,
+      "current_unique": "uuid",
+      "definition": "待核实管理范围的 panserver 历史记录。",
+      "description": "逐项确认对象类型、来源及业务用途，保留复核前的引用。",
+      "definition_status": "待确认"
+    }
+  ],
+  "proposed_objects": [
+    {
+      "layer": "L4",
+      "code": "deployment_group",
+      "zh": "部署组",
+      "kind": "P0 主档",
+      "identity": "服务 ID + 环境 + 站点 + 稳定部署单元 ID",
+      "fields": "部署形态、区域、版本引用、路由池、最低就绪数、扩缩容策略、主备角色",
+      "source": "发布系统、编排器",
+      "condition": "同一服务有多个部署形态或副本时建立，旧 app_cluster 先映射",
+      "suggested_key": "deployment_group_code",
+      "definition": "同一服务在特定环境和站点内共同承载流量的一组运行副本。",
+      "description": "按稳定发布单元标识，蓝绿并存或多站点分别建组。版本滚动不改变组身份。",
+      "definition_status": "建议"
+    },
+    {
+      "layer": "L3",
+      "code": "service_endpoint",
+      "zh": "访问端点",
+      "kind": "P0 主档",
+      "identity": "来源作用域 + 原生监听器或服务 UID + 端口名及路由规则 ID",
+      "fields": "端点类型、协议、端口、路由模板、访问角色、环境、站点、证书引用",
+      "source": "DNS、网关、LB、K8s Service、数据库管理面",
+      "condition": "先建关键业务入口和数据库读写入口，稳定逻辑入口与后端分开",
+      "suggested_key": "service_endpoint_code",
+      "definition": "一个可单独寻址、路由、切换或探测的逻辑访问入口。",
+      "description": "用来源范围、监听器、端口和路由规则区分入口。记录实际后端与权重，避免按每个请求建档。",
+      "definition_status": "建议"
+    },
+    {
+      "layer": "O",
+      "code": "monitor_target",
+      "zh": "监控目标",
+      "kind": "P0 引用",
+      "identity": "监控来源实例 + 租户范围 + 稳定目标 ID",
+      "fields": "主 CI、探测位置、采集器、任务、标签映射、刷新周期、有效期",
+      "source": "监控发现、ciobs",
+      "condition": "每个目标只绑定一个被测主对象，采集器单列",
+      "suggested_key": "monitor_target_ref",
+      "definition": "监控系统中一个可在指定时刻解析到主对象的检查目标引用。",
+      "description": "区分采集器、探测位置和被测资源。失联时先判断采集状态再评价资源健康。",
+      "definition_status": "建议"
+    },
+    {
+      "layer": "O",
+      "code": "slo",
+      "zh": "服务等级目标",
+      "kind": "P0 引用",
+      "identity": "服务或操作 ID + 目标编码 + 版本",
+      "fields": "SLI 查询引用、阈值、窗口、有效时段、错误预算、负责人",
+      "source": "服务目录、告警规则",
+      "condition": "确认业务影响时需要，原始时序留在监控系统",
+      "suggested_key": "slo_ref",
+      "definition": "一个业务操作、服务或入口在规定窗口内的量化质量目标。",
+      "description": "保留 SLI 查询引用、目标阈值、版本和适用时段。使用独立观测核实实际影响。",
+      "definition_status": "建议"
+    },
+    {
+      "layer": "L7",
+      "code": "storage_volume",
+      "zh": "存储卷",
+      "kind": "P0 场景",
+      "identity": "存储系统范围 + 原生卷 ID",
+      "fields": "卷类型、挂载方式、访问模式、PVC UID、可用区、加密策略引用",
+      "source": "CSI、云盘、存储平台",
+      "condition": "HCI 或共享存储试点必需，核实挂载代次和实际后端池，禁止以盘符认领",
+      "suggested_key": "storage_volume_code",
+      "definition": "可被主机、数据库或工作负载独立挂载的逻辑存储卷。",
+      "description": "用存储系统和原生卷 ID 确认实际挂载，区分卷、PVC 与底层池。多路径访问同一卷只计一次。",
+      "definition_status": "建议"
+    },
+    {
+      "layer": "L7",
+      "code": "storage_pool",
+      "zh": "存储池",
+      "kind": "P0 场景",
+      "identity": "存储系统或集群作用域 + 原生池 ID",
+      "fields": "池类型、故障域、冗余策略、仲裁与健康来源、容量指标引用",
+      "source": "HCI、SDS 或存储控制器",
+      "condition": "共享存储与 HCI 优先。节点、物理盘和卷独立核实，托管不可见时登记边界",
+      "suggested_key": "storage_pool_code",
+      "definition": "由存储系统独立分配容量和执行冗余策略的一组存储资源。",
+      "description": "记录卷后端、贡献节点与故障域。HCI 节点故障后结合仲裁、重建及卷 I/O 判定影响。",
+      "definition_status": "建议"
+    },
+    {
+      "layer": "L1",
+      "code": "business_journey",
+      "zh": "关键业务旅程",
+      "kind": "P1 条件",
+      "identity": "业务服务 ID + 操作代码",
+      "fields": "关键步骤、入口、运行时段、容忍时延、降级与替代路径",
+      "source": "业务负责人、合成探测",
+      "condition": "同一业务不同功能的依赖或 SLO 不同",
+      "suggested_key": "business_journey_code",
+      "definition": "一个对用户有明确结果、可独立衡量的业务操作或流程。",
+      "description": "将操作步骤、入口和可降级依赖对应到技术服务，适合区分同一业务内不同功能的影响。",
+      "definition_status": "建议"
+    },
+    {
+      "layer": "L4",
+      "code": "k8s_namespace",
+      "zh": "命名空间",
+      "kind": "P1 条件",
+      "identity": "集群 UID + namespace UID",
+      "fields": "名称、团队、配额和策略引用、环境",
+      "source": "K8s API",
+      "condition": "独立权限、配额或故障域需要。此前用 workload.namespace",
+      "suggested_key": "k8s_namespace_code",
+      "definition": "某个 Kubernetes 集群中的一个命名空间。",
+      "description": "用集群和命名空间 UID 区分同名重建。存在独立配额、隔离或责任范围时建档。",
+      "definition_status": "建议"
+    },
+    {
+      "layer": "L5",
+      "code": "logical_database",
+      "zh": "逻辑库",
+      "kind": "P1 条件",
+      "identity": "集群或实例 ID + 原生库 ID + 代次",
+      "fields": "数据库名、租用方、访问角色、配置版本引用",
+      "source": "数据库目录",
+      "condition": "同一引擎多库或多租户，需区分库级故障",
+      "suggested_key": "logical_database_code",
+      "definition": "数据库实例或集群内独立寻址的一个逻辑库。",
+      "description": "按原生库 ID 和所属范围辨识。适用于区分同一数据库实例上不同业务的影响。",
+      "definition_status": "建议"
+    },
+    {
+      "layer": "L5",
+      "code": "message_topic",
+      "zh": "消息主题或队列",
+      "kind": "P1 条件",
+      "identity": "消息集群 ID + 命名空间 + 主题原生 ID",
+      "fields": "类别、分区、服务等级、保留策略，消费组记录在边",
+      "source": "消息平台",
+      "condition": "需区分生产、消费、积压与死信",
+      "suggested_key": "message_topic_code",
+      "definition": "消息系统内可独立发布、消费或监测积压的主题或队列。",
+      "description": "用集群、命名空间和原生 ID 识别。消费组及处理时限附于订阅关系。",
+      "definition_status": "建议"
+    },
+    {
+      "layer": "L6",
+      "code": "availability_zone",
+      "zh": "可用区",
+      "kind": "P1 条件",
+      "identity": "厂商 + 区域 + 适用账号范围 + 可用区 ID",
+      "fields": "区域引用、标准区 ID、别名、故障域",
+      "source": "云 API",
+      "condition": "多可用区容灾或多服务共因分析。单区先使用 host.zone",
+      "suggested_key": "availability_zone_code",
+      "definition": "云或私有云管理域内可独立标识的资源可用区。",
+      "description": "核实区域、账号和可用区原生 ID，跨账号同名区需要供应方映射。",
+      "definition_status": "建议"
+    },
+    {
+      "layer": "L7",
+      "code": "vpc",
+      "zh": "云网络",
+      "kind": "P1 条件",
+      "identity": "云平台范围 + VPC ID",
+      "fields": "区域、地址空间、互联及路由策略引用",
+      "source": "云网络 API、IPAM",
+      "condition": "多 VPC、地址重叠、跨网互联",
+      "suggested_key": "vpc_code",
+      "definition": "云管理域内一个独立的虚拟网络。",
+      "description": "核实原生网络 ID、子网和项目授权。跨网络访问还需路由与策略证据。",
+      "definition_status": "建议"
+    },
+    {
+      "layer": "L6",
+      "code": "cloud_project",
+      "zh": "云项目",
+      "kind": "P1 条件",
+      "identity": "管理域 + 原生项目 ID",
+      "fields": "云项目名、责任团队、账号引用、配额与权限范围",
+      "source": "私有云项目目录",
+      "condition": "独立项目配额或责任范围。平台租户与 CMDB 权限分别校验",
+      "suggested_key": "cloud_project_code",
+      "definition": "云平台中拥有独立资源配额、责任或权限边界的项目。",
+      "description": "核对管理域和项目原生 ID。项目配额关联资源分配，不能代替 CMDB 访问授权。",
+      "definition_status": "建议"
+    },
+    {
+      "layer": "L6",
+      "code": "resource_pool",
+      "zh": "计算资源池",
+      "kind": "P1 条件",
+      "identity": "管理域 + 原生池 ID",
+      "fields": "调度域、分配策略、预留、限制、资源范围",
+      "source": "虚拟化或云调度器",
+      "condition": "存在独立调度或资源分配生命周期。与集群完全同一时省略",
+      "suggested_key": "resource_pool_code",
+      "definition": "由调度系统独立管理预留、限制或可用算力的计算资源集合。",
+      "description": "按管理域与原生池 ID 识别。可用范围与实际放置分开，独立存储容量由存储池表示。",
+      "definition_status": "建议"
+    }
+  ],
+  "current_rules_by_triple": [
+    {
+      "rule_ids": [
+        22
+      ],
+      "src": "server",
+      "predicate": "CONTAINS",
+      "dst": "RAM",
+      "cardinality": "1:N",
+      "edge_count": 0,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        23
+      ],
+      "src": "server",
+      "predicate": "CONTAINS",
+      "dst": "harddisk",
+      "cardinality": "1:N",
+      "edge_count": 0,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        24
+      ],
+      "src": "server",
+      "predicate": "CONTAINS",
+      "dst": "NIC",
+      "cardinality": "1:N",
+      "edge_count": 0,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        25
+      ],
+      "src": "ipam_subnet",
+      "predicate": "ALLOCATES",
+      "dst": "ipam_address",
+      "cardinality": "1:N",
+      "edge_count": 471,
+      "decision": "见 R105"
+    },
+    {
+      "rule_ids": [
+        26
+      ],
+      "src": "ipam_scope",
+      "predicate": "CONTAINS",
+      "dst": "ipam_subnet",
+      "cardinality": "M:N",
+      "edge_count": 7,
+      "decision": "见 R104"
+    },
+    {
+      "rule_ids": [
+        27
+      ],
+      "src": "ipam_subnet",
+      "predicate": "CONTAINS",
+      "dst": "ipam_subnet",
+      "cardinality": "1:N",
+      "edge_count": 0,
+      "decision": "保留专用关系，不自动传播"
+    },
+    {
+      "rule_ids": [
+        28
+      ],
+      "src": "dcim_idc",
+      "predicate": "HAS_LOCATION",
+      "dst": "dcim_server_room",
+      "cardinality": "1:N",
+      "edge_count": 3,
+      "decision": "见 R050"
+    },
+    {
+      "rule_ids": [
+        29
+      ],
+      "src": "dcim_server_room",
+      "predicate": "HAS_LOCATION",
+      "dst": "dcim_rack",
+      "cardinality": "1:N",
+      "edge_count": 17,
+      "decision": "见 R051"
+    },
+    {
+      "rule_ids": [
+        30
+      ],
+      "src": "dcim_rack",
+      "predicate": "HAS_LOCATION",
+      "dst": "server",
+      "cardinality": "1:N",
+      "edge_count": 76,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        31
+      ],
+      "src": "dcim_server_room",
+      "predicate": "HAS_LOCATION",
+      "dst": "circuit",
+      "cardinality": "1:N",
+      "edge_count": 0,
+      "decision": "保留专用关系，不自动传播"
+    },
+    {
+      "rule_ids": [
+        32
+      ],
+      "src": "dcim_rack",
+      "predicate": "HAS_LOCATION",
+      "dst": "switch",
+      "cardinality": "1:N",
+      "edge_count": 0,
+      "decision": "保留专用关系，不自动传播"
+    },
+    {
+      "rule_ids": [
+        33
+      ],
+      "src": "dcim_rack",
+      "predicate": "HAS_LOCATION",
+      "dst": "router",
+      "cardinality": "1:N",
+      "edge_count": 0,
+      "decision": "保留专用关系，不自动传播"
+    },
+    {
+      "rule_ids": [
+        34
+      ],
+      "src": "dcim_rack",
+      "predicate": "HAS_LOCATION",
+      "dst": "firewall",
+      "cardinality": "1:N",
+      "edge_count": 0,
+      "decision": "保留专用关系，不自动传播"
+    },
+    {
+      "rule_ids": [
+        35
+      ],
+      "src": "dcim_rack",
+      "predicate": "HAS_LOCATION",
+      "dst": "bigip",
+      "cardinality": "1:N",
+      "edge_count": 0,
+      "decision": "保留专用关系，不自动传播"
+    },
+    {
+      "rule_ids": [
+        36
+      ],
+      "src": "dcim_rack",
+      "predicate": "HAS_LOCATION",
+      "dst": "fc_switch",
+      "cardinality": "1:N",
+      "edge_count": 0,
+      "decision": "保留专用关系，不自动传播"
+    },
+    {
+      "rule_ids": [
+        37
+      ],
+      "src": "dcim_region",
+      "predicate": "HAS_LOCATION",
+      "dst": "dcim_idc",
+      "cardinality": "1:N",
+      "edge_count": 17,
+      "decision": "见 R049"
+    },
+    {
+      "rule_ids": [
+        38
+      ],
+      "src": "database",
+      "predicate": "RUNS_ON",
+      "dst": "server",
+      "cardinality": "M:N",
+      "edge_count": 3,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        42
+      ],
+      "src": "organization",
+      "predicate": "HAS_BELONGING",
+      "dst": "department",
+      "cardinality": "1:N",
+      "edge_count": 30,
+      "decision": "保留专用关系，不自动传播"
+    },
+    {
+      "rule_ids": [
+        43
+      ],
+      "src": "department",
+      "predicate": "HAS_BELONGING",
+      "dst": "team",
+      "cardinality": "1:N",
+      "edge_count": 120,
+      "decision": "绑定属性异常，保留原边并查来源"
+    },
+    {
+      "rule_ids": [
+        44
+      ],
+      "src": "team",
+      "predicate": "HAS_MEMBER",
+      "dst": "members",
+      "cardinality": "1:N",
+      "edge_count": 38,
+      "decision": "绑定属性异常，保留原边并查来源"
+    },
+    {
+      "rule_ids": [
+        45
+      ],
+      "src": "department",
+      "predicate": "HAS_MEMBER",
+      "dst": "members",
+      "cardinality": "1:N",
+      "edge_count": 1,
+      "decision": "保留专用关系，不自动传播"
+    },
+    {
+      "rule_ids": [
+        49
+      ],
+      "src": "members",
+      "predicate": "MANAGES",
+      "dst": "apple_profiles",
+      "cardinality": "1:N",
+      "edge_count": 1,
+      "decision": "保留专用关系，不自动传播"
+    },
+    {
+      "rule_ids": [
+        50
+      ],
+      "src": "members",
+      "predicate": "MANAGES",
+      "dst": "certificate",
+      "cardinality": "1:N",
+      "edge_count": 9,
+      "decision": "保留专用关系，不自动传播"
+    },
+    {
+      "rule_ids": [
+        52
+      ],
+      "src": "members",
+      "predicate": "MANAGES",
+      "dst": "vserver",
+      "cardinality": "M:N",
+      "edge_count": 227,
+      "decision": "绑定属性异常，保留原边并查来源"
+    },
+    {
+      "rule_ids": [
+        53
+      ],
+      "src": "db_cluster",
+      "predicate": "CONTAINS",
+      "dst": "database",
+      "cardinality": "1:N",
+      "edge_count": 90,
+      "decision": "见 R063"
+    },
+    {
+      "rule_ids": [
+        59
+      ],
+      "src": "domain",
+      "predicate": "HAS_BELONGING",
+      "dst": "dns_record",
+      "cardinality": "1:N",
+      "edge_count": 2,
+      "decision": "见 R019"
+    },
+    {
+      "rule_ids": [
+        61
+      ],
+      "src": "ups",
+      "predicate": "POWERED_BY",
+      "dst": "power_source",
+      "cardinality": "M:N",
+      "edge_count": 4,
+      "decision": "见 R057"
+    },
+    {
+      "rule_ids": [
+        62
+      ],
+      "src": "breaker",
+      "predicate": "POWERED_BY",
+      "dst": "ups",
+      "cardinality": "M:N",
+      "edge_count": 96,
+      "decision": "见 R055"
+    },
+    {
+      "rule_ids": [
+        63
+      ],
+      "src": "pdu",
+      "predicate": "POWERED_BY",
+      "dst": "breaker",
+      "cardinality": "1:1",
+      "edge_count": 30,
+      "decision": "见 R054"
+    },
+    {
+      "rule_ids": [
+        64
+      ],
+      "src": "breaker",
+      "predicate": "POWERED_BY",
+      "dst": "power_source",
+      "cardinality": "M:N",
+      "edge_count": 20,
+      "decision": "见 R056"
+    },
+    {
+      "rule_ids": [
+        66
+      ],
+      "src": "dcim_rack",
+      "predicate": "POWERED_BY",
+      "dst": "pdu",
+      "cardinality": "M:N",
+      "edge_count": 31,
+      "decision": "机柜供电作为候选范围，追补设备端口"
+    },
+    {
+      "rule_ids": [
+        67
+      ],
+      "src": "dcim_server_room",
+      "predicate": "HAS_LOCATION",
+      "dst": "power_source",
+      "cardinality": "1:N",
+      "edge_count": 2,
+      "decision": "保留专用关系，不自动传播"
+    },
+    {
+      "rule_ids": [
+        68
+      ],
+      "src": "dcim_server_room",
+      "predicate": "HAS_LOCATION",
+      "dst": "ups",
+      "cardinality": "1:N",
+      "edge_count": 2,
+      "decision": "保留专用关系，不自动传播"
+    },
+    {
+      "rule_ids": [
+        69
+      ],
+      "src": "dcim_server_room",
+      "predicate": "HAS_LOCATION",
+      "dst": "breaker",
+      "cardinality": "1:N",
+      "edge_count": 68,
+      "decision": "保留专用关系，不自动传播"
+    },
+    {
+      "rule_ids": [
+        78
+      ],
+      "src": "members",
+      "predicate": "MANAGES",
+      "dst": "application",
+      "cardinality": "M:N",
+      "edge_count": 148,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        81
+      ],
+      "src": "members",
+      "predicate": "MANAGES",
+      "dst": "product",
+      "cardinality": "1:N",
+      "edge_count": 68,
+      "decision": "保留专用关系，不自动传播"
+    },
+    {
+      "rule_ids": [
+        83
+      ],
+      "src": "biz",
+      "predicate": "HAS_BELONGING",
+      "dst": "product_line",
+      "cardinality": "1:N",
+      "edge_count": 17,
+      "decision": "见 R001"
+    },
+    {
+      "rule_ids": [
+        84
+      ],
+      "src": "product_line",
+      "predicate": "HAS_BELONGING",
+      "dst": "product",
+      "cardinality": "1:N",
+      "edge_count": 68,
+      "decision": "见 R002"
+    },
+    {
+      "rule_ids": [
+        85
+      ],
+      "src": "members",
+      "predicate": "MANAGES",
+      "dst": "postgresql",
+      "cardinality": "M:N",
+      "edge_count": 1,
+      "decision": "保留专用关系，不自动传播"
+    },
+    {
+      "rule_ids": [
+        86
+      ],
+      "src": "product",
+      "predicate": "HAS_BELONGING",
+      "dst": "service",
+      "cardinality": "1:N",
+      "edge_count": 148,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        88
+      ],
+      "src": "application",
+      "predicate": "CONTAINS",
+      "dst": "module",
+      "cardinality": "1:N",
+      "edge_count": 0,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        89
+      ],
+      "src": "members",
+      "predicate": "MANAGES",
+      "dst": "server",
+      "cardinality": "1:N",
+      "edge_count": 10,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        91
+      ],
+      "src": "sla",
+      "predicate": "COVERS",
+      "dst": "service",
+      "cardinality": "1:N",
+      "edge_count": 145,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        95
+      ],
+      "src": "members",
+      "predicate": "MANAGES",
+      "dst": "service",
+      "cardinality": "M:N",
+      "edge_count": 146,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        101
+      ],
+      "src": "product_team",
+      "predicate": "MANAGES",
+      "dst": "product",
+      "cardinality": "1:N",
+      "edge_count": 67,
+      "decision": "保留专用关系，不自动传播"
+    },
+    {
+      "rule_ids": [
+        105
+      ],
+      "src": "service",
+      "predicate": "DEPENDS_ON",
+      "dst": "application",
+      "cardinality": "M:N",
+      "edge_count": 176,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        109
+      ],
+      "src": "application",
+      "predicate": "CONTAINS",
+      "dst": "app_cluster",
+      "cardinality": "1:N",
+      "edge_count": 167,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        110
+      ],
+      "src": "app_cluster",
+      "predicate": "HAS_MEMBER",
+      "dst": "app_instance",
+      "cardinality": "1:N",
+      "edge_count": 216,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        111
+      ],
+      "src": "app_instance",
+      "predicate": "DEPENDS_ON",
+      "dst": "db_cluster",
+      "cardinality": "M:N",
+      "edge_count": 120,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        113
+      ],
+      "src": "database",
+      "predicate": "RUNS_ON",
+      "dst": "vserver",
+      "cardinality": "M:N",
+      "edge_count": 87,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        116
+      ],
+      "src": "app_instance",
+      "predicate": "RUNS_ON",
+      "dst": "vserver",
+      "cardinality": "M:N",
+      "edge_count": 200,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        118
+      ],
+      "src": "app_instance",
+      "predicate": "RUNS_ON",
+      "dst": "container",
+      "cardinality": "M:N",
+      "edge_count": 10,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        120
+      ],
+      "src": "container",
+      "predicate": "RUNS_ON",
+      "dst": "vserver",
+      "cardinality": "M:N",
+      "edge_count": 11,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        121
+      ],
+      "src": "container",
+      "predicate": "RUNS_ON",
+      "dst": "server",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        122
+      ],
+      "src": "app_instance",
+      "predicate": "RUNS_ON",
+      "dst": "server",
+      "cardinality": "M:N",
+      "edge_count": 9,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        124
+      ],
+      "src": "application",
+      "predicate": "HAS_BELONGING",
+      "dst": "accounts",
+      "cardinality": "M:N",
+      "edge_count": 1,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        125
+      ],
+      "src": "application",
+      "predicate": "HAS_BELONGING",
+      "dst": "certificate",
+      "cardinality": "M:N",
+      "edge_count": 19,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        126
+      ],
+      "src": "application",
+      "predicate": "HAS_BELONGING",
+      "dst": "apple_profiles",
+      "cardinality": "M:N",
+      "edge_count": 19,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        127
+      ],
+      "src": "lb_cluster",
+      "predicate": "HAS_MEMBER",
+      "dst": "lb_instance",
+      "cardinality": "1:N",
+      "edge_count": 9,
+      "decision": "见 R082"
+    },
+    {
+      "rule_ids": [
+        128
+      ],
+      "src": "app_mw_cluster",
+      "predicate": "HAS_MEMBER",
+      "dst": "app_mw_instance",
+      "cardinality": "1:N",
+      "edge_count": 0,
+      "decision": "见 R086"
+    },
+    {
+      "rule_ids": [
+        129
+      ],
+      "src": "aps_mw_cluster",
+      "predicate": "HAS_MEMBER",
+      "dst": "aps_mw_instance",
+      "cardinality": "1:N",
+      "edge_count": 18,
+      "decision": "见 R088"
+    },
+    {
+      "rule_ids": [
+        130
+      ],
+      "src": "cache_mw_cluster",
+      "predicate": "HAS_MEMBER",
+      "dst": "cache_mw_instance",
+      "cardinality": "1:N",
+      "edge_count": 0,
+      "decision": "见 R092"
+    },
+    {
+      "rule_ids": [
+        131
+      ],
+      "src": "api_gateway_cluster",
+      "predicate": "HAS_MEMBER",
+      "dst": "api_gateway_instance",
+      "cardinality": "1:N",
+      "edge_count": 0,
+      "decision": "见 R084"
+    },
+    {
+      "rule_ids": [
+        132
+      ],
+      "src": "data_mw_cluster",
+      "predicate": "HAS_MEMBER",
+      "dst": "data_mw_instance",
+      "cardinality": "1:N",
+      "edge_count": 0,
+      "decision": "见 R090"
+    },
+    {
+      "rule_ids": [
+        133
+      ],
+      "src": "lb_instance",
+      "predicate": "RUNS_ON",
+      "dst": "vserver",
+      "cardinality": "M:N",
+      "edge_count": 9,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        134
+      ],
+      "src": "app_mw_instance",
+      "predicate": "RUNS_ON",
+      "dst": "vserver",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        135
+      ],
+      "src": "aps_mw_instance",
+      "predicate": "RUNS_ON",
+      "dst": "vserver",
+      "cardinality": "M:N",
+      "edge_count": 18,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        136
+      ],
+      "src": "cache_mw_instance",
+      "predicate": "RUNS_ON",
+      "dst": "vserver",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        137
+      ],
+      "src": "api_gateway_instance",
+      "predicate": "RUNS_ON",
+      "dst": "vserver",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        138
+      ],
+      "src": "data_mw_instance",
+      "predicate": "RUNS_ON",
+      "dst": "vserver",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        139
+      ],
+      "src": "application",
+      "predicate": "HAS_BELONGING",
+      "dst": "env_monitor",
+      "cardinality": "M:N",
+      "edge_count": 4,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        140
+      ],
+      "src": "application",
+      "predicate": "HAS_BELONGING",
+      "dst": "circuit",
+      "cardinality": "M:N",
+      "edge_count": 4,
+      "decision": "兼容旧链，按确认映射投影，保留证据"
+    },
+    {
+      "rule_ids": [
+        143
+      ],
+      "src": "service",
+      "predicate": "CONNECTS_TO",
+      "dst": "service",
+      "cardinality": "M:N",
+      "edge_count": 3,
+      "decision": "仅作邻接，不作为调用或确定故障证据"
+    },
+    {
+      "rule_ids": [
+        145
+      ],
+      "src": "members",
+      "predicate": "POWERED_BY",
+      "dst": "accounts",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "停用错误供电语义，保全边 #527 并单独核定 MANAGES"
+    },
+    {
+      "rule_ids": [
+        146
+      ],
+      "src": "business_service",
+      "predicate": "CONTAINS",
+      "dst": "application_service",
+      "cardinality": "1:N",
+      "edge_count": 87,
+      "decision": "见 R005"
+    },
+    {
+      "rule_ids": [
+        147
+      ],
+      "src": "application_service",
+      "predicate": "HAS_INSTANCE",
+      "dst": "service_instance",
+      "cardinality": "1:N",
+      "edge_count": 0,
+      "decision": "见 R013"
+    },
+    {
+      "rule_ids": [
+        148
+      ],
+      "src": "application_service",
+      "predicate": "CALLS",
+      "dst": "application_service",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "见 R016"
+    },
+    {
+      "rule_ids": [
+        149
+      ],
+      "src": "host",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "见 R045"
+    },
+    {
+      "rule_ids": [
+        150
+      ],
+      "src": "host",
+      "predicate": "DEPLOYED_TO",
+      "dst": "platform",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "见 R047"
+    },
+    {
+      "rule_ids": [
+        151
+      ],
+      "src": "host",
+      "predicate": "DEPLOYED_TO",
+      "dst": "cluster",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "见 R046"
+    },
+    {
+      "rule_ids": [
+        152
+      ],
+      "src": "cluster",
+      "predicate": "DEPLOYED_TO",
+      "dst": "platform",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "见 R048"
+    },
+    {
+      "rule_ids": [
+        153
+      ],
+      "src": "dcim_rack",
+      "predicate": "HAS_LOCATION",
+      "dst": "host",
+      "cardinality": "1:N",
+      "edge_count": 76,
+      "decision": "见 R052"
+    },
+    {
+      "rule_ids": [
+        154
+      ],
+      "src": "service_instance",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "M:N",
+      "edge_count": 209,
+      "decision": "见 R043"
+    },
+    {
+      "rule_ids": [
+        155
+      ],
+      "src": "application_service",
+      "predicate": "DEPLOYED_TO",
+      "dst": "platform",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "见 R014"
+    },
+    {
+      "rule_ids": [
+        156
+      ],
+      "src": "application_service",
+      "predicate": "DEPLOYED_TO",
+      "dst": "cluster",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "见 R015"
+    },
+    {
+      "rule_ids": [
+        157
+      ],
+      "src": "k8s_node",
+      "predicate": "DEPLOYED_TO",
+      "dst": "cluster",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "见 R036"
+    },
+    {
+      "rule_ids": [
+        158
+      ],
+      "src": "k8s_node",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "见 R038"
+    },
+    {
+      "rule_ids": [
+        159
+      ],
+      "src": "service_instance",
+      "predicate": "RUNS_ON",
+      "dst": "k8s_node",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "见 R037"
+    },
+    {
+      "rule_ids": [
+        160
+      ],
+      "src": "k8s_workload",
+      "predicate": "DEPLOYED_TO",
+      "dst": "cluster",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "见 R035"
+    },
+    {
+      "rule_ids": [
+        161
+      ],
+      "src": "k8s_workload",
+      "predicate": "HAS_INSTANCE",
+      "dst": "service_instance",
+      "cardinality": "1:N",
+      "edge_count": 0,
+      "decision": "见 R034"
+    },
+    {
+      "rule_ids": [
+        162
+      ],
+      "src": "application_service",
+      "predicate": "DEPENDS_ON",
+      "dst": "database",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "见 R059"
+    },
+    {
+      "rule_ids": [
+        163
+      ],
+      "src": "application_service",
+      "predicate": "DEPENDS_ON",
+      "dst": "cache",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "见 R060"
+    },
+    {
+      "rule_ids": [
+        164,
+        165
+      ],
+      "src": "application_service",
+      "predicate": "DEPENDS_ON",
+      "dst": "message_queue",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "重复规则先裁决，见 R061"
+    },
+    {
+      "rule_ids": [
+        166,
+        167
+      ],
+      "src": "database",
+      "predicate": "DEPLOYED_TO",
+      "dst": "platform",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "重复规则先裁决，见 R068"
+    },
+    {
+      "rule_ids": [
+        168,
+        169
+      ],
+      "src": "cache",
+      "predicate": "DEPLOYED_TO",
+      "dst": "platform",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "重复规则先裁决，见 R069"
+    },
+    {
+      "rule_ids": [
+        170,
+        171
+      ],
+      "src": "message_queue",
+      "predicate": "DEPLOYED_TO",
+      "dst": "platform",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "重复规则先裁决，见 R070"
+    },
+    {
+      "rule_ids": [
+        172,
+        173
+      ],
+      "src": "database",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "M:N",
+      "edge_count": 90,
+      "decision": "重复规则先裁决，见 R065"
+    },
+    {
+      "rule_ids": [
+        174,
+        175
+      ],
+      "src": "cache",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "重复规则先裁决，见 R066"
+    },
+    {
+      "rule_ids": [
+        176,
+        177
+      ],
+      "src": "message_queue",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "重复规则先裁决，见 R067"
+    },
+    {
+      "rule_ids": [
+        178,
+        179
+      ],
+      "src": "database",
+      "predicate": "REPLICATES_TO",
+      "dst": "database",
+      "cardinality": "M:N",
+      "edge_count": 0,
+      "decision": "重复规则先裁决，见 R064"
+    }
+  ],
+  "unmatched_edges": [
+    527
+  ],
+  "target_patterns": [
+    {
+      "src": "biz",
+      "predicate": "HAS_BELONGING",
+      "dst": "product_line",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "业务目录",
+      "condition": "业务域归属",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        83
+      ],
+      "edge_count": 17,
+      "key": "R001",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "product_line",
+      "predicate": "HAS_BELONGING",
+      "dst": "product",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "产品目录",
+      "condition": "按产品层级展示",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        84
+      ],
+      "edge_count": 68,
+      "key": "R002",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "product",
+      "predicate": "HAS_BELONGING",
+      "dst": "business_service",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "服务目录",
+      "condition": "共享业务按职责确认",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R003",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "application",
+      "predicate": "CONTAINS",
+      "dst": "application_service",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "应用登记",
+      "condition": "一个主归属，其他使用者以调用表示",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R004",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "business_service",
+      "predicate": "CONTAINS",
+      "dst": "application_service",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "服务目录",
+      "condition": "当前主归属，核准 87 条推断",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        146
+      ],
+      "edge_count": 87,
+      "key": "R005",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "business_service",
+      "predicate": "DEPENDS_ON",
+      "dst": "application_service",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "业务负责人",
+      "condition": "每项业务操作标注强弱依赖、替代与时段，保留原 CONTAINS",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R006",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "business_service",
+      "predicate": "DEPENDS_ON",
+      "dst": "business_service",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "业务负责人",
+      "condition": "业务协作展示，不混入调用图",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R007",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "business_service",
+      "predicate": "CONTAINS",
+      "dst": "business_journey",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "业务目录",
+      "condition": "按操作分解",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R008",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "business_journey",
+      "predicate": "DEPENDS_ON",
+      "dst": "application_service",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "业务负责人",
+      "condition": "步骤、顺序、降级条件",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R009",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "business_service",
+      "predicate": "USES",
+      "dst": "service_endpoint",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "业务探测",
+      "condition": "业务入口及可用时段",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R010",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "application_service",
+      "predicate": "DEPLOYED_TO",
+      "dst": "deployment_group",
+      "cardinality": "1:N",
+      "impact": "聚合",
+      "source": "发布记录",
+      "condition": "按环境、站点、分流及最低就绪数汇总",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R011",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "deployment_group",
+      "predicate": "HAS_MEMBER",
+      "dst": "service_instance",
+      "cardinality": "1:N",
+      "impact": "聚合",
+      "source": "编排器或发布清单",
+      "condition": "成员按运行代次去重，单一活动组",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R012",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "HAS_INSTANCE",
+      "dst": "service_instance",
+      "cardinality": "1:N",
+      "impact": "聚合",
+      "source": "部署成员",
+      "condition": "优先由组路径派生，缺组时允许确认直连，不重复传播",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        147
+      ],
+      "edge_count": 0,
+      "key": "R013",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "DEPLOYED_TO",
+      "dst": "platform",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "部署清单",
+      "condition": "摘要或兼容，优先走部署组",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        155
+      ],
+      "edge_count": 0,
+      "key": "R014",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "DEPLOYED_TO",
+      "dst": "cluster",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "部署清单",
+      "condition": "摘要或兼容，优先走部署组",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        156
+      ],
+      "edge_count": 0,
+      "key": "R015",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "CALLS",
+      "dst": "application_service",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "Trace、APM",
+      "condition": "调用方指向被调用方，按部署范围和时间窗核实",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        148
+      ],
+      "edge_count": 0,
+      "key": "R016",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "DEPENDS_ON",
+      "dst": "application_service",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "依赖声明",
+      "condition": "与实际调用分开，角色与强弱按操作记录",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R017",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "deployment_group",
+      "predicate": "CALLS",
+      "dst": "deployment_group",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "Trace 与部署映射",
+      "condition": "只读明细，解决同服务蓝绿版本和跨站流量",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R018",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "domain",
+      "predicate": "HAS_BELONGING",
+      "dst": "dns_record",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "DNS",
+      "condition": "域归属",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        59
+      ],
+      "edge_count": 2,
+      "key": "R019",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "dns_record",
+      "predicate": "RESOLVES_TO",
+      "dst": "service_endpoint",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "DNS 与监听器",
+      "condition": "按视图、解析类型、有效期和别名链确认",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R020",
+      "rule_cardinality": "M:N",
+      "new_term": true
+    },
+    {
+      "src": "service_endpoint",
+      "predicate": "USES",
+      "dst": "certificate",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "TLS 绑定",
+      "condition": "按 SNI、有效期和实际使用证书确认",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R021",
+      "rule_cardinality": "M:N",
+      "new_term": true
+    },
+    {
+      "src": "service_endpoint",
+      "predicate": "ROUTES_TO",
+      "dst": "service_endpoint",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "LB、网关、Ingress",
+      "condition": "仅真实跳转，记录入口规则、后端池、权重，禁止同一端点自指",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R022",
+      "rule_cardinality": "M:N",
+      "new_term": true
+    },
+    {
+      "src": "service_endpoint",
+      "predicate": "ROUTES_TO",
+      "dst": "deployment_group",
+      "cardinality": "M:N",
+      "impact": "聚合",
+      "source": "路由表、EndpointSlice",
+      "condition": "稳定组和实际副本分层，权重为零者不纳入流量影响",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R023",
+      "rule_cardinality": "M:N",
+      "new_term": true
+    },
+    {
+      "src": "service_endpoint",
+      "predicate": "ROUTES_TO",
+      "dst": "service_instance",
+      "cardinality": "M:N",
+      "impact": "聚合",
+      "source": "路由表、EndpointSlice",
+      "condition": "稳定组和实际副本分层，权重为零者不纳入流量影响",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R024",
+      "rule_cardinality": "M:N",
+      "new_term": true
+    },
+    {
+      "src": "service_endpoint",
+      "predicate": "RUNS_ON",
+      "dst": "lb_cluster",
+      "cardinality": "M:N",
+      "impact": "聚合",
+      "source": "监听器和网关配置",
+      "condition": "仅自管入口，按有效成员及健康检查核验",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R025",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "service_endpoint",
+      "predicate": "RUNS_ON",
+      "dst": "api_gateway_cluster",
+      "cardinality": "M:N",
+      "impact": "聚合",
+      "source": "监听器和网关配置",
+      "condition": "仅自管入口，按有效成员及健康检查核验",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R026",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "service_endpoint",
+      "predicate": "ROUTES_TO",
+      "dst": "db_cluster",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "服务发现与管理面",
+      "condition": "按当时路由与读写角色，成员和集群不可双计",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R027",
+      "rule_cardinality": "M:N",
+      "new_term": true
+    },
+    {
+      "src": "service_endpoint",
+      "predicate": "ROUTES_TO",
+      "dst": "database",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "服务发现与管理面",
+      "condition": "按当时路由与读写角色，成员和集群不可双计",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R028",
+      "rule_cardinality": "M:N",
+      "new_term": true
+    },
+    {
+      "src": "service_endpoint",
+      "predicate": "ROUTES_TO",
+      "dst": "cache",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "服务发现与管理面",
+      "condition": "按当时路由与读写角色，成员和集群不可双计",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R029",
+      "rule_cardinality": "M:N",
+      "new_term": true
+    },
+    {
+      "src": "service_endpoint",
+      "predicate": "ROUTES_TO",
+      "dst": "message_queue",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "服务发现与管理面",
+      "condition": "按当时路由与读写角色，成员和集群不可双计",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R030",
+      "rule_cardinality": "M:N",
+      "new_term": true
+    },
+    {
+      "src": "deployment_group",
+      "predicate": "DEPENDS_ON",
+      "dst": "service_endpoint",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "配置与流量",
+      "condition": "按消费角色和操作限定，防止反向路由造成模型环",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R031",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "service_instance",
+      "predicate": "DEPENDS_ON",
+      "dst": "service_endpoint",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "配置与流量",
+      "condition": "按消费角色和操作限定，防止反向路由造成模型环",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R032",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "deployment_group",
+      "predicate": "DEPLOYED_TO",
+      "dst": "k8s_workload",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "发布清单",
+      "condition": "控制器 UID 与组件标识。共享工作负载按组件划分",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R033",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "k8s_workload",
+      "predicate": "HAS_INSTANCE",
+      "dst": "service_instance",
+      "cardinality": "1:N",
+      "impact": "聚合",
+      "source": "控制器引用链",
+      "condition": "沿控制器与 Pod UID，区分 sidecar 和业务副本",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        161
+      ],
+      "edge_count": 0,
+      "key": "R034",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "k8s_workload",
+      "predicate": "DEPLOYED_TO",
+      "dst": "cluster",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "K8s API",
+      "condition": "cluster_type=kubernetes，区分调度面与数据面",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        160
+      ],
+      "edge_count": 0,
+      "key": "R035",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "k8s_node",
+      "predicate": "DEPLOYED_TO",
+      "dst": "cluster",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "K8s API",
+      "condition": "cluster_type=kubernetes，区分调度面与数据面",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        157
+      ],
+      "edge_count": 0,
+      "key": "R036",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "service_instance",
+      "predicate": "RUNS_ON",
+      "dst": "k8s_node",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "Pod 调度记录",
+      "condition": "按 Pod UID 和节点 UID。托管无节点场景登记边界",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        159
+      ],
+      "edge_count": 0,
+      "key": "R037",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "k8s_node",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "provider_id 与主机目录",
+      "condition": "映射实际计算资源，缺证据时停在节点",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        158
+      ],
+      "edge_count": 0,
+      "key": "R038",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "cluster",
+      "predicate": "CONTAINS",
+      "dst": "k8s_namespace",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "K8s API",
+      "condition": "按命名空间 UID",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R039",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "k8s_namespace",
+      "predicate": "CONTAINS",
+      "dst": "k8s_workload",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "K8s API",
+      "condition": "通过作用域引用，避免模型环",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R040",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "service_instance",
+      "predicate": "RUNS_ON",
+      "dst": "container",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "容器运行时",
+      "condition": "独立容器使用，容器自身作为实例时省略本跳",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R041",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "container",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "容器运行时",
+      "condition": "按宿主和容器 ID，原 vserver/server 只作映射",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R042",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "service_instance",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "进程和主机注册",
+      "condition": "直接宿主路径，与节点或容器路径互斥",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        154
+      ],
+      "edge_count": 209,
+      "key": "R043",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "service_instance",
+      "predicate": "RUNS_ON",
+      "dst": "app_mw_instance",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "应用容器登记",
+      "condition": "共享运行时，避免重复直挂",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R044",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "host",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "虚拟化或云放置事件",
+      "condition": "VM 或专属云实例 → 物理宿主。专属云需 dedicated_host_id，迁移按生效时间切换。共享云不得写本边",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        149
+      ],
+      "edge_count": 0,
+      "key": "R045",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "host",
+      "predicate": "DEPLOYED_TO",
+      "dst": "cluster",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "平台及调度清单",
+      "condition": "区分物理成员和虚机调度归属，记录角色。只从入边反查成员，集群归属不证明物理放置",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        151
+      ],
+      "edge_count": 0,
+      "key": "R046",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "host",
+      "predicate": "DEPLOYED_TO",
+      "dst": "platform",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "管理域与云 API",
+      "condition": "VM 可归属虚拟化、HCI 或私有云，云主机限公私云。普通物理机经集群关联，云物理机例外见主文",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        150
+      ],
+      "edge_count": 0,
+      "key": "R047",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "cluster",
+      "predicate": "DEPLOYED_TO",
+      "dst": "platform",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "管理域与云 API",
+      "condition": "每个主管理域角色最多一处。上层私有云使用底层集群另走 R129。失联不等于业务中断",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        152
+      ],
+      "edge_count": 0,
+      "key": "R048",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "dcim_region",
+      "predicate": "HAS_LOCATION",
+      "dst": "dcim_idc",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "DCIM",
+      "condition": "位置范围",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        37
+      ],
+      "edge_count": 17,
+      "key": "R049",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "dcim_idc",
+      "predicate": "HAS_LOCATION",
+      "dst": "dcim_server_room",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "DCIM",
+      "condition": "位置范围",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        28
+      ],
+      "edge_count": 3,
+      "key": "R050",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "dcim_server_room",
+      "predicate": "HAS_LOCATION",
+      "dst": "dcim_rack",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "DCIM",
+      "condition": "位置范围",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        29
+      ],
+      "edge_count": 17,
+      "key": "R051",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "dcim_rack",
+      "predicate": "HAS_LOCATION",
+      "dst": "host",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "上架记录",
+      "condition": "仅物理设备，反查位置",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        153
+      ],
+      "edge_count": 76,
+      "key": "R052",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "host",
+      "predicate": "POWERED_BY",
+      "dst": "pdu",
+      "cardinality": "M:N",
+      "impact": "聚合",
+      "source": "电源端口记录",
+      "condition": "按 A/B 供电与共用上游聚合",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R053",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "pdu",
+      "predicate": "POWERED_BY",
+      "dst": "breaker",
+      "cardinality": "M:N",
+      "impact": "聚合",
+      "source": "配电图",
+      "condition": "核对现有 1:1 限制，扩展前单独审查",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        63
+      ],
+      "edge_count": 30,
+      "key": "R054",
+      "rule_cardinality": "1:1",
+      "new_term": false
+    },
+    {
+      "src": "breaker",
+      "predicate": "POWERED_BY",
+      "dst": "ups",
+      "cardinality": "M:N",
+      "impact": "聚合",
+      "source": "配电图",
+      "condition": "旁路、断路器状态、支路",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        62
+      ],
+      "edge_count": 96,
+      "key": "R055",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "breaker",
+      "predicate": "POWERED_BY",
+      "dst": "power_source",
+      "cardinality": "M:N",
+      "impact": "聚合",
+      "source": "配电图",
+      "condition": "旁路、断路器状态、支路",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        64
+      ],
+      "edge_count": 20,
+      "key": "R056",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "ups",
+      "predicate": "POWERED_BY",
+      "dst": "power_source",
+      "cardinality": "M:N",
+      "impact": "聚合",
+      "source": "配电图",
+      "condition": "考虑电池续航和切换",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        61
+      ],
+      "edge_count": 4,
+      "key": "R057",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "DEPENDS_ON",
+      "dst": "db_cluster",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "配置与访问证据",
+      "condition": "优先实际入口与集群，直连实例只适用于直连场景",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R058",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "DEPENDS_ON",
+      "dst": "database",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "配置与访问证据",
+      "condition": "优先实际入口与集群，直连实例只适用于直连场景",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        162
+      ],
+      "edge_count": 0,
+      "key": "R059",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "DEPENDS_ON",
+      "dst": "cache",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "配置与访问证据",
+      "condition": "优先实际入口与集群，直连实例只适用于直连场景",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        163
+      ],
+      "edge_count": 0,
+      "key": "R060",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "DEPENDS_ON",
+      "dst": "message_queue",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "配置与访问证据",
+      "condition": "优先实际入口与集群，直连实例只适用于直连场景",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        164,
+        165
+      ],
+      "edge_count": 0,
+      "key": "R061",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "service_instance",
+      "predicate": "DEPENDS_ON",
+      "dst": "db_cluster",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "连接观测、配置",
+      "condition": "由旧 app_instance 映射并核实访问角色，保留多库",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R062",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "db_cluster",
+      "predicate": "CONTAINS",
+      "dst": "database",
+      "cardinality": "1:N",
+      "impact": "聚合",
+      "source": "数据库管理面",
+      "condition": "沿用现有包含规则，按角色、主备和仲裁计算，跨集群关系留在投影",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        53
+      ],
+      "edge_count": 90,
+      "key": "R063",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "database",
+      "predicate": "REPLICATES_TO",
+      "dst": "database",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "复制拓扑",
+      "condition": "源向副本，按同步方式、角色和延迟判断",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        178,
+        179
+      ],
+      "edge_count": 0,
+      "key": "R064",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "database",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "平台与进程",
+      "condition": "自管实例采用直接放置，托管服务无此跳",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        172,
+        173
+      ],
+      "edge_count": 90,
+      "key": "R065",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "cache",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "平台与进程",
+      "condition": "自管实例采用直接放置，托管服务无此跳",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        174,
+        175
+      ],
+      "edge_count": 0,
+      "key": "R066",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "message_queue",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "平台与进程",
+      "condition": "自管实例采用直接放置，托管服务无此跳",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        176,
+        177
+      ],
+      "edge_count": 0,
+      "key": "R067",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "database",
+      "predicate": "DEPLOYED_TO",
+      "dst": "platform",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "云服务 API",
+      "condition": "托管资源保留平台、区域和服务边界",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        166,
+        167
+      ],
+      "edge_count": 0,
+      "key": "R068",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "cache",
+      "predicate": "DEPLOYED_TO",
+      "dst": "platform",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "云服务 API",
+      "condition": "托管资源保留平台、区域和服务边界",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        168,
+        169
+      ],
+      "edge_count": 0,
+      "key": "R069",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "message_queue",
+      "predicate": "DEPLOYED_TO",
+      "dst": "platform",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "云服务 API",
+      "condition": "托管资源保留平台、区域和服务边界",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        170,
+        171
+      ],
+      "edge_count": 0,
+      "key": "R070",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "database",
+      "predicate": "RUNS_ON",
+      "dst": "service_instance",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "编排器、服务注册",
+      "condition": "容器化中间件的进程映射，避免模型环和故障重复",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R071",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "cache",
+      "predicate": "RUNS_ON",
+      "dst": "service_instance",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "编排器、服务注册",
+      "condition": "容器化中间件的进程映射，避免模型环和故障重复",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R072",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "message_queue",
+      "predicate": "RUNS_ON",
+      "dst": "service_instance",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "编排器、服务注册",
+      "condition": "容器化中间件的进程映射，避免模型环和故障重复",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R073",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "db_cluster",
+      "predicate": "CONTAINS",
+      "dst": "logical_database",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "数据库目录",
+      "condition": "集群或独立实例择一归属",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R074",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "database",
+      "predicate": "CONTAINS",
+      "dst": "logical_database",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "数据库目录",
+      "condition": "集群或独立实例择一归属",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R075",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "DEPENDS_ON",
+      "dst": "logical_database",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "数据访问清单",
+      "condition": "隔离到具体库",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R076",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "message_queue",
+      "predicate": "CONTAINS",
+      "dst": "message_topic",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "消息平台",
+      "condition": "主题归属",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R077",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "PUBLISHES_TO",
+      "dst": "message_topic",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "消息平台与埋点",
+      "condition": "生产确认及写入失败，同一服务可同时生产和消费",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R078",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "PUBLISHES_TO",
+      "dst": "message_queue",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "消息平台与埋点",
+      "condition": "生产确认及写入失败，同一服务可同时生产和消费",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R079",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "SUBSCRIBES_TO",
+      "dst": "message_topic",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "消息平台与埋点",
+      "condition": "消费组、积压与延迟，同一服务可同时生产和消费",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R080",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "SUBSCRIBES_TO",
+      "dst": "message_queue",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "消息平台与埋点",
+      "condition": "消费组、积压与延迟，同一服务可同时生产和消费",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R081",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "lb_cluster",
+      "predicate": "HAS_MEMBER",
+      "dst": "lb_instance",
+      "cardinality": "1:N",
+      "impact": "聚合",
+      "source": "组件注册与探测",
+      "condition": "按角色与可用成员聚合，不按数量猜主备",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        127
+      ],
+      "edge_count": 9,
+      "key": "R082",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "lb_instance",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "部署记录",
+      "condition": "仅自管主机实例，迁移旧虚机边",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R083",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "api_gateway_cluster",
+      "predicate": "HAS_MEMBER",
+      "dst": "api_gateway_instance",
+      "cardinality": "1:N",
+      "impact": "聚合",
+      "source": "组件注册与探测",
+      "condition": "按角色与可用成员聚合，不按数量猜主备",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        131
+      ],
+      "edge_count": 0,
+      "key": "R084",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "api_gateway_instance",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "部署记录",
+      "condition": "仅自管主机实例，迁移旧虚机边",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R085",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "app_mw_cluster",
+      "predicate": "HAS_MEMBER",
+      "dst": "app_mw_instance",
+      "cardinality": "1:N",
+      "impact": "聚合",
+      "source": "组件注册与探测",
+      "condition": "按角色与可用成员聚合，不按数量猜主备",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        128
+      ],
+      "edge_count": 0,
+      "key": "R086",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "app_mw_instance",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "部署记录",
+      "condition": "仅自管主机实例，迁移旧虚机边",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R087",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "aps_mw_cluster",
+      "predicate": "HAS_MEMBER",
+      "dst": "aps_mw_instance",
+      "cardinality": "1:N",
+      "impact": "聚合",
+      "source": "组件注册与探测",
+      "condition": "按角色与可用成员聚合，不按数量猜主备",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        129
+      ],
+      "edge_count": 18,
+      "key": "R088",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "aps_mw_instance",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "部署记录",
+      "condition": "仅自管主机实例，迁移旧虚机边",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R089",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "data_mw_cluster",
+      "predicate": "HAS_MEMBER",
+      "dst": "data_mw_instance",
+      "cardinality": "1:N",
+      "impact": "聚合",
+      "source": "组件注册与探测",
+      "condition": "按角色与可用成员聚合，不按数量猜主备",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        132
+      ],
+      "edge_count": 0,
+      "key": "R090",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "data_mw_instance",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "部署记录",
+      "condition": "仅自管主机实例，迁移旧虚机边",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R091",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "cache_mw_cluster",
+      "predicate": "HAS_MEMBER",
+      "dst": "cache_mw_instance",
+      "cardinality": "1:N",
+      "impact": "聚合",
+      "source": "组件注册与探测",
+      "condition": "按角色与可用成员聚合，不按数量猜主备",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        130
+      ],
+      "edge_count": 0,
+      "key": "R092",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "cache_mw_instance",
+      "predicate": "RUNS_ON",
+      "dst": "host",
+      "cardinality": "N:1",
+      "impact": "条件",
+      "source": "部署记录",
+      "condition": "仅自管主机实例，迁移旧虚机边",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R093",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "DEPENDS_ON",
+      "dst": "aps_mw_cluster",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "配置、Trace",
+      "condition": "按实际调用角色和资源范围",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R094",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "DEPENDS_ON",
+      "dst": "data_mw_cluster",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "配置、Trace",
+      "condition": "按实际调用角色和资源范围",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R095",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "DEPENDS_ON",
+      "dst": "app_mw_cluster",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "配置、Trace",
+      "condition": "按实际调用角色和资源范围",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R096",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "host",
+      "predicate": "DEPLOYED_TO",
+      "dst": "availability_zone",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "资源放置清单",
+      "condition": "区分单区主机与多区托管资源",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R097",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "database",
+      "predicate": "DEPLOYED_TO",
+      "dst": "availability_zone",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "资源放置清单",
+      "condition": "区分单区主机与多区托管资源",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R098",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "cache",
+      "predicate": "DEPLOYED_TO",
+      "dst": "availability_zone",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "资源放置清单",
+      "condition": "区分单区主机与多区托管资源",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R099",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "message_queue",
+      "predicate": "DEPLOYED_TO",
+      "dst": "availability_zone",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "资源放置清单",
+      "condition": "区分单区主机与多区托管资源",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R100",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "platform",
+      "predicate": "CONTAINS",
+      "dst": "availability_zone",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "云目录",
+      "condition": "账号及地域范围",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R101",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "platform",
+      "predicate": "CONTAINS",
+      "dst": "vpc",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "云目录",
+      "condition": "账号及地域范围",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R102",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "vpc",
+      "predicate": "CONTAINS",
+      "dst": "ipam_subnet",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "云网络与 IPAM",
+      "condition": "校验作用域，不重复创建地址",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R103",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "ipam_scope",
+      "predicate": "CONTAINS",
+      "dst": "ipam_subnet",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "IPAM",
+      "condition": "保留旧基数",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        26
+      ],
+      "edge_count": 7,
+      "key": "R104",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "ipam_subnet",
+      "predicate": "ALLOCATES",
+      "dst": "ipam_address",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "IPAM",
+      "condition": "分配与探测独立",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "现有规则",
+      "rule_ids": [
+        25
+      ],
+      "edge_count": 471,
+      "key": "R105",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "ipam_address",
+      "predicate": "ASSIGNED_TO",
+      "dst": "NIC",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "网卡与 VIP 台账",
+      "condition": "作用域与分配时间窗口",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R106",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "ipam_address",
+      "predicate": "ASSIGNED_TO",
+      "dst": "service_endpoint",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "网卡与 VIP 台账",
+      "condition": "作用域与分配时间窗口",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R107",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "host",
+      "predicate": "CONTAINS",
+      "dst": "NIC",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "网卡目录",
+      "condition": "按当时挂载设备",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R108",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "NIC",
+      "predicate": "CONNECTS_TO",
+      "dst": "network_device",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "LLDP 与端口",
+      "condition": "只提供邻接，路径冗余另算",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R109",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "host",
+      "predicate": "DEPENDS_ON",
+      "dst": "storage_volume",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "CSI 与挂载记录",
+      "condition": "共享存储或 HCI 优先。核对挂载窗口、多路径、PVC 到卷的映射。同一卷只计一次",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R110",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "service_instance",
+      "predicate": "DEPENDS_ON",
+      "dst": "storage_volume",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "CSI 与挂载记录",
+      "condition": "共享存储或 HCI 优先。核对挂载窗口、多路径、PVC 到卷的映射。同一卷只计一次",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R111",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "database",
+      "predicate": "DEPENDS_ON",
+      "dst": "storage_volume",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "CSI 与挂载记录",
+      "condition": "共享存储或 HCI 优先。核对挂载窗口、多路径、PVC 到卷的映射。同一卷只计一次",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R112",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "team",
+      "predicate": "MANAGES",
+      "dst": "business_service",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "责任目录",
+      "condition": "按角色、时区、值班窗口解析，人员关系不传播",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R113",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "team",
+      "predicate": "MANAGES",
+      "dst": "application_service",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "责任目录",
+      "condition": "按角色、时区、值班窗口解析，人员关系不传播",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R114",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "team",
+      "predicate": "MANAGES",
+      "dst": "deployment_group",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "责任目录",
+      "condition": "按角色、时区、值班窗口解析，人员关系不传播",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R115",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "team",
+      "predicate": "MANAGES",
+      "dst": "db_cluster",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "责任目录",
+      "condition": "按角色、时区、值班窗口解析，人员关系不传播",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R116",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "team",
+      "predicate": "MANAGES",
+      "dst": "host",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "责任目录",
+      "condition": "按角色、时区、值班窗口解析，人员关系不传播",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R117",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "sla",
+      "predicate": "COVERS",
+      "dst": "business_service",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "服务目录",
+      "condition": "原 service 的协议经确认后沿用",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R118",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "host",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "所有目标类型合计一个主对象，保留采集端",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R119",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "service_endpoint",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "所有目标类型合计一个主对象，保留采集端",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R120",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "deployment_group",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "所有目标类型合计一个主对象，保留采集端",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R121",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "service_instance",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "所有目标类型合计一个主对象，保留采集端",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R122",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "database",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "所有目标类型合计一个主对象，保留采集端",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R123",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "k8s_node",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "所有目标类型合计一个主对象，保留采集端",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R124",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "application_service",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "所有目标类型合计一个主对象，保留采集端",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R125",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "slo",
+      "predicate": "MEASURES",
+      "dst": "business_service",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "SLI 规则",
+      "condition": "每目标一个责任范围，可从多条信号计算",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R126",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "slo",
+      "predicate": "MEASURES",
+      "dst": "application_service",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "SLI 规则",
+      "condition": "每目标一个责任范围，可从多条信号计算",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R127",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "slo",
+      "predicate": "MEASURES",
+      "dst": "service_endpoint",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "SLI 规则",
+      "condition": "每目标一个责任范围，可从多条信号计算",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R128",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "platform",
+      "predicate": "USES",
+      "dst": "cluster",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "私有云纳管记录",
+      "condition": "只读纳管边。底层集群归属见 R048，不能写反向默认规则",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R129",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "platform",
+      "predicate": "CONTAINS",
+      "dst": "cloud_project",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "项目目录",
+      "condition": "项目归属按管理域和版本核实，租户 ID 不直接继承",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R130",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "host",
+      "predicate": "DEPLOYED_TO",
+      "dst": "cloud_project",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "云项目清单",
+      "condition": "实际分配到的项目，按授权和生效时间查询",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R131",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "cloud_project",
+      "predicate": "USES",
+      "dst": "resource_pool",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "配额目录",
+      "condition": "允许使用的范围，不推断已分配资源",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R132",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "resource_pool",
+      "predicate": "USES",
+      "dst": "cluster",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "调度规则",
+      "condition": "允许放置的集群，防止与平台归属产生模型环",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R133",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "host",
+      "predicate": "DEPLOYED_TO",
+      "dst": "resource_pool",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "调度与分配事件",
+      "condition": "按资源池用途和时间记录，只有实际调度才算归属",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R134",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "resource_pool",
+      "predicate": "DEPLOYED_TO",
+      "dst": "platform",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "管理域目录",
+      "condition": "资源池的主管理域，跨平台使用另存授权",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R135",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "cloud_project",
+      "predicate": "USES",
+      "dst": "vpc",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "项目授权",
+      "condition": "共享 VPC 不等于网络可达，结合实际网卡与路由",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R136",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "storage_volume",
+      "predicate": "DEPENDS_ON",
+      "dst": "storage_pool",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "存储控制器",
+      "condition": "卷实际后端。记录主从、分层或迁移和有效期，不将备用池故障外推",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R137",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "storage_pool",
+      "predicate": "DEPENDS_ON",
+      "dst": "host",
+      "cardinality": "M:N",
+      "impact": "聚合",
+      "source": "存储控制器",
+      "condition": "仅物理贡献节点。区分存储、见证角色，先判仲裁、冗余和实际卷 I/O。该投影不写回主图",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R138",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "storage_pool",
+      "predicate": "DEPLOYED_TO",
+      "dst": "cluster",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "HCI 管理面",
+      "condition": "原生池所属 HCI 集群。跨集群的外部池走 R140",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R139",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "storage_pool",
+      "predicate": "DEPLOYED_TO",
+      "dst": "platform",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "存储平台",
+      "condition": "独立管理域或托管池，缺少管理域时留空",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R140",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "host",
+      "predicate": "CONTAINS",
+      "dst": "harddisk",
+      "cardinality": "1:N",
+      "impact": "上下文",
+      "source": "硬件清单",
+      "condition": "限已确认的物理机与实际安装盘。热插拔按有效期",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R141",
+      "rule_cardinality": "1:N",
+      "new_term": false
+    },
+    {
+      "src": "storage_pool",
+      "predicate": "DEPENDS_ON",
+      "dst": "harddisk",
+      "cardinality": "M:N",
+      "impact": "聚合",
+      "source": "存储成员清单",
+      "condition": "按介质、重建与冗余状态汇总，和节点角色去重",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R142",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "storage_volume",
+      "predicate": "DEPLOYED_TO",
+      "dst": "availability_zone",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "云盘 API",
+      "condition": "记录可用区和副本角色，区分跨区冗余",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R143",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "storage_pool",
+      "predicate": "DEPENDS_ON",
+      "dst": "network_device",
+      "cardinality": "M:N",
+      "impact": "聚合",
+      "source": "存储网络路径",
+      "condition": "仅明确的存储网络路径，多路径合并后判定",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R144",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "service_instance",
+      "predicate": "CALLS",
+      "dst": "service_instance",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "双端 Trace 或网格",
+      "condition": "按源和目标副本代次、操作与时间窗解析。与 R016、R018 合并统计，缺少端点不猜测",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R145",
+      "rule_cardinality": "不写主图",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "USES",
+      "dst": "service_endpoint",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "客户端配置与访问日志",
+      "condition": "调用方使用的入口，区分声明、实际访问和降级路径",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R146",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "service_endpoint",
+      "predicate": "ROUTES_TO",
+      "dst": "application_service",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "外部路由与探测",
+      "condition": "限外部或明确托管的逻辑服务。内部走 R023、R024，缺后端不能借该边跳过",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R147",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "business_journey",
+      "predicate": "USES",
+      "dst": "service_endpoint",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "业务合成探测",
+      "condition": "操作粒度与入口对应，维护业务时间窗",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R148",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "slo",
+      "predicate": "MEASURES",
+      "dst": "business_journey",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "SLI 配置",
+      "condition": "关键操作单独计算目标与窗口",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R149",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "platform",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "一个目标一个主对象，按来源与时间解析。控制面、数据面信号分开",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R150",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "cluster",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "一个目标一个主对象，按来源与时间解析。控制面、数据面信号分开",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R151",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "storage_pool",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "一个目标一个主对象，按来源与时间解析。控制面、数据面信号分开",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R152",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "storage_volume",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "一个目标一个主对象，按来源与时间解析。控制面、数据面信号分开",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R153",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "db_cluster",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "一个目标一个主对象，按来源与时间解析。控制面、数据面信号分开",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R154",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "cache",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "一个目标一个主对象，按来源与时间解析。控制面、数据面信号分开",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R155",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "message_queue",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "一个目标一个主对象，按来源与时间解析。控制面、数据面信号分开",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R156",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "container",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "一个目标一个主对象，按来源与时间解析。控制面、数据面信号分开",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R157",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "k8s_workload",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "一个目标一个主对象，按来源与时间解析。控制面、数据面信号分开",
+      "phase": "P0",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R158",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "network_device",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "一个目标一个主对象，按来源与时间解析。控制面、数据面信号分开",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R159",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "resource_pool",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "一个目标一个主对象，按来源与时间解析。控制面、数据面信号分开",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R160",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "cloud_project",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "一个目标一个主对象，按来源与时间解析。控制面、数据面信号分开",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R161",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "monitor_target",
+      "predicate": "MONITORS",
+      "dst": "message_topic",
+      "cardinality": "N:1",
+      "impact": "上下文",
+      "source": "监控发现",
+      "condition": "一个目标一个主对象，按来源与时间解析。控制面、数据面信号分开",
+      "phase": "P1",
+      "channel": "投影",
+      "action": "拟增投影",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R162",
+      "rule_cardinality": "不写主图",
+      "new_term": true
+    },
+    {
+      "src": "team",
+      "predicate": "MANAGES",
+      "dst": "platform",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "值班与资产目录",
+      "condition": "主责、协作和代班角色分开，按事件时刻解析",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R163",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "team",
+      "predicate": "MANAGES",
+      "dst": "cluster",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "值班与资产目录",
+      "condition": "主责、协作和代班角色分开，按事件时刻解析",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R164",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "team",
+      "predicate": "MANAGES",
+      "dst": "storage_pool",
+      "cardinality": "M:N",
+      "impact": "上下文",
+      "source": "值班与资产目录",
+      "condition": "主责、协作和代班角色分开，按事件时刻解析",
+      "phase": "P0",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R165",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    },
+    {
+      "src": "application_service",
+      "predicate": "DEPENDS_ON",
+      "dst": "cache_mw_cluster",
+      "cardinality": "M:N",
+      "impact": "条件",
+      "source": "缓存目录与访问证据",
+      "condition": "旧缓存集群路径，和 cache 身份核实后互斥计数",
+      "phase": "P1",
+      "channel": "主图",
+      "action": "拟增规则",
+      "rule_ids": [],
+      "edge_count": 0,
+      "key": "R166",
+      "rule_cardinality": "M:N",
+      "new_term": false
+    }
+  ],
+  "graph_check": {
+    "distinct_existing_pairs": 100,
+    "distinct_pairs_with_proposals": 159,
+    "conflicting_default_pairs": 0,
+    "cross_model_cycle": false,
+    "new_self_pairs": [
+      "service_endpoint"
+    ]
+  },
+  "edition": "混合部署合并版",
+  "snapshot": "2026-12-24 11:17",
+  "snapshot_checks": {
+    "appservice_calls_appservice": {
+      "ends": 0,
+      "paths": 0,
+      "starts": 0
+    },
+    "business_service_appservice_instance_host": {
+      "ends": 0,
+      "paths": 0,
+      "starts": 0
+    },
+    "edges_touching_platform_cluster_or_legacy_platform": 0,
+    "instance_physical": {
+      "ends": 9,
+      "paths": 9,
+      "starts": 9
+    },
+    "instance_physical_rack": {
+      "ends": 3,
+      "paths": 9,
+      "starts": 9
+    },
+    "instance_physical_rack_room_idc": {
+      "ends": 1,
+      "paths": 9,
+      "starts": 9
+    },
+    "instance_vm": {
+      "ends": 183,
+      "paths": 200,
+      "starts": 198
+    },
+    "instance_vm_physical": {
+      "ends": 0,
+      "paths": 0,
+      "starts": 0
+    },
+    "legacy_instance_container_vm": {
+      "ends": 1,
+      "paths": 10,
+      "starts": 10
+    },
+    "legacy_instance_dbcluster_database_host": {
+      "ends": 75,
+      "paths": 220,
+      "starts": 83
+    },
+    "legacy_platform_classification_candidates": {
+      "hci": 1,
+      "private_cloud": 1,
+      "virtualization": 5
+    },
+    "legacy_vmware_identity_to_platform": 1,
+    "platform_types": {
+      "virtualization": 1
+    },
+    "server_kvm_lists": {
+      "empty": 74,
+      "missing": 4
+    },
+    "snapshot_sha256": "24f48d9e134ea1d464ef982e18a66ecd43535584b5a0bbba8391c869efc74f3e",
+    "vm_same_uuid_as_host_and_legacy": 303
+  },
+  "snapshot_summary": {
+    "models": 101,
+    "ci_rows": 3649,
+    "relation_types": 17,
+    "rule_rows": 108,
+    "distinct_rule_triples": 100,
+    "duplicate_rule_groups": 8,
+    "live_edges": 3746,
+    "exact_rule_multiplicity": {
+      "1": 3655,
+      "0": 1,
+      "2": 90
+    },
+    "unmatched_edge_ids": [
+      527
+    ],
+    "naive_join_matches": 3835,
+    "identities": 611,
+    "layer_mappings": 488
+  },
+  "candidate_paths": {
+    "app_db_cluster_edges": 120,
+    "app_db_environment_mismatch": 21,
+    "candidate_paths": 209,
+    "container_and_host_same_vm": 7,
+    "db_membership_edges": 90,
+    "db_membership_environment_mismatch": 10,
+    "four_env": {
+      "app_clusters": 128,
+      "application_services": 124,
+      "business_services_with_any_candidate": 81,
+      "host_kinds": {
+        "physical_server": 8,
+        "virtual_machine": 154
+      },
+      "instances": 162,
+      "paths": 162
+    },
+    "member_environment_mismatch": 27,
+    "mixed_group_count": 1,
+    "mode": "review_only",
+    "nonempty": {
+      "app_cluster.cluster_size": 168,
+      "app_cluster.service_entry": 0,
+      "application_service.criticality": 0,
+      "container.runtime_type": 0,
+      "service_instance.version": 0
+    },
+    "old_container_paths": 10,
+    "old_group_environment_mismatch": 23,
+    "si_host_edges_by_kind": {
+      "physical_server": 9,
+      "virtual_machine": 200
+    },
+    "single_host": {
+      "app_clusters": 159,
+      "application_services": 139,
+      "business_services_with_any_candidate": 86,
+      "host_kinds": {
+        "physical_server": 9,
+        "virtual_machine": 189
+      },
+      "instances": 198,
+      "paths": 198
+    },
+    "snapshot_sha256": "24f48d9e134ea1d464ef982e18a66ecd43535584b5a0bbba8391c869efc74f3e",
+    "three_env": {
+      "app_clusters": 139,
+      "application_services": 134,
+      "business_services_with_any_candidate": 81,
+      "host_kinds": {
+        "physical_server": 8,
+        "virtual_machine": 166
+      },
+      "instances": 174,
+      "paths": 174
+    },
+    "without_mixed_groups": {
+      "app_clusters": 127,
+      "application_services": 123,
+      "business_services_with_any_candidate": 80,
+      "host_kinds": {
+        "physical_server": 8,
+        "virtual_machine": 153
+      },
+      "instances": 161,
+      "paths": 161
+    },
+    "without_mixed_groups_or_container_ambiguity": {
+      "app_clusters": 120,
+      "application_services": 116,
+      "business_services_with_any_candidate": 80,
+      "host_kinds": {
+        "physical_server": 8,
+        "virtual_machine": 146
+      },
+      "instances": 154,
+      "paths": 154
+    }
+  },
+  "relation_terms": [
+    "ALLOCATES",
+    "CALLS",
+    "CONNECTS_TO",
+    "CONTAINS",
+    "COVERS",
+    "DEPENDS_ON",
+    "DEPLOYED_TO",
+    "HAS_BELONGING",
+    "HAS_INSTANCE",
+    "HAS_LOCATION",
+    "HAS_MEMBER",
+    "MANAGES",
+    "POWERED_BY",
+    "PUBLISHES_TO",
+    "REPLICATES_TO",
+    "RUNS_ON",
+    "SUBSCRIBES_TO"
+  ],
+  "classifications": {
+    "platform": {
+      "field": "platform_type",
+      "values": [
+        "virtualization",
+        "private_cloud",
+        "hci",
+        "public_cloud",
+        "bare_metal",
+        "other"
+      ]
+    },
+    "cluster": {
+      "field": "cluster_type",
+      "values": [
+        "virtualization",
+        "hci",
+        "kubernetes",
+        "database",
+        "other"
+      ]
+    },
+    "host": {
+      "field": "host_kind",
+      "values": [
+        "physical_server",
+        "virtual_machine",
+        "cloud_instance"
+      ],
+      "tenancy": [
+        "shared",
+        "dedicated_host",
+        "bare_metal"
+      ]
+    }
+  },
+  "contracts": {
+    "R045": {
+      "source": [
+        "virtual_machine",
+        "cloud_instance:dedicated_host"
+      ],
+      "target": "physical_server",
+      "requires": "专属实例需 dedicated_host_id 和原生放置事件。物理目标不能是源 CI。"
+    },
+    "R047": {
+      "virtual_machine": [
+        "virtualization",
+        "hci",
+        "private_cloud"
+      ],
+      "cloud_instance": [
+        "private_cloud",
+        "public_cloud"
+      ],
+      "physical_server:dedicated_host": [
+        "public_cloud"
+      ],
+      "physical_server:bare_metal": [
+        "public_cloud"
+      ]
+    },
+    "R048": "每个集群每个时段一个主管理域。私有云额外纳管下层集群走 R129。",
+    "R129": "仅 private_cloud 侧读取纳管范围。R048 为所属关系，二者不能互相推导。",
+    "R138": "限物理成员角色，聚合运算，不作为普通传播边。",
+    "R147": "示例仅用于外部服务边界，禁止在内部代替缺失的部署链。",
+    "as_of": [
+      "scope",
+      "source_system",
+      "source_id",
+      "source_version",
+      "role",
+      "valid_from",
+      "valid_to",
+      "observed_at",
+      "recorded_at",
+      "stance",
+      "confidence",
+      "evidence_ref"
+    ],
+    "mutually_exclusive": [
+      [
+        "R037",
+        "R041",
+        "R043",
+        "R044"
+      ]
+    ],
+    "unknown": [
+      "缺证据",
+      "过期",
+      "未授权",
+      "查询截断",
+      "来源冲突"
+    ]
+  },
+  "model_metadata": {
+    "scope": "仅提取 existing_models 的 code、definition、description 生成模型级默认说明。完整字典仅供评审，不能作为模型写入接口的请求体。",
+    "definition": "一条记录表示的对象、边界和粒度。",
+    "description": "如何识别、何时使用、容易混淆的对象和证据要求。",
+    "definition_status": "建议指拟定口径，待确认对象不参加推理。均不代表生产审批状态。"
+  },
+  "relation_guide": {
+    "CONTAINS": "整体指向组成对象。用于确定范围，不能单独证明故障影响。",
+    "HAS_BELONGING": "目录或管理范围指向下属条目。以本项目既有存储方向为准。",
+    "HAS_MEMBER": "组指向成员。先确认有效成员、角色与冗余策略。",
+    "HAS_INSTANCE": "逻辑服务或工作负载指向实际副本。按代次去重。",
+    "HAS_LOCATION": "上级位置指向下级位置或上架设备。查设备所在位置时反查。",
+    "RUNS_ON": "被承载对象指向当时的直接运行载体。跨层捷径只作派生视图。",
+    "DEPLOYED_TO": "已部署对象指向资源范围。按关系具体角色区分管理范围和运行放置。",
+    "CALLS": "调用者指向被调用者。按操作、时间及来源记录实际同步请求。",
+    "DEPENDS_ON": "使用者指向所需能力或资源。考虑强弱、替代、冗余与失效条件。",
+    "ROUTES_TO": "入口指向下一跳或后端。路由配置和实际接流分别核实。",
+    "RESOLVES_TO": "解析记录指向入口。关联视图、TTL 与有效时间。",
+    "USES": "使用方指向实际引用的对象。授权、纳管、入口使用和证书绑定各按对应规则解释。",
+    "PUBLISHES_TO": "生产者指向主题或消息服务。看写入成功和确认。",
+    "SUBSCRIBES_TO": "消费者指向主题或消息服务。沿消息方向查消费者时反查。",
+    "REPLICATES_TO": "复制源指向副本。主备变化按事件时刻判断。",
+    "CONNECTS_TO": "源接口指向相邻设备。只证明邻接，不推断业务调用。",
+    "ALLOCATES": "子网指向分配的地址。核对作用域。",
+    "ASSIGNED_TO": "地址指向网卡或端点。核对租期、漂移及作用域。",
+    "POWERED_BY": "用电设备指向电源或上游回路。多路按实际供电策略聚合。",
+    "MANAGES": "团队指向负责的对象。用于通知和责任追溯。",
+    "COVERS": "协议指向履约对象。结合服务窗口判断。",
+    "MONITORS": "监控目标指向唯一主对象。采集器健康单列。",
+    "MEASURES": "服务目标指向业务、操作、应用服务或入口。实际指标在观测系统计算。"
+  },
+  "scenario_roles": {
+    "biz": {
+      "model": "business_service"
+    },
+    "svc": {
+      "model": "application_service"
+    },
+    "dg": {
+      "model": "deployment_group"
+    },
+    "si": {
+      "model": "service_instance"
+    },
+    "entry": {
+      "model": "service_endpoint"
+    },
+    "team": {
+      "model": "team"
+    },
+    "caller": {
+      "model": "application_service"
+    },
+    "cg": {
+      "model": "deployment_group"
+    },
+    "ci": {
+      "model": "service_instance"
+    },
+    "target": {
+      "model": "monitor_target"
+    },
+    "probe": {
+      "model": "monitor_target"
+    },
+    "appProbe": {
+      "model": "monitor_target"
+    },
+    "groupProbe": {
+      "model": "monitor_target"
+    },
+    "slo": {
+      "model": "slo"
+    },
+    "appSlo": {
+      "model": "slo"
+    },
+    "entrySlo": {
+      "model": "slo"
+    },
+    "domainBiz": {
+      "model": "biz"
+    },
+    "line": {
+      "model": "product_line"
+    },
+    "product": {
+      "model": "product"
+    },
+    "app": {
+      "model": "application"
+    },
+    "sla": {
+      "model": "sla"
+    },
+    "partner": {
+      "model": "business_service"
+    },
+    "journey": {
+      "model": "business_journey"
+    },
+    "journeySlo": {
+      "model": "slo"
+    },
+    "dnsZone": {
+      "model": "domain"
+    },
+    "dns": {
+      "model": "dns_record"
+    },
+    "vip": {
+      "model": "service_endpoint"
+    },
+    "cert": {
+      "model": "certificate"
+    },
+    "lb": {
+      "model": "lb_cluster"
+    },
+    "lbi": {
+      "model": "lb_instance"
+    },
+    "edgeH": {
+      "model": "host",
+      "host_kind": "physical_server"
+    },
+    "gw": {
+      "model": "api_gateway_cluster"
+    },
+    "gwi": {
+      "model": "api_gateway_instance"
+    },
+    "h": {
+      "model": "host",
+      "host_kind": "physical_server"
+    },
+    "rack": {
+      "model": "dcim_rack"
+    },
+    "room": {
+      "model": "dcim_server_room"
+    },
+    "idc": {
+      "model": "dcim_idc"
+    },
+    "region": {
+      "model": "dcim_region"
+    },
+    "hProbe": {
+      "model": "monitor_target"
+    },
+    "ops": {
+      "model": "team"
+    },
+    "pdu": {
+      "model": "pdu"
+    },
+    "breaker": {
+      "model": "breaker"
+    },
+    "ups": {
+      "model": "ups"
+    },
+    "power": {
+      "model": "power_source"
+    },
+    "bypass": {
+      "model": "power_source"
+    },
+    "vm": {
+      "model": "host",
+      "host_kind": "virtual_machine"
+    },
+    "vmProbe": {
+      "model": "monitor_target"
+    },
+    "vc": {
+      "model": "cluster",
+      "cluster_type": "virtualization"
+    },
+    "virt": {
+      "model": "platform",
+      "platform_type": "virtualization"
+    },
+    "vcProbe": {
+      "model": "monitor_target"
+    },
+    "virtProbe": {
+      "model": "monitor_target"
+    },
+    "box": {
+      "model": "container"
+    },
+    "boxProbe": {
+      "model": "monitor_target"
+    },
+    "ecs": {
+      "model": "host",
+      "host_kind": "cloud_instance",
+      "tenancy": "shared"
+    },
+    "pub": {
+      "model": "platform",
+      "platform_type": "public_cloud"
+    },
+    "ecsProbe": {
+      "model": "monitor_target"
+    },
+    "pubProbe": {
+      "model": "monitor_target"
+    },
+    "dedicated": {
+      "model": "host",
+      "host_kind": "cloud_instance",
+      "tenancy": "dedicated_host"
+    },
+    "dh": {
+      "model": "host",
+      "host_kind": "physical_server",
+      "tenancy": "dedicated_host"
+    },
+    "dhProbe": {
+      "model": "monitor_target"
+    },
+    "metal": {
+      "model": "host",
+      "host_kind": "physical_server",
+      "tenancy": "bare_metal"
+    },
+    "metalProbe": {
+      "model": "monitor_target"
+    },
+    "work": {
+      "model": "k8s_workload"
+    },
+    "node": {
+      "model": "k8s_node"
+    },
+    "kc": {
+      "model": "cluster",
+      "cluster_type": "kubernetes"
+    },
+    "nodeProbe": {
+      "model": "monitor_target"
+    },
+    "workProbe": {
+      "model": "monitor_target"
+    },
+    "kcProbe": {
+      "model": "monitor_target"
+    },
+    "ns": {
+      "model": "k8s_namespace"
+    },
+    "tenantVM": {
+      "model": "host",
+      "host_kind": "cloud_instance",
+      "tenancy": "shared"
+    },
+    "priv": {
+      "model": "platform",
+      "platform_type": "private_cloud"
+    },
+    "tenantProbe": {
+      "model": "monitor_target"
+    },
+    "privProbe": {
+      "model": "monitor_target"
+    },
+    "project": {
+      "model": "cloud_project"
+    },
+    "rp": {
+      "model": "resource_pool"
+    },
+    "vpc": {
+      "model": "vpc"
+    },
+    "rpProbe": {
+      "model": "monitor_target"
+    },
+    "projectProbe": {
+      "model": "monitor_target"
+    },
+    "az": {
+      "model": "availability_zone"
+    },
+    "subnet": {
+      "model": "ipam_subnet"
+    },
+    "ip": {
+      "model": "ipam_address"
+    },
+    "nic": {
+      "model": "NIC"
+    },
+    "scope": {
+      "model": "ipam_scope"
+    },
+    "sw": {
+      "model": "network_device"
+    },
+    "vipIp": {
+      "model": "ipam_address"
+    },
+    "swProbe": {
+      "model": "monitor_target"
+    },
+    "hc": {
+      "model": "cluster",
+      "cluster_type": "hci"
+    },
+    "hci": {
+      "model": "platform",
+      "platform_type": "hci"
+    },
+    "hcProbe": {
+      "model": "monitor_target"
+    },
+    "hciProbe": {
+      "model": "monitor_target"
+    },
+    "vol": {
+      "model": "storage_volume"
+    },
+    "pool": {
+      "model": "storage_pool"
+    },
+    "volProbe": {
+      "model": "monitor_target"
+    },
+    "poolProbe": {
+      "model": "monitor_target"
+    },
+    "storageH": {
+      "model": "host",
+      "host_kind": "physical_server"
+    },
+    "disk": {
+      "model": "harddisk"
+    },
+    "storageSwitch": {
+      "model": "network_device"
+    },
+    "storagePlatform": {
+      "model": "platform",
+      "platform_type": "other"
+    },
+    "pvc": {
+      "model": "storage_volume"
+    },
+    "pvcProbe": {
+      "model": "monitor_target"
+    },
+    "cloudVol": {
+      "model": "storage_volume"
+    },
+    "cloudVolProbe": {
+      "model": "monitor_target"
+    },
+    "runtime": {
+      "model": "app_mw_instance"
+    },
+    "runtimeCluster": {
+      "model": "app_mw_cluster"
+    },
+    "backup": {
+      "model": "deployment_group"
+    },
+    "replica": {
+      "model": "service_instance"
+    },
+    "standbyBox": {
+      "model": "container"
+    },
+    "backupProbe": {
+      "model": "monitor_target"
+    },
+    "dbEntry": {
+      "model": "service_endpoint"
+    },
+    "dbs": {
+      "model": "db_cluster"
+    },
+    "primary": {
+      "model": "database"
+    },
+    "secondary": {
+      "model": "database"
+    },
+    "dbH": {
+      "model": "host",
+      "host_kind": "physical_server"
+    },
+    "primaryH": {
+      "model": "host",
+      "host_kind": "physical_server"
+    },
+    "logical": {
+      "model": "logical_database"
+    },
+    "dbVol": {
+      "model": "storage_volume"
+    },
+    "dbPool": {
+      "model": "storage_pool"
+    },
+    "dba": {
+      "model": "team"
+    },
+    "dbProbe": {
+      "model": "monitor_target"
+    },
+    "dbsProbe": {
+      "model": "monitor_target"
+    },
+    "db": {
+      "model": "database"
+    },
+    "cache": {
+      "model": "cache"
+    },
+    "mq": {
+      "model": "message_queue"
+    },
+    "cacheEntry": {
+      "model": "service_endpoint"
+    },
+    "mqEntry": {
+      "model": "service_endpoint"
+    },
+    "cacheProbe": {
+      "model": "monitor_target"
+    },
+    "mqProbe": {
+      "model": "monitor_target"
+    },
+    "topic": {
+      "model": "message_topic"
+    },
+    "worker": {
+      "model": "application_service"
+    },
+    "brokerH": {
+      "model": "host",
+      "host_kind": "physical_server"
+    },
+    "topicProbe": {
+      "model": "monitor_target"
+    },
+    "consumerGroup": {
+      "model": "deployment_group"
+    },
+    "consumer": {
+      "model": "service_instance"
+    },
+    "workerH": {
+      "model": "host",
+      "host_kind": "physical_server"
+    },
+    "dbSi": {
+      "model": "service_instance"
+    },
+    "cacheSi": {
+      "model": "service_instance"
+    },
+    "mqSi": {
+      "model": "service_instance"
+    },
+    "external": {
+      "model": "application_service",
+      "service_type": "external"
+    },
+    "extEntry": {
+      "model": "service_endpoint"
+    },
+    "extProbe": {
+      "model": "monitor_target"
+    },
+    "extSlo": {
+      "model": "slo"
+    },
+    "support": {
+      "model": "aps_mw_cluster"
+    },
+    "supportI": {
+      "model": "aps_mw_instance"
+    },
+    "data": {
+      "model": "data_mw_cluster"
+    },
+    "dataI": {
+      "model": "data_mw_instance"
+    },
+    "cPool": {
+      "model": "cache_mw_cluster"
+    },
+    "cacheI": {
+      "model": "cache_mw_instance"
+    }
+  },
+  "path_sets": {
+    "服务": {
+      "purpose": "业务使用、实际路由、部署成员与责任",
+      "paths": [
+        "biz R006 svc R011 dg R012 si",
+        "biz R010 entry R023 dg",
+        "entry R024 si",
+        "team R113 biz",
+        "team R114 svc",
+        "team R115 dg"
+      ]
+    },
+    "调用": {
+      "purpose": "来自另一个内部服务的一次同步调用，三种粒度共用一次观测",
+      "paths": [
+        "caller R016 svc",
+        "caller R017 svc",
+        "caller R011 cg R012 ci",
+        "cg R018 dg",
+        "ci R145 si",
+        "ci R032 entry"
+      ]
+    },
+    "观测": {
+      "purpose": "告警定位、服务目标与端点探测",
+      "paths": [
+        "target R122 si",
+        "probe R120 entry",
+        "appProbe R125 svc",
+        "groupProbe R121 dg",
+        "slo R126 biz",
+        "appSlo R127 svc",
+        "entrySlo R128 entry"
+      ]
+    },
+    "目录": {
+      "purpose": "产品、应用归属与协议。包含不替代使用",
+      "paths": [
+        "domainBiz R001 line R002 product R003 biz R005 svc",
+        "app R004 svc",
+        "sla R118 biz",
+        "biz R007 partner"
+      ]
+    },
+    "操作": {
+      "purpose": "关键操作和独立目标",
+      "paths": [
+        "biz R008 journey R009 svc",
+        "journey R148 entry",
+        "journeySlo R149 journey"
+      ]
+    },
+    "入口": {
+      "purpose": "DNS、证书、负载均衡和网关。入口链按实际转发记录",
+      "paths": [
+        "dnsZone R019 dns R020 vip R022 entry",
+        "vip R021 cert",
+        "vip R025 lb R082 lbi R083 edgeH",
+        "entry R026 gw R084 gwi R085 edgeH"
+      ]
+    },
+    "物理进程": {
+      "purpose": "独立进程直接落在 IDC 主机",
+      "paths": [
+        "si R043 h"
+      ]
+    },
+    "机位": {
+      "purpose": "机柜、机房、数据中心，按入边反查",
+      "paths": [
+        "h -R052 rack -R051 room -R050 idc -R049 region",
+        "hProbe R119 h",
+        "ops R117 h"
+      ]
+    },
+    "供电": {
+      "purpose": "一条已确认电路，双路需分别实例化",
+      "paths": [
+        "h R053 pdu R054 breaker R055 ups R057 power",
+        "breaker R056 bypass"
+      ]
+    },
+    "虚机进程": {
+      "purpose": "直接运行于自管虚机",
+      "paths": [
+        "si R043 vm"
+      ]
+    },
+    "宿主": {
+      "purpose": "虚机物理放置",
+      "paths": [
+        "vm R045 h",
+        "vmProbe R119 vm"
+      ]
+    },
+    "计算域": {
+      "purpose": "虚拟化集群及主管理域",
+      "paths": [
+        "h R046 vc R048 virt",
+        "vm R046 vc",
+        "vm R047 virt",
+        "vcProbe R151 vc",
+        "virtProbe R150 virt",
+        "ops R163 virt",
+        "ops R164 vc"
+      ]
+    },
+    "容器": {
+      "purpose": "独立容器及运行时观测",
+      "paths": [
+        "si R041 box",
+        "boxProbe R157 box"
+      ]
+    },
+    "容器虚机": {
+      "purpose": "容器落在 VM",
+      "paths": [
+        "box R042 vm"
+      ]
+    },
+    "容器物理": {
+      "purpose": "容器落在物理机",
+      "paths": [
+        "box R042 h"
+      ]
+    },
+    "容器云": {
+      "purpose": "容器落在公有云",
+      "paths": [
+        "box R042 ecs"
+      ]
+    },
+    "共享云": {
+      "purpose": "共享云主机的可见终点",
+      "paths": [
+        "ecs R047 pub",
+        "ecsProbe R119 ecs",
+        "pubProbe R150 pub"
+      ]
+    },
+    "云进程": {
+      "purpose": "共享 ECS 上运行进程",
+      "paths": [
+        "si R043 ecs"
+      ]
+    },
+    "专属": {
+      "purpose": "云 API 提供实例和专属宿主身份",
+      "paths": [
+        "si R043 dedicated R045 dh R047 pub",
+        "dedicated R047 pub",
+        "dhProbe R119 dh"
+      ]
+    },
+    "裸金属": {
+      "purpose": "云裸金属本身就是物理机",
+      "paths": [
+        "si R043 metal R047 pub",
+        "metalProbe R119 metal"
+      ]
+    },
+    "K8s": {
+      "purpose": "控制器、副本、节点在同一集群，副本与部署成员复用同一身份",
+      "paths": [
+        "dg R033 work R034 si R037 node R036 kc",
+        "work R035 kc",
+        "nodeProbe R124 node",
+        "workProbe R158 work",
+        "kcProbe R151 kc"
+      ]
+    },
+    "命名空间": {
+      "purpose": "有独立治理需要时核对 namespace UID",
+      "paths": [
+        "kc R039 ns R040 work"
+      ]
+    },
+    "K8s云": {
+      "purpose": "节点落在云实例",
+      "paths": [
+        "node R038 ecs"
+      ]
+    },
+    "K8s虚机": {
+      "purpose": "节点落在自管虚机",
+      "paths": [
+        "node R038 vm"
+      ]
+    },
+    "K8s物理": {
+      "purpose": "节点直接落在物理机",
+      "paths": [
+        "node R038 h"
+      ]
+    },
+    "私有云": {
+      "purpose": "仅取得租户视图",
+      "paths": [
+        "si R043 tenantVM R047 priv",
+        "tenantProbe R119 tenantVM",
+        "privProbe R150 priv"
+      ]
+    },
+    "私云配额": {
+      "purpose": "云项目和调度范围，授权与实际放置单独核实",
+      "paths": [
+        "priv R130 project R132 rp R135 priv",
+        "tenantVM R131 project",
+        "tenantVM R134 rp",
+        "project R136 vpc",
+        "rpProbe R160 rp",
+        "projectProbe R161 project"
+      ]
+    },
+    "私云网络": {
+      "purpose": "云网络、地址、接口和接入设备，邻接不可推断调用",
+      "paths": [
+        "priv R101 az",
+        "tenantVM R097 az",
+        "priv R102 vpc R103 subnet R105 ip R106 nic",
+        "scope R104 subnet",
+        "tenantVM R108 nic R109 sw",
+        "vipIp R107 entry",
+        "swProbe R159 sw"
+      ]
+    },
+    "私云自管": {
+      "purpose": "自管 VM 同一身份，私有云管理，虚拟化集群承载",
+      "paths": [
+        "vm R047 priv R129 vc",
+        "vm R046 vc R048 virt",
+        "h R046 vc",
+        "priv R130 project R132 rp R133 vc",
+        "vm R131 project",
+        "vm R134 rp R135 priv"
+      ]
+    },
+    "超融合": {
+      "purpose": "HCI 计算集群与平台，物理机兼任成员",
+      "paths": [
+        "h R046 hc R048 hci",
+        "vm R046 hc",
+        "ops R164 hc",
+        "ops R163 hci",
+        "hcProbe R151 hc",
+        "hciProbe R150 hci"
+      ]
+    },
+    "HCI直管": {
+      "purpose": "虚机由 HCI 直接管理",
+      "paths": [
+        "vm R047 hci"
+      ]
+    },
+    "HCI纳管": {
+      "purpose": "私有云纳管，与 HCI 主管理域同时存在",
+      "paths": [
+        "vm R047 priv R129 hc",
+        "priv R130 project R132 rp R133 hc",
+        "vm R131 project",
+        "vm R134 rp R135 priv",
+        "privProbe R150 priv"
+      ]
+    },
+    "共享卷": {
+      "purpose": "虚机挂载的卷及实际存储池",
+      "paths": [
+        "vm R110 vol R137 pool",
+        "volProbe R153 vol",
+        "poolProbe R152 pool",
+        "ops R165 pool"
+      ]
+    },
+    "HCI存储": {
+      "purpose": "节点兼任存储角色。依赖须先按策略汇总",
+      "paths": [
+        "pool R139 hc",
+        "pool R138 h",
+        "pool R138 storageH R046 hc",
+        "h R141 disk",
+        "pool R142 disk",
+        "pool R144 storageSwitch"
+      ]
+    },
+    "外部存储": {
+      "purpose": "独立存储平台，后台节点不可见",
+      "paths": [
+        "pool R140 storagePlatform",
+        "pool R144 storageSwitch"
+      ]
+    },
+    "持久卷": {
+      "purpose": "应用实际挂载与计算路径分开",
+      "paths": [
+        "si R111 pvc R137 pool",
+        "pvcProbe R153 pvc"
+      ]
+    },
+    "托管卷": {
+      "purpose": "云盘后端在托管边界内",
+      "paths": [
+        "ecs R110 cloudVol R143 az",
+        "ecs R097 az",
+        "pub R101 az",
+        "cloudVolProbe R153 cloudVol"
+      ]
+    },
+    "共享运行时": {
+      "purpose": "多个应用共享中间件",
+      "paths": [
+        "si R044 runtime R087 vm",
+        "svc R096 runtimeCluster R086 runtime"
+      ]
+    },
+    "多活": {
+      "purpose": "第二个部署组使用另一底座。假设该时段两组均接流",
+      "paths": [
+        "svc R011 backup R012 replica R041 standbyBox R042 h",
+        "entry R023 backup",
+        "entry R024 replica",
+        "backupProbe R122 replica",
+        "backup R031 dbEntry"
+      ]
+    },
+    "实例摘要": {
+      "purpose": "仅派生视图，不和实际放置重复计数",
+      "paths": [
+        "svc R013 si",
+        "svc R014 virt",
+        "svc R015 vc"
+      ]
+    },
+    "自建库": {
+      "purpose": "逻辑集群与实际读入口、复制和数据卷",
+      "paths": [
+        "svc R058 dbs R063 primary R064 secondary",
+        "dbs R063 secondary",
+        "dg R031 dbEntry R027 dbs",
+        "dbEntry R028 secondary R065 dbH",
+        "primary R065 primaryH",
+        "si R062 dbs",
+        "dbs R074 logical",
+        "svc R076 logical",
+        "secondary R112 dbVol R137 dbPool",
+        "dba R116 dbs",
+        "dbProbe R123 secondary",
+        "dbsProbe R154 dbs"
+      ]
+    },
+    "直连库": {
+      "purpose": "无集群的单库直连",
+      "paths": [
+        "svc R059 db R065 dbH",
+        "db R075 logical",
+        "svc R076 logical",
+        "dbProbe R123 db"
+      ]
+    },
+    "托管数据": {
+      "purpose": "托管数据库、缓存和消息服务在云边界停止",
+      "paths": [
+        "si R032 dbEntry R028 db R068 pub",
+        "svc R059 db",
+        "svc R060 cache R069 pub",
+        "svc R061 mq R070 pub",
+        "dg R031 cacheEntry R029 cache",
+        "dg R031 mqEntry R030 mq",
+        "pub R101 az",
+        "db R098 az",
+        "cache R099 az",
+        "mq R100 az",
+        "dbProbe R123 db",
+        "cacheProbe R155 cache",
+        "mqProbe R156 mq"
+      ]
+    },
+    "异步": {
+      "purpose": "两个服务分别向同一主题生产和订阅",
+      "paths": [
+        "svc R078 topic -R080 worker",
+        "mq R077 topic",
+        "mq R067 brokerH",
+        "topicProbe R162 topic",
+        "mqProbe R156 mq",
+        "worker R011 consumerGroup R012 consumer R043 workerH"
+      ]
+    },
+    "队列": {
+      "purpose": "没有主题粒度时按队列跟踪",
+      "paths": [
+        "svc R079 mq -R081 worker",
+        "mq R067 brokerH",
+        "svc R060 cache R066 dbH"
+      ]
+    },
+    "容器数据": {
+      "purpose": "容器化数据库、缓存和消息服务复用各自实例",
+      "paths": [
+        "svc R059 db R071 dbSi R037 node",
+        "svc R060 cache R072 cacheSi R037 node",
+        "svc R061 mq R073 mqSi R037 node",
+        "db R112 pvc",
+        "dbProbe R123 db"
+      ]
+    },
+    "外部API": {
+      "purpose": "外部被调方只有逻辑入口，不虚构实例",
+      "paths": [
+        "svc R016 external",
+        "svc R017 external",
+        "svc R146 extEntry R147 external",
+        "dg R031 extEntry",
+        "extProbe R120 extEntry",
+        "extSlo R127 external"
+      ]
+    },
+    "旧中间件": {
+      "purpose": "已核实的旧中间件集群，自管运行",
+      "paths": [
+        "svc R094 support R088 supportI R089 dbH",
+        "svc R095 data R090 dataI R091 dbH",
+        "svc R166 cPool R092 cacheI R093 dbH"
+      ]
+    }
+  },
+  "scenarios": [
+    {
+      "id": "A01",
+      "name": "IDC 物理机",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "目录",
+        "操作",
+        "入口",
+        "物理进程",
+        "机位",
+        "供电"
+      ],
+      "boundary": "物理机和可核实设施",
+      "snapshot": "9 条实例路径到 IDC，主机供电未连",
+      "acceptance": "模拟单路失电，另一供电分支健康时不可判整机中断",
+      "hidden_compute": false
+    },
+    {
+      "id": "A02",
+      "name": "IDC 虚拟化",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "虚机进程",
+        "宿主",
+        "计算域",
+        "机位",
+        "实例摘要"
+      ],
+      "boundary": "虚拟化控制面和物理宿主",
+      "snapshot": "200 条实例到 VM，继续到物理机为 0",
+      "acceptance": "迁移前后分别命中当时宿主，迁移中冲突返回未知",
+      "hidden_compute": false
+    },
+    {
+      "id": "A03",
+      "name": "独立容器在虚机",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "容器",
+        "容器虚机",
+        "宿主",
+        "计算域",
+        "机位"
+      ],
+      "boundary": "运行时及宿主",
+      "snapshot": "10 条旧容器路径指向同一 VM，7 条有捷径",
+      "acceptance": "重建容器后更换代次，直接和间接路径只计一次",
+      "hidden_compute": false
+    },
+    {
+      "id": "A04",
+      "name": "独立容器在物理机",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "容器",
+        "容器物理",
+        "机位"
+      ],
+      "boundary": "运行时及 IDC",
+      "snapshot": "旧 container 到 server 无边",
+      "acceptance": "同名容器在不同宿主不得合并",
+      "hidden_compute": false
+    },
+    {
+      "id": "A05",
+      "name": "共享公有云 ECS",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "云进程",
+        "共享云",
+        "托管卷"
+      ],
+      "boundary": "云账号、区域与可见卷",
+      "snapshot": "无云主机实例",
+      "acceptance": "按云 ID 定位，禁止写共享实例到物理宿主",
+      "hidden_compute": false
+    },
+    {
+      "id": "A06",
+      "name": "独立容器在 ECS",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "容器",
+        "容器云",
+        "共享云"
+      ],
+      "boundary": "云实例及管理域",
+      "snapshot": "无相关容器放置",
+      "acceptance": "同 IP 不同账号不能串联",
+      "hidden_compute": false
+    },
+    {
+      "id": "A07",
+      "name": "专属云宿主",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "专属"
+      ],
+      "boundary": "可见的专属宿主",
+      "snapshot": "无专属放置证据",
+      "acceptance": "缺专属 ID 拒绝确认物理放置",
+      "hidden_compute": false
+    },
+    {
+      "id": "A08",
+      "name": "云裸金属",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "裸金属"
+      ],
+      "boundary": "云物理资源",
+      "snapshot": "无裸金属放置证据",
+      "acceptance": "不重复创建物理宿主或推断机柜",
+      "hidden_compute": false
+    },
+    {
+      "id": "A09",
+      "name": "私有云租户视图",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "私有云",
+        "私云配额",
+        "私云网络"
+      ],
+      "boundary": "云项目及授权可见范围",
+      "snapshot": "旧私有云候选 1 条，无统一关联",
+      "acceptance": "项目配额耗尽只影响新增申请，不推断存量副本故障",
+      "hidden_compute": false
+    },
+    {
+      "id": "A10",
+      "name": "私有云与虚拟化",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "虚机进程",
+        "宿主",
+        "私云自管",
+        "机位",
+        "共享卷",
+        "外部存储"
+      ],
+      "boundary": "自管 VM、虚拟化域和外部池",
+      "snapshot": "缺 VM 放置、纳管及卷池映射",
+      "acceptance": "区分可调度集群与实际宿主。存储多路径失去一路时核对 I/O",
+      "hidden_compute": false
+    },
+    {
+      "id": "A11",
+      "name": "HCI 直接管理",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "虚机进程",
+        "宿主",
+        "机位",
+        "超融合",
+        "HCI直管",
+        "共享卷",
+        "HCI存储"
+      ],
+      "boundary": "计算和存储双重故障域",
+      "snapshot": "旧 HCI 候选 1 条，无统一集群",
+      "acceptance": "单节点离线时核对 HA、冗余与仲裁，禁止全池传播",
+      "hidden_compute": false
+    },
+    {
+      "id": "A12",
+      "name": "私有云纳管 HCI",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "虚机进程",
+        "宿主",
+        "机位",
+        "超融合",
+        "HCI纳管",
+        "共享卷",
+        "HCI存储"
+      ],
+      "boundary": "两个独立管理域",
+      "snapshot": "纳管、成员及存储边均缺",
+      "acceptance": "管理面失联时用虚机与卷探测核实数据面",
+      "hidden_compute": false
+    },
+    {
+      "id": "A13",
+      "name": "K8s 在物理机",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "K8s",
+        "命名空间",
+        "K8s物理",
+        "机位"
+      ],
+      "boundary": "节点和物理宿主",
+      "snapshot": "无工作负载和节点实例",
+      "acceptance": "同名 Pod 重建后按 UID 和控制器分代",
+      "hidden_compute": false
+    },
+    {
+      "id": "A14",
+      "name": "K8s 在 IDC 虚机",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "K8s",
+        "K8s虚机",
+        "宿主",
+        "计算域",
+        "机位"
+      ],
+      "boundary": "节点、VM 与物理宿主",
+      "snapshot": "缺节点到 VM、VM 到宿主",
+      "acceptance": "多个节点同宿主时提示共因风险",
+      "hidden_compute": false
+    },
+    {
+      "id": "A15",
+      "name": "K8s 在公有云",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "K8s",
+        "K8s云",
+        "共享云"
+      ],
+      "boundary": "节点和 ECS",
+      "snapshot": "无节点和云主机实例",
+      "acceptance": "按 provider_id 核对云账号，避免同名节点误绑",
+      "hidden_compute": false
+    },
+    {
+      "id": "A16",
+      "name": "托管 K8s 仅节点可见",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "K8s"
+      ],
+      "boundary": "节点对象可见，底层计算不可见",
+      "snapshot": "无可验证托管清单",
+      "acceptance": "已声明不可见时止于节点。实际应采而缺失则返回未知",
+      "hidden_compute": true
+    },
+    {
+      "id": "A17",
+      "name": "私有云 + HCI + K8s",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "K8s",
+        "命名空间",
+        "K8s虚机",
+        "宿主",
+        "机位",
+        "超融合",
+        "HCI纳管",
+        "共享卷",
+        "HCI存储",
+        "持久卷"
+      ],
+      "boundary": "私云分配、HCI 放置、PVC 与虚机卷",
+      "snapshot": "三层缺少联合身份和放置证据",
+      "acceptance": "核对副本、节点、虚机、卷和存储池，合并跨宿主共享故障",
+      "hidden_compute": false
+    },
+    {
+      "id": "A18",
+      "name": "共享应用中间件",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "共享运行时",
+        "宿主",
+        "计算域",
+        "机位"
+      ],
+      "boundary": "共享运行时及 VM",
+      "snapshot": "缺服务实例到运行时",
+      "acceptance": "同一 JVM 承载多个服务时按部署清单区分",
+      "hidden_compute": false
+    },
+    {
+      "id": "A19",
+      "name": "混合多活、蓝绿和灾备",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "K8s",
+        "K8s云",
+        "共享云",
+        "多活",
+        "机位",
+        "自建库"
+      ],
+      "boundary": "云上 K8s 和 IDC 容器共用数据库",
+      "snapshot": "无生效路由与容量证据",
+      "acceptance": "把一组权重调到零，核对切流、最低就绪数与用户成功率",
+      "hidden_compute": false
+    },
+    {
+      "id": "A20",
+      "name": "自建数据库与复制",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "虚机进程",
+        "宿主",
+        "计算域",
+        "机位",
+        "自建库"
+      ],
+      "boundary": "读写入口和复制角色",
+      "snapshot": "旧库成员可达，220 条候选路径不代表直连",
+      "acceptance": "切主前后核实读写路由，按角色与卷依赖确定风险",
+      "hidden_compute": false
+    },
+    {
+      "id": "A21",
+      "name": "直连库与传统中间件",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "物理进程",
+        "机位",
+        "直连库",
+        "旧中间件"
+      ],
+      "boundary": "单库、支持、集成与缓存组件",
+      "snapshot": "旧成员存在，新服务访问未证实",
+      "acceptance": "同库不同逻辑库隔离，旧缓存和统一身份去重",
+      "hidden_compute": false
+    },
+    {
+      "id": "A22",
+      "name": "托管数据库、缓存与消息",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "云进程",
+        "共享云",
+        "托管数据"
+      ],
+      "boundary": "供应商资源与可用区",
+      "snapshot": "缺托管实例和运行访问证据",
+      "acceptance": "探测区级故障与备用入口，不要求托管物理机",
+      "hidden_compute": false
+    },
+    {
+      "id": "A23",
+      "name": "异步消息与消费组",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "物理进程",
+        "机位",
+        "异步"
+      ],
+      "boundary": "主题及消费组",
+      "snapshot": "缺主题生产与消费证据",
+      "acceptance": "积压超过业务时限才判定受损，禁止将异步边等同调用",
+      "hidden_compute": false
+    },
+    {
+      "id": "A24",
+      "name": "队列与自管缓存",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "物理进程",
+        "机位",
+        "队列"
+      ],
+      "boundary": "队列与缓存宿主",
+      "snapshot": "缺队列及缓存角色",
+      "acceptance": "无主题时保留队列消费方向，一对端点多种角色并存",
+      "hidden_compute": false
+    },
+    {
+      "id": "A25",
+      "name": "K8s 容器化数据服务",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "K8s",
+        "K8s虚机",
+        "宿主",
+        "超融合",
+        "HCI直管",
+        "持久卷",
+        "HCI存储",
+        "容器数据"
+      ],
+      "boundary": "数据副本与 PVC",
+      "snapshot": "缺数据副本及卷身份",
+      "acceptance": "重调度前后查卷和挂载，数据实例与宿主摘要不重复计数",
+      "hidden_compute": false
+    },
+    {
+      "id": "A26",
+      "name": "第三方 API",
+      "sets": [
+        "服务",
+        "调用",
+        "观测",
+        "虚机进程",
+        "宿主",
+        "计算域",
+        "机位",
+        "外部API"
+      ],
+      "boundary": "外部服务入口及协议范围",
+      "snapshot": "外部调用证据未入图",
+      "acceptance": "外部超时结合熔断和降级结果，不补造供应商后端",
+      "hidden_compute": false
+    }
+  ],
+  "summary": {
+    "models": 101,
+    "proposed_objects": 14,
+    "by_kind": {
+      "P0 主档": 2,
+      "P0 引用": 2,
+      "P0 场景": 2,
+      "P1 条件": 8
+    },
+    "target_patterns": 166,
+    "by_action": {
+      "现有规则": 45,
+      "拟增规则": 59,
+      "拟增投影": 62
+    },
+    "scenario_count": 26
+  }
+}

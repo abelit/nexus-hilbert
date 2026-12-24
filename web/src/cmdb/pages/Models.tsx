@@ -25,6 +25,7 @@ import { Hint } from '@/components/ui/Tooltip';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
 import { Select } from '@/components/ui/Select';
+import { Textarea } from '@/components/ui/Textarea';
 import { Modal } from '@/components/Modal';
 import { useDialogs } from '@/components/ui/useDialogs';
 import { useI18n } from '@/i18n/locale';
@@ -354,10 +355,11 @@ export default function ModelsPage() {
       cell: (row) => (
         <div className="flex min-w-0 items-center gap-2">
           <CMDBIcon value={row.icon} size={16} label={row.alias || row.name} />
-          <div className="min-w-0">
+          <div className="min-w-0 max-w-[20rem]">
             <div className="flex min-w-0 items-center gap-1.5">
               <Link
                 to={`/cmdb/models/${row.id}`}
+                title={row.alias || row.name}
                 className="block min-w-0 truncate font-medium text-text hover:text-indigo-400 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-500"
               >
                 {row.alias || row.name}
@@ -371,6 +373,19 @@ export default function ModelsPage() {
             </span>
           </div>
         </div>
+      ),
+    },
+    {
+      key: 'definition',
+      header: tr('模型定义', 'Model definition'),
+      hideable: true,
+      width: 'min-w-48',
+      cell: (row) => row.definition ? (
+        <span className="line-clamp-2 max-w-[22rem] whitespace-normal leading-5 text-text-muted [overflow-wrap:anywhere]" title={row.definition}>
+          {row.definition}
+        </span>
+      ) : (
+        <span className="text-text-faint">—</span>
       ),
     },
     {
@@ -729,7 +744,7 @@ export default function ModelsPage() {
                   />
                 </div>
               ) : (
-                <div className="cmdb-model-table-scroll min-h-0 flex-1 overflow-y-auto p-3">
+                <div className="cmdb-model-table-scroll min-h-0 flex-1 overflow-y-auto p-3 pb-16">
                 <div className="flex flex-col gap-3">
                   {err && (
                     <div
@@ -1133,7 +1148,7 @@ function ModelCard({
             </h3>
           </Link>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <code className="cmdb-liquid-key">{row.name}</code>
+            <code className="cmdb-liquid-key max-w-full truncate" title={row.name}>{row.name}</code>
             <Chip tone={row.enabled ? 'success' : 'default'} dense>
               {row.enabled ? tr('启用', 'Enabled') : tr('停用', 'Disabled')}
             </Chip>
@@ -1142,6 +1157,11 @@ function ModelCard({
         {dragHandle && <div className="shrink-0">{dragHandle}</div>}
       </div>
 
+      {row.definition && (
+        <p className="mt-3 line-clamp-2 text-xs leading-5 text-text-muted [overflow-wrap:anywhere]" title={row.definition}>
+          {row.definition}
+        </p>
+      )}
       <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2">
         <div className="min-w-0">
           <dt className="text-[10px] text-text-faint">{tr('标识属性', 'Identifying attribute')}</dt>
@@ -1187,6 +1207,9 @@ function ModelCard({
 
 // --- the form ---
 
+const MAX_DEFINITION = 256;
+const MAX_DESCRIPTION = 4096;
+
 export function ModelForm({
   row,
   models,
@@ -1204,6 +1227,8 @@ export function ModelForm({
 
   const [name, setName] = useState(row?.name ?? '');
   const [alias, setAlias] = useState(row?.alias ?? '');
+  const [definition, setDefinition] = useState(row?.definition ?? '');
+  const [description, setDescription] = useState(row?.description ?? '');
   const [icon, setIcon] = useState(row?.icon ?? '');
   const [order, setOrder] = useState(String(row?.order ?? 0));
   const [parentIDs, setParentIDs] = useState<number[]>(row?.parent_ids ?? []);
@@ -1217,6 +1242,23 @@ export function ModelForm({
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [assistOpen, setAssistOpen] = useState(false);
+
+  // Count Unicode code points as the API does, including supplementary characters.
+  const textFields = [
+    {
+      id: 'cmdb-model-definition', label: tr('模型定义', 'Model definition'),
+      placeholder: tr('用一句话说明一条记录代表什么', 'What does one record represent?'),
+      value: definition, setValue: setDefinition, rows: 2,
+      length: Array.from(definition.trim()).length, limit: MAX_DEFINITION,
+    },
+    {
+      id: 'cmdb-model-description', label: tr('模型描述', 'Model description'),
+      placeholder: tr('说明数据来源、识别规则、适用范围和例外', 'Describe sources, identification rules, scope and exceptions'),
+      value: description, setValue: setDescription, rows: 3,
+      length: Array.from(description.trim()).length, limit: MAX_DESCRIPTION,
+    },
+  ];
+  const textTooLong = textFields.some(({ length, limit }) => length > limit);
 
   useCMDBAssistantFacts({
     form_kind: 'model',
@@ -1325,6 +1367,7 @@ export function ModelForm({
   };
 
   const submit = async () => {
+    if (submitting || textTooLong) return;
     const trimmedName = name.trim();
     const trimmedAlias = alias.trim();
     if (!trimmedName) return setErr(tr('名称不能为空', 'A name is required'));
@@ -1333,6 +1376,8 @@ export function ModelForm({
       return setErr(tr('必须选一个标识属性：没有它，实例无法被判重', 'Pick an identifying attribute: without one, instances cannot be deduplicated'));
     }
 
+    const sort = defaultOrderAttr && defaultOrderAsc === 'desc' ? `-${defaultOrderAttr}` : defaultOrderAttr;
+    const position = Number(order) || 0;
     setSubmitting(true);
     setErr(null);
     try {
@@ -1340,28 +1385,32 @@ export function ModelForm({
         const input: CITypeInput = {
           name: trimmedName,
           alias: trimmedAlias,
+          definition: definition.trim() || undefined,
+          description: description.trim() || undefined,
           unique_key: uniqueKey.trim(),
           show_key: showKey.trim() || undefined,
           icon: icon || undefined,
-          order: Number(order) || 0,
-          default_order_attr: defaultOrderAttr
-            ? (defaultOrderAsc === 'desc' ? `-${defaultOrderAttr}` : defaultOrderAttr)
-            : undefined,
+          order: position,
+          default_order_attr: sort || undefined,
           parent_ids: parentIDs,
         };
         const created = await createCIType(input);
         await onSaved(tr('已创建', 'Created'), created.id);
       } else {
+        // Supplying parent_ids replaces the inheritance edges, even when
+        // the user only edited documentation. Send only changed fields.
+        const parentsChanged = parentIDs.length !== row.parent_ids.length ||
+          parentIDs.some((id, index) => id !== row.parent_ids[index]);
         const updated = await updateCIType(row.id, {
-          name: trimmedName,
-          alias: trimmedAlias,
-          show_key: showKey.trim(),
-          icon,
-          order: Number(order) || 0,
-          default_order_attr: defaultOrderAttr
-            ? (defaultOrderAsc === 'desc' ? `-${defaultOrderAttr}` : defaultOrderAttr)
-            : '',
-          parent_ids: parentIDs,
+          name: trimmedName === row.name ? undefined : trimmedName,
+          alias: trimmedAlias === row.alias ? undefined : trimmedAlias,
+          definition: definition === (row.definition ?? '') ? undefined : definition.trim(),
+          description: description === (row.description ?? '') ? undefined : description.trim(),
+          show_key: showKey === (row.show_name ?? '') ? undefined : showKey.trim(),
+          icon: icon === (row.icon ?? '') ? undefined : icon,
+          order: position === row.order ? undefined : position,
+          default_order_attr: sort === (row.default_order_attr ?? '') ? undefined : sort,
+          parent_ids: parentsChanged ? parentIDs : undefined,
         });
         await onSaved(tr('已保存', 'Saved'), updated.id);
       }
@@ -1385,11 +1434,12 @@ export function ModelForm({
       size="lg"
       title={creating ? tr('新建模型', 'New model') : tr('编辑模型', 'Edit model')}
       footer={
-        <div className="flex justify-end gap-2">
+        // On narrow screens the floating assistant shares the lower right corner.
+        <div className="flex justify-end gap-2 max-lg:pb-[max(0px,calc(4rem-5dvh))]">
           <Button variant="outline" type="button" onClick={onClose} disabled={submitting}>
             {tr('取消', 'Cancel')}
           </Button>
-          <Button variant="primary" type="submit" form="cmdb-model-form" disabled={submitting}>
+          <Button variant="primary" type="submit" form="cmdb-model-form" disabled={submitting || textTooLong}>
             {submitting ? tr('保存中…', 'Saving…') : tr('保存', 'Save')}
           </Button>
         </div>
@@ -1452,6 +1502,31 @@ export function ModelForm({
             <Input id={aliasId} required value={alias} onChange={(event) => setAlias(event.target.value)} className="mt-1 w-full" />
           </div>
         </div>
+
+        {textFields.map(({ id, label, placeholder, value, setValue, rows, length, limit }) => (
+          <div key={id}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label htmlFor={id}>{label}</Label>
+              <span
+                id={`${id}-count`}
+                className={cn('text-[11px] tabular-nums', length > limit ? 'text-red-600 dark:text-red-300' : 'text-text-faint')}
+              >
+                {length > limit && tr('超出字数限制 ', 'Limit exceeded ')}
+                {length} / {limit}
+              </span>
+            </div>
+            <Textarea
+              id={id}
+              aria-describedby={`${id}-count`}
+              aria-invalid={length > limit}
+              rows={rows}
+              className="mt-1 min-h-0 w-full"
+              placeholder={placeholder}
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+            />
+          </div>
+        ))}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
