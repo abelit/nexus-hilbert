@@ -4,9 +4,49 @@ import json
 import re
 import uuid
 from collections import Counter
+from datetime import datetime, timedelta, timezone
+
+from check_deployment import ROLE_FIELDS, evaluate
 
 from resilience import current
 from verify_design import BASE, expand, require, triple, verify
+
+
+def exercise(plan, case, rules):
+    """Run each independent fixture through the same role joins as the site audit."""
+    scene = next((s for s in plan["scenarios"] if s["id"] == case["id"]), None)
+    roles = plan["scenario_roles"].copy()
+    paths = plan["path_sets"].copy()
+    if scene is None:
+        scene = {"id": case["id"], "name": case["title"], "sets": ["custom"]}
+        roles = {a: {"model": n["model"], **{k: n["values"][k] for k in ROLE_FIELDS if k in n["values"]}}
+                 for a, n in case["nodes"].items()}
+        paths["custom"] = {"paths": [" ".join((e["src"], e["rule"], e["dst"])) for e in case["edges"]]}
+    fixture = dict(plan, scenarios=[scene], scenario_roles=roles, path_sets=paths)
+    rows = {"I": [], "E": []}
+    facts = []
+    scope = "example".encode().hex().upper()
+    now = datetime.now(timezone.utc)
+    for a, n in case["nodes"].items():
+        props = json.dumps([n["values"].get(k) for k in ROLE_FIELDS])
+        rows["I"].append((a, n["model"], scope, props))
+    for i, e in enumerate(case["edges"]):
+        r = rules[e["rule"]]
+        if r["channel"] == "投影":
+            facts.append(dict(rule=e["rule"], tenant_id="example", src_ci_id=e["src"], dst_ci_id=e["dst"],
+                              source="fixture", evidence_id=str(i), consumer_group=e.get("consumer_group"),
+                              observed_at=now.isoformat(), valid_from=now.isoformat(),
+                              valid_to=(now + timedelta(hours=1)).isoformat()))
+        else:
+            rows["E"].append((e["src"], r["predicate"], e["dst"], scope,
+                              "1" if "observed_at" in e else "0", "manual", "asserted"))
+    result, = evaluate(fixture, rows, facts)["cases"]
+    require(result["connected"] and len(result["hits"]) == result["paths"], case["id"])
+    # Removing observed calls must break the fixture, even if a connection is retained.
+    rows["E"] = [(a, p, b, s, "0", src, stance) for a, p, b, s, _, src, stance in rows["E"]]
+    if any(e[1] == "CALLS" for e in rows["E"]):
+        require(not evaluate(fixture, rows, facts)["cases"][0]["connected"], "缺时间的调用被采信")
+
 
 
 def check():
@@ -82,6 +122,9 @@ def check():
                 require((a, b) not in pairs, (name, a, b))
                 pairs.add((a, b))
                 counts["stored"] += 1
+        if name != "C00":
+            exercise(plan, case, rules)
+            counts["complete_fixtures"] += 1
     counts["nodes"] = len(keys)
     print(dict(counts))
     return data
