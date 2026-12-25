@@ -870,6 +870,29 @@ func ProjectionValueRejectionReason(specs map[model.ID]AttributeSpec, typeID mod
 	return ""
 }
 
+// SetCreateUUID fills the additional mandatory system UUID on legacy models
+// whose unique key is a separate system code. Only use after the locked
+// identity lookup has selected create/recreate. Existing UUIDs are immutable.
+func (in ProjectedItemWrite) SetCreateUUID(values map[model.ID]any) {
+	key := in.Specs[in.UniqueAttrID]
+	switch key.Name {
+	case "cluster_code", "platform_code", "workload_uid", "cache_code", "mq_code":
+	default:
+		return
+	}
+	if key.Ownership != citypemodel.OwnershipSystem || in.CanonicalKey == "" {
+		return
+	}
+	for id, spec := range in.Specs {
+		if spec.Name == "uuid" && spec.Ownership == citypemodel.OwnershipSystem &&
+			spec.IsRequired && spec.IsUnique && spec.IsIndex && !spec.IsList &&
+			spec.ValueType == value.TypeText && !projectionSensitiveAttribute(spec) {
+			values[id] = in.CanonicalKey
+			return
+		}
+	}
+}
+
 func projectionSensitiveAttribute(spec AttributeSpec) bool {
 	return spec.IsPassword || spec.IsLink || spec.IsFile || spec.IsComputed || spec.HasComputeScript
 }

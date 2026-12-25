@@ -17,7 +17,7 @@ var _ cibiz.LineageReader = (*Repo)(nil)
 // tenant or soft-delete scopes. Use the same cutoff for the whole traversal.
 const lineageRelations = `
 SELECT r.id, a.id AS source, b.id AS target, a.type_id AS source_type,b.type_id AS target_type,
- p.name AS predicate, r.evidence_source AS evidence, r.observed_at,r.valid_from,r.valid_to,r.confidence,r.stance,
+ ma.name AS source_model, p.name AS predicate, r.evidence_source AS evidence, r.observed_at,r.valid_from,r.valid_to,r.confidence,r.stance,
  NOT EXISTS (SELECT 1 FROM c_ci_type_relations t WHERE t.parent_id=a.type_id AND t.child_id=b.type_id
   AND t.relation_type_id=p.id AND t.delete_marker=0 AND t.deleted_at IS NULL) AS unconfigured
 FROM c_ci_relations r

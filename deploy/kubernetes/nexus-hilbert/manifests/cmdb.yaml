@@ -33,7 +33,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: cmdb
-          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:a93f392b-aiops-1ee650048e"
+          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:2432a50c-mqdr-a982c03390"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

@@ -34,6 +34,7 @@ type LineageEdge struct {
 	Source       model.ID   `json:"source"`
 	Target       model.ID   `json:"target"`
 	SourceType   model.ID   `json:"-"`
+	SourceModel  string     `json:"-"`
 	TargetType   model.ID   `json:"-"`
 	Unconfigured bool       `json:"-"`
 	Mapping      bool       `json:"-" gorm:"-"`
@@ -175,7 +176,10 @@ func (u *Usecase) InstanceLineage(ctx context.Context, subject ACLSubject, id mo
 					}
 					for _, up := range dirs[from] {
 						outgoing := (from == edge.Source) != reverse
-						if !mapping && outgoing == up && edge.Source != edge.Target {
+						// Show the protection group of a downstream resource as
+						// context without walking back out to unrelated members.
+						protection := !up && from == edge.Target && edge.Predicate == "HAS_MEMBER" && edge.SourceModel == "dr_protection_group"
+						if !mapping && !protection && outgoing == up && edge.Source != edge.Target {
 							continue
 						}
 						resource := ACLResource{Type: ACLResourceCI, ID: to, ModelID: tid}
@@ -213,7 +217,7 @@ func (u *Usecase) InstanceLineage(ctx context.Context, subject ACLSubject, id mo
 							result.Edges[index].Downstream = true
 						}
 						v := lineageVisit{to, up}
-						if !visited[v] && edge.Predicate != "CONNECTS_TO" {
+						if !protection && !visited[v] && edge.Predicate != "CONNECTS_TO" {
 							visited[v] = true
 							next = append(next, v)
 						}

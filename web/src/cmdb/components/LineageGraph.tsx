@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Background, Controls, Handle, MarkerType, Position, ReactFlow, type Edge,
   type Node, type NodeProps, type ReactFlowInstance,
@@ -37,19 +37,20 @@ function LineageCard({ data }: NodeProps<CardNode>) {
 
 const nodeTypes = { lineage: LineageCard };
 
-export function LineageGraph({ root, byID, links, highlight, focus, onEdge, onNode }: {
+export function LineageGraph({ root, byID, links, highlight, focus, center, onEdge, onNode }: {
   root: number;
   byID: Map<number, LineageNode>;
   links: TraceLink[];
   highlight: Status | 'all';
   focus: TraceLink | number;
+  center: number;
   onEdge(link: TraceLink): void;
   onNode(id: number): void;
 }) {
   const { tr } = useI18n();
   const { resolved } = useThemeMode();
   const [flow, setFlow] = useState<ReactFlowInstance<CardNode> | null>(null);
-  const [ready, setReady] = useState(false);
+  const canvas = useRef<HTMLDivElement>(null);
   const placed = useMemo(() => placeLineage(root, links), [root, links]);
 
   const { nodes, edges, byKey, placeholders } = useMemo(() => {
@@ -84,7 +85,7 @@ export function LineageGraph({ root, byID, links, highlight, focus, onEdge, onNo
       const subtitle = n ? [nodeLabel(n, tr), `#${id}`, n.environment].filter(Boolean).join(' · ')
         : `${labels.missing} · ${gap?.rule}`;
       return {
-        id: String(id), position: { x: x * 1.35, y: y * 1.15 }, type: 'lineage',
+        id: String(id), position: { x: x * 1.35, y: y * 1.15 }, type: 'lineage', width: 192, height: 58,
         ariaLabel: `${title} · ${subtitle}`,
         data: { title, subtitle, root: id === root, missing: id < 0, active: active.includes(id) },
       };
@@ -95,27 +96,27 @@ export function LineageGraph({ root, byID, links, highlight, focus, onEdge, onNo
   // Start close enough to read the root and its neighbours, even on a
   // domain with hundreds of CIs. Fit-view still covers every column.
   useEffect(() => {
-    if (!flow || !ready) return;
+    if (!flow || !canvas.current) return;
     const ids = typeof focus === 'number' ? [focus] : [focus.source, focus.target];
     if (focus === root) {
       for (const link of links) {
         if (link.source === root || link.target === root) ids.push(link.source, link.target);
       }
     }
-    void flow.fitView({
-      nodes: [...new Set(ids)].map((id) => ({ id: String(id) })),
-      padding: 0.18, minZoom: 0.56, maxZoom: 1.1,
+    const targets = [...new Set(ids)].map((id) => ({ id: String(id) }));
+    const resize = new ResizeObserver(() => {
+      void flow.fitView({ nodes: targets, padding: 0.12, minZoom: 0.62, maxZoom: 1.1 });
     });
-  }, [flow, focus, ready, links, root]);
+    resize.observe(canvas.current);
+    return () => resize.disconnect();
+  }, [flow, focus, links, root, center]);
 
   return (
-    <div className="h-[400px] min-w-0 bg-bg lg:h-[clamp(360px,48vh,680px)]" data-testid="lineage-graph">
+    <div ref={canvas} className="h-[400px] min-w-0 bg-bg lg:h-[clamp(360px,48vh,680px)]" data-testid="lineage-graph">
       <ReactFlow<CardNode>
         nodes={nodes} edges={edges} nodeTypes={nodeTypes} colorMode={resolved}
         nodesDraggable={false} nodesConnectable={false} minZoom={0.025} maxZoom={2}
-        onInit={setFlow} onNodesChange={(changes) => {
-          if (!ready && changes.some((change) => change.type === 'dimensions')) setReady(true);
-        }}
+        onInit={setFlow} onlyRenderVisibleElements={nodes.length > 100}
         onNodeClick={(_, node) => {
           const id = Number(node.id);
           const gap = placeholders.get(id);

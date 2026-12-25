@@ -1267,3 +1267,42 @@ func TestProjectionManifestSizeBoundAndMaxBatchRoundTrip(t *testing.T) {
 		t.Fatalf("max manifest round trip mismatch: got %d refs, want %d", len(loaded.ItemRefs), len(refs))
 	}
 }
+
+func TestProjectionCreateRequiredSystemUUID(t *testing.T) {
+	f := newProjectionFixture(t)
+	key := f.specs[projAttrExternalID]
+	key.Name, key.Ownership = "cluster_code", citypemodel.OwnershipSystem
+	f.specs[key.ID] = key
+	extra := key
+	extra.Name, extra.ID = "uuid", 103
+	f.specs[extra.ID] = extra
+	ctx := context.Background()
+	const canonical = "ad4b4cd2-cf2e-51be-a7c3-cd95f5bd1254"
+	item := f.item("uuid-create", "node", "sample", canonical, "initial", time.Now().UTC())
+	item.DryRun = true
+	extra.Ownership = citypemodel.OwnershipCurated
+	f.specs[extra.ID] = extra
+	if r, err := f.repo.ApplyProjectedItem(ctx, item); err != nil || r.Reason != cibiz.ProjectionReasonRequiredAttributeMissing {
+		t.Fatalf("unexpected curated UUID result %+v %v", r, err)
+	}
+	extra.Ownership = citypemodel.OwnershipSystem
+	f.specs[extra.ID] = extra
+	if r, err := f.repo.ApplyProjectedItem(ctx, item); err != nil || r.Status != string(cibiz.ProjectionStatusApplied) || r.CIID != nil {
+		t.Fatalf("unexpected preview %+v %v", r, err)
+	}
+	item.DryRun = false
+	f.createBatch(t, item.BatchID, "1")
+	r, err := f.repo.ApplyProjectedItem(ctx, item)
+	if err != nil || r.CIID == nil || projTextValue(t, f.db, *r.CIID, extra.ID) != canonical {
+		t.Fatalf("create %+v %v", r, err)
+	}
+	if err := f.db.Model(&valuemodel.ValueIndexText{}).Where("ci_id=? AND attr_id=?", *r.CIID, extra.ID).Update("value", "old-uuid").Error; err != nil {
+		t.Fatal(err)
+	}
+	item.BatchID = "uuid-update"
+	item.Values[projAttrHostname] = "changed"
+	f.createBatch(t, item.BatchID, "2")
+	if _, err := f.repo.ApplyProjectedItem(ctx, item); err != nil || projTextValue(t, f.db, *r.CIID, extra.ID) != "old-uuid" {
+		t.Fatalf("existing UUID changed on refresh: %v", err)
+	}
+}

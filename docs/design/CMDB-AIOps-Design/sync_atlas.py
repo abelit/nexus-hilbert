@@ -3,6 +3,7 @@ import argparse
 import json
 import re
 
+from resilience import current
 from verify_design import BASE, require, triple, verify
 
 
@@ -52,6 +53,7 @@ def main():
     require(bool(args.audit) == bool(args.stamp), "需同时提供 --audit 和 --stamp")
     doc = json.loads((BASE / "model-relations.json").read_text(encoding="utf-8"))
     verify(doc)
+    doc = current(doc)
     path = BASE / "cmdb-atlas.html"
     html = path.read_text(encoding="utf-8")
     block = re.search(r'<script id="data" type="application/json">(.+?)</script>', html, re.S)

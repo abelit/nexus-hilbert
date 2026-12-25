@@ -49,6 +49,7 @@ const (
 )
 
 func main() {
+	var resilience, repairAccountRule bool
 	var cleanupRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureAIOpsModels, ensureBuiltinModels, ensureBuiltinChoices, backfillModelAliases, backfillModelUUIDs, checkSchemaCompatibility, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings, cleanupAccessAudits bool
 	var serviceDecisionsPath, ingestCallEdgesPath string
 	var hostKindOverridesArg, platformTypeOverridesArg string
@@ -144,6 +145,10 @@ func main() {
 			ensureVocabulary = true
 		case "--ensure-aiops-models":
 			ensureAIOpsModels = true
+		case "--with-resilience":
+			resilience = true
+		case "--repair-account-rule-145":
+			repairAccountRule = true
 		case "--ensure-builtin-models":
 			ensureBuiltinModels = true
 		case "--ensure-builtin-choices":
@@ -259,6 +264,10 @@ func main() {
 	platformTypes, err := parseHostMappingOverrides(platformTypeOverridesArg, "platform_type", validPlatformTypeOverride)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	if (resilience && !ensureAIOpsModels) || (repairAccountRule && !resilience) || (ensureAIOpsModels && dryRun) {
+		fmt.Fprintln(os.Stderr, "use --ensure-aiops-models [--with-resilience [--repair-account-rule-145]] without --dry-run")
 		os.Exit(1)
 	}
 	if skipMigrations {
@@ -703,7 +712,14 @@ func main() {
 	if ensureAIOpsModels {
 		ctx, cancel := context.WithTimeout(rootCtx, 2*time.Minute)
 		defer cancel()
-		report, err := cmdbcitypedata.NewRepo(db).EnsureAIOpsModels(ctx)
+		repo := cmdbcitypedata.NewRepo(db)
+		install := repo.EnsureAIOpsModels
+		if resilience {
+			install = func(ctx context.Context) (*cmdbcitypebiz.AIOpsChanges, error) {
+				return repo.EnsureResilienceModels(ctx, repairAccountRule)
+			}
+		}
+		report, err := install(ctx)
 		if err != nil {
 			fatal(log, "install AIOps catalogue", err)
 		}
@@ -860,6 +876,8 @@ Operational commands (choose one):
   --split-relations              apply relation split (use --dry-run to preview)
   --ensure-relation-vocabulary   provision managed relation vocabulary
   --ensure-aiops-models          extend an existing CMDB with the reviewed AIOps catalogue
+  --with-resilience              include MQ and disaster recovery with --ensure-aiops-models
+  --repair-account-rule-145      additionally verify and correct the known account rule in place
   --ensure-builtin-models        create built-in AIOps models/relations
   --ensure-builtin-choices       add missing built-in choice values (use --dry-run to preview)
   --backfill-model-aliases       fill missing standard alias fields on new AIOps models (use --dry-run to preview)

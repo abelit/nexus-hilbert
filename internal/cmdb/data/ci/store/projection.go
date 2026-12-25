@@ -305,6 +305,7 @@ func applyProjectedItemTx(tx *gorm.DB, in cibiz.ProjectedItemWrite) (cibiz.Proje
 		// established there is no identity mapping, so required presence is
 		// atomic and dry-run create executes the same validation and planning as
 		// a real create.
+		in.SetCreateUUID(values)
 		if reason := cibiz.ProjectionValueRejectionReason(in.Specs, in.TypeID, values, true); reason != "" {
 			return emit(cibiz.ProjectionStatusRejected, reason, nil, nil)
 		}
@@ -384,6 +385,7 @@ func applyProjectedItemTx(tx *gorm.DB, in cibiz.ProjectedItemWrite) (cibiz.Proje
 		if conflicting != nil {
 			return emit(cibiz.ProjectionStatusConflict, cibiz.ProjectionReasonCanonicalKeyExists, nil, nil)
 		}
+		in.SetCreateUUID(values)
 		if reason := cibiz.ProjectionValueRejectionReason(in.Specs, in.TypeID, values, true); reason != "" {
 			return emit(cibiz.ProjectionStatusRejected, reason, nil, nil)
 		}

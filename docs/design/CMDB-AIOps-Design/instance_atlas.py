@@ -8,6 +8,7 @@ import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from resilience import current
 from verify_design import BASE, require, triple, verify
 
 # Only selected business and infrastructure CIs need display names. Never read full props,
@@ -15,7 +16,7 @@ from verify_design import BASE, require, triple, verify
 DISPLAY = """biz product_line product service business_service business_journey application
 application_service module app_cluster app_instance deployment_group service_instance service_endpoint
 container docker k8s_workload k8s_node k8s_namespace cluster k8s_cluster host platform virtual_platform
-server vserver vmware db_cluster database logical_database cache message_queue message_topic
+server vserver vmware db_cluster database logical_database cache message_queue message_topic mq_cluster mq_broker dr_protection_group
 app_mw_cluster app_mw_instance data_mw_cluster data_mw_instance cache_mw_cluster cache_mw_instance
 aps_mw_cluster aps_mw_instance lb_cluster lb_instance api_gateway_cluster api_gateway_instance
 dcim_region dcim_idc dcim_server_room dcim_rack pdu ups breaker power_source
@@ -173,11 +174,11 @@ def build(rows, doc):
         totals[t] += 1
         require(k.isdigit() and k not in edges, "实例边 ID 冲突")
         notes = []
-        if not rule or rule == "#145":
+        if not rule:
             notes.append("模型规则冲突")
         if source == "inference":
             notes.append("来源为历史推断，需业务主责核准")
-        elif source not in {"legacy", "manual", "discovery", "manager", "import"}:
+        elif source not in {"legacy", "manual", "discovery", "manager", "import", "system:ipam", "collector:autodiscovery"}:
             notes.append("来源需复核")
         if stance and stance not in ("asserted", "positive"):
             notes.append("证据立场需复核")
@@ -282,6 +283,7 @@ def main():
         parser.error("use --sql or --output")
     doc = json.loads((BASE / "model-relations.json").read_text(encoding="utf8"))
     verify(doc)
+    doc = current(doc)
     data = build(load_rows(sys.stdin), doc)
     render(data, args.output)
     if args.current:

@@ -75,7 +75,7 @@ func (g *Lineage) classify(visited map[lineageVisit]bool) {
 				e.Reasons = append(e.Reasons, "rack")
 			}
 		case "RUNS_ON":
-			if a.Model == "app_instance" || a.Model == "service_instance" {
+			if a.Model == "app_instance" || a.Model == "service_instance" || a.Model == "mq_broker" {
 				if carriers[a.ID] > 1 {
 					e.Reasons = append(e.Reasons, "multiple")
 				}
@@ -115,7 +115,7 @@ func (g *Lineage) classify(visited map[lineageVisit]bool) {
 			}
 			g.Gaps = append(g.Gaps, LineageGap{n.ID, rule, predicate, other, incoming})
 		}
-		// Core stages of cmdb-v2.json. These checks describe missing records,
+		// Core stages of model-relations.json and aiops_resilience.json. These checks describe missing records,
 		// not mandatory business dependencies or inferred candidate endpoints.
 		switch n.Model {
 		case "biz":
@@ -150,6 +150,17 @@ func (g *Lineage) classify(visited map[lineageVisit]bool) {
 				check("R012", true, "HAS_MEMBER", "deployment_group")
 			}
 			check("R037/041/043/044", false, "RUNS_ON", "k8s_node|container|host|app_mw_instance")
+		case "mq_cluster":
+			check("R169", false, "HAS_MEMBER", "mq_broker")
+		case "mq_broker":
+			check("R169", true, "HAS_MEMBER", "mq_cluster")
+			check("R171/172/173", false, "RUNS_ON", "host|container|k8s_node")
+		case "dr_protection_group":
+			check("R177–183", false, "HAS_MEMBER", "deployment_group|db_cluster|database|cache_mw_cluster|cache|mq_cluster|message_queue")
+		case "cache_mw_cluster":
+			check("R092", false, "HAS_MEMBER", "cache_mw_instance")
+		case "db_cluster":
+			check("R063", false, "CONTAINS", "database")
 		case "container":
 			check("R042", false, "RUNS_ON", "host")
 		case "k8s_node":

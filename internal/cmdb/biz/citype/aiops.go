@@ -19,6 +19,9 @@ import (
 //go:embed aiops_catalog.json
 var aiopsCatalogue string
 
+//go:embed aiops_resilience.json
+var resilienceCatalogue string
+
 type catalogAttribute struct {
 	Name, Alias, Kind string
 	Shared            bool
@@ -39,19 +42,34 @@ type catalog struct {
 // for the store to attach in the same transaction without moving old members.
 type AIOpsChanges struct {
 	Models, Attributes, Bindings, Rules int
+	RepairedRuleID                      model.ID            `json:"repaired_rule_id,omitempty"`
 	Groups                              map[model.ID]string `json:"-"`
 }
 
 // InstallAIOpsCatalog requires a transaction-bound repository. Any conflict
 // aborts the entire installation, including history records.
-func (u *Usecase) InstallAIOpsCatalog(ctx context.Context) (*AIOpsChanges, error) {
+func (u *Usecase) InstallAIOpsCatalog(ctx context.Context, resilience bool) (*AIOpsChanges, error) {
 	var c catalog
 	if err := json.Unmarshal([]byte(aiopsCatalogue), &c); err != nil {
 		return nil, fmt.Errorf("decode AIOps catalogue: %w", err)
 	}
+	if resilience {
+		var extra catalog
+		if err := json.Unmarshal([]byte(resilienceCatalogue), &extra); err != nil {
+			return nil, fmt.Errorf("decode resilience catalogue: %w", err)
+		}
+		c.Attributes = append(c.Attributes, extra.Attributes...)
+		c.Models = append(c.Models, extra.Models...)
+		c.Extensions = append(c.Extensions, extra.Extensions...)
+		c.Curated = append(c.Curated, extra.Curated...)
+		c.Rules = append(c.Rules, extra.Rules...)
+	}
 	out := &AIOpsChanges{Groups: make(map[model.ID]string)}
 	ids := make(map[string]model.ID, len(c.Attributes))
 	for _, a := range c.Attributes {
+		if _, exists := ids[a.Name]; exists {
+			return nil, fmt.Errorf("duplicate attribute %q in catalogue", a.Name)
+		}
 		id, err := u.catalogAttribute(ctx, a, out)
 		if err != nil {
 			return nil, fmt.Errorf("attribute %s: %w", a.Name, err)

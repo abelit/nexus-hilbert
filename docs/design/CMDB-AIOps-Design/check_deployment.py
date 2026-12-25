@@ -5,7 +5,16 @@ import sys
 from datetime import datetime, timezone
 from collections import Counter, defaultdict
 
+from resilience import current
 from verify_design import BASE, expand, require, triple, verify
+
+ROLE_FIELDS = ("host_kind", "tenancy", "cluster_type", "platform_type", "service_type")
+# Old CIs often have no props_json. Prefer indexed values and leave conflicting values unresolved.
+ROLE_VALUES = ",\n".join(
+    f"""CASE WHEN COUNT(DISTINCT IF(a.name='{name}',v.value,NULL))<=1 THEN COALESCE(
+ MAX(IF(a.name='{name}',v.value,NULL)),
+ JSON_UNQUOTE(JSON_EXTRACT(IF(JSON_VALID(i.props_json),i.props_json,'{{}}'),'$.{name}'))) END"""
+    for name in ROLE_FIELDS)
 
 SQL = """
 SET SESSION time_zone = '+00:00';
@@ -33,18 +42,20 @@ JOIN c_ci_types c ON c.id=r.child_id JOIN c_relation_types v ON v.id=r.relation_
 WHERE r.deleted_at IS NULL AND r.delete_marker=0 AND p.deleted_at IS NULL AND c.deleted_at IS NULL
  AND v.deleted_at IS NULL AND v.deprecated=0;
 SELECT 'I',i.id,t.name,HEX(i.tenant_id),
- IF(JSON_VALID(i.props_json),JSON_ARRAY(i.props_json->>'$.host_kind',i.props_json->>'$.tenancy',
- i.props_json->>'$.cluster_type',i.props_json->>'$.platform_type',i.props_json->>'$.service_type'),'[]')
+ JSON_ARRAY(__ROLE_VALUES__)
 FROM c_cis i JOIN c_ci_types t ON t.id=i.type_id
-WHERE i.deleted_at IS NULL AND i.delete_marker=0 AND t.deleted_at IS NULL AND t.delete_marker=0;
+LEFT JOIN c_value_index_texts v ON v.ci_id=i.id AND v.deleted_at IS NULL AND v.delete_marker=0
+LEFT JOIN c_attributes a ON a.id=v.attr_id AND a.delete_marker=0
+WHERE i.deleted_at IS NULL AND i.delete_marker=0 AND t.deleted_at IS NULL AND t.delete_marker=0
+GROUP BY i.id,t.name,i.tenant_id;
 SELECT 'E',r.first_ci_id,v.name,r.second_ci_id,HEX(r.tenant_id),
- r.observed_at IS NOT NULL,r.evidence_source
+ r.observed_at IS NOT NULL,IFNULL(r.evidence_source,''),IFNULL(r.stance,'')
 FROM c_ci_relations r JOIN c_relation_types v ON v.id=r.relation_type_id
 WHERE r.deleted_at IS NULL AND r.delete_marker=0 AND v.deleted_at IS NULL AND v.deprecated=0
  AND (r.valid_from IS NULL OR r.valid_from<=NOW()) AND (r.valid_to IS NULL OR r.valid_to>NOW())
  AND (r.observed_at IS NULL OR r.observed_at<=NOW());
 COMMIT;
-"""
+""".replace("__ROLE_VALUES__", ROLE_VALUES)
 
 def check_catalog(doc, catalog):
     verify(doc)
@@ -113,6 +124,7 @@ def validate_inventory(doc, catalog, rows):
         rules[src, p, dst].append(cardinality)
         if p in ("ROUTES_TO", "USES", "RESOLVES_TO"):
             require(propagates == "0" and float(weight) == 0 and direction == "dst_to_src", p)
+    require(rules.get(("members", "MANAGES", "accounts")) == ["2"], "人员账号管理关系")
     checked = 0
     for r in doc["target_patterns"]:
         if r["action"] == "拟增投影":
@@ -202,14 +214,19 @@ def connected(edges, matched):
 def evaluate(doc, rows, facts=()):
     """Match directed instance pairs inside one tenant. Never equate a path with a service impact."""
     roles = doc["scenario_roles"]
-    props = ("host_kind", "tenancy", "cluster_type", "platform_type", "service_type")
+    props = ROLE_FIELDS
     nodes = {i: (scope, {"model": t, **dict(zip(props, json.loads(data)))})
              for i, t, scope, data in rows["I"]}
     require(nodes and len(nodes) == len(rows["I"]), "实例数据缺失或重复")
     candidates = defaultdict(set)
     observed = Counter()
     ignored = 0
-    for a, p, b, scope, has_time, source in rows["E"]:
+    for a, p, b, scope, has_time, source, stance in rows["E"]:
+        if (source not in {"legacy", "manual", "discovery", "manager", "import", "system:ipam", "collector:autodiscovery"}
+                or stance not in ("", "asserted", "positive")
+                or (p == "CALLS" and (source == "legacy" or has_time != "1"))):
+            ignored += 1
+            continue
         if a == b or any(i not in nodes or nodes[i][0] != scope for i in (a, b)):
             ignored += 1
             continue
@@ -271,8 +288,9 @@ def main():
     doc = json.loads((BASE / "model-relations.json").read_text())
     catalog = json.loads((BASE.parents[2] / "internal/cmdb/biz/citype/aiops_catalog.json").read_text())
     check_catalog(doc, catalog)
+    doc = current(doc, catalog)
     if args.static:
-        print("OK 14 models, 17 extensions, 59 new rules, 45 reused, 62 projection contracts")
+        print("OK 17 models, 27 extension sets, 85 new rules, 45 reused, 62 projection contracts")
     elif args.sql:
         print(SQL)
     else:

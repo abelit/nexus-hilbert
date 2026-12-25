@@ -53,6 +53,16 @@ export function modelLabel(model: string, tr: Translate): string {
     k8s_node: tr('K8s 节点', 'K8s node'),
     k8s_workload: tr('K8s 工作负载', 'K8s workload'),
     cluster: tr('集群', 'Cluster'),
+    mq_cluster: tr('消息队列集群', 'MQ cluster'),
+    mq_broker: tr('消息服务节点', 'MQ broker'),
+    dr_protection_group: tr('灾备保护组', 'DR protection group'),
+    message_queue: tr('消息队列', 'Message queue'),
+    message_topic: tr('消息主题或队列', 'Topic or queue'),
+    db_cluster: tr('数据库集群', 'Database cluster'),
+    database: tr('数据库实例', 'Database instance'),
+    cache_mw_cluster: tr('数据缓存集群', 'Cache cluster'),
+    cache_mw_instance: tr('数据缓存实例', 'Cache node'),
+    cache: tr('缓存', 'Cache'),
     container: tr('容器', 'Container'),
     host: tr('主机', 'Host'),
     app_mw_instance: tr('应用中间件实例', 'App middleware'),
@@ -99,11 +109,10 @@ export function traceLinks(graph: Lineage, direction: Direction): TraceLink[] {
 // Only layout coordinates are reversed. Arrows always use stored endpoints.
 export function placeLineage(rootID: number, rows: TraceLink[]) {
   const ids = new Set([rootID]);
-  const edges = rows.map(({ source, target, predicate, edge }) => {
+  const edges = rows.map(({ source, target, predicate }) => {
     ids.add(source);
     ids.add(target);
-    const swap = predicate === 'HAS_LOCATION' ||
-      (edge?.status === 'mapping' && edge.downstream && !edge.upstream && target === rootID);
+    const swap = predicate === 'HAS_LOCATION';
     return { source: swap ? target : source, target: swap ? source : target, label: predicate };
   });
   const nodes = Array.from(ids, (id) => ({ id, type_id: null, name: '', type_name: '' }));

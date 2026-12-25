@@ -35,9 +35,9 @@ async function run() {
     }
     await tab('atlas')
     const observed = Object.values(audit.pairs).filter(n => n > 0).length
-    for (const [key, edges] of [221,104,62,55,0,observed,104-observed].entries()) {
+    for (const [key, edges] of [247,130,62,55,0,observed,130-observed].entries()) {
       await page.click('[data-mode="'+key+'"]')
-      assert.equal(await page.locator('.tile').count(), 115)
+      assert.equal(await page.locator('.tile').count(), 118)
       assert.equal(await page.locator('.tile.iso').count(), 32)
       assert.equal(await page.locator('.wire').count(), edges)
     }
@@ -58,7 +58,7 @@ async function run() {
     await page.click('#matches [data-s="A17"]')
     assert.equal(await page.inputValue('#sceneSelect'), 'A17')
     await tab('rules')
-    assert.equal(await page.locator('tbody tr').count(), 221)
+    assert.equal(await page.locator('tbody tr').count(), 247)
     await page.selectOption('#verb', 'CALLS')
     assert.equal(await page.locator('tbody tr').count(), 3)
     const totals = await page.evaluate(() => {
@@ -77,7 +77,7 @@ async function run() {
       document.querySelector('dialog').close()
       return [data.models.length,data.rules.length,data.scenes.length]
     })
-    assert.deepEqual(totals, [115,221,26])
+    assert.deepEqual(totals, [118,247,26])
     for (const width of [320,390,768,1024,1280,1440,1920]) {
       await page.setViewportSize({ width, height: 900 })
       for (const name of ['home','scene','rules','atlas']) {

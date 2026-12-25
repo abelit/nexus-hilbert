@@ -114,6 +114,22 @@ func TestLineageRead(t *testing.T) {
 	if g = get(); len(g.Edges) != 3 {
 		t.Fatalf("unverified mapping %+v", g.Edges)
 	}
+	dr := makeCI("dr_protection_group", "")
+	member := connect(dr, group, "HAS_MEMBER", nil)
+	var membership ci.Relation
+	if err := db.First(&membership, member).Error; err != nil {
+		t.Fatal(err)
+	}
+	save(&ci.Relation{FirstCIID: dr.ID, SecondCIID: sibling.ID, RelationTypeID: membership.RelationTypeID, EvidenceSource: "manual"})
+	g = get()
+	if len(g.Nodes) != 5 || len(g.Edges) != 4 {
+		t.Fatalf("expected just the protection group, got %+v", g)
+	}
+	for _, e := range g.Edges {
+		if e.Source == dr.ID && (e.ID != member || e.Target != group.ID || !e.Downstream || e.Status != "established") {
+			t.Fatalf("unexpected protection group link %+v", e)
+		}
+	}
 	save(&ci.ACLPolicy{SubjectType: "role", SubjectID: "viewer", ResourceType: cibiz.ACLResourceRelation, ResourceID: deploy, Action: "read", Effect: "deny"})
 	save(&ci.ACLPolicy{SubjectType: "role", SubjectID: "viewer", ResourceType: cibiz.ACLResourceCI, ResourceID: caller.ID, Action: "read", Effect: "deny"})
 	if g = get(); len(g.Nodes) != 1 || len(g.Edges) != 0 || !g.Filtered || len(g.Gaps) != 0 {

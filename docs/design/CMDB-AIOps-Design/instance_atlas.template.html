@@ -313,7 +313,8 @@ function trace(s){
  const upper=pathsTo(s,'-M -#105 -#86 -R002 -R001');
  const bus=pathsTo(s,'-R005 -R003 -R002 -R001');
  const bizMaps=via(collect(upper,'service'),'M','skip');
- const standard=[...pathsTo(s,'-R004'),...walk(s,'R011 R012'),...walk(s,'R013')];
+ const standard=[...pathsTo(s,'-R004'),...walk(s,'R011 R012').filter(p=>p[3]?.k||!p[1]?.k||!edges(p[2],'R033').length),
+  ...walk(s,'R011 R033 R034','skip'),...walk(s,'R011 R033 R035','skip'),...walk(s,'R013')];
  const legacy=a?walk(a,'#109 #110 M','keep').filter(p=>p.length>1):[];
  const reps=uniq([...collect(standard,'service_instance'),...collect(legacy,'service_instance')]);
  const oldInstances=collect(legacy,'app_instance');
@@ -344,8 +345,20 @@ function trace(s){
  const racks=collect(detail,'dcim_rack');
  const scopePower=via(racks,'#66 R054 R055 R057','keep').filter(p=>p.length>1);
  const db=via(oldInstances,'#111 R063 R065').filter(p=>p[1].k);
- const directDeps=['R058','R059','R060','R061','R076','R094','R095','R096','R166'].flatMap(r=>walk(s,r,'skip'));
- for(const i of reps)directDeps.push(...walk(i,'R062','skip'));
+ const directDeps=['R058','R059','R060','R061','R076','R094','R095','R096','R166','R167'].flatMap(r=>walk(s,r,'skip'));
+ for(const i of reps)for(const r of ['R062','R186','R187','R188','R189','R190'])directDeps.push(...walk(i,r,'skip'));
+ const topology=[];
+ for(const [m,legs] of Object.entries({
+  db_cluster:['R063','R063 R065','R063 R064','-R027'],database:['R064','R065','R068','-R028'],
+  cache_mw_cluster:['R092 R093','-R176'],cache:['R066','R069','-R029'],
+  mq_cluster:['R169','R169 R171','R169 R172 R042','R169 R173 R038','R169 R174','R170','R175','-R168'],
+  message_queue:['R067','R070','R077','-R030']
+ }))for(const i of collect(directDeps,m))for(const leg of legs)topology.push(...walk(i,leg,'skip'));
+ for(const i of ciOf([...standard,...directDeps,...topology])){
+  for(const r of ['R177','R178','R179','R180','R181','R182','R183']){
+   if(R[r]?.[2]===N[i].m)topology.push(...pathsTo(i,'-'+r,'skip'));
+  }
+ }
  const calls=[...pathsTo(s,'-R016'),...walk(s,'R016')];
  const adjacency=collect(upper,'service').flatMap(i=>[...walk(i,'#143','skip'),...pathsTo(i,'-#143','skip')]);
  const extra=['#124','#125','#126','#139','#140'].flatMap(r=>a?walk(a,r,'skip'):[]);
@@ -355,7 +368,7 @@ function trace(s){
    const e=E[k];if(e?.p==='MANAGES')extra.push([e.a,{r:e.r,k,rev:false},i]);
   }
  }
- const all=[...upper,...bus,...bizMaps,...standard,...placements,...legacyPlacement,...formal,...detail,...power,...scopePower,...db,...directDeps,...calls,...adjacency,...extra];
+ const all=[...upper,...bus,...bizMaps,...standard,...placements,...legacyPlacement,...formal,...detail,...power,...scopePower,...db,...directDeps,...topology,...calls,...adjacency,...extra];
  const nodes=ciOf(all),edgeIds=collection(all);
  const warn=edgeIds.filter(k=>status(k)==='warn');
  const groups=a?follow(a,'#109'):[];
@@ -364,7 +377,7 @@ function trace(s){
  const clusters=collect(db,'db_cluster'), dbHosts=collect(db,'host');
  const hits=candidates.filter(x=>!x[5].length).length;
  const score=Number(domains.length>0)+Number(hosts.length>0)+Number(physical.length>0)+Number(clusters.length>0)+Number(business.length>0);
- return {s,a,upper,bus,bizMaps,standard,legacy,placements,legacyPlacement,formal,detail,power,scopePower,db,directDeps,calls,adjacency,extra,nodes,edgeIds,warn,groups,domains,business,missing,clusters,dbHosts,hits,score,candidates,reps,hosts,physical,oldInstances};
+ return {s,a,upper,bus,bizMaps,standard,legacy,placements,legacyPlacement,formal,detail,power,scopePower,db,directDeps,topology,calls,adjacency,extra,nodes,edgeIds,warn,groups,domains,business,missing,clusters,dbHosts,hits,score,candidates,reps,hosts,physical,oldInstances};
 }
 const traces=services.map(trace).sort((a,b)=>b.score-a.score||a.s-b.s);
 const profiles=Object.fromEntries(traces.map(t=>[t.s,t]));
@@ -427,6 +440,7 @@ function runtime(t){
 function dependency(t){
  return section('04','数据与中间件依赖','旧实例对数据库集群的依赖保留原方向。展开集群成员只说明资源范围，实际读写目标需要连接、路由或 Trace 证据。',
  block('应用服务或服务实例的直接依赖',t.directDeps)+
+ block('数据服务成员、运行位置与灾备范围',t.topology,'成员、复制与保护关系各自独立，接管能力需单独核验')+
  block('旧应用实例 → 数据库集群 → 数据库实例 → 主机',t.db,'按成员展开，共 '+t.db.length+' 条结构路径')+
  (!t.db.length&&!t.directDeps.length?hint('未见可追溯的数据依赖。缺少记录不能证明该服务不使用数据库、缓存或消息队列。'):'')+
  block('数据库宿主的机位',via(t.dbHosts.filter(h=>N[h].kind==='physical_server'),'-R052 -R051 -R050 -R049'))+
