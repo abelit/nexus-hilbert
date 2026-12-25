@@ -164,6 +164,16 @@ describe('the model relation canvas', () => {
     const user = userEvent.setup();
     baseHandlers();
     server.use(
+      http.get('/api/v1/cmdb/ci-types', () =>
+        HttpResponse.json({
+          items: [
+            models[0],
+            models[1],
+            { ...models[2], definition: '一台物理或虚拟计算节点。', description: '按主机名识别。' },
+          ],
+          total: 3,
+        }),
+      ),
       http.get('/api/v1/cmdb/ci-types/host/attributes', () =>
         HttpResponse.json({ type_id: 3, unique_id: 10, unique: 'hostname', attributes: hostAttributes }),
       ),
@@ -187,6 +197,10 @@ describe('the model relation canvas', () => {
     await user.click(within(graph).getByRole('button', { name: '主机' }));
     let card = await screen.findByRole('complementary', { name: '模型详情' });
     expect(within(card).getByText('主机')).toBeInTheDocument();
+    expect(within(card).getByText('模型定义')).toBeInTheDocument();
+    expect(within(card).getByText('一台物理或虚拟计算节点。')).toBeInTheDocument();
+    expect(within(card).getByText('模型描述')).toBeInTheDocument();
+    expect(within(card).getByText('按主机名识别。')).toBeInTheDocument();
     expect(await within(card).findByText('主机名')).toBeInTheDocument();
     await user.click(within(card).getByRole('button', { name: /资源数据/ }));
     expect(await screen.findByTestId('resources-route')).toBeInTheDocument();

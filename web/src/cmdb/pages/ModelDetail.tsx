@@ -44,6 +44,7 @@ import { AttributeForm } from '../components/AttributeForm';
 import { CMDBIcon } from '../components/CMDBIcon';
 import { ModelAttributesPanel } from '../components/ModelAttributesPanel';
 import { ModelDefinitionDrawer } from '../components/ModelDefinitionDrawer';
+import { ModelDocumentation } from '../components/ModelDocumentation';
 import { ModelAutoDiscovery } from '../components/discovery/ModelAutoDiscovery';
 import { ModelForm } from './Models';
 import { ConstraintsTab, RelationsTab, TriggersTab } from '../components/ModelRuleTabs';
@@ -305,6 +306,21 @@ export default function ModelDetailPage() {
             <span className="cmdb-liquid-blob cmdb-liquid-blob-b" />
             <span className="cmdb-liquid-blob cmdb-liquid-blob-c" />
           </div>
+
+          {model && (model.definition || model.description) && (
+            <div className="relative z-10 shrink-0 px-4 pt-4">
+              <section
+                aria-label={tr('模型说明', 'Model documentation')}
+                className="cmdb-liquid-panel min-w-0 rounded-2xl px-4 py-3"
+              >
+                <ModelDocumentation
+                  key={ref}
+                  definition={model.definition}
+                  description={model.description}
+                />
+              </section>
+            </div>
+          )}
 
           <div className="cmdb-model-detail-body relative min-h-0 min-w-0 flex-1 overflow-y-auto p-4">
             {err && (

@@ -3,11 +3,12 @@ import type { Instance, SearchRow } from '../api/instance';
 // The query string shared by instance pickers. The needle is a VALUE, not an
 // expression: commas separate DSL terms and a trailing backslash escapes one,
 // so both are escaped before the free-text wildcard is added.
-export function instanceSearchQuery(typeID: number | string, needle: string): string {
+export function instanceSearchQuery(typeID: number | string | null, needle: string): string {
   const text = needle
     .trim()
     .replace(/\\/g, '\\\\')
     .replace(/,/g, '\\,');
+  if (typeID == null) return text ? `*${text}*` : '';
   return text ? `_type:${typeID},*${text}*` : `_type:${typeID}`;
 }
 

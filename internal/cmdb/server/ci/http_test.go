@@ -61,3 +61,13 @@ func TestPasswordRevealRouteIsAdminGated(t *testing.T) {
 		})
 	}
 }
+
+func TestInstanceLineageRequiresAuth(t *testing.T) {
+	router := chi.NewRouter()
+	NewHandler(nil).Register(router)
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/v1/cmdb/instances/1/lineage", nil))
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("status %d", w.Code)
+	}
+}

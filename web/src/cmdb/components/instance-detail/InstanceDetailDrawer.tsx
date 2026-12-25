@@ -583,6 +583,10 @@ export function InstanceDetailDrawer({
                   {navError}
                 </div>
               )}
+              <a className="og-button mb-2 inline-flex items-center gap-1 text-xs text-accent hover:underline"
+                href={`/cmdb/lineage?id=${subject.id}`} target="_blank" rel="noopener noreferrer">
+                <Network size={14} />{tr('查看完整上下游链路', 'View upstream and downstream lineage')}
+              </a>
               <InstanceTopology
                 model={subject.model}
                 attributes={subject.attributes}

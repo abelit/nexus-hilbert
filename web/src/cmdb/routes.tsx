@@ -34,6 +34,7 @@ const BatchImportPage = lazy(() => import('./pages/BatchImport'));
 const DiscoveryPage = lazy(() => import('./pages/Discovery'));
 const DiscoveryPoolPage = lazy(() => import('./pages/DiscoveryPool'));
 const OperationHistoryPage = lazy(() => import('./pages/OperationHistory'));
+const InstanceLineagePage = lazy(() => import('./pages/InstanceLineage'));
 const TopologyViewsPage = lazy(() => import('./pages/TopologyViews'));
 const SearchPage = lazy(() => import('./pages/Search'));
 const HierarchyPage = lazy(() => import('./pages/Hierarchy'));
@@ -210,6 +211,14 @@ export const cmdbRoutes: CMDBRoute[] = [
     ),
   },
   {
+    path: '/cmdb/lineage',
+    element: (
+      <PageShell>
+        <InstanceLineagePage />
+      </PageShell>
+    ),
+  },
+  {
     path: '/cmdb/topology-views',
     element: (
       <PageShell>
@@ -317,6 +326,7 @@ export function cmdbNavSection(tr: (zh: string, en: string) => string): {
       { key: 'discovery', to: '/cmdb/discovery', icon: Radar, label: tr('自动发现', 'Auto discovery'), group: tr('资源管理', 'Resources') },
       { key: 'adc', to: '/cmdb/adc', icon: Inbox, label: tr('自动发现池', 'Discovery pool'), group: tr('资源管理', 'Resources') },
       { key: 'operation-history', to: '/cmdb/operation-history', icon: History, label: tr('操作历史', 'Operation history'), group: tr('资源管理', 'Resources') },
+      { key: 'lineage', to: '/cmdb/lineage', icon: GitBranch, label: tr('实例链路', 'Instance lineage'), group: tr('资源管理', 'Resources') },
       { key: 'topology-views', to: '/cmdb/topology-views', icon: Waypoints, label: tr('拓扑视图', 'Topology views'), group: tr('资源管理', 'Resources') },
       { key: 'dcim', to: '/cmdb/dcim', icon: Server, label: tr('数据中心', 'Data centre'), group: tr('资源管理', 'Resources') },
       { key: 'ipam', to: '/cmdb/ipam', icon: Network, label: tr('IPAM', 'IPAM'), group: tr('资源管理', 'Resources') },
@@ -415,6 +425,13 @@ export const cmdbPaletteRoutes: Array<{
     zh: 'CMDB / 操作历史',
     en: 'CMDB / Operation history',
     keywords: ['cmdb', 'history', 'audit', 'change', 'caozuolishi'],
+    group: 'CMDB',
+  },
+  {
+    path: '/cmdb/lineage',
+    zh: 'CMDB / 实例链路',
+    en: 'CMDB / Instance lineage',
+    keywords: ['cmdb', 'lineage', 'graph', 'lianlu', '上下游', '调用', '依赖'],
     group: 'CMDB',
   },
   {

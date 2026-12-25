@@ -1,5 +1,36 @@
 # Nexus-Hilbert CMDB 评审与 AI 迁移准备包
 
+## 交互式模型关系图
+
+用浏览器打开[CMDB 模型关系图](cmdb-atlas.html)，可离线查看。部署全景从业务域展开六条典型分支。分层模型列出 115 个模型，点选模型查看入向、出向、同型关系与证据条件。架构场景按角色展开 26 个示例。关系索引支持按编号、端点、谓词和通道查找。按 `/` 搜索，按 Esc 返回。
+
+图中 104 条主图关系与 55 条其他存量规则合计 159 条数据库规则，另有 62 条需要独立证据的投影。实例对和片段统计来自 2026-12-25 07:34（UTC+8）的备份核验，只嵌入汇总数据。某一段有记录不能证明整个场景已接通。未为没有直接关系的模型补造连线。
+
+在本目录运行 `python3 -B sync_atlas.py` 核对图谱和[字典](model-relations.json)。只更新模型文案时加 `--render`。关系或场景变更时，先用 [check_deployment.py](check_deployment.py) 生成匹配的只读核验报告，再运行 `python3 -B sync_atlas.py --render --audit <核验报告路径> --stamp '<备份时间与时区>'` 并核对展示路径。安装项目 web 依赖和 Playwright Chromium 后，运行 `node test_atlas.cjs` 验证浏览器交互和多宽度布局，可用 `CHROMIUM_PATH` 指定已有浏览器。
+
+## 当前实例图（仅供授权环境使用）
+
+本机用浏览器打开[实例图入口](instance_atlas.template.html)。以 `file://` 打开时，入口会检查本地快捷方式，确认图谱已加载后自动转到当前快照。通过网站预览文档时不会读取私有文件。若未设置快捷方式，可直接打开导出目录中的 `cmdb-instance-atlas.html`。
+
+[只读生成器](instance_atlas.py)使用单个 MySQL 一致性事务，读取 `default` 租户未删除、有效时间包含快照时刻的关系。只取指定业务和技术模型的显示字段。其余模型只保留类型和 CI 编号。仓库里的[页面模板](instance_atlas.template.html)不含数据，生成的 HTML 自带实例名称与内部拓扑，必须保存在受限目录，不提交仓库或公开发布。
+
+从本目录执行，使用已配置的 MySQL 只读登录环境。若服务运行在集群内，可用项目已有的容器内 MySQL 客户端替换中间的 mysql 命令。命令不传明文密码。
+
+```bash
+set -eo pipefail
+umask 077
+mkdir -p ../../../local/backups/nexus-hilbert
+out=$(mktemp -d ../../../local/backups/nexus-hilbert/instance-atlas.XXXXXXXX)
+python3 -B instance_atlas.py --sql |
+  mysql --default-character-set=utf8mb4 --batch --skip-column-names nexus_hilbert |
+  python3 -B instance_atlas.py --output "$out/cmdb-instance-atlas.html" --current
+node test_instance_atlas.cjs "$out/cmdb-instance-atlas.html"
+```
+
+可选参数 `--current` 将 `local/backups/nexus-hilbert/cmdb-instance-atlas.html` 这个本地符号链接指向新生成的实例图。只在该备份目录下使用。历史快照保持不变，不加该参数时仅生成单独文件。
+
+浏览器测试依赖同上。生成器只新建文件，旧快照不会被覆盖。此查询按项目当前的模型标识、属性 ID 和存量规则 ID 编排，其他环境须先核对配置。实例图的“逐条追溯”使用相同 CI 编号衔接上下游。旧服务到业务应用的依赖、旧应用集群到实例的成员关系和分层身份均保留原始语义。业务服务归属推断、跨环境、状态异常、重复放置等记录单列待确认。图中缺失代表未发现适用证据，不能据此推断资源不存在。实例图不读外部 Trace、SLI、发布或路由数据，也不修改数据库。
+
 ## 上线结果
 
 2026-12-25 第二次复核见[P0 实例关联治理与 26 类架构复核](p0-governance.md)。新增 32 条有来源的实例关系，软删除 8 条重复规则，缺证据的成员及宿主关系继续待核实。

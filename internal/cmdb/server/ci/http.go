@@ -75,6 +75,7 @@ func (h *Handler) Register(r chi.Router) {
 	r.Get("/v1/cmdb/ci-types/{ref}/instances", h.listInstances)
 	r.Get("/v1/cmdb/instances/{id}", h.getInstance)
 	r.Get("/v1/cmdb/instances/{id}/files", h.getInstanceFiles)
+	r.Get("/v1/cmdb/instances/{id}/lineage", h.getInstanceLineage)
 	r.Get("/v1/cmdb/instances/{id}/attributes/{attr}/password", h.getInstancePassword)
 	r.Get("/v1/cmdb/instances/{id}/baseline", h.instanceBaseline)
 	r.Post("/v1/cmdb/instances/{id}/rollback", h.rollbackInstance)

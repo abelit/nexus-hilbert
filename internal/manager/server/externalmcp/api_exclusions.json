@@ -238,6 +238,7 @@
   {"method":"GET","path":"/v1/cmdb/instances/{id}/attributes/{attr}/password","reason":"Administrator-only password attribute reveal; never exposed to the machine surface."},
   {"method":"GET","path":"/v1/cmdb/instances/{id}/baseline","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
   {"method":"GET","path":"/v1/cmdb/instances/{id}/files","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
+  {"method":"GET","path":"/v1/cmdb/instances/{id}/lineage","reason":"Console-only multi-hop CMDB instance lineage."},
   {"method":"GET","path":"/v1/cmdb/ipam/addresses","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
   {"method":"GET","path":"/v1/cmdb/ipam/history/operations","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
   {"method":"GET","path":"/v1/cmdb/ipam/history/scans","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},

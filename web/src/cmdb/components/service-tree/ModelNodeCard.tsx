@@ -7,6 +7,7 @@ import { useI18n } from '@/i18n/locale';
 
 import { listTypeAttributes, type CIType, type TypeAttribute } from '../../api/citype';
 import { describeError } from '../../api/http';
+import { ModelDocumentation } from '../ModelDocumentation';
 import { ATTRIBUTE_TYPE_META, attributeDisplayType } from '../../lib/attribute-type';
 import { CMDBIcon } from '../CMDBIcon';
 
@@ -76,57 +77,66 @@ export function ModelNodeCard({
         </button>
       </div>
 
-      <div className="flex items-center gap-2 border-b border-border/40 px-3 py-1.5">
-        <span className="text-[10px] font-medium text-text-faint">{tr('属性', 'Attributes')}</span>
-        <span className="rounded-full bg-bg px-1.5 py-0.5 text-[10px] leading-none text-text-muted">
-          {loading ? '…' : attributes.length}
-        </span>
-      </div>
+      <div className="min-h-0 overflow-y-auto">
+        <ModelDocumentation
+          className="border-b border-border/40 px-3 py-2"
+          compact
+          definition={model.definition}
+          description={model.description}
+        />
 
-      <div className="min-h-0 overflow-y-auto px-3 py-1">
-        {loading ? (
-          <p className="flex items-center justify-center gap-1.5 py-6 text-xs text-text-muted">
-            <Loader2 size={12} className="animate-spin" aria-hidden="true" />
-            {tr('加载中…', 'Loading…')}
-          </p>
-        ) : error ? (
-          <div role="alert" className="flex flex-col items-center gap-2 py-4 text-center text-xs text-red-600 dark:text-red-300">
-            <span className="break-words">{error}</span>
-            <Button variant="ghost" size="sm" type="button" onClick={() => setRetry((value) => value + 1)}>
-              <RefreshCw size={12} aria-hidden="true" />
-              {tr('重试', 'Retry')}
-            </Button>
-          </div>
-        ) : attributes.length === 0 ? (
-          <p className="py-4 text-center text-xs text-text-muted">
-            {tr('该模型还没有属性', 'This model has no attributes yet')}
-          </p>
-        ) : (
-          <ul>
-            {attributes.map((attribute) => {
-              const displayType = attributeDisplayType(attribute);
-              const meta = displayType ? ATTRIBUTE_TYPE_META[displayType] : null;
-              const Icon = meta?.icon ?? Type;
-              return (
-                <li
-                  key={attribute.id}
-                  className="flex items-center gap-2 border-b border-border/40 py-1.5 text-xs last:border-0"
-                >
-                  <Icon size={12} className="shrink-0 text-text-faint" aria-hidden="true" />
-                  <span
-                    className="min-w-0 flex-1 truncate text-text"
-                    title={`${attribute.alias || attribute.name} (${attribute.name})`}
+        <div className="flex items-center gap-2 border-b border-border/40 px-3 py-1.5">
+          <span className="text-[10px] font-medium text-text-faint">{tr('属性', 'Attributes')}</span>
+          <span className="rounded-full bg-bg px-1.5 py-0.5 text-[10px] leading-none text-text-muted">
+            {loading ? '…' : attributes.length}
+          </span>
+        </div>
+
+        <div className="px-3 py-1">
+          {loading ? (
+            <p className="flex items-center justify-center gap-1.5 py-6 text-xs text-text-muted">
+              <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+              {tr('加载中…', 'Loading…')}
+            </p>
+          ) : error ? (
+            <div role="alert" className="flex flex-col items-center gap-2 py-4 text-center text-xs text-red-600 dark:text-red-300">
+              <span className="break-words">{error}</span>
+              <Button variant="ghost" size="sm" type="button" onClick={() => setRetry((value) => value + 1)}>
+                <RefreshCw size={12} aria-hidden="true" />
+                {tr('重试', 'Retry')}
+              </Button>
+            </div>
+          ) : attributes.length === 0 ? (
+            <p className="py-4 text-center text-xs text-text-muted">
+              {tr('该模型还没有属性', 'This model has no attributes yet')}
+            </p>
+          ) : (
+            <ul>
+              {attributes.map((attribute) => {
+                const displayType = attributeDisplayType(attribute);
+                const meta = displayType ? ATTRIBUTE_TYPE_META[displayType] : null;
+                const Icon = meta?.icon ?? Type;
+                return (
+                  <li
+                    key={attribute.id}
+                    className="flex items-center gap-2 border-b border-border/40 py-1.5 text-xs last:border-0"
                   >
-                    {attribute.alias || attribute.name}
-                  </span>
-                  <span className="shrink-0 text-[10px] text-text-faint">
-                    {meta ? tr(meta.label[0], meta.label[1]) : attribute.value_type}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                    <Icon size={12} className="shrink-0 text-text-faint" aria-hidden="true" />
+                    <span
+                      className="min-w-0 flex-1 truncate text-text"
+                      title={`${attribute.alias || attribute.name} (${attribute.name})`}
+                    >
+                      {attribute.alias || attribute.name}
+                    </span>
+                    <span className="shrink-0 text-[10px] text-text-faint">
+                      {meta ? tr(meta.label[0], meta.label[1]) : attribute.value_type}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2 border-t border-border/60 p-2">

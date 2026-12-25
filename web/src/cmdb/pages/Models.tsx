@@ -389,6 +389,19 @@ export default function ModelsPage() {
       ),
     },
     {
+      key: 'description',
+      header: tr('模型描述', 'Model description'),
+      hideable: true,
+      width: 'min-w-48',
+      cell: (row) => row.description ? (
+        <span className="line-clamp-2 max-w-[26rem] whitespace-normal leading-5 text-text-muted [overflow-wrap:anywhere]" title={row.description}>
+          {row.description}
+        </span>
+      ) : (
+        <span className="text-text-faint">—</span>
+      ),
+    },
+    {
       key: 'unique',
       header: tr('标识属性', 'Identifying attribute'),
       hideable: true,
@@ -1157,10 +1170,19 @@ function ModelCard({
         {dragHandle && <div className="shrink-0">{dragHandle}</div>}
       </div>
 
-      {row.definition && (
-        <p className="mt-3 line-clamp-2 text-xs leading-5 text-text-muted [overflow-wrap:anywhere]" title={row.definition}>
-          {row.definition}
-        </p>
+      {(row.definition || row.description) && (
+        <div className="mt-3 space-y-1">
+          {row.definition && (
+            <p className="line-clamp-2 text-xs leading-5 text-text-muted [overflow-wrap:anywhere]" title={row.definition}>
+              {row.definition}
+            </p>
+          )}
+          {row.description && (
+            <p className="line-clamp-2 text-xs leading-5 text-text-muted [overflow-wrap:anywhere]" title={row.description}>
+              {row.description}
+            </p>
+          )}
+        </div>
       )}
       <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2">
         <div className="min-w-0">

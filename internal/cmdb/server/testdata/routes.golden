@@ -99,6 +99,7 @@ GET /v1/cmdb/instances/{id}
 GET /v1/cmdb/instances/{id}/attributes/{attr}/password
 GET /v1/cmdb/instances/{id}/baseline
 GET /v1/cmdb/instances/{id}/files
+GET /v1/cmdb/instances/{id}/lineage
 GET /v1/cmdb/ipam/addresses
 GET /v1/cmdb/ipam/history/operations
 GET /v1/cmdb/ipam/history/scans

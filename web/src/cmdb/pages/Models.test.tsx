@@ -107,6 +107,25 @@ describe('the list', () => {
     expect(screen.getByRole('link', { name: '交换机' })).toHaveAttribute('href', '/cmdb/models/2');
   });
 
+  it('shows the definition and description in the table and the cards', async () => {
+    const user = userEvent.setup();
+    const host = { ...models[0], definition: '一台主机。', description: '按设备编号识别。' };
+    server.use(http.get('/api/v1/cmdb/ci-types', () => HttpResponse.json({ items: [host], total: 1 })));
+    renderPage();
+
+    const table = await screen.findByRole('table');
+    expect(within(table).getByRole('columnheader', { name: '模型定义' })).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', { name: '模型描述' })).toBeInTheDocument();
+    expect(within(table).getByText(host.definition)).toBeInTheDocument();
+    expect(within(table).getByText(host.description)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '网格' }));
+    const card = (await screen.findByRole('heading', { name: '主机' })).closest('article');
+    expect(card).not.toBeNull();
+    expect(within(card as HTMLElement).getByText(host.definition)).toBeInTheDocument();
+    expect(within(card as HTMLElement).getByText(host.description)).toBeInTheDocument();
+  });
+
   it('filters by name or alias without a request per keystroke', async () => {
     const user = userEvent.setup();
     let requests = 0;

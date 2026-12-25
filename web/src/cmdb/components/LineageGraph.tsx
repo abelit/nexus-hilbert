@@ -1,0 +1,136 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Background, Controls, Handle, MarkerType, Position, ReactFlow, type Edge,
+  type Node, type NodeProps, type ReactFlowInstance,
+} from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
+import { Box, CircleDashed, Crosshair } from 'lucide-react';
+
+import { useI18n } from '@/i18n/locale';
+import { cn } from '@/lib/cn';
+import { useThemeMode } from '@/store/mode';
+import type { LineageNode } from '../api/lineage';
+import { lineageStatus, modelLabel, nodeLabel, placeLineage, type Status, type TraceLink } from '../lib/lineage';
+
+const strokes = {
+  established: ['ok', ''], pending: ['warn', '7 4'], missing: ['danger', '2 5'], mapping: ['info', '9 3 2 3'],
+};
+
+type CardNode = Node<{ title: string; subtitle: string; root: boolean; missing: boolean; active: boolean }>;
+
+function LineageCard({ data }: NodeProps<CardNode>) {
+  const Icon = data.missing ? CircleDashed : data.root ? Crosshair : Box;
+  return (
+    <div className={cn('flex w-48 items-center gap-2 rounded-lg border bg-card p-2.5 text-text shadow-sm',
+      data.missing ? 'border-dashed border-danger/70' : data.root ? 'border-accent' : 'border-border',
+      data.active && 'ring-2 ring-accent/40')}>
+      <Handle type="target" position={Position.Left} className="!opacity-0" />
+      <Icon size={16} className={cn('shrink-0', data.missing ? 'text-danger' : data.root ? 'text-accent' : 'text-text-muted')} />
+      <div className="min-w-0">
+        <div className="truncate text-xs font-semibold" title={data.title}>{data.title}</div>
+        <div className="mt-1 truncate text-[11px] text-text-muted" title={data.subtitle}>{data.subtitle}</div>
+      </div>
+      <Handle type="source" position={Position.Right} className="!opacity-0" />
+    </div>
+  );
+}
+
+const nodeTypes = { lineage: LineageCard };
+
+export function LineageGraph({ root, byID, links, highlight, focus, onEdge, onNode }: {
+  root: number;
+  byID: Map<number, LineageNode>;
+  links: TraceLink[];
+  highlight: Status | 'all';
+  focus: TraceLink | number;
+  onEdge(link: TraceLink): void;
+  onNode(id: number): void;
+}) {
+  const { tr } = useI18n();
+  const { resolved } = useThemeMode();
+  const [flow, setFlow] = useState<ReactFlowInstance<CardNode> | null>(null);
+  const [ready, setReady] = useState(false);
+  const placed = useMemo(() => placeLineage(root, links), [root, links]);
+
+  const { nodes, edges, byKey, placeholders } = useMemo(() => {
+    const byKey = new Map(links.map((link) => [link.key, link]));
+    const placeholders = new Map<number, TraceLink>();
+    const active = typeof focus === 'number' ? [focus] : [focus.source, focus.target];
+    const labels = lineageStatus(tr);
+    const edges: Edge[] = links.map((link) => {
+      if (link.gap) placeholders.set(Math.min(link.source, link.target), link);
+      const [token, dash] = strokes[link.status];
+      const color = `rgb(var(--${token}))`;
+      const selected = typeof focus !== 'number' && link.key === focus.key;
+      const muted = !selected && highlight !== 'all' && link.status !== highlight;
+      // A mapping can have the same two endpoints as a CONTAINS edge.
+      const mapping = link.status === 'mapping';
+      return {
+        id: link.key, source: String(link.source), target: String(link.target),
+        type: mapping ? 'smoothstep' : 'default',
+        markerEnd: mapping ? undefined : { type: MarkerType.ArrowClosed, color },
+        style: { stroke: color, strokeDasharray: dash, strokeWidth: selected ? 3 : 1.7, opacity: muted ? 0.22 : 1 },
+        label: mapping ? labels.mapping : link.predicate,
+        labelStyle: { fontSize: 10, fill: color, opacity: muted ? 0.3 : 1, transform: mapping ? 'translateY(15px)' : undefined },
+        labelBgStyle: { fill: 'rgb(var(--card))', opacity: muted ? 0.4 : 0.96 },
+        ariaLabel: `${labels[link.status]} ${link.predicate}`,
+        zIndex: selected ? 1 : 0,
+      };
+    });
+    const nodes: CardNode[] = placed.map(({ id, x, y }) => {
+      const n = byID.get(id);
+      const gap = placeholders.get(id)?.gap;
+      const title = n ? n.name || `CI #${id}` : modelLabel(gap?.model || '', tr);
+      const subtitle = n ? [nodeLabel(n, tr), `#${id}`, n.environment].filter(Boolean).join(' · ')
+        : `${labels.missing} · ${gap?.rule}`;
+      return {
+        id: String(id), position: { x: x * 1.35, y: y * 1.15 }, type: 'lineage',
+        ariaLabel: `${title} · ${subtitle}`,
+        data: { title, subtitle, root: id === root, missing: id < 0, active: active.includes(id) },
+      };
+    });
+    return { nodes, edges, byKey, placeholders };
+  }, [byID, focus, highlight, links, placed, root, tr]);
+
+  // Start close enough to read the root and its neighbours, even on a
+  // domain with hundreds of CIs. Fit-view still covers every column.
+  useEffect(() => {
+    if (!flow || !ready) return;
+    const ids = typeof focus === 'number' ? [focus] : [focus.source, focus.target];
+    if (focus === root) {
+      for (const link of links) {
+        if (link.source === root || link.target === root) ids.push(link.source, link.target);
+      }
+    }
+    void flow.fitView({
+      nodes: [...new Set(ids)].map((id) => ({ id: String(id) })),
+      padding: 0.18, minZoom: 0.56, maxZoom: 1.1,
+    });
+  }, [flow, focus, ready, links, root]);
+
+  return (
+    <div className="h-[400px] min-w-0 bg-bg lg:h-[clamp(360px,48vh,680px)]" data-testid="lineage-graph">
+      <ReactFlow<CardNode>
+        nodes={nodes} edges={edges} nodeTypes={nodeTypes} colorMode={resolved}
+        nodesDraggable={false} nodesConnectable={false} minZoom={0.025} maxZoom={2}
+        onInit={setFlow} onNodesChange={(changes) => {
+          if (!ready && changes.some((change) => change.type === 'dimensions')) setReady(true);
+        }}
+        onNodeClick={(_, node) => {
+          const id = Number(node.id);
+          const gap = placeholders.get(id);
+          if (gap) onEdge(gap);
+          else if (id > 0) onNode(id);
+        }}
+        onEdgeClick={(_, edge) => {
+          const link = byKey.get(edge.id);
+          if (link) onEdge(link);
+        }}
+        fitView fitViewOptions={{ padding: 0.12 }} proOptions={{ hideAttribution: true }}
+      >
+        <Background />
+        <Controls showInteractive={false} />
+      </ReactFlow>
+    </div>
+  );
+}

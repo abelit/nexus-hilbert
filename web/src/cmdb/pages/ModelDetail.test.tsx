@@ -164,6 +164,58 @@ describe('the workspace bar', () => {
   });
 });
 
+describe('the model documentation', () => {
+  it('shows the definition and description above the tabs', async () => {
+    baseHandlers();
+    server.use(
+      http.get('/api/v1/cmdb/ci-types/1', () =>
+        HttpResponse.json({
+          ...model,
+          definition: '一台物理或虚拟计算节点。',
+          description: '按主机名识别。\n容器单独建模。',
+        }),
+      ),
+    );
+    renderPage();
+
+    const docs = await screen.findByRole('region', { name: '模型说明' });
+    expect(within(docs).getByText('模型定义')).toBeInTheDocument();
+    expect(within(docs).getByText('一台物理或虚拟计算节点。')).toBeInTheDocument();
+    expect(within(docs).getByText('模型描述')).toBeInTheDocument();
+    expect(docs).toHaveTextContent('按主机名识别。 容器单独建模。');
+    expect(within(docs).queryByRole('button', { name: '展开描述' })).not.toBeInTheDocument();
+  });
+
+  it('clamps a long description until it is expanded', async () => {
+    const user = userEvent.setup();
+    const long = `来源说明。${'补充规则。'.repeat(40)}`;
+    baseHandlers();
+    server.use(
+      http.get('/api/v1/cmdb/ci-types/1', () =>
+        HttpResponse.json({ ...model, definition: '计算节点。', description: long }),
+      ),
+    );
+    renderPage();
+
+    const docs = await screen.findByRole('region', { name: '模型说明' });
+    const toggle = within(docs).getByRole('button', { name: '展开描述' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(within(docs).getByText(long)).toHaveClass('line-clamp-3');
+
+    await user.click(toggle);
+    expect(within(docs).getByRole('button', { name: '收起描述' })).toHaveAttribute('aria-expanded', 'true');
+    expect(within(docs).getByText(long)).not.toHaveClass('line-clamp-3');
+  });
+
+  it('hides the panel until either field has text', async () => {
+    baseHandlers();
+    renderPage();
+
+    expect(await screen.findByText('主机名')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '模型说明' })).not.toBeInTheDocument();
+  });
+});
+
 describe('the attribute tab', () => {
   it('shows the effective set and where an inherited attribute comes from', async () => {
     baseHandlers();

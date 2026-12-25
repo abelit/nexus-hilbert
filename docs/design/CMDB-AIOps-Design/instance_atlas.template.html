@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src file:; base-uri 'none'; form-action 'none'">
+<title>CMDB 实例链路图 · Nexus Hilbert</title>
+<style>
+:root{
+ color-scheme:light;--bg:#f3f6fa;--panel:#fff;--soft:#f0f4f8;--ink:#142c43;--muted:#54687c;--border:#dce4ec;
+ --accent:#00695f;--good:#06715c;--warn:#995300;--gap:#b03f4b;--map:#5d53ae;--blue:#285caf;--cloud:#16678c;
+ --mono:ui-monospace,Consolas,"Liberation Mono",monospace;
+ font:14px/1.55 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Source Han Sans CN",sans-serif
+}
+:root[dark]{color-scheme:dark;--bg:#0f1824;--panel:#172536;--ink:#eaf1fa;--soft:#213348;--border:#34475d;--muted:#b1c2d6;
+ --accent:#6cdecc;--good:#64d9ba;--warn:#ffc276;--gap:#ffa5a4;--map:#bcafff;--blue:#95baff;--cloud:#83cdff}
+*{box-sizing:border-box}
+body,h1,h2,h3,h4,p{margin:0}
+body{background:var(--bg);color:var(--ink);overflow-wrap:anywhere}
+button,input,select{color:inherit;font:inherit;min-width:0;max-width:100%}
+button{border:0;background:none;padding:0;cursor:pointer}
+button:hover,.text{color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--cloud);outline-offset:2px}
+input,select,.btn{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px}
+input::placeholder{color:var(--muted)}
+.btn:hover{border-color:var(--accent)}
+h1,h2,h3,h4{line-height:1.42}h1{font-size:19px}h2{font-size:22px}h3{font-size:16px}h4{font-size:14px}
+small,code,.muted{font-size:12px;color:var(--muted)}
+code,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+svg{vertical-align:middle}
+.row,.bar,.tabs,.legend,.mark,.steps,.brand,.n,.sname,.nav{display:flex;align-items:center}
+.row,.legend,.bar,.sname,.nav{gap:10px;flex-wrap:wrap}
+.spread,.bar,.sname{justify-content:space-between}
+.page{width:min(96%,1760px);margin:auto}
+header{background:var(--panel);border-bottom:1px solid var(--border)}
+.bar{min-height:68px;gap:16px}.brand{gap:11px}.brand svg{background:var(--accent);color:var(--panel);border-radius:11px;padding:7px}
+.tabs{align-self:stretch;gap:26px;align-items:stretch}
+.tabs button{font-size:14px;color:var(--muted);font-weight:550;padding:4px 0;border-bottom:3px solid transparent}
+.tabs button[aria-current=true]{color:var(--accent);border-color:var(--accent)}
+#theme{width:36px;height:36px;padding:0}
+#root{margin-top:20px}
+#landing{max-width:660px;margin:8vh auto;padding:clamp(18px,4vw,36px)}
+#landing h2{margin:14px 0 8px}
+#landing .row{margin-top:20px;gap:12px}
+#tabs:empty{display:none}
+#landing a{display:inline-block;font-weight:550;color:var(--accent);text-decoration:none}
+#landing .primary{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+#landing a:focus-visible{outline:3px solid var(--cloud);outline-offset:3px}
+#landing [hidden]{display:none}
+.work{display:grid;grid-template-columns:286px minmax(0,1fr);align-items:start;gap:18px}
+.panel,aside{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:13px;box-shadow:0 2px 4px #19395b07}
+aside{position:sticky;top:12px;overflow:hidden}
+#filters{padding:15px;display:grid;gap:10px}
+#filters input,#filters select{width:100%;min-height:38px}
+#filters .two{display:grid;gap:6px;grid-template-columns:1fr 1.8fr}
+#options{max-height:calc(100vh - 280px);overflow:auto;min-height:150px;border-top:1px solid var(--border);scrollbar-width:thin}
+.pick{display:block;width:100%;text-align:left;padding:11px 15px;border-bottom:1px solid var(--border);border-left:3px solid transparent}
+.pick[aria-current=true]{border-left-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel));color:var(--accent)}
+.pick:hover{background:var(--soft)}
+.pick b{display:block;line-height:1.5;font-size:13px;font-weight:580}
+.pick small{display:flex;justify-content:space-between;margin-top:5px;gap:5px}
+#detail{min-width:0}
+.panel{padding:18px 20px;margin-bottom:16px}
+.panel:last-child{margin-bottom:0}
+.sname{justify-content:flex-start;gap:8px}
+.sname h2{margin-right:5px}
+.tag,.mark,.pill{font-size:12px;display:inline-flex;align-items:center;gap:6px;line-height:1.45;padding:4px 8px;border-radius:6px}
+.tag,.pill{color:var(--muted);background:var(--soft)}
+.good{--color:var(--good);--ls:solid}
+.warn{--color:var(--warn);--ls:dashed}
+.gap{--color:var(--gap);--ls:dotted}
+.map{--color:var(--map);--ls:double}
+.mark{color:var(--color);background:color-mix(in srgb,var(--color) 8%,var(--panel));white-space:nowrap;font-weight:550}
+.mark:before{content:'';width:6px;height:6px;background:currentColor;border-radius:50%}
+.mark.warn:before{border-radius:1px;transform:rotate(45deg)}
+.mark.gap:before{border-radius:0;background:none;outline:1.5px dashed currentColor}
+.mark.map:before{border-radius:0;height:3px;background:none;border-block:1px solid}
+.legend{gap:6px}
+.desc{font-size:13px;color:var(--muted);margin:7px 0 0;line-height:1.75}
+.pill{font-size:13px;padding:6px 12px;border-radius:7px}
+.pill[aria-pressed=true]{color:var(--panel);background:var(--accent)}
+.nav{gap:6px;margin:15px 0 1px}
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);border-block:1px solid var(--border);margin-top:16px;padding:13px 0;gap:0}
+.metric{padding:0 14px;border-left:1px solid var(--border);min-width:0}
+.metric:first-child{border-left:none;padding-left:0}
+.metric b{display:block;font-size:21px;line-height:1.2;margin-bottom:4px;font-weight:620;font-variant-numeric:tabular-nums}
+.metric small{font-size:12px}
+.sectionTitle{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+.sectionTitle code{color:var(--accent);font-weight:bold}
+.caption{font-size:12px;color:var(--muted);margin-top:12px}
+.strip{padding:15px 0;border-bottom:1px solid var(--border)}
+.strip:last-child{border:0;padding-bottom:0}
+.striphead{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:9px;font-size:13px}
+.striphead strong{font-weight:580}
+.steps{gap:3px;justify-content:flex-start;min-width:0}
+.steps+.steps{margin-top:10px}
+.n{--paint:color-mix(in srgb,var(--t) 5%,var(--panel));flex:1 1 145px;max-width:227px;min-width:0;align-self:stretch;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;text-align:left;
+ padding:10px 11px;border-radius:9px;border:1px solid color-mix(in srgb,var(--t) 31%,var(--border));background:var(--paint);position:relative}
+.n b{line-height:1.42;font-size:13px;font-weight:580;max-width:100%;word-break:break-word}
+.n .type{font-size:11.5px;color:var(--t);display:flex;align-items:center;gap:5px;line-height:1.4}
+.type:before{content:'';width:6px;height:6px;border-radius:2px;background:currentColor;flex-shrink:0}
+.n code{font-size:11.5px}
+.n:hover{border-color:var(--t);color:var(--ink)}
+.n.main{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+.n.main code,.n.main .type{color:inherit}
+.n.none{--t:var(--gap);background:transparent;border:1px dashed color-mix(in srgb,var(--gap) 55%,var(--border))}
+.n.none b{color:var(--muted);font-weight:450}
+.L1{--t:var(--blue)}.L2,.L4{--t:var(--accent)}.L5,.L7{--t:var(--warn)}.L6{--t:var(--cloud)}.L3,.G,.O{--t:var(--map)}
+.rel{flex:0 1 78px;min-width:51px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:6px;line-height:1.25;font-size:11.5px;color:var(--color)}
+.rel:hover{color:var(--color);text-decoration:underline}
+.rel code{color:inherit;font-size:11.5px;white-space:nowrap}
+.line{height:0;position:relative;border-top:2px var(--ls) var(--color);margin:0 4px}
+.line:after{content:'';position:absolute;right:1px;top:-5px;width:6px;height:6px;border-top:2px solid var(--color);border-right:2px solid var(--color);transform:rotate(45deg)}
+.map .line{border-top-width:3px}
+.line.rev{transform:rotate(180deg)}
+.hint{padding:10px 13px;background:var(--soft);border-radius:7px;font-size:12.5px;line-height:1.8;color:var(--muted);margin-top:12px}
+.hint strong{color:var(--ink)}
+details{margin-top:12px;border-top:1px solid var(--border);padding-top:10px}
+summary{color:var(--accent);cursor:pointer;font-size:13px;font-weight:550;line-height:2}
+details[open] summary{margin-bottom:8px}
+.ghost{padding:15px;background:var(--soft);border-radius:8px;color:var(--muted);font-size:13px;margin-top:12px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.small{font-size:12px}
+#close,#back{padding:5px 9px}
+.tablebox{overflow:auto;max-height:68vh;margin-top:16px;border:1px solid var(--border);border-radius:9px;overscroll-behavior:contain}
+table{width:100%;border-collapse:separate;border-spacing:0;text-align:left;font-size:13px}
+td,th{padding:10px;border-bottom:1px solid var(--border)}
+td{min-width:82px;max-width:320px}
+th{position:sticky;top:0;background:var(--soft);color:var(--muted);z-index:1;white-space:nowrap;font-weight:560}
+td button{display:block;text-align:left}
+td code{display:block;font-size:11.5px}
+tr:hover td{background:var(--soft)}
+.text:hover{text-decoration:underline}
+dialog{color:inherit;max-height:88vh;padding:0;background:var(--panel);border:1px solid var(--border);border-radius:15px;width:min(800px,95%);max-width:95%;box-shadow:0 16px 70px #06193233;overscroll-behavior:contain}
+dialog::backdrop{background:#08192d66;backdrop-filter:blur(2px)}
+dialog .dh{padding:12px 18px;position:sticky;top:0;z-index:4;background:var(--panel);border-bottom:1px solid var(--border)}
+#body{padding:19px;min-width:0}
+#body h3{margin-bottom:8px}
+#body .tablebox{max-height:45vh}
+dl{display:grid;grid-template-columns:98px 1fr;gap:8px;margin:14px 0;font-size:13px}
+dt{color:var(--muted)}dd{margin:0}
+footer{font-size:12px;color:var(--muted);padding:18px 0 26px;line-height:1.75}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.toolbar input{width:275px}
+.toolbar select{max-width:100%}
+#mobile{display:none}
+@media(min-width:981px) and (max-width:1300px){
+ .work{grid-template-columns:241px minmax(0,1fr);gap:12px}
+ .panel{padding:15px}.n{padding:8px}.rel{min-width:43px;flex-basis:51px}
+ .steps.long .n{padding:7px}.steps.long .n b{font-size:12px}
+ .tabs{gap:14px}.metric{padding:0 8px}
+}
+@media(max-width:980px){
+ .work{display:block}aside{position:static;margin-bottom:14px}
+ #mobile{display:block}#options{display:none}
+ #filters{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;padding:12px;gap:7px}
+ #filters>.row{grid-column:1/-1}#mobile{grid-column:1/-1}
+ .tabs{order:3;min-height:42px;width:100%;gap:27px}
+ .bar{padding-top:13px;gap:5px}.page{width:95%}.n{padding:9px}
+ .rel{flex-basis:58px}.panel{padding:15px}
+}
+@media(max-width:740px){
+ .steps.long{flex-direction:column;align-items:stretch;gap:2px}
+ .long .n{max-width:none;flex:0 0 auto;padding:7px 10px;display:grid;grid-template-columns:minmax(75px,26%) minmax(0,1fr) minmax(63px,18%);gap:7px;min-height:54px}
+ .long .rel{flex:0 0 36px;display:grid;grid-template-columns:1fr 32px 1fr;align-items:center;gap:5px}
+ .long .rel span{text-align:right}.long .rel code{text-align:left}.long .line{transform:rotate(90deg)}.long .rev{transform:rotate(-90deg)}
+ .metrics{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}.metric:nth-child(4){padding-left:0;border:0}
+ .metric{padding:0 8px}.metric b{font-size:19px}
+ .bar small{display:none}.sname h2{font-size:19px}
+ #filters{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+ h1{font-size:17px}.page{width:94%}.tabs{gap:10px;justify-content:space-between}.tabs button{font-size:13px}
+ .row,.legend{gap:5px}.nav{gap:5px}.pill{padding:7px 9px}
+ .panel,#body{padding:13px}#root{margin-top:13px}
+ .steps.trio{flex-direction:column;align-items:stretch;gap:2px}
+ .trio .n{max-width:none;flex:0 0 auto;padding:8px;display:grid;grid-template-columns:26% minmax(0,1fr) 22%;gap:6px;min-height:53px}
+ .trio .rel{flex:0 0 36px;display:grid;grid-template-columns:1fr 32px 1fr;align-items:center;gap:5px}
+ .trio .rel span{text-align:right}.trio .rel code{text-align:left}.trio .line{transform:rotate(90deg)}.trio .rev{transform:rotate(-90deg)}
+ .n{padding:8px}.n .type{font-size:11px}.rel{flex-basis:48px}
+ .steps:not(.long,.trio) .n b{font-size:12px}
+ input,select{font-size:16px}
+ .toolbar input{width:100%}.mark{font-size:11px}
+}
+@media(pointer:coarse){button,select,input,summary,.trio .rel,.long .rel{min-height:44px}}
+@media print{header,aside,.nav,.toolbar,#theme,.btnrow{display:none}body{background:var(--panel)}.work{display:block}.page{width:100%}.steps,.strip,tr{break-inside:avoid}.tablebox{max-height:none;overflow:visible}*{print-color-adjust:exact}@page{size:A3 landscape;margin:10mm}}
+</style>
+</head>
+<body>
+<header><div class="bar page">
+<div class="brand"><svg width="37" height="37" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="2" width="8" height="6" rx="2"/><path d="M12 8v4M5 16v-4h14v4"/><rect x="2" y="16" width="6" height="6" rx="2"/><rect x="16" y="16" width="6" height="6" rx="2"/></svg><h1>CMDB 实例链路图</h1></div>
+<nav class="tabs" id="tabs" aria-label="实例图视图"></nav>
+<div class="row"><small id="stamp"></small><button id="theme" class="btn" aria-label="切换明暗主题">◐</button></div></div></header>
+<main class="page" id="root">
+ <section class="panel" id="landing">
+  <span class="tag">CMDB · 离线查看</span>
+  <h2 id="entryTitle">打开实例链路图</h2>
+  <p class="desc" id="entryMessage" role="status">此页面是图谱模板。请打开已生成的 cmdb-instance-atlas.html 查看真实实例。</p>
+  <div class="row">
+   <button class="btn" id="retry" hidden>重新检测</button>
+   <a class="btn primary" href="cmdb-atlas.html">查看模型关系图</a>
+   <a class="btn" href="README.md">生成说明</a>
+  </div>
+ </section>
+</main>
+<footer class="page" id="foot"></footer>
+<dialog id="dialog" aria-labelledby="dt"><div class="row spread dh"><div class="row"><button id="back" class="btn">返回</button><strong id="dt"></strong></div><button class="btn" id="close">关闭</button></div><div id="body"></div></dialog>
+<noscript>请启用浏览器 JavaScript 以查看离线图谱。</noscript>
+<script type="application/json" id="snapshot">null</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id),root=el('root'),modal=el('dialog');
+function showEntryError(){
+ el('entryTitle').textContent='实例快照无法读取';
+ el('entryMessage').textContent='文件内容不完整或格式不匹配。请使用完整的离线实例图，或按生成说明重新导出。';
+ el('landing').querySelector('.row').hidden=true;
+}
+function openLocalAtlas(){
+ // Only a top-level local template may look for a private report. Never request it over HTTP.
+ if(location.protocol!=='file:'||window!==window.top)return;
+ const frame=document.createElement('iframe');
+ const current=new URL('../../../local/backups/nexus-hilbert/cmdb-instance-atlas.html',location.href);
+ el('entryMessage').textContent='正在检查本地实例图…';
+ frame.hidden=true;
+ frame.setAttribute('sandbox','allow-scripts');
+ function ready(event){
+  if(event.source!==frame.contentWindow||event.data!=='cmdb-atlas-ready')return;
+  window.removeEventListener('message',ready);
+  location.replace(current.href);
+ }
+ window.addEventListener('message',ready);
+ frame.onload=()=>{
+  el('entryMessage').textContent='未能自动打开本地实例图。可手动打开已生成的 cmdb-instance-atlas.html，或按生成说明创建快照。';
+  el('retry').hidden=false;
+  el('retry').onclick=()=>location.reload();
+ };
+ frame.src=current.href;
+ document.body.append(frame);
+}
+function readSnapshot(){
+ try{
+  const data=JSON.parse(el('snapshot').textContent);
+  if(data===null){openLocalAtlas();return null}
+  if(data.nodes&&data.edges&&data.rules&&Array.isArray(data.refs)&&Array.isArray(data.candidates)
+     &&Number.isFinite(Date.parse(data.stamp.replace(' ','T')+'Z'))
+     &&Object.values(data.nodes).some(n=>n.m==='application_service'))return data;
+ }catch{ /* Leave the static recovery controls visible, without logging private data. */ }
+ showEntryError();
+ return null;
+}
+const D=readSnapshot(),N=D?.nodes||{},E=D?.edges||{},R=D?.rules||{};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uniq=a=>[...new Set(a)], each=(arr,f)=>arr.map(f).join('');
+const match=(q,...fields)=>q.toLowerCase().trim().split(/\s+/).every(w=>fields.join(' ').toLowerCase().includes(w));
+const stamp=D?new Date(Date.parse(D.stamp.replace(' ','T')+'Z')+8*3600000).toISOString().slice(0,19).replace('T',' '):'';
+const labels={good:'已建立',warn:'待确认',gap:'缺失',map:'身份映射'};
+const mark=(status,label=labels[status])=>`<span class="mark ${status}">${esc(label)}</span>`;
+const legend=each(Object.keys(labels),k=>mark(k));
+const verbs={HAS_BELONGING:'归属',CONTAINS:'包含',HAS_MEMBER:'成员',HAS_INSTANCE:'实例',HAS_LOCATION:'位置',DEPENDS_ON:'依赖',CALLS:'调用',RUNS_ON:'运行于',POWERED_BY:'供电源',DEPLOYED_TO:'部署到',CONNECTS_TO:'连接',COVERS:'覆盖',ROUTES_TO:'路由至',USES:'使用',RESOLVES_TO:'解析至',MONITORS:'监控',MEASURES:'度量',MANAGES:'管理',IDENTITY:'同源'};
+const mname=m=>({service:'旧业务服务',application:'业务应用',app_cluster:'旧应用集群',app_instance:'旧应用实例',server:'旧物理机',vserver:'旧虚拟机'}[m]||D.models[m]?.[0]||m);
+const idList=m=>Object.keys(N).filter(i=>N[i].m===m);
+const type=i=>({physical_server:'物理机',virtual_machine:'虚拟机',cloud_instance:'云主机'}[N[i].kind]||mname(N[i].m));
+const name=i=>N[i].n||type(i)+' #'+i;
+const link=i=>`<button class="text" data-ci="${i}">${esc(name(i))}</button><code>${esc(type(i))} · ${i}</code>`;
+const facts=o=>`<dl>${each(Object.entries(o).filter(([,v])=>v!==undefined&&v!==''),([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`)}</dl>`;
+const metrics=pairs=>`<div class="metrics">${each(pairs,([v,k])=>`<div class="metric"><b>${esc(v)}</b><small>${esc(k)}</small></div>`)}</div>`;
+const hint=s=>`<div class="hint">${s}</div>`;
+const table=(headers,rows)=>`<div class="tablebox"><table><thead><tr>${each(headers,h=>`<th>${h}</th>`)}</tr></thead><tbody>${rows||`<tr><td colspan="${headers.length}">暂无符合条件的记录</td></tr>`}</tbody></table></div>`;
+const H={...E},out={},inc={},byRule={},old={},mapped={},ids={},appIndex={};
+for(const [k,a,b,x] of D?.refs||[]){
+ H[k]={a,b,r:k[0],p:'IDENTITY',flags:[],src:k[0]==='M'?'service-layers':'legacy',x};
+ old[b]=a;mapped[a]=b;ids[a]=k;
+}
+for(const [k,e] of Object.entries(H)){
+ (out[e.a]??=[]).push(k);(inc[e.b]??=[]).push(k);(byRule[e.r]??=[]).push(k);
+}
+const edges=(i,r)=>i?(r.startsWith('-')?inc:out)[i]?.filter(k=>H[k].r===r.replace('-',''))||[]:[];
+const follow=(i,r)=>edges(i,r).map(k=>H[k][r.startsWith('-')?'a':'b']);
+const rels=r=>byRule[r]||[];
+const status=k=>!E[k]?'map':H[k].flags.length?'warn':'good';
+const services=idList('application_service');
+const state={tab:'service',part:0,q:'',env:'',flag:'',active:'',rule:'',kind:'',model:'',search:'',showCI:false};
+
+// An alternating list of CI IDs and links represents exactly one path. Never cross a gap.
+function walk(start,tokens,stop='gap'){
+ let paths=[[start]];
+ for(const token of tokens.split(' ')){
+  const rev=token.startsWith('-'),r=token.replace('-','');
+  paths=paths.flatMap(p=>{
+   const i=p.at(-1);
+   if(i.startsWith('@'))return [p];
+   const matches=edges(i,token);
+   if(!matches.length){
+    if(stop==='skip')return [];
+    if(stop==='keep'||!R[r])return [p];
+    if(N[i].m!==R[r][rev?2:0])throw Error('端点不符 '+r);
+    return [[...p,{r,rev},'@'+R[r][rev?0:2]]];
+   }
+   return matches.map(k=>[...p,{r,rev,k},H[k][rev?'a':'b']]);
+  });
+ }
+ return paths;
+}
+const flip=p=>p.slice().reverse().map((v,i)=>i%2?{...v,rev:!v.rev}:v);
+const hasGap=p=>p.some(v=>typeof v==='string'&&v.startsWith('@'));
+const ciOf=ps=>uniq(ps.flatMap(p=>p.filter(v=>typeof v==='string'&&!v.startsWith('@'))));
+const pathsTo=(i,r,stop='gap')=>walk(i,r,stop).map(flip);
+const collect=(ps,m)=>ciOf(ps).filter(i=>N[i].m===m);
+const via=(arr,token,stop)=>arr.flatMap(i=>walk(i,token,stop));
+const collection=ps=>uniq(ps.flatMap(p=>p.filter(v=>v.k).map(v=>v.k)));
+function trace(s){
+ const a=old[s], candidates=D.candidates.filter(v=>v[0]===s);
+ const upper=pathsTo(s,'-M -#105 -#86 -R002 -R001');
+ const bus=pathsTo(s,'-R005 -R003 -R002 -R001');
+ const bizMaps=via(collect(upper,'service'),'M','skip');
+ const standard=[...pathsTo(s,'-R004'),...walk(s,'R011 R012'),...walk(s,'R013')];
+ const legacy=a?walk(a,'#109 #110 M','keep').filter(p=>p.length>1):[];
+ const reps=uniq([...collect(standard,'service_instance'),...collect(legacy,'service_instance')]);
+ const oldInstances=collect(legacy,'app_instance');
+ const placements=[],legacyPlacement=[],detail=[];
+ for(const p of legacy){
+  const end=p.at(-1);
+  if(N[end].m!=='service_instance'){placements.push(p);continue}
+  const legs=['R043','R041 R042','R037 R038','R044 R087'].filter(x=>edges(end,x.split(' ')[0]).length);
+  if(!legs.length)placements.push([...p,{r:'R043',rev:false},'@host']);
+  for(const leg of legs)for(const tail of walk(end,leg)){
+   const full=[...p,...tail.slice(1)];
+   if(full.length>9){placements.push(p);placements.push(tail)}
+   else placements.push(full);
+  }
+ }
+ for(const i of oldInstances)for(const route of ['#116 X','#122 X','#118 R042']){
+  if(edges(i,route.split(' ')[0]).length)legacyPlacement.push(...walk(i,route,'keep'));
+ }
+ const formal=collect(standard,'service_instance').flatMap(i=>['R043','R041 R042','R037 R038','R044 R087'].filter(t=>edges(i,t.split(' ')[0]).length).flatMap(t=>walk(i,t)));
+ const hosts=collect([...placements,...formal],'host');
+ for(const h of hosts){
+  if(N[h].kind==='physical_server')detail.push(...walk(h,'-R052 -R051 -R050 -R049'));
+  if(N[h].kind==='virtual_machine')detail.push(...walk(h,'R045'),...walk(h,'R047'));
+  if(N[h].kind==='cloud_instance')detail.push(...walk(h,'R047'));
+ }
+ const physical=hosts.filter(i=>N[i].kind==='physical_server');
+ const power=via(physical,'R053 R054 R055 R057');
+ const racks=collect(detail,'dcim_rack');
+ const scopePower=via(racks,'#66 R054 R055 R057','keep').filter(p=>p.length>1);
+ const db=via(oldInstances,'#111 R063 R065').filter(p=>p[1].k);
+ const directDeps=['R058','R059','R060','R061','R076','R094','R095','R096','R166'].flatMap(r=>walk(s,r,'skip'));
+ for(const i of reps)directDeps.push(...walk(i,'R062','skip'));
+ const calls=[...pathsTo(s,'-R016'),...walk(s,'R016')];
+ const adjacency=collect(upper,'service').flatMap(i=>[...walk(i,'#143','skip'),...pathsTo(i,'-#143','skip')]);
+ const extra=['#124','#125','#126','#139','#140'].flatMap(r=>a?walk(a,r,'skip'):[]);
+ for(const i of collect(upper,'service'))extra.push(...pathsTo(i,'-#91','skip'));
+ for(const i of uniq([a,...collect(upper,'service'),...collect(upper,'product')]).filter(Boolean)){
+  for(const k of inc[i]||[]){
+   const e=E[k];if(e?.p==='MANAGES')extra.push([e.a,{r:e.r,k,rev:false},i]);
+  }
+ }
+ const all=[...upper,...bus,...bizMaps,...standard,...placements,...legacyPlacement,...formal,...detail,...power,...scopePower,...db,...directDeps,...calls,...adjacency,...extra];
+ const nodes=ciOf(all),edgeIds=collection(all);
+ const warn=edgeIds.filter(k=>status(k)==='warn');
+ const groups=a?follow(a,'#109'):[];
+ const domains=collect(upper,'biz'), business=collect(bus,'business_service');
+ const missing=uniq(all.flatMap(p=>p.filter(v=>v.r&&!v.k).map(v=>v.r)));
+ const clusters=collect(db,'db_cluster'), dbHosts=collect(db,'host');
+ const hits=candidates.filter(x=>!x[5].length).length;
+ const score=Number(domains.length>0)+Number(hosts.length>0)+Number(physical.length>0)+Number(clusters.length>0)+Number(business.length>0);
+ return {s,a,upper,bus,bizMaps,standard,legacy,placements,legacyPlacement,formal,detail,power,scopePower,db,directDeps,calls,adjacency,extra,nodes,edgeIds,warn,groups,domains,business,missing,clusters,dbHosts,hits,score,candidates,reps,hosts,physical,oldInstances};
+}
+const traces=services.map(trace).sort((a,b)=>b.score-a.score||a.s-b.s);
+const profiles=Object.fromEntries(traces.map(t=>[t.s,t]));
+for(const t of traces)for(const i of t.nodes)(appIndex[i]??=[]).push(t.s);
+state.active=traces[0]?.s;
+function card(i,active=''){
+ if(i.startsWith('@')){
+  const m=i.slice(1);
+  return `<div class="n none"><span class="type">${esc(mname(m))}</span><b>无可核验关系</b><code>端点未知</code></div>`;
+ }
+ const n=N[i],env=n.env?' · '+n.env:'';
+ return `<button class="n ${D.models[n.m][1]} ${i===active?'main':''}" data-ci="${i}" title="${esc(name(i)+' · '+n.m+' #'+i+' '+(n.note||''))}"><span class="type">${esc(type(i))}</span><b>${esc(name(i))}</b><code>${esc('#'+i+env)}${n.note?' ⚠':''}</code></button>`;
+}
+function arrow({r,k,rev}){
+ const st=k?status(k):'gap',p=k?H[k].p:R[r][1];
+ const reason=k?H[k].flags.join('、'):'无有效实例对';
+ const note=labels[st]+' · '+p+' · '+(k?'记录 '+k+' · ':'')+reason;
+ return `<button class="rel ${st}" ${k?'data-e="'+k+'"':'data-gap="'+r+'"'} aria-label="${esc(note)}" title="${esc(note)}"><span>${verbs[p]||p}</span><i class="line ${rev?'rev':''}"></i><code>${r==='M'||r==='X'?k:r}</code></button>`;
+}
+function diagram(p,active=state.active){
+ return `<div class="steps ${p.length>5?'long':p.length===5?'trio':''}">${each(p,(v,i)=>i%2?arrow(v):card(v,active))}</div>`;
+}
+function block(label,paths,note=''){
+ if(!paths.length)return '';
+ return `<div class="strip"><div class="striphead"><strong>${label}</strong><small>${note}</small></div>${each(paths,p=>diagram(p))}</div>`;
+}
+function fold(title,inner){return inner?`<details><summary>${title}</summary>${inner}</details>`:''}
+function section(no,title,sub,body){
+ return `<section class="panel"><div class="sectionTitle"><code>${no}</code><h3>${title}</h3></div><p class="desc">${sub}</p>${body}</section>`;
+}
+function gapBtn(r){return `<button class="btn small" data-gap="${r}">${r} · ${esc(verbs[R[r][1]]||R[r][1])}</button>`}
+function upstream(t){
+ return section('01','上游业务与产品','按旧台账逐跳追溯业务域。紫色双线只表示唯一键相符的身份映射，不能替代主归属或业务依赖。',
+  block('业务来源',t.upper,'旧服务依赖旧应用，再按分层记录定位应用服务')+
+  block('标准业务归属',t.bus,'R005 中来源为 inference 的记录待业务主责确认')+
+  block('应用归属',t.standard.filter(p=>p.some(v=>v.r==='R004')),'R004 需要应用登记依据')+
+  fold('旧服务与业务服务的同源映射 · '+t.bizMaps.length,block('同源身份',t.bizMaps))+
+  fold('责任、协议及应用附属记录 · '+t.extra.length,block('仅展示关联范围',t.extra,'人员与账号只显示 CI 编号'))+
+  hint('产品到旧服务使用 #86，产品到业务服务使用 R003。两者分别计数。业务依赖 R006 需要独立的操作级证据。'));
+}
+function candidateTable(t){
+ if(!t.candidates.length)return '';
+ return table(['旧集群','旧实例','服务实例','判定','待补证据或异常'],each(t.candidates,([s,a,g,i,si,why])=>
+ `<tr><td>${link(g)}</td><td>${link(i)}</td><td>${link(si)}</td><td>${mark('warn',why.length?'有异常':'一致候选')}</td><td>${esc(why.join('、')||'缺发布单元、站点与成员清单')}</td></tr>`));
+}
+function runtime(t){
+ const memberships=t.standard.filter(p=>p.some(v=>v.r==='R011'||v.r==='R013'));
+ const main=block('标准部署与实例归属',memberships,'R011 → R012 为部署组路径，R013 为直连或派生视图');
+ return section('02','部署成员与宿主','直接放置、容器放置和历史成员分别展示。候选路径不能证明当前发布版本或副本归属。',
+ main+block('已登记成员的运行载体',t.formal)+
+ (!follow(t.s,'R011').length?hint('未找到部署组关系 R011，无法沿 R012 核实该服务的成员。未把旧应用集群转换为部署组。'):'')+
+ (t.placements.length?block('旧成员与当前放置记录 '+mark('warn','归属待确认'),t.placements,'按旧实例唯一键和有效外部身份核对'):'<div class="ghost">旧台账中无可展开的应用集群成员路径，未按名称、地址或同机关系自动匹配。</div>')+
+ candidateTable(t)+
+ fold('旧放置与统一主机身份 · '+t.legacyPlacement.length,block('旧主机与统一主机按已登记身份核对',t.legacyPlacement,'同一宿主不重复计数')))+
+ section('03','基础设施与管理范围','物理主机沿位置关系反查机柜、机房、数据中心和区域。箭头保留原始存储方向。虚机的物理放置和所属平台分开核实。',
+ block('宿主与位置',t.detail)+block('设备供电',t.power)+
+ fold('机柜供电范围 · '+t.scopePower.length,block('机柜级记录',t.scopePower,'不能推断具体设备的供电端口'))+
+ (t.hosts.length?'':hint('缺少可从当前服务追溯的统一主机。不能用未关联的虚机、云主机或平台补齐。')));
+}
+function dependency(t){
+ return section('04','数据与中间件依赖','旧实例对数据库集群的依赖保留原方向。展开集群成员只说明资源范围，实际读写目标需要连接、路由或 Trace 证据。',
+ block('应用服务或服务实例的直接依赖',t.directDeps)+
+ block('旧应用实例 → 数据库集群 → 数据库实例 → 主机',t.db,'按成员展开，共 '+t.db.length+' 条结构路径')+
+ (!t.db.length&&!t.directDeps.length?hint('未见可追溯的数据依赖。缺少记录不能证明该服务不使用数据库、缓存或消息队列。'):'')+
+ block('数据库宿主的机位',via(t.dbHosts.filter(h=>N[h].kind==='physical_server'),'-R052 -R051 -R050 -R049'))+
+ fold('数据库虚机的物理放置',block('虚机到宿主',via(t.dbHosts.filter(h=>N[h].kind==='virtual_machine'),'R045'))));
+}
+function calls(t){
+ const inbound=t.calls.filter(p=>p.at(-1)===t.s),outbound=t.calls.filter(p=>p[0]===t.s);
+ const path=inbound.length===1&&outbound.length===1?[[...inbound[0],...outbound[0].slice(1)]]:t.calls;
+ const entry=[...via(follow(t.s,'R011'),'-R023','skip'),...via(t.reps,'-R024','skip')].map(flip);
+ const projections=['R006','R010','R017','R018','R145','R122','R126'];
+ return section('05','调用方、被调方与入口','实际服务调用必须有双端身份、调用方向与时间窗口。无 CALLS 记录表示当前数据不足。',
+ block('调用方 → 当前服务 → 被调方',path)+
+ block('旧服务连接 '+mark('warn'),t.adjacency,'CONNECTS_TO 不等价于调用')+
+ block('入口到后端',entry)+(!entry.length?hint('当前未见入口到部署组或服务实例的记录。按需核对 R023 路由配置与 R024 接流后端。'):'')+
+ hint('需单独核验的投影包括业务依赖、入口、服务依赖、组级与实例级调用、监控和 SLO。本快照没有导入外部 Trace 或路由投影。')+
+ `<div class="btnrow">${each(projections,gapBtn)}</div>`);
+}
+const parts=['全部链路','上游业务','部署与宿主','数据依赖','调用与入口','证据明细','逐条追溯'];
+function joined(t){
+ const rows=[];
+ for(const up of t.upper){
+  if(!t.a||up.at(-3)!==t.a)continue;
+  for(const base of t.legacy){
+   if(base[0]!==t.a)continue;
+   const si=base.at(-1);
+   if(N[si].m!=='service_instance')continue;
+   const paths=via([si],'R043','skip').concat(via([si],'R041 R042','skip'),via([si],'R037 R038','skip'),via([si],'R044 R087','skip'));
+   const branches=t.db.filter(p=>p[0]===base.at(-3));
+   if(!paths.length)paths.push([si]);
+   for(const placement of paths){
+    const h=placement.at(-1);
+    const physical=N[h].kind==='physical_server';
+    const ends=physical?walk(h,'-R052 -R051 -R050 -R049'):N[h].kind==='virtual_machine'?walk(h,'R045'):[[h]];
+    for(const end of ends)rows.push({up,base,placement,end,branches});
+   }
+  }
+ }
+ return rows;
+}
+function routeBody(t,v){
+ const hasHost=v.placement.length>1;
+ return block('1　业务来源',[v.up],'最后一跳为旧应用到所选应用服务的身份映射')+
+ block('2　从同一个旧应用继续 '+mark('warn','部署归属待确认'),[v.base],'沿旧集群成员关系核对服务实例')+
+ (hasHost?block('3　运行载体',[v.placement]):hint('没有可核验的宿主路径，追溯到此为止。'))+
+ (v.end.length>1?block('4　基础设施',[v.end],'机位按实际方向反查'):'' )+
+ block('同一旧实例的数据依赖',v.branches,'未将集群成员认作实际被访问节点')+
+ block('应用服务调用',t.calls);
+}
+function journey(t){
+ const rows=joined(t);
+ const body=rows.length?`<div class="toolbar"><select id="route" aria-label="切换上下游路径">${each(rows,(v,n)=>{
+  const domain=collect([v.up],'biz')[0],h=v.placement.at(-1);
+  return option(n,(n+1)+' / '+rows.length+'　'+(domain?name(domain):'业务域待核')+' · 旧组 #'+v.base[2]+' · 实例 #'+v.base.at(-1)+' · '+(v.placement.length>1?type(h)+' #'+h:'宿主未知'),0);
+ })}</select></div><div id="routeBody">${routeBody(t,rows[0])}</div>`:
+ hint('缺少完整的旧归属路径，保留已知上游与标准部署断点。')+block('可追溯上游',t.upper)+block('标准模型',t.standard);
+ return section('07','逐条追溯','每次查看同一条旧台账路径和对应放置记录。节点按 CI 编号衔接，各行的记录可分别核验，不代表已确认的生产链路。',body);
+}
+const modes=['全部状态','可追溯业务域','无业务域路径','有宿主线索','缺宿主线索','有旧数据依赖','候选含异常','无旧成员路径','有容器线索','有物理机线索','有一致候选'];
+const appBtn=s=>`<button class="text" data-app="${s}">${esc(name(s))}</button><code>#${s} · ${esc(N[s].env)}</code>`;
+function evidenceTable(keys){
+ return table(['记录','源实例','关系 →','目标实例','状态','来源或待核原因'],each(keys,k=>{
+  const e=H[k];
+  return `<tr><td><button class="text" data-e="${k}">${k}</button><code>${esc(e.r||'规则待核')}</code></td><td>${link(e.a)}</td><td><button data-e="${k}">${verbs[e.p]||esc(e.p)} →</button><code>${esc(e.p)}</code></td><td>${link(e.b)}</td><td>${mark(status(k))}</td><td>${esc(e.flags.join('、')||e.src||'来源未注明')}</td></tr>`;
+ }));
+}
+function evidence(t){
+ return section('06','证据明细','记录按编号去重，M 为服务分层映射，X 为旧资源外部身份。仅统计当前图中展示的路径。点击实例可查全部已收录邻接关系。',
+ `<div class="btnrow">${each(t.missing,gapBtn)}</div>`+evidenceTable(t.edgeIds));
+}
+function renderService(){
+ const t=profiles[state.active];
+ if(!t){el('detail').innerHTML='<div class="panel">没有匹配的应用服务，请更换关键词或筛选条件。</div>';return}
+ const direct=t.calls.filter(p=>!hasGap(p)).length;
+ const sub=`${t.groups.length} 个旧应用集群 · ${t.candidates.length} 条旧成员路径，${t.hits} 条一致候选、${t.candidates.length-t.hits} 条有异常。身份映射和旧成员均不作为正式部署依据。`;
+ const content=[upstream,runtime,dependency,calls,evidence,journey];
+ el('detail').innerHTML=`<section class="panel"><div class="row spread"><div class="sname"><h2>${esc(name(t.s))}</h2><span class="tag">${esc(N[t.s].env)}</span><button class="text" data-ci="${t.s}">CI #${t.s}</button></div>
+ <div class="legend">${legend}</div></div><p class="desc">${sub}</p>
+ ${metrics([[t.domains.length,'可追溯业务域'],[follow(t.s,'R011').length,'已登记部署组'],[t.reps.length,'关联实例线索'],[t.hosts.length,'统一主机线索'],[direct,'服务调用记录']])}
+ <div class="nav">${each(parts,(p,i)=>`<button class="pill" data-part="${i}" aria-pressed="${state.part===i}">${p}</button>`)}</div></section>
+ ${state.part?content[state.part-1](t):each(content.slice(0,4),fn=>fn(t))}`;
+ if(el('route'))el('route').onchange=e=>{el('routeBody').innerHTML=routeBody(t,joined(t)[+e.target.value])};
+}
+function matches(t,flag=state.flag,env=state.env,q=state.q){
+ const check=[true,t.domains.length,!t.domains.length,t.hosts.length,!t.hosts.length,t.db.length,t.hits<t.candidates.length,!t.candidates.length,collect(t.placements,'container').length||collect(t.legacyPlacement,'container').length,t.physical.length,t.hits];
+ return check[+flag]&&(!env||N[t.s].env===env)&&(!q||t.nodes.some(i=>match(q,name(i),N[i].alias,'#'+i)));
+}
+function refreshList(){
+ const list=traces.filter(t=>matches(t));
+ if(!list.some(t=>t.s===state.active))state.active=list[0]?.s||'';
+ el('counter').textContent=list.length+' / '+services.length;
+ el('options').innerHTML=each(list,t=>`<button data-pick="${t.s}" class="pick" aria-current="${state.active===t.s}"><b>${esc(name(t.s))}</b><small><span>${esc(N[t.s].env)} · #${t.s}</span><span>${t.domains.length} 域 · ${t.reps.length} 实例线索</span></small></button>`);
+ el('mobile').innerHTML=each(list,t=>`<option value="${t.s}" ${t.s===state.active?'selected':''}>${esc(name(t.s))} · #${t.s}</option>`);
+ const selected=el('options').querySelector('[aria-current=true]');
+ if(selected)el('options').scrollTop=selected.offsetTop-el('options').offsetTop;
+ renderService();
+}
+const option=(v,title,selected)=>`<option value="${esc(v)}" ${v===selected?'selected':''}>${esc(title)}</option>`;
+function servicePage(){
+ root.innerHTML=`<div class="work"><aside><div id="filters"><div class="row spread"><h3>应用服务</h3><small id="counter" aria-live="polite"></small><button class="text small" id="clear">重置</button></div>
+ <input id="search" type="search" aria-label="按服务、业务域、相关实例名或 CI 编号查找" placeholder="服务、业务域、宿主或 CI 编号" value="${esc(state.q)}">
+ <div class="two"><select id="env" aria-label="应用服务环境"><option value="">全部环境</option>${each(uniq(services.map(i=>N[i].env).filter(Boolean)),v=>option(v,v,state.env))}</select>
+ <select id="flag" aria-label="链路条件">${each(modes,(v,i)=>option(String(i),v,state.flag))}</select></div>
+ <select id="mobile" aria-label="选择应用服务"></select></div><div id="options"></div></aside><div id="detail"></div></div>`;
+ el('search').oninput=e=>{state.q=e.target.value;refreshList()};
+ for(const key of ['env','flag'])el(key).onchange=e=>{state[key]=e.target.value;refreshList()};
+ el('clear').onclick=()=>{state.env=state.flag=state.q='';servicePage()};
+ el('mobile').onchange=e=>pick(e.target.value);
+ refreshList();
+}
+function pick(i){
+ state.active=i;
+ el('mobile').value=i;
+ for(const b of el('options').children)b.setAttribute('aria-current',String(b.dataset.pick===i));
+ renderService();window.scrollTo(0,0);
+}
+function countPath(start,tokens){
+ const models=[start],parts=tokens.split(' ');
+ for(const r of parts){
+  const info=R[r.replace('-','')],rev=r.startsWith('-');
+  if(info[rev?2:0]!==models.at(-1))throw Error('全局方向错误 '+r);
+  models.push(info[rev?0:2]);
+ }
+ return `<div class="steps ${models.length>3?'long':models.length===3?'trio':''}">${each(models,(m,i)=>{
+  const [title,layer]=D.models[m],number=D.counts[m]||0;
+  const node=`<button class="n ${layer}" data-model="${m}"><span class="type">${layer} · ${esc(mname(m))}</span><b>${number} 个实例</b><code>${m}</code></button>`;
+  if(!i)return node;
+  const key=parts[i-1].replace('-',''),keys=rels(key),w=keys.filter(k=>status(k)==='warn').length,st=keys.length?w?'warn':'good':'gap';
+  return `<button class="rel ${st}" data-rule="${key}" title="${key} · ${keys.length} 条，${w} 条待确认"><span>${verbs[R[key][1]]}</span><i class="line ${parts[i-1].startsWith('-')?'rev':''}"></i><code>${keys.length} 条</code>${w?'待核 '+w:''}</button>`+node;
+ })}</div>`;
+}
+const overview=[
+ ['业务域与应用','biz','R001 R002 R003 R005'],
+ ['旧业务台账','biz','R001 R002 #86 #105'],
+ ['标准部署','application_service','R011 R012 R043'],
+ ['直接实例视图','application_service','R013 R041 R042'],
+ ['旧部署与数据库','application','#109 #110 #111 R063 R065'],
+ ['服务调用','application_service','R016'],
+ ['访问入口','domain','R019 R020 R023 R012'],
+ ['Kubernetes','deployment_group','R033 R034 R037 R038'],
+ ['编排范围','k8s_node','R036'],
+ ['虚拟化与物理放置','host','R045 -R052 -R051 -R050'],
+ ['平台与集群','host','R046 R048'],
+ ['云与管理域','host','R047 R101'],
+ ['供电链路','host','R053 R054 R055 R057']
+];
+function globalView(){
+ const total=Object.values(D.counts).reduce((a,b)=>a+b,0), es=Object.keys(E), pending=es.filter(k=>status(k)==='warn').length;
+ const summary=fn=>traces.filter(fn).length;
+ const placed=idList('service_instance').filter(i=>edges(i,'R043').length||walk(i,'R041 R042','skip').length).length;
+ const suppressed=D.statuses.find(([m,state])=>m==='k8s_cluster'&&state==='suppressed')?.[2]||0;
+ root.innerHTML=`<section class="panel"><div class="row spread"><h2>全局链路覆盖</h2><div class="legend">${legend}</div></div>
+ <p class="desc">${total} 个有效 CI · ${D.total} 条有效关系，其中 ${es.length-pending} 条已建立、${pending} 条待确认。服务分层与外部身份映射单列。人员、账号、地址等只显示模型和 CI 编号。</p>
+ ${metrics([[services.length,'应用服务'],[summary(t=>t.domains.length),'经旧链可追溯业务域'],[summary(t=>t.hosts.length),'经旧链有宿主线索'],[placed+'/'+idList('service_instance').length,'可直达或经容器到主机'],[rels('R016').length,'服务间调用记录']])}
+ <p class="desc">以下是按模型聚合的实际实例数与边数。相邻两段可能涉及不同 CI，不能相乘或拼成端到端路径。点击节点查看清单，点击箭头查看记录与缺口。橙色表示该段包含待确认记录。</p>
+ ${each(overview,([label,start,tokens])=>`<div class="strip"><div class="striphead"><strong>${label}</strong><small>${tokens.replaceAll('-','').replaceAll(' ',' · ')}</small></div>${countPath(start,tokens)}</div>`)}
+ ${hint('Manager 的 K8s 集群身份有 '+suppressed+' 条处于 suppressed 状态。集群与节点采用当前有效记录，节点不能按名称推断其底层主机。虚机、物理机、云主机均属于 host，平台所属与物理宿主是不同关系。')}</section>
+ <section class="panel"><h3>全部实例关系分布</h3><p class="desc">按实际源模型、谓词与目标模型分组。无匹配规则的历史关系单列待核。</p>
+ ${table(['源模型','谓词','目标模型','记录数','查看明细'],each(D.aggregate,([a,p,b,n])=>{
+  const k=Object.keys(R).find(k=>R[k][0]===a&&R[k][1]===p&&R[k][2]===b);
+  return `<tr><td>${esc(mname(a))}</td><td>${esc(p)}</td><td>${esc(mname(b))}</td><td>${n}</td><td><button class="text" data-rule="${k||'unmatched'}">${k||'规则冲突'}</button></td></tr>`;
+ }))}</section>`;
+}
+function issues(){
+ const cnt=f=>traces.filter(f).length, si=idList('service_instance'), linked=uniq(traces.flatMap(t=>t.reps));
+ const uncovered=si.filter(i=>!linked.includes(i));
+ const orphan=si.filter(i=>!edges(i,'R043').length&&!walk(i,'R041 R042','skip').length);
+ const clear=D.candidates.filter(c=>!c[5].length);
+ root.innerHTML=`<section class="panel"><h2>按服务核查断点</h2>
+ <p class="desc">候选条件包括分层唯一键、旧组归属、旧实例与宿主环境、一致的状态和唯一直接主机。存在容器路径时单独核实。未将候选写入 CMDB。</p>
+ ${metrics([[cnt(t=>!t.domains.length),'缺业务域路径的服务'],[cnt(t=>!t.candidates.length),'无旧成员路径的服务'],[clear.length,'一致候选路径'],[D.candidates.length-clear.length,'有异常的候选路径'],[orphan.length,'无主机路径的服务实例']])}
+ <div class="toolbar"><input type="search" id="reviewQ" aria-label="搜索应用服务" placeholder="搜索应用服务或 CI 编号"><select id="reviewF" aria-label="问题筛选">${each(modes,(m,i)=>option(String(i),m,'0'))}</select><small id="reviewN"></small></div>
+ <div id="reviewRows"></div></section><section class="panel"><h3>无法归入服务的实例与独立缺口</h3>
+ <p class="desc">无成员归属和无主机路径是两个独立问题，清单可能重叠。点击实例继续查看关联。</p>
+ ${each([['无完整应用归属',uncovered],['缺直接或容器宿主',orphan],['无旧应用父项的集群',idList('app_cluster').filter(i=>!edges(i,'-#109').length)]],([label,ids])=>fold(label+' · '+ids.length,ciTable(ids)))}</section>`;
+ const refresh=()=>{
+  const q=el('reviewQ').value,f=el('reviewF').value;
+  const filtered=traces.filter(t=>match(q,name(t.s),'#'+t.s)&&matches(t,f,'',''));
+  el('reviewN').textContent=filtered.length+' 个应用服务';
+  el('reviewRows').innerHTML=table(['应用服务','业务域','R005 归属','旧组','候选 / 有异常','宿主线索','调用记录','未见记录的关系'],each(filtered,t=>`<tr><td>${appBtn(t.s)}</td><td>${t.domains.length}</td><td>${t.business.length?mark(status(edges(t.s,'-R005')[0])):mark('gap')}</td><td>${t.groups.length}</td><td>${t.candidates.length} / ${t.candidates.length-t.hits}</td><td>${t.hosts.length}</td><td>${t.calls.filter(p=>!hasGap(p)).length}</td><td>${t.missing.join(' · ')}</td></tr>`));
+ };
+ el('reviewQ').oninput=el('reviewF').onchange=refresh;refresh();
+}
+function ciTable(list){
+ return table(['实例','模型编码','环境','收录入向 / 出向','状态提示'],each(list,i=>`<tr><td>${link(i)}</td><td>${N[i].m}</td><td>${esc(N[i].env||'未记录')}</td><td>${inc[i]?.length||0} / ${out[i]?.length||0}</td><td>${esc(N[i].note||'—')}</td></tr>`));
+}
+function ledger(){
+ const models=Object.keys(D.models).filter(m=>idList(m).length||m===state.model);
+ const rs=Object.keys(R).filter(k=>rels(k).length||k===state.rule);
+ root.innerHTML=`<div class="panel"><div class="row spread"><h2>实例与证据台账</h2><div class="legend">${legend}</div></div>
+ <p class="desc">按实例名称、CI 编号、模型编码、关系编号或谓词搜索。缺失项没有真实边记录，详见全局链路或服务断点。</p>
+ <div class="toolbar"><select id="viewMode" aria-label="台账视图">${option('edge','关系明细',state.showCI?'':'edge')}${option('ci','实例清单',state.showCI?'ci':'')}</select>
+ <input id="term" type="search" value="${esc(state.search)}" placeholder="实例名称、编号或模型" aria-label="搜索台账">
+ ${state.showCI?`<select id="modelSel" aria-label="按模型筛选"><option value="">全部模型</option>${each(models,m=>option(m,mname(m)+' · '+m,state.model))}</select>`:`<select id="ruleSel" aria-label="按关系筛选"><option value="">全部关系</option>${each(rs,k=>option(k,k+' · '+mname(R[k][0])+' → '+mname(R[k][2]),state.rule))}</select><select id="kindSel" aria-label="按状态筛选"><option value="">全部状态</option>${each(['good','warn','map'],k=>option(k,labels[k],state.kind))}</select>`}
+ <button class="btn" id="reset">重置</button><small id="found"></small></div><div id="records"></div></div>`;
+ const show=()=>{
+  const q=state.search;
+  const ids=state.showCI?Object.keys(N).filter(i=>(!state.model||N[i].m===state.model)&&match(q,i,'#'+i,N[i].m,type(i),name(i),N[i].env)):
+  Object.keys(H).filter(k=>{
+   const e=H[k];
+   return (!state.rule||(e.r||'unmatched')===state.rule)&&(!state.kind||state.kind===status(k))&&match(q,k,e.r,e.src,e.p,verbs[e.p],name(e.a),name(e.b),N[e.a].m,N[e.b].m,type(e.a),type(e.b),'#'+e.a,'#'+e.b,...e.flags);
+  });
+  el('found').textContent=ids.length+' 条记录';
+  el('records').innerHTML=state.showCI?ciTable(ids):evidenceTable(ids);
+ };
+ if(!state.showCI&&rels('').length)el('ruleSel').insertAdjacentHTML('beforeend',option('unmatched','历史规则冲突',state.rule));
+ el('viewMode').onchange=e=>openLedger('',e.target.value==='ci');
+ el('term').oninput=e=>{state.search=e.target.value;show()};
+ for(const k of ['kind','rule','model'])if(el(k+'Sel'))el(k+'Sel').onchange=e=>{state[k]=e.target.value;show()};
+ el('reset').onclick=()=>openLedger('',state.showCI);
+ show();
+}
+function openLedger(key,ci=false){
+ Object.assign(state,{showCI:ci,model:ci?key:'',rule:ci?'':key,kind:'',search:''});go('ledger');
+}
+const stack=[];
+function inspect(what,id){
+ if(!modal.open)stack.length=0;
+ if(stack.at(-1)?.join('/')!==what+'/'+id)stack.push([what,id]);
+ let html='';
+ if(what==='ci'){
+  const n=N[id],near=uniq([...(inc[id]||[]),...(out[id]||[])]),apps=appIndex[id]||[];
+  el('dt').textContent='实例详情 · CI #'+id;
+  html=`<h3>${esc(name(id))}</h3>${facts({'模型':type(id)+' · '+n.m,'层级':D.models[n.m][1],'环境':n.env||'未登记','主机类型':n.kind,'状态提示':n.note,'别名':n.alias})}
+  <h4>应用服务视图引用 · ${apps.length}</h4>
+  <div class="btnrow">${each(apps,i=>`<button class="btn" data-app="${i}">${esc(name(i))} · #${i}</button>`)||'<small>当前实例未出现在已追溯的应用路径中。</small>'}</div>
+  <p class="desc">可按同一 CI 查看相关服务。共享资源和候选成员不证明互相调用。</p>
+  <h4 style="margin-top:14px">已收录的相邻记录 · ${near.length}</h4>${evidenceTable(near)}`;
+ }else if(what==='e'){
+  const e=H[id],rule=R[e.r],st=status(id);
+  el('dt').textContent=(st==='map'?'身份记录 ':'实例关系 #')+id;
+  html=`<div class="row spread">${mark(st)}<code>${esc(e.p)}</code></div>
+  <div class="strip">${diagram([e.a,{r:e.r,k:id},e.b],'')}</div>
+  ${facts({'设计或存量编号':rule?e.r:undefined,'数据库规则':rule?.[6]?'#'+rule[6]:undefined,'记录来源':e.src||'未记录','外部身份 ID':e.x,
+  '观测时间':st==='map'?undefined:e.seen?e.seen+' UTC':'未记录','生效时间':e.start,'截止时间':e.end,
+  '需核实':e.flags.join('、'),'证据要求':rule?.[4],'判断依据':rule?.[5]})}
+  ${hint(st==='map'?'已核对唯一键和身份记录。映射不构成部署、运行、归属或调用关系。':'已建立表示快照存在有效关系且未命中本图的复核条件。历史记录与迁移时间不足以证明当前运行或实际流量。')}`;
+ }else{
+  const r=R[id];
+  el('dt').textContent='证据要求 · '+id;
+  html=`<h3>${esc(mname(r[0]))} → ${esc(mname(r[2]))}</h3>
+  ${facts({'谓词':r[1],'通道':r[3],'证据来源':r[4],'核验条件':r[5],'存量规则':r[6]?'#'+r[6]:undefined,'全图记录':r[3]==='投影'?'未接入外部投影':String(rels(id).length)})}
+  ${hint('缺失仅表示该段没有可核验的实例关系。应结合部署形态确认是否适用，不能判定对应资源不存在，也不能补造端点。')}`;
+ }
+ el('body').innerHTML=html;
+ el('back').hidden=stack.length<2;
+ if(!modal.open)modal.showModal();
+ modal.scrollTop=0;el('close').focus({preventScroll:true});
+}
+function go(tab){
+ if(modal.open)modal.close();
+ state.tab=tab;
+ el('tabs').innerHTML=each(Object.entries({service:'应用链路',global:'全局链路',issues:'断点清单',ledger:'证据台账'}),([k,v])=>`<button data-tab="${k}" aria-current="${k===tab}">${v}</button>`);
+ ({service:servicePage,global:globalView,issues,ledger})[tab]();
+ window.scrollTo(0,0);
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');
+ if(!b)return;
+ const {tab,ci,e:id,gap,app,pick:i,part,model,rule}=b.dataset;
+ if(tab)go(tab);
+ else if(ci)inspect('ci',ci);
+ else if(id)inspect('e',id);
+ else if(gap)inspect('gap',gap);
+ else if(app){Object.assign(state,{active:app,q:'',env:'',flag:'',part:0});go('service')}
+ else if(i)pick(i);
+ else if(part!=null){state.part=+part;renderService();window.scrollTo(0,0)}
+ else if(model)openLedger(model,true);
+ else if(rule)rule==='unmatched'||rels(rule).length?openLedger(rule):inspect('gap',rule);
+});
+function theme(on){document.documentElement.toggleAttribute('dark',on);el('theme').textContent=on?'☼':'◐'}
+el('theme').onclick=()=>theme(!document.documentElement.hasAttribute('dark'));
+theme(matchMedia('(prefers-color-scheme:dark)').matches);
+el('back').onclick=()=>{stack.pop();inspect(...stack.at(-1))};
+el('close').onclick=()=>modal.close();
+modal.onclick=e=>{const r=modal.getBoundingClientRect();if(e.target===modal&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))modal.close()};
+if(D){
+ el('stamp').textContent='离线快照 · '+stamp.slice(0,16)+' UTC+8';
+ el('foot').textContent='Nexus Hilbert · 内部数据，仅限授权查看　｜　default 租户 · '+stamp+' UTC+8　｜　已建立指有效记录，不代表实时可用。缺失需结合部署形态确认适用性。';
+ go('service');
+ if(location.protocol==='file:'&&window.parent!==window)window.parent.postMessage('cmdb-atlas-ready','*');
+}
+</script>
+</body>
+</html>
