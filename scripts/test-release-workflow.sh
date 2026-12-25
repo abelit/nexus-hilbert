@@ -146,6 +146,11 @@ grep -Eq '^RELEASE_IMAGE_DIGEST_DIR \?= dist/release-digests$' "$makefile" \
     || { echo "Makefile manager digest directory does not match the workflow artifacts" >&2; exit 1; }
 grep -Fq 'FROM --platform=$BUILDPLATFORM node:20-alpine AS builder' "$repo_root/deploy/Dockerfile.web" \
     || { echo "Web builder still runs once per emulated target architecture" >&2; exit 1; }
+# Vite copies public/ files with their source mode, so a build context checked
+# out under a restrictive umask (e.g. 077) ships 0600 assets that nginx's
+# worker user cannot read and rejects with 403.
+grep -Fq 'RUN chmod -R a+rX /usr/share/nginx/html' "$repo_root/deploy/Dockerfile.web" \
+    || { echo "Web image does not normalize static asset permissions for nginx" >&2; exit 1; }
 [[ $(grep -Fc 'FROM --platform=$BUILDPLATFORM' "$repo_root/deploy/Dockerfile.nexus-hilbert-edge") -eq 5 ]] \
     || { echo "Edge build/download stages are not all pinned to the native build platform" >&2; exit 1; }
 

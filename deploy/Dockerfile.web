@@ -42,6 +42,10 @@ FROM nginx:1.27-alpine
 # Built SPA assets shipped inside the image so it can serve standalone if
 # operators forget the bind-mount (ADR-008).
 COPY --from=builder /app/dist/ /usr/share/nginx/html/
+# Vite preserves the source mode of files copied from public/. A build context
+# checked out under a restrictive umask (077) would ship those assets as 0600,
+# making nginx's unprivileged worker return 403 for them.
+RUN chmod -R a+rX /usr/share/nginx/html
 
 # Default fallback config — overridden by docker-compose bind-mount in
 # production. Lets the image run as a smoke test image without extra files.

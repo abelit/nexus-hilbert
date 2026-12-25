@@ -73,7 +73,7 @@ grep -Fq 'host: "nxhilbert.aiops.cgzair.com"' "$manifests_dir/web.yaml"
 ! grep -Eq 'kind: Secret|helm\.sh/chart' "$manifests_dir"/*.yaml
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:c556b366-charttls"' "$manifests_dir/manager.yaml"
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:2432a50c-mqdr-a982c03390"' "$manifests_dir/cmdb.yaml"
-grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:2432a50c-mqdr-befb6216c2"' "$manifests_dir/web.yaml"
+grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:2432a50c-mqdr-06f0e67fa7"' "$manifests_dir/web.yaml"
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/kkfileview:5.1.0"' "$manifests_dir/kkfileview.yaml"
 grep -Fq 'host: "nxpreview.aiops.cgzair.com"' "$manifests_dir/kkfileview.yaml"
 grep -Fq 'name: nexus-hilbert-web' "$manifests_dir/kkfileview.yaml"
