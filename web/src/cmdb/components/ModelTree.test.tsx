@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { useAuth } from '@/store/auth';
-import { ModelTree } from './ModelTree';
+import { MODEL_TREE_MODE_STORAGE_KEY, ModelTree } from './ModelTree';
 
 const models = [
   { id: 1, name: 'host', alias: '主机', enabled: true, is_attached: true, order: 0, parent_ids: [], layer: 'L6' },
@@ -17,6 +17,7 @@ const groups = [
 ];
 
 beforeEach(() => {
+  localStorage.removeItem(MODEL_TREE_MODE_STORAGE_KEY);
   localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
   useAuth.setState({ token: null, role: 'user' });
 });
@@ -103,5 +104,18 @@ describe('the model tree', () => {
     expect(screen.queryByText('计算与平台')).not.toBeInTheDocument();
     expect(screen.queryByText('未分层')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /交换机/ })).toBeInTheDocument();
+  });
+
+  it('persists the display mode so the detail workspace restores it', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(MODEL_TREE_MODE_STORAGE_KEY, 'layer');
+    renderTree();
+
+    expect(screen.getByRole('button', { name: '层级' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('计算与平台')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '分组' }));
+    expect(localStorage.getItem(MODEL_TREE_MODE_STORAGE_KEY)).toBe('group');
+    expect(screen.getByText('服务器')).toBeInTheDocument();
   });
 });

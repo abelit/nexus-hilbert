@@ -49,6 +49,19 @@ type TreeGroup = {
 
 type TreeDisplayMode = 'group' | 'layer';
 
+// Shared by the list and detail workspaces so switching the rail to layers on
+// one page keeps that choice when navigating into a model.
+export const MODEL_TREE_MODE_STORAGE_KEY = 'nexus-hilbert-cmdb-model-tree-mode';
+
+function readDisplayMode(): TreeDisplayMode {
+  if (typeof localStorage === 'undefined') return 'group';
+  try {
+    return localStorage.getItem(MODEL_TREE_MODE_STORAGE_KEY) === 'layer' ? 'layer' : 'group';
+  } catch {
+    return 'group';
+  }
+}
+
 export function ModelTree({
   models,
   groups,
@@ -75,7 +88,15 @@ export function ModelTree({
   const treeRefresh = useModelTreeRefresh();
   const groupsSync = useModelGroupsSync();
   const [query, setQuery] = useState('');
-  const [displayMode, setDisplayMode] = useState<TreeDisplayMode>('group');
+  const [displayMode, setDisplayModeState] = useState<TreeDisplayMode>(readDisplayMode);
+  const setDisplayMode = (next: TreeDisplayMode) => {
+    setDisplayModeState(next);
+    try {
+      localStorage.setItem(MODEL_TREE_MODE_STORAGE_KEY, next);
+    } catch {
+      // The mode still works for this view when storage is unavailable.
+    }
+  };
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [dragErr, setDragErr] = useState<string | null>(null);
   const selectedRef = useRef<HTMLAnchorElement | null>(null);

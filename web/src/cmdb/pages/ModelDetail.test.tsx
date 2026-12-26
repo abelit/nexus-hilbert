@@ -164,6 +164,29 @@ describe('the workspace bar', () => {
   });
 });
 
+describe('the model tree', () => {
+  it('switches to layer sections and persists the choice for model navigation', async () => {
+    const user = userEvent.setup();
+    baseHandlers();
+    server.use(
+      http.get('/api/v1/cmdb/ci-types', () =>
+        HttpResponse.json({ items: [{ ...model, layer: 'L6' }, { ...disk, layer: 'L7' }], total: 2 }),
+      ),
+    );
+    renderPage();
+
+    const rail = await screen.findByRole('complementary', { name: '模型导航' });
+    expect(await within(rail).findByText('资产')).toBeInTheDocument();
+    await user.click(within(rail).getByRole('button', { name: '层级' }));
+
+    expect(within(rail).getByRole('button', { name: '层级' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(rail).getByText('计算与平台')).toBeInTheDocument();
+    expect(within(rail).getByText('网络、存储与物理设施')).toBeInTheDocument();
+    expect(within(rail).queryByText('资产')).not.toBeInTheDocument();
+    expect(localStorage.getItem('nexus-hilbert-cmdb-model-tree-mode')).toBe('layer');
+  });
+});
+
 describe('the model documentation', () => {
   it('shows the definition and description above the tabs', async () => {
     baseHandlers();
