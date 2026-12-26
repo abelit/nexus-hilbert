@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Boxes,
   ChevronRight,
+  CirclePause,
+  CirclePlay,
   Folder,
   GripVertical,
   Layers,
@@ -10,8 +12,6 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
-  Power,
-  PowerOff,
   RefreshCw,
   Search,
   Table2,
@@ -1080,9 +1080,16 @@ function ActionLinks({
           disabled={!isAdmin}
           aria-label={toggleLabel}
           title={toggleLabel}
-          className="cmdb-liquid-plain-action inline-flex h-7 w-7 items-center justify-center rounded-md p-0"
+          className={cn(
+            'cmdb-liquid-action-toggle inline-flex h-7 w-7 items-center justify-center rounded-md p-0',
+            row.enabled ? 'cmdb-liquid-action-disable' : 'cmdb-liquid-action-enable',
+          )}
         >
-          {row.enabled ? <PowerOff size={13} aria-hidden="true" /> : <Power size={13} aria-hidden="true" />}
+          {row.enabled ? (
+            <CirclePause size={13} aria-hidden="true" />
+          ) : (
+            <CirclePlay size={13} aria-hidden="true" />
+          )}
         </Button>
       </Hint>
       <Hint content={adminTip}>
@@ -1139,6 +1146,11 @@ function MobileActions({
             {tr('编辑', 'Edit')}
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!isAdmin} onClick={onToggle} className="gap-2">
+            {row.enabled ? (
+              <CirclePause size={12} aria-hidden="true" />
+            ) : (
+              <CirclePlay size={12} aria-hidden="true" />
+            )}
             {row.enabled ? tr('停用', 'Disable') : tr('启用', 'Enable')}
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!isAdmin} onClick={onDelete} className="gap-2 text-red-300">

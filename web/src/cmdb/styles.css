@@ -354,6 +354,49 @@ html.dark .cmdb-liquid .cmdb-liquid-action-danger {
   color: rgb(251 113 133);
 }
 
+/* Enable/disable switches an existing model's availability, so it reads as a
+   warning (disable an enabled model) or a positive action (enable a stopped
+   one), with light/dark colours tuned to the surrounding row actions. */
+.cmdb-liquid .cmdb-liquid-action-enable {
+  color: rgb(5 150 105);
+}
+
+.cmdb-liquid .cmdb-liquid-action-disable {
+  color: rgb(217 119 6);
+}
+
+html.dark .cmdb-liquid .cmdb-liquid-action-enable {
+  color: rgb(52 211 153);
+}
+
+html.dark .cmdb-liquid .cmdb-liquid-action-disable {
+  color: rgb(251 191 36);
+}
+
+.cmdb-liquid .cmdb-liquid-action-toggle {
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.cmdb-liquid .cmdb-liquid-action-enable:hover:not(:disabled) {
+  background-color: rgb(16 185 129 / 0.12);
+  color: rgb(4 120 87);
+}
+
+.cmdb-liquid .cmdb-liquid-action-disable:hover:not(:disabled) {
+  background-color: rgb(245 158 11 / 0.14);
+  color: rgb(180 83 9);
+}
+
+html.dark .cmdb-liquid .cmdb-liquid-action-enable:hover:not(:disabled) {
+  background-color: rgb(52 211 153 / 0.14);
+  color: rgb(110 231 183);
+}
+
+html.dark .cmdb-liquid .cmdb-liquid-action-disable:hover:not(:disabled) {
+  background-color: rgb(251 191 36 / 0.14);
+  color: rgb(253 224 71);
+}
+
 .cmdb-liquid .cmdb-liquid-action-edit:hover:not(:disabled),
 .cmdb-liquid .cmdb-liquid-action-view:hover:not(:disabled),
 .cmdb-liquid .cmdb-liquid-action-topology:hover:not(:disabled),
