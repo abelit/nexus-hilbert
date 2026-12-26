@@ -1,10 +1,14 @@
-import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Boxes, Database, FileUp, Gauge, GitBranch, History, Inbox, ListTree, Network, Radar, Rss, Search, Server, Share2, Waypoints } from 'lucide-react';
 
 import type { IconType } from '@/lib/icon';
 import { useAssistantPage } from '@/lib/assistantPage';
 import { useI18n } from '@/i18n/locale';
+
+import { listTypeLayers } from './api/layers';
+import { LayerThemeStyle } from './components/LayerThemeStyle';
+import { setLayerDefinitions } from './lib/ci-layers';
 
 import { CMDBAssistantFactsContext, type CMDBAssistantFacts } from './lib/assistantFacts';
 
@@ -69,8 +73,18 @@ export function PageShell({ children }: { children: ReactNode }) {
   const [facts, setFacts] = useState<CMDBAssistantFacts>({});
   const page = assistantPageLabel(tr, location.pathname);
   useAssistantPage(page, page, { ...facts, route: location.pathname });
+  useEffect(() => {
+    void listTypeLayers()
+      .then(setLayerDefinitions)
+      .catch((error) => {
+        // The built-in layer defaults remain usable if the catalog cannot be
+        // fetched; the next page load retries.
+        console.warn('CMDB: failed to load architecture layers', error);
+      });
+  }, []);
   return (
     <CMDBAssistantFactsContext.Provider value={setFacts}>
+      <LayerThemeStyle />
       <ToastProvider>
         <Suspense
           fallback={

@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Folder,
   GripVertical,
+  Layers,
   LayoutGrid,
   MoreHorizontal,
   Pencil,
@@ -58,6 +59,7 @@ import {
 } from '../api/preferences';
 import { CMDBIcon } from '../components/CMDBIcon';
 import { LayerChip } from '../components/LayerChip';
+import { LayerManagerDialog } from '../components/LayerManagerDialog';
 import { AIActionButton } from '../components/AIActionButton';
 import { FormAssistDialog } from '../components/FormAssistDialog';
 import { ColumnVisibilityMenu, DataTable, useColumnVisibility, type Column } from '../components/DataTable';
@@ -69,7 +71,7 @@ import { useToast } from '../components/Toast';
 import { useCMDBAssistantFacts } from '../lib/assistantFacts';
 import { groupModels, type ModelGroupSection } from '../lib/model-groups';
 import { groupIDFromSlotKey, mergeGroupMembership, sharedDragPlan } from '../lib/group-drag';
-import { CONFIGURABLE_LAYERS, layerLabel, normalizeLayer } from '../lib/ci-layers';
+import { layerLabel, layerSortValue, normalizeLayer, useLayerDefinitions } from '../lib/ci-layers';
 import { VALUE_TYPE_LABELS, isValueTypeCode } from '../lib/valuetype';
 
 // 模型配置 — the model list.
@@ -121,6 +123,7 @@ export default function ModelsPage() {
     window.matchMedia?.('(max-width: 1279px)')?.matches ? 'grid' : 'table',
   );
   const [editing, setEditing] = useState<{ mode: 'create' } | { mode: 'edit'; row: CIType } | null>(null);
+  const [layersOpen, setLayersOpen] = useState(false);
 
   // GROUPS ARE A SEPARATE SNAPSHOT. A group failure must not blank the model
   // list, so it has its own error and keeps the last successful groups. On the
@@ -383,7 +386,7 @@ export default function ModelsPage() {
       width: 'w-24',
       hideable: true,
       sortable: true,
-      sortValue: (row) => normalizeLayer(row.layer),
+      sortValue: (row) => layerSortValue(normalizeLayer(row.layer)),
       cell: (row) => {
         const layer = normalizeLayer(row.layer);
         return layer === 'U' ? <span className="text-text-faint">—</span> : <LayerChip layer={layer} />;
@@ -506,6 +509,16 @@ export default function ModelsPage() {
               className="size-7 rounded-full px-0"
             >
               <RefreshCw size={14} className={cn(refreshing && 'animate-spin')} aria-hidden="true" />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              type="button"
+              onClick={() => setLayersOpen(true)}
+              className="inline-flex items-center gap-1.5"
+            >
+              <Layers size={12} aria-hidden="true" />
+              {tr('架构层级', 'Layers')}
             </Button>
             <Hint content={adminTip}>
               <Button
@@ -963,6 +976,8 @@ export default function ModelsPage() {
           />
         )}
 
+        <LayerManagerDialog open={layersOpen} canEdit={isAdmin} onClose={() => setLayersOpen(false)} />
+
         {dialog}
       </div>
     </ModelConfigShell>
@@ -1259,6 +1274,7 @@ export function ModelForm({
 }) {
   const { tr, locale } = useI18n();
   const toast = useToast();
+  const layerDefinitions = useLayerDefinitions();
   const creating = row === null;
 
   const [name, setName] = useState(row?.name ?? '');
@@ -1595,9 +1611,9 @@ export function ModelForm({
             onValueChange={setLayer}
             options={[
               { value: '', label: tr('未设置', 'Not set') },
-              ...CONFIGURABLE_LAYERS.map((key) => ({
-                value: key,
-                label: `${key} · ${layerLabel(key, tr)}`,
+              ...layerDefinitions.map((definition) => ({
+                value: definition.code,
+                label: `${definition.code} · ${layerLabel(definition.code, tr)}`,
               })),
             ]}
             className="mt-1 w-full sm:w-72"

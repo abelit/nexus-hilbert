@@ -102,7 +102,7 @@ type CIType struct {
 	// Layer is the model's architectural layer in the AIOps atlas
 	// (L1-L7, G, O or X). NULL means the layer has not been configured yet;
 	// an empty string is an explicit clear and must not be refilled.
-	Layer *string `gorm:"column:layer;size:8"`
+	Layer *string `gorm:"column:layer;size:16"`
 
 	// UniqueID is the attribute that identifies an instance of this type. It
 	// is the attribute auto-discovery and batch import key on, so it is not
@@ -143,6 +143,22 @@ type CIType struct {
 }
 
 func (CIType) TableName() string { return "c_ci_types" }
+
+// CITypeLayer is one configurable architectural layer. The code is the value
+// stored on CIType.Layer; names and colours drive the console's layer badge,
+// legend and graph palette. Order is maintained through the reorder endpoint.
+type CITypeLayer struct {
+	cmdbmodel.Base
+
+	Code      string             `gorm:"column:code;size:16;not null;index:idx_c_ci_type_layers_code"`
+	Name      string             `gorm:"column:name;size:64;not null"`
+	NameEn    string             `gorm:"column:name_en;size:64;not null;default:''"`
+	Color     string             `gorm:"column:color;size:16;not null"`
+	DarkColor string             `gorm:"column:dark_color;size:16;not null;default:''"`
+	Order     cmdbmodel.SmallInt `gorm:"column:order;not null;default:0"`
+}
+
+func (CITypeLayer) TableName() string { return "c_ci_type_layers" }
 
 // CITypeInheritance records that one CI type inherits another's attributes.
 type CITypeInheritance struct {

@@ -35,6 +35,7 @@ func Migrate(db *gorm.DB) error {
 		&citypemodel.CITypeGroup{},
 		&citypemodel.CITypeGroupItem{},
 		&citypemodel.CIType{},
+		&citypemodel.CITypeLayer{},
 		&citypemodel.CITypeInheritance{},
 		&citypemodel.CITypeRelation{},
 		&citypemodel.Attribute{},
@@ -62,6 +63,9 @@ func Migrate(db *gorm.DB) error {
 		return err
 	}
 	if err := backfillModelLayer(db); err != nil {
+		return err
+	}
+	if err := backfillTypeLayers(db); err != nil {
 		return err
 	}
 	if err := backfillBindingOwnership(db); err != nil {

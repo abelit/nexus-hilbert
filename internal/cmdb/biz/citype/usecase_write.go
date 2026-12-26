@@ -161,6 +161,9 @@ func (u *Usecase) Create(ctx context.Context, in CreateInput) (*View, error) {
 		layer = ModelLayerDefault(name)
 	}
 	if layer != "" {
+		if err := u.validateModelLayer(ctx, layer); err != nil {
+			return nil, err
+		}
 		ct.Layer = &layer
 	}
 	if in.Icon != "" {
@@ -237,6 +240,9 @@ func (u *Usecase) Update(ctx context.Context, in UpdateInput) (*View, error) {
 	if in.Layer != nil {
 		layer, err := NormalizeModelLayer(*in.Layer)
 		if err != nil {
+			return nil, err
+		}
+		if err := u.validateModelLayer(ctx, layer); err != nil {
 			return nil, err
 		}
 		updated.Layer = &layer

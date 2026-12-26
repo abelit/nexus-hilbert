@@ -1,13 +1,14 @@
 import { useI18n } from '@/i18n/locale';
 import { cn } from '@/lib/cn';
 
-import { layerLabel, type LayerKey } from '../lib/ci-layers';
+import { layerLabel, useLayerDefinitions, type LayerKey } from '../lib/ci-layers';
 
 // The architectural layer of a model or instance, using the atlas L1–L7/G/O/X
 // palette. U marks a model that is not in the design dictionary yet; it renders
 // no chip so an operator never mistakes an invented key for an official level.
 
 export function LayerChip({ layer, className }: { layer: LayerKey; className?: string }) {
+  useLayerDefinitions();
   const { tr } = useI18n();
   // A model outside the dictionary has no official layer key; omit the chip
   // instead of printing a dash that reads as a missing value elsewhere.
@@ -33,6 +34,7 @@ export function LayerLegend({
   counts?: ReadonlyMap<LayerKey, number>;
   className?: string;
 }) {
+  useLayerDefinitions();
   const { tr } = useI18n();
   if (layers.length === 0) return null;
   return (

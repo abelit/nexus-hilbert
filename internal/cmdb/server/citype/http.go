@@ -84,6 +84,7 @@ func (h *Handler) Register(r chi.Router) {
 	r.With(read).Get("/v1/cmdb/ci-types/icons", h.icons)
 	r.With(read).Get("/v1/cmdb/ci-types/{ref}", h.get)
 	h.registerWrites(r.With(schemaByMethod))
+	h.registerTypeLayerRoutes(r.With(schemaByMethod))
 	// Attribute management is its own sub-tree: the attribute dictionary is a
 	// shared namespace, not a property of any one model, while the bindings and
 	// form sections belong to a model and are addressed through it.
