@@ -1,6 +1,7 @@
 import type { RelatedType, TypeAttribute } from '../api/citype';
 import type { SearchRow } from '../api/instance';
 import { displayValue } from './valuetype';
+import { modelLayer, sortLayerKeys, type LayerKey } from './ci-layers';
 
 // The data half of the instance topology.
 //
@@ -10,7 +11,7 @@ import { displayValue } from './valuetype';
 // canvas component about drawing, not about relation bookkeeping.
 
 export type TopoSide = 'left' | 'right';
-export type TopoLayout = 'mindmap' | 'compactBox';
+export type TopoLayout = 'mindmap' | 'compactBox' | 'layered';
 
 export type TopoTreeNode = {
   id: string;
@@ -22,6 +23,8 @@ export type TopoTreeNode = {
   values: Record<string, unknown>;
   ciID?: number;
   typeID?: number;
+  /** Model name used to place the card in its architectural layer. */
+  model?: string;
   isRoot: boolean;
   expanded: boolean;
   children: TopoTreeNode[];
@@ -46,6 +49,7 @@ export type TopoTree = {
 export type InitialTopoInput = {
   rootID: string;
   rootTitle: string;
+  rootModel?: string;
   rootIcon?: string;
   rootLabel: string;
   rootAttrs: TypeAttribute[];
@@ -92,6 +96,7 @@ function rowNode(row: SearchRow, related: RelatedType, side: TopoSide): TopoTree
     values: row,
     ciID: Number(row._id),
     typeID: Number(row._type),
+    model: row.ci_type,
     isRoot: false,
     expanded: false,
     children: [],
@@ -109,6 +114,7 @@ export function buildInitialTree(input: InitialTopoInput): TopoTree {
     values: input.rootValues,
     ciID: input.rootCIID,
     typeID: input.rootTypeID,
+    model: input.rootModel,
     isRoot: true,
     expanded: false,
     children: [],
@@ -279,11 +285,36 @@ export function planExpansion(
   };
 }
 
+
+/** Layered layout: one column per architectural layer, root first in its column. */
+function layeredTopoLayout(root: TopoTreeNode): Map<string, { x: number; y: number }> {
+  const groups = new Map<LayerKey, TopoTreeNode[]>();
+  for (const node of flattenTree(root)) {
+    const layer = modelLayer(node.model);
+    const list = groups.get(layer);
+    if (list) list.push(node);
+    else groups.set(layer, [node]);
+  }
+  const positions = new Map<string, { x: number; y: number }>();
+  sortLayerKeys(groups.keys()).forEach((layer, column) => {
+    const columnNodes = [...(groups.get(layer) ?? [])].sort((left, right) => {
+      if (left.isRoot !== right.isRoot) return left.isRoot ? -1 : 1;
+      const byTitle = left.title.localeCompare(right.title);
+      return byTitle !== 0 ? byTitle : left.id.localeCompare(right.id);
+    });
+    columnNodes.forEach((node, row) => {
+      positions.set(node.id, { x: column * H_GAP, y: row * V_GAP });
+    });
+  });
+  return positions;
+}
+
 /** Mindmap puts parents left and children right; compactBox puts every level right. */
 export function computeTopoLayout(
   root: TopoTreeNode,
   mode: TopoLayout,
 ): Map<string, { x: number; y: number }> {
+  if (mode === 'layered') return layeredTopoLayout(root);
   const positions = new Map<string, { x: number; y: number }>();
   let leaf = 0;
 

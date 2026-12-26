@@ -31,6 +31,8 @@ import {
 } from '../api/citype';
 import { listRelationTypes, type RelationType } from '../api/relationtype';
 import { CMDBIcon } from '../components/CMDBIcon';
+import { LayerChip } from '../components/LayerChip';
+import { modelLayer } from '../lib/ci-layers';
 import { AIActionButton } from '../components/AIActionButton';
 import { FormAssistDialog } from '../components/FormAssistDialog';
 import { DataTable, type Column } from '../components/DataTable';
@@ -187,7 +189,10 @@ export default function ModelRelationsPage() {
     >
       <CMDBIcon value={model.icon} size={16} label={model.alias || model.name} />
       <span className="min-w-0">
-        <span className="block truncate text-xs font-medium">{model.alias || model.name}</span>
+        <span className="flex min-w-0 items-center gap-1">
+          <span className="truncate text-xs font-medium">{model.alias || model.name}</span>
+          <LayerChip layer={modelLayer(model.name)} />
+        </span>
         <span className="block truncate font-mono text-[10px] text-text-faint">{model.name}</span>
       </span>
     </Link>

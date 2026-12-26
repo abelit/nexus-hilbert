@@ -373,7 +373,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:2432a50c-mqdr-06f0e67fa7"
+          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:db24c7f9-layers-20261226"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

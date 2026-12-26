@@ -21,15 +21,18 @@ import { useI18n } from '@/i18n/locale';
 import { cn } from '@/lib/cn';
 import { useThemeMode } from '@/store/mode';
 
+import { layerColorVar, type LayerKey } from '../../lib/ci-layers';
 import {
   MODEL_NODE_HEIGHT,
   MODEL_NODE_WIDTH,
+  layeredModelGraphKeys,
   type LayoutMode,
   type ModelGraph,
   type Position as ModelPosition,
 } from '../../lib/model-relation-graph';
 import { cardinalityLabel } from '../../lib/relation';
 import { CMDBIcon } from '../CMDBIcon';
+import { LayerChip, LayerLegend } from '../LayerChip';
 import { RelationGraphEdge } from './RelationGraphEdge';
 
 // The model-relation canvas.
@@ -76,6 +79,8 @@ function edgeTypeForLayout(mode: LayoutMode): string {
       return 'straight';
     case 'mindmap':
       return 'simplebezier';
+    case 'layered':
+      return 'smoothstep';
     case 'tree':
     default:
       return 'smoothstep';
@@ -85,6 +90,8 @@ function edgeTypeForLayout(mode: LayoutMode): string {
 type ModelNodeData = {
   label: string;
   icon?: string;
+  layer: LayerKey;
+  layered: boolean;
   level: number;
   editMode: boolean;
   selected: boolean;
@@ -97,7 +104,9 @@ const ToggleContext = createContext<(id: number) => void>(() => {});
 function ModelNode({ id, data }: NodeProps<Node<ModelNodeData>>) {
   const { tr } = useI18n();
   const toggle = useContext(ToggleContext);
-  const color = LEVEL_COLORS[Math.min(Math.abs(data.level), LEVEL_COLORS.length - 1)];
+  const color = data.layered
+    ? layerColorVar(data.layer)
+    : LEVEL_COLORS[Math.min(Math.abs(data.level), LEVEL_COLORS.length - 1)];
   const accent = data.selected || data.inDefinition;
   return (
     <div
@@ -133,6 +142,7 @@ function ModelNode({ id, data }: NodeProps<Node<ModelNodeData>>) {
         </span>
       )}
       <CMDBIcon value={data.icon} size={16} label={data.label} />
+      <LayerChip layer={data.layer} />
       <span className="min-w-0 flex-1 truncate text-xs" title={data.label}>
         {data.label}
       </span>
@@ -189,6 +199,10 @@ export function RelationGraph({
   const lastReset = useRef(resetKey);
   const focusRef = useRef(focusIDs);
   focusRef.current = focusIDs;
+  const layerKeys = useMemo(
+    () => (layoutMode === 'layered' ? layeredModelGraphKeys(graph) : []),
+    [graph, layoutMode],
+  );
 
   // A new layout is authoritative; manual drags belong to the old one.
   useEffect(() => {
@@ -213,6 +227,8 @@ export function RelationGraph({
           data: {
             label: node.label,
             icon: node.icon,
+            layer: node.layer,
+            layered: layoutMode === 'layered',
             level: node.level,
             editMode,
             selected: selectedNodes.has(node.id),
@@ -221,7 +237,7 @@ export function RelationGraph({
           },
         };
       }),
-    [dragged, editMode, graph.nodes, highlightedNodes, positions, selectedNodes],
+    [dragged, editMode, graph.nodes, highlightedNodes, layoutMode, positions, selectedNodes],
   );
 
   const edges = useMemo<Edge[]>(() => {
@@ -315,7 +331,13 @@ export function RelationGraph({
 
   return (
     <ToggleContext.Provider value={onToggleNode}>
-      <div className="cmdb-relation-graph h-full min-h-0 w-full">
+      <div className="cmdb-relation-graph relative h-full min-h-0 w-full">
+        {layoutMode === 'layered' && (
+          <LayerLegend
+            layers={layerKeys}
+            className="pointer-events-none absolute left-3 top-3 z-20 max-w-[calc(100%-1.5rem)]"
+          />
+        )}
         <ReactFlow
           nodes={nodes}
           edges={edges}

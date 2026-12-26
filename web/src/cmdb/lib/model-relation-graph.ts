@@ -1,5 +1,6 @@
 import type { CIType, ModelRelation } from '../api/citype';
 import type { TypePair } from '../api/preferences';
+import { modelLayer, sortLayerKeys, type LayerKey } from './ci-layers';
 
 // The model-relation canvas behind 关系视图.
 //
@@ -17,7 +18,9 @@ export type ModelGraphNode = {
   id: number;
   label: string;
   icon?: string;
-  /** BFS depth from the graph root; used for the node's border colour. */
+  /** Architectural layer from the unified AIOps atlas (U when unclassified). */
+  layer: LayerKey;
+  /** BFS depth from the graph root; used for non-layered node colours and rings. */
   level: number;
 };
 
@@ -39,7 +42,7 @@ export type ModelGraph = {
 };
 
 export type Position = { x: number; y: number };
-export type LayoutMode = 'tree' | 'radial' | 'concentric' | 'mindmap';
+export type LayoutMode = 'tree' | 'radial' | 'concentric' | 'mindmap' | 'layered';
 
 /** Kept here so the layout and the React Flow node cannot drift apart. */
 export const MODEL_NODE_WIDTH = 160;
@@ -75,6 +78,7 @@ export function buildModelGraph(models: CIType[], relations: ModelRelation[]): M
       id,
       label: model?.alias || model?.name || `#${id}`,
       icon: model?.icon,
+      layer: modelLayer(model?.name),
       level: 0,
     });
   };
@@ -539,12 +543,46 @@ function mindmapLayout(graph: ModelGraph, preferredRoot?: number | null): Map<nu
   return packComponents(components);
 }
 
+/**
+ * One column per architectural layer, ordered L1 → L7, G, O, X and finally U.
+ * Columns are present-only so a sparse definition does not leave empty gaps,
+ * and models inside a column are sorted by label for a stable read.
+ */
+function layeredLayout(graph: ModelGraph): Map<number, Position> {
+  const groups = new Map<LayerKey, ModelGraphNode[]>();
+  for (const node of graph.nodes) {
+    const list = groups.get(node.layer);
+    if (list) list.push(node);
+    else groups.set(node.layer, [node]);
+  }
+  const positions = new Map<number, Position>();
+  let column = 0;
+  for (const layer of sortLayerKeys(groups.keys())) {
+    const nodes = [...(groups.get(layer) ?? [])].sort((left, right) => {
+      const byLabel = left.label.localeCompare(right.label);
+      return byLabel !== 0 ? byLabel : left.id - right.id;
+    });
+    nodes.forEach((node, row) => {
+      positions.set(node.id, { x: column * H_GAP, y: row * V_GAP });
+    });
+    column += 1;
+  }
+  return positions;
+}
+
+/** Layers present in the graph, in reading order, for the column legend. */
+export function layeredModelGraphKeys(graph: ModelGraph): LayerKey[] {
+  return sortLayerKeys(graph.nodes.map((node) => node.layer));
+}
+
 export function layoutModelGraph(
   graph: ModelGraph,
   mode: LayoutMode,
   preferredRoot?: number | null,
 ): Map<number, Position> {
   switch (mode) {
+    case 'layered':
+      return layeredLayout(graph);
     case 'radial':
       return radialTreeLayout(graph, Math.PI * 2, -Math.PI / 2, preferredRoot);
     case 'concentric':

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { server } from '@/test/msw-server';
@@ -105,16 +106,18 @@ const hostInstance: Instance = { ci_id: 5, type_id: 1, values: { name: 'web-01' 
 
 function renderTopology(onNavigate = vi.fn()) {
   const view = render(
-    <ToastProvider>
-      <InstanceTopology
-        model={host}
-        attributes={hostAttributes}
-        instance={hostInstance}
-        instanceID={5}
-        instanceLabel="web-01"
-        onNavigate={onNavigate}
-      />
-    </ToastProvider>,
+    <MemoryRouter>
+      <ToastProvider>
+        <InstanceTopology
+          model={host}
+          attributes={hostAttributes}
+          instance={hostInstance}
+          instanceID={5}
+          instanceLabel="web-01"
+          onNavigate={onNavigate}
+        />
+      </ToastProvider>
+    </MemoryRouter>,
   );
   return { ...view, onNavigate };
 }
@@ -187,15 +190,17 @@ describe('the instance topology switch', () => {
       },
     ]);
     render(
-      <ToastProvider>
-        <InstanceTopology
-          model={host}
-          attributes={[...hostAttributes, fileAttribute]}
-          instance={{ ci_id: 5, type_id: 1, values: { name: 'web-01', attach: fileValue } }}
-          instanceID={5}
-          instanceLabel="web-01"
-        />
-      </ToastProvider>,
+      <MemoryRouter>
+        <ToastProvider>
+          <InstanceTopology
+            model={host}
+            attributes={[...hostAttributes, fileAttribute]}
+            instance={{ ci_id: 5, type_id: 1, values: { name: 'web-01', attach: fileValue } }}
+            instanceID={5}
+            instanceLabel="web-01"
+          />
+        </ToastProvider>
+      </MemoryRouter>,
     );
 
     await user.click(await screen.findByRole('button', { name: '单击 web-01' }));
@@ -208,6 +213,19 @@ describe('the instance topology switch', () => {
     expect(screen.getByText(/576 B/)).toBeInTheDocument();
     expect(screen.queryByText('点击选择或拖入文件')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '删除 航司修改告警数据内容.txt' })).not.toBeInTheDocument();
+  });
+
+  it('offers a layered layout and the full layered lineage link', async () => {
+    const user = userEvent.setup();
+    mocks();
+    renderTopology();
+
+    const layered = await screen.findByRole('button', { name: '按层级' });
+    expect(layered).toHaveAttribute('aria-pressed', 'false');
+    await user.click(layered);
+    expect(layered).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByRole('list', { name: '层级图例' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '完整分层链路' })).toBeInTheDocument();
   });
 
   it('does not offer a switch on the current resource card', async () => {

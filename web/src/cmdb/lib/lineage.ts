@@ -1,9 +1,16 @@
 import type { Lineage, LineageEdge, LineageGap, LineageNode } from '../api/lineage';
-import { layoutRelationGraph } from './relation-graph';
+import { COLUMN_WIDTH, ROW_HEIGHT, layoutRelationGraph } from './relation-graph';
+import { modelLayer, sortLayerKeys, type LayerKey } from './ci-layers';
 
 type Translate = (zh: string, en: string) => string;
 export type Status = LineageEdge['status'] | 'missing';
 export type Direction = 'both' | 'upstream' | 'downstream';
+export type LineageLayout = 'direction' | 'layered';
+export type LayerPlacement = { id: number; x: number; y: number; layer: LayerKey };
+export type LayeredLineage = {
+  nodes: LayerPlacement[];
+  layers: Array<{ layer: LayerKey; count: number }>;
+};
 
 export type TraceLink = {
   key: string;
@@ -119,4 +126,46 @@ export function placeLineage(rootID: number, rows: TraceLink[]) {
   return layoutRelationGraph({
     root: nodes[0], nodes, edges, counts: { upstream: 0, downstream: 0 }, truncated: false,
   }).nodes;
+}
+
+// Layered placement for the complete lineage: one column per architectural
+// layer in atlas order, root first inside its own column. Arrow endpoints are
+// untouched, so the stored direction still governs every relation.
+export function placeLineageLayered(
+  rootID: number,
+  rows: TraceLink[],
+  modelOf: (id: number) => string | undefined,
+): LayeredLineage {
+  const ids = new Set<number>([rootID]);
+  for (const row of rows) {
+    ids.add(row.source);
+    ids.add(row.target);
+  }
+  const groups = new Map<LayerKey, number[]>();
+  for (const id of ids) {
+    const layer = modelLayer(modelOf(id));
+    const list = groups.get(layer);
+    if (list) list.push(id);
+    else groups.set(layer, [id]);
+  }
+  const keys = sortLayerKeys(groups.keys());
+  const nodes: LayerPlacement[] = [];
+  const layers: Array<{ layer: LayerKey; count: number }> = [];
+  keys.forEach((layer, column) => {
+    const columnIDs = [...(groups.get(layer) ?? [])].sort((left, right) => {
+      if (left === rootID) return -1;
+      if (right === rootID) return 1;
+      return left - right;
+    });
+    columnIDs.forEach((id, index) => {
+      nodes.push({
+        id,
+        layer,
+        x: column * COLUMN_WIDTH,
+        y: (index - (columnIDs.length - 1) / 2) * ROW_HEIGHT,
+      });
+    });
+    layers.push({ layer, count: columnIDs.length });
+  });
+  return { nodes, layers };
 }

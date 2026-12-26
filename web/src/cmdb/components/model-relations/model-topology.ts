@@ -2,6 +2,7 @@ import dagre from '@dagrejs/dagre';
 
 import type { CIType, RelatedType } from '../../api/citype';
 import type { ModelGroup } from '../../api/preferences';
+import { modelLayer, sortLayerKeys, type LayerKey } from '../../lib/ci-layers';
 
 // The model-relations graph, with no React in it.
 //
@@ -16,6 +17,7 @@ import type { ModelGroup } from '../../api/preferences';
 // is a different question from "what is underneath this model".
 
 export type Side = 'center' | 'left' | 'right';
+export type ModelTopologyLayout = 'relation' | 'layered';
 
 export type ModelNode = {
   id: number;
@@ -23,6 +25,8 @@ export type ModelNode = {
   name: string;
   icon?: string;
   groupColor: string;
+  /** Architectural layer from the unified AIOps atlas (U when unclassified). */
+  layer?: LayerKey;
   side: Side;
   depth: number;
 };
@@ -74,6 +78,7 @@ function nodeFrom(model: CIType, side: Side, depth: number, colors: Map<number, 
     name: model.name,
     icon: model.icon,
     groupColor: side === 'center' ? CENTER_COLOR : (colors.get(model.id) ?? NEUTRAL_COLOR),
+    layer: modelLayer(model.name),
     side,
     depth,
   };
@@ -325,11 +330,44 @@ function isHierarchyEdge(edge: ModelEdge, nodes: Map<number, ModelNode>): boolea
   return false;
 }
 
+/** One column per architectural layer, in atlas reading order. */
+export function layoutLayeredModelGraph(nodes: ModelNode[]): Map<number, ModelNodePosition> {
+  const groups = new Map<LayerKey, ModelNode[]>();
+  for (const node of nodes) {
+    const layer = node.layer ?? modelLayer(node.name);
+    const list = groups.get(layer);
+    if (list) list.push(node);
+    else groups.set(layer, [node]);
+  }
+  const positions = new Map<number, ModelNodePosition>();
+  let x = 0;
+  for (const layer of sortLayerKeys(groups.keys())) {
+    const columnNodes = [...(groups.get(layer) ?? [])].sort((left, right) => {
+      const byAlias = left.alias.localeCompare(right.alias);
+      return byAlias !== 0 ? byAlias : left.id - right.id;
+    });
+    const width = columnNodes.reduce(
+      (max, node) => Math.max(max, (node.side === 'center' ? CENTER_SIZE : NODE_SIZE).width),
+      0,
+    );
+    let y = 0;
+    for (const node of columnNodes) {
+      const size = node.side === 'center' ? CENTER_SIZE : NODE_SIZE;
+      positions.set(node.id, { x, y, width: size.width, height: size.height });
+      y += size.height + 30;
+    }
+    x += width + 80;
+  }
+  return positions;
+}
+
 export function layoutModelGraph(
   nodes: ModelNode[],
   edges: ModelEdge[],
   centerId: number,
+  layout: ModelTopologyLayout = 'relation',
 ): Map<number, ModelNodePosition> {
+  if (layout === 'layered') return layoutLayeredModelGraph(nodes);
   const graph = new dagre.graphlib.Graph();
   graph.setDefaultEdgeLabel(() => ({}));
   graph.setGraph({ rankdir: 'LR', nodesep: 44, ranksep: 120, marginx: 40, marginy: 40 });

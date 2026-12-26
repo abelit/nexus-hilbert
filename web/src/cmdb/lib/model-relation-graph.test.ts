@@ -6,6 +6,7 @@ import {
   buildModelGraph,
   definitionModelIDs,
   definitionRoot,
+  layeredModelGraphKeys,
   layoutModelGraph,
   pairsFromSelection,
   serviceTreeChainTokens,
@@ -16,7 +17,12 @@ const model = (id: number, name: string) =>
 
 const models = [model(1, 'idc'), model(2, 'rack'), model(3, 'host'), model(4, 'switch')];
 
-const relation = (parent: number, child: number, name = '包含'): ModelRelation => {
+const relation = (
+  parent: number,
+  child: number,
+  name = '包含',
+  pool: CIType[] = models,
+): ModelRelation => {
   const side = (type: CIType) => ({
     ctr_id: 1,
     type,
@@ -26,7 +32,7 @@ const relation = (parent: number, child: number, name = '包含'): ModelRelation
     parent_attr_ids: [],
     child_attr_ids: [],
   });
-  return { id: parent * 10 + child, parent: side(models[parent - 1]), child: side(models[child - 1]) };
+  return { id: parent * 10 + child, parent: side(pool[parent - 1]), child: side(pool[child - 1]) };
 };
 
 const relations = [relation(1, 2), relation(2, 3), relation(1, 4), relation(1, 2)];
@@ -51,7 +57,7 @@ describe('the type graph', () => {
 
   it('lays every node out deterministically for every mode', () => {
     const graph = buildModelGraph(models, relations);
-    for (const mode of ['tree', 'radial', 'concentric', 'mindmap'] as const) {
+    for (const mode of ['tree', 'radial', 'concentric', 'mindmap', 'layered'] as const) {
       const first = layoutModelGraph(graph, mode);
       const second = layoutModelGraph(graph, mode);
       expect(first.size).toBe(graph.nodes.length);
@@ -96,6 +102,36 @@ describe('the type graph', () => {
     };
     expect(radius(2)).toBeCloseTo(radius(4));
     expect(radius(3)).toBeGreaterThan(radius(2));
+  });
+
+
+  it('lays layered mode out in L1 → L7, G, O, X, U columns', () => {
+    const layeredModels = [
+      model(1, 'biz'),
+      model(2, 'application_service'),
+      model(3, 'database'),
+      model(4, 'host'),
+      model(5, 'custom_model'),
+      model(6, 'cache'),
+    ];
+    const layeredRelations = [
+      relation(1, 2, '包含', layeredModels),
+      relation(2, 3, '包含', layeredModels),
+      relation(2, 6, '包含', layeredModels),
+      relation(2, 4, '包含', layeredModels),
+      relation(2, 5, '包含', layeredModels),
+    ];
+    const graph = buildModelGraph(layeredModels, layeredRelations);
+    const positions = layoutModelGraph(graph, 'layered');
+    const x = (id: number) => positions.get(id)!.x;
+    expect(x(1)).toBeLessThan(x(2));
+    expect(x(2)).toBeLessThan(x(3));
+    expect(x(3)).toBeLessThan(x(4));
+    expect(x(4)).toBeLessThan(x(5));
+    // database and cache share layer L5, so they sit in the same column.
+    expect(x(3)).toBe(x(6));
+    expect(positions.get(3)!.y).not.toBe(positions.get(6)!.y);
+    expect(layeredModelGraphKeys(graph)).toEqual(['L1', 'L2', 'L5', 'L6', 'U']);
   });
 
   it('derives pairs only from selected models that are actually related', () => {

@@ -13,7 +13,8 @@ import {
   type ReactFlowInstance,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Loader2, Plus, RefreshCw, X } from 'lucide-react';
+import { Layers, Loader2, Plus, RefreshCw, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/ui';
 import { Checkbox } from '@/components/ui/Checkbox';
@@ -22,6 +23,7 @@ import { useI18n } from '@/i18n/locale';
 import { cn } from '@/lib/cn';
 
 import type { CIType, TypeAttribute } from '../../api/citype';
+import { modelLayer, sortLayerKeys, type LayerKey } from '../../lib/ci-layers';
 import { getInstanceFileValues } from '../../api/files';
 import { relationChildren, relationParents } from '../../api/citype';
 import { describeError } from '../../api/http';
@@ -38,6 +40,7 @@ import {
 import { cardinalityLabel } from '../../lib/relation';
 import { displayValue } from '../../lib/valuetype';
 import { FileField } from '../files/FileField';
+import { LayerChip, LayerLegend } from '../LayerChip';
 import { CMDBIcon } from '../CMDBIcon';
 import { useToast } from '../Toast';
 import { InstanceRelationEdge } from './InstanceRelationEdge';
@@ -64,6 +67,7 @@ type TopoNodeData = {
   values: Record<string, unknown>;
   ciID?: number;
   typeID?: number;
+  layer: LayerKey;
   expandable: boolean;
 };
 
@@ -88,7 +92,8 @@ function TopoNodeView({ id, data, selected }: NodeProps<Node<TopoNodeData>>) {
       >
         <Handle type="target" position={Position.Left} className="!pointer-events-none !opacity-0" />
         <CMDBIcon value={data.icon} size={18} label={data.title} />
-        <span className="min-w-0 truncate text-xs">{data.title}</span>
+        <LayerChip layer={data.layer} />
+        <span className="min-w-0 flex-1 truncate text-xs">{data.title}</span>
         <Handle type="source" position={Position.Right} className="!pointer-events-none !opacity-0" />
       </div>
       {data.unique && (
@@ -240,6 +245,7 @@ export function InstanceTopology({
 }) {
   const { tr } = useI18n();
   const toast = useToast();
+  const navigate = useNavigate();
   const [tree, setTree] = useState<TopoTree | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -277,6 +283,7 @@ export function InstanceTopology({
           buildInitialTree({
             rootID: `Root_${model.id}`,
             rootTitle: model.alias || model.name,
+            rootModel: model.name,
             rootIcon: model.icon,
             rootLabel: instanceLabel,
             rootAttrs: attributes,
@@ -363,6 +370,15 @@ export function InstanceTopology({
   );
 
   const nodes = useMemo(() => (tree ? flattenTree(tree.root) : []), [tree]);
+  const presentLayers = useMemo(
+    () => sortLayerKeys(nodes.map((node) => modelLayer(node.model))),
+    [nodes],
+  );
+  const layoutLabels: Record<TopoLayout, [string, string]> = {
+    mindmap: ['思维导图', 'Mindmap'],
+    compactBox: ['紧凑布局', 'Compact'],
+    layered: ['按层级', 'By layer'],
+  };
 
   useEffect(() => {
     if (!tree) {
@@ -385,6 +401,7 @@ export function InstanceTopology({
           values: node.values,
           ciID: node.ciID,
           typeID: node.typeID,
+          layer: modelLayer(node.model),
           expandable: Boolean(node.side) && !node.expanded && node.children.length === 0,
         },
       })),
@@ -489,16 +506,29 @@ export function InstanceTopology({
             </span>
           )}
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          type="button"
-          onClick={() => setRetryKey((key) => key + 1)}
-          className="inline-flex items-center gap-1.5"
-        >
-          <RefreshCw size={12} aria-hidden="true" />
-          {tr('刷新拓扑', 'Refresh topology')}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            type="button"
+            onClick={() => navigate(`/cmdb/lineage?id=${instanceID}&layout=layered`)}
+            title={tr('在实例链路中查看完整分层链路图', 'Open the full layered lineage graph')}
+            className="inline-flex items-center gap-1.5"
+          >
+            <Layers size={12} aria-hidden="true" />
+            {tr('完整分层链路', 'Full layered lineage')}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            type="button"
+            onClick={() => setRetryKey((key) => key + 1)}
+            className="inline-flex items-center gap-1.5"
+          >
+            <RefreshCw size={12} aria-hidden="true" />
+            {tr('刷新拓扑', 'Refresh topology')}
+          </Button>
+        </div>
       </div>
 
       {!hasEdges || !tree ? (
@@ -514,6 +544,12 @@ export function InstanceTopology({
         </div>
       ) : (
         <div className="relative h-[min(60vh,34rem)] min-h-[20rem] w-full overflow-hidden rounded-xl border border-border bg-card">
+          {layout === 'layered' && (
+            <LayerLegend
+              layers={presentLayers}
+              className="pointer-events-none absolute left-3 top-3 z-10 max-w-[calc(100%-1.5rem)]"
+            />
+          )}
           <TopoActionsContext.Provider value={{ onExpand: (id) => void expandNode(id), expanding }}>
             <ReactFlow
               nodes={rfNodes}
@@ -543,7 +579,7 @@ export function InstanceTopology({
 
           <div className="absolute right-3 top-3 z-10 flex flex-wrap items-center gap-1 rounded-lg border border-border bg-card/90 p-1 shadow-sm backdrop-blur">
             <div className="flex items-center gap-0.5 rounded-md bg-bg/60 p-0.5">
-              {(['mindmap', 'compactBox'] as const).map((mode) => (
+              {(['mindmap', 'compactBox', 'layered'] as const).map((mode) => (
                 <button
                   key={mode}
                   type="button"
@@ -554,7 +590,7 @@ export function InstanceTopology({
                     layout === mode ? 'bg-card font-medium text-text shadow-sm' : 'text-text-muted hover:text-text',
                   )}
                 >
-                  {mode === 'mindmap' ? tr('思维导图', 'Mindmap') : tr('紧凑布局', 'Compact')}
+                  {tr(...layoutLabels[mode])}
                 </button>
               ))}
             </div>

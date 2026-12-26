@@ -14,16 +14,18 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
-import { Crosshair, Download, Loader2, Map as MapIcon, Maximize2, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { Crosshair, Download, Layers, Loader2, Map as MapIcon, Maximize2, X, ZoomIn, ZoomOut } from 'lucide-react';
 
 import { Button } from '@/components/ui';
 import { useI18n } from '@/i18n/locale';
 import { cn } from '@/lib/cn';
 
 import { describeError } from '../../api/http';
+import { modelLayer, sortLayerKeys } from '../../lib/ci-layers';
 
 import { relationChildren, relationParents, type CIType, type RelatedType } from '../../api/citype';
 import type { ModelGroup } from '../../api/preferences';
+import { LayerLegend } from '../LayerChip';
 import { useToast } from '../Toast';
 import { ModelTopologyEdge, type ModelEdgePaintData } from './ModelTopologyEdge';
 import { downloadTopologyPng } from './model-topology-export';
@@ -83,6 +85,7 @@ function TopologyCanvas({ center, parents, children, groups }: ModelRelationsTop
   const [showMinimap, setShowMinimap] = useState(
     () => window.matchMedia?.('(min-width: 1024px)')?.matches !== false,
   );
+  const [layered, setLayered] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [probeVersion, bumpProbes] = useReducer((version: number) => version + 1, 0);
   const probes = useRef<Map<string, ProbeEntry>>(new Map());
@@ -339,7 +342,7 @@ function TopologyCanvas({ center, parents, children, groups }: ModelRelationsTop
       void fitView(fitOptions);
     });
     return () => cancelAnimationFrame(frame);
-  }, [center.id, visible.nodes.size, fitView, fitOptions]);
+  }, [center.id, visible.nodes.size, layered, fitView, fitOptions]);
   const effectiveFocus = focusedId !== null && visible.nodes.has(focusedId) ? focusedId : null;
   const connected = useMemo(() => {
     if (effectiveFocus === null) return null;
@@ -355,8 +358,12 @@ function TopologyCanvas({ center, parents, children, groups }: ModelRelationsTop
     return { nodeIDs, edgeKeys };
   }, [effectiveFocus, visible.edges]);
   const positions = useMemo(
-    () => layoutModelGraph([...visible.nodes.values()], visible.edges, center.id),
-    [visible, center.id],
+    () => layoutModelGraph([...visible.nodes.values()], visible.edges, center.id, layered ? 'layered' : 'relation'),
+    [visible, center.id, layered],
+  );
+  const presentLayers = useMemo(
+    () => sortLayerKeys([...visible.nodes.values()].map((node) => node.layer ?? modelLayer(node.name))),
+    [visible],
   );
 
   const rfNodes = useMemo<Node<ModelTopologyNodePayload>[]>(
@@ -479,6 +486,46 @@ function TopologyCanvas({ center, parents, children, groups }: ModelRelationsTop
         exporting && 'is-exporting',
       )}
     >
+      <div className="absolute left-3 top-3 z-20 flex flex-wrap items-center gap-1 rounded-full border border-border bg-card p-1 shadow-sm">
+        <Button
+          variant="plain"
+          size="sm"
+          type="button"
+          aria-pressed={!layered}
+          aria-label={tr('按关系方向布局', 'Lay out by relation')}
+          title={tr('按关系方向布局', 'Lay out by relation')}
+          onClick={() => setLayered(false)}
+          className={cn(
+            'inline-flex h-7 items-center gap-1 rounded-full px-2 text-[11px]',
+            !layered ? 'bg-card-soft font-medium text-text' : 'text-text-muted hover:text-text',
+          )}
+        >
+          <Crosshair size={12} aria-hidden="true" />
+          <span className="hidden sm:inline">{tr('关系方向', 'Relation')}</span>
+        </Button>
+        <Button
+          variant="plain"
+          size="sm"
+          type="button"
+          aria-pressed={layered}
+          aria-label={tr('按层级布局', 'Lay out by layer')}
+          title={tr('按层级布局', 'Lay out by layer')}
+          onClick={() => setLayered(true)}
+          className={cn(
+            'inline-flex h-7 items-center gap-1 rounded-full px-2 text-[11px]',
+            layered ? 'bg-card-soft font-medium text-text' : 'text-text-muted hover:text-text',
+          )}
+        >
+          <Layers size={12} aria-hidden="true" />
+          <span className="hidden sm:inline">{tr('按层级', 'By layer')}</span>
+        </Button>
+      </div>
+      {layered && (
+        <LayerLegend
+          layers={presentLayers}
+          className="pointer-events-none absolute bottom-3 left-3 z-20 max-w-[calc(100%-1.5rem)]"
+        />
+      )}
       <div className="cmdb-model-topology-toolbar absolute right-3 top-3 z-20">
         <div className="flex items-center gap-0.5 rounded-full border border-border bg-card p-1 shadow-sm">
           <Button

@@ -47,6 +47,8 @@ import { listUsers, type User } from '@/api/users';
 import { listModelGroups, type ModelGroup } from '../api/preferences';
 import { listRelationTypes, type RelationType } from '../api/relationtype';
 import { CMDBIcon } from './CMDBIcon';
+import { LayerChip } from './LayerChip';
+import { modelLayer } from '../lib/ci-layers';
 import { ConditionFilter } from './ConditionFilter';
 import { ModelRelationsTopology } from './model-relations/ModelRelationsTopology';
 import { DataTable, type Column } from './DataTable';
@@ -209,6 +211,7 @@ export function RelationsTab({
             >
               {label}
             </Link>
+            <LayerChip layer={modelLayer(row.other.name)} />
             <Chip tone={row.direction === 'children' ? 'info' : 'default'} dense className="shrink-0">
               {row.direction === 'children' ? tr('子模型', 'Child') : tr('父模型', 'Parent')}
             </Chip>
@@ -456,8 +459,9 @@ function RelationCard({
             aria-label={label}
             className="block min-w-0 truncate rounded-sm text-text hover:text-indigo-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
           >
-            <h3 className="truncate text-sm font-bold text-text" title={label}>
-              {label}
+            <h3 className="flex min-w-0 items-center gap-1.5 text-sm font-bold text-text" title={label}>
+              <span className="truncate">{label}</span>
+              <LayerChip layer={modelLayer(row.other.name)} />
             </h3>
           </Link>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">

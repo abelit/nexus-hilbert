@@ -29,6 +29,10 @@ nexus-hilbert-cmdb --import-examples docs/design/CMDB-AIOps-Design/aiops-model-a
 
 实例来源使用 `source_system=example` 的受控投影身份；关系写入 `evidence_source=import`、固定观测时间和包含场景编号的证据属性。执行记录、核对结果与清理边界见[示例导入记录](examples-import.md)。
 
+## 控制台分层展示
+
+控制台的模型关系（列表、卡片与关系拓扑）、关系视图、实例链路和资源数据实例拓扑均显示模型所属层级（L1–L7、G、O、X），提供“按层级”布局及分层图例：模型关系与关系视图按模型层级排列，实例链路和资源拓扑按对象类型所在层级排列。未在统一字典中的模型归入“未分层”，不显示层级徽标；资源拓扑提供入口打开完整分层实例链路。层级名称与模型映射维护在 `web/src/cmdb/lib/ci-layers.ts`，由 `ci-layers.test.ts` 与[模型、属性与关系字典](model-relations-current.json)校验一致。
+
 ## 控制台实例链路与清理评审
 
 在 CMDB 的资源管理中打开“实例链路”，按业务域、应用服务或实例查询当前可见的上下游。实例详情的拓扑页也提供入口。控制台直接读取 CMDB，下面的离线图只用于查看历史快照。

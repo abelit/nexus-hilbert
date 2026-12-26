@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight, Crosshair, GitBranch, RefreshCw, Search } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Crosshair, GitBranch, Layers, RefreshCw, Search } from 'lucide-react';
 
 import { Button } from '@/components/ui';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -19,7 +19,7 @@ import { useCMDBAssistantFacts } from '../lib/assistantFacts';
 import { instanceSearchQuery } from '../lib/instance-search';
 import {
   lineageReasons, lineageStatus, modelLabel, nodeLabel, traceLinks,
-  type Direction, type Status, type TraceLink,
+  type Direction, type LineageLayout, type Status, type TraceLink,
 } from '../lib/lineage';
 
 const pageSize = 20;
@@ -52,7 +52,20 @@ export default function InstanceLineagePage() {
   const id = Number(params.get('id'));
   const root = Number.isInteger(id) && id > 0 && id <= 2147483647 ? id : 0;
   const direct = scope === 'any' && /^#?[1-9]\d{0,9}$/.test(query.trim()) ? Number(query.trim().replace('#', '')) : 0;
-  const select = (next: number) => setParams({ id: String(next) });
+  const layout: LineageLayout = params.get('layout') === 'layered' ? 'layered' : 'direction';
+  const select = (next: number) =>
+    setParams((current) => {
+      const nextParams = new URLSearchParams(current);
+      nextParams.set('id', String(next));
+      return nextParams;
+    });
+  const changeLayout = (next: LineageLayout) =>
+    setParams((current) => {
+      const nextParams = new URLSearchParams(current);
+      if (next === 'layered') nextParams.set('layout', 'layered');
+      else nextParams.delete('layout');
+      return nextParams;
+    }, { replace: true });
 
   useEffect(() => {
     setSearchError('');
@@ -142,7 +155,9 @@ export default function InstanceLineagePage() {
             <EmptyState icon={GitBranch} title={tr('选择实例，查看上下游链路', 'Select an instance to explore its lineage')}
               hint={tr('按业务域、应用服务或任意实例查询，沿实际关系追溯到基础设施。', 'Trace a domain, application service or any CI to its infrastructure.')} />
           </div> : error ? <p role="alert" className="break-words p-4 text-sm text-danger">{error}</p>
-            : graph?.root_id === root ? <Explorer key={root} graph={graph} select={select} />
+            : graph?.root_id === root ? (
+              <Explorer key={root} graph={graph} select={select} layout={layout} onLayoutChange={changeLayout} />
+            )
             : <p role="status" className="p-4 text-sm text-text-muted">{loading}</p>}
         </main>
       </div>
@@ -150,7 +165,17 @@ export default function InstanceLineagePage() {
   );
 }
 
-function Explorer({ graph, select }: { graph: Lineage; select(id: number): void }) {
+function Explorer({
+  graph,
+  select,
+  layout,
+  onLayoutChange,
+}: {
+  graph: Lineage;
+  select(id: number): void;
+  layout: LineageLayout;
+  onLayoutChange(next: LineageLayout): void;
+}) {
   const { tr } = useI18n();
   const [direction, setDirection] = useState<Direction>('both');
   const [filter, setFilter] = useState<Status | 'all'>('all');
@@ -203,6 +228,18 @@ function Explorer({ graph, select }: { graph: Lineage; select(id: number): void 
             <option value="upstream">{tr('上游', 'Upstream')}</option>
             <option value="downstream">{tr('下游', 'Downstream')}</option>
           </Select>
+          <div className="flex items-center gap-0.5 rounded-md border border-border bg-card p-0.5" role="group" aria-label={tr('链路布局', 'Lineage layout')}>
+            <Button size="sm" variant="plain" aria-pressed={layout === 'direction'}
+              className={cn('rounded px-2 py-1 text-[11px]', layout === 'direction' ? 'bg-card-soft font-medium text-text' : 'text-text-muted hover:text-text')}
+              onClick={() => onLayoutChange('direction')}>
+              {tr('关系方向', 'Direction')}
+            </Button>
+            <Button size="sm" variant="plain" aria-pressed={layout === 'layered'}
+              className={cn('inline-flex items-center gap-1 rounded px-2 py-1 text-[11px]', layout === 'layered' ? 'bg-card-soft font-medium text-text' : 'text-text-muted hover:text-text')}
+              onClick={() => onLayoutChange('layered')}>
+              <Layers size={12} aria-hidden="true" />{tr('按层级', 'By layer')}
+            </Button>
+          </div>
           <Button size="sm" onClick={() => { setFocus(root.id); setCenter((v) => v + 1); }}><Crosshair size={14} />{tr('回到起点', 'Root')}</Button>
         </div>
         {(graph.truncated || graph.filtered) && (
@@ -223,7 +260,7 @@ function Explorer({ graph, select }: { graph: Lineage; select(id: number): void 
           ))}
         </div>
         <div ref={graphPanel}>
-          <LineageGraph center={center} root={root.id} byID={nodes} links={rows} highlight={filter} focus={focus} onNode={setFocus} onEdge={setFocus} />
+          <LineageGraph center={center} root={root.id} byID={nodes} links={rows} highlight={filter} focus={focus} layout={layout} onNode={setFocus} onEdge={setFocus} />
         </div>
         <div className="space-y-2 border-t border-border p-3 leading-5 [overflow-wrap:anywhere]" aria-live="polite">
           {active && <div className="flex flex-wrap items-center gap-2">

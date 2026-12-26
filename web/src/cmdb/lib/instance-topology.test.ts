@@ -123,4 +123,15 @@ describe('the instance topology tree', () => {
     expect(compact.get('10')?.x).toBe(280);
     expect(compact.get('11')?.x).toBe(280);
   });
+
+  it('puts each resource in its model layer column, root first', () => {
+    const tree = buildInitialTree({ ...input(), rootModel: 'host' });
+    const layered = computeTopoLayout(tree.root, 'layered');
+    // host is L6, placed before U; rack and disk are not in the dictionary and
+    // share the unclassified column.
+    expect(layered.get('Root_1')?.x).toBe(0);
+    expect(layered.get('10')?.x).toBe(280);
+    expect(layered.get('11')?.x).toBe(280);
+    expect(layered.get('10')?.y).not.toBe(layered.get('11')?.y);
+  });
 });

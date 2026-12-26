@@ -10,13 +10,24 @@ import { useI18n } from '@/i18n/locale';
 import { cn } from '@/lib/cn';
 import { useThemeMode } from '@/store/mode';
 import type { LineageNode } from '../api/lineage';
-import { lineageStatus, modelLabel, nodeLabel, placeLineage, type Status, type TraceLink } from '../lib/lineage';
+import { modelLayer, type LayerKey } from '../lib/ci-layers';
+import {
+  lineageStatus,
+  modelLabel,
+  nodeLabel,
+  placeLineage,
+  placeLineageLayered,
+  type LineageLayout,
+  type Status,
+  type TraceLink,
+} from '../lib/lineage';
+import { LayerChip, LayerLegend } from './LayerChip';
 
 const strokes = {
   established: ['ok', ''], pending: ['warn', '7 4'], missing: ['danger', '2 5'], mapping: ['info', '9 3 2 3'],
 };
 
-type CardNode = Node<{ title: string; subtitle: string; root: boolean; missing: boolean; active: boolean }>;
+type CardNode = Node<{ title: string; subtitle: string; layer: LayerKey; root: boolean; missing: boolean; active: boolean }>;
 
 function LineageCard({ data }: NodeProps<CardNode>) {
   const Icon = data.missing ? CircleDashed : data.root ? Crosshair : Box;
@@ -26,8 +37,11 @@ function LineageCard({ data }: NodeProps<CardNode>) {
       data.active && 'ring-2 ring-accent/40')}>
       <Handle type="target" position={Position.Left} className="!opacity-0" />
       <Icon size={16} className={cn('shrink-0', data.missing ? 'text-danger' : data.root ? 'text-accent' : 'text-text-muted')} />
-      <div className="min-w-0">
-        <div className="truncate text-xs font-semibold" title={data.title}>{data.title}</div>
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-1">
+          <LayerChip layer={data.layer} />
+          <div className="truncate text-xs font-semibold" title={data.title}>{data.title}</div>
+        </div>
         <div className="mt-1 truncate text-[11px] text-text-muted" title={data.subtitle}>{data.subtitle}</div>
       </div>
       <Handle type="source" position={Position.Right} className="!opacity-0" />
@@ -37,13 +51,14 @@ function LineageCard({ data }: NodeProps<CardNode>) {
 
 const nodeTypes = { lineage: LineageCard };
 
-export function LineageGraph({ root, byID, links, highlight, focus, center, onEdge, onNode }: {
+export function LineageGraph({ root, byID, links, highlight, focus, center, layout, onEdge, onNode }: {
   root: number;
   byID: Map<number, LineageNode>;
   links: TraceLink[];
   highlight: Status | 'all';
   focus: TraceLink | number;
   center: number;
+  layout: LineageLayout;
   onEdge(link: TraceLink): void;
   onNode(id: number): void;
 }) {
@@ -51,7 +66,24 @@ export function LineageGraph({ root, byID, links, highlight, focus, center, onEd
   const { resolved } = useThemeMode();
   const [flow, setFlow] = useState<ReactFlowInstance<CardNode> | null>(null);
   const canvas = useRef<HTMLDivElement>(null);
-  const placed = useMemo(() => placeLineage(root, links), [root, links]);
+  const { placed, layers } = useMemo(() => {
+    if (layout !== 'layered') {
+      return {
+        placed: placeLineage(root, links),
+        layers: [] as Array<{ layer: LayerKey; count: number }>,
+      };
+    }
+    const gapModels = new Map<number, string>();
+    for (const link of links) {
+      if (link.gap) gapModels.set(Math.min(link.source, link.target), link.gap.model);
+    }
+    const placedLayered = placeLineageLayered(
+      root,
+      links,
+      (id) => byID.get(id)?.model ?? gapModels.get(id),
+    );
+    return { placed: placedLayered.nodes, layers: placedLayered.layers };
+  }, [byID, layout, links, root]);
 
   const { nodes, edges, byKey, placeholders } = useMemo(() => {
     const byKey = new Map(links.map((link) => [link.key, link]));
@@ -84,10 +116,11 @@ export function LineageGraph({ root, byID, links, highlight, focus, center, onEd
       const title = n ? n.name || `CI #${id}` : modelLabel(gap?.model || '', tr);
       const subtitle = n ? [nodeLabel(n, tr), `#${id}`, n.environment].filter(Boolean).join(' · ')
         : `${labels.missing} · ${gap?.rule}`;
+      const layer = modelLayer(n?.model ?? gap?.model);
       return {
         id: String(id), position: { x: x * 1.35, y: y * 1.15 }, type: 'lineage', width: 192, height: 58,
         ariaLabel: `${title} · ${subtitle}`,
-        data: { title, subtitle, root: id === root, missing: id < 0, active: active.includes(id) },
+        data: { title, subtitle, layer, root: id === root, missing: id < 0, active: active.includes(id) },
       };
     });
     return { nodes, edges, byKey, placeholders };
@@ -109,10 +142,21 @@ export function LineageGraph({ root, byID, links, highlight, focus, center, onEd
     });
     resize.observe(canvas.current);
     return () => resize.disconnect();
-  }, [flow, focus, links, root, center]);
+  }, [flow, focus, layout, links, root, center]);
 
   return (
-    <div ref={canvas} className="h-[400px] min-w-0 bg-bg lg:h-[clamp(360px,48vh,680px)]" data-testid="lineage-graph">
+    <div
+      ref={canvas}
+      className="relative h-[400px] min-w-0 bg-bg lg:h-[clamp(360px,48vh,680px)]"
+      data-testid="lineage-graph"
+    >
+      {layout === 'layered' && (
+        <LayerLegend
+          layers={layers.map((item) => item.layer)}
+          counts={new Map(layers.map((item) => [item.layer, item.count]))}
+          className="pointer-events-none absolute left-2 top-2 z-10 max-w-[calc(100%-1rem)]"
+        />
+      )}
       <ReactFlow<CardNode>
         nodes={nodes} edges={edges} nodeTypes={nodeTypes} colorMode={resolved}
         nodesDraggable={false} nodesConnectable={false} minZoom={0.025} maxZoom={2}

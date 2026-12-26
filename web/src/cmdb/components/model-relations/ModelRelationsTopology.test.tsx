@@ -322,6 +322,17 @@ describe('ModelRelationsTopology', () => {
     expect(screen.getByRole('button', { name: '展开 5 个下级' })).toBeInTheDocument();
   });
 
+  it('switches to the architectural layer layout', async () => {
+    const user = userEvent.setup();
+    render(view());
+
+    const layered = await screen.findByRole('button', { name: '按层级布局' });
+    expect(layered).toHaveAttribute('aria-pressed', 'false');
+    await user.click(layered);
+    expect(layered).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('list', { name: '层级图例' })).toBeInTheDocument();
+  });
+
   it('resets the graph when the center changes', async () => {
     const { rerender } = render(view());
     expect(await screen.findByText('业务应用')).toBeInTheDocument();

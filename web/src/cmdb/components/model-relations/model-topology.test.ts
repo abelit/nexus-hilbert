@@ -395,3 +395,42 @@ describe('layoutModelGraph', () => {
     );
   });
 });
+
+describe('layered layout', () => {
+  it('puts each model in its architectural layer column in atlas order', () => {
+    const biz = model(61, 'biz', '业务域');
+    const service = model(62, 'application_service', '应用服务');
+    const instance = model(63, 'service_instance', '服务实例');
+    const custom = model(64, 'custom_model', '自定义模型');
+    const graph = createInitialGraph(
+      service,
+      [relation(1, biz, 'belong')],
+      [relation(2, instance, 'runs'), relation(3, custom, 'custom')],
+      new Map(),
+    );
+    const positioned = layoutModelGraph([...graph.nodes.values()], graph.edges, service.id, 'layered');
+    const bizPos = positioned.get(biz.id)!;
+    const servicePos = positioned.get(service.id)!;
+    const instancePos = positioned.get(instance.id)!;
+    const customPos = positioned.get(custom.id)!;
+    expect(bizPos.x).toBeLessThan(servicePos.x);
+    expect(servicePos.x).toBeLessThan(instancePos.x);
+    expect(instancePos.x).toBeLessThan(customPos.x);
+    expect(new Set([servicePos.x, instancePos.x, customPos.x, bizPos.x]).size).toBe(4);
+  });
+
+  it('keeps nodes of the same layer in one column with distinct rows', () => {
+    const first = model(71, 'database', '数据库');
+    const second = model(72, 'cache', '缓存');
+    const center = model(70, 'application_service', '应用服务');
+    const graph = createInitialGraph(
+      center,
+      [],
+      [relation(1, first, 'uses'), relation(2, second, 'uses')],
+      new Map(),
+    );
+    const positioned = layoutModelGraph([...graph.nodes.values()], graph.edges, center.id, 'layered');
+    expect(positioned.get(first.id)!.x).toBe(positioned.get(second.id)!.x);
+    expect(positioned.get(first.id)!.y).not.toBe(positioned.get(second.id)!.y);
+  });
+});

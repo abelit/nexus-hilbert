@@ -4,6 +4,7 @@ import {
   ChevronRight,
   CircleDot,
   GitFork,
+  Layers,
   ListChecks,
   ListTree,
   Network,
@@ -78,6 +79,7 @@ const LAYOUT_OPTIONS: Array<{ value: LayoutMode; label: [string, string]; icon: 
   { value: 'radial', label: ['径向', 'Radial'], icon: Radar },
   { value: 'concentric', label: ['同心', 'Ring'], icon: CircleDot },
   { value: 'mindmap', label: ['思维导图', 'Mind map'], icon: GitFork },
+  { value: 'layered', label: ['分层', 'By layer'], icon: Layers },
 ];
 
 export default function ServiceTreePage() {

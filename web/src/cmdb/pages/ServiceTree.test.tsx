@@ -239,6 +239,10 @@ describe('the model relation canvas', () => {
     await user.click(mindmap);
     expect(mindmap).toHaveAttribute('aria-pressed', 'true');
     expect(radial).toHaveAttribute('aria-pressed', 'false');
+    const layered = screen.getByRole('button', { name: '分层' });
+    await user.click(layered);
+    expect(layered).toHaveAttribute('aria-pressed', 'true');
+    expect(mindmap).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: '重置布局' })).toBeInTheDocument();
     expect(screen.getAllByText('机房树').length).toBeGreaterThan(0);
   });

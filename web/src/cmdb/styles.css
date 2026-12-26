@@ -980,3 +980,58 @@ html.dark .cmdb-attribute-workspace .cmdb-liquid-action-danger:hover:not(:disabl
     display: inline-block;
   }
 }
+
+/*
+ * Architectural layers for the model, relation and instance graphs.
+ *
+ * The ten keys, labels and palette mirror the unified atlas in
+ * docs/design/CMDB-AIOps-Design/aiops-model-atlas.html (L1–L7 plus G/O/X, with
+ * U only for models outside the design dictionary). Every layer-bearing
+ * element sets its own --cmdb-layer-color, so the same data-layer attribute
+ * drives the chip, the node accent and the legend in both themes.
+ */
+.cmdb-layer[data-layer='L1'] { --cmdb-layer-color: #2d6d8c; }
+.cmdb-layer[data-layer='L2'] { --cmdb-layer-color: #37795a; }
+.cmdb-layer[data-layer='L3'] { --cmdb-layer-color: #76599a; }
+.cmdb-layer[data-layer='L4'] { --cmdb-layer-color: #a9542e; }
+.cmdb-layer[data-layer='L5'] { --cmdb-layer-color: #287a76; }
+.cmdb-layer[data-layer='L6'] { --cmdb-layer-color: #576b8d; }
+.cmdb-layer[data-layer='L7'] { --cmdb-layer-color: #78674b; }
+.cmdb-layer[data-layer='G'],
+.cmdb-layer[data-layer='O'] { --cmdb-layer-color: #874b69; }
+.cmdb-layer[data-layer='X'] { --cmdb-layer-color: #64748b; }
+.cmdb-layer[data-layer='U'] { --cmdb-layer-color: #94a3b8; }
+
+html.dark .cmdb-layer[data-layer='L1'] { --cmdb-layer-color: #73bcdc; }
+html.dark .cmdb-layer[data-layer='L2'] { --cmdb-layer-color: #77c7a1; }
+html.dark .cmdb-layer[data-layer='L3'] { --cmdb-layer-color: #b79be6; }
+html.dark .cmdb-layer[data-layer='L4'] { --cmdb-layer-color: #ef9a72; }
+html.dark .cmdb-layer[data-layer='L5'] { --cmdb-layer-color: #67c6c0; }
+html.dark .cmdb-layer[data-layer='L6'] { --cmdb-layer-color: #97b0dc; }
+html.dark .cmdb-layer[data-layer='L7'] { --cmdb-layer-color: #c9b488; }
+html.dark .cmdb-layer[data-layer='G'],
+html.dark .cmdb-layer[data-layer='O'] { --cmdb-layer-color: #d190b1; }
+html.dark .cmdb-layer[data-layer='X'] { --cmdb-layer-color: #94a3b8; }
+html.dark .cmdb-layer[data-layer='U'] { --cmdb-layer-color: #cbd5e1; }
+
+.cmdb-layer-chip {
+  display: inline-flex;
+  min-width: 1.35rem;
+  height: 1rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.25rem;
+  border: 1px solid color-mix(in srgb, var(--cmdb-layer-color) 38%, transparent);
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--cmdb-layer-color) 14%, transparent);
+  color: var(--cmdb-layer-color);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.cmdb-layer-text { color: var(--cmdb-layer-color); }
+.cmdb-layer-bar { background-color: var(--cmdb-layer-color); }

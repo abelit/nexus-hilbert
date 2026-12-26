@@ -55,6 +55,11 @@ it('queries application services, business domains and arbitrary instances throu
   expect(screen.getByText('R051')).toBeVisible();
   await user.click(screen.getByRole('button', { name: /刷新/ }));
   expect(await screen.findByText('app-8 · #8')).toBeVisible();
+  const layered = screen.getByRole('button', { name: '按层级' });
+  expect(layered).toHaveAttribute('aria-pressed', 'false');
+  await user.click(layered);
+  expect(layered).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: '关系方向' })).toHaveAttribute('aria-pressed', 'false');
 });
 
 it('shows a partial-result warning on deep links and never calls hidden relations missing', async () => {
