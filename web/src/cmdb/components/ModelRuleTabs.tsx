@@ -201,9 +201,7 @@ export function RelationsTab({
         const label = row.other.alias || row.other.name;
         return (
           <span className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-gradient-to-tr from-sky-500 to-indigo-500 text-white shadow-sm shadow-sky-500/20">
-              <CMDBIcon value={row.other.icon} size={13} label={label} />
-            </span>
+            <CMDBIcon value={row.other.icon} size={16} label={label} />
             <Link
               to={`/cmdb/models/${row.other.id}`}
               title={label}
@@ -450,7 +448,7 @@ function RelationCard({
   return (
     <article className="cmdb-liquid-card flex min-w-0 flex-col rounded-2xl p-4">
       <div className="flex min-w-0 items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-500 text-white shadow-md shadow-sky-500/20">
+        <span className="cmdb-model-icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
           <CMDBIcon value={row.other.icon} size={18} label={label} />
         </span>
         <div className="min-w-0 flex-1">

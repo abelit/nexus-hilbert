@@ -1275,7 +1275,7 @@ function ModelCard({
   return (
     <article className="cmdb-liquid-card flex min-w-0 flex-col rounded-2xl p-4">
       <div className="flex min-w-0 items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-500 text-white shadow-md shadow-sky-500/20">
+        <span className="cmdb-model-icon-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
           <CMDBIcon value={row.icon} size={18} label={label} />
         </span>
         <div className="min-w-0 flex-1">
