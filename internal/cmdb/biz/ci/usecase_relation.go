@@ -42,6 +42,13 @@ type AddRelationRequest struct {
 	// EvidenceSource is the provenance of a derived or migration edge. Empty
 	// means manual, which is what the console's path leaves it as.
 	EvidenceSource string
+
+	// ObservedAt is when the source observed this edge. Import and collector
+	// writes set it; a manual console write leaves it nil.
+	ObservedAt *time.Time
+
+	// Confidence is the producer's confidence in [0,1]. Nil means unknown.
+	Confidence *float64
 }
 
 // AddRelation relates two instances.
@@ -116,6 +123,8 @@ func (u *Usecase) AddRelation(ctx context.Context, req AddRelationRequest, audit
 		EnforceConstraint: true,
 		PropsJSON:         req.PropsJSON,
 		EvidenceSource:    req.EvidenceSource,
+		ObservedAt:        req.ObservedAt,
+		Confidence:        req.Confidence,
 		Actor:             audit.Actor,
 	})
 	if err != nil {

@@ -51,7 +51,7 @@ const (
 func main() {
 	var resilience, repairAccountRule bool
 	var cleanupRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureAIOpsModels, ensureBuiltinModels, ensureBuiltinChoices, backfillModelAliases, backfillModelUUIDs, checkSchemaCompatibility, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings, cleanupAccessAudits bool
-	var serviceDecisionsPath, ingestCallEdgesPath string
+	var serviceDecisionsPath, ingestCallEdgesPath, importExamplesPath string
 	var hostKindOverridesArg, platformTypeOverridesArg string
 	auditRetentionDays := 0
 	tenantID := tenantctx.DefaultTenantID
@@ -119,6 +119,13 @@ func main() {
 				os.Exit(1)
 			}
 			ingestCallEdgesPath = args[i+1]
+			i++
+		case "--import-examples":
+			if i+1 >= len(args) {
+				fmt.Fprintln(os.Stderr, "--import-examples requires a fixture file path")
+				os.Exit(1)
+			}
+			importExamplesPath = args[i+1]
 			i++
 		case "--version", "-v":
 			fmt.Fprintf(os.Stdout, "nexus-hilbert-cmdb %s\n", version)
@@ -199,6 +206,8 @@ func main() {
 				serviceDecisionsPath = strings.TrimPrefix(arg, "--service-decisions=")
 			case strings.HasPrefix(arg, "--ingest-call-edges="):
 				ingestCallEdgesPath = strings.TrimPrefix(arg, "--ingest-call-edges=")
+			case strings.HasPrefix(arg, "--import-examples="):
+				importExamplesPath = strings.TrimPrefix(arg, "--import-examples=")
 			case strings.HasPrefix(arg, "--host-kind-overrides="):
 				hostKindOverridesArg = strings.TrimPrefix(arg, "--host-kind-overrides=")
 			case strings.HasPrefix(arg, "--platform-type-overrides="):
@@ -226,12 +235,12 @@ func main() {
 		fmt.Fprintln(os.Stderr, "--service-decisions is only valid with --apply-service-layers")
 		os.Exit(1)
 	}
-	if dryRun && !cleanupRelations && !splitRelations && !ensureVocabulary && !applyServiceLayers && !applyServiceEdges && !rollbackServiceLayers && !planChoiceRepair && !applyChoiceRepair && !sweepShortLived && !cleanupAccessAudits && !migrateHostAttributeTypes && !ensureBuiltinChoices && !backfillModelAliases && !backfillModelUUIDs && !applyHostMapping && ingestCallEdgesPath == "" {
-		fmt.Fprintln(os.Stderr, "--dry-run is only valid with --cleanup-relations, --split-relations, --ensure-relation-vocabulary, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --cleanup-access-audits, --migrate-host-attribute-types, --ensure-builtin-choices, --backfill-model-aliases, --backfill-model-uuids, --apply-host-mapping or --ingest-call-edges")
+	if dryRun && !cleanupRelations && !splitRelations && !ensureVocabulary && !applyServiceLayers && !applyServiceEdges && !rollbackServiceLayers && !planChoiceRepair && !applyChoiceRepair && !sweepShortLived && !cleanupAccessAudits && !migrateHostAttributeTypes && !ensureBuiltinChoices && !backfillModelAliases && !backfillModelUUIDs && !applyHostMapping && ingestCallEdgesPath == "" && importExamplesPath == "" {
+		fmt.Fprintln(os.Stderr, "--dry-run is only valid with --cleanup-relations, --split-relations, --ensure-relation-vocabulary, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --cleanup-access-audits, --migrate-host-attribute-types, --ensure-builtin-choices, --backfill-model-aliases, --backfill-model-uuids, --apply-host-mapping, --ingest-call-edges or --import-examples")
 		os.Exit(1)
 	}
 	commands := 0
-	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureAIOpsModels, ensureBuiltinModels, ensureBuiltinChoices, backfillModelAliases, backfillModelUUIDs, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, cleanupAccessAudits, checkSchemaCompatibility, ingestCallEdgesPath != ""} {
+	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureAIOpsModels, ensureBuiltinModels, ensureBuiltinChoices, backfillModelAliases, backfillModelUUIDs, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, cleanupAccessAudits, checkSchemaCompatibility, ingestCallEdgesPath != "", importExamplesPath != ""} {
 		if on {
 			commands++
 		}
@@ -274,9 +283,9 @@ func main() {
 		readOnly := qualityReport || qualityFindings || checkSchemaCompatibility ||
 			planHostMapping || planRelationSplit || planServiceLayers || planChoiceRepair ||
 			(sweepShortLived && dryRun) || (cleanupAccessAudits && dryRun) ||
-			(migrateHostAttributeTypes && dryRun) || (ensureBuiltinChoices && dryRun) || (backfillModelAliases && dryRun) || (backfillModelUUIDs && dryRun) || (applyHostMapping && dryRun)
+			(migrateHostAttributeTypes && dryRun) || (ensureBuiltinChoices && dryRun) || (backfillModelAliases && dryRun) || (backfillModelUUIDs && dryRun) || (applyHostMapping && dryRun) || importExamplesPath != ""
 		if !readOnly {
-			fmt.Fprintln(os.Stderr, "--skip-migrations is only valid with --quality-report, --quality-findings, --check-schema-compatibility, --plan-host-mapping, --plan-relation-split, --plan-service-layers, --plan-choice-repair, --sweep-short-lived --dry-run, --cleanup-access-audits --dry-run, --migrate-host-attribute-types --dry-run, --ensure-builtin-choices --dry-run, --backfill-model-aliases --dry-run, --backfill-model-uuids --dry-run, or --apply-host-mapping --dry-run")
+			fmt.Fprintln(os.Stderr, "--skip-migrations is only valid with --quality-report, --quality-findings, --check-schema-compatibility, --plan-host-mapping, --plan-relation-split, --plan-service-layers, --plan-choice-repair, --sweep-short-lived --dry-run, --cleanup-access-audits --dry-run, --migrate-host-attribute-types --dry-run, --ensure-builtin-choices --dry-run, --backfill-model-aliases --dry-run, --backfill-model-uuids --dry-run, --apply-host-mapping --dry-run, or --import-examples")
 			os.Exit(1)
 		}
 	}
@@ -693,6 +702,26 @@ func main() {
 		}
 		return
 	}
+	// The example importer loads the reviewed synthetic scenarios through the
+	// ordinary write use cases. It is explicit, tenant-scoped and idempotent;
+	// dry-run rolls every case back and a real run commits one use-case write at
+	// a time so a failure can be resumed by rerunning.
+	if importExamplesPath != "" {
+		ctx, cancel := context.WithTimeout(rootCtx, 30*time.Minute)
+		defer cancel()
+		report, err := runImportExamples(ctx, db, log, importExamplesPath, dryRun)
+		if report != nil {
+			enc := json.NewEncoder(os.Stdout)
+			enc.SetIndent("", "  ")
+			if encodeErr := enc.Encode(report); encodeErr != nil && err == nil {
+				err = fmt.Errorf("encode example import report: %w", encodeErr)
+			}
+		}
+		if err != nil {
+			fatal(log, "import examples", err)
+		}
+		return
+	}
 	// The managed vocabulary is provisioned EXPLICITLY. Some target words have
 	// no legacy rule to split and are not needed by the built-in bootstrap, so
 	// without this command a new writer would have no semantically configured
@@ -887,6 +916,7 @@ Operational commands (choose one):
   --rollback-service-layers      roll back service layer apply
   --apply-choice-repair          apply choice label repair
   --ingest-call-edges <file>     ingest CALLS edges JSON
+  --import-examples <file>       import synthetic example scenarios (use --dry-run to preview)
 
 Options:
   --skip-migrations              do not run startup migrations; valid only with read-only commands

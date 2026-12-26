@@ -103,17 +103,30 @@ func (g *Lineage) classify(visited map[lineageVisit]bool) {
 		return
 	}
 	for _, n := range g.Nodes {
-		check := func(rule string, incoming bool, predicate, other string) {
-			upstream := incoming != (predicate == "HAS_LOCATION")
+		checkAny := func(rule string, incoming bool, options ...[2]string) {
+			if len(options) == 0 {
+				return
+			}
+			upstream := incoming != (options[0][0] == "HAS_LOCATION")
 			if !visited[lineageVisit{n.ID, upstream}] {
 				return
 			}
-			for _, target := range strings.Split(other, "|") {
-				if links[lineageSlot{n.ID, incoming, predicate, target}] {
-					return
+			var preds, targets []string
+			for _, option := range options {
+				preds = appendUnique(preds, option[0])
+				for _, target := range strings.Split(option[1], "|") {
+					targets = appendUnique(targets, target)
+					if links[lineageSlot{n.ID, incoming, option[0], target}] {
+						return
+					}
 				}
 			}
-			g.Gaps = append(g.Gaps, LineageGap{n.ID, rule, predicate, other, incoming})
+			g.Gaps = append(g.Gaps, LineageGap{
+				n.ID, rule, strings.Join(preds, "|"), strings.Join(targets, "|"), incoming,
+			})
+		}
+		check := func(rule string, incoming bool, predicate, other string) {
+			checkAny(rule, incoming, [2]string{predicate, other})
 		}
 		// Core stages of model-relations.json and aiops_resilience.json. These checks describe missing records,
 		// not mandatory business dependencies or inferred candidate endpoints.
@@ -159,8 +172,26 @@ func (g *Lineage) classify(visited map[lineageVisit]bool) {
 			check("R177–183", false, "HAS_MEMBER", "deployment_group|db_cluster|database|cache_mw_cluster|cache|mq_cluster|message_queue")
 		case "cache_mw_cluster":
 			check("R092", false, "HAS_MEMBER", "cache_mw_instance")
+		case "cache_mw_instance":
+			check("R092", true, "HAS_MEMBER", "cache_mw_cluster")
 		case "db_cluster":
 			check("R063", false, "CONTAINS", "database")
+		case "database":
+			checkAny("R065/R068/R071/R112", false,
+				[2]string{"RUNS_ON", "host"}, [2]string{"DEPLOYED_TO", "platform"},
+				[2]string{"HAS_INSTANCE", "service_instance"}, [2]string{"DEPENDS_ON", "storage_volume"})
+		case "cache":
+			checkAny("R066/R069/R072", false,
+				[2]string{"RUNS_ON", "host"}, [2]string{"DEPLOYED_TO", "platform"},
+				[2]string{"HAS_INSTANCE", "service_instance"})
+		case "message_queue":
+			checkAny("R067/R070/R073", false,
+				[2]string{"RUNS_ON", "host"}, [2]string{"DEPLOYED_TO", "platform"},
+				[2]string{"HAS_INSTANCE", "service_instance"})
+		case "message_topic":
+			check("R077/R170", true, "CONTAINS", "message_queue|mq_cluster")
+		case "logical_database":
+			check("R074/R075", true, "CONTAINS", "db_cluster|database")
 		case "container":
 			check("R042", false, "RUNS_ON", "host")
 		case "k8s_node":
@@ -184,4 +215,13 @@ func (g *Lineage) classify(visited map[lineageVisit]bool) {
 			check("R049", true, "HAS_LOCATION", "dcim_region")
 		}
 	}
+}
+
+func appendUnique(values []string, value string) []string {
+	for _, existing := range values {
+		if existing == value {
+			return values
+		}
+	}
+	return append(values, value)
 }

@@ -6,7 +6,7 @@
 
 - “架构链路”提供 4 个业务场景、5 个数据与高可用场景、26 个部署场景。切换路径可查看其他副本、数据、调用、平台及灾备分支。点击节点查相邻关系和字段，点击箭头查证据。C00 逐项举例，不能将其合并成同一个部署。
 - “模型与属性”列出 118 个模型、1,595 项直接绑定、继承字段及样例涉及的 15 个技术枚举。其余枚举需从目标环境读取。“关系字典”分列 130 条主图、55 条存量规则和 62 项查询投影。投影不作实体关系写入。27 项主图业务基数与当前存储约束不一致，两者同时保留。
-- “现场核验”使用 2026-12-25 19:06（UTC+8）只读快照的结构与汇总。35 个合成场景通过 1,818 项路径检查。现场缺少部署组、端点及独立投影输入，完整匹配 0/35。合成记录禁止导入生产。只按需提取单场景时，可使用“场景 JSON”或“AI 实施”内的 Python 示例。
+- “现场核验”使用 2026-12-25 19:06（UTC+8）只读快照的结构与汇总。35 个合成场景通过 1,818 项路径检查。该快照中现场缺少部署组、端点及独立投影输入，完整匹配 0/35。合成记录默认禁止导入生产；需要填充演示环境时使用显式命令按场景导入，投影边不落表，记录见[示例数据导入](examples-import.md)。
 
 在本目录使用 `python3 -B best_practice.py` 检查来源、场景、字典与页面。仅更新展示数据时用 `python3 -B best_practice.py --render` 复用现场汇总。若模型、规则、角色或检查路径变化，先复核来源。使用 `python3 -B best_practice.py --sql` 输出只读 MySQL 采集语句，在授权环境按单次事务执行，将无表头制表符结果送入 `python3 -B best_practice.py --refresh`。原始结果含内部标识，只能在受限环境处理，不提交仓库。刷新后复核汇总和枚举范围。
 
@@ -17,6 +17,17 @@
 [上线复核与试点顺序](resilience-report.md) · [交互式录入手册](entry-examples.html) · [全量示例 JSON](entry-examples.json) · [模型、属性与关系字典](model-relations-current.json) · [26 类现场核验结果](resilience-audit.json)
 
 录入手册包含 31 个独立架构示例和逐模型目录，可按层级、模型和规则检索。B01–B05 演示单库、主备、K8s 与消息集群、灾备及组复制。示例不含真实实例。模型规则 #145 已改为人员管理账号，历史评审保留原状态。校验示例使用 `python3 -B verify_entry_examples.py`，更新 JSON 后使用 `--render` 同步 HTML。
+
+## 示例数据导入
+
+统一图谱中的 35 个场景（E01–E04、B01–B05、A01–A26）和 C00 逐模型目录可以通过 `--import-examples` 显式录入 CMDB。导入复用普通创建、受控投影批次和关系写入用例，保留字段归属、唯一键、基数和关系语义校验；不写入 62 条查询投影，C00 的 247 条独立示例边也不落表（只录入目录节点）。默认写入 `--tenant-id` 指定租户，`--dry-run` 在事务中完整运行后回滚，重复执行按投影批次、唯一键和关系对幂等。
+
+```bash
+nexus-hilbert-cmdb --import-examples docs/design/CMDB-AIOps-Design/aiops-model-altas-best-practice.json --dry-run
+nexus-hilbert-cmdb --import-examples docs/design/CMDB-AIOps-Design/aiops-model-altas-best-practice.json
+```
+
+实例来源使用 `source_system=example` 的受控投影身份；关系写入 `evidence_source=import`、固定观测时间和包含场景编号的证据属性。执行记录、核对结果与清理边界见[示例导入记录](examples-import.md)。
 
 ## 控制台实例链路与清理评审
 

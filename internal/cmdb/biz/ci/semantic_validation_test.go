@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
@@ -330,6 +331,7 @@ type semanticRelationRepo struct {
 	values        map[model.ID][]ValueRow
 	relationTypes map[model.ID]citypemodel.RelationType
 	added         int
+	last          RelationAddSpec
 }
 
 func (r *semanticRelationRepo) RelationTypesByID(_ context.Context, ids []model.ID) (map[model.ID]citypemodel.RelationType, error) {
@@ -356,6 +358,7 @@ func (r *semanticRelationRepo) ValueRowsForCIs(_ context.Context, ids []model.ID
 }
 func (r *semanticRelationRepo) AddRelation(_ context.Context, in RelationAddSpec) (*cimodel.Relation, error) {
 	r.added++
+	r.last = in
 	return &cimodel.Relation{Base: model.Base{ID: 1}, FirstCIID: in.FirstCIID, SecondCIID: in.SecondCIID, RelationTypeID: in.RelationTypeID}, nil
 }
 
@@ -509,5 +512,42 @@ func TestAIOpsCatalogSemantics(t *testing.T) {
 		if (err == nil) != (kind == "physical_server") {
 			t.Errorf("power for %q: %v", kind, err)
 		}
+	}
+}
+
+func TestAddRelationCarriesObservationEvidence(t *testing.T) {
+	set := hostSemSet()
+	for id, spec := range set.Specs {
+		spec.Ownership = citypemodel.OwnershipCurated
+		set.Specs[id] = spec
+	}
+	kindID := set.ByName[AttrHostKind]
+	repo := &semanticRelationRepo{
+		cis: map[model.ID]*cimodel.CI{
+			100: {Base: model.Base{ID: 100}, TypeID: 1},
+			101: {Base: model.Base{ID: 101}, TypeID: 1},
+		},
+		values: map[model.ID][]ValueRow{
+			100: {{AttrID: kindID, Table: value.TableIndexTexts, Text: "virtual_machine"}},
+			101: {{AttrID: kindID, Table: value.TableIndexTexts, Text: "physical_server"}},
+		},
+		relationTypes: map[model.ID]citypemodel.RelationType{10: {Name: "RUNS_ON"}},
+	}
+	uc := NewUsecase(repo, semanticRelationResolver{
+		set:  set,
+		rule: TypeRelationRule{RelationTypeID: 10, Constraint: model.ConstraintMany2Many, RelationTypeName: "RUNS_ON"},
+	}, nil)
+	observed := time.Date(2026, 12, 20, 3, 0, 0, 0, time.UTC)
+	confidence := 0.75
+	if _, err := uc.AddRelation(context.Background(), AddRelationRequest{
+		FirstCIID: 100, SecondCIID: 101,
+		EvidenceSource: "import", ObservedAt: &observed, Confidence: &confidence,
+	}, AuditInfo{}); err != nil {
+		t.Fatalf("AddRelation: %v", err)
+	}
+	if repo.last.ObservedAt == nil || !repo.last.ObservedAt.Equal(observed) ||
+		repo.last.Confidence == nil || *repo.last.Confidence != confidence ||
+		repo.last.EvidenceSource != "import" {
+		t.Fatalf("relation spec lost evidence: %+v", repo.last)
 	}
 }

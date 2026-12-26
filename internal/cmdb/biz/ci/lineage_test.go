@@ -4,6 +4,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 )
 
 func TestLineageCoverageAndEvidence(t *testing.T) {
@@ -35,5 +37,44 @@ func TestLineageCoverageAndEvidence(t *testing.T) {
 	g.classify(map[lineageVisit]bool{{1, true}: true})
 	if len(g.Gaps) > 0 {
 		t.Fatal("truncated graph produced false missing records")
+	}
+}
+
+func TestLineageDataServiceChecks(t *testing.T) {
+	g := Lineage{
+		Nodes: []LineageNode{
+			{ID: 1, Model: "database"}, {ID: 2, Model: "database"},
+			{ID: 3, Model: "cache"}, {ID: 4, Model: "message_queue"},
+			{ID: 5, Model: "message_topic"}, {ID: 6, Model: "logical_database"},
+			{ID: 7, Model: "cache_mw_instance"}, {ID: 8, Model: "cache_mw_cluster"},
+			{ID: 10, Model: "host"}, {ID: 11, Model: "platform"},
+			{ID: 12, Model: "message_queue"}, {ID: 13, Model: "db_cluster"},
+		},
+		Edges: []LineageEdge{
+			{Source: 2, Target: 10, Predicate: "RUNS_ON", Evidence: "manual"},
+			{Source: 3, Target: 11, Predicate: "DEPLOYED_TO", Evidence: "manual"},
+			{Source: 12, Target: 5, Predicate: "CONTAINS", Evidence: "manual"},
+			{Source: 13, Target: 6, Predicate: "CONTAINS", Evidence: "manual"},
+		},
+	}
+	visited := map[lineageVisit]bool{}
+	for _, n := range g.Nodes {
+		visited[lineageVisit{n.ID, true}] = true
+		visited[lineageVisit{n.ID, false}] = true
+	}
+	g.classify(visited)
+	got := map[model.ID]string{}
+	for _, gap := range g.Gaps {
+		got[gap.CIID] = gap.Rule
+	}
+	for _, id := range []model.ID{1, 4, 7, 8} {
+		if got[id] == "" {
+			t.Fatalf("node %d missing gap; gaps=%+v", id, g.Gaps)
+		}
+	}
+	for _, id := range []model.ID{2, 3, 5, 6} {
+		if got[id] != "" {
+			t.Fatalf("node %d should be satisfied, got gap %q", id, got[id])
+		}
 	}
 }
