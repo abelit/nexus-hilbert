@@ -55,15 +55,15 @@ Elige el comando para la arquitectura de tu servidor:
 
 **AMD64**
 ```bash
-wget https://github.com/abelit/nexus-hilbert/releases/download/v0.23.0/nexus-hilbert-v0.23.0-linux-amd64.tar.xz
-tar -xf nexus-hilbert-v0.23.0-linux-amd64.tar.xz && cd nexus-hilbert-v0.23.0-linux-amd64
+wget https://github.com/abelit/nexus-hilbert/releases/download/v0.29.0/nexus-hilbert-v0.29.0-linux-amd64.tar.xz
+tar -xf nexus-hilbert-v0.29.0-linux-amd64.tar.xz && cd nexus-hilbert-v0.29.0-linux-amd64
 sudo ./install.sh
 ```
 
 **ARM64**
 ```bash
-wget https://github.com/abelit/nexus-hilbert/releases/download/v0.23.0/nexus-hilbert-v0.23.0-linux-arm64.tar.xz
-tar -xf nexus-hilbert-v0.23.0-linux-arm64.tar.xz && cd nexus-hilbert-v0.23.0-linux-arm64
+wget https://github.com/abelit/nexus-hilbert/releases/download/v0.29.0/nexus-hilbert-v0.29.0-linux-arm64.tar.xz
+tar -xf nexus-hilbert-v0.29.0-linux-arm64.tar.xz && cd nexus-hilbert-v0.29.0-linux-arm64
 sudo ./install.sh
 ```
 

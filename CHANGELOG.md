@@ -15,6 +15,27 @@
 - 主机工具统一为 `get_host_summary`、`rank_hosts`、`find_outlier_hosts`，区分 Agent runtime 与 Edge 二进制版本。
 - metrics 插件按采集目标分别跟踪 scrape/push 错误，恢复后清除对应 `last_error`。
 
+## v0.29.0 (2026-12-26)
+
+本版本围绕 CMDB 模型图谱、架构层级与模型配置体验。
+
+### 新增
+- CMDB 架构层级后端可配置：模型 `layer` 字段、层级字典表 `c_ci_type_layers` 与 `/api/v1/cmdb/ci-type-layers` 接口，支持新增、编辑名称、删除（仍被模型引用时拒绝）、排序以及浅色/深色主题颜色配置；首次启动初始化 `L1–L7`、`G`、`O`、`X` 十个内置层级，启动迁移仅回填历史模型未设置的层级。
+- 模型配置页新增“架构层级”管理弹窗和动态层级目录；模型关系、关系视图、实例链路与资源拓扑支持按架构层级展示、分层图例和完整分层链路图，模型表单可直接选择已配置层级。
+- 模型配置列表支持“按分组显示 / 按层级显示”；模型配置列表与模型详情页左侧模型树支持“分组 / 层级”导航切换，所选模式跨页面持久化。
+- 按 AIOps 模型图谱最佳实践统一 CMDB 模型、属性与关系配置，新增示例数据 `--import-examples` 导入与校验；将旧 `service`、`app_cluster`、`app_instance` 数据及 `DEPENDS_ON`、`HAS_BELONGING`、`COVERS`、`MANAGES`、`CONNECTS_TO` 等关系迁移到 `business_service`、`application_service`、`service_catalog`、`deployment_group`、`service_instance`，迁移脚本支持 dry-run、幂等重跑和回归测试，记录见 `docs/design/CMDB-AIOps-Design/service-deployment-migration.md`。
+- 新增模型层级配置、层级字典管理、迁移路径及前端展示的单元测试、前端测试和真实浏览器深浅主题截图回归。
+
+### 优化与修复
+- 模型配置操作列的启用/停用按钮改为随主题变化的语义色与播放/暂停图标，悬停增加浅底反馈。
+- 模型卡片与模型关系卡片的高饱和蓝紫渐变图标底改为浅色/深色主题自适应玻璃底，关系表格中的模型图标统一为无底样式。
+- 补充 CMDB 模型与属性文档路径修复，更新模型层级和分层展示文档。
+
+### 升级注意
+- 启动时通过 GORM AutoMigrate 创建 `c_ci_type_layers` 并扩展模型层级字段，无需手工执行 SQL；既有模型层级为空时按字典回填，不覆盖已配置值。
+- 仍被模型引用的架构层级不能删除，需先在模型配置中调整模型层级。
+- 发布版本元数据已同步至 `VERSION` 与各语言 README 安装示例。
+
 ## v0.9.0 (2026-06-27)
 
 大版本：统一任务抽象、MCP 客户端、AI 助理写权限治理，外加一整轮工作流编排与可观测打磨。
