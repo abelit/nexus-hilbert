@@ -125,7 +125,7 @@ describe('the instance topology tree', () => {
   });
 
   it('puts each resource in its model layer column, root first', () => {
-    const tree = buildInitialTree({ ...input(), rootModel: 'host' });
+    const tree = buildInitialTree({ ...input(), rootLayer: 'L6' });
     const layered = computeTopoLayout(tree.root, 'layered');
     // host is L6, placed before U; rack and disk are not in the dictionary and
     // share the unclassified column.

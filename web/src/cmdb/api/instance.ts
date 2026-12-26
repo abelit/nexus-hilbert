@@ -141,6 +141,7 @@ export type SearchRow = {
   ci_id: number;
   ci_type: string;
   ci_type_alias?: string;
+  ci_type_layer?: string;
   unique?: string;
   unique_alias?: string;
   _created_at?: string;

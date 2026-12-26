@@ -108,7 +108,8 @@ const (
 func searchFixture(t *testing.T) (*searchRepoFake, *multiResolver) {
 	t.Helper()
 
-	host := citypemodel.CIType{Name: "host", Alias: "主机", UniqueID: sfHostname, Enabled: true}
+	hostLayer := "L6"
+	host := citypemodel.CIType{Name: "host", Alias: "主机", UniqueID: sfHostname, Enabled: true, Layer: &hostLayer}
 	host.ID = 1
 	sw := citypemodel.CIType{Name: "switch", Alias: "交换机", UniqueID: sfHostname, Enabled: true}
 	sw.ID = 2
@@ -266,8 +267,8 @@ func TestSearchHitsCarryTheirModel(t *testing.T) {
 	}
 
 	first := page.Hits[0]
-	if first.TypeName != "host" || first.TypeAlias != "主机" {
-		t.Fatalf("hit model = %q / %q", first.TypeName, first.TypeAlias)
+	if first.TypeName != "host" || first.TypeAlias != "主机" || first.TypeLayer != "L6" {
+		t.Fatalf("hit model = %q / %q layer %q", first.TypeName, first.TypeAlias, first.TypeLayer)
 	}
 	if first.UniqueAttr != "hostname" || first.UniqueAlias != "主机名" {
 		t.Fatalf("hit unique = %q / %q", first.UniqueAttr, first.UniqueAlias)

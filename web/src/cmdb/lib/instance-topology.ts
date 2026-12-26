@@ -1,7 +1,7 @@
 import type { RelatedType, TypeAttribute } from '../api/citype';
 import type { SearchRow } from '../api/instance';
 import { displayValue } from './valuetype';
-import { modelLayer, sortLayerKeys, type LayerKey } from './ci-layers';
+import { normalizeLayer, sortLayerKeys, type LayerKey } from './ci-layers';
 
 // The data half of the instance topology.
 //
@@ -23,8 +23,8 @@ export type TopoTreeNode = {
   values: Record<string, unknown>;
   ciID?: number;
   typeID?: number;
-  /** Model name used to place the card in its architectural layer. */
-  model?: string;
+  /** Architectural layer from the model configuration API. */
+  layer: LayerKey;
   isRoot: boolean;
   expanded: boolean;
   children: TopoTreeNode[];
@@ -49,7 +49,7 @@ export type TopoTree = {
 export type InitialTopoInput = {
   rootID: string;
   rootTitle: string;
-  rootModel?: string;
+  rootLayer?: string;
   rootIcon?: string;
   rootLabel: string;
   rootAttrs: TypeAttribute[];
@@ -96,7 +96,7 @@ function rowNode(row: SearchRow, related: RelatedType, side: TopoSide): TopoTree
     values: row,
     ciID: Number(row._id),
     typeID: Number(row._type),
-    model: row.ci_type,
+    layer: normalizeLayer(row.ci_type_layer ?? type.layer),
     isRoot: false,
     expanded: false,
     children: [],
@@ -114,7 +114,7 @@ export function buildInitialTree(input: InitialTopoInput): TopoTree {
     values: input.rootValues,
     ciID: input.rootCIID,
     typeID: input.rootTypeID,
-    model: input.rootModel,
+    layer: normalizeLayer(input.rootLayer),
     isRoot: true,
     expanded: false,
     children: [],
@@ -290,7 +290,7 @@ export function planExpansion(
 function layeredTopoLayout(root: TopoTreeNode): Map<string, { x: number; y: number }> {
   const groups = new Map<LayerKey, TopoTreeNode[]>();
   for (const node of flattenTree(root)) {
-    const layer = modelLayer(node.model);
+    const layer = normalizeLayer(node.layer);
     const list = groups.get(layer);
     if (list) list.push(node);
     else groups.set(layer, [node]);

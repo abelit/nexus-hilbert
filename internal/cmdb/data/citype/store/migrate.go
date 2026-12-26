@@ -61,6 +61,9 @@ func Migrate(db *gorm.DB) error {
 	if err := backfillModelText(db); err != nil {
 		return err
 	}
+	if err := backfillModelLayer(db); err != nil {
+		return err
+	}
 	if err := backfillBindingOwnership(db); err != nil {
 		return err
 	}
@@ -96,6 +99,33 @@ func backfillModelText(db *gorm.DB) error {
 		}).Error
 	if err != nil {
 		return fmt.Errorf("cmdb citype: backfill model text: %w", err)
+	}
+	return nil
+}
+
+// backfillModelLayer fills the architectural layer for rows that predate the
+// column. It only touches NULL values so an explicit empty string (clear) and
+// every operator edit survive restarts.
+func backfillModelLayer(db *gorm.DB) error {
+	const missing = "deleted_at IS NULL AND layer IS NULL"
+	var batch []citypemodel.CIType
+	err := db.Model(&citypemodel.CIType{}).Select("id", "name").Where(missing).
+		FindInBatches(&batch, 100, func(tx *gorm.DB, _ int) error {
+			for _, ct := range batch {
+				layer := citypebiz.ModelLayerDefault(ct.Name)
+				if layer == "" {
+					continue
+				}
+				if err := tx.Model(&citypemodel.CIType{}).
+					Where("id = ? AND name = ?", ct.ID, ct.Name).Where(missing).
+					UpdateColumns(map[string]any{"layer": layer}).Error; err != nil {
+					return fmt.Errorf("model %d: %w", ct.ID, err)
+				}
+			}
+			return nil
+		}).Error
+	if err != nil {
+		return fmt.Errorf("cmdb citype: backfill model layer: %w", err)
 	}
 	return nil
 }

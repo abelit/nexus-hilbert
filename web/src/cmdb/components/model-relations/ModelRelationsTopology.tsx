@@ -21,7 +21,7 @@ import { useI18n } from '@/i18n/locale';
 import { cn } from '@/lib/cn';
 
 import { describeError } from '../../api/http';
-import { modelLayer, sortLayerKeys } from '../../lib/ci-layers';
+import { normalizeLayer, sortLayerKeys } from '../../lib/ci-layers';
 
 import { relationChildren, relationParents, type CIType, type RelatedType } from '../../api/citype';
 import type { ModelGroup } from '../../api/preferences';
@@ -362,7 +362,7 @@ function TopologyCanvas({ center, parents, children, groups }: ModelRelationsTop
     [visible, center.id, layered],
   );
   const presentLayers = useMemo(
-    () => sortLayerKeys([...visible.nodes.values()].map((node) => node.layer ?? modelLayer(node.name))),
+    () => sortLayerKeys([...visible.nodes.values()].map((node) => normalizeLayer(node.layer))),
     [visible],
   );
 

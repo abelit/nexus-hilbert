@@ -99,6 +99,7 @@ func (r *Repo) UpdateType(ctx context.Context, in citypebiz.UpdateTypeInput) err
 			"icon":               ct.Icon,
 			"order":              ct.Order,
 			"default_order_attr": ct.DefaultOrderAttr,
+			"layer":              ct.Layer,
 		}
 		// An unrelated edit must not write back stale documentation.
 		if ct.Definition != nil && (in.Previous.Definition == nil || *ct.Definition != *in.Previous.Definition) {
@@ -443,6 +444,9 @@ func renderType(ct citypemodel.CIType) map[string]any {
 	}
 	if ct.Description != nil {
 		out["description"] = *ct.Description
+	}
+	if ct.Layer != nil {
+		out["layer"] = *ct.Layer
 	}
 	if ct.Icon != nil {
 		out["icon"] = *ct.Icon

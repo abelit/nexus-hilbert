@@ -4,7 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { useI18n } from '@/i18n/locale';
 import { cn } from '@/lib/cn';
 
-import { modelLayer } from '../../lib/ci-layers';
+import { normalizeLayer } from '../../lib/ci-layers';
 import { CMDBIcon } from '../CMDBIcon';
 import { LayerChip } from '../LayerChip';
 import { CENTER_COLOR, CENTER_SIZE, NODE_SIZE, type BadgeState, type ModelNode } from './model-topology';
@@ -116,7 +116,7 @@ export function ModelNodeCard({
           {node.alias}
         </span>
         <span className="flex min-w-0 items-center gap-1">
-          <LayerChip layer={node.layer ?? modelLayer(node.name)} />
+          <LayerChip layer={normalizeLayer(node.layer)} />
           <span
             className="block truncate font-mono text-text-faint"
             style={{ fontSize: 9.5 }}

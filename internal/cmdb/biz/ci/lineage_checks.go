@@ -122,7 +122,8 @@ func (g *Lineage) classify(visited map[lineageVisit]bool) {
 				}
 			}
 			g.Gaps = append(g.Gaps, LineageGap{
-				n.ID, rule, strings.Join(preds, "|"), strings.Join(targets, "|"), incoming,
+				CIID: n.ID, Rule: rule, Predicate: strings.Join(preds, "|"),
+				Target: strings.Join(targets, "|"), Incoming: incoming,
 			})
 		}
 		check := func(rule string, incoming bool, predicate, other string) {

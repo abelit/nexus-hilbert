@@ -60,6 +60,7 @@ type SearchHit struct {
 
 	TypeName  string
 	TypeAlias string
+	TypeLayer string
 
 	UniqueAttr  string
 	UniqueAlias string
@@ -377,10 +378,15 @@ func (u *Usecase) renderHits(ctx context.Context, rows []cimodel.CI, fields []st
 		if err != nil {
 			return nil, err
 		}
+		typeLayer := ""
+		if set.Type.Layer != nil {
+			typeLayer = *set.Type.Layer
+		}
 		hit := SearchHit{
 			Instance:  instance,
 			TypeName:  set.Type.Name,
 			TypeAlias: set.Type.Alias,
+			TypeLayer: typeLayer,
 			UpdatedBy: updatedBy(row),
 		}
 		if set.UniqueAttr.ID != 0 {

@@ -127,7 +127,7 @@ func (u *Usecase) catalogModel(ctx context.Context, m catalogModel, c catalog, i
 	if m.Key != "" {
 		fields = slices.Concat(c.Shared, fields)
 		if t == nil {
-			created, err := u.Create(ctx, CreateInput{Name: m.Name, Alias: m.Alias, Definition: &m.Definition, Description: &m.Description, UniqueKey: m.Key, ShowKey: "name"})
+			created, err := u.Create(ctx, CreateInput{Name: m.Name, Alias: m.Alias, Definition: &m.Definition, Description: &m.Description, UniqueKey: m.Key, ShowKey: "name", Layer: m.Layer})
 			if err != nil {
 				return err
 			}

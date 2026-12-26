@@ -18,6 +18,8 @@ export type CIType = {
   alias: string;
   definition?: string;
   description?: string;
+  /** Architectural layer configured on the model (L1-L7, G, O, X); absent means unclassified. */
+  layer?: string;
   enabled: boolean;
   /**
    * cantor's stored flag, NOT "has bound attributes". cantor data has false on
@@ -44,6 +46,8 @@ export type CITypeInput = {
   /** On update, omission preserves the stored text and '' explicitly clears it. */
   definition?: string;
   description?: string;
+  /** Empty/omitted leaves the layer unset; '' on update clears it. */
+  layer?: string;
   unique_key: string;
   /** The NAME of the attribute used as a row's title; empty clears it. */
   show_key?: string;

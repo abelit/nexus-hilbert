@@ -405,6 +405,34 @@ describe('creating a model', () => {
     expect(posted).toHaveLength(0);
   });
 
+  it('updates and clears the model architectural layer through the model API', async () => {
+    const user = userEvent.setup();
+    const host = { ...models[0], layer: 'L6' };
+    const updates: Record<string, unknown>[] = [];
+    server.use(
+      http.get('/api/v1/cmdb/ci-types', () => HttpResponse.json({ items: [host], total: 1 })),
+      http.get('/api/v1/cmdb/attributes', () => HttpResponse.json({ items: attributes, total: attributes.length })),
+      http.get('/api/v1/cmdb/ci-types/1/attributes', () => HttpResponse.json({ attributes })),
+      http.put('/api/v1/cmdb/ci-types/1', async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        updates.push(body);
+        return HttpResponse.json({ ...host, ...body });
+      }),
+    );
+    renderPage();
+    expect(await screen.findByText('主机')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '编辑 host' }));
+    await selectOption(screen.getByRole('combobox', { name: '架构层级' }), 'G · 组织与责任');
+    await user.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(updates).toHaveLength(1));
+    expect(updates[0]).toMatchObject({ layer: 'G' });
+    await user.click(screen.getByRole('button', { name: '编辑 host' }));
+    await selectOption(screen.getByRole('combobox', { name: '架构层级' }), '未设置');
+    await user.click(screen.getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(updates).toHaveLength(2));
+    expect(updates[1]).toMatchObject({ layer: '' });
+  });
+
   it('preserves unchanged text, validates code points and keeps an explicit clear across retries', async () => {
     const user = userEvent.setup();
     const host = { ...models[0], definition: '一台主机。', description: '按设备编号识别。' };

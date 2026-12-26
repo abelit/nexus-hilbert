@@ -1,49 +1,31 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import { describe, expect, it } from 'vitest';
 
 import {
+  CONFIGURABLE_LAYERS,
   LAYER_ORDER,
-  MODEL_LAYER,
   layerColorVar,
   layerLabel,
-  modelLayer,
+  normalizeLayer,
   sortLayerKeys,
   type LayerKey,
 } from './ci-layers';
 
-type Dictionary = {
-  layers: Record<string, string>;
-  models: Record<string, { layer: string }>;
-};
-
-const dictionaryPath = [
-  resolve(process.cwd(), '../docs/design/CMDB-AIOps-Design/model-relations-current.json'),
-  resolve(process.cwd(), 'docs/design/CMDB-AIOps-Design/model-relations-current.json'),
-].find((candidate) => existsSync(candidate));
-if (!dictionaryPath) throw new Error('design dictionary not found');
-const dictionary = JSON.parse(readFileSync(dictionaryPath, 'utf8')) as Dictionary;
-
 describe('architectural layers', () => {
-  it('keeps the model-to-layer map and layer names in sync with the design dictionary', () => {
-    expect(Object.keys(MODEL_LAYER).sort()).toEqual(Object.keys(dictionary.models).sort());
-    for (const [name, model] of Object.entries(dictionary.models)) {
-      expect(MODEL_LAYER[name]).toBe(model.layer);
-    }
-    const tr = (zh: string) => zh;
-    for (const [key, label] of Object.entries(dictionary.layers)) {
-      expect(layerLabel(key as LayerKey, tr)).toBe(label);
-    }
+  it('normalizes backend layer values and treats empty or unknown as unclassified', () => {
+    expect(normalizeLayer('L1')).toBe('L1');
+    expect(normalizeLayer(' l4 ')).toBe('L4');
+    expect(normalizeLayer('G')).toBe('G');
+    expect(normalizeLayer('')).toBe('U');
+    expect(normalizeLayer(undefined)).toBe('U');
+    expect(normalizeLayer('custom')).toBe('U');
+    expect(normalizeLayer('U')).toBe('U');
   });
 
-  it('reads the layer of a model name and falls back to U for unknown models', () => {
-    expect(modelLayer('biz')).toBe('L1');
-    expect(modelLayer('service_instance')).toBe('L4');
-    expect(modelLayer('host')).toBe('L6');
-    expect(modelLayer('server|host')).toBe('L6');
-    expect(modelLayer('a_field_custom_model')).toBe('U');
-    expect(modelLayer(undefined)).toBe('U');
+  it('exposes the atlas layer labels in both languages', () => {
+    expect(layerLabel('L1', (zh) => zh)).toBe('业务与产品');
+    expect(layerLabel('L7', (_, en) => en)).toBe('Network, storage & facilities');
+    expect(layerLabel('U', (zh) => zh)).toBe('未分层');
+    expect(CONFIGURABLE_LAYERS).toEqual(['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'G', 'O', 'X']);
   });
 
   it('orders only the layers present and puts unclassified last', () => {

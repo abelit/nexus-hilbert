@@ -2,7 +2,7 @@ import dagre from '@dagrejs/dagre';
 
 import type { CIType, RelatedType } from '../../api/citype';
 import type { ModelGroup } from '../../api/preferences';
-import { modelLayer, sortLayerKeys, type LayerKey } from '../../lib/ci-layers';
+import { normalizeLayer, sortLayerKeys, type LayerKey } from '../../lib/ci-layers';
 
 // The model-relations graph, with no React in it.
 //
@@ -78,7 +78,7 @@ function nodeFrom(model: CIType, side: Side, depth: number, colors: Map<number, 
     name: model.name,
     icon: model.icon,
     groupColor: side === 'center' ? CENTER_COLOR : (colors.get(model.id) ?? NEUTRAL_COLOR),
-    layer: modelLayer(model.name),
+    layer: normalizeLayer(model.layer),
     side,
     depth,
   };
@@ -334,7 +334,7 @@ function isHierarchyEdge(edge: ModelEdge, nodes: Map<number, ModelNode>): boolea
 export function layoutLayeredModelGraph(nodes: ModelNode[]): Map<number, ModelNodePosition> {
   const groups = new Map<LayerKey, ModelNode[]>();
   for (const node of nodes) {
-    const layer = node.layer ?? modelLayer(node.name);
+    const layer = normalizeLayer(node.layer);
     const list = groups.get(layer);
     if (list) list.push(node);
     else groups.set(layer, [node]);

@@ -48,7 +48,7 @@ import { listModelGroups, type ModelGroup } from '../api/preferences';
 import { listRelationTypes, type RelationType } from '../api/relationtype';
 import { CMDBIcon } from './CMDBIcon';
 import { LayerChip } from './LayerChip';
-import { modelLayer } from '../lib/ci-layers';
+import { normalizeLayer } from '../lib/ci-layers';
 import { ConditionFilter } from './ConditionFilter';
 import { ModelRelationsTopology } from './model-relations/ModelRelationsTopology';
 import { DataTable, type Column } from './DataTable';
@@ -211,7 +211,7 @@ export function RelationsTab({
             >
               {label}
             </Link>
-            <LayerChip layer={modelLayer(row.other.name)} />
+            <LayerChip layer={normalizeLayer(row.other.layer)} />
             <Chip tone={row.direction === 'children' ? 'info' : 'default'} dense className="shrink-0">
               {row.direction === 'children' ? tr('子模型', 'Child') : tr('父模型', 'Parent')}
             </Chip>
@@ -461,7 +461,7 @@ function RelationCard({
           >
             <h3 className="flex min-w-0 items-center gap-1.5 text-sm font-bold text-text" title={label}>
               <span className="truncate">{label}</span>
-              <LayerChip layer={modelLayer(row.other.name)} />
+              <LayerChip layer={normalizeLayer(row.other.layer)} />
             </h3>
           </Link>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">

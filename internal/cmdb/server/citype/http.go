@@ -126,6 +126,7 @@ type citTypeDTO struct {
 	Alias       string   `json:"alias"`
 	Definition  *string  `json:"definition,omitempty"`
 	Description *string  `json:"description,omitempty"`
+	Layer       string   `json:"layer,omitempty"`
 	Enabled     bool     `json:"enabled"`
 	IsAttached  bool     `json:"is_attached"`
 
@@ -165,9 +166,13 @@ func toDTO(v citypebiz.View) citTypeDTO {
 		// A JSON null here would make the SPA special-case the empty list.
 		parents = []model.ID{}
 	}
+	layer := ""
+	if ct.Layer != nil {
+		layer = *ct.Layer
+	}
 	dto := citTypeDTO{
 		ID: ct.ID, Name: ct.Name, Alias: ct.Alias,
-		Definition: ct.Definition, Description: ct.Description,
+		Definition: ct.Definition, Description: ct.Description, Layer: layer,
 		Enabled: ct.Enabled, IsAttached: ct.IsAttached,
 		Icon: icon, Order: ct.Order, DefaultOrderAttr: orderAttr,
 		UniqueKey: v.UniqueKey, ShowName: v.ShowName, ParentIDs: parents,

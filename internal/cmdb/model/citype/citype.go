@@ -99,6 +99,11 @@ type CIType struct {
 	Definition  *string `gorm:"column:definition;type:text"`
 	Description *string `gorm:"column:description;type:text"`
 
+	// Layer is the model's architectural layer in the AIOps atlas
+	// (L1-L7, G, O or X). NULL means the layer has not been configured yet;
+	// an empty string is an explicit clear and must not be refilled.
+	Layer *string `gorm:"column:layer;size:8"`
+
 	// UniqueID is the attribute that identifies an instance of this type. It
 	// is the attribute auto-discovery and batch import key on, so it is not
 	// nullable. The FK to c_attributes is declared as a plain column: CMDB

@@ -398,9 +398,9 @@ describe('layoutModelGraph', () => {
 
 describe('layered layout', () => {
   it('puts each model in its architectural layer column in atlas order', () => {
-    const biz = model(61, 'biz', '业务域');
-    const service = model(62, 'application_service', '应用服务');
-    const instance = model(63, 'service_instance', '服务实例');
+    const biz = { ...model(61, 'biz', '业务域'), layer: 'L1' };
+    const service = { ...model(62, 'application_service', '应用服务'), layer: 'L2' };
+    const instance = { ...model(63, 'service_instance', '服务实例'), layer: 'L4' };
     const custom = model(64, 'custom_model', '自定义模型');
     const graph = createInitialGraph(
       service,
@@ -420,9 +420,9 @@ describe('layered layout', () => {
   });
 
   it('keeps nodes of the same layer in one column with distinct rows', () => {
-    const first = model(71, 'database', '数据库');
-    const second = model(72, 'cache', '缓存');
-    const center = model(70, 'application_service', '应用服务');
+    const first = { ...model(71, 'database', '数据库'), layer: 'L5' };
+    const second = { ...model(72, 'cache', '缓存'), layer: 'L5' };
+    const center = { ...model(70, 'application_service', '应用服务'), layer: 'L2' };
     const graph = createInitialGraph(
       center,
       [],

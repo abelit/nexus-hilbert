@@ -12,8 +12,8 @@ import {
   serviceTreeChainTokens,
 } from './model-relation-graph';
 
-const model = (id: number, name: string) =>
-  ({ id, name, alias: name, icon: '', unique_key: 'name' }) as CIType;
+const model = (id: number, name: string, layer = '') =>
+  ({ id, name, alias: name, icon: '', unique_key: 'name', layer }) as CIType;
 
 const models = [model(1, 'idc'), model(2, 'rack'), model(3, 'host'), model(4, 'switch')];
 
@@ -107,12 +107,12 @@ describe('the type graph', () => {
 
   it('lays layered mode out in L1 → L7, G, O, X, U columns', () => {
     const layeredModels = [
-      model(1, 'biz'),
-      model(2, 'application_service'),
-      model(3, 'database'),
-      model(4, 'host'),
-      model(5, 'custom_model'),
-      model(6, 'cache'),
+      model(1, 'biz', 'L1'),
+      model(2, 'application_service', 'L2'),
+      model(3, 'database', 'L5'),
+      model(4, 'host', 'L6'),
+      model(5, 'custom_model', ''),
+      model(6, 'cache', 'L5'),
     ];
     const layeredRelations = [
       relation(1, 2, '包含', layeredModels),

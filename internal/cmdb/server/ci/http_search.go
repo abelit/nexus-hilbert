@@ -173,6 +173,9 @@ func searchHitRow(hit cibiz.SearchHit) map[string]any {
 	if hit.TypeAlias != "" {
 		row["ci_type_alias"] = hit.TypeAlias
 	}
+	if hit.TypeLayer != "" {
+		row["ci_type_layer"] = hit.TypeLayer
+	}
 	if hit.UniqueAttr != "" {
 		row["unique"] = hit.UniqueAttr
 	}

@@ -153,6 +153,16 @@ func (u *Usecase) Create(ctx context.Context, in CreateInput) (*View, error) {
 	if err := applyModelText(&ct, in.Definition, in.Description); err != nil {
 		return nil, err
 	}
+	layer, err := NormalizeModelLayer(in.Layer)
+	if err != nil {
+		return nil, err
+	}
+	if layer == "" {
+		layer = ModelLayerDefault(name)
+	}
+	if layer != "" {
+		ct.Layer = &layer
+	}
 	if in.Icon != "" {
 		icon := in.Icon
 		ct.Icon = &icon
@@ -223,6 +233,13 @@ func (u *Usecase) Update(ctx context.Context, in UpdateInput) (*View, error) {
 	updated.Alias = alias
 	if err := applyModelText(&updated, in.Definition, in.Description); err != nil {
 		return nil, err
+	}
+	if in.Layer != nil {
+		layer, err := NormalizeModelLayer(*in.Layer)
+		if err != nil {
+			return nil, err
+		}
+		updated.Layer = &layer
 	}
 
 	var newUniqueID model.ID
@@ -392,6 +409,7 @@ type CreateInput struct {
 	Icon             string
 	Order            model.SmallInt
 	DefaultOrderAttr string
+	Layer            string
 	ParentIDs        []model.ID
 	Actor            model.ID
 }
@@ -409,6 +427,7 @@ type UpdateInput struct {
 	Icon             *string
 	Order            *model.SmallInt
 	DefaultOrderAttr *string
+	Layer            *string
 	ParentIDs        []model.ID
 	ParentsSet       bool
 	Actor            model.ID

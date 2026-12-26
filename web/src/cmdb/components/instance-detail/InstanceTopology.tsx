@@ -23,7 +23,7 @@ import { useI18n } from '@/i18n/locale';
 import { cn } from '@/lib/cn';
 
 import type { CIType, TypeAttribute } from '../../api/citype';
-import { modelLayer, sortLayerKeys, type LayerKey } from '../../lib/ci-layers';
+import { sortLayerKeys, type LayerKey } from '../../lib/ci-layers';
 import { getInstanceFileValues } from '../../api/files';
 import { relationChildren, relationParents } from '../../api/citype';
 import { describeError } from '../../api/http';
@@ -283,7 +283,7 @@ export function InstanceTopology({
           buildInitialTree({
             rootID: `Root_${model.id}`,
             rootTitle: model.alias || model.name,
-            rootModel: model.name,
+            rootLayer: model.layer,
             rootIcon: model.icon,
             rootLabel: instanceLabel,
             rootAttrs: attributes,
@@ -371,7 +371,7 @@ export function InstanceTopology({
 
   const nodes = useMemo(() => (tree ? flattenTree(tree.root) : []), [tree]);
   const presentLayers = useMemo(
-    () => sortLayerKeys(nodes.map((node) => modelLayer(node.model))),
+    () => sortLayerKeys(nodes.map((node) => node.layer)),
     [nodes],
   );
   const layoutLabels: Record<TopoLayout, [string, string]> = {
@@ -401,7 +401,7 @@ export function InstanceTopology({
           values: node.values,
           ciID: node.ciID,
           typeID: node.typeID,
-          layer: modelLayer(node.model),
+          layer: node.layer,
           expandable: Boolean(node.side) && !node.expanded && node.children.length === 0,
         },
       })),

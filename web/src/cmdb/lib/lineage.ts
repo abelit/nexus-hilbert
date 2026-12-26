@@ -1,6 +1,6 @@
 import type { Lineage, LineageEdge, LineageGap, LineageNode } from '../api/lineage';
 import { COLUMN_WIDTH, ROW_HEIGHT, layoutRelationGraph } from './relation-graph';
-import { modelLayer, sortLayerKeys, type LayerKey } from './ci-layers';
+import { normalizeLayer, sortLayerKeys, type LayerKey } from './ci-layers';
 
 type Translate = (zh: string, en: string) => string;
 export type Status = LineageEdge['status'] | 'missing';
@@ -134,7 +134,7 @@ export function placeLineage(rootID: number, rows: TraceLink[]) {
 export function placeLineageLayered(
   rootID: number,
   rows: TraceLink[],
-  modelOf: (id: number) => string | undefined,
+  layerOf: (id: number) => string | undefined,
 ): LayeredLineage {
   const ids = new Set<number>([rootID]);
   for (const row of rows) {
@@ -143,7 +143,7 @@ export function placeLineageLayered(
   }
   const groups = new Map<LayerKey, number[]>();
   for (const id of ids) {
-    const layer = modelLayer(modelOf(id));
+    const layer = normalizeLayer(layerOf(id));
     const list = groups.get(layer);
     if (list) list.push(id);
     else groups.set(layer, [id]);

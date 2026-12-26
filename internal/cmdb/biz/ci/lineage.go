@@ -22,6 +22,7 @@ type LineageNode struct {
 	TypeID      model.ID `json:"type_id"`
 	Model       string   `json:"model"`
 	Alias       string   `json:"alias"`
+	Layer       string   `json:"layer,omitempty"`
 	Name        string   `json:"name"`
 	Environment string   `json:"environment,omitempty"`
 	HostKind    string   `json:"host_kind,omitempty"`
@@ -57,6 +58,7 @@ type LineageGap struct {
 	Rule      string   `json:"rule"`
 	Predicate string   `json:"predicate"`
 	Target    string   `json:"model"`
+	Layer     string   `json:"layer,omitempty"`
 	Incoming  bool     `json:"incoming"`
 }
 
@@ -240,6 +242,22 @@ func (u *Usecase) InstanceLineage(ctx context.Context, subject ACLSubject, id mo
 		return nil, err
 	}
 	result.classify(visited)
+	layerByModel := map[string]string{}
+	for i := range result.Gaps {
+		target := result.Gaps[i].Target
+		layer, known := layerByModel[target]
+		if !known {
+			set, err := u.types.ResolveForCI(ctx, target)
+			if err != nil {
+				return nil, fmt.Errorf("cmdb: resolve lineage gap model %q: %w", target, err)
+			}
+			if set != nil && set.Type.Layer != nil {
+				layer = *set.Type.Layer
+			}
+			layerByModel[target] = layer
+		}
+		result.Gaps[i].Layer = layer
+	}
 	return result, nil
 }
 
@@ -260,7 +278,11 @@ func (u *Usecase) lineageNodes(ctx context.Context, result *Lineage, types map[m
 				}
 				sets[tid] = set
 			}
-			n := LineageNode{Disabled: !set.Type.Enabled, ID: id, TypeID: tid, Model: set.Type.Name, Alias: set.Type.Alias}
+			layer := ""
+			if set.Type.Layer != nil {
+				layer = *set.Type.Layer
+			}
+			n := LineageNode{Disabled: !set.Type.Enabled, ID: id, TypeID: tid, Model: set.Type.Name, Alias: set.Type.Alias, Layer: layer}
 			fields := map[string]any{}
 			for _, v := range values[id] {
 				spec, ok := set.Specs[v.AttrID]

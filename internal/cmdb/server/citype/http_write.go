@@ -32,6 +32,7 @@ type createRequest struct {
 	Icon             string         `json:"icon"`
 	Order            model.SmallInt `json:"order"`
 	DefaultOrderAttr string         `json:"default_order_attr"`
+	Layer            string         `json:"layer"`
 	ParentIDs        []model.ID     `json:"parent_ids"`
 }
 
@@ -48,6 +49,7 @@ type updateRequest struct {
 	Icon             *string         `json:"icon"`
 	Order            *model.SmallInt `json:"order"`
 	DefaultOrderAttr *string         `json:"default_order_attr"`
+	Layer            *string         `json:"layer"`
 	ParentIDs        *[]model.ID     `json:"parent_ids"`
 }
 
@@ -145,7 +147,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		Name: req.Name, Alias: req.Alias, UniqueKey: req.UniqueKey, ShowKey: req.ShowKey,
 		Definition: req.Definition, Description: req.Description,
 		Icon: req.Icon, Order: req.Order, DefaultOrderAttr: req.DefaultOrderAttr,
-		ParentIDs: req.ParentIDs, Actor: actor.UserID,
+		Layer: req.Layer, ParentIDs: req.ParentIDs, Actor: actor.UserID,
 	})
 	if err != nil {
 		writeErr(w, err)
@@ -176,6 +178,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		Definition: req.Definition, Description: req.Description,
 		ShowKey: req.ShowKey,
 		Icon:    req.Icon, Order: req.Order, DefaultOrderAttr: req.DefaultOrderAttr,
+		Layer: req.Layer,
 	}
 	if req.Name != nil {
 		in.Name = *req.Name

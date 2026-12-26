@@ -57,6 +57,7 @@ import {
   type ModelGroup,
 } from '../api/preferences';
 import { CMDBIcon } from '../components/CMDBIcon';
+import { LayerChip } from '../components/LayerChip';
 import { AIActionButton } from '../components/AIActionButton';
 import { FormAssistDialog } from '../components/FormAssistDialog';
 import { ColumnVisibilityMenu, DataTable, useColumnVisibility, type Column } from '../components/DataTable';
@@ -68,6 +69,7 @@ import { useToast } from '../components/Toast';
 import { useCMDBAssistantFacts } from '../lib/assistantFacts';
 import { groupModels, type ModelGroupSection } from '../lib/model-groups';
 import { groupIDFromSlotKey, mergeGroupMembership, sharedDragPlan } from '../lib/group-drag';
+import { CONFIGURABLE_LAYERS, layerLabel, normalizeLayer } from '../lib/ci-layers';
 import { VALUE_TYPE_LABELS, isValueTypeCode } from '../lib/valuetype';
 
 // 模型配置 — the model list.
@@ -374,6 +376,18 @@ export default function ModelsPage() {
           </div>
         </div>
       ),
+    },
+    {
+      key: 'layer',
+      header: tr('层级', 'Layer'),
+      width: 'w-24',
+      hideable: true,
+      sortable: true,
+      sortValue: (row) => normalizeLayer(row.layer),
+      cell: (row) => {
+        const layer = normalizeLayer(row.layer);
+        return layer === 'U' ? <span className="text-text-faint">—</span> : <LayerChip layer={layer} />;
+      },
     },
     {
       key: 'definition',
@@ -1252,6 +1266,7 @@ export function ModelForm({
   const [definition, setDefinition] = useState(row?.definition ?? '');
   const [description, setDescription] = useState(row?.description ?? '');
   const [icon, setIcon] = useState(row?.icon ?? '');
+  const [layer, setLayer] = useState(row?.layer ?? '');
   const [order, setOrder] = useState(String(row?.order ?? 0));
   const [parentIDs, setParentIDs] = useState<number[]>(row?.parent_ids ?? []);
   const [parentQuery, setParentQuery] = useState('');
@@ -1409,6 +1424,7 @@ export function ModelForm({
           alias: trimmedAlias,
           definition: definition.trim() || undefined,
           description: description.trim() || undefined,
+          layer: layer || undefined,
           unique_key: uniqueKey.trim(),
           show_key: showKey.trim() || undefined,
           icon: icon || undefined,
@@ -1428,6 +1444,7 @@ export function ModelForm({
           alias: trimmedAlias === row.alias ? undefined : trimmedAlias,
           definition: definition === (row.definition ?? '') ? undefined : definition.trim(),
           description: description === (row.description ?? '') ? undefined : description.trim(),
+          layer: layer === (row.layer ?? '') ? undefined : layer,
           show_key: showKey === (row.show_name ?? '') ? undefined : showKey.trim(),
           icon: icon === (row.icon ?? '') ? undefined : icon,
           order: position === row.order ? undefined : position,
@@ -1567,6 +1584,30 @@ export function ModelForm({
               className="mt-1 w-28"
             />
           </div>
+        </div>
+
+        <div>
+          <Label htmlFor="cmdb-model-layer">{tr('架构层级', 'Architecture layer')}</Label>
+          <Select
+            id="cmdb-model-layer"
+            label={tr('架构层级', 'Architecture layer')}
+            value={layer}
+            onValueChange={setLayer}
+            options={[
+              { value: '', label: tr('未设置', 'Not set') },
+              ...CONFIGURABLE_LAYERS.map((key) => ({
+                value: key,
+                label: `${key} · ${layerLabel(key, tr)}`,
+              })),
+            ]}
+            className="mt-1 w-full sm:w-72"
+          />
+          <p className="mt-1 text-[11px] text-text-faint">
+            {tr(
+              '用于模型关系、实例链路和拓扑的分层展示；可在这里随时调整或清除。',
+              'Controls the layer used by model relations, instance lineage and topology; editable or clearable here at any time.',
+            )}
+          </p>
         </div>
 
         {creating ? (

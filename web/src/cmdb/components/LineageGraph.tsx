@@ -10,7 +10,7 @@ import { useI18n } from '@/i18n/locale';
 import { cn } from '@/lib/cn';
 import { useThemeMode } from '@/store/mode';
 import type { LineageNode } from '../api/lineage';
-import { modelLayer, type LayerKey } from '../lib/ci-layers';
+import { normalizeLayer, type LayerKey } from '../lib/ci-layers';
 import {
   lineageStatus,
   modelLabel,
@@ -73,14 +73,14 @@ export function LineageGraph({ root, byID, links, highlight, focus, center, layo
         layers: [] as Array<{ layer: LayerKey; count: number }>,
       };
     }
-    const gapModels = new Map<number, string>();
+    const gapLayers = new Map<number, string>();
     for (const link of links) {
-      if (link.gap) gapModels.set(Math.min(link.source, link.target), link.gap.model);
+      if (link.gap) gapLayers.set(Math.min(link.source, link.target), link.gap.layer ?? '');
     }
     const placedLayered = placeLineageLayered(
       root,
       links,
-      (id) => byID.get(id)?.model ?? gapModels.get(id),
+      (id) => byID.get(id)?.layer ?? gapLayers.get(id),
     );
     return { placed: placedLayered.nodes, layers: placedLayered.layers };
   }, [byID, layout, links, root]);
@@ -116,7 +116,7 @@ export function LineageGraph({ root, byID, links, highlight, focus, center, layo
       const title = n ? n.name || `CI #${id}` : modelLabel(gap?.model || '', tr);
       const subtitle = n ? [nodeLabel(n, tr), `#${id}`, n.environment].filter(Boolean).join(' · ')
         : `${labels.missing} · ${gap?.rule}`;
-      const layer = modelLayer(n?.model ?? gap?.model);
+      const layer = normalizeLayer(n?.layer ?? gap?.layer);
       return {
         id: String(id), position: { x: x * 1.35, y: y * 1.15 }, type: 'lineage', width: 192, height: 58,
         ariaLabel: `${title} · ${subtitle}`,

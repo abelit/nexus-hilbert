@@ -5,6 +5,7 @@ export type LineageNode = {
   type_id: number;
   model: string;
   alias: string;
+  layer?: string;
   name: string;
   environment?: string;
   host_kind?: string;
@@ -34,6 +35,7 @@ export type LineageGap = {
   rule: string;
   predicate: string;
   model: string;
+  layer?: string;
   incoming: boolean;
 };
 

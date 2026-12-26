@@ -1,6 +1,6 @@
 import type { CIType, ModelRelation } from '../api/citype';
 import type { TypePair } from '../api/preferences';
-import { modelLayer, sortLayerKeys, type LayerKey } from './ci-layers';
+import { normalizeLayer, sortLayerKeys, type LayerKey } from './ci-layers';
 
 // The model-relation canvas behind 关系视图.
 //
@@ -78,7 +78,7 @@ export function buildModelGraph(models: CIType[], relations: ModelRelation[]): M
       id,
       label: model?.alias || model?.name || `#${id}`,
       icon: model?.icon,
-      layer: modelLayer(model?.name),
+      layer: normalizeLayer(model?.layer),
       level: 0,
     });
   };
