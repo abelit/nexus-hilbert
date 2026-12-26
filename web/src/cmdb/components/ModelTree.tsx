@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Folder, FolderOpen, GripVertical, Plus, Search } from 'lucide-react';
+import { ChevronRight, Folder, FolderOpen, GripVertical, Layers, Plus, Search } from 'lucide-react';
 
 import { Button } from '@/components/ui';
 import { Chip } from '@/components/ui/Chip';
@@ -20,8 +20,11 @@ import {
 } from '../api/preferences';
 import { GroupedSortable, type DragSource, type SortableHandle } from './GroupedSortable';
 import { CMDBIcon } from './CMDBIcon';
+import { LayerChip } from './LayerChip';
 import { useModelGroupsSync, useModelTreeRefresh } from './model-tree-context';
 import { groupIDFromSlotKey, groupSlotKey, mergeGroupMembership, sharedDragPlan } from '../lib/group-drag';
+import { useLayerDefinitions, type LayerKey } from '../lib/ci-layers';
+import { layerModels } from '../lib/model-layers';
 
 // The model tree is the navigation half of the model configuration workspace.
 //
@@ -39,8 +42,12 @@ type TreeGroup = {
   key: string;
   name?: string;
   isOther?: boolean;
+  /** Present in layer mode; groups by architecture layer instead of model group. */
+  layer?: LayerKey;
   models: CIType[];
 };
+
+type TreeDisplayMode = 'group' | 'layer';
 
 export function ModelTree({
   models,
@@ -68,6 +75,7 @@ export function ModelTree({
   const treeRefresh = useModelTreeRefresh();
   const groupsSync = useModelGroupsSync();
   const [query, setQuery] = useState('');
+  const [displayMode, setDisplayMode] = useState<TreeDisplayMode>('group');
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [dragErr, setDragErr] = useState<string | null>(null);
   const selectedRef = useRef<HTMLAnchorElement | null>(null);
@@ -103,6 +111,22 @@ export function ModelTree({
     return fromAPI;
   }, [groups, models, tr]);
 
+  // Architectural layer sections are read from the live layer catalog so a
+  // rename or reorder in the layer manager updates the rail immediately.
+  const layerDefinitions = useLayerDefinitions();
+  const layerGroups = useMemo<TreeGroup[]>(
+    () =>
+      layerModels(models, tr, layerDefinitions).map((section) => ({
+        key: section.key,
+        name: section.name,
+        layer: section.layer,
+        models: section.rows,
+      })),
+    [models, tr, layerDefinitions],
+  );
+  const layerMode = displayMode === 'layer';
+  const activeGroups = layerMode ? layerGroups : treeGroups;
+
   // Seeded from the server arrangement, then edited by drag. Initialising from
   // the computed groups avoids an empty first frame for an administrator.
   const [dragGroups, setDragGroups] = useState<TreeGroup[]>(treeGroups);
@@ -110,7 +134,7 @@ export function ModelTree({
   const needle = query.trim().toLowerCase();
   const visibleGroups = useMemo(
     () =>
-      treeGroups
+      activeGroups
         .map((group) => ({
           ...group,
           models: group.models.filter(
@@ -118,13 +142,13 @@ export function ModelTree({
           ),
         }))
         .filter((group) => group.models.length > 0),
-    [needle, treeGroups],
+    [needle, activeGroups],
   );
 
   // The synthetic "All models" bucket has no group to store an order in, so it
   // is not a drag surface. Requiring at least one real group also keeps a
   // group-less deployment on the cheap static path.
-  const canDrag = isAdmin && !needle && treeGroups.some((group) => !group.isOther);
+  const canDrag = !layerMode && isAdmin && !needle && treeGroups.some((group) => !group.isOther);
 
   // The drag edits a copy; a prop change (after a refresh) re-seeds it. Only
   // when there is a drag surface: a group-less tree stays on the static path
@@ -180,7 +204,7 @@ export function ModelTree({
 
   useEffect(() => {
     if (!selectedID) return;
-    const group = treeGroups.find((item) => item.models.some((model) => model.id === selectedID));
+    const group = activeGroups.find((item) => item.models.some((model) => model.id === selectedID));
     if (!group) return;
     setCollapsed((current) => {
       if (!current.has(group.key)) return current;
@@ -189,7 +213,7 @@ export function ModelTree({
       return next;
     });
     requestAnimationFrame(() => selectedRef.current?.scrollIntoView?.({ block: 'nearest' }));
-  }, [selectedID, treeGroups]);
+  }, [selectedID, activeGroups]);
 
   const toggle = (key: string) => {
     setCollapsed((current) => {
@@ -216,7 +240,17 @@ export function ModelTree({
           className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-[11px] font-medium text-text-muted hover:bg-card hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"
         >
           <ChevronRight size={12} className={cn('shrink-0 transition-transform', open && 'rotate-90')} aria-hidden="true" />
-          {open ? <FolderOpen size={13} className="shrink-0 text-indigo-400" aria-hidden="true" /> : <Folder size={13} className="shrink-0 text-indigo-400" aria-hidden="true" />}
+          {group.layer ? (
+            group.layer === 'U' ? (
+              <Layers size={13} className="shrink-0 text-text-faint" aria-hidden="true" />
+            ) : (
+              <LayerChip layer={group.layer} />
+            )
+          ) : open ? (
+            <FolderOpen size={13} className="shrink-0 text-indigo-400" aria-hidden="true" />
+          ) : (
+            <Folder size={13} className="shrink-0 text-indigo-400" aria-hidden="true" />
+          )}
           <span className="min-w-0 truncate">{groupTitle(group)}</span>
           <span className="ms-auto text-[10px] text-text-faint">{group.models.length}</span>
         </button>
@@ -266,12 +300,46 @@ export function ModelTree({
             </Link>
           </div>
         )}
+        <div
+          role="group"
+          aria-label={tr('模型树显示方式', 'Model tree display')}
+          className="flex items-center gap-0.5 rounded-lg border border-border/70 bg-card/50 p-0.5"
+        >
+          <button
+            type="button"
+            aria-pressed={!layerMode}
+            onClick={() => setDisplayMode('group')}
+            className={cn(
+              'inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500',
+              !layerMode ? 'bg-indigo-500/15 font-medium text-text' : 'text-text-muted hover:bg-card hover:text-text',
+            )}
+          >
+            <Folder size={11} aria-hidden="true" />
+            {tr('分组', 'Groups')}
+          </button>
+          <button
+            type="button"
+            aria-pressed={layerMode}
+            onClick={() => setDisplayMode('layer')}
+            className={cn(
+              'inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500',
+              layerMode ? 'bg-indigo-500/15 font-medium text-text' : 'text-text-muted hover:bg-card hover:text-text',
+            )}
+          >
+            <Layers size={11} aria-hidden="true" />
+            {tr('层级', 'Layers')}
+          </button>
+        </div>
         <div className="relative">
           <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-text-faint" aria-hidden="true" />
           <Input
             type="search"
             aria-label={tr('搜索模型', 'Search models')}
-            placeholder={tr('搜索模型分组或模型…', 'Search groups or models…')}
+            placeholder={
+              layerMode
+                ? tr('搜索层级或模型…', 'Search layers or models…')
+                : tr('搜索模型分组或模型…', 'Search groups or models…')
+            }
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             className="w-full pl-7 text-xs"
