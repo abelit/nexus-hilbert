@@ -70,6 +70,7 @@ import { useModelGroupsSync, useModelTreeRefresh } from '../components/model-tre
 import { useToast } from '../components/Toast';
 import { useCMDBAssistantFacts } from '../lib/assistantFacts';
 import { groupModels, type ModelGroupSection } from '../lib/model-groups';
+import { layerModels } from '../lib/model-layers';
 import { groupIDFromSlotKey, mergeGroupMembership, sharedDragPlan } from '../lib/group-drag';
 import { layerLabel, layerSortValue, normalizeLayer, useLayerDefinitions } from '../lib/ci-layers';
 import { VALUE_TYPE_LABELS, isValueTypeCode } from '../lib/valuetype';
@@ -119,6 +120,7 @@ export default function ModelsPage() {
   const [status, setStatus] = useState<StatusFilter>('all');
   const [page, setPage] = useState(0);
   const [grouped, setGrouped] = useState(false);
+  const [layered, setLayered] = useState(false);
   const [view, setView] = useState<View>(() =>
     window.matchMedia?.('(max-width: 1279px)')?.matches ? 'grid' : 'table',
   );
@@ -202,6 +204,16 @@ export default function ModelsPage() {
   );
   const groupedView = grouped && groups.length > 0 && sections.length > 0;
 
+  // The layer catalog lives in a module store; subscribe here so edits in the
+  // layer manager immediately re-label and re-order the layered sections.
+  const layerDefinitions = useLayerDefinitions();
+  const layerSections = useMemo(
+    () => layerModels(visible, tr, layerDefinitions),
+    [visible, tr, layerDefinitions],
+  );
+  const layeredView = layered && layerSections.length > 0;
+  const sectionView = groupedView || layeredView;
+
   // The grouped view's drag edits a copy; a reload (its own, or the tree's)
   // re-seeds it from the server's arrangement.
   const [dragSections, setDragSections] = useState<ModelGroupSection[]>(sections);
@@ -220,8 +232,8 @@ export default function ModelsPage() {
     if (page !== safePage) setPage(safePage);
   }, [page, safePage]);
   const pagedVisible = useMemo(
-    () => (groupedView ? visible : visible.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE)),
-    [groupedView, safePage, visible],
+    () => (sectionView ? visible : visible.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE)),
+    [sectionView, safePage, visible],
   );
   useCMDBAssistantFacts({
     query,
@@ -231,6 +243,7 @@ export default function ModelsPage() {
     models_total: models.length,
     models_visible: visible.length,
     grouped: groupedView,
+    layered: layeredView,
     view,
   });
   const modelCountLabel = (count: number) =>
@@ -590,6 +603,11 @@ export default function ModelsPage() {
                       {tr(`${sections.length} 组`, `${sections.length} groups`)}
                     </span>
                   )}
+                  {layeredView && (
+                    <span className="text-[11px] text-text-faint">
+                      {tr(`${layerSections.length} 个层级`, `${layerSections.length} layers`)}
+                    </span>
+                  )}
                   {filtering && (
                     <>
                       <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
@@ -633,11 +651,26 @@ export default function ModelsPage() {
                         checked={grouped}
                         onCheckedChange={(next) => {
                           setGrouped(next === true);
+                          if (next === true) setLayered(false);
                           setPage(0);
                         }}
                         aria-label={tr('按分组显示', 'Group by model group')}
                       />
                       {tr('按分组显示', 'Group by model group')}
+                    </label>
+                  )}
+                  {models.length > 0 && (
+                    <label className="cmdb-liquid-filter inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-text-muted">
+                      <Checkbox
+                        checked={layered}
+                        onCheckedChange={(next) => {
+                          setLayered(next === true);
+                          if (next === true) setGrouped(false);
+                          setPage(0);
+                        }}
+                        aria-label={tr('按层级显示', 'Group by architecture layer')}
+                      />
+                      {tr('按层级显示', 'Group by architecture layer')}
                     </label>
                   )}
                   {view === 'table' && (
@@ -744,7 +777,27 @@ export default function ModelsPage() {
                             ),
                             rows: section.rows,
                           }))
-                        : undefined
+                        : layeredView
+                          ? layerSections.map((section) => ({
+                              key: section.key,
+                              header: (
+                                <span className="flex min-w-0 items-center gap-2">
+                                  {section.layer === 'U' ? (
+                                    <Layers size={14} className="shrink-0 text-text-faint" aria-hidden="true" />
+                                  ) : (
+                                    <LayerChip layer={section.layer} />
+                                  )}
+                                  <span className="min-w-0 truncate text-xs font-semibold text-text" title={section.name}>
+                                    {section.name}
+                                  </span>
+                                  <Chip tone="accent" dense>
+                                    {modelCountLabel(section.rows.length)}
+                                  </Chip>
+                                </span>
+                              ),
+                              rows: section.rows,
+                            }))
+                          : undefined
                     }
                     rowKey={(row) => row.id}
                     loading={loading}
@@ -928,6 +981,40 @@ export default function ModelsPage() {
                         })}
                       </div>
                     )
+                  ) : layeredView ? (
+                    <div className="flex flex-col">
+                      {layerSections.map((section) => {
+                        const headingID = `cmdb-model-layer-${section.key}`;
+                        return (
+                          <section
+                            key={section.key}
+                            aria-labelledby={headingID}
+                            className="border-b border-border/40 last:border-b-0"
+                          >
+                            <div className="cmdb-liquid-group-header flex min-w-0 items-center gap-2 px-4 py-3">
+                              {section.layer === 'U' ? (
+                                <Layers size={14} className="shrink-0 text-text-faint" aria-hidden="true" />
+                              ) : (
+                                <LayerChip layer={section.layer} />
+                              )}
+                              <h2
+                                id={headingID}
+                                className="min-w-0 truncate text-sm font-bold text-text"
+                                title={section.name}
+                              >
+                                {section.name}
+                              </h2>
+                              <Chip tone="accent" dense>
+                                {modelCountLabel(section.rows.length)}
+                              </Chip>
+                            </div>
+                            <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2 xl:grid-cols-3">
+                              {section.rows.map((row) => renderCard(row))}
+                            </div>
+                          </section>
+                        );
+                      })}
+                    </div>
                   ) : (
                     <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2 xl:grid-cols-3">
                       {pagedVisible.map((row) => renderCard(row))}
@@ -937,7 +1024,7 @@ export default function ModelsPage() {
                 </div>
               )}
 
-              {!groupedView && visible.length > 0 && (
+              {!sectionView && visible.length > 0 && (
                 <PaginationFooter
                   embedded
                   page={safePage}

@@ -380,6 +380,97 @@ describe('grouping', () => {
   });
 });
 
+describe('layered display', () => {
+  function layeredHandlers() {
+    const layeredModels = [
+      { ...models[0], layer: 'L6' },
+      { ...models[1], layer: 'L7' },
+      { ...database, layer: undefined },
+    ];
+    server.use(
+      http.get('/api/v1/cmdb/ci-types', () =>
+        HttpResponse.json({ items: layeredModels, total: layeredModels.length }),
+      ),
+      http.get('/api/v1/cmdb/preferences/model-groups', () =>
+        HttpResponse.json({ items: modelGroups, total: modelGroups.length }),
+      ),
+    );
+  }
+
+  it('groups the table rows by layer in configured order with unclassified last', async () => {
+    const user = userEvent.setup();
+    layeredHandlers();
+    renderPage();
+
+    await screen.findByRole('link', { name: '主机' });
+    await user.click(screen.getByRole('checkbox', { name: '按层级显示' }));
+
+    expect(screen.getByText('3 个层级')).toBeInTheDocument();
+    const headers = screen.getAllByRole('rowheader');
+    expect(headers).toHaveLength(3);
+    expect(headers[0]).toHaveTextContent('计算与平台');
+    expect(headers[1]).toHaveTextContent('网络、存储与物理设施');
+    expect(headers[2]).toHaveTextContent('未分层');
+
+    const computeBody = headers[0].closest('tbody');
+    const networkBody = headers[1].closest('tbody');
+    const unclassifiedBody = headers[2].closest('tbody');
+    expect(computeBody).not.toBeNull();
+    expect(networkBody).not.toBeNull();
+    expect(unclassifiedBody).not.toBeNull();
+    if (!computeBody || !networkBody || !unclassifiedBody) return;
+
+    expect(within(computeBody).getByRole('link', { name: '主机' })).toBeInTheDocument();
+    expect(within(networkBody).getByRole('link', { name: '交换机' })).toBeInTheDocument();
+    expect(within(unclassifiedBody).getByRole('link', { name: '数据库' })).toBeInTheDocument();
+    expect(within(computeBody).getByText('1 个模型')).toBeInTheDocument();
+  });
+
+  it('keeps layer sections in the grid and switches cleanly with model groups', async () => {
+    const user = userEvent.setup();
+    layeredHandlers();
+    renderPage();
+
+    await screen.findByRole('link', { name: '主机' });
+    const groupToggle = screen.getByRole('checkbox', { name: '按分组显示' });
+    const layerToggle = screen.getByRole('checkbox', { name: '按层级显示' });
+
+    await user.click(groupToggle);
+    expect(groupToggle).toBeChecked();
+    await user.click(layerToggle);
+    expect(layerToggle).toBeChecked();
+    expect(groupToggle).not.toBeChecked();
+
+    await user.click(screen.getByRole('button', { name: '网格' }));
+    const computeRegion = await screen.findByRole('region', { name: '计算与平台' });
+    const networkRegion = screen.getByRole('region', { name: '网络、存储与物理设施' });
+    const unclassifiedRegion = screen.getByRole('region', { name: '未分层' });
+    expect(within(computeRegion).getByRole('heading', { name: '主机' })).toBeInTheDocument();
+    expect(within(networkRegion).getByRole('heading', { name: '交换机' })).toBeInTheDocument();
+    expect(within(unclassifiedRegion).getByRole('heading', { name: '数据库' })).toBeInTheDocument();
+    expect(within(computeRegion).queryByRole('button', { name: '拖动模型 host' })).not.toBeInTheDocument();
+
+    await user.click(groupToggle);
+    expect(groupToggle).toBeChecked();
+    expect(layerToggle).not.toBeChecked();
+    expect(await screen.findByRole('region', { name: '服务器' })).toBeInTheDocument();
+  });
+
+  it('filters models within their layer sections', async () => {
+    const user = userEvent.setup();
+    layeredHandlers();
+    renderPage();
+
+    await screen.findByRole('link', { name: '主机' });
+    await user.click(screen.getByRole('checkbox', { name: '按层级显示' }));
+    await user.type(screen.getByLabelText('搜索模型列表'), '数据');
+
+    expect(screen.getByRole('rowheader', { name: /未分层/ })).toBeInTheDocument();
+    expect(screen.queryByRole('rowheader', { name: /计算与平台/ })).not.toBeInTheDocument();
+    expect(screen.getByText('显示 1 / 3')).toBeInTheDocument();
+  });
+});
+
 describe('creating a model', () => {
   it('requires an identifying attribute that already exists', async () => {
     const user = userEvent.setup();
