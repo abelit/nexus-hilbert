@@ -4,7 +4,7 @@ const path = require('node:path')
 const fs = require('node:fs')
 const { pathToFileURL } = require('node:url')
 const { chromium } = require(require.resolve('playwright', { paths: [path.resolve(__dirname, '../../../web')] }))
-const stem = path.join(__dirname, 'aiops-model-altas-best-practice')
+const stem = path.join(__dirname, '..', 'aiops-model-altas-best-practice')
 const raw = fs.readFileSync(stem + '.json', 'utf8')
 const expected = JSON.parse(raw)
 

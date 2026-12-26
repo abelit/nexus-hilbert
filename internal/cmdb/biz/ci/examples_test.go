@@ -213,7 +213,7 @@ func TestExampleFixtureUnknownAttributeRejected(t *testing.T) {
 }
 
 func TestBestPracticeFixtureIsLoadable(t *testing.T) {
-	f, err := os.Open("../../../../docs/design/CMDB-AIOps-Design/aiops-model-altas-best-practice.json")
+	f, err := os.Open("../../../../docs/design/aiops-model-altas-best-practice.json")
 	if err != nil {
 		t.Fatal(err)
 	}

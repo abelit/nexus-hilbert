@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"math"
 	"os"
@@ -50,7 +51,7 @@ const (
 
 func main() {
 	var resilience, repairAccountRule bool
-	var cleanupRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureAIOpsModels, ensureBuiltinModels, ensureBuiltinChoices, backfillModelAliases, backfillModelUUIDs, checkSchemaCompatibility, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings, cleanupAccessAudits bool
+	var cleanupRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureAIOpsModels, ensureBuiltinModels, ensureBuiltinChoices, backfillModelAliases, backfillModelUUIDs, checkSchemaCompatibility, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planDeploymentGroups, applyDeploymentGroups, planServiceGovernance, applyServiceGovernance, planServiceResidual, applyServiceResidual, planServiceCompletion, applyServiceCompletion, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings, cleanupAccessAudits bool
 	var serviceDecisionsPath, ingestCallEdgesPath, importExamplesPath string
 	var hostKindOverridesArg, platformTypeOverridesArg string
 	auditRetentionDays := 0
@@ -196,6 +197,22 @@ func main() {
 			applyServiceEdges = true
 		case "--rollback-service-layers":
 			rollbackServiceLayers = true
+		case "--plan-deployment-groups":
+			planDeploymentGroups = true
+		case "--apply-deployment-groups":
+			applyDeploymentGroups = true
+		case "--plan-service-governance":
+			planServiceGovernance = true
+		case "--apply-service-governance":
+			applyServiceGovernance = true
+		case "--plan-service-residual-relations":
+			planServiceResidual = true
+		case "--apply-service-residual-relations":
+			applyServiceResidual = true
+		case "--plan-service-relation-completion":
+			planServiceCompletion = true
+		case "--apply-service-relation-completion":
+			applyServiceCompletion = true
 		case "--plan-choice-repair":
 			planChoiceRepair = true
 		case "--apply-choice-repair":
@@ -235,18 +252,18 @@ func main() {
 		fmt.Fprintln(os.Stderr, "--service-decisions is only valid with --apply-service-layers")
 		os.Exit(1)
 	}
-	if dryRun && !cleanupRelations && !splitRelations && !ensureVocabulary && !applyServiceLayers && !applyServiceEdges && !rollbackServiceLayers && !planChoiceRepair && !applyChoiceRepair && !sweepShortLived && !cleanupAccessAudits && !migrateHostAttributeTypes && !ensureBuiltinChoices && !backfillModelAliases && !backfillModelUUIDs && !applyHostMapping && ingestCallEdgesPath == "" && importExamplesPath == "" {
-		fmt.Fprintln(os.Stderr, "--dry-run is only valid with --cleanup-relations, --split-relations, --ensure-relation-vocabulary, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --cleanup-access-audits, --migrate-host-attribute-types, --ensure-builtin-choices, --backfill-model-aliases, --backfill-model-uuids, --apply-host-mapping, --ingest-call-edges or --import-examples")
+	if dryRun && !cleanupRelations && !splitRelations && !ensureVocabulary && !applyServiceLayers && !applyServiceEdges && !rollbackServiceLayers && !applyDeploymentGroups && !applyServiceGovernance && !applyServiceResidual && !applyServiceCompletion && !planChoiceRepair && !applyChoiceRepair && !sweepShortLived && !cleanupAccessAudits && !migrateHostAttributeTypes && !ensureBuiltinChoices && !backfillModelAliases && !backfillModelUUIDs && !applyHostMapping && ingestCallEdgesPath == "" && importExamplesPath == "" {
+		fmt.Fprintln(os.Stderr, "--dry-run is only valid with --cleanup-relations, --split-relations, --ensure-relation-vocabulary, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-deployment-groups, --apply-deployment-groups, --plan-service-governance, --apply-service-governance, --plan-service-residual-relations, --apply-service-residual-relations, --apply-service-relation-completion, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --cleanup-access-audits, --migrate-host-attribute-types, --ensure-builtin-choices, --backfill-model-aliases, --backfill-model-uuids, --apply-host-mapping, --ingest-call-edges or --import-examples")
 		os.Exit(1)
 	}
 	commands := 0
-	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureAIOpsModels, ensureBuiltinModels, ensureBuiltinChoices, backfillModelAliases, backfillModelUUIDs, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, cleanupAccessAudits, checkSchemaCompatibility, ingestCallEdgesPath != "", importExamplesPath != ""} {
+	for _, on := range []bool{cleanupRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureAIOpsModels, ensureBuiltinModels, ensureBuiltinChoices, backfillModelAliases, backfillModelUUIDs, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planDeploymentGroups, applyDeploymentGroups, planServiceGovernance, applyServiceGovernance, planServiceResidual, applyServiceResidual, planServiceCompletion, applyServiceCompletion, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, cleanupAccessAudits, checkSchemaCompatibility, ingestCallEdgesPath != "", importExamplesPath != ""} {
 		if on {
 			commands++
 		}
 	}
 	if commands > 1 {
-		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-aiops-models, --ensure-builtin-models, --ensure-builtin-choices, --backfill-model-aliases, --backfill-model-uuids, --plan-host-mapping, --apply-host-mapping, --migrate-host-attribute-types, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --quality-findings, --cleanup-access-audits, --check-schema-compatibility, --ingest-call-edges")
+		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-aiops-models, --ensure-builtin-models, --ensure-builtin-choices, --backfill-model-aliases, --backfill-model-uuids, --plan-host-mapping, --apply-host-mapping, --migrate-host-attribute-types, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-deployment-groups, --apply-deployment-groups, --plan-service-governance, --apply-service-governance, --plan-service-residual-relations, --apply-service-residual-relations, --apply-service-relation-completion, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --quality-findings, --cleanup-access-audits, --check-schema-compatibility, --ingest-call-edges")
 		os.Exit(1)
 	}
 	if auditRetentionDays > 0 && !cleanupAccessAudits {
@@ -281,7 +298,7 @@ func main() {
 	}
 	if skipMigrations {
 		readOnly := qualityReport || qualityFindings || checkSchemaCompatibility ||
-			planHostMapping || planRelationSplit || planServiceLayers || planChoiceRepair ||
+			planHostMapping || planRelationSplit || planServiceLayers || planDeploymentGroups || planServiceGovernance || planServiceResidual || planServiceCompletion || planChoiceRepair ||
 			(sweepShortLived && dryRun) || (cleanupAccessAudits && dryRun) ||
 			(migrateHostAttributeTypes && dryRun) || (ensureBuiltinChoices && dryRun) || (backfillModelAliases && dryRun) || (backfillModelUUIDs && dryRun) || (applyHostMapping && dryRun) || importExamplesPath != ""
 		if !readOnly {
@@ -678,6 +695,102 @@ func main() {
 		}
 		return
 	}
+	if planDeploymentGroups {
+		report, err := cistore.PlanDeploymentGroups(rootCtx, db)
+		if err != nil {
+			fatal(log, "plan deployment groups", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode deployment group plan", err)
+		}
+		return
+	}
+	if applyDeploymentGroups {
+		report, err := cistore.ApplyDeploymentGroups(rootCtx, db, dryRun)
+		if err != nil {
+			fatal(log, "apply deployment groups", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode deployment group apply report", err)
+		}
+		return
+	}
+	if planServiceGovernance {
+		report, err := cistore.PlanServiceGovernance(rootCtx, db)
+		if err != nil {
+			fatal(log, "plan service governance", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode service governance plan", err)
+		}
+		return
+	}
+	if applyServiceGovernance {
+		report, err := cistore.ApplyServiceGovernance(rootCtx, db, dryRun)
+		if err != nil {
+			fatal(log, "apply service governance", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode service governance report", err)
+		}
+		return
+	}
+	if planServiceResidual {
+		report, err := cistore.PlanServiceResidualRelations(rootCtx, db)
+		if err != nil {
+			fatal(log, "plan service residual relations", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode service residual relation plan", err)
+		}
+		return
+	}
+	if applyServiceResidual {
+		report, err := cistore.ApplyServiceResidualRelations(rootCtx, db, dryRun)
+		if err != nil {
+			fatal(log, "apply service residual relations", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode service residual relation report", err)
+		}
+		return
+	}
+	if planServiceCompletion {
+		report, err := cistore.PlanServiceRelationCompletion(rootCtx, db)
+		if err != nil {
+			fatal(log, "plan service relation completion", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode service relation completion plan", err)
+		}
+		return
+	}
+	if applyServiceCompletion {
+		report, err := cistore.ApplyServiceRelationCompletion(rootCtx, db, dryRun)
+		if err != nil {
+			fatal(log, "apply service relation completion", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode service relation completion report", err)
+		}
+		return
+	}
 	// The APM/collector CALLS ingestion: explicit CI pairs with provenance,
 	// observation time and call attributes. The producer resolves its own
 	// service names; the CMDB does not guess.
@@ -898,6 +1011,10 @@ Operational commands (choose one):
   --migrate-host-attribute-types move host byte attributes from TEXT to FLOAT (use --dry-run to preview)
   --plan-relation-split          print relation split plan (read-only)
   --plan-service-layers          print service layer plan (read-only)
+  --plan-deployment-groups       print legacy app_cluster -> deployment_group plan (read-only)
+  --plan-service-governance      print legacy product/sla -> business_service governance plan (read-only)
+  --plan-service-residual-relations print remaining members MANAGES / service CONNECTS_TO plan (read-only)
+  --plan-service-relation-completion print remaining DEPENDS_ON / governance plan (read-only)
   --plan-choice-repair           print choice repair plan (read-only)
   --sweep-short-lived            retire stale service instances (use --dry-run to preview)
   --cleanup-access-audits        delete access audit rows older than retention (use --dry-run to preview)
@@ -914,6 +1031,10 @@ Operational commands (choose one):
   --apply-service-layers         apply service layer plan
   --apply-service-edges          apply service layer edges
   --rollback-service-layers      roll back service layer apply
+  --apply-deployment-groups      materialize legacy app_cluster -> deployment_group mapping (use --dry-run to preview)
+  --apply-service-governance     project legacy product/sla governance edges to business_service (use --dry-run to preview)
+  --apply-service-residual-relations project remaining members MANAGES / service CONNECTS_TO edges (use --dry-run to preview)
+  --apply-service-relation-completion project remaining DEPENDS_ON / governance edges (use --dry-run to preview)
   --apply-choice-repair          apply choice label repair
   --ingest-call-edges <file>     ingest CALLS edges JSON
   --import-examples <file>       import synthetic example scenarios (use --dry-run to preview)
@@ -925,7 +1046,7 @@ Options:
   --older-than <duration>        short-lived TTL for --sweep-short-lived (default 24h)
   --audit-retention-days <days>  retention days for --cleanup-access-audits (default from config/180)
   --tenant-id <id>               RFC-013 tenant scope for CLI maintenance commands (default "default")
-  --service-decisions <file>     owner decisions CSV for --apply-service-layers
+  --service-decisions <file>     owner decisions CSV for --apply-service-layers (use - for stdin)
   --healthcheck                  check the local HTTP health endpoint
   --version, -v                  print version
   -h, --help                     show this help`)
@@ -947,15 +1068,21 @@ func readCallEdges(path string) ([]cibiz.CallEdgeInput, error) {
 
 // readServiceDecisions reads the owner's review decisions for the RFC-011
 // service queue: a CSV with `ci_id,target_model`, optionally preceded by a
-// header. The only accepted targets are business_service and
-// application_service.
+// header. The accepted targets are business_service, application_service and
+// the service_catalog for ledger/IT support entries.
 func readServiceDecisions(path string) (map[model.ID]string, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
+	var input io.Reader
+	if path == "-" {
+		input = os.Stdin
+	} else {
+		f, err := os.Open(path)
+		if err != nil {
+			return nil, err
+		}
+		defer f.Close()
+		input = f
 	}
-	defer f.Close()
-	reader := csv.NewReader(f)
+	reader := csv.NewReader(input)
 	reader.FieldsPerRecord = 2
 	rows, err := reader.ReadAll()
 	if err != nil {
@@ -972,7 +1099,7 @@ func readServiceDecisions(path string) (map[model.ID]string, error) {
 		if parseErr != nil || id == 0 {
 			return nil, fmt.Errorf("row %d: ci_id %q", i+1, idText)
 		}
-		if target != "business_service" && target != "application_service" {
+		if target != "business_service" && target != "application_service" && target != "service_catalog" {
 			return nil, fmt.Errorf("row %d: target_model %q", i+1, target)
 		}
 		if _, dup := out[model.ID(id)]; dup {

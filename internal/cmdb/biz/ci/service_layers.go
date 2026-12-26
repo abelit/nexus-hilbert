@@ -9,6 +9,7 @@ import (
 
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	ct "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
@@ -224,11 +225,11 @@ func (u *Usecase) ApplyServiceLayers(ctx context.Context, in ServiceLayerApplyIn
 		if targetSet == nil {
 			return nil, fmt.Errorf("%w: service layer target %q", errs.ErrNotFound, mapping.Target)
 		}
-		// A classified source may be projected to either service layer, so both
-		// target sets are resolved once per source model.
+		// A classified source may be projected to a service layer or the service
+		// catalogue, so the target sets are resolved once per source model.
 		targetSets := map[string]*AttributeSet{mapping.Target: targetSet}
 		if mapping.Classify {
-			for _, name := range []string{"business_service", "application_service"} {
+			for _, name := range []string{"business_service", "application_service", "service_catalog"} {
 				if targetSets[name] != nil {
 					continue
 				}
@@ -237,6 +238,12 @@ func (u *Usecase) ApplyServiceLayers(ctx context.Context, in ServiceLayerApplyIn
 					return nil, err
 				}
 				if set == nil {
+					// service_catalog is optional for deployments that have not
+					// modelled the IT service catalogue yet; a decision naming it
+					// is reported as unsupported rather than failing every run.
+					if name == "service_catalog" {
+						continue
+					}
 					return nil, fmt.Errorf("%w: service layer target %q", errs.ErrNotFound, name)
 				}
 				targetSets[name] = set
@@ -355,7 +362,7 @@ func (u *Usecase) ApplyServiceLayers(ctx context.Context, in ServiceLayerApplyIn
 				}
 
 				if decision, ok := in.ServiceDecisions[ci.ID]; ok {
-					if decision != "business_service" && decision != "application_service" {
+					if decision != "business_service" && decision != "application_service" && decision != "service_catalog" {
 						report.Skipped = append(report.Skipped, ServiceLayerSkippedRow{
 							SourceModel: mapping.Source, SourceCIID: ci.ID, Name: name,
 							Reason: "decision " + decision + " is not a service layer",
@@ -519,6 +526,15 @@ func serviceLayerTargetValues(source, target *AttributeSet, rows []ValueRow, ide
 	out := make(map[string]any, len(target.Specs))
 	for _, spec := range target.Specs {
 		if spec.ID == target.UniqueAttrID || spec.ID == target.ShowAttr.ID {
+			continue
+		}
+		// This path writes through the ordinary Create use case. Source-owned
+		// and system attributes are only writable through a controlled
+		// projection batch; carrying them here made the whole apply fail on
+		// the first legacy instance whose target model marked environment or
+		// observed_at as source-owned.
+		switch spec.Ownership {
+		case ct.OwnershipSourceOwned, ct.OwnershipSystem:
 			continue
 		}
 		sourceID, ok := source.ByName[spec.Name]

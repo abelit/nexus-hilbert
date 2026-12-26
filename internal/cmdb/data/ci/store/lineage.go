@@ -51,10 +51,11 @@ JOIN c_ci_types ma ON ma.id=a.type_id AND ma.name=m.source_model AND ma.delete_m
 JOIN c_ci_types mb ON mb.id=b.type_id AND mb.name=m.target_model AND mb.delete_marker=0 AND mb.deleted_at IS NULL
 JOIN c_value_index_texts x ON x.ci_id=a.id AND x.attr_id=ma.unique_id AND x.delete_marker=0 AND x.deleted_at IS NULL
 JOIN c_value_index_texts y ON y.ci_id=b.id AND y.attr_id=mb.unique_id AND y.delete_marker=0 AND y.deleted_at IS NULL
-WHERE m.tenant_id=? AND m.batch='service-layers' AND m.delete_marker=0 AND m.deleted_at IS NULL
+WHERE m.tenant_id=? AND m.batch IN ('service-layers','deployment-groups') AND m.delete_marker=0 AND m.deleted_at IS NULL
  AND (m.source_ci_id IN ? OR m.target_ci_id IN ?)
  AND ((ma.name='application' AND mb.name='application_service')
-   OR (ma.name='service' AND mb.name='business_service')
+   OR (ma.name='service' AND mb.name IN ('business_service','application_service','service_catalog'))
+   OR (m.batch='deployment-groups' AND ma.name='app_cluster' AND mb.name='deployment_group')
    OR (ma.name='app_instance' AND mb.name='service_instance' AND EXISTS (
     SELECT 1 FROM c_ci_external_identities e WHERE e.ci_id=b.id AND e.tenant_id=m.tenant_id
      AND e.source_system='legacy' AND e.source_entity_type='app_instance' AND e.source_id=x.value

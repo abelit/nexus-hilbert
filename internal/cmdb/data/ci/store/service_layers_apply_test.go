@@ -402,6 +402,10 @@ func (r serviceLayerResolver) withSets() serviceLayerResolver {
 		31: text(31, "name", false),
 		32: text(32, "owner", false),
 	})
+	r["service_catalog"] = set(41, 70, 71, "service_catalog", map[model.ID]cibiz.AttributeSpec{
+		70: text(70, "uuid", true),
+		71: text(71, "name", false),
+	})
 	return r
 }
 
@@ -452,4 +456,67 @@ func serviceLayerTextValue(t *testing.T, db interface {
 		return ""
 	}
 	return row.Value
+}
+
+// Ledger/IT support entries in the legacy service model map to the service
+// catalog through an owner decision; the target keeps the source identifier
+// and name and records a normal layer mapping.
+func TestApplyServiceLayersOwnerDecisionMapsToServiceCatalog(t *testing.T) {
+	db := newTestDB(t)
+	if err := Migrate(db); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	if err := db.AutoMigrate(&citypemodel.CIType{}, &citypemodel.Attribute{}); err != nil {
+		t.Fatalf("migrate types: %v", err)
+	}
+	for id, name := range map[model.ID]string{30: "service", 41: "service_catalog", 20: "application_service", 40: "business_service"} {
+		ct := citypemodel.CIType{Name: name, Alias: name, Enabled: true}
+		ct.ID = id
+		if err := db.Create(&ct).Error; err != nil {
+			t.Fatalf("seed model %s: %v", name, err)
+		}
+	}
+	ci := cimodel.CI{TypeID: 30, PropsJSON: "{}"}
+	ci.ID = 5001
+	if err := db.Create(&ci).Error; err != nil {
+		t.Fatalf("seed service CI: %v", err)
+	}
+	for _, row := range []value.ValueIndexText{
+		{CIID: 5001, AttrID: 1, Value: "svc-ledger-uuid"},
+		{CIID: 5001, AttrID: 2, Value: "办公软件服务"},
+	} {
+		if err := db.Create(&row).Error; err != nil {
+			t.Fatalf("seed value: %v", err)
+		}
+	}
+	repo := NewRepo(db)
+	uc := cibiz.NewUsecase(repo, serviceLayerResolver{}.withSets(), nil).WithLayerMappings(repo)
+	report, err := uc.ApplyServiceLayers(context.Background(), cibiz.ServiceLayerApplyInput{
+		DryRun:           true,
+		ServiceDecisions: map[model.ID]string{5001: "service_catalog"},
+	})
+	if err != nil {
+		t.Fatalf("dry run: %v", err)
+	}
+	if len(report.Created) != 1 || report.Created[0].TargetModel != "service_catalog" {
+		t.Fatalf("dry report = %+v", report)
+	}
+	report, err = uc.ApplyServiceLayers(context.Background(), cibiz.ServiceLayerApplyInput{
+		ServiceDecisions: map[model.ID]string{5001: "service_catalog"},
+	})
+	if err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	if len(report.Created) != 1 || report.Created[0].TargetModel != "service_catalog" || report.Created[0].TargetCIID == 0 {
+		t.Fatalf("report = %+v", report)
+	}
+	if got := serviceLayerTextValue(t, db, report.Created[0].TargetCIID, 70); got != "svc-ledger-uuid" {
+		t.Fatalf("service_catalog uuid = %q", got)
+	}
+	if got := serviceLayerTextValue(t, db, report.Created[0].TargetCIID, 71); got != "办公软件服务" {
+		t.Fatalf("service_catalog name = %q", got)
+	}
+	if mapping, err := repo.LayerMappingFor(context.Background(), 5001, "service_catalog"); err != nil || mapping == nil {
+		t.Fatalf("mapping = %+v, err = %v", mapping, err)
+	}
 }

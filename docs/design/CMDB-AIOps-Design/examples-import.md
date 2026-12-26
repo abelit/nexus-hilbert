@@ -1,12 +1,12 @@
 # CMDB 示例数据导入记录
 
-日期 2026-12-25（UTC+8） · 命令 `nexus-hilbert-cmdb --import-examples` · 数据源 [统一图谱 JSON](aiops-model-altas-best-practice.json)
+日期 2026-12-25（UTC+8） · 命令 `nexus-hilbert-cmdb --import-examples` · 数据源 [统一图谱 JSON](../aiops-model-altas-best-practice.json)
 
-**已执行。** 通过 CMDB 的常规写入用例把 35 个完整示例场景和 C00 逐模型目录的节点录入 `default` 租户，并写入 1,439 条主图/存量关系。投影关系不落表；C00 的 247 条独立示例关系不导入，只保留 127 个目录节点。全部记录为合成示例，标识、来源和时间与现场采集数据分开。本次没有修改模型、属性或模型关系定义，也没有刷新[架构图谱页面](aiops-model-altas-best-practice.html)的只读现场快照。
+**已执行。** 通过 CMDB 的常规写入用例把 35 个完整示例场景和 C00 逐模型目录的节点录入 `default` 租户，并写入 1,439 条主图/存量关系。投影关系不落表；C00 的 247 条独立示例关系不导入，只保留 127 个目录节点。全部记录为合成示例，标识、来源和时间与现场采集数据分开。本次没有修改模型、属性或模型关系定义，也没有刷新[架构图谱页面](../aiops-model-altas-best-practice.html)的只读现场快照。
 
 ## 范围与写入方式
 
-- **场景覆盖**：[统一 JSON](aiops-model-altas-best-practice.json) 中的 E01–E04、B01–B05、A01–A26 共 35 个场景，以及 C00 逐模型目录。
+- **场景覆盖**：[统一 JSON](../aiops-model-altas-best-practice.json) 中的 E01–E04、B01–B05、A01–A26 共 35 个场景，以及 C00 逐模型目录。
 - **实例**：1,621 个唯一实例，其中 759 个通过受控投影批次创建并带 `source_system=example` 外部身份，其余通过普通创建写入人工字段。唯一键使用 `example-` / 场景前缀或确定性 UUID，不与现场对象重名。
 - **关系**：1,439 条非投影关系，`evidence_source=import`，`observed_at` 固定为 2026-12-20 03:00:00 UTC（按 DSN 本地时区存储），`props_json` 保留场景编号、规则编号、证据来源、证据编号、有效窗口及操作/流量/复制等示例属性。62 项查询投影（654 条场景投影加 C00 的 62 条）只作为查询层证据，不写入 `c_ci_relations`。
 - **字段归属**：按模型绑定执行 `curated` / `source_owned` / `system` 分离。1,621 个节点中共有 2,831 个示例字段值属于不可经人工写路径写入的来源或系统字段（或仅用于说明的展示值），按字段归属约束跳过，不绕过投影写入边界。

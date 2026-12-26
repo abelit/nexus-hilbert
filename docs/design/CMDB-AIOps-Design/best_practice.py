@@ -8,13 +8,14 @@ import uuid
 from collections import Counter, defaultdict
 from copy import deepcopy
 from datetime import datetime, timezone
+from pathlib import Path
 
 import check_deployment as audit
 from resilience import current
 from verify_design import BASE, expand, require, triple
 from verify_entry_examples import check, exercise
 
-STEM = BASE / "aiops-model-altas-best-practice"
+STEM = BASE.parent / "aiops-model-altas-best-practice"
 DATA = STEM.with_suffix(".json")
 HTML = STEM.with_suffix(".html")
 SQL = audit.SQL.replace("COMMIT;", """SET @cutoff=UTC_TIMESTAMP(3);
@@ -41,13 +42,18 @@ KINDS = ("int", "float", "text", "datetime", "date", "time", "json", "bool")
 NS = uuid.UUID("8f3c2a1e-5b7d-4c9a-9e21-7d6b4f0a1c23")
 
 
+def resolve(path):
+    """Inputs stay in this design directory; the unified pair lives in its parent."""
+    return path if isinstance(path, Path) else BASE / path
+
+
 def read(name):
-    return json.loads((BASE / name).read_text(encoding="utf-8"))
+    return json.loads(resolve(name).read_text(encoding="utf-8"))
 
 
 def extract(html, element):
     return json.loads(re.search(fr'<script id="{element}" type="application/json">(.+?)</script>',
-                                (BASE / html).read_text(), re.S)[1])
+                                resolve(html).read_text(), re.S)[1])
 
 
 def read_rows():
@@ -806,7 +812,7 @@ def build(refresh):
         require(triple(x) == triple(r) and x["channel"] == r["channel"], r["key"])
     plan = current(read("model-relations.json"))
     complete_cases(data, plan)
-    site = site_snapshot(read_rows(), data, plan) if refresh else read(DATA.name)["site"]
+    site = site_snapshot(read_rows(), data, plan) if refresh else read(DATA)["site"]
     digest = snapshot_key(data, plan)
     if refresh:
         site["basis_sha256"] = digest
@@ -868,7 +874,7 @@ def main():
         DATA.write_text(encoded, encoding="utf-8")
         HTML.write_text(output, encoding="utf-8")
     require(DATA.read_text() == encoded and HTML.read_text() == output, "统一字典或 HTML 不同步")
-    require(extract(HTML.name, "atlas-data") == data, "页面反序列化不一致")
+    require(extract(HTML, "atlas-data") == data, "页面反序列化不一致")
     print("integrated", data["validation"], "site", data["site"]["utc"])
 
 

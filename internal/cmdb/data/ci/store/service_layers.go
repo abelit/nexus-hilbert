@@ -301,7 +301,7 @@ func (r *Repo) ServiceLayerEvidence(ctx context.Context, sourceTypeID model.ID) 
 		if secondIsSource && row.FirstType == "sla" && row.Relation == "COVERS" {
 			add(row.SecondCI, func(ev *cibiz.ServiceLayerEvidence) { ev.CoveredBySLA++ })
 		}
-		if secondIsSource && row.FirstType == "members" && row.Relation == "manage" {
+		if secondIsSource && row.FirstType == "members" && (row.Relation == "manage" || row.Relation == "MANAGES") {
 			add(row.SecondCI, func(ev *cibiz.ServiceLayerEvidence) { ev.ManagedByMembers++ })
 		}
 		if row.Relation == "CONNECTS_TO" && firstIsSource && secondIsSource {
