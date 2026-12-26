@@ -126,7 +126,7 @@ func ModelTextDefaults(name string) (definition, description string) {
 	case "ipam_subnet":
 		return "一个地址空间内可管理的网络前缀。", "以网络作用域和前缀确定地址分配范围。实际连通性另查路由和策略。"
 	case "k8s_cluster":
-		return "旧 Kubernetes 同步目录中的一个集群对象。", "按集群 UID 映射统一 cluster 并保留来源类型。字段和所有权校验通过后再接入节点。"
+		return "Kubernetes 集群对象，作为 K8s 节点与工作负载的归属集群。", "按集群 UID、来源管理域和来源身份识别。k8s_node 与 k8s_workload 通过 DEPLOYED_TO 指向本模型，成员通过入边反查，不再映射到通用 cluster。"
 	case "k8s_node":
 		return "Kubernetes 注册的一个节点对象。", "用集群 UID、节点 UID 识别。通过 provider_id 或已核准的映射找到实际主机。"
 	case "k8s_workload":

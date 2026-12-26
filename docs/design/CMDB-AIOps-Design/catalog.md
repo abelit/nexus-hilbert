@@ -154,7 +154,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 143 | cluster | 集群 | 0 | cluster_code | 增强 | 按管理域与集群原生 ID 绑定 virtualization、hci、kubernetes。成员分计算、存储、见证角色。数据库优先沿用 db_cluster。 |
 | 138 | host | 主机 | 383 | uuid | 增强 | 区分 physical_server、virtual_machine、cloud_instance。核实原生 ID、租用类型、放置有效期与迁移记录。HCI 一机多角色只建一次。 |
-| 139 | k8s_cluster | K8s 集群 | 0 | uuid | 映射 | 旧类型或同步目标。按集群 UID 桥接到 cluster，保留来源身份。 |
+| 139 | k8s_cluster | K8s 集群 | 0 | uuid | 增强 | Kubernetes 集群主模型。按集群 UID、来源管理域和来源身份识别；节点与工作负载通过 DEPLOYED_TO 指向本模型。 |
 | 140 | k8s_node | K8s 节点 | 0 | uuid | 增强 | 按集群 UID、节点 UID 区分重建代次。用 provider_id 或受控映射找 host，禁止仅凭节点名关联。 |
 | 123 | kubernetes | Kubernetes | 0 | uuid | 映射 | 旧类型或同步目标。按集群 UID 桥接到 cluster，保留来源身份。 |
 | 142 | platform | 平台 | 1 | platform_code | 增强 | 一个独立管理域一条。virtualization、private_cloud、hci、public_cloud、bare_metal 分型。厂商、账号、地域与管理范围可追溯。控制面失联单独告警。 |
@@ -168,7 +168,7 @@
 | --- | --- | --- | --- |
 | cluster | 一个拥有独立成员清单和调度或容错边界的资源集合。 | 按管理域、集群原生 ID 与类型识别。虚拟化、HCI 和 K8s 集群可叠加，区分计算、存储和见证角色。 | 建议 |
 | host | 一台可独立识别并承载运行负载的物理机、虚拟机或云实例。 | 同一资源可有多个来源身份。按主机类型、租用形式和有效期确认宿主。HCI 节点兼任计算和存储时仍用同一记录。 | 建议 |
-| k8s_cluster | 旧 Kubernetes 同步目录中的一个集群对象。 | 按集群 UID 映射统一 cluster 并保留来源类型。字段和所有权校验通过后再接入节点。 | 建议 |
+| k8s_cluster | Kubernetes 集群对象，作为 K8s 节点与工作负载的归属集群。 | 按集群 UID、来源管理域和来源身份识别。k8s_node 与 k8s_workload 通过 DEPLOYED_TO 指向本模型，成员通过入边反查，不再映射到通用 cluster。 | 建议 |
 | k8s_node | Kubernetes 注册的一个节点对象。 | 用集群 UID、节点 UID 识别。通过 provider_id 或已核准的映射找到实际主机。 | 建议 |
 | kubernetes | 历史 Kubernetes 技术分类下的管理对象。 | 先核实对象粒度和来源。集群、工作负载与节点分别映射，禁止按名称合并。 | 建议 |
 | platform | 一个拥有独立资源标识范围和管理接口的基础设施管理域。 | 按管理域原生 ID 和来源范围识别。私有云可以纳管虚拟化或 HCI 集群。控制面失联时单独核查业务可用性。 | 建议 |

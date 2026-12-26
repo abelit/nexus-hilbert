@@ -67,6 +67,8 @@
 
 ## 三、Kubernetes 集群放在哪里
 
+> **2026-12-26 决策更新**：Kubernetes 统一使用 `k8s_cluster` 作为集群模型（以下评估内容保留为历史评审记录）。内置模型关系已调整为 `k8s_node DEPLOYED_TO k8s_cluster` 与 `k8s_workload DEPLOYED_TO k8s_cluster`；通用 `cluster` 继续用于其他技术集群。已有环境应先核对 `k8s_cluster` 的来源身份与集群 UID 映射，再建立节点、工作负载成员关系。
+
 **建议控制台使用“K8s 集群”专属视图，当前主图统一保存为 `cluster`，限定 `cluster_type=kubernetes`。** 保留 `k8s_cluster` 作为来源类型和过渡同步目标。若将来 Kubernetes 有独立的权限、生命周期或大量必填属性，再用一对一的专属扩展。扩展和通用记录只能共享一个主身份，不能各建一套成员关系。
 
 | 选项 | 对当前项目的影响 | 结论 |

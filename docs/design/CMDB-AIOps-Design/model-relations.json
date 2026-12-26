@@ -605,12 +605,12 @@
       "zh": "K8s 集群",
       "id": 139,
       "layer": "L6",
-      "action": "映射",
-      "note": "旧类型或同步目标。按集群 UID 桥接到 cluster，保留来源身份。",
+      "action": "增强",
+      "note": "Kubernetes 集群主模型。按集群 UID、来源管理域和来源身份识别；节点与工作负载通过 DEPLOYED_TO 指向本模型。",
       "count": 0,
       "current_unique": "uuid",
-      "definition": "旧 Kubernetes 同步目录中的一个集群对象。",
-      "description": "按集群 UID 映射统一 cluster 并保留来源类型。字段和所有权校验通过后再接入节点。",
+      "definition": "Kubernetes 集群对象，作为 K8s 节点与工作负载的归属集群。",
+      "description": "按集群 UID、来源管理域和来源身份识别。k8s_node 与 k8s_workload 通过 DEPLOYED_TO 指向本模型，成员通过入边反查，不再映射到通用 cluster。",
       "definition_status": "建议"
     },
     {

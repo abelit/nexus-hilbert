@@ -78,3 +78,38 @@ func TestLineageDataServiceChecks(t *testing.T) {
 		}
 	}
 }
+
+func TestLineageK8sClusterChecksUseK8sCluster(t *testing.T) {
+	g := Lineage{
+		Nodes: []LineageNode{
+			{ID: 1, Model: "k8s_node"},
+			{ID: 2, Model: "k8s_cluster"},
+			{ID: 3, Model: "k8s_workload"},
+			{ID: 4, Model: "cluster"},
+		},
+		Edges: []LineageEdge{
+			{Source: 1, Target: 2, Predicate: "DEPLOYED_TO", Evidence: "manual"},
+			{Source: 3, Target: 4, Predicate: "DEPLOYED_TO", Evidence: "manual"},
+		},
+	}
+	visited := map[lineageVisit]bool{}
+	for _, n := range g.Nodes {
+		visited[lineageVisit{n.ID, true}] = true
+		visited[lineageVisit{n.ID, false}] = true
+	}
+	g.classify(visited)
+	hasGap := func(ciID model.ID, rule string) bool {
+		for _, gap := range g.Gaps {
+			if gap.CIID == ciID && gap.Rule == rule {
+				return true
+			}
+		}
+		return false
+	}
+	if hasGap(1, "R036") {
+		t.Fatalf("k8s_node -> k8s_cluster should satisfy R036; gaps=%+v", g.Gaps)
+	}
+	if !hasGap(3, "R035") {
+		t.Fatalf("k8s_workload -> generic cluster must not satisfy R035; gaps=%+v", g.Gaps)
+	}
+}

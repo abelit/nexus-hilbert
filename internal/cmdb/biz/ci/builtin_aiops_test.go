@@ -82,7 +82,8 @@ func TestK8sAndDependencyBuiltinSpecs(t *testing.T) {
 		models[spec.Name] = spec
 	}
 	for name, unique := range map[string]string{
-		string(ModelK8sNode): AttrNodeUID, string(ModelK8sWorkload): AttrWorkloadUID,
+		string(ModelK8sCluster): "uuid",
+		string(ModelK8sNode):    AttrNodeUID, string(ModelK8sWorkload): AttrWorkloadUID,
 		string(ModelDatabase): AttrDatabaseCode, string(ModelCache): AttrCacheCode,
 		string(ModelMessageQueue): AttrMQCode,
 	} {
@@ -111,10 +112,10 @@ func TestK8sAndDependencyBuiltinSpecs(t *testing.T) {
 		pairs[rel.ParentModel+"->"+rel.ChildModel+":"+rel.RelationTypeName] = true
 	}
 	for _, want := range []string{
-		"k8s_node->cluster:DEPLOYED_TO",
+		"k8s_node->k8s_cluster:DEPLOYED_TO",
 		"k8s_node->host:RUNS_ON",
 		"service_instance->k8s_node:RUNS_ON",
-		"k8s_workload->cluster:DEPLOYED_TO",
+		"k8s_workload->k8s_cluster:DEPLOYED_TO",
 		"k8s_workload->service_instance:HAS_INSTANCE",
 		"application_service->database:DEPENDS_ON",
 		"application_service->cache:DEPENDS_ON",

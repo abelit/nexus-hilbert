@@ -371,6 +371,9 @@ func validateDeployedToSemantics(firstModel, secondModel string, firstSet, secon
 		}
 		return nil
 	}
+	if (firstModel == "k8s_node" || firstModel == "k8s_workload") && secondModel == "k8s_cluster" {
+		return nil
+	}
 	if (firstModel == "k8s_node" || firstModel == "k8s_workload") && secondModel == "cluster" {
 		if hasAttribute(secondSet, AttrClusterType) {
 			clusterType := strings.TrimSpace(textField(secondSet, secondValues, AttrClusterType))

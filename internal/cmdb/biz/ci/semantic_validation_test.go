@@ -466,13 +466,20 @@ func TestWriteWithRelationsValidatesEdgeSemantics(t *testing.T) {
 
 func TestValidateK8sAndDependencyRelationSemantics(t *testing.T) {
 	k8sNode := semSet("k8s_node", semAttr{AttrNodeUID, "2"})
+	k8sCluster := semSet("k8s_cluster", semAttr{"cluster_uid", "2"})
 	cluster := semSet("cluster", semAttr{AttrClusterCode, "2"}, semAttr{AttrClusterType, "2"})
 	db := semSet("database", semAttr{AttrDatabaseCode, "2"})
 	platform := platformSemSet()
 	kube := semValues(cluster, map[string]any{AttrClusterType: "kubernetes"})
 	vmCluster := semValues(cluster, map[string]any{AttrClusterType: "virtualization"})
+	if err := ValidateRelationSemantics("DEPLOYED_TO", "k8s_node", "k8s_cluster", k8sNode, k8sCluster, map[model.ID]any{}, map[model.ID]any{}); err != nil {
+		t.Fatalf("k8s_node -> k8s_cluster rejected: %v", err)
+	}
+	if err := ValidateRelationSemantics("DEPLOYED_TO", "k8s_workload", "k8s_cluster", semSet("k8s_workload", semAttr{AttrWorkloadUID, "2"}), k8sCluster, map[model.ID]any{}, map[model.ID]any{}); err != nil {
+		t.Fatalf("k8s_workload -> k8s_cluster rejected: %v", err)
+	}
 	if err := ValidateRelationSemantics("DEPLOYED_TO", "k8s_node", "cluster", k8sNode, cluster, map[model.ID]any{}, kube); err != nil {
-		t.Fatalf("k8s_node -> kubernetes cluster rejected: %v", err)
+		t.Fatalf("legacy k8s_node -> kubernetes cluster rejected: %v", err)
 	}
 	if err := ValidateRelationSemantics("DEPLOYED_TO", "k8s_node", "cluster", k8sNode, cluster, map[model.ID]any{}, vmCluster); !errors.Is(err, ErrRelationSemantics) {
 		t.Fatalf("k8s_node -> VM cluster error = %v", err)

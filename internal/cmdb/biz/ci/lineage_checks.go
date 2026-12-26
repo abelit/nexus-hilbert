@@ -158,7 +158,7 @@ func (g *Lineage) classify(visited map[lineageVisit]bool) {
 			}
 		case "k8s_workload":
 			check("R034", false, "HAS_INSTANCE", "service_instance")
-			check("R035", false, "DEPLOYED_TO", "cluster")
+			check("R035", false, "DEPLOYED_TO", "k8s_cluster")
 		case "service_instance":
 			if !links[lineageSlot{n.ID, true, "HAS_INSTANCE", "k8s_workload"}] {
 				check("R012", true, "HAS_MEMBER", "deployment_group")
@@ -196,7 +196,7 @@ func (g *Lineage) classify(visited map[lineageVisit]bool) {
 		case "container":
 			check("R042", false, "RUNS_ON", "host")
 		case "k8s_node":
-			check("R036", false, "DEPLOYED_TO", "cluster")
+			check("R036", false, "DEPLOYED_TO", "k8s_cluster")
 			check("R038", false, "RUNS_ON", "host")
 		case "host":
 			switch n.HostKind {

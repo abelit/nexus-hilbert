@@ -68,6 +68,10 @@ const (
 	// its members.
 	ModelCluster BuiltinModel = "cluster"
 
+	// ModelK8sCluster is the Kubernetes cluster/failure-domain model. K8s
+	// nodes and workloads point to it through DEPLOYED_TO.
+	ModelK8sCluster BuiltinModel = "k8s_cluster"
+
 	// ModelK8sNode is a Kubernetes worker/control-plane node. It stays a
 	// separate CI and links to its actual host through RUNS_ON.
 	ModelK8sNode BuiltinModel = "k8s_node"
@@ -478,7 +482,7 @@ const (
 func BuiltinStandardModels() []BuiltinModel {
 	return []BuiltinModel{
 		ModelHost, ModelPlatform, ModelCluster,
-		ModelK8sNode, ModelK8sWorkload,
+		ModelK8sCluster, ModelK8sNode, ModelK8sWorkload,
 		ModelDatabase, ModelCache, ModelMessageQueue,
 	}
 }
@@ -960,9 +964,9 @@ func AIOpsCrossBuiltinRelations() []BuiltinRelationSpec {
 	}
 }
 
-// K8sBuiltinModels defines the stable Kubernetes node and optional workload
-// CIs. `cluster` (cluster_type=kubernetes) remains the cluster/failure-domain
-// model; k8s_node and k8s_workload never replace host or service_instance.
+// K8sBuiltinModels defines the stable Kubernetes cluster, node and workload
+// CIs. `k8s_cluster` is the Kubernetes cluster/failure-domain model;
+// k8s_node and k8s_workload never replace host or service_instance.
 func K8sBuiltinModels() []BuiltinModelSpec {
 	text := func(name string, index bool) BuiltinAttributeSpec {
 		return BuiltinAttributeSpec{Name: name, ValueType: builtinTextType, IsIndex: index}
@@ -985,6 +989,18 @@ func K8sBuiltinModels() []BuiltinModelSpec {
 			}},
 		}
 	}
+	clusterAttrs := []BuiltinAttributeSpec{
+		{Name: "external_id", ValueType: builtinTextType, IsIndex: true, Required: true, Ownership: "source_owned"},
+		text("name", true),
+		sourceText("cluster_uid", true),
+		sourceText("version", false),
+		sourceText("mode", true),
+		sourceText("source_system", true),
+		{Name: "observed_at", ValueType: builtinDateTimeType, IsIndex: true, Ownership: "source_owned"},
+	}
+	clusterAttrs = append(clusterAttrs, governance()...)
+	clusterAttrs = append(clusterAttrs, standardModelFields()...)
+
 	nodeAttrs := []BuiltinAttributeSpec{
 		{Name: AttrNodeUID, ValueType: builtinTextType, IsIndex: true, IsUnique: true, Ownership: "system", LegacyNonUnique: true, LegacyOwnerships: []string{"source_owned"}},
 		text("name", true),
@@ -1018,6 +1034,7 @@ func K8sBuiltinModels() []BuiltinModelSpec {
 	workloadAttrs = append(workloadAttrs, standardModelFields()...)
 
 	return []BuiltinModelSpec{
+		{Name: string(ModelK8sCluster), Alias: "K8s 集群", UniqueKey: "uuid", ShowKey: "name", LegacyUniqueKeys: []string{"external_id"}, Attributes: clusterAttrs},
 		{Name: string(ModelK8sNode), Alias: "K8s 节点", UniqueKey: AttrNodeUID, ShowKey: "name", LegacyUniqueKeys: []string{"uuid"}, LegacyShowKeys: []string{"node_name"}, Attributes: nodeAttrs},
 		{Name: string(ModelK8sWorkload), Alias: "K8s 工作负载", UniqueKey: AttrWorkloadUID, ShowKey: "name", Attributes: workloadAttrs},
 	}
@@ -1066,19 +1083,17 @@ func DependencyBuiltinModels() []BuiltinModelSpec {
 	}
 }
 
-// K8sBuiltinRelations defines the K8s node/workload graph over cluster,
+// K8sBuiltinRelations defines the K8s node/workload graph over k8s_cluster,
 // service_instance and host.
 func K8sBuiltinRelations() []BuiltinRelationSpec {
-	// RULING (M4): the model graph rejects cycles, and cluster -> k8s_node
-	// HAS_MEMBER combined with k8s_node -> host RUNS_ON and host -> cluster
-	// DEPLOYED_TO would close one. Use k8s_node -> cluster DEPLOYED_TO (the
-	// same propagation direction as host -> cluster); membership is read as
-	// incoming edges to the cluster.
+	// Kubernetes uses k8s_cluster as its cluster model. Keep the propagating
+	// DEPLOYED_TO direction from nodes/workloads to the cluster (the same shape
+	// as host -> cluster); membership is read as incoming edges to k8s_cluster.
 	return []BuiltinRelationSpec{
-		{ParentModel: string(ModelK8sNode), ChildModel: string(ModelCluster), RelationTypeName: BuiltinDeployedToRelation, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelK8sNode), ChildModel: string(ModelK8sCluster), RelationTypeName: BuiltinDeployedToRelation, Constraint: model.ConstraintMany2Many},
 		{ParentModel: string(ModelK8sNode), ChildModel: string(ModelHost), RelationTypeName: BuiltinRunsOnRelation, Constraint: model.ConstraintMany2Many},
 		{ParentModel: string(ModelServiceInstance), ChildModel: string(ModelK8sNode), RelationTypeName: BuiltinRunsOnRelation, Constraint: model.ConstraintMany2Many},
-		{ParentModel: string(ModelK8sWorkload), ChildModel: string(ModelCluster), RelationTypeName: BuiltinDeployedToRelation, Constraint: model.ConstraintMany2Many},
+		{ParentModel: string(ModelK8sWorkload), ChildModel: string(ModelK8sCluster), RelationTypeName: BuiltinDeployedToRelation, Constraint: model.ConstraintMany2Many},
 		{ParentModel: string(ModelK8sWorkload), ChildModel: string(ModelServiceInstance), RelationTypeName: BuiltinHasInstanceRelation, Constraint: model.ConstraintOne2Many},
 	}
 }
