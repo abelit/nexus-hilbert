@@ -32,6 +32,27 @@ export type ModelGroupSection = {
   rows: CIType[];
 };
 
+type Translate = (zh: string, en: string) => string;
+
+/** Shared labels for the synthetic buckets so every surface names them alike. */
+export function modelGroupLabels(tr: Translate): ModelGroupLabels {
+  return {
+    all: tr('全部模型', 'All models'),
+    other: tr('未分组', 'Ungrouped'),
+    unnamed: tr('未命名分组', 'Untitled group'),
+  };
+}
+
+/** Display name for a stored group, including the ungrouped and unnamed cases. */
+export function modelGroupTitle(
+  name: string | null | undefined,
+  isOther: boolean | undefined,
+  tr: Translate,
+): string {
+  if (isOther) return tr('未分组', 'Ungrouped');
+  return name?.trim() || tr('未命名分组', 'Untitled group');
+}
+
 /** The same order the flat list uses, so switching modes does not reorder rows. */
 function compareModels(left: CIType, right: CIType): number {
   return left.order - right.order || left.name.localeCompare(right.name);

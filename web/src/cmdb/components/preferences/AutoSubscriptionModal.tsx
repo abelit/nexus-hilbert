@@ -18,6 +18,7 @@ import {
   type AutoSubscription,
   type ModelGroup,
 } from '../../api/preferences';
+import { modelGroupTitle } from '../../lib/model-groups';
 
 // --- auto subscription ---
 
@@ -178,9 +179,9 @@ export function AutoSubscriptionModal({
                         setGroupIDs((current) => toggleID(current, group.id as number, next === true));
                       }
                     }}
-                    aria-label={group.name || tr('未命名分组', 'Untitled group')}
+                    aria-label={modelGroupTitle(group.name, group.is_other, tr)}
                   />
-                  <span className="min-w-0 flex-1 truncate">{group.name || tr('未命名分组', 'Untitled group')}</span>
+                  <span className="min-w-0 flex-1 truncate">{modelGroupTitle(group.name, group.is_other, tr)}</span>
                   <span className="shrink-0 text-[11px] text-text-faint">
                     {tr(`${group.ci_types.length} 个模型`, `${group.ci_types.length} models`)}
                   </span>

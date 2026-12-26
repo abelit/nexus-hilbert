@@ -118,4 +118,30 @@ describe('the model tree', () => {
     expect(localStorage.getItem(MODEL_TREE_MODE_STORAGE_KEY)).toBe('group');
     expect(screen.getByText('服务器')).toBeInTheDocument();
   });
+
+  it('names the no-group bucket 全部模型, the trailing bucket 未分组 and blank groups 未命名分组', () => {
+    const { unmount } = render(
+      <MemoryRouter>
+        <ModelTree models={models} groups={[]} loading={false} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('全部模型')).toBeInTheDocument();
+    expect(screen.queryByText('其他')).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      <MemoryRouter>
+        <ModelTree
+          models={models}
+          groups={[
+            { id: 10, name: '  ', ci_types: [models[0]] },
+          ]}
+          loading={false}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('未命名分组')).toBeInTheDocument();
+    expect(screen.getByText('未分组')).toBeInTheDocument();
+    expect(screen.queryByText('其他')).not.toBeInTheDocument();
+  });
 });

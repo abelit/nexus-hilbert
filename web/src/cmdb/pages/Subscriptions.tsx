@@ -49,6 +49,7 @@ import { AutoSubscriptionModal } from '../components/preferences/AutoSubscriptio
 import { SubscriptionEditor, type EditorTab } from '../components/preferences/SubscriptionEditor';
 import { useToast } from '../components/Toast';
 import { flattenSlotIDs, groupIDFromSlotKey, groupSlotKey, mergeGroupMembership } from '../lib/group-drag';
+import { modelGroupTitle } from '../lib/model-groups';
 
 // 我的订阅 — what one operator sees.
 //
@@ -258,7 +259,7 @@ export default function SubscriptionsPage({
 
   // The catalogue joins the shared groupings to the latest model snapshot: a
   // group carries ids, and a model created after the group was read still
-  // appears under 其他 rather than vanishing from the page.
+  // appears under 未分组 rather than vanishing from the page.
   const catalog = useMemo(() => {
     const byID = new Map(visibleModels.map((model) => [model.id, model]));
     const assigned = new Set<number>();
@@ -639,7 +640,7 @@ export default function SubscriptionsPage({
                   allowCrossGroup={isAdmin}
                   onCommit={(source, next) => void commitTableDrag(source, next)}
                   renderGroup={(section, handle, children) => {
-                    const name = section.isOther ? tr('其他', 'Other') : section.name || tr('未命名分组', 'Untitled group');
+                    const name = modelGroupTitle(section.name, section.isOther, tr);
                     return (
                       <section className="mt-2">
                         <div className="group/section flex items-center gap-1 px-1 py-1 text-[11px] font-medium text-text-muted">
@@ -700,7 +701,7 @@ export default function SubscriptionsPage({
                         <div className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-xs text-text shadow-xl">
                           <GripVertical size={12} className="text-text-faint" aria-hidden="true" />
                           <span className="truncate">
-                            {section?.isOther ? tr('其他', 'Other') : section?.name || tr('未命名分组', 'Untitled group')}
+                            {modelGroupTitle(section?.name, section?.isOther, tr)}
                           </span>
                           <span className="text-text-faint">({section?.items.length ?? 0})</span>
                         </div>
@@ -894,7 +895,7 @@ export default function SubscriptionsPage({
                           aria-hidden="true"
                           className={cn('shrink-0 transition-transform', !expanded && '-rotate-90')}
                         />
-                        <span>{group.is_other ? tr('其他', 'Other') : group.name || tr('未命名分组', 'Untitled group')}</span>
+                        <span>{modelGroupTitle(group.name, group.is_other, tr)}</span>
                         <span className="text-text-faint">({group.ci_types.length})</span>
                       </button>
 

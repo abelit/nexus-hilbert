@@ -23,6 +23,7 @@ import {
   updateModelGroup,
   type ModelGroup,
 } from '../../api/preferences';
+import { modelGroupTitle } from '../../lib/model-groups';
 import { useToast } from '../Toast';
 
 // 模型分组 — the shared sidebar grouping, not a per-user preference.
@@ -220,7 +221,7 @@ export function ModelGroupsPanel() {
                 ) : (
                   <>
                     <h2 className="text-sm font-medium text-text">
-                      {group.is_other ? tr('其他', 'Other') : group.name || tr('未命名分组', 'Untitled group')}
+                      {modelGroupTitle(group.name, group.is_other, tr)}
                     </h2>
                     <Chip>{tr(`${group.ci_types.length} 个模型`, `${group.ci_types.length} models`)}</Chip>
                     {!group.is_other && group.id && (

@@ -23,6 +23,7 @@ import { CMDBIcon } from './CMDBIcon';
 import { LayerChip } from './LayerChip';
 import { useModelGroupsSync, useModelTreeRefresh } from './model-tree-context';
 import { groupIDFromSlotKey, groupSlotKey, mergeGroupMembership, sharedDragPlan } from '../lib/group-drag';
+import { modelGroupTitle } from '../lib/model-groups';
 import { useLayerDefinitions, type LayerKey } from '../lib/ci-layers';
 import { layerModels } from '../lib/model-layers';
 
@@ -42,6 +43,8 @@ type TreeGroup = {
   key: string;
   name?: string;
   isOther?: boolean;
+  /** The synthetic bucket shown when no model groups are configured. */
+  isAll?: boolean;
   /** Present in layer mode; groups by architecture layer instead of model group. */
   layer?: LayerKey;
   models: CIType[];
@@ -117,17 +120,19 @@ export function ModelTree({
         models: groupModels,
       };
     });
+    // With no configured model group, every model belongs to the single
+    // "全部模型" bucket instead of looking like an ungrouped remainder.
+    if (models.length > 0 && !fromAPI.some((group) => !group.isOther)) {
+      return [{ key: 'all', name: tr('全部模型', 'All models'), isOther: true, isAll: true, models }];
+    }
     const ungrouped = models.filter((model) => !assigned.has(model.id));
     if (ungrouped.length > 0) {
       const existingOther = fromAPI.find((group) => group.isOther);
       if (existingOther) {
         existingOther.models = [...existingOther.models, ...ungrouped];
       } else {
-        fromAPI.push({ key: 'other', name: tr('其他', 'Other'), isOther: true, models: ungrouped });
+        fromAPI.push({ key: 'other', name: tr('未分组', 'Ungrouped'), isOther: true, models: ungrouped });
       }
-    }
-    if (fromAPI.length === 0 && models.length > 0) {
-      return [{ key: 'other', name: tr('全部模型', 'All models'), isOther: true, models }];
     }
     return fromAPI;
   }, [groups, models, tr]);
@@ -247,7 +252,7 @@ export function ModelTree({
 
   const isOpen = (group: TreeGroup) => !!needle || !collapsed.has(group.key);
   const groupTitle = (group: TreeGroup) =>
-    group.isOther ? tr('其他', 'Other') : group.name || tr('未命名分组', 'Untitled group');
+    group.isAll ? tr('全部模型', 'All models') : modelGroupTitle(group.name, group.isOther, tr);
 
   const groupRow = (group: TreeGroup, grip?: ReactNode) => {
     const open = isOpen(group);
@@ -272,7 +277,7 @@ export function ModelTree({
           ) : (
             <Folder size={13} className="shrink-0 text-indigo-400" aria-hidden="true" />
           )}
-          <span className="min-w-0 truncate">{groupTitle(group)}</span>
+          <span className="min-w-0 truncate" title={groupTitle(group)}>{groupTitle(group)}</span>
           <span className="ms-auto text-[10px] text-text-faint">{group.models.length}</span>
         </button>
       </div>

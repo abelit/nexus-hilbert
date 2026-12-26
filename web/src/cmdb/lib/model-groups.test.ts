@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import type { CIType } from '../api/citype';
 import type { ModelGroup } from '../api/preferences';
-import { groupModels, orderModelsBySubscription, type ModelGroupLabels } from './model-groups';
+import { groupModels, modelGroupLabels, modelGroupTitle, orderModelsBySubscription, type ModelGroupLabels } from './model-groups';
 
 const labels: ModelGroupLabels = {
-  other: '其他',
+  other: '未分组',
   all: '全部模型',
   unnamed: '未命名分组',
 };
@@ -105,7 +105,7 @@ describe('groupModels', () => {
       labels,
     );
 
-    expect(sections.map((section) => section.name)).toEqual(['服务器', '其他']);
+    expect(sections.map((section) => section.name)).toEqual(['服务器', '未分组']);
     expect(sections[1].key).toBe('other');
     expect(sections[1].rows.map((row) => row.name)).toEqual(['router', 'switch']);
   });
@@ -120,7 +120,7 @@ describe('groupModels', () => {
       labels,
     );
 
-    expect(sections.map((section) => section.name)).toEqual(['服务器', '其他']);
+    expect(sections.map((section) => section.name)).toEqual(['服务器', '未分组']);
     expect(sections[1].rows.map((row) => row.name)).toEqual(['router', 'switch']);
     expect(sections.flatMap((section) => section.rows).map((row) => row.id).sort((a, b) => a - b)).toEqual([
       host.id,
@@ -150,7 +150,7 @@ describe('groupModels', () => {
     expect(sections[0].name).toBe('未命名分组');
   });
 
-  it('keeps a real group named Other distinct from the synthetic bucket', () => {
+  it('keeps a real group named 其他 distinct from the ungrouped bucket', () => {
     const sections = groupModels(
       [host, switchModel],
       [group(99, '其他', [host])],
@@ -159,7 +159,25 @@ describe('groupModels', () => {
 
     expect(sections.map((section) => [section.key, section.name])).toEqual([
       ['g:99', '其他'],
-      ['other', '其他'],
+      ['other', '未分组'],
     ]);
+  });
+});
+
+describe('model group labels', () => {
+  const tr = (zh: string, en: string) => `${zh}|${en}`;
+
+  it('uses one set of bucket names everywhere', () => {
+    expect(modelGroupLabels(tr)).toEqual({
+      all: '全部模型|All models',
+      other: '未分组|Ungrouped',
+      unnamed: '未命名分组|Untitled group',
+    });
+  });
+
+  it('derives the displayed name for stored, ungrouped and unnamed groups', () => {
+    expect(modelGroupTitle(' 服务器 ', false, tr)).toBe('服务器');
+    expect(modelGroupTitle('', false, tr)).toBe('未命名分组|Untitled group');
+    expect(modelGroupTitle('被忽略', true, tr)).toBe('未分组|Ungrouped');
   });
 });

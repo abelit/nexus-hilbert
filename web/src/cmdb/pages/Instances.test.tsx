@@ -681,8 +681,8 @@ describe('the workspace layout', () => {
     const rail = await screen.findByRole('navigation', { name: '模型对象' });
     expect(await within(rail).findByRole('heading', { name: /服务器/ })).toBeInTheDocument();
     expect(within(rail).getByRole('heading', { name: /网络/ })).toBeInTheDocument();
-    // A model no group claims stays reachable in the trailing 其他 section.
-    expect(within(rail).getByRole('heading', { name: /其他/ })).toBeInTheDocument();
+    // A model no group claims stays reachable in the trailing 未分组 section.
+    expect(within(rail).getByRole('heading', { name: /未分组/ })).toBeInTheDocument();
     expect(within(rail).getByRole('button', { name: '主机' })).toBeInTheDocument();
     expect(within(rail).getByRole('button', { name: '交换机' })).toBeInTheDocument();
     expect(within(rail).getByRole('button', { name: '人员' })).toBeInTheDocument();

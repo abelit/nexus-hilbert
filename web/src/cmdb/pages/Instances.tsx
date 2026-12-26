@@ -90,7 +90,7 @@ import { choiceText } from '../lib/choice-labels';
 import { cloneDraft } from '../lib/clone';
 import type { ExportColumn } from '../lib/export';
 import { instanceSearchQuery, searchRowToInstance } from '../lib/instance-search';
-import { groupModels, orderModelsBySubscription } from '../lib/model-groups';
+import { groupModels, modelGroupLabels, orderModelsBySubscription } from '../lib/model-groups';
 import { referenceRawText, referenceText, useReferenceLabels, type ReferenceLabels } from '../lib/reference-labels';
 import { useCMDBAssistantFacts } from '../lib/assistantFacts';
 import { displayValue, isValueTypeCode } from '../lib/valuetype';
@@ -728,7 +728,7 @@ export default function InstancesPage() {
 
   // A group's place is the earliest place any of its models holds in 我的订阅.
   // Groups with no arranged models keep the catalogue's order (the sort is
-  // stable for equal ranks). 其他 stays last, the trailing bucket the model
+  // stable for equal ranks). 未分组 stays last, the trailing bucket the model
   // configuration and cantor both use.
   const orderedModelGroups = useMemo(() => {
     if (subscriptionRank.size === 0) return modelGroups;
@@ -753,11 +753,7 @@ export default function InstancesPage() {
   // changing the order of what remains.
   const modelSections = useMemo(
     () =>
-      groupModels(filteredModels, orderedModelGroups, {
-        other: tr('其他', 'Other'),
-        all: tr('全部模型', 'All models'),
-        unnamed: tr('未命名分组', 'Untitled group'),
-      }).map((section) => ({
+      groupModels(filteredModels, orderedModelGroups, modelGroupLabels(tr)).map((section) => ({
         ...section,
         rows: [...section.rows].sort(
           (left, right) =>

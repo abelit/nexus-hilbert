@@ -69,7 +69,7 @@ import { GroupedSortable, type DragSource, type SortableHandle } from '../compon
 import { useModelGroupsSync, useModelTreeRefresh } from '../components/model-tree-context';
 import { useToast } from '../components/Toast';
 import { useCMDBAssistantFacts } from '../lib/assistantFacts';
-import { groupModels, type ModelGroupSection } from '../lib/model-groups';
+import { groupModels, modelGroupLabels, type ModelGroupSection } from '../lib/model-groups';
 import { layerModels } from '../lib/model-layers';
 import { groupIDFromSlotKey, mergeGroupMembership, sharedDragPlan } from '../lib/group-drag';
 import { layerLabel, layerSortValue, normalizeLayer, useLayerDefinitions } from '../lib/ci-layers';
@@ -194,12 +194,7 @@ export default function ModelsPage() {
   }, [models, query, status]);
 
   const sections = useMemo(
-    () =>
-      groupModels(visible, groups, {
-        other: tr('其他', 'Other'),
-        all: tr('全部模型', 'All models'),
-        unnamed: tr('未命名分组', 'Untitled group'),
-      }),
+    () => groupModels(visible, groups, modelGroupLabels(tr)),
     [visible, groups, tr],
   );
   const groupedView = grouped && groups.length > 0 && sections.length > 0;
