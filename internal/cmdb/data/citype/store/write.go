@@ -69,6 +69,9 @@ func (r *Repo) CreateType(ctx context.Context, in citypebiz.CreateTypeInput) (*c
 		if err := tx.Create(&binding).Error; err != nil {
 			return fmt.Errorf("bind unique attribute: %w", err)
 		}
+		if err := ensureDefaultAttributeGroupMembershipTx(tx, ct.ID, []model.ID{in.UniqueAttributeID}); err != nil {
+			return fmt.Errorf("group unique attribute: %w", err)
+		}
 
 		for _, parentID := range in.ParentIDs {
 			edge := citypemodel.CITypeInheritance{ParentID: parentID, ChildID: ct.ID}
@@ -378,14 +381,13 @@ func ensureRequiredBinding(tx *gorm.DB, typeID, attrID model.ID) error {
 	switch {
 	case err == nil:
 		if existing.IsRequired {
-			return nil
+			break
 		}
 		res := tx.Model(&citypemodel.CITypeAttribute{}).Where("id = ?", existing.ID).
 			Update("is_required", true)
 		if res.Error != nil {
 			return fmt.Errorf("mark binding required: %w", res.Error)
 		}
-		return nil
 	case isNotFound(err):
 		binding := citypemodel.CITypeAttribute{
 			TypeID: typeID, AttrID: attrID, IsRequired: true, DefaultShow: true,
@@ -393,10 +395,13 @@ func ensureRequiredBinding(tx *gorm.DB, typeID, attrID model.ID) error {
 		if err := tx.Create(&binding).Error; err != nil {
 			return fmt.Errorf("bind unique attribute: %w", err)
 		}
-		return nil
 	default:
 		return fmt.Errorf("cmdb ci type: lookup binding: %w", err)
 	}
+	if err := ensureDefaultAttributeGroupMembershipTx(tx, typeID, []model.ID{attrID}); err != nil {
+		return fmt.Errorf("group unique attribute: %w", err)
+	}
+	return nil
 }
 
 // insertTypeHistory records a model-configuration change.

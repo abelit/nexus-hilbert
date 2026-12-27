@@ -9,18 +9,24 @@ import (
 	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 )
 
-// bindMissingCommonModelFields binds the four standard model fields when they
-// exist in the attribute dictionary and are not already visible through the
-// model's own or inherited bindings. Existing bindings are never changed.
+// bindMissingCommonModelFields binds the four standard model fields and the
+// six standard metadata attributes when they exist in the attribute dictionary
+// and are not already visible through the model's own or inherited bindings.
+// Existing bindings are never changed.
 func (u *Usecase) bindMissingCommonModelFields(ctx context.Context, typeID model.ID, actor model.ID) error {
 	if u.repo == nil || typeID == 0 {
 		return nil
 	}
-	commonIDs := make([]model.ID, 0, 4)
+	names := make([]string, 0, 10)
 	for _, spec := range cibiz.CommonModelFieldAttributes() {
-		attr, err := u.repo.FindAttribute(ctx, spec.Name)
+		names = append(names, spec.Name)
+	}
+	names = append(names, MetaAttributeNames()...)
+	commonIDs := make([]model.ID, 0, len(names))
+	for _, name := range names {
+		attr, err := u.repo.FindAttribute(ctx, name)
 		if err != nil {
-			return fmt.Errorf("resolve common attribute %s: %w", spec.Name, err)
+			return fmt.Errorf("resolve standard attribute %s: %w", name, err)
 		}
 		if attr != nil {
 			commonIDs = append(commonIDs, attr.ID)

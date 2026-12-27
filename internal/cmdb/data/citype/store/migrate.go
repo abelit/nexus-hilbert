@@ -75,6 +75,12 @@ func Migrate(db *gorm.DB) error {
 	if err := backfillCommonModelFields(db); err != nil {
 		return err
 	}
+	if err := backfillDefaultMetaAttributes(db); err != nil {
+		return err
+	}
+	if err := backfillAttributeGroups(db); err != nil {
+		return err
+	}
 	if err := backfillRelationTypeSemantics(db); err != nil {
 		return err
 	}

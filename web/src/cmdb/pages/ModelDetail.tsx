@@ -55,7 +55,6 @@ import {
   type TypeAttribute,
 } from '../api/citype';
 import { AttributeDictionary } from '../components/AttributeDictionary';
-import { DragHandle } from '../components/DragHandle';
 import { MetaPill } from '../components/MetaPill';
 import { ModelConfigShell } from '../components/ModelConfigShell';
 import { useModelTreeRefresh } from '../components/model-tree-context';
@@ -852,6 +851,7 @@ function SortableGroupCard({
     id: group.id,
     disabled: !dragEnabled,
   });
+  const dragLabel = tr(`拖动分组 ${group.name}`, `Drag the ${group.name} section`);
   return (
     <div
       ref={setNodeRef}
@@ -860,13 +860,16 @@ function SortableGroupCard({
     >
       <Card>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            {dragEnabled && (
-              <DragHandle
-                handle={{ attributes, listeners, isDragging, draggable: dragEnabled }}
-                label={tr(`拖动分组 ${group.name}`, `Drag the ${group.name} section`)}
-              />
+          <div
+            {...(dragEnabled
+              ? { ...attributes, ...listeners, 'aria-label': dragLabel, title: dragLabel }
+              : {})}
+            className={cn(
+              'flex min-w-0 items-center gap-2 rounded-md',
+              dragEnabled &&
+                'cursor-grab touch-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 active:cursor-grabbing',
             )}
+          >
             <span className="truncate text-sm font-medium text-text">{group.name}</span>
             {group.inherited && <Chip tone="info">{tr('继承', 'Inherited')}</Chip>}
             <Chip>{tr(`${group.attributes.length} 个字段`, `${group.attributes.length} fields`)}</Chip>

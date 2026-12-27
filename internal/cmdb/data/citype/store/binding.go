@@ -194,6 +194,11 @@ func (r *Repo) AddBindings(ctx context.Context, in citypebiz.BindingsAddSpec) ([
 				return err
 			}
 		}
+		if len(added) > 0 {
+			if err := ensureDefaultAttributeGroupMembershipTx(tx, in.TypeID, added); err != nil {
+				return fmt.Errorf("group added attributes: %w", err)
+			}
+		}
 		return nil
 	})
 	if err != nil {

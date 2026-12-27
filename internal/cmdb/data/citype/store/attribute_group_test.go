@@ -75,8 +75,8 @@ func TestSaveAttributeGroupUpsertsByName(t *testing.T) {
 		Count(&count).Error; err != nil {
 		t.Fatal(err)
 	}
-	if count != 1 {
-		t.Fatalf("groups = %d, want 1", count)
+	if count != 2 {
+		t.Fatalf("groups = %d, want the auto-created 基本信息 section plus 网络", count)
 	}
 	if got := groupOf(t, db, ct.ID, "网络"); got.Order != 3 {
 		t.Fatalf("order = %d, want the supplied 3", got.Order)

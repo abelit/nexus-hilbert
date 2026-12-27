@@ -293,6 +293,63 @@ describe('the attribute tab', () => {
     expect(screen.getByText('序列号')).toBeInTheDocument();
   });
 
+  it('drags attributes and sections by their own content without a grip icon', async () => {
+    const user = userEvent.setup();
+    baseHandlers();
+    const cpu = {
+      ...ownAttribute,
+      id: 11,
+      name: 'cpu',
+      alias: '核数',
+      is_required: false,
+    };
+    const groupsResponse = [
+      {
+        id: 5,
+        name: '基本信息',
+        type_id: 1,
+        order: 0,
+        inherited: false,
+        is_other: false,
+        attributes: [ownAttribute, cpu],
+      },
+    ];
+    server.use(
+      http.get('/api/v1/cmdb/ci-types/1/attributes', () =>
+        HttpResponse.json({
+          type_id: 1,
+          unique_id: 10,
+          unique: 'hostname',
+          attributes: [ownAttribute, cpu],
+        }),
+      ),
+      http.get('/api/v1/cmdb/ci-types/1/attribute-groups', () => HttpResponse.json(groupsResponse)),
+    );
+    renderPage();
+
+    const tableSurface = await screen.findByRole('button', { name: '拖动属性 主机名' });
+    expect(tableSurface).toHaveTextContent('主机名');
+    expect(tableSurface.tagName).not.toBe('BUTTON');
+    expect(tableSurface.querySelector('.lucide-grip-vertical')).toBeNull();
+    expect(screen.queryByRole('button', { name: '拖动属性 核数' })?.tagName).not.toBe('BUTTON');
+
+    const sectionSurface = screen.getByRole('button', { name: '拖动分组 基本信息' });
+    expect(sectionSurface.tagName).not.toBe('BUTTON');
+    expect(sectionSurface.querySelector('.lucide-grip-vertical')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: '网格' }));
+    const gridSurface = await screen.findByRole('button', { name: '拖动属性 主机名' });
+    expect(gridSurface).toHaveTextContent('主机名');
+    expect(gridSurface.tagName).not.toBe('BUTTON');
+    expect(gridSurface.querySelector('.lucide-grip-vertical')).toBeNull();
+
+    await user.click(screen.getByRole('tab', { name: /表单分组/ }));
+    const groupCardSurface = await screen.findByRole('button', { name: '拖动分组 基本信息' });
+    expect(groupCardSurface).toHaveTextContent('基本信息');
+    expect(groupCardSurface.tagName).not.toBe('BUTTON');
+    expect(groupCardSurface.querySelector('.lucide-grip-vertical')).toBeNull();
+  });
+
   it('shows only the types in use and exposes the rest through more types', async () => {
     const user = userEvent.setup();
     baseHandlers();

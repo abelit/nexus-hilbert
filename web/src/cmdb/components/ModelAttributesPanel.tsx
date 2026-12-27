@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpDown,
   ChevronDown,
@@ -6,7 +6,6 @@ import {
   Eye,
   Fingerprint,
   GitBranch,
-  GripVertical,
   Hash,
   LayoutGrid,
   Pencil,
@@ -36,8 +35,7 @@ import {
 } from '../lib/attribute-type';
 import { describeError } from '../api/http';
 import { planAttributeDrop, reorderedAttributeGroupIDs } from '../lib/attribute-drag';
-import { DragHandle } from './DragHandle';
-import { GroupedSortable, type DragSource } from './GroupedSortable';
+import { GroupedSortable, type DragSource, type SortableHandle } from './GroupedSortable';
 import { useToast } from './Toast';
 import { type Column } from './DataTable';
 
@@ -646,15 +644,22 @@ export function ModelAttributesPanel({
                 >
                   <div className="cmdb-liquid-group-header flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      {handle.draggable && (
-                        <DragHandle
-                          handle={handle}
-                          label={tr(`拖动分组 ${section.name}`, `Drag the ${section.name} section`)}
-                        />
-                      )}
                       <span
+                        {...(handle.draggable
+                          ? {
+                              ...handle.attributes,
+                              ...handle.listeners,
+                              'aria-label': tr(
+                                `拖动分组 ${section.name}`,
+                                `Drag the ${section.name} section`,
+                              ),
+                              title: tr(`拖动分组 ${section.name}`, `Drag the ${section.name} section`),
+                            }
+                          : {})}
                         className={cn(
                           'flex h-6 w-6 shrink-0 items-center justify-center rounded-lg',
+                          handle.draggable &&
+                            'cursor-grab touch-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 active:cursor-grabbing',
                           GROUP_TONES[
                             Math.max(0, dragSections.findIndex((item) => item.key === section.key)) %
                               GROUP_TONES.length
@@ -706,7 +711,6 @@ export function ModelAttributesPanel({
                               <table className="og-resource-table og-action-table">
                                 <thead>
                                   <tr>
-                                    <th scope="col" className="w-px" aria-hidden="true" />
                                     {columns.map((column) => (
                                       <th
                                         key={column.key}
@@ -744,18 +748,28 @@ export function ModelAttributesPanel({
             renderItem={(row, _groupKey, handle) =>
               view === 'table' ? (
                 <>
-                  <td className="w-px align-middle">
-                    <DragHandle
-                      handle={handle}
-                      label={tr(`拖动属性 ${row.alias || row.name}`, `Drag ${row.alias || row.name}`)}
-                    />
-                  </td>
-                  {columns.map((column) => (
+                  {columns.map((column, columnIndex) => (
                     <td
                       key={column.key}
                       className={cn('min-w-0 align-middle', column.align === 'right' && 'text-right')}
                     >
-                      {column.cell(row)}
+                      {columnIndex === 0 ? (
+                        <div
+                          {...dragSurfaceProps(
+                            handle,
+                            tr(`拖动属性 ${row.alias || row.name}`, `Drag ${row.alias || row.name}`),
+                          )}
+                          className={cn(
+                            'min-w-0 rounded-md',
+                            handle.draggable &&
+                              'cursor-grab touch-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 active:cursor-grabbing',
+                          )}
+                        >
+                          {column.cell(row)}
+                        </div>
+                      ) : (
+                        column.cell(row)
+                      )}
                     </td>
                   ))}
                   <td className="sticky right-0 whitespace-nowrap px-4 py-2 text-left align-middle max-2xl:static w-px">
@@ -775,14 +789,8 @@ export function ModelAttributesPanel({
                   row={row}
                   isAdmin={isAdmin}
                   adminTip={adminTip}
-                  dragHandle={
-                    handle.draggable ? (
-                      <DragHandle
-                        handle={handle}
-                        label={tr(`拖动属性 ${row.alias || row.name}`, `Drag ${row.alias || row.name}`)}
-                      />
-                    ) : undefined
-                  }
+                  dragHandle={handle}
+                  dragLabel={tr(`拖动属性 ${row.alias || row.name}`, `Drag ${row.alias || row.name}`)}
                   onEdit={onEdit}
                   onUnbind={onUnbind}
                   onFlag={onFlag}
@@ -792,14 +800,12 @@ export function ModelAttributesPanel({
             renderOverlay={(source, item) =>
               source.type === 'group' ? (
                 <div className="cmdb-liquid-card flex items-center gap-2 rounded-xl p-3 text-xs text-text shadow-xl">
-                  <GripVertical size={12} className="text-text-faint" aria-hidden="true" />
                   <span className="truncate">
                     {dragSections.find((section) => section.key === source.groupKey)?.name}
                   </span>
                 </div>
               ) : item ? (
                 <div className="cmdb-liquid-card flex items-center gap-2 rounded-xl p-3 text-xs text-text shadow-xl">
-                  <GripVertical size={12} className="text-text-faint" aria-hidden="true" />
                   <span className="truncate">{item.alias || item.name}</span>
                 </div>
               ) : null
@@ -809,6 +815,19 @@ export function ModelAttributesPanel({
       </div>
     </div>
   );
+}
+
+function dragSurfaceProps(
+  handle: SortableHandle,
+  label: string,
+): Record<string, unknown> {
+  if (!handle.draggable) return {};
+  return {
+    ...handle.attributes,
+    ...handle.listeners,
+    'aria-label': label,
+    title: label,
+  };
 }
 
 function PolicyControls({
@@ -948,6 +967,7 @@ function AttributeCard({
   isAdmin,
   adminTip,
   dragHandle,
+  dragLabel,
   onEdit,
   onUnbind,
   onFlag,
@@ -955,7 +975,8 @@ function AttributeCard({
   row: TypeAttribute;
   isAdmin: boolean;
   adminTip?: string;
-  dragHandle?: ReactNode;
+  dragHandle?: SortableHandle;
+  dragLabel: string;
   onEdit(row: TypeAttribute): void;
   onUnbind(row: TypeAttribute): void;
   onFlag(row: TypeAttribute, patch: { is_required?: boolean; default_show?: boolean }): void;
@@ -974,8 +995,14 @@ function AttributeCard({
         </span>
       )}
 
-      <div className="flex min-w-0 items-start gap-3">
-        {dragHandle}
+      <div
+        {...(dragHandle ? dragSurfaceProps(dragHandle, dragLabel) : {})}
+        className={cn(
+          'flex min-w-0 items-start gap-3 rounded-xl',
+          dragHandle?.draggable &&
+            'cursor-grab touch-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 active:cursor-grabbing',
+        )}
+      >
         <AttributeTypeGlyph type={type} size="lg" />
         <div className={cn('min-w-0 flex-1', row.is_unique && 'pe-12')}>
           <h4 className="truncate text-sm font-bold text-text">
