@@ -118,7 +118,7 @@ kubectl -n cgzair-aiops exec deploy/nexus-hilbert-cmdb -- \
 
 ## 2026-12-27 旧模型停用与删除
 
-部署镜像 `harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:legacy-model-retire-20261227` 后，先通过 `--plan-legacy-model-retirement` 和 `--apply-legacy-model-retirement --dry-run` 核验，再执行 `--apply-legacy-model-retirement`：
+部署镜像 `harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:legacy-model-retire-20261227`（删除后另发布 `legacy-model-retire-r2-20261227` 修复已退役状态下的幂等 plan）后，先通过 `--plan-legacy-model-retirement` 和 `--apply-legacy-model-retirement --dry-run` 核验，再执行 `--apply-legacy-model-retirement`：
 
 - 验证闸门要求 `service`、`app_cluster`、`app_instance` 的全部活跃实例有目标映射，所有相关迁移 plan 无待处理项，且旧宿主证据在目标侧有对应边；未通过时拒绝删除。
 - 停用并软删除 `service`（149）、`app_cluster`（172）、`app_instance`（227），共 548 个旧实例、1340 条旧边、11 条旧模型规则和 3 个旧模型定义；删除写入模型历史。
