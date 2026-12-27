@@ -97,6 +97,7 @@ func (c *EmbeddedCollector) HostInfo(ctx context.Context) (tunnel.HostInfo, erro
 	// HostID so the cloud prefers it but can still migrate older device
 	// rows keyed by HostID. "" when no physical NIC is found.
 	hi.HardwareFingerprint = hardwareFingerprint()
+	hi.HostKind, hi.HostKindEvidence, hi.HostKindConfidence = detectHostKindEvidence()
 	// Primary IPv4 address. Best-effort: "" when no suitable address
 	// can be determined (no non-loopback interface with an IPv4 addr).
 	hi.IPAddress = primaryIPv4()

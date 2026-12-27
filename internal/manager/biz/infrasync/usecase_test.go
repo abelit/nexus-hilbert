@@ -388,3 +388,61 @@ func TestSnapshotPropagatesRepoErrors(t *testing.T) {
 		t.Fatalf("nodes err = %v", err)
 	}
 }
+
+func TestSnapshotDevicesCarriesHostKindEvidence(t *testing.T) {
+	observed := time.Date(2026, 12, 27, 8, 0, 0, 0, time.UTC)
+	updated := time.Date(2026, 12, 27, 8, 1, 0, 0, time.UTC)
+	confidence := 0.9
+	repo := &fakeRepo{devices: []DeviceRecord{{
+		ID:                 11,
+		Fingerprint:        "fp-kind",
+		Name:               "node-1",
+		Hostname:           "node-1",
+		HostKind:           "virtual_machine",
+		KindEvidenceSource: "edge:dmi",
+		KindObservedAt:     &observed,
+		KindConfidence:     &confidence,
+		UpdatedAt:          updated,
+	}}}
+	now := time.Date(2026, 12, 27, 9, 0, 0, 0, time.UTC)
+	page, err := testUsecase(t, repo, now).SnapshotDevices(context.Background(), 0, 100)
+	if err != nil {
+		t.Fatalf("SnapshotDevices: %v", err)
+	}
+	values := page.Items[0].Values
+	if values["host_kind"] != "virtual_machine" || values["kind_evidence_source"] != "edge:dmi" {
+		t.Fatalf("host classification = %#v", values)
+	}
+	if got, ok := values["kind_observed_at"].(time.Time); !ok || !got.Equal(observed) {
+		t.Fatalf("kind_observed_at = %#v", values["kind_observed_at"])
+	}
+	if got, ok := values["kind_confidence"].(float64); !ok || got != confidence {
+		t.Fatalf("kind_confidence = %#v", values["kind_confidence"])
+	}
+}
+
+func TestSnapshotK8sNodesReferencesLinkedHostDevice(t *testing.T) {
+	now := time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
+	repo := &fakeRepo{nodes: []K8sNodeRecord{{
+		ID:              1,
+		ClusterUID:      "cluster-uid",
+		NodeUID:         "node-uid",
+		NodeName:        "node-1",
+		HostFingerprint: "k8s-node:4:node-uid",
+		UpdatedAt:       now,
+	}}}
+	page, err := testUsecase(t, repo, now).SnapshotK8sNodes(context.Background(), 0, 10)
+	if err != nil {
+		t.Fatalf("SnapshotK8sNodes: %v", err)
+	}
+	if len(page.Items) != 1 {
+		t.Fatalf("items = %d", len(page.Items))
+	}
+	want := DeviceSourceID("k8s-node:4:node-uid")
+	if got := page.Items[0].References["host"]; got != want {
+		t.Fatalf("host reference = %q, want %q", got, want)
+	}
+	if _, leaked := page.Items[0].Values["host_source_id"]; leaked {
+		t.Fatalf("host reference leaked into CI values: %#v", page.Items[0].Values)
+	}
+}

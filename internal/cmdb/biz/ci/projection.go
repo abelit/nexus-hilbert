@@ -739,6 +739,18 @@ func rejectedProjectionItem(seed projectionItemSeed, reason string) preparedProj
 	}
 }
 
+func validProjectionReferences(refs map[string]string) bool {
+	if len(refs) > 8 {
+		return false
+	}
+	for key, value := range refs {
+		if strings.TrimSpace(key) == "" || len(key) > 32 || len(value) > 256 {
+			return false
+		}
+	}
+	return true
+}
+
 // buildProjectedItemWrite applies the projection write whitelist: the unique
 // attribute must be source-owned or system-managed, every supplied value must
 // resolve to a source_owned, non-sensitive attribute, the unique attribute may
@@ -792,6 +804,9 @@ func buildProjectedItemWrite(in ProjectionBatchRequest, seed projectionItemSeed,
 		}
 		values[attrID] = seed.item.Values[key]
 	}
+	if !validProjectionReferences(seed.item.References) {
+		return ProjectedItemWrite{}, ProjectionReasonInvalidValue
+	}
 	// The canonical key is reserved for the unique attribute; callers cannot
 	// supply it.
 	values[set.UniqueAttrID] = seed.canonicalKey
@@ -835,6 +850,7 @@ func buildProjectedItemWrite(in ProjectionBatchRequest, seed projectionItemSeed,
 		CanonicalKey:     seed.canonicalKey,
 		Specs:            set.Specs,
 		Values:           values,
+		References:       seed.item.References,
 		ObservedAt:       in.ObservedAt,
 		Audit: AuditInfo{
 			ActorEmail: in.Actor,

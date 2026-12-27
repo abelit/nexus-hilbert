@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowUpDown,
   ChevronDown,
@@ -6,6 +6,7 @@ import {
   Eye,
   Fingerprint,
   GitBranch,
+  GripVertical,
   Hash,
   LayoutGrid,
   Pencil,
@@ -26,14 +27,19 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover
 import { useI18n } from '@/i18n/locale';
 import { cn } from '@/lib/cn';
 
-import type { AttributeGroup, TypeAttribute } from '../api/citype';
+import { reorderAttributeGroups, transferAttribute, updateBindings, type AttributeGroup, type TypeAttribute } from '../api/citype';
 import {
   ATTRIBUTE_DISPLAY_TYPE_ORDER,
   ATTRIBUTE_TYPE_META,
   attributeDisplayType,
   type AttributeDisplayType,
 } from '../lib/attribute-type';
-import { DataTable, type Column } from './DataTable';
+import { describeError } from '../api/http';
+import { planAttributeDrop, reorderedAttributeGroupIDs } from '../lib/attribute-drag';
+import { DragHandle } from './DragHandle';
+import { GroupedSortable, type DragSource } from './GroupedSortable';
+import { useToast } from './Toast';
+import { type Column } from './DataTable';
 
 // The model's attribute workspace, styled as a liquid-glass surface.
 //
@@ -54,6 +60,7 @@ type Section = {
   key: string;
   name: string;
   inherited: boolean;
+  groupID: number | null;
   rows: TypeAttribute[];
 };
 
@@ -66,22 +73,26 @@ const GROUP_TONES = [
 ];
 
 export function ModelAttributesPanel({
+  modelRef,
   rows,
   groups,
   loading,
   isAdmin,
   adminTip,
+  onChanged,
   onBind,
   onEdit,
   onUnbind,
   onFlag,
   onOpenDictionary,
 }: {
+  modelRef: string;
   rows: TypeAttribute[];
   groups: AttributeGroup[];
   loading: boolean;
   isAdmin: boolean;
   adminTip?: string;
+  onChanged(): void;
   onBind(): void;
   onEdit(row: TypeAttribute): void;
   onUnbind(row: TypeAttribute): void;
@@ -89,6 +100,7 @@ export function ModelAttributesPanel({
   onOpenDictionary(): void;
 }) {
   const { tr } = useI18n();
+  const toast = useToast();
   const [query, setQuery] = useState('');
   const [onlyInherited, setOnlyInherited] = useState(false);
   const [onlyRequired, setOnlyRequired] = useState(false);
@@ -131,6 +143,7 @@ export function ModelAttributesPanel({
         key: group.is_other ? 'other' : `group-${group.id}`,
         name: group.is_other ? tr('其他', 'Other') : group.name || tr('未命名分组', 'Untitled section'),
         inherited: group.inherited,
+        groupID: group.is_other ? null : group.id,
         rows: groupRows,
       });
     }
@@ -139,19 +152,68 @@ export function ModelAttributesPanel({
     // must not hide attributes. Anything unclaimed falls into one final section.
     const rest = filtered.filter((row) => !used.has(row.id));
     if (rest.length > 0) {
-      out.push({ key: 'ungrouped', name: tr('未分组', 'Ungrouped'), inherited: false, rows: rest });
+      out.push({ key: 'ungrouped', name: tr('未分组', 'Ungrouped'), inherited: false, groupID: null, rows: rest });
     }
     if (out.length === 0 && filtered.length > 0) {
-      out.push({ key: 'all', name: tr('全部属性', 'All attributes'), inherited: false, rows: filtered });
+      out.push({ key: 'all', name: tr('全部属性', 'All attributes'), inherited: false, groupID: null, rows: filtered });
     }
     return out;
   }, [filtered, groups, tr]);
+
+  const [dragSections, setDragSections] = useState<Section[]>(sections);
+  useEffect(() => {
+    setDragSections(sections);
+  }, [sections]);
 
   // A filter is meant to reveal matches, not leave them inside a group the
   // operator collapsed earlier.
   useEffect(() => {
     if (filtering) setCollapsed(new Set());
   }, [filtering]);
+
+  const canDrag = isAdmin && !filtering && !loading;
+  const canDragGroup = (section: Section) =>
+    canDrag && section.groupID != null && !section.inherited && section.key.startsWith('group-');
+  const canDragItem = (row: TypeAttribute, section: Section) =>
+    canDrag && section.key !== 'all' && !section.inherited && !row.inherited;
+  const canAcceptDrop = (section: Section) => section.key !== 'all' && !section.inherited;
+
+  const commitDrag = async (source: DragSource, next: Section[]) => {
+    setDragSections(next);
+    const sourceSection = dragSections.find((section) => section.key === source.groupKey);
+    try {
+      if (source.type === 'group') {
+        await reorderAttributeGroups(modelRef, reorderedAttributeGroupIDs(groups, next));
+      } else {
+        const targetSection = next.find((section) => section.rows.some((row) => row.id === source.itemID));
+        if (!targetSection) return;
+        const plan = planAttributeDrop(
+          sourceSection?.groupID ?? null,
+          targetSection.groupID ?? null,
+          targetSection.rows,
+          source.itemID,
+        );
+        if (!plan) return;
+        if (plan.kind === 'bindings') {
+          await updateBindings(
+            modelRef,
+            plan.rows.map((attrID, index) => ({ attr_id: attrID, order: index })),
+          );
+        } else {
+          await transferAttribute(modelRef, {
+            attr_id: source.itemID,
+            from_group_id: plan.fromGroupID,
+            to_group_id: plan.toGroupID,
+            order: plan.order,
+          });
+        }
+      }
+      onChanged();
+    } catch (error) {
+      setDragSections(sections);
+      toast.error(describeError(error, tr('保存属性排序失败', 'Could not save the attribute order')));
+    }
+  };
 
   const requiredCount = rows.filter((row) => row.is_required).length;
   const inheritedCount = rows.filter((row) => row.inherited).length;
@@ -552,21 +614,53 @@ export function ModelAttributesPanel({
             />
           </div>
         ) : (
-          <div className="flex flex-col gap-4">
-            {sections.map((section, index) => {
+          <GroupedSortable<TypeAttribute, Section>
+            groups={dragSections}
+            groupsClassName="space-y-4"
+            getID={(row) => row.id}
+            getItems={(section) => section.rows}
+            withItems={(section, nextRows) => ({ ...section, rows: nextRows })}
+            onGroupsChange={setDragSections}
+            onCommit={(source, next) => void commitDrag(source, next)}
+            onCancel={() => setDragSections(sections)}
+            canDragGroup={canDragGroup}
+            canDragItem={canDragItem}
+            canAcceptDrop={canAcceptDrop}
+            allowCrossGroup={canDrag}
+            itemWrapper={view === 'table' ? 'tr' : 'div'}
+            itemsWrapper={view === 'table' ? 'tbody' : 'div'}
+            itemsClassName={
+              view === 'table'
+                ? ''
+                : 'grid grid-cols-1 gap-4 p-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'
+            }
+            renderGroup={(section, handle, children) => {
               const open = !collapsed.has(section.key);
               const inheritedSource =
                 section.rows.find((row) => row.inherited)?.inherited_from || tr('父模型', 'a parent model');
               const contentID = `cmdb-liquid-group-${section.key}`;
               return (
                 <section
-                  key={section.key}
                   className={cn('cmdb-liquid-group rounded-2xl', open && 'is-open')}
                   data-open={open || undefined}
                 >
                   <div className="cmdb-liquid-group-header flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-lg', GROUP_TONES[index % GROUP_TONES.length])}>
+                      {handle.draggable && (
+                        <DragHandle
+                          handle={handle}
+                          label={tr(`拖动分组 ${section.name}`, `Drag the ${section.name} section`)}
+                        />
+                      )}
+                      <span
+                        className={cn(
+                          'flex h-6 w-6 shrink-0 items-center justify-center rounded-lg',
+                          GROUP_TONES[
+                            Math.max(0, dragSections.findIndex((item) => item.key === section.key)) %
+                              GROUP_TONES.length
+                          ],
+                        )}
+                      >
                         <GitBranch size={12} aria-hidden="true" />
                       </span>
                       <h3 className="min-w-0 text-sm font-bold tracking-tight text-text">
@@ -607,43 +701,110 @@ export function ModelAttributesPanel({
                     <div id={contentID} className="cmdb-liquid-group-body">
                       {view === 'table' ? (
                         <div className="cmdb-attribute-table">
-                          <DataTable
-                            columns={columns}
-                            rows={section.rows}
-                            rowKey={(row) => row.id}
-                            actionsHeader={tr('操作', 'Actions')}
-                            actions={(row) => (
-                              <ActionButtons
-                                row={row}
-                                isAdmin={isAdmin}
-                                adminTip={adminTip}
-                                onEdit={onEdit}
-                                onUnbind={onUnbind}
-                              />
-                            )}
-                          />
+                          <div className="cmdb-table min-w-0">
+                            <div className="min-w-0 overflow-x-auto">
+                              <table className="og-resource-table og-action-table">
+                                <thead>
+                                  <tr>
+                                    <th scope="col" className="w-px" aria-hidden="true" />
+                                    {columns.map((column) => (
+                                      <th
+                                        key={column.key}
+                                        scope="col"
+                                        className={cn(
+                                          'whitespace-nowrap',
+                                          column.width,
+                                          column.align === 'right' && 'text-right',
+                                        )}
+                                      >
+                                        {column.header}
+                                      </th>
+                                    ))}
+                                    <th
+                                      scope="col"
+                                      className="sticky right-0 whitespace-nowrap max-2xl:static w-px"
+                                    >
+                                      {tr('操作', 'Actions')}
+                                    </th>
+                                  </tr>
+                                </thead>
+                                {children}
+                              </table>
+                            </div>
+                          </div>
                         </div>
                       ) : (
-                        <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                          {section.rows.map((row) => (
-                            <AttributeCard
-                              key={row.id}
-                              row={row}
-                              isAdmin={isAdmin}
-                              adminTip={adminTip}
-                              onEdit={onEdit}
-                              onUnbind={onUnbind}
-                              onFlag={onFlag}
-                            />
-                          ))}
-                        </div>
+                        children
                       )}
                     </div>
                   )}
                 </section>
               );
-            })}
-          </div>
+            }}
+            renderItem={(row, _groupKey, handle) =>
+              view === 'table' ? (
+                <>
+                  <td className="w-px align-middle">
+                    <DragHandle
+                      handle={handle}
+                      label={tr(`拖动属性 ${row.alias || row.name}`, `Drag ${row.alias || row.name}`)}
+                    />
+                  </td>
+                  {columns.map((column) => (
+                    <td
+                      key={column.key}
+                      className={cn('min-w-0 align-middle', column.align === 'right' && 'text-right')}
+                    >
+                      {column.cell(row)}
+                    </td>
+                  ))}
+                  <td className="sticky right-0 whitespace-nowrap px-4 py-2 text-left align-middle max-2xl:static w-px">
+                    <div className="flex items-center gap-1">
+                      <ActionButtons
+                        row={row}
+                        isAdmin={isAdmin}
+                        adminTip={adminTip}
+                        onEdit={onEdit}
+                        onUnbind={onUnbind}
+                      />
+                    </div>
+                  </td>
+                </>
+              ) : (
+                <AttributeCard
+                  row={row}
+                  isAdmin={isAdmin}
+                  adminTip={adminTip}
+                  dragHandle={
+                    handle.draggable ? (
+                      <DragHandle
+                        handle={handle}
+                        label={tr(`拖动属性 ${row.alias || row.name}`, `Drag ${row.alias || row.name}`)}
+                      />
+                    ) : undefined
+                  }
+                  onEdit={onEdit}
+                  onUnbind={onUnbind}
+                  onFlag={onFlag}
+                />
+              )
+            }
+            renderOverlay={(source, item) =>
+              source.type === 'group' ? (
+                <div className="cmdb-liquid-card flex items-center gap-2 rounded-xl p-3 text-xs text-text shadow-xl">
+                  <GripVertical size={12} className="text-text-faint" aria-hidden="true" />
+                  <span className="truncate">
+                    {dragSections.find((section) => section.key === source.groupKey)?.name}
+                  </span>
+                </div>
+              ) : item ? (
+                <div className="cmdb-liquid-card flex items-center gap-2 rounded-xl p-3 text-xs text-text shadow-xl">
+                  <GripVertical size={12} className="text-text-faint" aria-hidden="true" />
+                  <span className="truncate">{item.alias || item.name}</span>
+                </div>
+              ) : null
+            }
+          />
         )}
       </div>
     </div>
@@ -786,6 +947,7 @@ function AttributeCard({
   row,
   isAdmin,
   adminTip,
+  dragHandle,
   onEdit,
   onUnbind,
   onFlag,
@@ -793,6 +955,7 @@ function AttributeCard({
   row: TypeAttribute;
   isAdmin: boolean;
   adminTip?: string;
+  dragHandle?: ReactNode;
   onEdit(row: TypeAttribute): void;
   onUnbind(row: TypeAttribute): void;
   onFlag(row: TypeAttribute, patch: { is_required?: boolean; default_show?: boolean }): void;
@@ -812,6 +975,7 @@ function AttributeCard({
       )}
 
       <div className="flex min-w-0 items-start gap-3">
+        {dragHandle}
         <AttributeTypeGlyph type={type} size="lg" />
         <div className={cn('min-w-0 flex-1', row.is_unique && 'pe-12')}>
           <h4 className="truncate text-sm font-bold text-text">

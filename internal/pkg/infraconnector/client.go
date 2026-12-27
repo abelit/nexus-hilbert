@@ -51,12 +51,13 @@ const (
 // the static fields the manager exposes; runtime fields are excluded by the
 // manager read model.
 type SnapshotItem struct {
-	SourceID   string         `json:"source_id"`
-	Revision   string         `json:"revision"`
-	ObservedAt time.Time      `json:"observed_at"`
-	Deleted    bool           `json:"deleted"`
-	DeletedAt  *time.Time     `json:"deleted_at,omitempty"`
-	Values     map[string]any `json:"values"`
+	SourceID   string            `json:"source_id"`
+	Revision   string            `json:"revision"`
+	ObservedAt time.Time         `json:"observed_at"`
+	Deleted    bool              `json:"deleted"`
+	DeletedAt  *time.Time        `json:"deleted_at,omitempty"`
+	Values     map[string]any    `json:"values"`
+	References map[string]string `json:"references,omitempty"`
 }
 
 // Snapshot is the fully paginated result of one manager snapshot endpoint.
@@ -70,11 +71,12 @@ type Snapshot struct {
 
 // BatchItem is one entity in a CMDB projection batch.
 type BatchItem struct {
-	ItemKey    string         `json:"item_key"`
-	EntityType string         `json:"entity_type"`
-	SourceID   string         `json:"source_id"`
-	Model      string         `json:"model"`
-	Values     map[string]any `json:"values"`
+	ItemKey    string            `json:"item_key"`
+	EntityType string            `json:"entity_type"`
+	SourceID   string            `json:"source_id"`
+	Model      string            `json:"model"`
+	Values     map[string]any    `json:"values"`
+	References map[string]string `json:"references,omitempty"`
 }
 
 // BatchRequest is one projection batch submitted to the CMDB.

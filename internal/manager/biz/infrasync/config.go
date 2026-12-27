@@ -183,7 +183,38 @@ func PrepareConfig(cfg Config) Config {
 	if cfg.Sources == nil {
 		cfg.Sources = []infrasyncspec.SourceMapping{}
 	}
+	ensureHostKindEvidenceMappings(cfg.Sources)
 	return deriveLegacyModels(cfg)
+}
+
+// ensureHostKindEvidenceMappings upgrades already-persisted device→host
+// mappings with the host classification evidence fields introduced after
+// those configs were saved. Explicitly mapped source or target fields win.
+func ensureHostKindEvidenceMappings(sources []infrasyncspec.SourceMapping) {
+	for i := range sources {
+		if sources[i].SourceType != infrasyncspec.SourceDevice || sources[i].TargetModel != "host" {
+			continue
+		}
+		seenSource := make(map[string]bool, len(sources[i].Fields))
+		seenTarget := make(map[string]bool, len(sources[i].Fields))
+		for _, f := range sources[i].Fields {
+			seenSource[f.Source] = true
+			seenTarget[f.Target] = true
+		}
+		for _, f := range []infrasyncspec.FieldMapping{
+			{Source: "host_kind", Target: "host_kind"},
+			{Source: "kind_evidence_source", Target: "kind_evidence_source"},
+			{Source: "kind_observed_at", Target: "kind_observed_at"},
+			{Source: "kind_confidence", Target: "kind_confidence"},
+		} {
+			if seenSource[f.Source] || seenTarget[f.Target] {
+				continue
+			}
+			sources[i].Fields = append(sources[i].Fields, f)
+			seenSource[f.Source] = true
+			seenTarget[f.Target] = true
+		}
+	}
 }
 
 func deriveLegacyModels(cfg Config) Config {

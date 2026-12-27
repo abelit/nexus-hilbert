@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
+	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/device"
 	edgemodel "github.com/abelit/nexus-hilbert/internal/manager/model/edge"
 	k8smodel "github.com/abelit/nexus-hilbert/internal/manager/model/k8s"
@@ -622,5 +624,52 @@ func TestDeviceEnvironmentLegacyImportIsOneTimeAndPrefersOnlineEdge(t *testing.T
 	}
 	if old.SpecJSON != `{"environment":"online"}` {
 		t.Fatal("rollback legacy configuration mutated")
+	}
+}
+
+func TestUpdateHostFactsPersistsHostKindEvidence(t *testing.T) {
+	db := newDeviceTestDB(t)
+	device := sampleDevice("host-kind-store")
+	if err := db.Create(device).Error; err != nil {
+		t.Fatal(err)
+	}
+	repo := NewRepo(db)
+	observed := time.Date(2026, 12, 27, 8, 0, 0, 0, time.UTC)
+	confidence := 0.9
+	err := repo.UpdateHostFacts(context.Background(), device.ID, biz.HostFacts{
+		Hostname:           device.Hostname,
+		OS:                 device.OS,
+		Arch:               device.Arch,
+		KernelVersion:      device.KernelVersion,
+		HostKind:           "virtual_machine",
+		KindEvidenceSource: "edge:dmi",
+		KindObservedAt:     &observed,
+		KindConfidence:     &confidence,
+	})
+	if err != nil {
+		t.Fatalf("UpdateHostFacts: %v", err)
+	}
+	var got model.Device
+	if err := db.First(&got, device.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if got.HostKind != "virtual_machine" || got.KindEvidenceSource != "edge:dmi" {
+		t.Fatalf("host kind = %q source = %q", got.HostKind, got.KindEvidenceSource)
+	}
+	if got.KindObservedAt == nil || !got.KindObservedAt.Equal(observed) {
+		t.Fatalf("observed = %v", got.KindObservedAt)
+	}
+	if got.KindConfidence == nil || *got.KindConfidence != confidence {
+		t.Fatalf("confidence = %v", got.KindConfidence)
+	}
+	// A legacy agent that reports no classification must not clear evidence.
+	if err := repo.UpdateHostFacts(context.Background(), device.ID, biz.HostFacts{Hostname: device.Hostname}); err != nil {
+		t.Fatalf("UpdateHostFacts legacy: %v", err)
+	}
+	if err := db.First(&got, device.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if got.HostKind != "virtual_machine" || got.KindEvidenceSource != "edge:dmi" {
+		t.Fatalf("legacy update cleared host kind: %q %q", got.HostKind, got.KindEvidenceSource)
 	}
 }

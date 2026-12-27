@@ -74,6 +74,10 @@ func (d *fakeDeviceRepo) UpdateHostFacts(_ context.Context, id uint64, f deviceb
 	}
 	dev.Hostname, dev.OS, dev.Arch = f.Hostname, f.OS, f.Arch
 	dev.KernelVersion, dev.CPUCount, dev.MemTotalBytes = f.KernelVersion, f.CPUCount, f.MemTotalBytes
+	if f.HostKind != "" {
+		dev.HostKind, dev.KindEvidenceSource = f.HostKind, f.KindEvidenceSource
+		dev.KindObservedAt, dev.KindConfidence = f.KindObservedAt, f.KindConfidence
+	}
 	d.lastFacts = f
 	return nil
 }
@@ -1195,5 +1199,62 @@ func TestHandleRegisterMigratesLegacyFingerprintInPlace(t *testing.T) {
 	}
 	if _, stillThere := devices.byFP[oldFP]; stillThere {
 		t.Fatalf("old fingerprint %q still present after migration", oldFP)
+	}
+}
+
+func TestHandleRegisterPersistsHostKindEvidence(t *testing.T) {
+	repo := newFakeRepo()
+	devices := newFakeDeviceRepo()
+	uc := NewUsecase(repo, devices, newFakeEdgeDeviceRepo(), nil)
+	ctx := context.Background()
+
+	res, err := uc.Create(ctx, "edge-host-kind", nil)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	info := tunnel.HostInfo{
+		Hostname:           "host-kind-node",
+		OS:                 "linux",
+		HostKind:           "virtual_machine",
+		HostKindEvidence:   "edge:dmi",
+		HostKindConfidence: 0.9,
+	}
+	if err := uc.HandleRegister(ctx, res.Edge.ID, info, ""); err != nil {
+		t.Fatalf("HandleRegister: %v", err)
+	}
+	if len(devices.byID) != 1 {
+		t.Fatalf("devices = %d, want 1", len(devices.byID))
+	}
+	for _, dev := range devices.byID {
+		if dev.HostKind != "virtual_machine" || dev.KindEvidenceSource != "edge:dmi" {
+			t.Fatalf("host kind = %q source = %q", dev.HostKind, dev.KindEvidenceSource)
+		}
+		if dev.KindObservedAt == nil || dev.KindConfidence == nil || *dev.KindConfidence != 0.9 {
+			t.Fatalf("evidence time/confidence = %v %v", dev.KindObservedAt, dev.KindConfidence)
+		}
+	}
+	if devices.lastFacts.HostKind != "virtual_machine" {
+		t.Fatalf("lastFacts.HostKind = %q", devices.lastFacts.HostKind)
+	}
+}
+
+func TestHandleRegisterDropsUnknownHostKind(t *testing.T) {
+	repo := newFakeRepo()
+	devices := newFakeDeviceRepo()
+	uc := NewUsecase(repo, devices, newFakeEdgeDeviceRepo(), nil)
+	ctx := context.Background()
+
+	res, err := uc.Create(ctx, "edge-host-kind-invalid", nil)
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	info := tunnel.HostInfo{Hostname: "bad-kind", OS: "linux", HostKind: "mainframe", HostKindEvidence: "edge:dmi"}
+	if err := uc.HandleRegister(ctx, res.Edge.ID, info, ""); err != nil {
+		t.Fatalf("HandleRegister: %v", err)
+	}
+	for _, dev := range devices.byID {
+		if dev.HostKind != "" || dev.KindEvidenceSource != "" {
+			t.Fatalf("invalid host kind persisted: %q %q", dev.HostKind, dev.KindEvidenceSource)
+		}
 	}
 }

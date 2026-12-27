@@ -180,8 +180,14 @@ func TestListK8sNodesOnlyLiveClustersWithBoundUID(t *testing.T) {
 	if err := db.Delete(&k8smodel.Cluster{}, 12).Error; err != nil {
 		t.Fatalf("delete cluster 12: %v", err)
 	}
+	hostDev := sampleDevice("k8s-node:10:n-uid-1")
+	hostDev.ID = 42
+	if err := db.Create(hostDev).Error; err != nil {
+		t.Fatalf("create host device: %v", err)
+	}
+	hostDevID := hostDev.ID
 	nodes := []*k8smodel.Node{
-		{ID: 20, ClusterID: 10, NodeUID: "n-uid-1", NodeName: "node-1", ProviderID: "aws:///i-1", KubeletVersion: "v1.32.1", CapacityJSON: `{"cpu":"8"}`, AllocatableJSON: `{"cpu":"7800m"}`, UpdatedAt: time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)},
+		{ID: 20, ClusterID: 10, NodeUID: "n-uid-1", NodeName: "node-1", ProviderID: "aws:///i-1", KubeletVersion: "v1.32.1", CapacityJSON: `{"cpu":"8"}`, AllocatableJSON: `{"cpu":"7800m"}`, DeviceID: &hostDevID, UpdatedAt: time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)},
 		{ID: 21, ClusterID: 10, NodeUID: "", NodeName: "empty-uid", UpdatedAt: time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)},
 		{ID: 22, ClusterID: 11, NodeUID: "n-unbound", NodeName: "unbound", UpdatedAt: time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)},
 		{ID: 23, ClusterID: 12, NodeUID: "n-deleted", NodeName: "deleted", UpdatedAt: time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)},
@@ -209,6 +215,9 @@ func TestListK8sNodesOnlyLiveClustersWithBoundUID(t *testing.T) {
 	if want.NodeName != "node-1" || want.ProviderID != "aws:///i-1" || want.KubeletVersion != "v1.32.1" ||
 		want.CapacityJSON != `{"cpu":"8"}` || want.AllocatableJSON != `{"cpu":"7800m"}` {
 		t.Fatalf("node fields = %+v", want)
+	}
+	if want.HostFingerprint != "k8s-node:10:n-uid-1" {
+		t.Fatalf("host fingerprint = %q", want.HostFingerprint)
 	}
 
 	rows, total, err = repo.ListK8sNodes(ctx, 20, 10)

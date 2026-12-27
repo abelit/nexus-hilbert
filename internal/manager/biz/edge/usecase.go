@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"strings"
 	"sync"
 	"time"
@@ -272,6 +273,31 @@ func (u *Usecase) RotateSecret(ctx context.Context, id uint64) (string, error) {
 	return sk, nil
 }
 
+// hostKindEvidence validates edge-reported host classification before it is
+// persisted. Unknown enum values are dropped rather than guessed.
+func hostKindEvidence(info tunnel.HostInfo, now time.Time) (kind, source string, observedAt *time.Time, confidence *float64) {
+	kind = strings.TrimSpace(info.HostKind)
+	switch kind {
+	case "physical_server", "virtual_machine", "cloud_instance":
+	default:
+		return "", "", nil, nil
+	}
+	source = strings.TrimSpace(info.HostKindEvidence)
+	if source == "" {
+		source = "edge:reported"
+	}
+	if len(source) > 64 {
+		source = source[:64]
+	}
+	if info.HostKindConfidence > 0 && info.HostKindConfidence <= 1 && !math.IsNaN(info.HostKindConfidence) {
+		c := info.HostKindConfidence
+		confidence = &c
+	}
+	t := now.UTC()
+	observedAt = &t
+	return kind, source, observedAt, confidence
+}
+
 // HandleRegister processes the register_edge RPC from an already-authenticated
 // tunnel session. The edgeID argument comes from tunnel.Session (set by the
 // authenticator during handshake).
@@ -311,18 +337,23 @@ func (u *Usecase) HandleRegister(ctx context.Context, edgeID uint64, info tunnel
 				return fmt.Errorf("migrate host fingerprint: %w", err)
 			}
 		}
+		kind, kindSource, kindObservedAt, kindConfidence := hostKindEvidence(info, time.Now().UTC())
 		seed := &devicemodel.Device{
-			Fingerprint:   fp,
-			UserID:        edge.CreatedBy,
-			Name:          info.Hostname,
-			Hostname:      info.Hostname,
-			OS:            info.OS,
-			Arch:          info.Arch,
-			KernelVersion: info.KernelVersion,
-			CPUCount:      info.CPUCount,
-			MemTotalBytes: info.MemTotalBytes,
-			IPAddress:     info.IPAddress,
-			Online:        true,
+			Fingerprint:        fp,
+			UserID:             edge.CreatedBy,
+			Name:               info.Hostname,
+			Hostname:           info.Hostname,
+			OS:                 info.OS,
+			Arch:               info.Arch,
+			KernelVersion:      info.KernelVersion,
+			HostKind:           kind,
+			KindEvidenceSource: kindSource,
+			KindObservedAt:     kindObservedAt,
+			KindConfidence:     kindConfidence,
+			CPUCount:           info.CPUCount,
+			MemTotalBytes:      info.MemTotalBytes,
+			IPAddress:          info.IPAddress,
+			Online:             true,
 		}
 		dev, err = u.devices.FindOrCreateByFingerprint(ctx, seed)
 		if err != nil {
@@ -343,14 +374,19 @@ func (u *Usecase) HandleRegister(ctx context.Context, edgeID uint64, info tunnel
 	if current != edgeID {
 		return fmt.Errorf("%w: edge %d superseded by %d for host %d", errs.ErrInvalid, edgeID, current, dev.ID)
 	}
+	kind, kindSource, kindObservedAt, kindConfidence := hostKindEvidence(info, time.Now().UTC())
 	if err := u.updateCurrentHostFacts(ctx, dev.ID, edgeID, devicebiz.HostFacts{
-		Hostname:      info.Hostname,
-		OS:            info.OS,
-		Arch:          info.Arch,
-		KernelVersion: info.KernelVersion,
-		CPUCount:      info.CPUCount,
-		MemTotalBytes: info.MemTotalBytes,
-		IPAddress:     info.IPAddress,
+		Hostname:           info.Hostname,
+		OS:                 info.OS,
+		Arch:               info.Arch,
+		KernelVersion:      info.KernelVersion,
+		CPUCount:           info.CPUCount,
+		MemTotalBytes:      info.MemTotalBytes,
+		IPAddress:          info.IPAddress,
+		HostKind:           kind,
+		KindEvidenceSource: kindSource,
+		KindObservedAt:     kindObservedAt,
+		KindConfidence:     kindConfidence,
 	}); err != nil {
 		return fmt.Errorf("update device host facts: %w", err)
 	}

@@ -51,6 +51,10 @@ type AttributeGroupRepo interface {
 	// transaction. Both groups must belong to the type the caller addressed;
 	// see AttributeGroupSwapSpec.
 	SwapAttributeGroups(ctx context.Context, in AttributeGroupSwapSpec) error
+
+	// ReorderAttributeGroups writes one model's complete section order in one
+	// transaction.
+	ReorderAttributeGroups(ctx context.Context, in AttributeGroupReorderSpec) error
 }
 
 // AttributeGroupSaveSpec upserts a group and sets its ordered membership.
@@ -109,4 +113,10 @@ type AttributeGroupSwapSpec struct {
 
 	FromGroupID model.ID
 	ToGroupID   model.ID
+}
+
+// AttributeGroupReorderSpec is a complete ordering of one model's sections.
+type AttributeGroupReorderSpec struct {
+	TypeID   model.ID
+	GroupIDs []model.ID
 }

@@ -1179,3 +1179,23 @@ func TestProcessNextRequestNetworkDeviceMapping(t *testing.T) {
 		t.Fatalf("result = %+v, ok=%v", res, ok)
 	}
 }
+
+func TestBuildBatchItemsCarriesRelationReferences(t *testing.T) {
+	cfg := testConfig("", "")
+	item := SnapshotItem{
+		SourceID:   "cluster/node",
+		ObservedAt: time.Now().UTC(),
+		Values:     map[string]any{"cluster_uid": "c1", "node_uid": "n1"},
+		References: map[string]string{"host": "host-source-id"},
+	}
+	items, _, invalid := buildBatchItems(cfg, EntityK8sNode, cfg.K8sNodeModel, []SnapshotItem{item})
+	if invalid != 0 || len(items) != 1 {
+		t.Fatalf("items = %d invalid = %d", len(items), invalid)
+	}
+	if items[0].References["host"] != "host-source-id" {
+		t.Fatalf("references = %#v", items[0].References)
+	}
+	if _, leaked := items[0].Values["host"]; leaked {
+		t.Fatalf("reference leaked into values: %#v", items[0].Values)
+	}
+}

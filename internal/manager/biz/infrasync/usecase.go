@@ -31,24 +31,28 @@ const (
 
 // DeviceRecord is the persistence-neutral device row needed by the snapshot.
 type DeviceRecord struct {
-	ID             uint64
-	Fingerprint    string
-	Name           string
-	Description    string
-	Environment    *string
-	Hostname       string
-	OS             string
-	OSVersion      string
-	Arch           string
-	KernelVersion  string
-	IPAddress      string
-	CPUCount       int
-	MemTotalBytes  uint64
-	DiskTotalBytes uint64
-	Roles          uint8
-	UpdatedAt      time.Time
-	Deleted        bool
-	DeletedAt      *time.Time
+	ID                 uint64
+	Fingerprint        string
+	Name               string
+	Description        string
+	Environment        *string
+	Hostname           string
+	OS                 string
+	OSVersion          string
+	Arch               string
+	KernelVersion      string
+	IPAddress          string
+	CPUCount           int
+	MemTotalBytes      uint64
+	DiskTotalBytes     uint64
+	Roles              uint8
+	HostKind           string
+	KindEvidenceSource string
+	KindObservedAt     *time.Time
+	KindConfidence     *float64
+	UpdatedAt          time.Time
+	Deleted            bool
+	DeletedAt          *time.Time
 }
 
 // NetworkDeviceRecord is the persistence-neutral network device row: the shared
@@ -101,6 +105,7 @@ type K8sNodeRecord struct {
 	KubeletVersion  string
 	CapacityJSON    string
 	AllocatableJSON string
+	HostFingerprint string
 	UpdatedAt       time.Time
 }
 
@@ -112,6 +117,9 @@ type SnapshotItem struct {
 	Deleted    bool
 	DeletedAt  *time.Time
 	Values     map[string]any
+	// References carry same-source relation targets keyed by target model
+	// (for example "host" -> device source id). They are not CI attributes.
+	References map[string]string
 }
 
 // SnapshotPage is a cursor-paginated snapshot page.
@@ -174,6 +182,18 @@ func (u *Usecase) SnapshotDevices(ctx context.Context, cursor uint64, limit int)
 		}
 		if rec.Environment != nil {
 			values["environment"] = *rec.Environment
+		}
+		if rec.HostKind != "" {
+			values["host_kind"] = rec.HostKind
+			if rec.KindEvidenceSource != "" {
+				values["kind_evidence_source"] = rec.KindEvidenceSource
+			}
+			if rec.KindObservedAt != nil {
+				values["kind_observed_at"] = rec.KindObservedAt.UTC()
+			}
+			if rec.KindConfidence != nil {
+				values["kind_confidence"] = *rec.KindConfidence
+			}
 		}
 		items = append(items, SnapshotItem{
 			SourceID:   DeviceSourceID(rec.Fingerprint),
@@ -299,7 +319,7 @@ func (u *Usecase) SnapshotK8sNodes(ctx context.Context, cursor uint64, limit int
 	items := make([]SnapshotItem, 0, len(records))
 	for _, rec := range records {
 		observed := rec.UpdatedAt.UTC()
-		items = append(items, SnapshotItem{
+		item := SnapshotItem{
 			SourceID:   K8sNodeSourceID(rec.ClusterUID, rec.NodeUID),
 			Revision:   revision(observed),
 			ObservedAt: observed,
@@ -312,7 +332,11 @@ func (u *Usecase) SnapshotK8sNodes(ctx context.Context, cursor uint64, limit int
 				"capacity_json":    rec.CapacityJSON,
 				"allocatable_json": rec.AllocatableJSON,
 			},
-		})
+		}
+		if fp := strings.TrimSpace(rec.HostFingerprint); fp != "" {
+			item.References = map[string]string{"host": DeviceSourceID(fp)}
+		}
+		items = append(items, item)
 	}
 	return &SnapshotPage{
 		Entity:     EntityK8sNode,

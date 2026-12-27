@@ -50,24 +50,28 @@ func (r *Repo) ListDevices(ctx context.Context, afterID uint64, limit int) ([]bi
 	out := make([]biz.DeviceRecord, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, biz.DeviceRecord{
-			ID:             row.ID,
-			Fingerprint:    row.Fingerprint,
-			Name:           row.Name,
-			Description:    row.Description,
-			Environment:    row.Environment,
-			Hostname:       row.Hostname,
-			OS:             row.OS,
-			OSVersion:      row.OSVersion,
-			Arch:           row.Arch,
-			KernelVersion:  row.KernelVersion,
-			IPAddress:      row.IPAddress,
-			CPUCount:       row.CPUCount,
-			MemTotalBytes:  row.MemTotalBytes,
-			DiskTotalBytes: row.DiskTotalBytes,
-			Roles:          row.Roles,
-			UpdatedAt:      row.UpdatedAt,
-			Deleted:        row.DeleteMarker != 0,
-			DeletedAt:      row.DeletedAt,
+			ID:                 row.ID,
+			Fingerprint:        row.Fingerprint,
+			Name:               row.Name,
+			Description:        row.Description,
+			Environment:        row.Environment,
+			Hostname:           row.Hostname,
+			OS:                 row.OS,
+			OSVersion:          row.OSVersion,
+			Arch:               row.Arch,
+			KernelVersion:      row.KernelVersion,
+			IPAddress:          row.IPAddress,
+			CPUCount:           row.CPUCount,
+			MemTotalBytes:      row.MemTotalBytes,
+			DiskTotalBytes:     row.DiskTotalBytes,
+			Roles:              row.Roles,
+			HostKind:           row.HostKind,
+			KindEvidenceSource: row.KindEvidenceSource,
+			KindObservedAt:     row.KindObservedAt,
+			KindConfidence:     row.KindConfidence,
+			UpdatedAt:          row.UpdatedAt,
+			Deleted:            row.DeleteMarker != 0,
+			DeletedAt:          row.DeletedAt,
 		})
 	}
 	return out, total, nil
@@ -131,6 +135,7 @@ type nodeRow struct {
 	KubeletVersion  string    `gorm:"column:kubelet_version"`
 	CapacityJSON    string    `gorm:"column:capacity_json"`
 	AllocatableJSON string    `gorm:"column:allocatable_json"`
+	HostFingerprint string    `gorm:"column:host_fingerprint"`
 	UpdatedAt       time.Time `gorm:"column:updated_at"`
 }
 
@@ -141,10 +146,12 @@ func (r *Repo) ListK8sNodes(ctx context.Context, afterID uint64, limit int) ([]b
 		return nil, 0, err
 	}
 	q := r.nodeScope(ctx).
+		Joins("LEFT JOIN devices AS host_devices ON host_devices.id = nodes.device_id AND host_devices.delete_marker = 0").
 		Select("nodes.id AS id, clusters.uid AS cluster_uid, nodes.node_uid AS node_uid, "+
 			"nodes.node_name AS node_name, nodes.provider_id AS provider_id, "+
 			"nodes.kubelet_version AS kubelet_version, nodes.capacity_json AS capacity_json, "+
-			"nodes.allocatable_json AS allocatable_json, nodes.updated_at AS updated_at").
+			"nodes.allocatable_json AS allocatable_json, COALESCE(host_devices.fingerprint, '') AS host_fingerprint, "+
+			"nodes.updated_at AS updated_at").
 		Where("nodes.id > ?", afterID).
 		Order("nodes.id ASC")
 	if limit > 0 {
@@ -165,6 +172,7 @@ func (r *Repo) ListK8sNodes(ctx context.Context, afterID uint64, limit int) ([]b
 			KubeletVersion:  row.KubeletVersion,
 			CapacityJSON:    row.CapacityJSON,
 			AllocatableJSON: row.AllocatableJSON,
+			HostFingerprint: row.HostFingerprint,
 			UpdatedAt:       row.UpdatedAt,
 		})
 	}

@@ -323,6 +323,16 @@ type HostInfo struct {
 	// cannot determine a suitable address (e.g. no non-loopback
 	// interface found).
 	IPAddress string `json:"ip_address,omitempty"`
+
+	// HostKind is the auditable host classification collected edge-side
+	// (physical_server / virtual_machine / cloud_instance). Empty means the
+	// collector could not establish evidence and the cloud must not guess.
+	HostKind string `json:"host_kind,omitempty"`
+	// HostKindEvidence names the local signal behind HostKind (for example
+	// "edge:dmi" or "edge:sysfs-hypervisor").
+	HostKindEvidence string `json:"host_kind_evidence,omitempty"`
+	// HostKindConfidence is in [0,1] and accompanies HostKind when non-empty.
+	HostKindConfidence float64 `json:"host_kind_confidence,omitempty"`
 }
 
 // KubernetesInfo is optional context carried by Kubernetes-deployed edges.

@@ -1,4 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ChevronRight, FileJson, Pencil, Plus, RefreshCw } from 'lucide-react';
 
@@ -26,6 +43,7 @@ import {
   listAttributeGroups,
   listAllAttributes,
   listTypeAttributes,
+  reorderAttributeGroups,
   saveAttributeGroup,
   swapAttributeGroups,
   unbindAttributes,
@@ -37,6 +55,7 @@ import {
   type TypeAttribute,
 } from '../api/citype';
 import { AttributeDictionary } from '../components/AttributeDictionary';
+import { DragHandle } from '../components/DragHandle';
 import { MetaPill } from '../components/MetaPill';
 import { ModelConfigShell } from '../components/ModelConfigShell';
 import { useModelTreeRefresh } from '../components/model-tree-context';
@@ -331,11 +350,13 @@ export default function ModelDetailPage() {
 
             <TabsContent value="attributes">
             <ModelAttributesPanel
+              modelRef={ref}
               rows={attributes}
               groups={groups}
               loading={loading}
               isAdmin={isAdmin}
               adminTip={adminTip}
+              onChanged={() => void load(true)}
               onBind={() => setBinding(true)}
               onEdit={setEditingAttribute}
               onUnbind={(row) => void unbind(row)}
@@ -654,9 +675,39 @@ function GroupsTab({
   const { confirmAction } = useDialogs();
   const [editing, setEditing] = useState<AttributeGroup | null>(null);
   const [creating, setCreating] = useState(false);
-
-  const own = groups.filter((group) => !group.is_other);
+  const own = useMemo(() => groups.filter((group) => !group.is_other), [groups]);
+  const [dragOwn, setDragOwn] = useState<AttributeGroup[]>(own);
   const other = groups.find((group) => group.is_other);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  useEffect(() => {
+    setDragOwn(own);
+  }, [own]);
+
+  const onDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIndex = dragOwn.findIndex((group) => group.id === Number(active.id));
+    const newIndex = dragOwn.findIndex((group) => group.id === Number(over.id));
+    if (oldIndex < 0 || newIndex < 0) return;
+    const next = arrayMove(dragOwn, oldIndex, newIndex);
+    setDragOwn(next);
+    try {
+      await reorderAttributeGroups(
+        ref_,
+        next.filter((group) => !group.inherited).map((group) => group.id),
+      );
+      onChanged();
+    } catch (error) {
+      setDragOwn(own);
+      toast.error(describeError(error, tr('调整分组顺序失败', 'Could not reorder sections')));
+    }
+  };
+
+  const onDragCancel = () => setDragOwn(own);
 
   const remove = async (group: AttributeGroup) => {
     const ok = await confirmAction(
@@ -711,58 +762,33 @@ function GroupsTab({
         </Card>
       )}
 
-      {own.map((group, index) => (
-        <Card key={group.id}>
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-sm font-medium text-text">{group.name}</span>
-              {group.inherited && <Chip tone="info">{tr('继承', 'Inherited')}</Chip>}
-              <Chip>{tr(`${group.attributes.length} 个字段`, `${group.attributes.length} fields`)}</Chip>
-            </div>
-            <div className="flex items-center gap-1">
-              <Button variant="subtle" size="sm" type="button" onClick={() => void move(group, -1)} disabled={!isAdmin || index === 0} aria-label={tr('上移', 'Move up')}>
-                ↑
-              </Button>
-              <Button
-                variant="subtle"
-                size="sm"
-                type="button"
-                onClick={() => void move(group, 1)}
-                disabled={!isAdmin || index === own.length - 1}
-                aria-label={tr('下移', 'Move down')}
-              >
-                ↓
-              </Button>
-              <Hint content={adminTip}>
-                <Button variant="subtle" size="sm" type="button" onClick={() => setEditing(group)} disabled={!isAdmin} aria-label={tr(`编辑 ${group.name}`, `Edit ${group.name}`)}>
-                  {tr('编辑', 'Edit')}
-                </Button>
-              </Hint>
-              <Hint content={adminTip}>
-                <Button
-                  variant="dangerGhost"
-                  size="sm"
-                  type="button"
-                  onClick={() => void remove(group)}
-                  disabled={!isAdmin}
-                  aria-label={tr(`删除 ${group.name}`, `Delete ${group.name}`)}
-                >
-                  {tr('删除', 'Delete')}
-                </Button>
-              </Hint>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {group.attributes.length === 0 ? (
-              <span className="text-[11px] text-text-faint">{tr('这个分组是空的', 'This section is empty')}</span>
-            ) : (
-              group.attributes.map((attribute) => (
-                <Chip key={attribute.id}>{attribute.alias || attribute.name}</Chip>
-              ))
-            )}
-          </div>
-        </Card>
-      ))}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={(event) => void onDragEnd(event)}
+        onDragCancel={onDragCancel}
+      >
+        <SortableContext
+          items={dragOwn.map((group) => group.id)}
+          strategy={verticalListSortingStrategy}
+        >
+          {dragOwn.map((group, index) => (
+            <SortableGroupCard
+              key={group.id}
+              group={group}
+              dragEnabled={isAdmin && !group.inherited}
+              index={index}
+              total={dragOwn.length}
+              isAdmin={isAdmin}
+              adminTip={adminTip}
+              onMove={move}
+              onEdit={setEditing}
+              onRemove={remove}
+              tr={tr}
+            />
+          ))}
+        </SortableContext>
+      </DndContext>
 
       {other && other.attributes.length > 0 && (
         <Card>
@@ -795,6 +821,99 @@ function GroupsTab({
           }}
         />
       )}
+    </div>
+  );
+}
+
+function SortableGroupCard({
+  group,
+  dragEnabled,
+  index,
+  total,
+  isAdmin,
+  adminTip,
+  onMove,
+  onEdit,
+  onRemove,
+  tr,
+}: {
+  group: AttributeGroup;
+  dragEnabled: boolean;
+  index: number;
+  total: number;
+  isAdmin: boolean;
+  adminTip?: string;
+  onMove(group: AttributeGroup, direction: -1 | 1): Promise<void>;
+  onEdit(group: AttributeGroup): void;
+  onRemove(group: AttributeGroup): Promise<void>;
+  tr: (zh: string, en: string) => string;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: group.id,
+    disabled: !dragEnabled,
+  });
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={isDragging ? 'relative z-10 opacity-60' : undefined}
+    >
+      <Card>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            {dragEnabled && (
+              <DragHandle
+                handle={{ attributes, listeners, isDragging, draggable: dragEnabled }}
+                label={tr(`拖动分组 ${group.name}`, `Drag the ${group.name} section`)}
+              />
+            )}
+            <span className="truncate text-sm font-medium text-text">{group.name}</span>
+            {group.inherited && <Chip tone="info">{tr('继承', 'Inherited')}</Chip>}
+            <Chip>{tr(`${group.attributes.length} 个字段`, `${group.attributes.length} fields`)}</Chip>
+          </div>
+          <div className="flex items-center gap-1">
+            <Button variant="subtle" size="sm" type="button" onClick={() => void onMove(group, -1)} disabled={!isAdmin || index === 0} aria-label={tr('上移', 'Move up')}>
+              ↑
+            </Button>
+            <Button
+              variant="subtle"
+              size="sm"
+              type="button"
+              onClick={() => void onMove(group, 1)}
+              disabled={!isAdmin || index === total - 1}
+              aria-label={tr('下移', 'Move down')}
+            >
+              ↓
+            </Button>
+            <Hint content={adminTip}>
+              <Button variant="subtle" size="sm" type="button" onClick={() => onEdit(group)} disabled={!isAdmin} aria-label={tr(`编辑 ${group.name}`, `Edit ${group.name}`)}>
+                {tr('编辑', 'Edit')}
+              </Button>
+            </Hint>
+            <Hint content={adminTip}>
+              <Button
+                variant="dangerGhost"
+                size="sm"
+                type="button"
+                onClick={() => void onRemove(group)}
+                disabled={!isAdmin}
+                aria-label={tr(`删除 ${group.name}`, `Delete ${group.name}`)}
+              >
+                {tr('删除', 'Delete')}
+              </Button>
+            </Hint>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {group.attributes.length === 0 ? (
+            <span className="text-[11px] text-text-faint">{tr('这个分组是空的', 'This section is empty')}</span>
+          ) : (
+            group.attributes.map((attribute) => (
+              <Chip key={attribute.id}>{attribute.alias || attribute.name}</Chip>
+            ))
+          )}
+        </div>
+      </Card>
     </div>
   );
 }

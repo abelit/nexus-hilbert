@@ -65,6 +65,10 @@ func (u *Usecase) InstallAIOpsCatalog(ctx context.Context, resilience bool) (*AI
 		c.Rules = append(c.Rules, extra.Rules...)
 	}
 	out := &AIOpsChanges{Groups: make(map[model.ID]string)}
+	commonOut := &BuiltinModelResult{Created: []string{}, Existing: []string{}}
+	if err := u.ensureCommonModelFieldAttributes(ctx, 0, commonOut); err != nil {
+		return nil, fmt.Errorf("common model fields: %w", err)
+	}
 	ids := make(map[string]model.ID, len(c.Attributes))
 	for _, a := range c.Attributes {
 		if _, exists := ids[a.Name]; exists {
@@ -124,14 +128,16 @@ func (u *Usecase) catalogModel(ctx context.Context, m catalogModel, c catalog, i
 		return err
 	}
 	fields := m.Fields
+	createdModel := false
 	if m.Key != "" {
 		fields = slices.Concat(c.Shared, fields)
 		if t == nil {
-			created, err := u.Create(ctx, CreateInput{Name: m.Name, Alias: m.Alias, Definition: &m.Definition, Description: &m.Description, UniqueKey: m.Key, ShowKey: "name", Layer: m.Layer})
+			created, err := u.Create(ctx, CreateInput{Name: m.Name, Alias: m.Alias, Definition: &m.Definition, Description: &m.Description, UniqueKey: m.Key, ShowKey: "name", Layer: m.Layer, SkipCommonFields: true})
 			if err != nil {
 				return err
 			}
 			t = &created.Type
+			createdModel = true
 			out.Groups[t.ID] = m.Group
 			out.Models++
 			out.Bindings++ // Create always binds the key.
@@ -184,6 +190,11 @@ func (u *Usecase) catalogModel(ctx context.Context, m catalogModel, c catalog, i
 			return err
 		}
 		out.Bindings += len(added)
+	}
+	if createdModel {
+		if err := u.bindMissingCommonModelFields(ctx, t.ID, 0); err != nil {
+			return fmt.Errorf("bind common fields: %w", err)
+		}
 	}
 	return nil
 }

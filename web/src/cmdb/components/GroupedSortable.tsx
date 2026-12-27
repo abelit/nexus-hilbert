@@ -76,13 +76,21 @@ type Props<T, G extends SortableGroup> = {
   /** Defaults to every group. The ungrouped bucket usually opts out. */
   canDragGroup?(group: G): boolean;
   /** Defaults to every item. */
-  canDragItem?(item: T): boolean;
+  canDragItem?(item: T, group: G): boolean;
   /** Blocks a drop into a different group when false. */
   allowCrossGroup?: boolean;
+  /** Optional restriction on which groups accept a cross-group drop. */
+  canAcceptDrop?(group: G): boolean;
+  /** Render item wrappers as table rows instead of divs. */
+  itemWrapper?: 'div' | 'tr';
+  /** Render the items container as a tbody for table layouts. */
+  itemsWrapper?: 'div' | 'tbody';
   /** Called after Esc or another cancelled drag so the caller can restore. */
   onCancel?(): void;
   /** Layout for one group's children; defaults to a vertical list. */
   itemsClassName?: string;
+  /** Layout for the outer group list. */
+  groupsClassName?: string;
 };
 
 export function GroupedSortable<T, G extends SortableGroup = SortableGroup>({
@@ -98,8 +106,12 @@ export function GroupedSortable<T, G extends SortableGroup = SortableGroup>({
   canDragGroup,
   canDragItem,
   allowCrossGroup = true,
+  canAcceptDrop,
+  itemWrapper = 'div',
+  itemsWrapper = 'div',
   onCancel,
   itemsClassName = 'space-y-0.5',
+  groupsClassName = 'space-y-1',
 }: Props<T, G>) {
   const [active, setActive] = useState<DragSource | null>(null);
   const sourceRef = useRef<DragSource | null>(null);
@@ -145,8 +157,11 @@ export function GroupedSortable<T, G extends SortableGroup = SortableGroup>({
 
     if (overData.type !== 'group' && overData.type !== 'item') return;
     const targetKey = overData.groupKey;
-    if (targetKey !== activeData.groupKey && !allowCrossGroup) return;
     const target = groups.find((group) => group.key === targetKey);
+    if (targetKey !== activeData.groupKey) {
+      if (!allowCrossGroup) return;
+      if (target && canAcceptDrop && !canAcceptDrop(target)) return;
+    }
     const targetItems = target ? getItems(target) : [];
     const targetIndex =
       overData.type === 'item'
@@ -179,7 +194,7 @@ export function GroupedSortable<T, G extends SortableGroup = SortableGroup>({
       onDragEnd={handleDragEnd}
       onDragCancel={cancel}
     >
-      <div className="space-y-1">
+      <div className={groupsClassName}>
         {groups.map((group) => (
           <SortableGroupBox
             key={group.key}
@@ -189,6 +204,8 @@ export function GroupedSortable<T, G extends SortableGroup = SortableGroup>({
             getID={getID}
             getItems={getItems}
             itemsClassName={itemsClassName}
+            itemWrapper={itemWrapper}
+            itemsWrapper={itemsWrapper}
             renderGroup={renderGroup}
             renderItem={renderItem}
           />
@@ -219,15 +236,19 @@ function SortableGroupBox<T, G extends SortableGroup>({
   getID,
   getItems,
   itemsClassName,
+  itemWrapper,
+  itemsWrapper,
   renderGroup,
   renderItem,
 }: {
   group: G;
   canDragGroup?(group: G): boolean;
-  canDragItem?(item: T): boolean;
+  canDragItem?(item: T, group: G): boolean;
   getID(item: T): number;
   getItems(group: G): T[];
   itemsClassName: string;
+  itemWrapper: 'div' | 'tr';
+  itemsWrapper: 'div' | 'tbody';
   renderGroup(group: G, handle: SortableHandle, children: ReactNode): ReactNode;
   renderItem(item: T, groupKey: string, handle: SortableHandle): ReactNode;
 }) {
@@ -253,6 +274,17 @@ function SortableGroupBox<T, G extends SortableGroup>({
     >
       {(() => {
         const items = getItems(group);
+        const itemRows = items.map((item) => (
+          <SortableItemRow
+            key={getID(item)}
+            item={item}
+            groupKey={group.key}
+            getID={getID}
+            canDrag={canDragItem ? canDragItem(item, group) : true}
+            itemWrapper={itemWrapper}
+            renderItem={renderItem}
+          />
+        ));
         return renderGroup(
           group,
           handle,
@@ -260,18 +292,11 @@ function SortableGroupBox<T, G extends SortableGroup>({
             items={items.map((item) => itemDragID(group.key, getID(item)))}
             strategy={verticalListSortingStrategy}
           >
-            <div className={itemsClassName}>
-              {items.map((item) => (
-                <SortableItemRow
-                  key={getID(item)}
-                  item={item}
-                  groupKey={group.key}
-                  getID={getID}
-                  canDrag={canDragItem ? canDragItem(item) : true}
-                  renderItem={renderItem}
-                />
-              ))}
-            </div>
+            {itemsWrapper === 'tbody' ? (
+              <tbody className={itemsClassName}>{itemRows}</tbody>
+            ) : (
+              <div className={itemsClassName}>{itemRows}</div>
+            )}
           </SortableContext>,
         );
       })()}
@@ -284,12 +309,14 @@ function SortableItemRow<T>({
   groupKey,
   getID,
   canDrag,
+  itemWrapper,
   renderItem,
 }: {
   item: T;
   groupKey: string;
   getID(item: T): number;
   canDrag: boolean;
+  itemWrapper: 'div' | 'tr';
   renderItem(item: T, groupKey: string, handle: SortableHandle): ReactNode;
 }) {
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
@@ -298,13 +325,25 @@ function SortableItemRow<T>({
     disabled: !canDrag,
   });
 
+  const content = renderItem(item, groupKey, { attributes, listeners, isDragging, draggable: canDrag });
+  if (itemWrapper === 'tr') {
+    return (
+      <tr
+        ref={setNodeRef}
+        style={{ transform: CSS.Transform.toString(transform), transition }}
+        className={cn(isDragging && 'relative z-10 opacity-50')}
+      >
+        {content}
+      </tr>
+    );
+  }
   return (
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(isDragging && 'opacity-50')}
     >
-      {renderItem(item, groupKey, { attributes, listeners, isDragging, draggable: canDrag })}
+      {content}
     </div>
   );
 }

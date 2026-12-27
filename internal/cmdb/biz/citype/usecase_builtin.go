@@ -57,6 +57,9 @@ func (u *Usecase) EnsureBuiltinModels(ctx context.Context, in BuiltinEnsureInput
 		return nil, errs.ErrNotWiredYet
 	}
 	out := &BuiltinModelResult{Created: []string{}, Existing: []string{}}
+	if err := u.ensureCommonModelFieldAttributes(ctx, in.Actor, out); err != nil {
+		return nil, err
+	}
 
 	// The unbound device-side attributes first, so a later model's binding can
 	// find them.
@@ -90,15 +93,18 @@ func (u *Usecase) EnsureBuiltinModels(ctx context.Context, in BuiltinEnsureInput
 				return nil, err
 			}
 		} else {
-			if _, err := u.Create(ctx, CreateInput{
-				Name:      spec.Name,
-				Alias:     spec.Alias,
-				UniqueKey: spec.UniqueKey,
-				ShowKey:   spec.ShowKey,
-				Actor:     in.Actor,
-			}); err != nil {
+			created, err := u.Create(ctx, CreateInput{
+				Name:             spec.Name,
+				Alias:            spec.Alias,
+				UniqueKey:        spec.UniqueKey,
+				ShowKey:          spec.ShowKey,
+				Actor:            in.Actor,
+				SkipCommonFields: true,
+			})
+			if err != nil {
 				return nil, fmt.Errorf("create the built-in model %s: %w", spec.Name, err)
 			}
+			view = created
 			createdModel = true
 			out.Created = append(out.Created, "model "+spec.Name)
 		}
@@ -127,6 +133,9 @@ func (u *Usecase) EnsureBuiltinModels(ctx context.Context, in BuiltinEnsureInput
 		// declared ownership/required settings to that binding. Existing
 		// models are never modified.
 		if createdModel {
+			if err := u.bindMissingCommonModelFields(ctx, view.Type.ID, in.Actor); err != nil {
+				return nil, fmt.Errorf("bind common fields of %s: %w", spec.Name, err)
+			}
 			for i, attr := range spec.Attributes {
 				if attr.Name != spec.UniqueKey || (attr.Ownership == "" && !attr.Required) {
 					continue
@@ -155,6 +164,15 @@ func (u *Usecase) EnsureBuiltinModels(ctx context.Context, in BuiltinEnsureInput
 		}
 	}
 	return out, nil
+}
+
+func (u *Usecase) ensureCommonModelFieldAttributes(ctx context.Context, actor model.ID, out *BuiltinModelResult) error {
+	for _, spec := range cibiz.CommonModelFieldAttributes() {
+		if _, err := u.ensureAttribute(ctx, spec, actor, out); err != nil {
+			return fmt.Errorf("common attribute %s: %w", spec.Name, err)
+		}
+	}
+	return nil
 }
 
 // ensureBuiltinShowKey fills a missing display binding. A model with no show
@@ -273,9 +291,13 @@ func (u *Usecase) ensureAttribute(ctx context.Context, spec cibiz.BuiltinAttribu
 			referenceTypeID = &id
 		}
 	}
+	alias := spec.Alias
+	if alias == "" {
+		alias = spec.Name
+	}
 	created, err := u.CreateAttribute(ctx, CreateAttributeInput{
 		Name:            spec.Name,
-		Alias:           spec.Name,
+		Alias:           alias,
 		ValueType:       valueType,
 		IsList:          spec.IsList,
 		IsIndex:         spec.IsIndex,

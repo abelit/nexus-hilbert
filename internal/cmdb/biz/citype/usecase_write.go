@@ -191,6 +191,11 @@ func (u *Usecase) Create(ctx context.Context, in CreateInput) (*View, error) {
 	if err != nil {
 		return nil, err
 	}
+	if !in.SkipCommonFields {
+		if err := u.bindMissingCommonModelFields(ctx, created.ID, in.Actor); err != nil {
+			return nil, fmt.Errorf("bind common model fields: %w", err)
+		}
+	}
 	return u.Get(ctx, created.ID)
 }
 
@@ -418,6 +423,9 @@ type CreateInput struct {
 	Layer            string
 	ParentIDs        []model.ID
 	Actor            model.ID
+	// SkipCommonFields is used by internal model installers that bind the
+	// standard fields themselves with their declared ownership.
+	SkipCommonFields bool
 }
 
 // UpdateInput is the usecase-level update request. Nil pointers leave the

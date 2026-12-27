@@ -189,6 +189,7 @@ PUT /v1/cmdb/attributes/{id}
 PUT /v1/cmdb/ci-type-layers/order
 PUT /v1/cmdb/ci-type-layers/{code}
 PUT /v1/cmdb/ci-types/{ref}
+PUT /v1/cmdb/ci-types/{ref}/attribute-groups/order
 PUT /v1/cmdb/ci-types/{ref}/attribute-groups/{id}
 PUT /v1/cmdb/ci-types/{ref}/attributes
 PUT /v1/cmdb/ci-types/{ref}/triggers/{id}

@@ -688,6 +688,7 @@ func buildBatchItemsWithFields(cfg Config, entityType, model string, fields []in
 			SourceID:   sourceID,
 			Model:      model,
 			Values:     values,
+			References: item.References,
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ItemKey < out[j].ItemKey })

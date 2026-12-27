@@ -338,3 +338,46 @@ func TestSwapAttributeGroupsExchangesPositions(t *testing.T) {
 		t.Fatalf("b order = %d, want 1", got.Order)
 	}
 }
+
+func TestReorderAttributeGroupsWritesCompleteOrderAtomically(t *testing.T) {
+	repo, db := newAttrRepo(t)
+	ctx := context.Background()
+	attr := seedAttr(t, db, "hostname")
+	ct := mustType(t, repo, "host", attr.ID)
+	other := mustType(t, repo, "other", attr.ID)
+
+	one, err := repo.SaveAttributeGroup(ctx, citypebiz.AttributeGroupSaveSpec{TypeID: ct.ID, Name: "a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	two, err := repo.SaveAttributeGroup(ctx, citypebiz.AttributeGroupSaveSpec{TypeID: ct.ID, Name: "b"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	foreign, err := repo.SaveAttributeGroup(ctx, citypebiz.AttributeGroupSaveSpec{TypeID: other.ID, Name: "c"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := repo.ReorderAttributeGroups(ctx, citypebiz.AttributeGroupReorderSpec{
+		TypeID: ct.ID, GroupIDs: []model.ID{two.ID, one.ID},
+	}); err != nil {
+		t.Fatalf("ReorderAttributeGroups: %v", err)
+	}
+	if got := groupOf(t, db, ct.ID, "b").Order; got != 0 {
+		t.Fatalf("b order = %d, want 0", got)
+	}
+	if got := groupOf(t, db, ct.ID, "a").Order; got != 1 {
+		t.Fatalf("a order = %d, want 1", got)
+	}
+
+	// A foreign group aborts the whole transaction and leaves the order intact.
+	if err := repo.ReorderAttributeGroups(ctx, citypebiz.AttributeGroupReorderSpec{
+		TypeID: ct.ID, GroupIDs: []model.ID{one.ID, foreign.ID},
+	}); !errors.Is(err, citypebiz.ErrGroupNotInType) {
+		t.Fatalf("foreign reorder error = %v, want ErrGroupNotInType", err)
+	}
+	if got := groupOf(t, db, ct.ID, "b").Order; got != 0 {
+		t.Fatalf("b order after failed reorder = %d, want 0", got)
+	}
+}

@@ -357,3 +357,39 @@ func TestStatusServiceKeepsSuppressedStateOnRejectedRequest(t *testing.T) {
 		t.Fatalf("status = %+v", got[1])
 	}
 }
+
+func TestConfigServiceUpgradesPersistedHostEvidenceMappings(t *testing.T) {
+	store := &memConfigStore{}
+	svc := NewConfigService(store)
+	ctx := context.Background()
+	legacy := []infrasyncspec.SourceMapping{{
+		SourceType: infrasyncspec.SourceDevice, Enabled: true, TargetModel: "host",
+		Fields: []infrasyncspec.FieldMapping{{Source: "name", Target: "name"}, {Source: "os", Target: "os"}},
+	}}
+	raw, err := json.Marshal(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.values = map[string]string{
+		settingmodel.CategoryInfraSync + "|" + settingmodel.KeyInfraSyncSources: string(raw),
+	}
+	cfg, err := svc.Get(ctx)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if len(cfg.Sources) != 1 {
+		t.Fatalf("sources = %+v", cfg.Sources)
+	}
+	got := map[string]string{}
+	for _, f := range cfg.Sources[0].Fields {
+		got[f.Source] = f.Target
+	}
+	for _, field := range []string{"host_kind", "kind_evidence_source", "kind_observed_at", "kind_confidence"} {
+		if got[field] != field {
+			t.Fatalf("missing upgraded mapping %q: %#v", field, got)
+		}
+	}
+	if got["name"] != "name" || got["os"] != "os" {
+		t.Fatalf("existing mappings changed: %#v", got)
+	}
+}

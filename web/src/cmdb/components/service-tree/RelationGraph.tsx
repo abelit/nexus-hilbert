@@ -21,11 +21,14 @@ import { useI18n } from '@/i18n/locale';
 import { cn } from '@/lib/cn';
 import { useThemeMode } from '@/store/mode';
 
-import { layerColorVar, type LayerKey } from '../../lib/ci-layers';
+import { layerColorVar, layerLabel, type LayerKey } from '../../lib/ci-layers';
 import {
   MODEL_NODE_HEIGHT,
   MODEL_NODE_WIDTH,
   layeredModelGraphKeys,
+  layeredModelGraphLanes,
+  layeredModelGraphRoutes,
+  nodeNeighbourhood,
   type LayoutMode,
   type ModelGraph,
   type Position as ModelPosition,
@@ -96,8 +99,29 @@ type ModelNodeData = {
   editMode: boolean;
   selected: boolean;
   inDefinition: boolean;
+  focused: boolean;
   dimmed: boolean;
 };
+
+type LaneNodeData = {
+  label: string;
+};
+
+type GraphNodeData = ModelNodeData | LaneNodeData;
+type GraphNode = Node<GraphNodeData>;
+
+function LayerLane({ data }: NodeProps<Node<LaneNodeData>>) {
+  return (
+    <div
+      className="h-full w-full rounded-xl border border-border/60 bg-card/45"
+      aria-hidden="true"
+    >
+      <span className="block px-3 pt-2 font-mono text-[11px] font-medium tracking-[0.04em] text-text-muted">
+        {data.label}
+      </span>
+    </div>
+  );
+}
 
 const ToggleContext = createContext<(id: number) => void>(() => {});
 
@@ -114,14 +138,18 @@ function ModelNode({ id, data }: NodeProps<Node<ModelNodeData>>) {
         width: NODE_WIDTH,
         height: NODE_HEIGHT,
         borderColor: accent ? '#6366f1' : color,
-        boxShadow: accent ? '0 0 0 2px rgb(99 102 241 / 0.25)' : undefined,
+        boxShadow: data.focused
+          ? '0 0 0 3px rgb(99 102 241 / 0.32)'
+          : accent
+            ? '0 0 0 2px rgb(99 102 241 / 0.25)'
+            : undefined,
         opacity: data.dimmed ? 0.32 : 1,
       }}
       className={cn(
         'flex items-center gap-1.5 rounded-lg border-2 bg-card px-2.5 text-text shadow-sm transition-[opacity,border-color] duration-150',
         data.editMode ? 'cursor-default' : 'cursor-pointer',
       )}
-      title={data.editMode ? undefined : tr('查看模型详情', 'View model details')}
+      title={data.editMode ? undefined : tr('查看模型详情并高亮上下游', 'View model details and highlight upstream/downstream')}
     >
       <Handle id="target-left" type="target" position={Position.Left} style={HIDDEN_HANDLE_STYLE} />
       <Handle id="target-top" type="target" position={Position.Top} style={HIDDEN_HANDLE_STYLE} />
@@ -154,7 +182,7 @@ function ModelNode({ id, data }: NodeProps<Node<ModelNodeData>>) {
   );
 }
 
-const nodeTypes = { model: ModelNode };
+const nodeTypes = { model: ModelNode, lane: LayerLane };
 const edgeTypes = { relation: RelationGraphEdge };
 
 export function RelationGraph({
@@ -165,6 +193,7 @@ export function RelationGraph({
   selectedNodes,
   highlightedNodes,
   highlightedPairs,
+  activeNodeID,
   focusIDs,
   focusKey,
   resetKey,
@@ -179,6 +208,8 @@ export function RelationGraph({
   selectedNodes: ReadonlySet<number>;
   highlightedNodes: ReadonlySet<number>;
   highlightedPairs: ReadonlySet<string>;
+  /** Node whose detail preview is open; highlights its full upstream/downstream slice. */
+  activeNodeID?: number | null;
   /** The nodes to frame when the definition or layout changes. */
   focusIDs: number[];
   /** Changes only on a definition/layout change, not on every tick. */
@@ -191,9 +222,10 @@ export function RelationGraph({
   /** Dismiss the preview when the canvas background is clicked. */
   onCloseNode(): void;
 }) {
+  const { tr } = useI18n();
   const { resolved } = useThemeMode();
   const isLight = resolved === 'light';
-  const flowRef = useRef<ReactFlowInstance<Node<ModelNodeData>, Edge> | null>(null);
+  const flowRef = useRef<ReactFlowInstance<GraphNode, Edge> | null>(null);
   const [ready, setReady] = useState(false);
   const [dragged, setDragged] = useState<Record<number, ModelPosition>>({});
   const lastReset = useRef(resetKey);
@@ -203,6 +235,17 @@ export function RelationGraph({
     () => (layoutMode === 'layered' ? layeredModelGraphKeys(graph) : []),
     [graph, layoutMode],
   );
+  const lanes = useMemo(
+    () => (layoutMode === 'layered' ? layeredModelGraphLanes(graph, positions) : []),
+    [graph, layoutMode, positions],
+  );
+  const focused = useMemo(() => {
+    if (editMode || activeNodeID == null) return null;
+    if (!graph.nodes.some((node) => node.id === activeNodeID)) return null;
+    return nodeNeighbourhood(graph, activeNodeID);
+  }, [activeNodeID, editMode, graph]);
+  const highlightNodes = focused ? focused.nodes : highlightedNodes;
+  const highlightPairs = focused ? focused.pairs : highlightedPairs;
 
   // A new layout is authoritative; manual drags belong to the old one.
   useEffect(() => {
@@ -216,50 +259,78 @@ export function RelationGraph({
     setDragged({});
   }, [resetKey]);
 
-  const nodes = useMemo<Node<ModelNodeData>[]>(
-    () =>
-      graph.nodes.map((node) => {
-        const inDefinition = highlightedNodes.has(node.id);
-        return {
-          id: String(node.id),
-          type: 'model',
-          position: dragged[node.id] ?? positions.get(node.id) ?? { x: 0, y: 0 },
-          data: {
-            label: node.label,
-            icon: node.icon,
-            layer: node.layer,
-            layered: layoutMode === 'layered',
-            level: node.level,
-            editMode,
-            selected: selectedNodes.has(node.id),
-            inDefinition,
-            dimmed: !editMode && highlightedNodes.size > 0 && !inDefinition,
-          },
-        };
-      }),
-    [dragged, editMode, graph.nodes, highlightedNodes, layoutMode, positions, selectedNodes],
-  );
+  const nodes = useMemo<GraphNode[]>(() => {
+    const laneNodes: Node<LaneNodeData>[] = lanes.map((lane) => {
+      const label = lane.layerKeys.length > 1
+        ? lane.layerKeys.join(' / ') === 'G/O'
+          ? `${lane.layerKeys.join(' / ')} ${tr('治理与观测', 'Governance & observability')}`
+          : lane.layerKeys.map((layer) => `${layer} ${layerLabel(layer, tr)}`).join(' / ')
+        : `${lane.layerKeys[0]} ${layerLabel(lane.layerKeys[0], tr)}`;
+      return {
+        id: `lane:${lane.key}`,
+        type: 'lane',
+        position: { x: lane.x, y: lane.y },
+        data: { label },
+        draggable: false,
+        selectable: false,
+        connectable: false,
+        focusable: false,
+        zIndex: -1,
+        width: lane.width,
+        height: lane.height,
+        style: { width: lane.width, height: lane.height, pointerEvents: 'none' },
+      };
+    });
+    const modelNodes = graph.nodes.map((node) => {
+      const inDefinition = highlightNodes.has(node.id);
+      return {
+        id: String(node.id),
+        type: 'model',
+        position: dragged[node.id] ?? positions.get(node.id) ?? { x: 0, y: 0 },
+        data: {
+          label: node.label,
+          icon: node.icon,
+          layer: node.layer,
+          layered: layoutMode === 'layered',
+          level: node.level,
+          editMode,
+          selected: selectedNodes.has(node.id),
+          inDefinition,
+          focused: focused != null && activeNodeID === node.id,
+          dimmed: !editMode && highlightNodes.size > 0 && !inDefinition,
+        },
+      } satisfies Node<ModelNodeData>;
+    });
+    return [...laneNodes, ...modelNodes];
+  }, [activeNodeID, dragged, editMode, focused, graph.nodes, highlightNodes, lanes, layoutMode, positions, selectedNodes, tr]);
 
   const edges = useMemo<Edge[]>(() => {
-    const hasHighlight = highlightedPairs.size > 0;
+    const hasHighlight = highlightNodes.size > 0 || highlightPairs.size > 0;
     // A dense estate is unreadable when every relation carries a label. Keep
     // labels for small graphs and for the chain that is currently highlighted.
     const showLabels = graph.links.length <= 28;
     const pathType = edgeTypeForLayout(layoutMode);
     const positionOf = (id: number) => dragged[id] ?? positions.get(id) ?? { x: 0, y: 0 };
+    const effectivePositions = new Map<number, ModelPosition>();
+    for (const node of graph.nodes) effectivePositions.set(node.id, positionOf(node.id));
+    const layeredRoutes = layoutMode === 'layered'
+      ? layeredModelGraphRoutes(graph, effectivePositions)
+      : null;
     return graph.links.map((link) => {
       const key = `${link.from}:${link.to}`;
-      const active = highlightedPairs.has(key);
+      const active = highlightPairs.has(key);
       // In edit mode every edge stays readable; in view mode a selected
       // definition recedes the rest of the estate.
       const dimmed = !editMode && hasHighlight && !active;
-      const handles = handlePair(positionOf(link.from), positionOf(link.to));
-      const edgeColor = active ? '#6366f1' : '#94a3b8';
-      // The chip is text on the canvas, so it uses the theme's readable neutral
-      // instead of the line's lighter grey; the two still read as one relation.
-      const labelColor = active ? '#6366f1' : isLight ? '#475569' : '#cbd5e1';
+      const route = layeredRoutes?.get(link.id);
+      const handles = route
+        ? { sourceHandle: route.sourceHandle, targetHandle: route.targetHandle }
+        : handlePair(positionOf(link.from), positionOf(link.to));
+      // Edge and chip use the relation type's configured colour. The active
+      // definition is still distinguishable by width and its always-on label.
+      const edgeColor = link.color || '#94a3b8';
       return {
-        id: key,
+        id: link.id,
         source: String(link.from),
         target: String(link.to),
         sourceHandle: handles.sourceHandle,
@@ -269,25 +340,27 @@ export function RelationGraph({
         data: {
           name: link.label,
           cardinality: cardinalityLabel(link.constraint ?? '') ?? undefined,
-          color: labelColor,
+          color: edgeColor,
           showLabel: !dimmed && (active || showLabels),
           pathType,
+          ...(route ? { points: route.points, labelPoint: route.label } : {}),
         },
         markerEnd: { type: MarkerType.ArrowClosed, color: edgeColor },
         style: {
           stroke: edgeColor,
-          strokeWidth: active ? 2.4 : 1.2,
+          strokeWidth: active ? 2.4 : 1.5,
           opacity: dimmed ? 0.16 : 1,
         },
       };
     });
-  }, [dragged, editMode, graph.links, highlightedPairs, isLight, layoutMode, positions]);
+  }, [dragged, editMode, graph, highlightNodes, highlightPairs, layoutMode, positions]);
 
   const onNodesChange = useCallback((changes: NodeChange[]) => {
     setDragged((current) => {
       let next = current;
       for (const change of changes) {
         if (change.type !== 'position' || !change.position) continue;
+        if (String(change.id).startsWith('lane:')) continue;
         if (next === current) next = { ...current };
         next[Number(change.id)] = change.position;
       }
@@ -338,13 +411,14 @@ export function RelationGraph({
             className="pointer-events-none absolute left-3 top-3 z-20 max-w-[calc(100%-1.5rem)]"
           />
         )}
-        <ReactFlow
+        <ReactFlow<GraphNode>
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           onNodesChange={onNodesChange}
           onNodeClick={(_, node) => {
+            if (node.type === 'lane') return;
             if (editMode) onToggleNode(Number(node.id));
             else onOpenNode(Number(node.id));
           }}
@@ -371,9 +445,11 @@ export function RelationGraph({
             <MiniMap
               style={{ width: 132, height: 88 }}
               maskColor={isLight ? 'rgba(15, 23, 42, 0.10)' : 'rgba(0, 0, 0, 0.45)'}
-              nodeColor={(node) =>
-                LEVEL_COLORS[(node.data as ModelNodeData).level % LEVEL_COLORS.length] ?? '#a1a1aa'
-              }
+              nodeColor={(node) => {
+                if (node.type === 'lane') return 'transparent';
+                const level = (node.data as ModelNodeData).level ?? 0;
+                return LEVEL_COLORS[level % LEVEL_COLORS.length] ?? '#a1a1aa';
+              }}
               nodeStrokeColor="rgba(0,0,0,0.35)"
               nodeStrokeWidth={1}
               nodeBorderRadius={3}

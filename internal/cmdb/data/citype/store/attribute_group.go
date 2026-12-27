@@ -399,3 +399,32 @@ func moveWithinGroup(tx *gorm.DB, groupID, attrID model.ID, order model.SmallInt
 	}
 	return setItemOrder(tx, item.ID, order)
 }
+
+// ReorderAttributeGroups writes the complete section order in one transaction.
+func (r *Repo) ReorderAttributeGroups(ctx context.Context, in citypebiz.AttributeGroupReorderSpec) error {
+	if len(in.GroupIDs) == 0 {
+		return fmt.Errorf("%w: no attribute groups supplied", errs.ErrInvalid)
+	}
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		for index, groupID := range in.GroupIDs {
+			res := tx.Model(&citypemodel.CITypeAttributeGroup{}).
+				Where("id = ? AND type_id = ?", groupID, in.TypeID).
+				Update("order", model.SmallInt(index))
+			if res.Error != nil {
+				return fmt.Errorf("cmdb attribute group: reorder %d: %w", groupID, res.Error)
+			}
+			if res.RowsAffected == 0 {
+				var group citypemodel.CITypeAttributeGroup
+				err := tx.First(&group, groupID).Error
+				if errors.Is(err, gorm.ErrRecordNotFound) {
+					return citypebiz.ErrGroupNotFound
+				}
+				if err != nil {
+					return fmt.Errorf("cmdb attribute group: load %d during reorder: %w", groupID, err)
+				}
+				return citypebiz.ErrGroupNotInType
+			}
+		}
+		return nil
+	})
+}

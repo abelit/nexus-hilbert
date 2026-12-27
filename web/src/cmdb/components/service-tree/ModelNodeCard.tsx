@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
-import { Boxes, Database, Loader2, RefreshCw, Type, X } from 'lucide-react';
+import { Boxes, ChevronRight, Database, Loader2, RefreshCw, Type, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/ui';
 import { useI18n } from '@/i18n/locale';
 
-import { listTypeAttributes, type CIType, type TypeAttribute } from '../../api/citype';
+import { listTypeAttributes, type CIType, type ModelRelation, type TypeAttribute } from '../../api/citype';
 import { describeError } from '../../api/http';
 import { ModelDocumentation } from '../ModelDocumentation';
 import { ATTRIBUTE_TYPE_META, attributeDisplayType } from '../../lib/attribute-type';
+import { normalizeLayer } from '../../lib/ci-layers';
+import { cardinalityLabel, relationEdgeLabel } from '../../lib/relation';
 import { CMDBIcon } from '../CMDBIcon';
+import { LayerChip } from '../LayerChip';
 
 // The peek card a model node opens on the relation canvas.
 //
@@ -18,11 +21,122 @@ import { CMDBIcon } from '../CMDBIcon';
 // places an operator goes next: the model's instances, or its configuration.
 // This is a preview, not a second editor.
 
+type ModelRelationEntry = {
+  key: string;
+  other: CIType;
+  relationType: ModelRelation['parent']['relation_type'];
+  constraint: string;
+};
+
+const RELATION_FALLBACK_COLOR = '#94a3b8';
+
+function relationEntriestFor(
+  model: CIType,
+  relations: ModelRelation[],
+  direction: 'outgoing' | 'incoming',
+): ModelRelationEntry[] {
+  const seen = new Set<string>();
+  const out: ModelRelationEntry[] = [];
+  for (const relation of relations) {
+    const matches = direction === 'outgoing'
+      ? relation.parent.type.id === model.id
+      : relation.child.type.id === model.id;
+    if (!matches) continue;
+    const other = direction === 'outgoing' ? relation.child.type : relation.parent.type;
+    const relationType = relation.parent.relation_type;
+    const key = `${direction}:${other.id}:${relationType?.id ?? 0}:${relation.parent.constraint}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ key, other, relationType, constraint: relation.parent.constraint });
+  }
+  return out.sort((left, right) =>
+    (left.other.alias || left.other.name).localeCompare(right.other.alias || right.other.name) ||
+    (left.relationType?.name ?? '').localeCompare(right.relationType?.name ?? ''));
+}
+
+function RelationGroup({
+  title,
+  count,
+  entries,
+  direction,
+  onSelectNode,
+}: {
+  title: string;
+  count: number;
+  entries: ModelRelationEntry[];
+  direction: 'outgoing' | 'incoming';
+  onSelectNode?(id: number): void;
+}) {
+  const { tr } = useI18n();
+  return (
+    <section aria-label={title}>
+      <h4 className="mb-1 flex items-center gap-1.5 text-[10px] font-medium text-text-faint">
+        {title}
+        <span className="rounded-full bg-bg px-1.5 py-0.5 text-[10px] leading-none text-text-muted">{count}</span>
+      </h4>
+      <ul className="space-y-1">
+        {entries.map((entry) => {
+          const label = entry.other.alias || entry.other.name;
+          const color = entry.relationType?.color?.trim() || RELATION_FALLBACK_COLOR;
+          const cardinality = cardinalityLabel(entry.constraint);
+          const relationName = entry.relationType?.name || tr('关系', 'Relation');
+          return (
+            <li key={entry.key}>
+              <button
+                type="button"
+                disabled={!onSelectNode}
+                onClick={() => onSelectNode?.(entry.other.id)}
+                aria-label={tr(`查看关联模型 ${label}`, `View related model ${label}`)}
+                title={relationEdgeLabel(relationName, cardinality)}
+                className="group flex w-full items-start gap-2 rounded-lg border border-border/60 bg-card px-2 py-1.5 text-start transition-colors hover:border-indigo-500/40 hover:bg-indigo-500/5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-default"
+              >
+                <span
+                  className="mt-0.5 shrink-0 font-mono text-[11px] font-medium"
+                  style={{ color }}
+                  aria-hidden="true"
+                >
+                  {direction === 'outgoing' ? '→' : '←'}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-xs font-medium text-text">{label}</span>
+                    {onSelectNode && (
+                      <ChevronRight
+                        size={11}
+                        className="ms-auto shrink-0 text-text-faint opacity-0 transition-opacity group-hover:opacity-100"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </span>
+                  <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1.5 text-[10px] text-text-muted">
+                    <span
+                      className="rounded border px-1 py-px"
+                      style={{ borderColor: color, color }}
+                    >
+                      {relationName}
+                    </span>
+                    {cardinality && <span className="font-mono">{cardinality}</span>}
+                    <span className="truncate font-mono text-text-faint">{entry.other.name}</span>
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function ModelNodeCard({
   model,
+  relations = [],
+  onSelectNode,
   onClose,
 }: {
   model: CIType;
+  relations?: ModelRelation[];
+  onSelectNode?(id: number): void;
   onClose(): void;
 }) {
   const { tr } = useI18n();
@@ -31,6 +145,8 @@ export function ModelNodeCard({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
+  const outgoing = relationEntriestFor(model, relations, 'outgoing');
+  const incoming = relationEntriestFor(model, relations, 'incoming');
 
   useEffect(() => {
     let live = true;
@@ -58,9 +174,12 @@ export function ModelNodeCard({
       <div className="flex items-center gap-2 border-b border-border/60 bg-card/95 px-3 py-2.5">
         <CMDBIcon value={model.icon} size={18} label={model.alias || model.name} />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-xs font-semibold text-text" title={model.alias || model.name}>
-            {model.alias || model.name}
-          </h3>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <LayerChip layer={normalizeLayer(model.layer)} />
+            <h3 className="truncate text-xs font-semibold text-text" title={model.alias || model.name}>
+              {model.alias || model.name}
+            </h3>
+          </div>
           <p className="truncate text-[10px] text-text-faint" title={model.name}>
             {model.name}
             {model.unique_key ? ` · ${model.unique_key}` : ''}
@@ -84,6 +203,48 @@ export function ModelNodeCard({
           definition={model.definition}
           description={model.description}
         />
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/40 px-3 py-2 text-[11px]">
+          <span className="text-text-muted">
+            <span className="text-text-faint">{tr('唯一键', 'Unique key')}</span>{' '}
+            <span className="font-mono text-text">{model.unique_key || '—'}</span>
+          </span>
+          <span className="text-text-muted">
+            <span className="text-text-faint">{tr('关系', 'Relations')}</span>{' '}
+            <span className="text-text">
+              {tr(`出向 ${outgoing.length} · 入向 ${incoming.length}`, `Out ${outgoing.length} · In ${incoming.length}`)}
+            </span>
+          </span>
+        </div>
+
+        <div className="border-b border-border/40 px-3 py-2">
+          {outgoing.length === 0 && incoming.length === 0 ? (
+            <p className="py-1 text-center text-xs text-text-muted">
+              {tr('暂无上下游关系', 'No upstream or downstream relations')}
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {outgoing.length > 0 && (
+                <RelationGroup
+                  title={tr('出向关系', 'Outgoing relations')}
+                  count={outgoing.length}
+                  entries={outgoing}
+                  direction="outgoing"
+                  onSelectNode={onSelectNode}
+                />
+              )}
+              {incoming.length > 0 && (
+                <RelationGroup
+                  title={tr('入向关系', 'Incoming relations')}
+                  count={incoming.length}
+                  entries={incoming}
+                  direction="incoming"
+                  onSelectNode={onSelectNode}
+                />
+              )}
+            </div>
+          )}
+        </div>
 
         <div className="flex items-center gap-2 border-b border-border/40 px-3 py-1.5">
           <span className="text-[10px] font-medium text-text-faint">{tr('属性', 'Attributes')}</span>

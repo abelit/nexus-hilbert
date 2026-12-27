@@ -738,6 +738,7 @@ export default function ServiceTreePage() {
                     selectedNodes={selectedModels}
                     highlightedNodes={highlightedNodes}
                     highlightedPairs={highlightedPairs}
+                    activeNodeID={previewNodeID}
                     focusIDs={focusIDs}
                     focusKey={focusKey}
                     onToggleNode={toggleModel}
@@ -748,6 +749,8 @@ export default function ServiceTreePage() {
                     <ModelNodeCard
                       key={previewModel.id}
                       model={previewModel}
+                      relations={relations}
+                      onSelectNode={setPreviewNodeID}
                       onClose={() => setPreviewNodeID(null)}
                     />
                   )}

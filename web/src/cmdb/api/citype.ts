@@ -286,7 +286,12 @@ export function unbindAttributes(
 
 export function transferAttribute(
   ref: string | number,
-  input: { attr_id: number; from_group_id: number; to_group_id: number; order?: number },
+  input: {
+    attr_id: number;
+    from_group_id: number | null;
+    to_group_id: number | null;
+    order?: number;
+  },
 ): Promise<unknown> {
   return cmdbPost(`/ci-types/${encodeURIComponent(String(ref))}/attributes/transfer`, input);
 }
@@ -334,6 +339,15 @@ export function swapAttributeGroups(
   input: { from_group_id: number; to_group_id: number },
 ): Promise<unknown> {
   return cmdbPost(`/ci-types/${encodeURIComponent(String(ref))}/attribute-groups/transfer`, input);
+}
+
+export function reorderAttributeGroups(
+  ref: string | number,
+  groupIDs: number[],
+): Promise<void> {
+  return cmdbPut(`/ci-types/${encodeURIComponent(String(ref))}/attribute-groups/order`, {
+    group_ids: groupIDs,
+  });
 }
 
 // --- the model relation graph (`c_ci_type_relations`) ---

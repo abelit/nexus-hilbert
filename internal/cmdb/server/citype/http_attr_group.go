@@ -19,6 +19,7 @@ import (
 //	PUT    /v1/cmdb/ci-types/{ref}/attribute-groups/{id}       (admin)
 //	DELETE /v1/cmdb/ci-types/{ref}/attribute-groups/{id}       (admin)
 //	POST   /v1/cmdb/ci-types/{ref}/attribute-groups/transfer   (admin)
+//	PUT    /v1/cmdb/ci-types/{ref}/attribute-groups/order      (admin)
 //
 // Every write here is admin-gated. In cantor two of these were effectively
 // ungated: its PUT and DELETE carried a permission decorator naming `type_id`,
@@ -32,6 +33,7 @@ func (h *Handler) registerAttributeGroupRoutes(r chi.Router) {
 	r.With(h.requireAdmin).Put("/v1/cmdb/ci-types/{ref}/attribute-groups/{id}", h.updateAttributeGroup)
 	r.With(h.requireAdmin).Delete("/v1/cmdb/ci-types/{ref}/attribute-groups/{id}", h.deleteAttributeGroup)
 	r.With(h.requireAdmin).Post("/v1/cmdb/ci-types/{ref}/attribute-groups/transfer", h.swapAttributeGroups)
+	r.With(h.requireAdmin).Put("/v1/cmdb/ci-types/{ref}/attribute-groups/order", h.reorderAttributeGroups)
 }
 
 func (h *Handler) listAttributeGroups(w http.ResponseWriter, r *http.Request) {
@@ -148,6 +150,23 @@ func (h *Handler) swapAttributeGroups(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.uc.SwapAttributeGroups(r.Context(), chi.URLParam(r, "ref"),
 		req.FromGroupID, req.ToGroupID); err != nil {
+		writeErr(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+type reorderGroupsRequest struct {
+	GroupIDs []model.ID `json:"group_ids"`
+}
+
+func (h *Handler) reorderAttributeGroups(w http.ResponseWriter, r *http.Request) {
+	var req reorderGroupsRequest
+	if err := decodeBody(r, &req); err != nil {
+		writeErr(w, errs.ErrInvalid)
+		return
+	}
+	if err := h.uc.ReorderAttributeGroups(r.Context(), chi.URLParam(r, "ref"), req.GroupIDs); err != nil {
 		writeErr(w, err)
 		return
 	}

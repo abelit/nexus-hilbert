@@ -46,15 +46,16 @@ type attrRepo struct {
 	searchOptions []citypemodel.PreferenceSearchOption
 
 	// Recorded writes, asserted on by the tests.
-	createdAttr *AttributeCreateSpec
-	updateAttr  *AttributeUpdateSpec
-	deletedAttr *AttributeDeleteSpec
-	addedBind   *BindingsAddSpec
-	updatedBind *BindingsUpdateSpec
-	deletedBind *BindingsDeleteSpec
-	savedGroup  *AttributeGroupSaveSpec
-	movedAttr   *AttributeMoveSpec
-	swappedGrp  *AttributeGroupSwapSpec
+	createdAttr   *AttributeCreateSpec
+	updateAttr    *AttributeUpdateSpec
+	deletedAttr   *AttributeDeleteSpec
+	addedBind     *BindingsAddSpec
+	updatedBind   *BindingsUpdateSpec
+	deletedBind   *BindingsDeleteSpec
+	savedGroup    *AttributeGroupSaveSpec
+	movedAttr     *AttributeMoveSpec
+	swappedGrp    *AttributeGroupSwapSpec
+	reorderedGrps *AttributeGroupReorderSpec
 
 	// Recorded rule writes.
 	createdConstraint *UniqueConstraintCreateSpec
@@ -389,6 +390,11 @@ func (a *attrRepo) SwapAttributeGroups(_ context.Context, in AttributeGroupSwapS
 	return nil
 }
 
+func (a *attrRepo) ReorderAttributeGroups(_ context.Context, in AttributeGroupReorderSpec) error {
+	a.reorderedGrps = &in
+	return nil
+}
+
 // notImplemented is what the model-configuration double reports for the
 // attribute-management half it does not carry. Tests that exercise attributes
 // use attrRepo, which embeds this double and overrides every one of these.
@@ -467,6 +473,9 @@ func (noAttrRepo) SaveAttributeGroup(context.Context, AttributeGroupSaveSpec) (*
 func (noAttrRepo) DeleteAttributeGroup(context.Context, model.ID) error   { return notImplemented() }
 func (noAttrRepo) MoveAttribute(context.Context, AttributeMoveSpec) error { return notImplemented() }
 func (noAttrRepo) SwapAttributeGroups(context.Context, AttributeGroupSwapSpec) error {
+	return notImplemented()
+}
+func (noAttrRepo) ReorderAttributeGroups(context.Context, AttributeGroupReorderSpec) error {
 	return notImplemented()
 }
 

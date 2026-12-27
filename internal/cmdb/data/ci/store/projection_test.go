@@ -1404,3 +1404,81 @@ func TestProjectionReconcilesK8sNodeClusterRelation(t *testing.T) {
 		t.Fatalf("relation rows = %d, want 1 after repeated sync", n)
 	}
 }
+
+func TestProjectionReconcilesK8sNodeHostRelation(t *testing.T) {
+	f := newProjectionFixture(t)
+	if err := f.db.AutoMigrate(&citypemodel.CITypeRelation{}, &citypemodel.RelationType{}); err != nil {
+		t.Fatalf("migrate model relations: %v", err)
+	}
+	ctx := context.Background()
+	observed := time.Date(2026, 12, 27, 4, 0, 0, 0, time.UTC)
+
+	hostAttrUnique := model.ID(401)
+	nodeAttrUnique := model.ID(311)
+	hostType := citypemodel.CIType{Name: "host", Alias: "主机", UniqueID: hostAttrUnique, Enabled: true}
+	if err := f.db.Create(&hostType).Error; err != nil {
+		t.Fatalf("create host type: %v", err)
+	}
+	nodeType := citypemodel.CIType{Name: "k8s_node", Alias: "K8s 节点", UniqueID: nodeAttrUnique, Enabled: true}
+	if err := f.db.Create(&nodeType).Error; err != nil {
+		t.Fatalf("create node type: %v", err)
+	}
+	relationType := citypemodel.RelationType{Name: "RUNS_ON", Color: "#f59e0b"}
+	if err := f.db.Create(&relationType).Error; err != nil {
+		t.Fatalf("create relation type: %v", err)
+	}
+	m2m := string(model.ConstraintMany2Many)
+	if err := f.db.Create(&citypemodel.CITypeRelation{
+		ParentID: nodeType.ID, ChildID: hostType.ID,
+		RelationTypeID: relationType.ID, Constraint: &m2m,
+	}).Error; err != nil {
+		t.Fatalf("create model relation: %v", err)
+	}
+	hostCI := cimodel.CI{TypeID: hostType.ID, TenantID: "default", PropsJSON: "{}"}
+	if err := f.db.Create(&hostCI).Error; err != nil {
+		t.Fatalf("create host CI: %v", err)
+	}
+	hostIdentity := projectionmodel.ExternalIdentity{
+		TenantID: "default", SourceSystem: "manager", SourceEntityType: "device",
+		SourceID: "host-source-id", CIID: hostCI.ID,
+		CanonicalKey: "manager:host:host-source-id", IdentityState: projectionmodel.IdentityStateActive,
+		ObservedAt: &observed,
+	}
+	if err := f.db.Create(&hostIdentity).Error; err != nil {
+		t.Fatalf("create host identity: %v", err)
+	}
+
+	nodeSpecs := map[model.ID]cibiz.AttributeSpec{
+		nodeAttrUnique: {
+			ID: nodeAttrUnique, Name: "external_id", ValueType: valuemodel.TypeText,
+			IsIndex: true, IsUnique: true, IsRequired: true, Ownership: citypemodel.OwnershipSourceOwned,
+		},
+	}
+	f.createBatch(t, "batch-node-host", "rev-node-host")
+	in := cibiz.ProjectedItemWrite{
+		BatchID: "batch-node-host", ItemKey: "k8s_node:c1/n1",
+		SourceSystem: "manager", SourceEntityType: "k8s_node",
+		SourceID: "c1/n1", TypeName: "k8s_node",
+		TypeID: nodeType.ID, UniqueAttrID: nodeAttrUnique,
+		CanonicalKey: "manager:k8s_node:c1/n1",
+		Specs:        nodeSpecs,
+		Values:       map[model.ID]any{},
+		References:   map[string]string{"host": "host-source-id"},
+		ObservedAt:   observed,
+		Audit:        cibiz.AuditInfo{Actor: 7},
+	}
+	res, err := f.repo.ApplyProjectedItem(ctx, in)
+	if err != nil {
+		t.Fatalf("ApplyProjectedItem(node): %v", err)
+	}
+	if res.CIID == nil || res.Status != string(cibiz.ProjectionStatusApplied) {
+		t.Fatalf("node projection = %+v", res)
+	}
+	var relations []cimodel.Relation
+	if err := f.db.Where("first_ci_id = ? AND second_ci_id = ? AND delete_marker = 0", *res.CIID, hostCI.ID).Find(&relations).Error; err != nil {
+		t.Fatalf("load relation: %v", err)
+	}
+	if len(relations) != 1 || relations[0].RelationTypeID != relationType.ID {
+		t.Fatalf("relations = %+v, want one RUNS_ON node→host edge", relations)
+	}
+}

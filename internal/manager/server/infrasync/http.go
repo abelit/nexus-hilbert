@@ -146,12 +146,13 @@ type snapshotResponse struct {
 }
 
 type snapshotItemResponse struct {
-	SourceID   string         `json:"source_id"`
-	Revision   string         `json:"revision"`
-	ObservedAt string         `json:"observed_at"`
-	Deleted    bool           `json:"deleted"`
-	DeletedAt  string         `json:"deleted_at,omitempty"`
-	Values     map[string]any `json:"values"`
+	SourceID   string            `json:"source_id"`
+	Revision   string            `json:"revision"`
+	ObservedAt string            `json:"observed_at"`
+	Deleted    bool              `json:"deleted"`
+	DeletedAt  string            `json:"deleted_at,omitempty"`
+	Values     map[string]any    `json:"values"`
+	References map[string]string `json:"references,omitempty"`
 }
 
 func toResponse(page *infrasyncbiz.SnapshotPage) snapshotResponse {
@@ -167,6 +168,7 @@ func toResponse(page *infrasyncbiz.SnapshotPage) snapshotResponse {
 			ObservedAt: formatTime(item.ObservedAt),
 			Deleted:    item.Deleted,
 			Values:     values,
+			References: item.References,
 		}
 		if item.Deleted && item.DeletedAt != nil {
 			dto.DeletedAt = formatTime(*item.DeletedAt)

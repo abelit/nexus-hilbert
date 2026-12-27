@@ -73,11 +73,12 @@ type ProjectionBatchRequest struct {
 
 // ProjectionItemRequest is one entity in a projection batch.
 type ProjectionItemRequest struct {
-	ItemKey    string         `json:"item_key"`
-	EntityType string         `json:"entity_type"`
-	SourceID   string         `json:"source_id"`
-	ModelRef   string         `json:"model"`
-	Values     map[string]any `json:"values"`
+	ItemKey    string            `json:"item_key"`
+	EntityType string            `json:"entity_type"`
+	SourceID   string            `json:"source_id"`
+	ModelRef   string            `json:"model"`
+	Values     map[string]any    `json:"values"`
+	References map[string]string `json:"references,omitempty"`
 }
 
 // ProjectionItemResult is the ledger outcome for one projection item.
@@ -144,6 +145,7 @@ type ProjectedItemWrite struct {
 	CanonicalKey     string
 	Specs            map[model.ID]AttributeSpec
 	Values           map[model.ID]any
+	References       map[string]string
 	ObservedAt       time.Time
 	Audit            AuditInfo
 	DryRun           bool

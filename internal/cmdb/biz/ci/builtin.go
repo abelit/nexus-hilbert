@@ -364,6 +364,10 @@ func DCIMParentOf(name BuiltinModel) (BuiltinModel, bool) {
 type BuiltinAttributeSpec struct {
 	Name string
 
+	// Alias is the display label when the dictionary entry is created. Empty
+	// falls back to Name so existing specs keep their historical label.
+	Alias string
+
 	// ValueType is a value package code ("0" integer, "1" float, "2" text,
 	// "3" datetime, "7" boolean). It travels as the code rather than as the
 	// type because the model configuration module takes the code, and a
@@ -475,6 +479,18 @@ const (
 
 // DCIMBuiltinRelations is the fixed data-centre tree. The rack -> device edge is
 // deliberately absent: which models are devices is the deployment's decision.
+// CommonModelFieldAttributes returns the four standard fields every CMDB
+// model exposes: ID (uuid), code, name and alias. The dictionary entries are
+// shared; the model migration and new-model paths bind them to every model.
+func CommonModelFieldAttributes() []BuiltinAttributeSpec {
+	return []BuiltinAttributeSpec{
+		{Name: "uuid", Alias: "ID", ValueType: builtinTextType, IsIndex: true, IsUnique: true},
+		{Name: "code", Alias: "代码", ValueType: builtinTextType, IsIndex: true, IsUnique: true},
+		{Name: "name", Alias: "名称", ValueType: builtinTextType, IsIndex: true},
+		{Name: "alias", Alias: "别名", ValueType: builtinTextType, IsIndex: true},
+	}
+}
+
 // BuiltinStandardModels are the newly introduced AIOps models that share the
 // standard uuid/name/alias fields. `uuid` follows the vserver ID field and is
 // the immutable UUID-style identifier; the model-specific contract key remains

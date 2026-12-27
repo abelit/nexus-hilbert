@@ -202,6 +202,13 @@ describe('the model relation canvas', () => {
     expect(within(card).getByText('模型描述')).toBeInTheDocument();
     expect(within(card).getByText('按主机名识别。')).toBeInTheDocument();
     expect(await within(card).findByText('主机名')).toBeInTheDocument();
+    expect(within(card).getByText('入向关系')).toBeInTheDocument();
+    expect(within(card).getByText('机柜')).toBeInTheDocument();
+    expect(within(card).getByText('包含')).toBeInTheDocument();
+    await user.click(within(card).getByRole('button', { name: '查看关联模型 机柜' }));
+    card = await screen.findByRole('complementary', { name: '模型详情' });
+    expect(within(card).getByText('出向关系')).toBeInTheDocument();
+    expect(within(card).getByText('主机')).toBeInTheDocument();
     await user.click(within(card).getByRole('button', { name: /资源数据/ }));
     expect(await screen.findByTestId('resources-route')).toBeInTheDocument();
     first.unmount();

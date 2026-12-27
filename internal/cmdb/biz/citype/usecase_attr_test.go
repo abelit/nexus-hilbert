@@ -765,3 +765,38 @@ func TestAttributeSensitivityClassification(t *testing.T) {
 		t.Fatalf("attributeView sensitivity = %q", view.Sensitivity)
 	}
 }
+
+func TestReorderAttributeGroupsValidatesOwnSections(t *testing.T) {
+	host, parent := model.ID(10), model.ID(20)
+	repo := newAttrRepo()
+	repo.types = []citypemodel.CIType{
+		{Name: "host", Alias: "主机", Enabled: true, UniqueID: 1},
+		{Name: "parent", Alias: "父", Enabled: true, UniqueID: 1},
+	}
+	repo.types[0].ID = host
+	repo.types[1].ID = parent
+	repo.parents = map[model.ID][]model.ID{host: {parent}}
+	ownA := citypemodel.CITypeAttributeGroup{Name: "a", TypeID: host}
+	ownA.ID = 101
+	ownB := citypemodel.CITypeAttributeGroup{Name: "b", TypeID: host}
+	ownB.ID = 102
+	inherited := citypemodel.CITypeAttributeGroup{Name: "p", TypeID: parent}
+	inherited.ID = 201
+	repo.groups = []citypemodel.CITypeAttributeGroup{ownA, ownB, inherited}
+	uc := attrUsecase(repo)
+	ctx := context.Background()
+
+	if err := uc.ReorderAttributeGroups(ctx, "10", []model.ID{ownB.ID, ownA.ID}); err != nil {
+		t.Fatalf("ReorderAttributeGroups() error = %v", err)
+	}
+	if repo.reorderedGrps == nil || len(repo.reorderedGrps.GroupIDs) != 2 ||
+		repo.reorderedGrps.GroupIDs[0] != ownB.ID || repo.reorderedGrps.GroupIDs[1] != ownA.ID {
+		t.Fatalf("reordered groups = %+v, want [b, a]", repo.reorderedGrps)
+	}
+	if err := uc.ReorderAttributeGroups(ctx, "10", []model.ID{ownA.ID}); !errors.Is(err, errs.ErrInvalid) {
+		t.Fatalf("partial reorder error = %v, want ErrInvalid", err)
+	}
+	if err := uc.ReorderAttributeGroups(ctx, "10", []model.ID{ownA.ID, ownB.ID, inherited.ID}); !errors.Is(err, errs.ErrInvalid) {
+		t.Fatalf("inherited group reorder error = %v, want ErrInvalid", err)
+	}
+}

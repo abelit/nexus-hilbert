@@ -54,6 +54,13 @@ type Device struct {
 	Arch          string `gorm:"size:32;not null"`
 	KernelVersion string `gorm:"size:128;not null;column:kernel_version"`
 
+	// HostKind and its evidence columns hold the auditable host classification
+	// reported by the edge agent. Empty HostKind means no evidence yet.
+	HostKind           string     `gorm:"size:32;not null;default:'';column:host_kind;index:idx_devices_host_kind"`
+	KindEvidenceSource string     `gorm:"size:64;not null;default:'';column:kind_evidence_source"`
+	KindObservedAt     *time.Time `gorm:"column:kind_observed_at"`
+	KindConfidence     *float64   `gorm:"column:kind_confidence"`
+
 	// IPAddress is the primary IPv4 address reported by the edge agent
 	// on its most recent register_edge handshake. Empty string when the
 	// agent hasn't reported one yet (pre-IP-collection binary) or when

@@ -233,6 +233,7 @@ func (s *Scraper) HostInfo(ctx context.Context) (tunnel.HostInfo, error) {
 	}
 	// Clone-resistant hardware identity — see embedded.go.
 	hi.HardwareFingerprint = hardwareFingerprint()
+	hi.HostKind, hi.HostKindEvidence, hi.HostKindConfidence = detectHostKindEvidence()
 	// Primary IPv4 address. Best-effort: "" when no suitable address
 	// can be determined.
 	hi.IPAddress = primaryIPv4()

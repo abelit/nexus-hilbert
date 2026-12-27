@@ -376,6 +376,52 @@ func (u *Usecase) MoveAttribute(ctx context.Context, in AttributeMoveInput) erro
 	})
 }
 
+// ReorderAttributeGroups writes the complete ordering of a model's own
+// sections. Inherited sections belong to an ancestor and are not reordered
+// through a child model.
+func (u *Usecase) ReorderAttributeGroups(ctx context.Context, typeRef string, groupIDs []model.ID) error {
+	if u.repo == nil {
+		return errs.ErrNotWiredYet
+	}
+	view, err := u.GetByRef(ctx, typeRef)
+	if err != nil {
+		return err
+	}
+	if view == nil {
+		return errs.ErrNotFound
+	}
+	ids := dedupeAttrIDs(groupIDs)
+	if len(ids) == 0 {
+		return fmt.Errorf("%w: group_ids is required", errs.ErrInvalid)
+	}
+	ownGroups, err := u.repo.AttributeGroupsForTypes(ctx, []model.ID{view.Type.ID})
+	if err != nil {
+		return err
+	}
+	own := make(map[model.ID]bool, len(ownGroups))
+	for _, group := range ownGroups {
+		if group.TypeID == view.Type.ID {
+			own[group.ID] = true
+		}
+	}
+	if len(ids) != len(own) {
+		return fmt.Errorf("%w: group_ids must contain every own section exactly once", errs.ErrInvalid)
+	}
+	for _, id := range ids {
+		if !own[id] {
+			group, err := u.repo.AttributeGroupByID(ctx, id)
+			if err != nil {
+				return err
+			}
+			if group == nil {
+				return ErrGroupNotFound
+			}
+			return ErrGroupNotInType
+		}
+	}
+	return u.repo.ReorderAttributeGroups(ctx, AttributeGroupReorderSpec{TypeID: view.Type.ID, GroupIDs: ids})
+}
+
 // SwapAttributeGroups exchanges two sections' positions.
 func (u *Usecase) SwapAttributeGroups(ctx context.Context, typeRef string, fromID, toID model.ID) error {
 	if u.repo == nil {

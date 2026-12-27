@@ -109,7 +109,7 @@ func (r *Repo) updateHostFacts(ctx context.Context, id uint64, edgeID *uint64, f
 	if edgeID != nil {
 		q = q.Where("current_edge_id = ?", *edgeID)
 	}
-	res := q.Updates(map[string]any{
+	updates := map[string]any{
 		"hostname":         f.Hostname,
 		"os":               f.OS,
 		"os_version":       f.OSVersion,
@@ -119,7 +119,14 @@ func (r *Repo) updateHostFacts(ctx context.Context, id uint64, edgeID *uint64, f
 		"mem_total_bytes":  f.MemTotalBytes,
 		"disk_total_bytes": f.DiskTotalBytes,
 		"ip_address":       f.IPAddress,
-	})
+	}
+	if f.HostKind != "" {
+		updates["host_kind"] = f.HostKind
+		updates["kind_evidence_source"] = f.KindEvidenceSource
+		updates["kind_observed_at"] = f.KindObservedAt
+		updates["kind_confidence"] = f.KindConfidence
+	}
+	res := q.Updates(updates)
 	if res.Error != nil {
 		return res.Error
 	}

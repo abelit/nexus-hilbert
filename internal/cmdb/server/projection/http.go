@@ -176,11 +176,12 @@ type batchRequest struct {
 
 // itemRequest is one entity in a projection batch on the wire.
 type itemRequest struct {
-	ItemKey    string         `json:"item_key"`
-	EntityType string         `json:"entity_type"`
-	SourceID   string         `json:"source_id"`
-	Model      string         `json:"model"`
-	Values     map[string]any `json:"values"`
+	ItemKey    string            `json:"item_key"`
+	EntityType string            `json:"entity_type"`
+	SourceID   string            `json:"source_id"`
+	Model      string            `json:"model"`
+	Values     map[string]any    `json:"values"`
+	References map[string]string `json:"references,omitempty"`
 }
 
 func (h *Handler) applyBatch(w http.ResponseWriter, r *http.Request) {
@@ -216,6 +217,7 @@ func (h *Handler) applyBatch(w http.ResponseWriter, r *http.Request) {
 			SourceID:   item.SourceID,
 			ModelRef:   item.Model,
 			Values:     item.Values,
+			References: item.References,
 		})
 	}
 

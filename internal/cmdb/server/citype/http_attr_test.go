@@ -97,6 +97,9 @@ func (noAttrStub) MoveAttribute(context.Context, citypebiz.AttributeMoveSpec) er
 func (noAttrStub) SwapAttributeGroups(context.Context, citypebiz.AttributeGroupSwapSpec) error {
 	return stubNotImplemented()
 }
+func (noAttrStub) ReorderAttributeGroups(context.Context, citypebiz.AttributeGroupReorderSpec) error {
+	return stubNotImplemented()
+}
 
 func (noAttrStub) UniqueConstraintsForType(context.Context, model.ID) ([]citypemodel.CITypeUniqueConstraint, error) {
 	return nil, stubNotImplemented()
@@ -591,6 +594,9 @@ func (s *attrStub) MoveAttribute(context.Context, citypebiz.AttributeMoveSpec) e
 func (s *attrStub) SwapAttributeGroups(context.Context, citypebiz.AttributeGroupSwapSpec) error {
 	return nil
 }
+func (s *attrStub) ReorderAttributeGroups(context.Context, citypebiz.AttributeGroupReorderSpec) error {
+	return nil
+}
 
 var errBoom = errors.New("boom")
 
@@ -1070,4 +1076,23 @@ func (noAttrStub) SaveLevelView(context.Context, citypebiz.LevelViewSaveSpec) (*
 }
 func (noAttrStub) DeleteLevelView(context.Context, model.ID, model.ID) error {
 	return stubNotImplemented()
+}
+
+func TestReorderAttributeGroupsRequiresAdminAndWrites(t *testing.T) {
+	stub := newAttrStub().seedType(typeRow(10, "host"))
+	g1 := citypemodel.CITypeAttributeGroup{Name: "a", TypeID: 10}
+	g1.ID = 701
+	g2 := citypemodel.CITypeAttributeGroup{Name: "b", TypeID: 10}
+	g2.ID = 702
+	stub.groups = []citypemodel.CITypeAttributeGroup{g1, g2}
+
+	body := `{"group_ids":[702,701]}`
+	if rec := send(t, attrRouter(t, stub, "user", false, 7), http.MethodPut,
+		"/v1/cmdb/ci-types/10/attribute-groups/order", body); rec.Code != http.StatusForbidden {
+		t.Fatalf("non-admin status = %d, want 403", rec.Code)
+	}
+	if rec := send(t, attrRouter(t, stub, "admin", false, 7), http.MethodPut,
+		"/v1/cmdb/ci-types/10/attribute-groups/order", body); rec.Code != http.StatusNoContent {
+		t.Fatalf("admin status = %d, want 204 (body %s)", rec.Code, rec.Body.String())
+	}
 }

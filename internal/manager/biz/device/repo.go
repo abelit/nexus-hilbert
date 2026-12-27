@@ -5,6 +5,7 @@ package device
 
 import (
 	"context"
+	"time"
 
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/device"
 )
@@ -118,6 +119,11 @@ type HostFacts struct {
 	MemTotalBytes  uint64
 	DiskTotalBytes uint64
 	IPAddress      string
+
+	HostKind           string
+	KindEvidenceSource string
+	KindObservedAt     *time.Time
+	KindConfidence     *float64
 }
 
 // Usage is the live percentage gauges for one device.

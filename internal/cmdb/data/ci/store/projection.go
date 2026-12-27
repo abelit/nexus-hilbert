@@ -668,35 +668,52 @@ func reconcileProjectedRelationTx(tx *gorm.DB, in cibiz.ProjectedItemWrite, ciID
 		}
 		break
 	}
-	if clusterUID == "" {
-		return nil
+	if clusterUID != "" {
+		if err := reconcileProjectedRelationToSourceTx(tx, in, ciID, "k8s_cluster", "k8s_cluster", clusterUID, "cluster"); err != nil {
+			return err
+		}
 	}
-	clusterIdentity, err := findProjectionIdentityTx(tx, in.SourceSystem, "k8s_cluster", clusterUID)
+	if hostSourceID := strings.TrimSpace(in.References["host"]); hostSourceID != "" {
+		// Device snapshots project into the host model while keeping their
+		// source_entity_type as "device"; that is the identity row to resolve.
+		if err := reconcileProjectedRelationToSourceTx(tx, in, ciID, "device", "host", hostSourceID, "host"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// reconcileProjectedRelationToSourceTx ensures the model-defined relation from
+// this projected CI to the live CI identified by (targetModel, sourceID).
+// Missing identities/CI/model rules are skipped: relation evidence is applied
+// only when both endpoints exist, never guessed by address or hostname.
+func reconcileProjectedRelationToSourceTx(tx *gorm.DB, in cibiz.ProjectedItemWrite, ciID model.ID, targetEntityType, targetModel, sourceID, label string) error {
+	identity, err := findProjectionIdentityTx(tx, in.SourceSystem, targetEntityType, sourceID)
 	if err != nil {
-		return fmt.Errorf("reconcile k8s node cluster relation: %w", err)
+		return fmt.Errorf("reconcile k8s node %s relation: %w", label, err)
 	}
-	if clusterIdentity == nil {
+	if identity == nil {
 		return nil
 	}
-	var clusterCI cimodel.CI
-	err = tx.Where("id = ? AND delete_marker = 0", clusterIdentity.CIID).First(&clusterCI).Error
+	var targetCI cimodel.CI
+	err = tx.Where("id = ? AND delete_marker = 0", identity.CIID).First(&targetCI).Error
 	switch {
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		return nil
 	case err != nil:
-		return fmt.Errorf("reconcile k8s node cluster relation: load cluster CI: %w", err)
+		return fmt.Errorf("reconcile k8s node %s relation: load target CI: %w", label, err)
 	}
-	if clusterCI.ID == ciID {
+	if targetCI.ID == ciID {
 		return nil
 	}
 	var rule citypemodel.CITypeRelation
-	err = tx.Where("parent_id = ? AND child_id = ? AND delete_marker = 0", in.TypeID, clusterCI.TypeID).
+	err = tx.Where("parent_id = ? AND child_id = ? AND delete_marker = 0", in.TypeID, targetCI.TypeID).
 		First(&rule).Error
 	switch {
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		return nil
 	case err != nil:
-		return fmt.Errorf("reconcile k8s node cluster relation: load model relation: %w", err)
+		return fmt.Errorf("reconcile k8s node %s relation: load model relation: %w", label, err)
 	}
 	constraint := ""
 	if rule.Constraint != nil {
@@ -705,17 +722,17 @@ func reconcileProjectedRelationTx(tx *gorm.DB, in cibiz.ProjectedItemWrite, ciID
 	observed := in.ObservedAt.UTC()
 	if _, err := addRelationTx(tx, cibiz.RelationAddSpec{
 		FirstCIID:         ciID,
-		SecondCIID:        clusterCI.ID,
+		SecondCIID:        targetCI.ID,
 		RelationTypeID:    rule.RelationTypeID,
 		FirstTypeID:       in.TypeID,
-		SecondTypeID:      clusterCI.TypeID,
+		SecondTypeID:      targetCI.TypeID,
 		Constraint:        model.Constraint(constraint),
 		EnforceConstraint: true,
 		EvidenceSource:    string(model.RelationEvidenceProjection),
 		ObservedAt:        &observed,
 		Actor:             in.Audit.Actor,
 	}); err != nil {
-		return fmt.Errorf("reconcile k8s node cluster relation: %w", err)
+		return fmt.Errorf("reconcile k8s node %s relation: %w", label, err)
 	}
 	return nil
 }

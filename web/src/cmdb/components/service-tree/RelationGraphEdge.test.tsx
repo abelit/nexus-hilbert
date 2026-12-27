@@ -67,4 +67,21 @@ describe('RelationGraphEdge', () => {
 
     expect(screen.queryByTestId('edge-label')).not.toBeInTheDocument();
   });
+
+  it('draws a layered orthogonal route through its supplied points', () => {
+    render(<RelationGraphEdge {...edgeProps({
+      color: '#10b981',
+      points: [
+        { x: 10, y: 20 },
+        { x: 10, y: 50 },
+        { x: 90, y: 50 },
+        { x: 90, y: 80 },
+      ],
+      labelPoint: { x: 50, y: 50 },
+    })} />);
+
+    expect(screen.getByTestId('edge-path')).toHaveAttribute('d', 'M 10 20 L 10 40 Q 10 50 20 50 L 80 50 Q 90 50 90 60 L 90 80');
+    expect(screen.getByTestId('edge-label')).toHaveStyle({ color: '#10b981' });
+    expect(screen.getByTestId('edge-label-name')).toHaveTextContent('包含');
+  });
 });
