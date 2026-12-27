@@ -246,3 +246,38 @@ func (r *Repo) ListNetworkDevices(ctx context.Context, afterID uint64, limit int
 	}
 	return out, total, nil
 }
+
+// LookupK8sNodeSources resolves devices that are linked to live Kubernetes
+// node rows back to the k8s_node projection identity. The first node by id
+// wins when a device is linked more than once.
+func (r *Repo) LookupK8sNodeSources(ctx context.Context, deviceIDs []uint64) (map[uint64]biz.K8sNodeSource, error) {
+	out := map[uint64]biz.K8sNodeSource{}
+	if len(deviceIDs) == 0 {
+		return out, nil
+	}
+	var rows []struct {
+		DeviceID   uint64 `gorm:"column:device_id"`
+		NodeID     uint64 `gorm:"column:node_id"`
+		ClusterUID string `gorm:"column:cluster_uid"`
+		NodeUID    string `gorm:"column:node_uid"`
+	}
+	if err := dbx.WithContext(ctx, r.db).Table("k8s_nodes AS n").
+		Select("n.device_id AS device_id, n.id AS node_id, c.uid AS cluster_uid, n.node_uid AS node_uid").
+		Joins("JOIN k8s_clusters AS c ON c.id = n.cluster_id AND c.delete_marker = 0 AND c.uid IS NOT NULL AND c.uid <> ''").
+		Where("n.device_id IN ? AND n.device_id IS NOT NULL AND n.node_uid <> ''", deviceIDs).
+		Order("n.id ASC").
+		Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		if _, exists := out[row.DeviceID]; exists {
+			continue
+		}
+		sourceID := biz.K8sNodeSourceID(row.ClusterUID, row.NodeUID)
+		if sourceID == "" {
+			continue
+		}
+		out[row.DeviceID] = biz.K8sNodeSource{NodeID: row.NodeID, SourceID: sourceID}
+	}
+	return out, nil
+}

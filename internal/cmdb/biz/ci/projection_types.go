@@ -138,6 +138,7 @@ type ProjectedItemWrite struct {
 	SourceSystem     string
 	SourceEntityType string
 	SourceID         string
+	TypeName         string
 	TypeID           model.ID
 	UniqueAttrID     model.ID
 	CanonicalKey     string

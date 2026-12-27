@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import EdgeDetailPage, {
   calculateTooltipYDomain,
+  deviceSyncActionTarget,
   findNearestTooltipEntry,
 } from './EdgeDetail';
 import { server } from '@/test/msw-server';
@@ -40,6 +41,27 @@ function renderDeviceMetrics() {
     </MemoryRouter>,
   );
 }
+
+it('为 K8s 节点设备解析 k8s_node 同步目标', () => {
+  expect(
+    deviceSyncActionTarget(
+      { cmdb_sync_target: { target_type: 'k8s_node', target_id: 9 } },
+      'device',
+      586,
+    ),
+  ).toEqual({ targetType: 'k8s_node', targetId: 9 });
+  expect(deviceSyncActionTarget({}, 'device', 586)).toEqual({
+    targetType: 'device',
+    targetId: 586,
+  });
+  expect(
+    deviceSyncActionTarget(
+      { cmdb_sync_target: { target_type: 'unknown', target_id: 1 } },
+      'network_device',
+      5,
+    ),
+  ).toEqual({ targetType: 'network_device', targetId: 5 });
+});
 
 vi.stubGlobal(
   'ResizeObserver',

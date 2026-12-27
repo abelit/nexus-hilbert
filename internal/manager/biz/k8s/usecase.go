@@ -454,6 +454,7 @@ type ClusterInventorySync struct {
 	Namespace            string
 	SyncDurationMS       int64
 	WatchLagSeconds      int64
+	Version              string
 }
 
 type ClusterControllerRegistration struct {
@@ -2029,6 +2030,12 @@ func (u *Usecase) IngestInventory(ctx context.Context, edgeID uint64, in tunnel.
 			}
 		}
 	}
+	clusterVersion := ""
+	if currentNodes, listErr := u.repo.ListNodes(ctx, in.ClusterID); listErr != nil {
+		return nil, fmt.Errorf("list k8s nodes for cluster version: %w", listErr)
+	} else {
+		clusterVersion = deriveClusterVersion(currentNodes)
+	}
 	if err := u.repo.UpdateClusterInventorySync(ctx, in.ClusterID, ClusterInventorySync{
 		SyncedAt:             now,
 		ResourceVersion:      strings.TrimSpace(in.ResourceVersion),
@@ -2037,6 +2044,7 @@ func (u *Usecase) IngestInventory(ctx context.Context, edgeID uint64, in tunnel.
 		Namespace:            strings.TrimSpace(in.Namespace),
 		SyncDurationMS:       nonNegativeInt64(in.CollectDurationMS),
 		WatchLagSeconds:      inventoryWatchLagSeconds(receivedAt, in.WatchEventObservedAt),
+		Version:              clusterVersion,
 	}); err != nil {
 		return nil, fmt.Errorf("refresh k8s inventory sync: %w", err)
 	}

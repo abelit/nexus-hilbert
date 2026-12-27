@@ -14,6 +14,7 @@ import (
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	cimodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/ci"
+	citypemodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/citype"
 	projectionmodel "github.com/abelit/nexus-hilbert/internal/cmdb/model/projection"
 	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
@@ -351,6 +352,9 @@ func applyProjectedItemTx(tx *gorm.DB, in cibiz.ProjectedItemWrite) (cibiz.Proje
 		}
 
 		ciID := res.CIID
+		if err := reconcileProjectedRelationTx(tx, in, ciID); err != nil {
+			return cibiz.ProjectionItemResult{}, err
+		}
 		return emit(cibiz.ProjectionStatusApplied, "", &ciID, res.Changes)
 	}
 
@@ -428,6 +432,9 @@ func applyProjectedItemTx(tx *gorm.DB, in cibiz.ProjectedItemWrite) (cibiz.Proje
 			return cibiz.ProjectionItemResult{}, fmt.Errorf("rebind external identity %d: %w", identity.ID, err)
 		}
 		ciID := res.CIID
+		if err := reconcileProjectedRelationTx(tx, in, ciID); err != nil {
+			return cibiz.ProjectionItemResult{}, err
+		}
 		return emit(cibiz.ProjectionStatusApplied, "", &ciID, res.Changes)
 	case err != nil:
 		return cibiz.ProjectionItemResult{}, fmt.Errorf("load mapped CI %d: %w", identity.CIID, err)
@@ -491,6 +498,9 @@ func applyProjectedItemTx(tx *gorm.DB, in cibiz.ProjectedItemWrite) (cibiz.Proje
 		return cibiz.ProjectionItemResult{}, fmt.Errorf("update external identity %d: %w", identity.ID, err)
 	}
 
+	if err := reconcileProjectedRelationTx(tx, in, ciID); err != nil {
+		return cibiz.ProjectionItemResult{}, err
+	}
 	status := cibiz.ProjectionStatusApplied
 	if len(res.Changes) == 0 {
 		status = cibiz.ProjectionStatusUnchanged
@@ -636,4 +646,76 @@ func decodeProjectionChanges(raw string) ([]cibiz.Change, error) {
 		return []cibiz.Change{}, nil
 	}
 	return changes, nil
+}
+
+// reconcileProjectedRelationTx keeps the Kubernetes node → cluster edge in
+// step with a projected node CI. The relation is created or refreshed in the
+// same transaction as the CI write, so a node never silently loses its cluster
+// when the cluster CI is recreated and the node is synced again.
+func reconcileProjectedRelationTx(tx *gorm.DB, in cibiz.ProjectedItemWrite, ciID model.ID) error {
+	if in.DryRun || ciID == 0 || in.TypeName != "k8s_node" {
+		return nil
+	}
+	clusterUID := ""
+	for attrID, spec := range in.Specs {
+		if spec.Name != "cluster_uid" {
+			continue
+		}
+		if raw, ok := in.Values[attrID]; ok {
+			if value, ok := raw.(string); ok {
+				clusterUID = strings.TrimSpace(value)
+			}
+		}
+		break
+	}
+	if clusterUID == "" {
+		return nil
+	}
+	clusterIdentity, err := findProjectionIdentityTx(tx, in.SourceSystem, "k8s_cluster", clusterUID)
+	if err != nil {
+		return fmt.Errorf("reconcile k8s node cluster relation: %w", err)
+	}
+	if clusterIdentity == nil {
+		return nil
+	}
+	var clusterCI cimodel.CI
+	err = tx.Where("id = ? AND delete_marker = 0", clusterIdentity.CIID).First(&clusterCI).Error
+	switch {
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		return nil
+	case err != nil:
+		return fmt.Errorf("reconcile k8s node cluster relation: load cluster CI: %w", err)
+	}
+	if clusterCI.ID == ciID {
+		return nil
+	}
+	var rule citypemodel.CITypeRelation
+	err = tx.Where("parent_id = ? AND child_id = ? AND delete_marker = 0", in.TypeID, clusterCI.TypeID).
+		First(&rule).Error
+	switch {
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		return nil
+	case err != nil:
+		return fmt.Errorf("reconcile k8s node cluster relation: load model relation: %w", err)
+	}
+	constraint := ""
+	if rule.Constraint != nil {
+		constraint = *rule.Constraint
+	}
+	observed := in.ObservedAt.UTC()
+	if _, err := addRelationTx(tx, cibiz.RelationAddSpec{
+		FirstCIID:         ciID,
+		SecondCIID:        clusterCI.ID,
+		RelationTypeID:    rule.RelationTypeID,
+		FirstTypeID:       in.TypeID,
+		SecondTypeID:      clusterCI.TypeID,
+		Constraint:        model.Constraint(constraint),
+		EnforceConstraint: true,
+		EvidenceSource:    string(model.RelationEvidenceProjection),
+		ObservedAt:        &observed,
+		Actor:             in.Audit.Actor,
+	}); err != nil {
+		return fmt.Errorf("reconcile k8s node cluster relation: %w", err)
+	}
+	return nil
 }

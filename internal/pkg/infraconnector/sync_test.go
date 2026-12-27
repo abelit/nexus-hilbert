@@ -932,6 +932,92 @@ func TestProcessNextRequestReportsMissingDeletedAndConflict(t *testing.T) {
 	}
 }
 
+func clusterNodeItem(clusterUID, nodeUID string) SnapshotItem {
+	item := nodeItem(clusterUID + "/" + nodeUID)
+	item.SourceID = clusterUID + "/" + nodeUID
+	item.Values["cluster_uid"] = clusterUID
+	item.Values["node_uid"] = nodeUID
+	return item
+}
+
+func TestProcessNextRequestClusterAlsoSyncsItsNodes(t *testing.T) {
+	fb := newFakeBackend(t)
+	fb.clusters = []SnapshotItem{clusterItem("cluster-1"), clusterItem("cluster-2")}
+	deletedNode := clusterNodeItem("cluster-1", "node-deleted")
+	deletedNode.Deleted = true
+	fb.nodes = []SnapshotItem{
+		clusterNodeItem("cluster-1", "node-a"),
+		clusterNodeItem("cluster-1", "node-b"),
+		deletedNode,
+		clusterNodeItem("cluster-2", "node-c"),
+	}
+	fb.requests = []SyncRequest{{ID: 11, TargetType: EntityK8sCluster, TargetID: 4, SourceID: "cluster-1", TargetName: "cluster-1"}}
+	cfg := fb.config()
+	syncer := NewSyncer(cfg, fb.client(cfg), discardLogger())
+
+	ran, err := syncer.ProcessNextRequest(context.Background(), cfg)
+	if err != nil || !ran {
+		t.Fatalf("ProcessNextRequest = %v, %v", ran, err)
+	}
+	batches := fb.batches()
+	if len(batches) != 1 {
+		t.Fatalf("batches = %d, want 1", len(batches))
+	}
+	batch := batches[0]
+	if !batch.AllowRecreate || len(batch.Items) != 3 {
+		t.Fatalf("batch = %+v, want cluster + 2 nodes", batch)
+	}
+	if batch.Items[0].EntityType != EntityK8sCluster || batch.Items[0].Model != cfg.K8sClusterModel {
+		t.Fatalf("first item = %+v, want the cluster", batch.Items[0])
+	}
+	nodeSources := []string{}
+	for _, item := range batch.Items[1:] {
+		if item.EntityType != EntityK8sNode || item.Model != cfg.K8sNodeModel {
+			t.Fatalf("node item = %+v", item)
+		}
+		nodeSources = append(nodeSources, item.SourceID)
+	}
+	sort.Strings(nodeSources)
+	if !reflect.DeepEqual(nodeSources, []string{"cluster-1/node-a", "cluster-1/node-b"}) {
+		t.Fatalf("node sources = %v, want only this cluster's live nodes", nodeSources)
+	}
+	if got := fb.calls(nodesSnapshotPath); got != 1 {
+		t.Fatalf("node snapshot calls = %d, want 1", got)
+	}
+	res, ok := fb.resultForRequest(11)
+	if !ok || res.Status != "succeeded" || res.BatchID != batch.BatchID {
+		t.Fatalf("result = %+v, ok=%v", res, ok)
+	}
+}
+
+func TestProcessNextRequestClusterReportsNodeFailure(t *testing.T) {
+	fb := newFakeBackend(t)
+	fb.clusters = []SnapshotItem{clusterItem("cluster-1")}
+	fb.nodes = []SnapshotItem{clusterNodeItem("cluster-1", "node-a"), clusterNodeItem("cluster-1", "node-b")}
+	fb.requests = []SyncRequest{{ID: 12, TargetType: EntityK8sCluster, TargetID: 4, SourceID: "cluster-1"}}
+	fb.cmdbRespond = func(req BatchRequest, _ int) (int, []byte) {
+		res := defaultBatchResult(req)
+		for i := range res.Items {
+			if res.Items[i].EntityType == EntityK8sNode && res.Items[i].SourceID == "cluster-1/node-b" {
+				res.Items[i].Status = "rejected"
+				res.Items[i].Reason = "invalid_value"
+			}
+		}
+		body, _ := json.Marshal(res)
+		return http.StatusOK, body
+	}
+	cfg := fb.config()
+	syncer := NewSyncer(cfg, fb.client(cfg), discardLogger())
+
+	if _, err := syncer.ProcessNextRequest(context.Background(), cfg); err != nil {
+		t.Fatalf("ProcessNextRequest: %v", err)
+	}
+	res, ok := fb.resultForRequest(12)
+	if !ok || res.Status != "rejected" || res.Message != "invalid_value" {
+		t.Fatalf("result = %+v, want node failure surfaced", res)
+	}
+}
+
 func TestRunUsesRemoteConfigAndProcessesManualRequest(t *testing.T) {
 	fb := newFakeBackend(t)
 	fb.devices = []SnapshotItem{deviceItem("dev-1")}

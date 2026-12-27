@@ -510,6 +510,36 @@ func (s *Syncer) handleManualRequest(ctx context.Context, cfg Config, connectorI
 		complete()
 		return
 	}
+	clusterItemKey := items[0].ItemKey
+	if req.TargetType == EntityK8sCluster {
+		nodeMapping, mapped := sourceMappingFor(cfg, EntityK8sNode)
+		if mapped && nodeMapping.Enabled {
+			nodeSnap, nodeErr := s.client.SnapshotK8sNodes(ctx)
+			if nodeErr != nil {
+				message = "fetch k8s nodes snapshot: " + nodeErr.Error()
+				complete()
+				return
+			}
+			clusterUID := snapshotString(found.Values["cluster_uid"])
+			if clusterUID == "" {
+				clusterUID = strings.TrimSpace(found.SourceID)
+			}
+			nodeItems := make([]SnapshotItem, 0)
+			for _, node := range nodeSnap.Items {
+				if node.Deleted {
+					continue
+				}
+				nodeUID := snapshotString(node.Values["cluster_uid"])
+				if nodeUID == clusterUID || (clusterUID != "" && strings.HasPrefix(node.SourceID, clusterUID+"/")) {
+					nodeItems = append(nodeItems, node)
+				}
+			}
+			if len(nodeItems) > 0 {
+				nodeBatch, _, _ := buildBatchItemsWithFields(cfg, EntityK8sNode, nodeMapping.TargetModel, nodeMapping.Fields, nodeItems)
+				items = append(items, nodeBatch...)
+			}
+		}
+	}
 	observedAt := snap.SnapshotAt.UTC()
 	if observedAt.IsZero() {
 		message = "snapshot has no snapshot_at"
@@ -537,6 +567,14 @@ func (s *Syncer) handleManualRequest(ctx context.Context, cfg Config, connectorI
 		return
 	}
 	itemRes := result.Items[0]
+	nodeResults := make([]BatchItemResult, 0, len(result.Items))
+	for i := range result.Items {
+		if result.Items[i].ItemKey == clusterItemKey {
+			itemRes = result.Items[i]
+			continue
+		}
+		nodeResults = append(nodeResults, result.Items[i])
+	}
 	if itemRes.CIID != nil && *itemRes.CIID > 0 {
 		id := uint64(*itemRes.CIID)
 		ciID = &id
@@ -561,6 +599,12 @@ func (s *Syncer) handleManualRequest(ctx context.Context, cfg Config, connectorI
 		status = "rejected"
 	default:
 		status = "failed"
+	}
+	if status == "succeeded" || status == "dry_run" {
+		if nodeStatus, nodeMessage := nodeFailureSummary(nodeResults); nodeStatus != "" {
+			status = nodeStatus
+			message = nodeMessage
+		}
 	}
 	complete()
 	s.log.Info("infra sync manual request processed",
@@ -677,4 +721,48 @@ func buildBatchIdentity(sourceSystem, entityType string, chunkIndex int, observe
 		return "", "", fmt.Errorf("batch_id %q exceeds %d bytes", batchID, maxBatchIDLen)
 	}
 	return revision, batchID, nil
+}
+
+// snapshotString reads a string value out of a snapshot item's values map.
+func snapshotString(raw any) string {
+	value, ok := raw.(string)
+	if !ok {
+		return ""
+	}
+	return strings.TrimSpace(value)
+}
+
+// nodeFailureSummary surfaces the worst non-success outcome from the nodes
+// synced alongside a cluster manual request. applied/unchanged are healthy;
+// conflict needs review, rejected is a deterministic refusal, and anything
+// else is treated as a failure.
+func nodeFailureSummary(results []BatchItemResult) (string, string) {
+	bestStatus := ""
+	bestRank := 0
+	bestMessage := ""
+	for _, result := range results {
+		if result.Status == "applied" || result.Status == "unchanged" || result.Status == "dry_run" {
+			continue
+		}
+		status := result.Status
+		rank := 1
+		switch status {
+		case "rejected":
+			rank = 2
+		case "conflict":
+			rank = 3
+		default:
+			status = "failed"
+		}
+		if rank <= bestRank {
+			continue
+		}
+		bestStatus = status
+		bestRank = rank
+		bestMessage = result.Reason
+		if bestMessage == "" {
+			bestMessage = result.Status
+		}
+	}
+	return bestStatus, bestMessage
 }

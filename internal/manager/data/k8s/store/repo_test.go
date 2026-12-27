@@ -1022,12 +1022,19 @@ func TestClusterCapturePersistenceSurvivesInventoryUpdates(t *testing.T) {
 	if err := repo.UpdateAutoAPM(ctx, cluster.ID, spec); err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.UpdateClusterInventorySync(ctx, cluster.ID, biz.ClusterInventorySync{}); err != nil {
+	if err := repo.UpdateClusterInventorySync(ctx, cluster.ID, biz.ClusterInventorySync{Version: "v1.38.2"}); err != nil {
 		t.Fatal(err)
 	}
 	saved, err := repo.GetCluster(ctx, cluster.ID)
-	if err != nil || saved.AutoAPMConfigJSON != spec {
-		t.Fatalf("settings lost during inventory sync: %+v %v", saved, err)
+	if err != nil || saved.AutoAPMConfigJSON != spec || saved.Version != "v1.38.2" {
+		t.Fatalf("settings lost or version not saved during inventory sync: %+v %v", saved, err)
+	}
+	if err := repo.UpdateClusterInventorySync(ctx, cluster.ID, biz.ClusterInventorySync{}); err != nil {
+		t.Fatal(err)
+	}
+	saved, err = repo.GetCluster(ctx, cluster.ID)
+	if err != nil || saved.Version != "v1.38.2" {
+		t.Fatalf("empty sync cleared cluster version: %+v %v", saved, err)
 	}
 	specs, err := repo.ListAutoAPMSpecs(ctx)
 	if err != nil || len(specs) != 1 || specs[0] != spec {

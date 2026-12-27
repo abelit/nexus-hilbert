@@ -961,6 +961,46 @@ func TestUsecaseInventoryMergesNodeUIDWithExistingNodeEdge(t *testing.T) {
 	}
 }
 
+func TestUsecaseInventoryDerivesClusterVersionFromNodes(t *testing.T) {
+	ctx := context.Background()
+	repo := newFakeRepo()
+	uc := NewUsecase(repo, newFakeIssuer(), Config{})
+	reg, err := uc.CreateCluster(ctx, CreateClusterInput{Name: "prod"})
+	if err != nil {
+		t.Fatalf("CreateCluster() error = %v", err)
+	}
+	bindFakeController(t, repo, reg.Cluster.ID, 99)
+
+	if _, err := uc.IngestInventory(ctx, 99, tunnel.KubernetesInventoryRequest{
+		ClusterID: reg.Cluster.ID,
+		Role:      model.RoleController,
+		Nodes: []tunnel.KubernetesNodeSnapshot{
+			{Name: "cp-1", UID: "cp-1", KubeletVersion: "v1.38.0", Labels: map[string]string{"node-role.kubernetes.io/control-plane": ""}},
+			{Name: "worker-1", UID: "worker-1", KubeletVersion: "v1.37.1"},
+			{Name: "worker-2", UID: "worker-2", KubeletVersion: "v1.37.1"},
+		},
+	}); err != nil {
+		t.Fatalf("IngestInventory(first) error = %v", err)
+	}
+	if got := repo.clusters[reg.Cluster.ID].Version; got != "v1.38.0" {
+		t.Fatalf("cluster version = %q, want control-plane v1.38.0", got)
+	}
+
+	if _, err := uc.IngestInventory(ctx, 99, tunnel.KubernetesInventoryRequest{
+		ClusterID: reg.Cluster.ID,
+		Role:      model.RoleController,
+		Nodes: []tunnel.KubernetesNodeSnapshot{
+			{Name: "cp-1", UID: "cp-1", KubeletVersion: "v1.39.0", Labels: map[string]string{"node-role.kubernetes.io/control-plane": ""}},
+			{Name: "worker-1", UID: "worker-1", KubeletVersion: "v1.39.0"},
+		},
+	}); err != nil {
+		t.Fatalf("IngestInventory(upgrade) error = %v", err)
+	}
+	if got := repo.clusters[reg.Cluster.ID].Version; got != "v1.39.0" {
+		t.Fatalf("cluster version after upgrade = %q, want v1.39.0", got)
+	}
+}
+
 func TestUsecaseInventoryPersistsWorkloadExecutionCountsAndRolloutMetadata(t *testing.T) {
 	ctx := context.Background()
 	repo := newFakeRepo()
@@ -2340,6 +2380,9 @@ func (r *fakeRepo) UpdateClusterInventorySync(_ context.Context, id uint64, in C
 	c.InventorySyncDurationMS = in.SyncDurationMS
 	c.InventoryWatchLagSeconds = in.WatchLagSeconds
 	c.InventorySyncedAt = &in.SyncedAt
+	if strings.TrimSpace(in.Version) != "" {
+		c.Version = strings.TrimSpace(in.Version)
+	}
 	return nil
 }
 

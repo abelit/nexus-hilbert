@@ -35,6 +35,13 @@ export type Device = {
   node_id?: number | null;
   current_edge_id?: number | null;
   cmdb_sync?: CMDBStatus;
+  /** The CMDB sync target this device maps to (device or linked k8s_node). */
+  cmdb_sync_target?: CMDBSyncTarget;
+};
+
+export type CMDBSyncTarget = {
+  target_type: string;
+  target_id: number;
 };
 
 export type DeviceEdgeLink = {
@@ -135,6 +142,7 @@ export type NetworkDeviceDetail = {
   interfaces?: NetworkInterface[];
   links?: NetworkLink[];
   cmdb_sync?: CMDBStatus;
+  cmdb_sync_target?: CMDBSyncTarget;
 };
 
 export function listNetworkCandidates(params?: { status?: string }) {

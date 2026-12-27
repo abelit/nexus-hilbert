@@ -147,6 +147,23 @@ type PanelKey = 'cpu' | 'disk' | 'netRx' | 'netTx';
 
 const EMPTY_PANEL: PanelData = { rows: [], series: [] };
 
+export function deviceSyncActionTarget(
+  target: { cmdb_sync_target?: { target_type: string; target_id: number } } | null | undefined,
+  fallbackType: 'device' | 'network_device',
+  deviceID: number,
+): { targetType: 'device' | 'network_device' | 'k8s_node'; targetId: number } {
+  const mapped = target?.cmdb_sync_target;
+  if (
+    mapped &&
+    (mapped.target_type === 'device' ||
+      mapped.target_type === 'network_device' ||
+      mapped.target_type === 'k8s_node')
+  ) {
+    return { targetType: mapped.target_type, targetId: mapped.target_id };
+  }
+  return { targetType: fallbackType, targetId: deviceID };
+}
+
 export default function EdgeDetailPage() {
   const { isAdmin } = usePermissions();
   const { tr } = useI18n();
@@ -434,16 +451,19 @@ export default function EdgeDetailPage() {
               </div>
             </div>
           </div>
-          {device && (
-            <CMDBStatusActions
-              status={device.cmdb_sync}
-              targetType="device"
-              targetId={device.id}
-              entityLabel={displayName}
-              canSync={isAdmin}
-              onRequested={() => void refreshDeviceSync()}
-            />
-          )}
+          {device && (() => {
+            const syncTarget = deviceSyncActionTarget(device, 'device', device.id);
+            return (
+              <CMDBStatusActions
+                status={device.cmdb_sync}
+                targetType={syncTarget.targetType}
+                targetId={syncTarget.targetId}
+                entityLabel={displayName}
+                canSync={isAdmin}
+                onRequested={() => void refreshDeviceSync()}
+              />
+            );
+          })()}
         </header>
 
         {/* tabs */}
@@ -724,14 +744,23 @@ function NetworkDevicePage({
             </div>
           </div>
         </div>
-        <CMDBStatusActions
-          status={detail?.cmdb_sync ?? device.cmdb_sync}
-          targetType="network_device"
-          targetId={device.id}
-          entityLabel={device.name || detail?.sys_name || device.hostname}
-          canSync={isAdmin}
-          onRequested={onSyncRequested}
-        />
+        {(() => {
+          const syncTarget = deviceSyncActionTarget(
+            detail ?? device,
+            'network_device',
+            device.id,
+          );
+          return (
+            <CMDBStatusActions
+              status={detail?.cmdb_sync ?? device.cmdb_sync}
+              targetType={syncTarget.targetType}
+              targetId={syncTarget.targetId}
+              entityLabel={device.name || detail?.sys_name || device.hostname}
+              canSync={isAdmin}
+              onRequested={onSyncRequested}
+            />
+          );
+        })()}
       </header>
 
       <TabsList className="flex items-center gap-1 border-b border-zinc-800 px-6">

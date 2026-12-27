@@ -373,7 +373,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:topology-view-r2-20261227"
+          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:device-k8s-status-20261227"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

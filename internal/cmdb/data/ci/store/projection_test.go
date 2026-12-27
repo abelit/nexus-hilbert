@@ -1306,3 +1306,101 @@ func TestProjectionCreateRequiredSystemUUID(t *testing.T) {
 		t.Fatalf("existing UUID changed on refresh: %v", err)
 	}
 }
+
+func TestProjectionReconcilesK8sNodeClusterRelation(t *testing.T) {
+	f := newProjectionFixture(t)
+	if err := f.db.AutoMigrate(&citypemodel.CITypeRelation{}, &citypemodel.RelationType{}); err != nil {
+		t.Fatalf("migrate model relations: %v", err)
+	}
+	ctx := context.Background()
+	observed := time.Date(2026, 12, 27, 3, 0, 0, 0, time.UTC)
+
+	clusterAttr := model.ID(201)
+	nodeAttrUnique := model.ID(301)
+	nodeAttrClusterUID := model.ID(302)
+	clusterType := citypemodel.CIType{Name: "k8s_cluster", Alias: "K8s 集群", UniqueID: clusterAttr, Enabled: true}
+	if err := f.db.Create(&clusterType).Error; err != nil {
+		t.Fatalf("create cluster type: %v", err)
+	}
+	nodeType := citypemodel.CIType{Name: "k8s_node", Alias: "K8s 节点", UniqueID: nodeAttrUnique, Enabled: true}
+	if err := f.db.Create(&nodeType).Error; err != nil {
+		t.Fatalf("create node type: %v", err)
+	}
+	relationType := citypemodel.RelationType{Name: "DEPLOYED_TO", Color: "#10b981"}
+	if err := f.db.Create(&relationType).Error; err != nil {
+		t.Fatalf("create relation type: %v", err)
+	}
+	m2m := string(model.ConstraintMany2Many)
+	if err := f.db.Create(&citypemodel.CITypeRelation{
+		ParentID: nodeType.ID, ChildID: clusterType.ID,
+		RelationTypeID: relationType.ID, Constraint: &m2m,
+	}).Error; err != nil {
+		t.Fatalf("create model relation: %v", err)
+	}
+
+	clusterCI := cimodel.CI{TypeID: clusterType.ID, TenantID: "default", PropsJSON: "{}"}
+	if err := f.db.Create(&clusterCI).Error; err != nil {
+		t.Fatalf("create cluster CI: %v", err)
+	}
+	clusterIdentity := projectionmodel.ExternalIdentity{
+		TenantID: "default", SourceSystem: "manager", SourceEntityType: "k8s_cluster",
+		SourceID: "cluster-uid-1", CIID: clusterCI.ID,
+		CanonicalKey: "manager:k8s_cluster:cluster-uid-1", IdentityState: projectionmodel.IdentityStateActive,
+		ObservedAt: &observed,
+	}
+	if err := f.db.Create(&clusterIdentity).Error; err != nil {
+		t.Fatalf("create cluster identity: %v", err)
+	}
+
+	nodeSpecs := map[model.ID]cibiz.AttributeSpec{
+		nodeAttrUnique: {
+			ID: nodeAttrUnique, Name: "external_id", ValueType: valuemodel.TypeText,
+			IsIndex: true, IsUnique: true, IsRequired: true, Ownership: citypemodel.OwnershipSourceOwned,
+		},
+		nodeAttrClusterUID: {
+			ID: nodeAttrClusterUID, Name: "cluster_uid", ValueType: valuemodel.TypeText,
+			IsIndex: true, Ownership: citypemodel.OwnershipSourceOwned,
+		},
+	}
+	write := func(batchID, hostname string, at time.Time) cibiz.ProjectedItemWrite {
+		f.createBatch(t, batchID, "rev-"+batchID)
+		return cibiz.ProjectedItemWrite{
+			BatchID: batchID, ItemKey: "k8s_node:cluster-uid-1/node-a",
+			SourceSystem: "manager", SourceEntityType: "k8s_node",
+			SourceID: "cluster-uid-1/node-a", TypeName: "k8s_node",
+			TypeID: nodeType.ID, UniqueAttrID: nodeAttrUnique,
+			CanonicalKey: "manager:k8s_node:cluster-uid-1/node-a",
+			Specs:        nodeSpecs,
+			Values:       map[model.ID]any{nodeAttrClusterUID: "cluster-uid-1"},
+			ObservedAt:   at,
+			Audit:        cibiz.AuditInfo{Actor: 7},
+		}
+	}
+	res, err := f.repo.ApplyProjectedItem(ctx, write("batch-node-1", "node-a", observed))
+	if err != nil {
+		t.Fatalf("ApplyProjectedItem(node): %v", err)
+	}
+	if res.CIID == nil || res.Status != string(cibiz.ProjectionStatusApplied) {
+		t.Fatalf("node projection = %+v", res)
+	}
+	nodeCIID := *res.CIID
+	var relations []cimodel.Relation
+	if err := f.db.Where("first_ci_id = ? AND second_ci_id = ? AND delete_marker = 0", nodeCIID, clusterCI.ID).Find(&relations).Error; err != nil {
+		t.Fatalf("load relation: %v", err)
+	}
+	if len(relations) != 1 || relations[0].RelationTypeID != relationType.ID {
+		t.Fatalf("relations = %+v, want one DEPLOYED_TO node→cluster edge", relations)
+	}
+
+	// A later node sync keeps the single edge instead of duplicating it.
+	f.createBatch(t, "batch-node-2", "rev-2")
+	second := write("batch-node-1", "node-a", observed.Add(time.Minute))
+	second.BatchID = "batch-node-2"
+	second.ItemKey = "k8s_node:cluster-uid-1/node-a"
+	if _, err := f.repo.ApplyProjectedItem(ctx, second); err != nil {
+		t.Fatalf("second node sync: %v", err)
+	}
+	if n := projCountRows(t, f.db, &cimodel.Relation{}); n != 1 {
+		t.Fatalf("relation rows = %d, want 1 after repeated sync", n)
+	}
+}

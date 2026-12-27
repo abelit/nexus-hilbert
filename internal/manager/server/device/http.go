@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -32,8 +33,9 @@ const roleAdmin = "admin"
 
 // Handler exposes /v1/devices.
 type Handler struct {
-	uc         *devicebiz.Usecase
-	syncStatus *infrasyncbiz.StatusService
+	uc             *devicebiz.Usecase
+	syncStatus     *infrasyncbiz.StatusService
+	k8sNodeSources infrasyncbiz.K8sNodeSourceResolver
 }
 
 // NewHandler builds the handler around a device biz Usecase.
@@ -42,6 +44,12 @@ func NewHandler(uc *devicebiz.Usecase) *Handler { return &Handler{uc: uc} }
 // SetInfraSyncStatus wires the CMDB sync status reader used to enrich device
 // responses. Nil disables enrichment.
 func (h *Handler) SetInfraSyncStatus(svc *infrasyncbiz.StatusService) { h.syncStatus = svc }
+
+// SetK8sNodeSourceResolver lets a device that mirrors a Kubernetes node report
+// the k8s_node projection status instead of an unrelated device identity.
+func (h *Handler) SetK8sNodeSourceResolver(r infrasyncbiz.K8sNodeSourceResolver) {
+	h.k8sNodeSources = r
+}
 
 // Register attaches the device routes on r.
 //
@@ -126,9 +134,15 @@ type deviceItem struct {
 	// the SPA's device-detail Topology tab resolve neighbours without
 	// a separate /v1/topology lookup. Nullable until topology.Migrate
 	// has run its backfill for this row.
-	NodeID        *uint64                  `json:"node_id,omitempty"`
-	CurrentEdgeID *uint64                  `json:"current_edge_id,omitempty"`
-	CMDBStatus    *infrasyncbiz.SyncStatus `json:"cmdb_sync,omitempty"`
+	NodeID         *uint64                  `json:"node_id,omitempty"`
+	CurrentEdgeID  *uint64                  `json:"current_edge_id,omitempty"`
+	CMDBStatus     *infrasyncbiz.SyncStatus `json:"cmdb_sync,omitempty"`
+	CMDBSyncTarget *cmdbSyncTarget          `json:"cmdb_sync_target,omitempty"`
+}
+
+type cmdbSyncTarget struct {
+	TargetType string `json:"target_type"`
+	TargetID   uint64 `json:"target_id"`
 }
 
 type listResp struct {
@@ -204,6 +218,7 @@ type networkDeviceDetailItem struct {
 	Interfaces              json.RawMessage          `json:"interfaces,omitempty"`
 	Links                   json.RawMessage          `json:"links,omitempty"`
 	CMDBStatus              *infrasyncbiz.SyncStatus `json:"cmdb_sync,omitempty"`
+	CMDBSyncTarget          *cmdbSyncTarget          `json:"cmdb_sync_target,omitempty"`
 }
 
 // --- handlers ---
@@ -423,8 +438,9 @@ func (h *Handler) getNetworkDevice(w http.ResponseWriter, r *http.Request) {
 	item := networkDeviceDetailToItem(detail)
 	if h.syncStatus != nil {
 		if device, err := h.uc.Get(r.Context(), id); err == nil {
-			if st := h.deviceSyncStatus(r.Context(), device); st != nil {
+			if st, target := h.deviceSyncStatus(r.Context(), device); st != nil || target != nil {
 				item.CMDBStatus = st
+				item.CMDBSyncTarget = target
 			}
 		}
 	}
@@ -612,55 +628,120 @@ func deviceSyncEntity(d *devicemodel.Device) (entityType, sourceID string) {
 	return infrasyncbiz.EntityDevice, infrasyncbiz.DeviceSourceID(d.Fingerprint)
 }
 
+type deviceSyncPlan struct {
+	entityType string
+	sourceID   string
+	target     cmdbSyncTarget
+}
+
+func (h *Handler) lookupK8sNodeSources(ctx context.Context, deviceIDs []uint64) map[uint64]infrasyncbiz.K8sNodeSource {
+	if h.k8sNodeSources == nil || len(deviceIDs) == 0 {
+		return nil
+	}
+	bindings, err := h.k8sNodeSources.LookupK8sNodeSources(ctx, deviceIDs)
+	if err != nil {
+		slog.Default().Warn("device: lookup k8s node sources failed", slog.Any("err", err))
+		return nil
+	}
+	return bindings
+}
+
+func syncPlanForDevice(d *devicemodel.Device, binding infrasyncbiz.K8sNodeSource, hasBinding bool) deviceSyncPlan {
+	if hasBinding && binding.SourceID != "" {
+		return deviceSyncPlan{
+			entityType: infrasyncbiz.EntityK8sNode,
+			sourceID:   binding.SourceID,
+			target:     cmdbSyncTarget{TargetType: infrasyncbiz.EntityK8sNode, TargetID: binding.NodeID},
+		}
+	}
+	entityType, sourceID := deviceSyncEntity(d)
+	return deviceSyncPlan{
+		entityType: entityType,
+		sourceID:   sourceID,
+		target:     cmdbSyncTarget{TargetType: entityType, TargetID: d.ID},
+	}
+}
+
 func (h *Handler) attachSyncStatuses(ctx context.Context, rows []*devicemodel.Device, items []deviceItem) {
 	if h.syncStatus == nil || len(rows) == 0 {
 		return
 	}
-	groups := make(map[string][]infrasyncbiz.Target, 2)
-	statusByID := make(map[uint64]infrasyncbiz.SyncStatus, len(rows))
+	deviceIDs := make([]uint64, 0, len(rows))
 	for _, d := range rows {
-		entityType, sourceID := deviceSyncEntity(d)
-		if sourceID == "" {
-			statusByID[d.ID] = infrasyncbiz.SyncStatus{State: "never", Reason: "identity_unavailable"}
+		deviceIDs = append(deviceIDs, d.ID)
+	}
+	bindings := h.lookupK8sNodeSources(ctx, deviceIDs)
+	plans := make([]deviceSyncPlan, len(rows))
+	groups := make(map[string][]infrasyncbiz.Target, 3)
+	for i, d := range rows {
+		binding, hasBinding := bindings[d.ID]
+		plan := syncPlanForDevice(d, binding, hasBinding)
+		plans[i] = plan
+		if plan.sourceID == "" {
 			continue
 		}
-		groups[entityType] = append(groups[entityType], infrasyncbiz.Target{ID: d.ID, SourceID: sourceID})
+		groups[plan.entityType] = append(groups[plan.entityType], infrasyncbiz.Target{
+			ID: plan.target.TargetID, SourceID: plan.sourceID,
+		})
 	}
+	statuses := make(map[string]map[uint64]infrasyncbiz.SyncStatus, len(groups))
 	for entityType, targets := range groups {
-		for id, st := range h.syncStatus.ForTargets(ctx, entityType, targets) {
-			statusByID[id] = st
+		statuses[entityType] = h.syncStatus.ForTargets(ctx, entityType, targets)
+	}
+	statusByDevice := make(map[uint64]infrasyncbiz.SyncStatus, len(rows))
+	for i, d := range rows {
+		target := plans[i].target
+		if plans[i].sourceID == "" {
+			statusByDevice[d.ID] = infrasyncbiz.SyncStatus{State: "never", Reason: "identity_unavailable"}
+			continue
+		}
+		if st, ok := statuses[plans[i].entityType][target.TargetID]; ok {
+			statusByDevice[d.ID] = st
 		}
 	}
 	for i := range items {
-		if st, ok := statusByID[items[i].ID]; ok {
+		if st, ok := statusByDevice[items[i].ID]; ok {
 			copy := st
 			items[i].CMDBStatus = &copy
+		}
+	}
+	for i := range rows {
+		for j := range items {
+			if items[j].ID == rows[i].ID {
+				target := plans[i].target
+				items[j].CMDBSyncTarget = &target
+				break
+			}
 		}
 	}
 }
 
 func (h *Handler) attachOneSyncStatus(ctx context.Context, d *devicemodel.Device, item *deviceItem) {
-	if item != nil {
-		item.CMDBStatus = h.deviceSyncStatus(ctx, d)
+	if item == nil {
+		return
 	}
+	item.CMDBStatus, item.CMDBSyncTarget = h.deviceSyncStatus(ctx, d)
 }
 
-func (h *Handler) deviceSyncStatus(ctx context.Context, d *devicemodel.Device) *infrasyncbiz.SyncStatus {
+func (h *Handler) deviceSyncStatus(ctx context.Context, d *devicemodel.Device) (*infrasyncbiz.SyncStatus, *cmdbSyncTarget) {
 	if h.syncStatus == nil || d == nil {
-		return nil
+		return nil, nil
 	}
-	entityType, sourceID := deviceSyncEntity(d)
-	if sourceID == "" {
-		return &infrasyncbiz.SyncStatus{State: "never", Reason: "identity_unavailable"}
+	bindings := h.lookupK8sNodeSources(ctx, []uint64{d.ID})
+	binding, hasBinding := bindings[d.ID]
+	plan := syncPlanForDevice(d, binding, hasBinding)
+	target := plan.target
+	if plan.sourceID == "" {
+		return &infrasyncbiz.SyncStatus{State: "never", Reason: "identity_unavailable"}, &target
 	}
-	statuses := h.syncStatus.ForTargets(ctx, entityType, []infrasyncbiz.Target{{
-		ID: d.ID, SourceID: sourceID,
+	statuses := h.syncStatus.ForTargets(ctx, plan.entityType, []infrasyncbiz.Target{{
+		ID: target.TargetID, SourceID: plan.sourceID,
 	}})
-	st, ok := statuses[d.ID]
+	st, ok := statuses[target.TargetID]
 	if !ok {
-		return nil
+		return nil, &target
 	}
-	return &st
+	return &st, &target
 }
 
 // itemForDevice preserves Device.Online as the Host Edge presence signal and

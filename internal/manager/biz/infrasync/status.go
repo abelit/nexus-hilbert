@@ -31,6 +31,18 @@ type ProjectionStatus struct {
 	ProjectedAt   *time.Time `json:"projected_at"`
 }
 
+// K8sNodeSource maps a device row to the k8s_node projection identity that
+// actually owns its CMDB CI.
+type K8sNodeSource struct {
+	NodeID   uint64 `json:"node_id"`
+	SourceID string `json:"source_id"`
+}
+
+// K8sNodeSourceResolver resolves device → k8s_node identities in one batch.
+type K8sNodeSourceResolver interface {
+	LookupK8sNodeSources(ctx context.Context, deviceIDs []uint64) (map[uint64]K8sNodeSource, error)
+}
+
 // CMDBStatusProvider queries CMDB projection statuses for a batch of entities.
 type CMDBStatusProvider interface {
 	QueryProjectionStatuses(ctx context.Context, sourceSystem string, items []ProjectionStatusQuery) ([]ProjectionStatus, error)

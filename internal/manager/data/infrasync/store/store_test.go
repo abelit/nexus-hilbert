@@ -219,3 +219,43 @@ func TestListK8sNodesOnlyLiveClustersWithBoundUID(t *testing.T) {
 		t.Fatalf("second page = total %d rows %+v", total, rows)
 	}
 }
+
+func TestLookupK8sNodeSourcesByDevice(t *testing.T) {
+	db := newStoreTestDB(t)
+	live := sampleCluster(10, "live", strPtr("cluster-uid"))
+	deleted := sampleCluster(11, "deleted", strPtr("deleted-uid"))
+	for _, c := range []*k8smodel.Cluster{live, deleted} {
+		if err := db.Create(c).Error; err != nil {
+			t.Fatalf("create cluster: %v", err)
+		}
+	}
+	if err := db.Delete(&k8smodel.Cluster{}, 11).Error; err != nil {
+		t.Fatalf("delete cluster: %v", err)
+	}
+	deviceA, deviceB, deviceC, deviceD := uint64(42), uint64(43), uint64(44), uint64(45)
+	nodes := []*k8smodel.Node{
+		{ID: 9, ClusterID: 10, NodeUID: "node-uid", NodeName: "node-a", DeviceID: &deviceA},
+		{ID: 10, ClusterID: 10, NodeUID: "", NodeName: "no-uid", DeviceID: &deviceB},
+		{ID: 11, ClusterID: 11, NodeUID: "deleted-node", NodeName: "deleted", DeviceID: &deviceC},
+		{ID: 12, ClusterID: 10, NodeUID: "node-d", NodeName: "node-d", DeviceID: &deviceD},
+	}
+	for _, n := range nodes {
+		if err := db.Create(n).Error; err != nil {
+			t.Fatalf("create node: %v", err)
+		}
+	}
+	repo := NewRepo(db)
+	got, err := repo.LookupK8sNodeSources(context.Background(), []uint64{42, 43, 44, 45, 99})
+	if err != nil {
+		t.Fatalf("LookupK8sNodeSources: %v", err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("bindings = %+v, want devices 42 and 45 only", got)
+	}
+	if got[42].NodeID != 9 || got[42].SourceID != "cluster-uid/node-uid" {
+		t.Fatalf("device 42 binding = %+v", got[42])
+	}
+	if got[45].NodeID != 12 || got[45].SourceID != "cluster-uid/node-d" {
+		t.Fatalf("device 45 binding = %+v", got[45])
+	}
+}

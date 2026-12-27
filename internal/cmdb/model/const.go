@@ -72,6 +72,9 @@ const (
 	// RelationEvidenceIPAM is an edge the built-in IPAM operations created
 	// (scope, subnet and address placement).
 	RelationEvidenceIPAM RelationEvidenceSource = "system:ipam"
+	// RelationEvidenceProjection is an edge reconciled from an infrastructure
+	// projection (for example a projected k8s_node joining its k8s_cluster).
+	RelationEvidenceProjection RelationEvidenceSource = "projection"
 	// RelationEvidenceLegacy is an edge that existed before provenance was
 	// recorded. The migration assigns it where no source is known; it does
 	// not claim the edge was manual.

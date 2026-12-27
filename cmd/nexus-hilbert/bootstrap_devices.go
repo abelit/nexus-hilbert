@@ -155,6 +155,7 @@ func bootstrapDevices(rootCtx context.Context, cfg *config.Config, log *slog.Log
 		infraSyncStatusProvider, infraSyncRequestRepo, "manager",
 	)
 	deviceHandler.SetInfraSyncStatus(infraSyncStatusSvc)
+	deviceHandler.SetK8sNodeSourceResolver(infraSyncRepo)
 
 	// topology layer: nodes / relations / relation types. PR-1
 	// stands up CRUD + 6 built-in relation type seeds; later PRs hook

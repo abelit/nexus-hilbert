@@ -241,7 +241,7 @@ func (r *Repo) UpsertTelemetryCredential(ctx context.Context, credential *model.
 }
 
 func (r *Repo) UpdateClusterInventorySync(ctx context.Context, id uint64, in biz.ClusterInventorySync) error {
-	res := r.db.WithContext(ctx).Model(&model.Cluster{}).Where("id = ?", id).Updates(map[string]any{
+	updates := map[string]any{
 		"last_seen_at":                     in.SyncedAt,
 		"status":                           model.ClusterStatusOnline,
 		"inventory_resource_version":       in.ResourceVersion,
@@ -251,7 +251,11 @@ func (r *Repo) UpdateClusterInventorySync(ctx context.Context, id uint64, in biz
 		"inventory_sync_duration_ms":       in.SyncDurationMS,
 		"inventory_watch_lag_seconds":      in.WatchLagSeconds,
 		"inventory_synced_at":              in.SyncedAt,
-	})
+	}
+	if version := strings.TrimSpace(in.Version); version != "" {
+		updates["version"] = version
+	}
+	res := r.db.WithContext(ctx).Model(&model.Cluster{}).Where("id = ?", id).Updates(updates)
 	if res.Error != nil {
 		return res.Error
 	}
