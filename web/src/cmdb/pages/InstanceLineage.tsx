@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowRight, ChevronLeft, ChevronRight, Crosshair, GitBranch, Layers, RefreshCw, Search } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Crosshair, GitBranch, Layers, Maximize2, RefreshCw, Search } from 'lucide-react';
 
 import { Button } from '@/components/ui';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -17,6 +17,7 @@ import { LineageGraph } from '../components/LineageGraph';
 import { WorkspaceBar } from '../components/WorkspaceBar';
 import { useCMDBAssistantFacts } from '../lib/assistantFacts';
 import { instanceSearchQuery } from '../lib/instance-search';
+import { useCanvasFullscreen } from '../lib/useCanvasFullscreen';
 import {
   lineageReasons, lineageStatus, modelLabel, nodeLabel, traceLinks,
   type Direction, type LineageLayout, type Status, type TraceLink,
@@ -183,6 +184,7 @@ function Explorer({
   const [page, setPage] = useState(1);
   const [focus, setFocus] = useState<number | TraceLink>(graph.root_id);
   const [center, setCenter] = useState(0);
+  const { fullscreen, setFullscreen, close: closeFullscreen, toggleRef } = useCanvasFullscreen();
   const graphPanel = useRef<HTMLDivElement>(null);
   const [peek, setPeek] = useState<LineageNode>();
   const nodes = useMemo(() => new Map(graph.nodes.map((n) => [n.id, n])), [graph]);
@@ -241,6 +243,15 @@ function Explorer({
             </Button>
           </div>
           <Button size="sm" onClick={() => { setFocus(root.id); setCenter((v) => v + 1); }}><Crosshair size={14} />{tr('回到起点', 'Root')}</Button>
+          <Button
+            ref={toggleRef}
+            size="sm"
+            variant="outline"
+            title={tr('全屏', 'Fullscreen')}
+            onClick={() => setFullscreen(true)}
+          >
+            <Maximize2 size={14} aria-hidden="true" />{tr('全屏', 'Fullscreen')}
+          </Button>
         </div>
         {(graph.truncated || graph.filtered) && (
           <p role="status" className="px-3 pb-3 text-warn">
@@ -260,7 +271,8 @@ function Explorer({
           ))}
         </div>
         <div ref={graphPanel}>
-          <LineageGraph center={center} root={root.id} byID={nodes} links={rows} highlight={filter} focus={focus} layout={layout} onNode={setFocus} onEdge={setFocus} />
+          <LineageGraph center={center} root={root.id} byID={nodes} links={rows} highlight={filter} focus={focus} layout={layout}
+            fullscreen={fullscreen} onNode={setFocus} onEdge={setFocus} onExitFullscreen={closeFullscreen} />
         </div>
         <div className="space-y-2 border-t border-border p-3 leading-5 [overflow-wrap:anywhere]" aria-live="polite">
           {active && <div className="flex flex-wrap items-center gap-2">

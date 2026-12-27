@@ -1146,6 +1146,21 @@ html.dark .cmdb-layer[data-layer='U'] { --cmdb-layer-color: #cbd5e1; }
   border-radius: 0;
 }
 
+/* Fullscreen is the same canvas, not a second React Flow instance: the fixed
+   container keeps the graph, zoom, selection and drag state intact. */
+.cmdb-relation-canvas.is-fullscreen,
+.cmdb-lineage-graph.is-fullscreen,
+.cmdb-instance-topology.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  width: auto !important;
+  height: auto !important;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+
 .cmdb-view-topology.is-exporting .cmdb-view-topology-toolbar,
 .cmdb-view-topology.is-exporting .react-flow__minimap,
 .cmdb-view-topology.is-exporting .cmdb-view-edge-label {

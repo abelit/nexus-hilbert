@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
@@ -226,6 +226,24 @@ describe('the instance topology switch', () => {
     expect(layered).toHaveAttribute('aria-pressed', 'true');
     expect(await screen.findByRole('list', { name: '层级图例' })).toBeVisible();
     expect(screen.getByRole('button', { name: '完整分层链路' })).toBeInTheDocument();
+  });
+
+  it('shows the topology fullscreen and closes it with Escape', async () => {
+    const user = userEvent.setup();
+    mocks();
+    renderTopology();
+
+    const canvas = await screen.findByTestId('instance-topology-canvas');
+    expect(canvas).toHaveAttribute('data-fullscreen', 'false');
+    await user.click(screen.getByRole('button', { name: '全屏' }));
+    expect(canvas).toHaveAttribute('data-fullscreen', 'true');
+    expect(canvas).toHaveClass('is-fullscreen');
+    expect(screen.getByRole('button', { name: '关闭全屏' })).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(canvas).toHaveAttribute('data-fullscreen', 'false');
+    expect(canvas).not.toHaveClass('is-fullscreen');
+    await waitFor(() => expect(screen.getByRole('button', { name: '全屏' })).toHaveFocus());
   });
 
   it('does not offer a switch on the current resource card', async () => {

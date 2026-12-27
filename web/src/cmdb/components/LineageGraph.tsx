@@ -4,8 +4,9 @@ import {
   type Node, type NodeProps, type ReactFlowInstance,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Box, CircleDashed, Crosshair } from 'lucide-react';
+import { Box, CircleDashed, Crosshair, X } from 'lucide-react';
 
+import { Button } from '@/components/ui';
 import { useI18n } from '@/i18n/locale';
 import { cn } from '@/lib/cn';
 import { useThemeMode } from '@/store/mode';
@@ -51,7 +52,7 @@ function LineageCard({ data }: NodeProps<CardNode>) {
 
 const nodeTypes = { lineage: LineageCard };
 
-export function LineageGraph({ root, byID, links, highlight, focus, center, layout, onEdge, onNode }: {
+export function LineageGraph({ root, byID, links, highlight, focus, center, layout, fullscreen, onEdge, onNode, onExitFullscreen }: {
   root: number;
   byID: Map<number, LineageNode>;
   links: TraceLink[];
@@ -59,8 +60,10 @@ export function LineageGraph({ root, byID, links, highlight, focus, center, layo
   focus: TraceLink | number;
   center: number;
   layout: LineageLayout;
+  fullscreen?: boolean;
   onEdge(link: TraceLink): void;
   onNode(id: number): void;
+  onExitFullscreen?(): void;
 }) {
   const { tr } = useI18n();
   const { resolved } = useThemeMode();
@@ -147,9 +150,29 @@ export function LineageGraph({ root, byID, links, highlight, focus, center, layo
   return (
     <div
       ref={canvas}
-      className="relative h-[400px] min-w-0 bg-bg lg:h-[clamp(360px,48vh,680px)]"
+      className={cn(
+        'cmdb-lineage-graph relative h-[400px] min-w-0 bg-bg lg:h-[clamp(360px,48vh,680px)]',
+        fullscreen && 'is-fullscreen',
+      )}
       data-testid="lineage-graph"
+      data-fullscreen={fullscreen ? 'true' : 'false'}
     >
+      {fullscreen && (
+        <div className="absolute end-3 top-3 z-20 rounded-full border border-border bg-card p-1 shadow-sm">
+          <Button
+            autoFocus
+            variant="plain"
+            size="sm"
+            type="button"
+            aria-label={tr('关闭全屏', 'Close fullscreen')}
+            title={tr('关闭全屏', 'Close fullscreen')}
+            onClick={onExitFullscreen}
+            className="inline-flex size-7 items-center justify-center p-0"
+          >
+            <X size={13} aria-hidden="true" />
+          </Button>
+        </div>
+      )}
       {layout === 'layered' && (
         <LayerLegend
           layers={layers.map((item) => item.layer)}

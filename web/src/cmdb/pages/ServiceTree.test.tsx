@@ -17,6 +17,7 @@ vi.mock('../components/service-tree/RelationGraph', () => ({
     editMode,
     selectedNodes,
     highlightedNodes,
+    fullscreen,
     onToggleNode,
     onOpenNode,
   }: {
@@ -24,10 +25,11 @@ vi.mock('../components/service-tree/RelationGraph', () => ({
     editMode: boolean;
     selectedNodes: Set<number>;
     highlightedNodes: Set<number>;
+    fullscreen?: boolean;
     onToggleNode(id: number): void;
     onOpenNode(id: number): void;
   }) => (
-    <div data-testid="relation-graph" data-edit={editMode ? '1' : '0'}>
+    <div data-testid="relation-graph" data-edit={editMode ? '1' : '0'} data-fullscreen={fullscreen ? 'true' : 'false'}>
       <span data-testid="highlighted">{[...highlightedNodes].join(',')}</span>
       {graph.nodes.map((node) => (
         <button
@@ -220,6 +222,24 @@ describe('the model relation canvas', () => {
     await user.click(within(card).getByRole('button', { name: /模型配置/ }));
     expect(await screen.findByTestId('model-route')).toBeInTheDocument();
     second.unmount();
+  });
+
+  it('shows the relation canvas fullscreen and exits with Escape', async () => {
+    const user = userEvent.setup();
+    baseHandlers();
+    renderPage();
+
+    await screen.findByTestId('relation-graph');
+    const canvas = screen.getByTestId('relation-canvas');
+    expect(canvas).not.toHaveClass('is-fullscreen');
+    await user.click(screen.getByRole('button', { name: '全屏' }));
+    expect(canvas).toHaveClass('is-fullscreen');
+    expect(screen.getByTestId('relation-graph')).toHaveAttribute('data-fullscreen', 'true');
+    expect(screen.getByRole('button', { name: '关闭全屏' })).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(canvas).not.toHaveClass('is-fullscreen');
+    await waitFor(() => expect(screen.getByRole('button', { name: '全屏' })).toHaveFocus());
   });
 
   it('clears the definition highlight to show every model', async () => {

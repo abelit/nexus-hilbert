@@ -7,6 +7,7 @@ import {
   Layers,
   ListChecks,
   ListTree,
+  Maximize2,
   Network,
   PanelRightClose,
   Pencil,
@@ -16,6 +17,7 @@ import {
   RefreshCw,
   RotateCcw,
   Waypoints,
+  X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -57,6 +59,7 @@ import {
   serviceTreeChainTokens,
   type LayoutMode,
 } from '../lib/model-relation-graph';
+import { useCanvasFullscreen } from '../lib/useCanvasFullscreen';
 
 // 关系视图 — the model-relation canvas and the saved definitions on top of it.
 //
@@ -100,6 +103,7 @@ export default function ServiceTreePage() {
   const [layoutVersion, setLayoutVersion] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [definitionQuery, setDefinitionQuery] = useState('');
+  const { fullscreen, setFullscreen, close: closeFullscreen, toggleRef } = useCanvasFullscreen();
 
   const [editMode, setEditMode] = useState(false);
   const [editingTree, setEditingTree] = useState<ServiceTree | null>(null);
@@ -702,6 +706,17 @@ export default function ServiceTreePage() {
                         <RotateCcw size={12} aria-hidden="true" />
                       </Button>
                       <Button
+                        ref={toggleRef}
+                        variant="subtle"
+                        size="sm"
+                        type="button"
+                        onClick={() => setFullscreen(true)}
+                        aria-label={tr('全屏', 'Fullscreen')}
+                        title={tr('全屏', 'Fullscreen')}
+                      >
+                        <Maximize2 size={12} aria-hidden="true" />
+                      </Button>
+                      <Button
                         variant="subtle"
                         size="sm"
                         type="button"
@@ -728,7 +743,14 @@ export default function ServiceTreePage() {
               </div>
 
               <div className="flex min-h-0 flex-1 flex-col p-3">
-                <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-border/60 bg-card/60">
+                <div
+                  data-testid="relation-canvas"
+                  data-fullscreen={fullscreen ? 'true' : 'false'}
+                  className={cn(
+                    'relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-border/60 bg-card/60',
+                    fullscreen && 'cmdb-relation-canvas is-fullscreen',
+                  )}
+                >
                   <RelationGraph
                     graph={graph}
                     positions={positions}
@@ -741,15 +763,33 @@ export default function ServiceTreePage() {
                     activeNodeID={previewNodeID}
                     focusIDs={focusIDs}
                     focusKey={focusKey}
+                    fullscreen={fullscreen}
                     onToggleNode={toggleModel}
                     onOpenNode={togglePreviewNode}
                     onCloseNode={() => setPreviewNodeID(null)}
                   />
+                  {fullscreen && (
+                    <div className="absolute end-3 top-3 z-30 rounded-full border border-border bg-card p-1 shadow-sm">
+                      <Button
+                        autoFocus
+                        variant="plain"
+                        size="sm"
+                        type="button"
+                        onClick={closeFullscreen}
+                        aria-label={tr('关闭全屏', 'Close fullscreen')}
+                        title={tr('关闭全屏', 'Close fullscreen')}
+                        className="inline-flex size-7 items-center justify-center p-0"
+                      >
+                        <X size={13} aria-hidden="true" />
+                      </Button>
+                    </div>
+                  )}
                   {!editMode && previewModel && (
                     <ModelNodeCard
                       key={previewModel.id}
                       model={previewModel}
                       relations={relations}
+                      raised={fullscreen}
                       onSelectNode={setPreviewNodeID}
                       onClose={() => setPreviewNodeID(null)}
                     />

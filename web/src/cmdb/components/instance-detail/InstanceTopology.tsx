@@ -13,7 +13,7 @@ import {
   type ReactFlowInstance,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Layers, Loader2, Plus, RefreshCw, X } from 'lucide-react';
+import { Layers, Loader2, Maximize2, Plus, RefreshCw, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/ui';
@@ -38,6 +38,7 @@ import {
   type TopoTree,
 } from '../../lib/instance-topology';
 import { cardinalityLabel } from '../../lib/relation';
+import { useCanvasFullscreen } from '../../lib/useCanvasFullscreen';
 import { displayValue } from '../../lib/valuetype';
 import { FileField } from '../files/FileField';
 import { LayerChip, LayerLegend } from '../LayerChip';
@@ -254,6 +255,7 @@ export function InstanceTopology({
   const [showRelationStyle, setShowRelationStyle] = useState(true);
   const [expanding, setExpanding] = useState<string | null>(null);
   const [active, setActive] = useState<TopoNodeData | null>(null);
+  const { fullscreen, setFullscreen, close: closeFullscreen, toggleRef } = useCanvasFullscreen();
   const [rfNodes, setRfNodes, onNodesChange] = useNodesState<Node<TopoNodeData>>([]);
   const treeRef = useRef<TopoTree | null>(null);
   const flowRef = useRef<ReactFlowInstance<Node<TopoNodeData>, Edge> | null>(null);
@@ -450,6 +452,17 @@ export function InstanceTopology({
     };
   }, [layout, model.id, nodes, reduceMotion, setRfNodes, tree]);
 
+  const previousFullscreen = useRef(fullscreen);
+  useEffect(() => {
+    if (previousFullscreen.current === fullscreen) return;
+    previousFullscreen.current = fullscreen;
+    if (!tree) return;
+    const frame = requestAnimationFrame(() => {
+      void flowRef.current?.fitView({ padding: 0.2, duration: reduceMotion ? 0 : 300 });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [fullscreen, reduceMotion, tree]);
+
   const edges = useMemo<Edge[]>(() => {
     if (!tree) return [];
     return tree.edges.map((edge) => ({
@@ -543,7 +556,14 @@ export function InstanceTopology({
           />
         </div>
       ) : (
-        <div className="relative h-[min(60vh,34rem)] min-h-[20rem] w-full overflow-hidden rounded-xl border border-border bg-card">
+        <div
+          data-testid="instance-topology-canvas"
+          data-fullscreen={fullscreen ? 'true' : 'false'}
+          className={cn(
+            'cmdb-instance-topology relative h-[min(60vh,34rem)] min-h-[20rem] w-full overflow-hidden rounded-xl border border-border bg-card',
+            fullscreen && 'is-fullscreen',
+          )}
+        >
           {layout === 'layered' && (
             <LayerLegend
               layers={presentLayers}
@@ -603,6 +623,17 @@ export function InstanceTopology({
               />
               {tr('关系样式', 'Relation style')}
             </label>
+            <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+            <button
+              ref={toggleRef}
+              type="button"
+              aria-label={fullscreen ? tr('关闭全屏', 'Close fullscreen') : tr('全屏', 'Fullscreen')}
+              title={fullscreen ? tr('关闭全屏', 'Close fullscreen') : tr('全屏', 'Fullscreen')}
+              onClick={() => (fullscreen ? closeFullscreen() : setFullscreen(true))}
+              className="inline-flex size-6 items-center justify-center rounded text-text-muted transition-colors hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-500"
+            >
+              {fullscreen ? <X size={13} aria-hidden="true" /> : <Maximize2 size={13} aria-hidden="true" />}
+            </button>
           </div>
 
           {active && (

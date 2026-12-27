@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/ui';
 import { useI18n } from '@/i18n/locale';
+import { cn } from '@/lib/cn';
 
 import { listTypeAttributes, type CIType, type ModelRelation, type TypeAttribute } from '../../api/citype';
 import { describeError } from '../../api/http';
@@ -131,11 +132,14 @@ function RelationGroup({
 export function ModelNodeCard({
   model,
   relations = [],
+  raised = false,
   onSelectNode,
   onClose,
 }: {
   model: CIType;
   relations?: ModelRelation[];
+  /** Leave room for the fullscreen exit button above the card. */
+  raised?: boolean;
   onSelectNode?(id: number): void;
   onClose(): void;
 }) {
@@ -169,7 +173,10 @@ export function ModelNodeCard({
   return (
     <aside
       aria-label={tr('模型详情', 'Model details')}
-      className="absolute end-3 top-3 z-20 flex max-h-[calc(100%-1.5rem)] w-[min(22rem,calc(100%-1.5rem))] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xl"
+      className={cn(
+        'absolute end-3 z-20 flex w-[min(22rem,calc(100%-1.5rem))] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xl',
+        raised ? 'top-14 max-h-[calc(100%-4.25rem)]' : 'top-3 max-h-[calc(100%-1.5rem)]',
+      )}
     >
       <div className="flex items-center gap-2 border-b border-border/60 bg-card/95 px-3 py-2.5">
         <CMDBIcon value={model.icon} size={18} label={model.alias || model.name} />

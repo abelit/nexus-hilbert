@@ -165,7 +165,7 @@ type deploymentGroupRelationAction struct {
 }
 
 func buildDeploymentGroupSnapshot(ctx context.Context, db *gorm.DB) (*deploymentGroupSnapshot, error) {
-	names := []string{"app_cluster", "deployment_group", "application", "application_service", "app_instance", "service_instance"}
+	names := []string{"app_cluster", "deployment_group", "application", "application_service", "app_instance", "service_instance", "db_cluster", "container"}
 	metas, err := loadEffectiveModelMetas(db, names)
 	if err != nil {
 		return nil, fmt.Errorf("deployment groups: load model metadata: %w", err)
@@ -388,6 +388,10 @@ func buildDeploymentGroupSnapshot(ctx context.Context, db *gorm.DB) (*deployment
 }
 
 func planDeploymentGroupRelations(snap *deploymentGroupSnapshot) ([]deploymentGroupRelationAction, error) {
+	return planDeploymentGroupRelationsMode(snap, false)
+}
+
+func planDeploymentGroupRelationsMode(snap *deploymentGroupSnapshot, includeEnvironmentMismatch bool) ([]deploymentGroupRelationAction, error) {
 	clusterMeta := snap.metas["app_cluster"]
 	dgMeta := snap.metas["deployment_group"]
 	appServiceMeta := snap.metas["application_service"]
@@ -423,7 +427,7 @@ func planDeploymentGroupRelations(snap *deploymentGroupSnapshot) ([]deploymentGr
 			}
 			leftEnv := snap.appServiceEnv[appService]
 			rightEnv := snap.clusterEnvironment[cluster]
-			if leftEnv != "" && rightEnv != "" && !strings.EqualFold(leftEnv, rightEnv) {
+			if !includeEnvironmentMismatch && leftEnv != "" && rightEnv != "" && !strings.EqualFold(leftEnv, rightEnv) {
 				action.skipReason = fmt.Sprintf("environment mismatch: application_service=%s app_cluster=%s", leftEnv, rightEnv)
 				actions = append(actions, action)
 				continue
@@ -461,11 +465,11 @@ func planDeploymentGroupRelations(snap *deploymentGroupSnapshot) ([]deploymentGr
 			rightEnv := snap.clusterEnvironment[cluster]
 			sourceEnv := snap.instanceSourceEnv[relation.SecondCIID]
 			switch {
-			case leftEnv != "" && rightEnv != "" && !strings.EqualFold(leftEnv, rightEnv):
+			case !includeEnvironmentMismatch && leftEnv != "" && rightEnv != "" && !strings.EqualFold(leftEnv, rightEnv):
 				action.skipReason = fmt.Sprintf("environment mismatch: service_instance=%s app_cluster=%s", leftEnv, rightEnv)
 				actions = append(actions, action)
 				continue
-			case leftEnv == "" && sourceEnv != "" && rightEnv != "" && !strings.EqualFold(sourceEnv, rightEnv):
+			case !includeEnvironmentMismatch && leftEnv == "" && sourceEnv != "" && rightEnv != "" && !strings.EqualFold(sourceEnv, rightEnv):
 				action.skipReason = fmt.Sprintf("environment mismatch: app_instance=%s app_cluster=%s", sourceEnv, rightEnv)
 				actions = append(actions, action)
 				continue

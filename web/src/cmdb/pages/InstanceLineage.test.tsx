@@ -10,7 +10,21 @@ import { traceLinks, placeLineage } from '../lib/lineage';
 import type { Lineage } from '../api/lineage';
 import InstanceLineagePage from './InstanceLineage';
 
-vi.mock('../components/LineageGraph', () => ({ LineageGraph: () => <div /> }));
+vi.mock('../components/LineageGraph', () => ({
+  LineageGraph: ({
+    fullscreen,
+    onExitFullscreen,
+  }: {
+    fullscreen?: boolean;
+    onExitFullscreen?: () => void;
+  }) => (
+    <div data-testid="lineage-graph" data-fullscreen={fullscreen ? 'true' : 'false'}>
+      {fullscreen && (
+        <button type="button" autoFocus onClick={onExitFullscreen}>关闭全屏</button>
+      )}
+    </div>
+  ),
+}));
 
 const graph: Lineage = {
   root_id: 8, as_of: '2026-01-01T00:00:00Z', filtered: false, truncated: false,
@@ -60,6 +74,25 @@ it('queries application services, business domains and arbitrary instances throu
   await user.click(layered);
   expect(layered).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByRole('button', { name: '关系方向' })).toHaveAttribute('aria-pressed', 'false');
+});
+
+it('shows the lineage graph fullscreen and closes it with Escape', async () => {
+  const user = userEvent.setup();
+  server.use(
+    http.post('/api/v1/cmdb/ci/s', () => HttpResponse.json({ result: [], numfound: 0 })),
+    http.get('/api/v1/cmdb/instances/8/lineage', () => HttpResponse.json(graph)),
+  );
+  render(<MemoryRouter initialEntries={['/cmdb/lineage?id=8']}><InstanceLineagePage /></MemoryRouter>);
+
+  const canvas = await screen.findByTestId('lineage-graph');
+  expect(canvas).toHaveAttribute('data-fullscreen', 'false');
+  await user.click(screen.getByRole('button', { name: '全屏' }));
+  expect(canvas).toHaveAttribute('data-fullscreen', 'true');
+  expect(screen.getByRole('button', { name: '关闭全屏' })).toHaveFocus();
+
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(canvas).toHaveAttribute('data-fullscreen', 'false'));
+  await waitFor(() => expect(screen.getByRole('button', { name: '全屏' })).toHaveFocus());
 });
 
 it('shows a partial-result warning on deep links and never calls hidden relations missing', async () => {

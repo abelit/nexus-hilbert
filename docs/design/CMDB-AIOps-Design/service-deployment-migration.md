@@ -88,5 +88,42 @@ kubectl -n cgzair-aiops exec deploy/nexus-hilbert-cmdb -- \
 - 修正 `MANAGES` 与旧 `manage` 治理锚点识别；服务层普通创建路径跳过目标模型的 `source_owned` / `system` 字段，避免权限拒绝。
 - 新增 `--plan-deployment-groups` / `--apply-deployment-groups`；读取旧模型继承字段（如 `base_model` 的 `environment` / `name` / `data_status`），并兼容源 `app_instance` 环境作为成员环境校验。
 - 旧 CI、旧关系和旧字段均未修改；新映射记录在 `c_ci_layer_mappings`（批次 `service-layers` / `deployment-groups`），新镜像关系证据为 `inference`。
-- 50 条跨环境结构关系、4 条应用服务包含冲突、48 条映射到非业务服务的 `service` 边仍需业务负责人复核；旧图可继续用于追溯。
+- 50 条跨环境结构关系已在 2026-12-27 通过 `legacy-relation-completion` 批次补迁（见下文）；4 条应用服务包含冲突、48 条映射到非业务服务的 `service` 边仍需业务负责人复核；旧图可继续用于追溯。
 - 回滚基础：按映射批次和旧标识定位新目标（`deployment_group_code = app_cluster.uuid`，服务目标唯一键沿用源 uuid）；先核实新目标的额外引用，再按批次清理目标、映射及对应 `inference` 边，旧数据不受影响。
+
+## 2026-12-27 待迁移旧关系边与证据缺口补迁
+
+部署镜像 `harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:legacy-relation-completion-20261227` 后执行：
+
+```bash
+kubectl -n cgzair-aiops exec deploy/nexus-hilbert-cmdb -- \
+  /nexus-hilbert-cmdb --skip-migrations --plan-legacy-relation-completion
+kubectl -n cgzair-aiops exec deploy/nexus-hilbert-cmdb -- \
+  /nexus-hilbert-cmdb --skip-migrations --apply-legacy-relation-completion --dry-run
+kubectl -n cgzair-aiops exec deploy/nexus-hilbert-cmdb -- \
+  /nexus-hilbert-cmdb --apply-legacy-relation-completion
+```
+
+（实际 apply 不带 `--skip-migrations`，由启动迁移保持幂等。）
+
+补迁结果：
+
+- `application_service DEPLOYED_TO deployment_group`：新增 23 条跨环境边（原有 144 条 inference）。
+- `deployment_group HAS_MEMBER service_instance`：新增 27 条跨环境边（原有 189 条 inference）。
+- `service_instance DEPENDS_ON db_cluster`：新增 120 条，来源为旧 `app_instance DEPENDS_ON db_cluster` 直连证据。
+- `service_instance RUNS_ON container`：新增 7 条，补齐旧 `app_instance RUNS_ON container` 缺失的容器证据（3 条原已存在）。
+- 汇总：total 513、created 177、existing 336、skipped 0；二次 plan 为 planned 0 / existing 513 / skipped 0，幂等。
+- 新边写入 `evidence_source=inference`，`props_json` 标记 `migration_batch=legacy-relation-completion`、旧边 ID 与关系标签；旧模型、旧记录和旧边保持不变。
+- 跨环境边与旧 `app_instance` 数据库/容器证据仍会在链路检查中按 `environment` 或 `inference` 标记为待确认；`service_instance DEPENDS_ON db_cluster` 为直连投影，未自动汇总 `application_service DEPENDS_ON db_cluster`，需业务负责人核实访问角色及聚合范围。
+
+## 2026-12-27 旧模型停用与删除
+
+部署镜像 `harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:legacy-model-retire-20261227` 后，先通过 `--plan-legacy-model-retirement` 和 `--apply-legacy-model-retirement --dry-run` 核验，再执行 `--apply-legacy-model-retirement`：
+
+- 验证闸门要求 `service`、`app_cluster`、`app_instance` 的全部活跃实例有目标映射，所有相关迁移 plan 无待处理项，且旧宿主证据在目标侧有对应边；未通过时拒绝删除。
+- 停用并软删除 `service`（149）、`app_cluster`（172）、`app_instance`（227），共 548 个旧实例、1340 条旧边、11 条旧模型规则和 3 个旧模型定义；删除写入模型历史。
+- 删除阻塞引用处理：
+  - `service_link.caller` / `service_link.callee` 的引用模型由 `service` 调整为 `application_service`（当时 `service_link` 无活跃实例）。
+  - 服务树“产品服务”由 `product → service` 调整为 `product → business_service`。
+- 目标模型 `business_service`、`application_service`、`service_catalog`、`deployment_group`、`service_instance` 及其 167 条 `DEPLOYED_TO`、216 条 `HAS_MEMBER`、120 条 `DEPENDS_ON db_cluster` 和 7 条新增容器边保持有效。
+- 限制：`server`、`vserver`、`virtual_platform`、`vmware`、`docker`、`product_team` 等其他旧模型未在本次删除范围；其中 `docker`、`product_team` 尚无目标映射，需另行核实迁移后再处理。

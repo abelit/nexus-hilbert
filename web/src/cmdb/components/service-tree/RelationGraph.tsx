@@ -197,6 +197,7 @@ export function RelationGraph({
   focusIDs,
   focusKey,
   resetKey,
+  fullscreen,
   onToggleNode,
   onOpenNode,
   onCloseNode,
@@ -216,6 +217,8 @@ export function RelationGraph({
   focusKey: string;
   /** Incremented by the page's "reset layout" action. */
   resetKey: number;
+  /** The page's fixed overlay is open; refit once the viewport changes. */
+  fullscreen?: boolean;
   onToggleNode(id: number): void;
   /** View mode: open the model preview card for this node. */
   onOpenNode(id: number): void;
@@ -400,11 +403,14 @@ export function RelationGraph({
     return () => cancelAnimationFrame(frame);
     // `focusKey` changes when the definition or layout changes; a per-click
     // selection must not move the viewport.
-  }, [focusKey, graph.nodes, positions, ready]);
+  }, [focusKey, fullscreen, graph.nodes, positions, ready]);
 
   return (
     <ToggleContext.Provider value={onToggleNode}>
-      <div className="cmdb-relation-graph relative h-full min-h-0 w-full">
+      <div
+        className="cmdb-relation-graph relative h-full min-h-0 w-full"
+        data-fullscreen={fullscreen ? 'true' : 'false'}
+      >
         {layoutMode === 'layered' && (
           <LayerLegend
             layers={layerKeys}
