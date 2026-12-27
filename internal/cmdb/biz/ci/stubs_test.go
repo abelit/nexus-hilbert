@@ -108,6 +108,10 @@ func (relationRepoStub) GraphParents(context.Context, []model.ID) ([]GraphEdge, 
 	return nil, errors.New("not used")
 }
 
+func (relationRepoStub) GraphNeighborCounts(context.Context, []model.ID, []model.ID, []model.ID, bool) (map[model.ID]int, error) {
+	return nil, errors.New("not used")
+}
+
 // The data-centre graph reads are unused by the instance tests; embedding this
 // keeps the double from growing a method per addition to the port.
 type dcimRepoStub struct{}

@@ -398,16 +398,31 @@ func (u *Usecase) ReorderViews(ctx context.Context, ids []model.ID) error {
 	return u.repo.ReorderViews(ctx, ids)
 }
 
-// Graph assembles a saved view.
+// Graph assembles a saved view in full.
 func (u *Usecase) Graph(ctx context.Context, id model.ID) (*Graph, error) {
+	return u.GraphAtDepth(ctx, id, 0)
+}
+
+// GraphAtDepth assembles a saved view, optionally limited to the first depth
+// levels for incremental expansion.
+func (u *Usecase) GraphAtDepth(ctx context.Context, id model.ID, depth int) (*Graph, error) {
 	view, err := u.GetView(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 	return BuildGraph(ctx, u.graph, GraphInput{
 		CentralNodeType: view.CentralNodeType, CentralNodeInstances: view.CentralNodeInstances,
-		Path: map[string][]model.ID(view.Path),
+		Path: map[string][]model.ID(view.Path), Depth: depth,
 	})
+}
+
+// Expand loads one hop around a node in a saved view.
+func (u *Usecase) Expand(ctx context.Context, id model.ID, in ExpandInput) (*Graph, error) {
+	view, err := u.GetView(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return ExpandGraph(ctx, u.graph, map[string][]model.ID(view.Path), in)
 }
 
 // Preview assembles a view that has not been saved.

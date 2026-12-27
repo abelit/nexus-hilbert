@@ -34,6 +34,7 @@ func TestTopologyRoutesAreRegistered(t *testing.T) {
 		{http.MethodPut, "/v1/cmdb/topology-views/7", "/v1/cmdb/topology-views/{id}"},
 		{http.MethodDelete, "/v1/cmdb/topology-views/7", "/v1/cmdb/topology-views/{id}"},
 		{http.MethodGet, "/v1/cmdb/topology-views/7/graph", "/v1/cmdb/topology-views/{id}/graph"},
+		{http.MethodPost, "/v1/cmdb/topology-views/7/expand", "/v1/cmdb/topology-views/{id}/expand"},
 	} {
 		routeCtx := chi.NewRouteContext()
 		if !r.Match(routeCtx, tc.method, tc.path) {

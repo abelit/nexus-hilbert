@@ -85,14 +85,19 @@ type RelationRepo interface {
 
 	// GraphParents returns every edge arriving at any of the ids.
 	GraphParents(ctx context.Context, ids []model.ID) ([]GraphEdge, error)
+
+	// GraphNeighborCounts returns, per anchor id, how many distinct live
+	// neighbors of the allowed models exist, ignoring excluded ids and self.
+	GraphNeighborCounts(ctx context.Context, ids, typeIDs, exclude []model.ID, parents bool) (map[model.ID]int, error)
 }
 
 // GraphEdge is one relation row with both endpoints' models.
 type GraphEdge struct {
-	From       model.ID
-	To         model.ID
-	FromTypeID model.ID
-	ToTypeID   model.ID
+	From           model.ID
+	To             model.ID
+	FromTypeID     model.ID
+	ToTypeID       model.ID
+	RelationTypeID model.ID
 }
 
 // RelationRef identifies one edge between two instances.

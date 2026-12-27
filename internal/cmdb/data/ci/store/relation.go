@@ -718,14 +718,15 @@ func (r *Repo) graphEdges(ctx context.Context, ids []model.ID, anchor string) ([
 	tenant := tenantctx.ID(ctx)
 	args := append([]any{tenant, tenant, tenant}, modelIDsToAny(ids)...)
 	var rows []struct {
-		From       model.ID `gorm:"column:from_ci"`
-		To         model.ID `gorm:"column:to_ci"`
-		FromTypeID model.ID `gorm:"column:from_type_id"`
-		ToTypeID   model.ID `gorm:"column:to_type_id"`
+		From           model.ID `gorm:"column:from_ci"`
+		To             model.ID `gorm:"column:to_ci"`
+		FromTypeID     model.ID `gorm:"column:from_type_id"`
+		ToTypeID       model.ID `gorm:"column:to_type_id"`
+		RelationTypeID model.ID `gorm:"column:relation_type_id"`
 	}
 	if err := r.db.WithContext(ctx).Raw(
 		"SELECT cr.first_ci_id AS from_ci, cr.second_ci_id AS to_ci, "+
-			"f.type_id AS from_type_id, t.type_id AS to_type_id "+
+			"f.type_id AS from_type_id, t.type_id AS to_type_id, cr.relation_type_id AS relation_type_id "+
 			"FROM c_ci_relations cr "+
 			"JOIN c_cis f ON f.id = cr.first_ci_id AND f.delete_marker = 0 AND f.tenant_id = ? "+
 			"JOIN c_cis t ON t.id = cr.second_ci_id AND t.delete_marker = 0 AND t.tenant_id = ? "+
@@ -737,7 +738,51 @@ func (r *Repo) graphEdges(ctx context.Context, ids []model.ID, anchor string) ([
 	for _, row := range rows {
 		out = append(out, cibiz.GraphEdge{
 			From: row.From, To: row.To, FromTypeID: row.FromTypeID, ToTypeID: row.ToTypeID,
+			RelationTypeID: row.RelationTypeID,
 		})
+	}
+	return out, nil
+}
+
+// GraphNeighborCounts returns per-anchor counts of distinct live neighbors
+// whose model is in typeIDs, excluding exclude and self-loops.
+func (r *Repo) GraphNeighborCounts(ctx context.Context, ids, typeIDs, exclude []model.ID, parents bool) (map[model.ID]int, error) {
+	out := map[model.ID]int{}
+	if len(ids) == 0 || len(typeIDs) == 0 {
+		return out, nil
+	}
+	tenant := tenantctx.ID(ctx)
+	anchor := "cr.first_ci_id"
+	neighbor := "cr.second_ci_id"
+	neighborType := "t.type_id"
+	if parents {
+		anchor = "cr.second_ci_id"
+		neighbor = "cr.first_ci_id"
+		neighborType = "f.type_id"
+	}
+	args := []any{tenant, tenant, tenant}
+	args = append(args, modelIDsToAny(ids)...)
+	args = append(args, modelIDsToAny(typeIDs)...)
+	sql := "SELECT " + anchor + " AS anchor_id, COUNT(DISTINCT " + neighbor + ") AS total " +
+		"FROM c_ci_relations cr " +
+		"JOIN c_cis f ON f.id = cr.first_ci_id AND f.delete_marker = 0 AND f.tenant_id = ? " +
+		"JOIN c_cis t ON t.id = cr.second_ci_id AND t.delete_marker = 0 AND t.tenant_id = ? " +
+		"WHERE cr.delete_marker = 0 AND cr.tenant_id = ? AND " + anchor + " IN (" + placeholders(len(ids)) + ") " +
+		"AND " + neighborType + " IN (" + placeholders(len(typeIDs)) + ")"
+	if len(exclude) > 0 {
+		sql += " AND " + neighbor + " NOT IN (" + placeholders(len(exclude)) + ")"
+		args = append(args, modelIDsToAny(exclude)...)
+	}
+	sql += " AND " + neighbor + " <> " + anchor + " GROUP BY " + anchor
+	var rows []struct {
+		AnchorID model.ID `gorm:"column:anchor_id"`
+		Total    int      `gorm:"column:total"`
+	}
+	if err := r.db.WithContext(ctx).Raw(sql, args...).Scan(&rows).Error; err != nil {
+		return nil, fmt.Errorf("cmdb ci: graph neighbor counts: %w", err)
+	}
+	for _, row := range rows {
+		out[row.AnchorID] = row.Total
 	}
 	return out, nil
 }

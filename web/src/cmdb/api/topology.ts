@@ -38,12 +38,23 @@ export type TopologyInput = {
   option?: Record<string, unknown>;
 };
 
-export type GraphNode = { id: number; type_id: number; name: string };
-export type GraphLink = { from: number; to: number };
+export type GraphExpandCounts = { children?: number; parents?: number };
+export type GraphNode = {
+  id: number;
+  type_id: number;
+  name: string;
+  expand?: GraphExpandCounts;
+};
+export type GraphLink = { from: number; to: number; relation_type_id?: number };
+export type GraphRelationTypeMeta = { name: string; color?: string };
 export type TopologyGraph = {
   nodes: GraphNode[];
   links: GraphLink[];
   type2meta: Record<string, string>;
+  relation_types?: Record<string, GraphRelationTypeMeta>;
+  root_ids?: number[];
+  truncated?: boolean;
+  total?: number;
 };
 
 export type RelatedModel = {
@@ -106,8 +117,26 @@ export function reorderTopologyGroups(groupIDs: number[]): Promise<unknown> {
   return cmdbPut('/topology-views/groups/order', { group_ids: groupIDs });
 }
 
-export function getTopologyGraph(id: number): Promise<TopologyGraph> {
-  return cmdbGet<TopologyGraph>(`/topology-views/${id}/graph`);
+export function getTopologyGraph(
+  id: number,
+  options?: { depth?: number },
+): Promise<TopologyGraph> {
+  const depth = options?.depth ? `?depth=${options.depth}` : '';
+  return cmdbGet<TopologyGraph>(`/topology-views/${id}/graph${depth}`);
+}
+
+export type ExpandTopologyInput = {
+  node_id: number;
+  direction: 'children' | 'parents';
+  known_ids?: number[];
+  offset?: number;
+};
+
+export function expandTopologyNode(
+  id: number,
+  input: ExpandTopologyInput,
+): Promise<TopologyGraph> {
+  return cmdbPost<TopologyGraph>(`/topology-views/${id}/expand`, input);
 }
 
 export function previewTopologyGraph(input: TopologyInput): Promise<TopologyGraph> {

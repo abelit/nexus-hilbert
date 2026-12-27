@@ -28,6 +28,7 @@ import {
   createTopologyGroup,
   deleteTopologyGroup,
   deleteTopologyView,
+  expandTopologyNode,
   getTopologyGraph,
   listTopologyGroups,
   listTopologyViews,
@@ -76,6 +77,7 @@ export default function TopologyViewsPage() {
   const [graphLoading, setGraphLoading] = useState(false);
   const [graphErr, setGraphErr] = useState<string | null>(null);
   const [selectedNode, setSelectedNode] = useState<TopoSelectedNode | null>(null);
+  const [visibleCounts, setVisibleCounts] = useState<{ nodes: number; links: number } | null>(null);
   useCMDBAssistantFacts({
     view_id: selectedID,
     views: views.length,
@@ -137,8 +139,9 @@ export default function TopologyViewsPage() {
       setGraph(null);
       setGraphErr(null);
       setGraphLoading(true);
+      setVisibleCounts(null);
       try {
-        const got = await getTopologyGraph(id);
+        const got = await getTopologyGraph(id, { depth: 1 });
         if (seq === graphSeq.current) setGraph(got);
       } catch (error) {
         if (seq === graphSeq.current) {
@@ -181,10 +184,6 @@ export default function TopologyViewsPage() {
   const grouped = new Set(groups.flatMap((group) => group.views.map((view) => view.id)));
   const ungrouped = views.filter((view) => !grouped.has(view.id));
   const centralModel = models.find((model) => model.id === selectedView?.central_node_type) ?? null;
-  const typeLabels = useMemo(
-    () => Object.fromEntries(models.map((model) => [model.id, model.alias || model.name])),
-    [models],
-  );
   const selectedGroupName = selectedView?.group_id
     ? groups.find((group) => group.id === selectedView.group_id)?.name
     : undefined;
@@ -213,6 +212,34 @@ export default function TopologyViewsPage() {
     setSelectedNode(null);
     setSelectedID(id);
   };
+
+  const handleExpandNode = useCallback(
+    async (
+      nodeID: number,
+      direction: 'children' | 'parents',
+      knownIDs: number[],
+      offset?: number,
+    ) => {
+      if (selectedID == null) {
+        throw new Error(tr('未选择拓扑视图', 'No topology view selected'));
+      }
+      return expandTopologyNode(selectedID, {
+        node_id: nodeID,
+        direction,
+        known_ids: knownIDs,
+        ...(offset ? { offset } : {}),
+      });
+    },
+    [selectedID, tr],
+  );
+
+  const handleVisibleCounts = useCallback((counts: { nodes: number; links: number }) => {
+    setVisibleCounts((current) =>
+      current && current.nodes === counts.nodes && current.links === counts.links
+        ? current
+        : counts,
+    );
+  }, []);
 
   const openNewView = (groupID?: number) => {
     setNewViewGroupID(groupID ?? null);
@@ -512,8 +539,8 @@ export default function TopologyViewsPage() {
                     {graph && (
                       <span className="text-[11px] text-text-faint">
                         {tr(
-                          `${graph.nodes.length} 个节点，${graph.links.length} 条边`,
-                          `${graph.nodes.length} nodes, ${graph.links.length} links`,
+                          `${visibleCounts?.nodes ?? graph.nodes.length} 个节点，${visibleCounts?.links ?? graph.links.length} 条边`,
+                          `${visibleCounts?.nodes ?? graph.nodes.length} nodes, ${visibleCounts?.links ?? graph.links.length} links`,
                         )}
                       </span>
                     )}
@@ -596,9 +623,11 @@ export default function TopologyViewsPage() {
                       <div className="min-h-0 flex-1">
                         <TopoGraph
                           graph={graph}
+                          models={models}
                           selectedID={selectedNode?.id ?? null}
-                          typeLabels={typeLabels}
                           onSelect={handleNodeSelect}
+                          expandNode={handleExpandNode}
+                          onVisibleCounts={handleVisibleCounts}
                         />
                       </div>
                       {selectedNode && nodeModel && (

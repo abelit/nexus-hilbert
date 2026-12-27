@@ -68,14 +68,37 @@ func (g *TopologyGraph) Parents(ctx context.Context, ids []model.ID) ([]topology
 	return graphEdges(rows), nil
 }
 
+// NeighborCounts counts the live allowed neighbors of a batch of instances.
+func (g *TopologyGraph) NeighborCounts(ctx context.Context, ids, typeIDs, exclude []model.ID, parents bool) (map[model.ID]int, error) {
+	return g.uc.repo.GraphNeighborCounts(ctx, ids, typeIDs, exclude, parents)
+}
+
 // Names labels a batch of instances.
 func (g *TopologyGraph) Names(ctx context.Context, ids []model.ID) (map[model.ID]string, error) {
 	return NewHistoryCINames(g.uc).ResolveCINames(ctx, ids)
 }
 
 // Icons returns each model's stored icon value.
+//
+// A batch resolver is preferred when the type resolver offers one: the
+// catalog is a single query, whereas resolving per model repeats the model
+// lookup for every type in the graph.
 func (g *TopologyGraph) Icons(ctx context.Context, typeIDs []model.ID) (map[model.ID]string, error) {
 	out := make(map[model.ID]string, len(typeIDs))
+	if batch, ok := g.uc.types.(interface {
+		Icons(context.Context) (map[model.ID]string, error)
+	}); ok {
+		all, err := batch.Icons(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, id := range typeIDs {
+			if icon, found := all[id]; found {
+				out[id] = icon
+			}
+		}
+		return out, nil
+	}
 	for _, id := range typeIDs {
 		set, err := g.uc.types.ResolveForCI(ctx, fmt.Sprint(id))
 		if err != nil {
@@ -89,11 +112,28 @@ func (g *TopologyGraph) Icons(ctx context.Context, typeIDs []model.ID) (map[mode
 	return out, nil
 }
 
+// RelationTypes resolves the vocabulary a graph's links carry.
+func (g *TopologyGraph) RelationTypes(ctx context.Context, ids []model.ID) (map[model.ID]topologybiz.RelationTypeMeta, error) {
+	out := make(map[model.ID]topologybiz.RelationTypeMeta, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := g.uc.repo.RelationTypesByID(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for id, row := range rows {
+		out[id] = topologybiz.RelationTypeMeta{Name: row.Name, Color: row.Color}
+	}
+	return out, nil
+}
+
 func graphEdges(rows []GraphEdge) []topologybiz.GraphEdge {
 	out := make([]topologybiz.GraphEdge, 0, len(rows))
 	for _, row := range rows {
 		out = append(out, topologybiz.GraphEdge{
 			From: row.From, To: row.To, FromTypeID: row.FromTypeID, ToTypeID: row.ToTypeID,
+			RelationTypeID: row.RelationTypeID,
 		})
 	}
 	return out

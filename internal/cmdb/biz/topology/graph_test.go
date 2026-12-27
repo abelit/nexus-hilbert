@@ -16,11 +16,12 @@ import (
 // `seen_links` set for exactly this, and the port keeps both.
 
 type stubGraph struct {
-	roots    []Node
-	children map[model.ID][]GraphEdge
-	parents  map[model.ID][]GraphEdge
-	names    map[model.ID]string
-	icons    map[model.ID]string
+	roots     []Node
+	children  map[model.ID][]GraphEdge
+	parents   map[model.ID][]GraphEdge
+	names     map[model.ID]string
+	icons     map[model.ID]string
+	relations map[model.ID]RelationTypeMeta
 
 	rootLimit int
 }
@@ -61,6 +62,54 @@ func (s *stubGraph) Icons(_ context.Context, typeIDs []model.ID) (map[model.ID]s
 	for _, id := range typeIDs {
 		if icon, ok := s.icons[id]; ok {
 			out[id] = icon
+		}
+	}
+	return out, nil
+}
+
+func (s *stubGraph) RelationTypes(_ context.Context, ids []model.ID) (map[model.ID]RelationTypeMeta, error) {
+	out := map[model.ID]RelationTypeMeta{}
+	for _, id := range ids {
+		if meta, ok := s.relations[id]; ok {
+			out[id] = meta
+		}
+	}
+	return out, nil
+}
+
+func (s *stubGraph) NeighborCounts(_ context.Context, ids, typeIDs, exclude []model.ID, parents bool) (map[model.ID]int, error) {
+	allowed := map[model.ID]bool{}
+	for _, id := range typeIDs {
+		allowed[id] = true
+	}
+	excluded := map[model.ID]bool{}
+	for _, id := range exclude {
+		excluded[id] = true
+	}
+	out := map[model.ID]int{}
+	for _, anchor := range ids {
+		seen := map[model.ID]bool{}
+		var edges []GraphEdge
+		if parents {
+			edges = s.parents[anchor]
+		} else {
+			edges = s.children[anchor]
+		}
+		for _, edge := range edges {
+			if edge.From == edge.To {
+				continue
+			}
+			neighbor, typeID := edge.To, edge.ToTypeID
+			if parents {
+				neighbor, typeID = edge.From, edge.FromTypeID
+			}
+			if !allowed[typeID] || excluded[neighbor] || neighbor == anchor {
+				continue
+			}
+			seen[neighbor] = true
+		}
+		if len(seen) > 0 {
+			out[anchor] = len(seen)
 		}
 	}
 	return out, nil
@@ -233,5 +282,199 @@ func TestBuildGraphKeepsEdgesIntoRoots(t *testing.T) {
 	}
 	if len(got.Nodes) != 2 {
 		t.Fatalf("nodes = %+v, want the two roots once each", got.Nodes)
+	}
+}
+
+func TestBuildGraphKeepsRelationTypesAndParallelEdges(t *testing.T) {
+	q := &stubGraph{
+		roots: []Node{{ID: 100, TypeID: 1, Name: "web-01"}},
+		children: map[model.ID][]GraphEdge{
+			100: {
+				{From: 100, To: 200, FromTypeID: 1, ToTypeID: 2, RelationTypeID: 10},
+				{From: 100, To: 200, FromTypeID: 1, ToTypeID: 2, RelationTypeID: 11},
+				{From: 100, To: 200, FromTypeID: 1, ToTypeID: 2, RelationTypeID: 10}, // duplicate type
+			},
+		},
+		parents: map[model.ID][]GraphEdge{},
+		names:   map[model.ID]string{200: "sw-01"},
+		relations: map[model.ID]RelationTypeMeta{
+			10: {Name: "depends_on", Color: "#f87171"},
+			11: {Name: "member_of", Color: "#a78bfa"},
+		},
+	}
+	got, err := BuildGraph(context.Background(), q, GraphInput{
+		CentralNodeType: 1,
+		Path:            map[string][]model.ID{"1": {2}},
+	})
+	if err != nil {
+		t.Fatalf("BuildGraph: %v", err)
+	}
+	if len(got.Links) != 2 {
+		t.Fatalf("links = %+v, want one per relation type between 100→200", got.Links)
+	}
+	types := []model.ID{got.Links[0].RelationTypeID, got.Links[1].RelationTypeID}
+	if !((types[0] == 10 && types[1] == 11) || (types[0] == 11 && types[1] == 10)) {
+		t.Fatalf("relation type ids = %v, want 10 and 11", types)
+	}
+	if got.RelationTypes[10].Name != "depends_on" || got.RelationTypes[11].Color != "#a78bfa" {
+		t.Fatalf("relation types = %+v", got.RelationTypes)
+	}
+}
+
+func TestBuildGraphDepthOneStopsAtFirstLevelAndCountsExpansion(t *testing.T) {
+	q := &stubGraph{
+		roots: []Node{{ID: 100, TypeID: 1, Name: "web-01"}},
+		children: map[model.ID][]GraphEdge{
+			100: {{From: 100, To: 200, FromTypeID: 1, ToTypeID: 2, RelationTypeID: 10}},
+			200: {{From: 200, To: 201, FromTypeID: 2, ToTypeID: 3, RelationTypeID: 10}},
+		},
+		parents:   map[model.ID][]GraphEdge{},
+		names:     map[model.ID]string{200: "sw-01", 201: "leaf-01"},
+		relations: map[model.ID]RelationTypeMeta{10: {Name: "depends_on", Color: "#f87171"}},
+	}
+	got, err := BuildGraph(context.Background(), q, GraphInput{
+		CentralNodeType: 1,
+		Path:            map[string][]model.ID{"1": {2}, "2": {3}},
+		Depth:           1,
+	})
+	if err != nil {
+		t.Fatalf("BuildGraph: %v", err)
+	}
+	if len(got.Nodes) != 2 {
+		t.Fatalf("nodes = %+v, want root and first level only", got.Nodes)
+	}
+	if len(got.RootIDs) != 1 || got.RootIDs[0] != 100 {
+		t.Fatalf("root ids = %v, want [100]", got.RootIDs)
+	}
+	byID := map[model.ID]Node{}
+	for _, node := range got.Nodes {
+		byID[node.ID] = node
+	}
+	if byID[100].Expand != nil {
+		t.Fatalf("root expand = %+v, want nil (its first level is already loaded)", byID[100].Expand)
+	}
+	if byID[200].Expand == nil || byID[200].Expand.Children != 1 {
+		t.Fatalf("frontier expand = %+v, want 1 child", byID[200].Expand)
+	}
+	if byID[200].Expand.Parents != 0 {
+		t.Fatalf("frontier parents = %d, want 0 (no negative level declared)", byID[200].Expand.Parents)
+	}
+}
+
+func TestExpandFiltersByAllowedModelsAndBuildsExpandCounts(t *testing.T) {
+	q := &stubGraph{
+		roots: []Node{},
+		children: map[model.ID][]GraphEdge{
+			200: {
+				{From: 200, To: 201, FromTypeID: 2, ToTypeID: 3, RelationTypeID: 10}, // undeclared type
+				{From: 200, To: 202, FromTypeID: 2, ToTypeID: 2, RelationTypeID: 10},
+				{From: 200, To: 203, FromTypeID: 2, ToTypeID: 2, RelationTypeID: 11},
+				{From: 200, To: 200, FromTypeID: 2, ToTypeID: 2, RelationTypeID: 10}, // self loop
+			},
+			202: {{From: 202, To: 300, FromTypeID: 2, ToTypeID: 2, RelationTypeID: 10}},
+			203: {{From: 203, To: 301, FromTypeID: 2, ToTypeID: 2, RelationTypeID: 10}},
+		},
+		parents: map[model.ID][]GraphEdge{},
+		names:   map[model.ID]string{202: "sw-a", 203: "sw-b", 300: "leaf-a", 301: "leaf-b"},
+		relations: map[model.ID]RelationTypeMeta{
+			10: {Name: "depends_on", Color: "#f87171"},
+			11: {Name: "member_of", Color: "#a78bfa"},
+		},
+	}
+	path := map[string][]model.ID{"1": {2}, "2": {2}, "-1": {4}}
+	got, err := ExpandGraph(context.Background(), q, path, ExpandInput{NodeID: 200, Direction: "children", KnownIDs: []model.ID{300}})
+	if err != nil {
+		t.Fatalf("ExpandGraph: %v", err)
+	}
+	if got.Total != 2 || got.Truncated {
+		t.Fatalf("total=%d truncated=%v, want 2/false", got.Total, got.Truncated)
+	}
+	if len(got.Nodes) != 2 || len(got.Links) != 2 {
+		t.Fatalf("nodes=%+v links=%+v", got.Nodes, got.Links)
+	}
+	if len(got.RelationTypes) != 2 {
+		t.Fatalf("relation types = %+v, want both", got.RelationTypes)
+	}
+	byID := map[model.ID]Node{}
+	for _, node := range got.Nodes {
+		byID[node.ID] = node
+	}
+	if byID[201].ID != 0 {
+		t.Fatalf("undeclared model type leaked into expansion: %+v", got.Nodes)
+	}
+	if byID[202].Expand != nil && byID[202].Expand.Children != 0 {
+		t.Fatalf("known child was not excluded from counts: %+v", byID[202].Expand)
+	}
+	if byID[203].Expand == nil || byID[203].Expand.Children != 1 {
+		t.Fatalf("unknown child should be counted: %+v", byID[203].Expand)
+	}
+}
+
+func TestExpandTruncatesAtTheNodeCap(t *testing.T) {
+	q := &stubGraph{
+		children: map[model.ID][]GraphEdge{},
+		parents:  map[model.ID][]GraphEdge{},
+		names:    map[model.ID]string{},
+	}
+	edges := make([]GraphEdge, 0, MaxExpandNodes+1)
+	for i := 0; i <= MaxExpandNodes; i++ {
+		edges = append(edges, GraphEdge{From: 200, To: model.ID(1000 + i), FromTypeID: 2, ToTypeID: 2})
+	}
+	q.children[200] = edges
+	got, err := ExpandGraph(context.Background(), q, map[string][]model.ID{"1": {2}}, ExpandInput{NodeID: 200, Direction: "children"})
+	if err != nil {
+		t.Fatalf("ExpandGraph: %v", err)
+	}
+	if !got.Truncated || got.Total != MaxExpandNodes+1 || len(got.Nodes) != MaxExpandNodes {
+		t.Fatalf("truncated=%v total=%d nodes=%d, want true/%d/%d", got.Truncated, got.Total, len(got.Nodes), MaxExpandNodes+1, MaxExpandNodes)
+	}
+	rest, err := ExpandGraph(context.Background(), q, map[string][]model.ID{"1": {2}}, ExpandInput{
+		NodeID: 200, Direction: "children", Offset: MaxExpandNodes,
+	})
+	if err != nil {
+		t.Fatalf("ExpandGraph offset: %v", err)
+	}
+	if rest.Truncated || len(rest.Nodes) != 1 || rest.Nodes[0].ID != model.ID(1000+MaxExpandNodes) {
+		t.Fatalf("offset page = %+v, want the single remaining neighbor", rest.Nodes)
+	}
+}
+
+func TestExpandWithoutDeclaredDirectionReturnsEmpty(t *testing.T) {
+	q := &stubGraph{children: map[model.ID][]GraphEdge{200: {{From: 200, To: 201, FromTypeID: 2, ToTypeID: 4}}}}
+	got, err := ExpandGraph(context.Background(), q, map[string][]model.ID{"1": {2}}, ExpandInput{NodeID: 200, Direction: "parents"})
+	if err != nil {
+		t.Fatalf("ExpandGraph: %v", err)
+	}
+	if len(got.Nodes) != 0 || len(got.Links) != 0 {
+		t.Fatalf("graph = %+v, want empty", got)
+	}
+}
+
+func TestExpandTruncatesKnownIDsInsteadOfRejecting(t *testing.T) {
+	q := &stubGraph{
+		children: map[model.ID][]GraphEdge{
+			200: {{From: 200, To: 201, FromTypeID: 2, ToTypeID: 2}},
+			201: {{From: 201, To: 300, FromTypeID: 2, ToTypeID: 2}},
+		},
+		parents: map[model.ID][]GraphEdge{},
+		names:   map[model.ID]string{201: "sw-01", 300: "leaf"},
+	}
+	known := make([]model.ID, 0, MaxKnownIDs+10)
+	for i := 0; i < MaxKnownIDs; i++ {
+		known = append(known, model.ID(9000+i))
+	}
+	known = append(known, 300)
+	got, err := ExpandGraph(context.Background(), q, map[string][]model.ID{"1": {2}}, ExpandInput{
+		NodeID: 200, Direction: "children", KnownIDs: known,
+	})
+	if err != nil {
+		t.Fatalf("ExpandGraph: %v", err)
+	}
+	if len(got.Nodes) != 1 {
+		t.Fatalf("nodes = %+v", got.Nodes)
+	}
+	// 300 fell outside the first 500 known ids, so it was not excluded from counts.
+	if got.Nodes[0].Expand == nil || got.Nodes[0].Expand.Children != 1 {
+		t.Fatalf("expand counts = %+v, want 1", got.Nodes[0].Expand)
 	}
 }

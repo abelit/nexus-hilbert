@@ -35,6 +35,12 @@ func NewCIResolver(uc *Usecase) *CIResolver { return &CIResolver{uc: uc} }
 
 var _ cibiz.TypeResolver = (*CIResolver)(nil)
 
+// Icons returns every model's stored icon in one catalog read. It is an
+// optional capability the instance topology adapter uses when available.
+func (r *CIResolver) Icons(ctx context.Context) (map[model.ID]string, error) {
+	return r.uc.Icons(ctx)
+}
+
 // ResolveForCI resolves a model by numeric id or exact name and returns its
 // effective attribute set, or (nil, nil) when nothing matches.
 func (r *CIResolver) ResolveForCI(ctx context.Context, ref string) (*cibiz.AttributeSet, error) {

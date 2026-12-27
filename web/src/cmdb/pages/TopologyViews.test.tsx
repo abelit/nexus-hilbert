@@ -10,22 +10,33 @@ import { useAuth } from '@/store/auth';
 import TopologyViewsPage from './TopologyViews';
 import { ToastProvider } from '../components/Toast';
 
-// The shared graph is replaced by a label list: this file tests the page's
+// The CMDB canvas is replaced by a label list: this file tests the page's
 // data flow, not React Flow's canvas.
-vi.mock('@/components/topology/Graph', () => ({
-  TopologyGraph: ({
-    nodes,
+vi.mock('../components/topology/TopoGraph', () => ({
+  TopoGraph: ({
+    graph,
     onSelect,
+    expandNode,
   }: {
-    nodes: Array<{ id: number; name: string; props?: Record<string, unknown> }>;
+    graph: { nodes: Array<{ id: number; type_id: number; name: string }>; links: unknown[] };
     onSelect(node: unknown): void;
+    expandNode?(id: number, direction: 'children' | 'parents', known: number[]): Promise<unknown>;
   }) => (
     <div data-testid="topo-graph">
-      {nodes.map((node) => (
-        <button key={node.id} type="button" onClick={() => onSelect(node)}>
+      {graph.nodes.map((node) => (
+        <button
+          key={node.id}
+          type="button"
+          onClick={() => onSelect({ id: node.id, typeID: node.type_id, name: node.name })}
+        >
           {node.name}
         </button>
       ))}
+      {expandNode && (
+        <button type="button" onClick={() => void expandNode(100, 'children', [100])}>
+          展开测试节点
+        </button>
+      )}
     </div>
   ),
 }));
@@ -64,7 +75,10 @@ const hostnameAttribute = {
   storage_table: 'c_value_index_texts',
 };
 
+let graphRequestUrl = '';
+
 function baseHandlers() {
+  graphRequestUrl = '';
   server.use(
     http.get('/cmdb/cmdb-icons.json', () => HttpResponse.json({})),
     http.get('/api/v1/cmdb/topology-views/groups', () =>
@@ -73,13 +87,15 @@ function baseHandlers() {
     http.get('/api/v1/cmdb/topology-views', () =>
       HttpResponse.json({ items: [view], total: 1 }),
     ),
-    http.get('/api/v1/cmdb/topology-views/7/graph', () =>
-      HttpResponse.json({
+    http.get('/api/v1/cmdb/topology-views/7/graph', ({ request }) => {
+      graphRequestUrl = request.url;
+      return HttpResponse.json({
         nodes: [{ id: 100, type_id: 1, name: 'web-01' }],
         links: [],
         type2meta: { '1': 'icon-host' },
-      }),
-    ),
+        root_ids: [100],
+      });
+    }),
     http.get('/api/v1/cmdb/ci-types', () => HttpResponse.json({ items: [host], total: 1 })),
   );
 }
@@ -111,6 +127,30 @@ describe('the topology views page', () => {
     expect(screen.getByRole('button', { name: '拖动视图 机房拓扑' })).toBeInTheDocument();
     expect(await screen.findByTestId('topo-graph')).toHaveTextContent('web-01');
     expect(screen.getByText('1 个节点，0 条边')).toBeInTheDocument();
+    expect(graphRequestUrl).toContain('depth=1');
+  });
+
+  it('expands a node through the incremental endpoint with known ids', async () => {
+    const user = userEvent.setup();
+    let posted: unknown;
+    baseHandlers();
+    server.use(
+      http.post('/api/v1/cmdb/topology-views/7/expand', async ({ request }) => {
+        posted = await request.json();
+        return HttpResponse.json({
+          nodes: [{ id: 300, type_id: 1, name: 'db-01' }],
+          links: [{ from: 100, to: 300, relation_type_id: 10 }],
+          type2meta: { '1': 'icon-host' },
+          root_ids: [],
+        });
+      }),
+    );
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: '展开测试节点' }));
+    await waitFor(() =>
+      expect(posted).toEqual({ node_id: 100, direction: 'children', known_ids: [100] }),
+    );
   });
 
   it('filters the rail and offers a working clear action', async () => {

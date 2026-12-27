@@ -2,6 +2,7 @@ DELETE /v1/cmdb/acl/policies/{id}
 DELETE /v1/cmdb/attributes/{id}
 DELETE /v1/cmdb/ci-relations/{first}/{second}
 DELETE /v1/cmdb/ci-relations/{id}
+DELETE /v1/cmdb/ci-type-layers/{code}
 DELETE /v1/cmdb/ci-type-relations/{id}
 DELETE /v1/cmdb/ci-types/{ref}
 DELETE /v1/cmdb/ci-types/{ref}/attribute-groups/{id}
@@ -38,6 +39,7 @@ GET /v1/cmdb/ci-relations/search/full
 GET /v1/cmdb/ci-relations/statistics
 GET /v1/cmdb/ci-relations/{id}/children
 GET /v1/cmdb/ci-relations/{id}/parents
+GET /v1/cmdb/ci-type-layers
 GET /v1/cmdb/ci-type-relations
 GET /v1/cmdb/ci-type-relations/can-edit
 GET /v1/cmdb/ci-type-relations/path
@@ -130,6 +132,7 @@ POST /v1/cmdb/attributes
 POST /v1/cmdb/ci-relations/batch
 POST /v1/cmdb/ci-relations/path/s
 POST /v1/cmdb/ci-relations/{first}/{second}
+POST /v1/cmdb/ci-type-layers
 POST /v1/cmdb/ci-types
 POST /v1/cmdb/ci-types/builtin-models
 POST /v1/cmdb/ci-types/{ref}/attribute-groups
@@ -181,7 +184,10 @@ POST /v1/cmdb/relation-types
 POST /v1/cmdb/topology-views
 POST /v1/cmdb/topology-views/groups
 POST /v1/cmdb/topology-views/preview
+POST /v1/cmdb/topology-views/{id}/expand
 PUT /v1/cmdb/attributes/{id}
+PUT /v1/cmdb/ci-type-layers/order
+PUT /v1/cmdb/ci-type-layers/{code}
 PUT /v1/cmdb/ci-types/{ref}
 PUT /v1/cmdb/ci-types/{ref}/attribute-groups/{id}
 PUT /v1/cmdb/ci-types/{ref}/attributes

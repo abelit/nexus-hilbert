@@ -8,7 +8,7 @@ import { useI18n } from '@/i18n/locale';
 import { describeError } from '../../api/http';
 import { listTypeAttributes, type CIType, type TypeAttribute } from '../../api/citype';
 import { getInstance, type Instance } from '../../api/instance';
-import { getShowFields } from '../../api/preferences';
+import { getShowFields, type ShowAttributes } from '../../api/preferences';
 import { AttributeValue } from '../AttributeControl';
 import { CMDBIcon } from '../CMDBIcon';
 import { choiceText } from '../../lib/choice-labels';
@@ -27,6 +27,37 @@ export type TopologySelectedNode = {
   typeID: number;
   name: string;
 };
+
+// Model schema and column subscriptions do not change while the operator
+// clicks through nodes of one view; caching the promise per model keeps a
+// node click to a single instance request. Failures are evicted so a retry
+// still asks the server again.
+const attributeCache = new Map<string, Promise<TypeAttribute[]>>();
+const showFieldsCache = new Map<string, Promise<ShowAttributes | null>>();
+
+function loadAttributes(modelName: string): Promise<TypeAttribute[]> {
+  const cached = attributeCache.get(modelName);
+  if (cached) return cached;
+  const request = listTypeAttributes(modelName)
+    .then((got) => got.attributes ?? [])
+    .catch((error) => {
+      attributeCache.delete(modelName);
+      throw error;
+    });
+  attributeCache.set(modelName, request);
+  return request;
+}
+
+function loadShowFields(modelName: string): Promise<ShowAttributes | null> {
+  const cached = showFieldsCache.get(modelName);
+  if (cached) return cached;
+  const request = getShowFields(modelName).catch(() => {
+    showFieldsCache.delete(modelName);
+    return null;
+  });
+  showFieldsCache.set(modelName, request);
+  return request;
+}
 
 export function TopologyNodeCard({
   node,
@@ -51,12 +82,11 @@ export function TopologyNodeCard({
     setInstance(null);
     void Promise.all([
       getInstance(node.id),
-      listTypeAttributes(model.name),
-      getShowFields(model.name).catch(() => null),
+      loadAttributes(model.name),
+      loadShowFields(model.name),
     ])
-      .then(([got, attrs, show]) => {
+      .then(([got, list, show]) => {
         if (!live) return;
-        const list = attrs.attributes ?? [];
         const byID = new Map(list.map((attribute) => [attribute.id, attribute]));
         const subscribed = (show?.fields ?? [])
           .map((field) => (field.attr_id ? byID.get(field.attr_id) : undefined))

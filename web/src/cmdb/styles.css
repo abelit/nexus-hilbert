@@ -1098,3 +1098,80 @@ html.dark .cmdb-layer[data-layer='U'] { --cmdb-layer-color: #cbd5e1; }
 
 .cmdb-layer-text { color: var(--cmdb-layer-color); }
 .cmdb-layer-bar { background-color: var(--cmdb-layer-color); }
+
+/* --- Saved topology view canvas ------------------------------------------ */
+
+.cmdb-view-topology {
+  position: relative;
+  background: rgb(var(--bg));
+}
+
+.cmdb-view-node {
+  background: rgb(var(--card) / 0.94);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: 0 8px 22px rgb(15 23 42 / 0.08);
+  cursor: pointer;
+  transition: opacity 120ms ease, box-shadow 120ms ease;
+}
+
+.cmdb-view-node:hover {
+  box-shadow: 0 12px 28px rgb(15 23 42 / 0.16);
+}
+
+.cmdb-view-node > button:hover {
+  filter: brightness(1.08);
+}
+
+.cmdb-view-topology-toolbar {
+  background: rgb(var(--card) / 0.9);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+}
+
+.cmdb-view-topology-toolbar button:hover {
+  background: rgb(var(--border) / 0.35);
+}
+
+.cmdb-view-edge-label {
+  transition: opacity 120ms ease;
+}
+
+.cmdb-view-topology.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  width: auto !important;
+  height: auto !important;
+  border-radius: 0;
+}
+
+.cmdb-view-topology.is-exporting .cmdb-view-topology-toolbar,
+.cmdb-view-topology.is-exporting .react-flow__minimap,
+.cmdb-view-topology.is-exporting .cmdb-view-edge-label {
+  display: none !important;
+}
+
+.cmdb-view-topology.is-exporting .cmdb-view-node {
+  opacity: 1 !important;
+}
+
+.cmdb-view-topology.is-exporting .react-flow__edge path {
+  opacity: 1 !important;
+}
+
+@media (max-width: 1023.98px) {
+  .cmdb-view-topology .react-flow__minimap {
+    display: none;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .cmdb-view-edge-label {
+    display: none;
+  }
+
+  .cmdb-view-edge-label.is-connected {
+    display: inline-block;
+  }
+}

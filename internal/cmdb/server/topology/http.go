@@ -56,6 +56,7 @@ func (h *Handler) guard(action, endpoint string) func(http.Handler) http.Handler
 //	PUT    /v1/cmdb/topology-views/{id}                (admin)
 //	DELETE /v1/cmdb/topology-views/{id}                (admin)
 //	GET    /v1/cmdb/topology-views/{id}/graph          (any authed)
+//	POST   /v1/cmdb/topology-views/{id}/expand         (any authed)
 //
 // THE STATIC SEGMENTS ARE REGISTERED BEFORE `{id}`. `/groups`, `/order`,
 // `/preview` and `/type-relations` would otherwise be read as view ids — the
@@ -78,6 +79,7 @@ func (h *Handler) Register(r chi.Router) {
 	r.With(write).Put("/v1/cmdb/topology-views/{id}", h.updateView)
 	r.With(write).Delete("/v1/cmdb/topology-views/{id}", h.deleteView)
 	r.With(read).Get("/v1/cmdb/topology-views/{id}/graph", h.viewGraph)
+	r.With(read).Post("/v1/cmdb/topology-views/{id}/expand", h.expandView)
 }
 
 func isAdmin(r *http.Request) bool {
@@ -314,7 +316,52 @@ func (h *Handler) viewGraph(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
-	got, err := h.uc.Graph(r.Context(), id)
+	depth := 0
+	if raw := strings.TrimSpace(r.URL.Query().Get("depth")); raw != "" {
+		parsed, parseErr := strconv.Atoi(raw)
+		if parseErr != nil || parsed < 0 || parsed > topologybiz.MaxDepth {
+			writeErr(w, errs.ErrInvalid)
+			return
+		}
+		depth = parsed
+	}
+	got, err := h.uc.GraphAtDepth(r.Context(), id, depth)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, got)
+}
+
+type expandBody struct {
+	NodeID    *model.ID  `json:"node_id"`
+	Direction *string    `json:"direction"`
+	KnownIDs  []model.ID `json:"known_ids"`
+	Offset    *int       `json:"offset"`
+}
+
+func (h *Handler) expandView(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r, "id")
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	var body expandBody
+	if err := decode(r, &body); err != nil || body.NodeID == nil || body.Direction == nil {
+		writeErr(w, errs.ErrInvalid)
+		return
+	}
+	offset := 0
+	if body.Offset != nil {
+		offset = *body.Offset
+	}
+	if offset < 0 {
+		writeErr(w, errs.ErrInvalid)
+		return
+	}
+	got, err := h.uc.Expand(r.Context(), id, topologybiz.ExpandInput{
+		NodeID: *body.NodeID, Direction: *body.Direction, KnownIDs: body.KnownIDs, Offset: offset,
+	})
 	if err != nil {
 		writeErr(w, err)
 		return
