@@ -48,6 +48,7 @@ function input(): InitialTopoInput {
   return {
     rootID: 'Root_1',
     rootTitle: '主机',
+    rootModelName: 'host',
     rootLabel: 'host-01',
     rootAttrs: [],
     rootValues: {},

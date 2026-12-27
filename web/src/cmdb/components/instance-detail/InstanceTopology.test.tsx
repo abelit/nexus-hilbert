@@ -163,7 +163,7 @@ describe('the instance topology switch', () => {
     const { onNavigate } = renderTopology();
 
     await user.click(await screen.findByRole('button', { name: '单击 rack-01' }));
-    expect(screen.getByText('机柜')).toBeInTheDocument();
+    expect(screen.getByText('机柜(rack)')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '切换到此资源' }));
 
     expect(onNavigate).toHaveBeenCalledWith({ ciID: 20, typeID: 3 });
@@ -252,6 +252,7 @@ describe('the instance topology switch', () => {
     renderTopology();
 
     await user.click(await screen.findByRole('button', { name: '单击 web-01' }));
+    expect(screen.getByText('主机(host)')).toBeInTheDocument();
 
     expect(screen.queryByRole('button', { name: '切换到此资源' })).not.toBeInTheDocument();
   });

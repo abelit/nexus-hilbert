@@ -16,6 +16,8 @@ export type TopoLayout = 'mindmap' | 'compactBox' | 'layered';
 export type TopoTreeNode = {
   id: string;
   title: string;
+  /** The model alias shown as the title, paired with its identifier in the detail card. */
+  modelName: string;
   icon?: string;
   side?: TopoSide;
   unique: string;
@@ -49,6 +51,7 @@ export type TopoTree = {
 export type InitialTopoInput = {
   rootID: string;
   rootTitle: string;
+  rootModelName: string;
   rootLayer?: string;
   rootIcon?: string;
   rootLabel: string;
@@ -89,6 +92,7 @@ function rowNode(row: SearchRow, related: RelatedType, side: TopoSide): TopoTree
   return {
     id: String(row._id),
     title: type.alias || type.name || row.ci_type_alias || `CI ${row._id}`,
+    modelName: type.name || (typeof row.ci_type === 'string' ? row.ci_type : ''),
     icon: type.icon,
     side,
     unique: rowLabel(row, related),
@@ -108,6 +112,7 @@ export function buildInitialTree(input: InitialTopoInput): TopoTree {
   const root: TopoTreeNode = {
     id: input.rootID,
     title: input.rootTitle,
+    modelName: input.rootModelName,
     icon: input.rootIcon,
     unique: input.rootLabel,
     attrs: input.rootAttrs,

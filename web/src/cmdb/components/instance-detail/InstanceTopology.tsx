@@ -60,6 +60,7 @@ import { InstanceRelationEdge } from './InstanceRelationEdge';
 
 type TopoNodeData = {
   title: string;
+  modelName: string;
   icon?: string;
   unique: string;
   side?: 'left' | 'right';
@@ -133,6 +134,11 @@ type DetailRow =
 
 function DetailCard({ data, onClose, onOpen }: { data: TopoNodeData; onClose(): void; onOpen?(): void }) {
   const { tr } = useI18n();
+  // Pair the model alias with its identifier so two models sharing an alias
+  // stay distinguishable without widening the card header.
+  const title = data.modelName && data.modelName !== data.title
+    ? `${data.title}(${data.modelName})`
+    : data.title;
   const rows = data.attrs
     .map((attribute): DetailRow | null => {
       const raw = data.values?.[attribute.name];
@@ -160,7 +166,7 @@ function DetailCard({ data, onClose, onOpen }: { data: TopoNodeData; onClose(): 
     <aside className="absolute bottom-3 right-3 z-20 flex max-h-[calc(100%-1.5rem)] w-[min(22rem,calc(100%-1.5rem))] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xl">
       <header className="flex items-center justify-between gap-2 border-b border-border bg-bg/40 px-3 py-2">
         <div className="min-w-0">
-          <h4 className="truncate text-xs font-semibold text-text">{data.title}</h4>
+          <h4 className="truncate text-xs font-semibold text-text" title={title}>{title}</h4>
           {data.unique && <p className="truncate text-[10px] text-text-muted">{data.unique}</p>}
         </div>
         <button
@@ -285,6 +291,7 @@ export function InstanceTopology({
           buildInitialTree({
             rootID: `Root_${model.id}`,
             rootTitle: model.alias || model.name,
+            rootModelName: model.name,
             rootLayer: model.layer,
             rootIcon: model.icon,
             rootLabel: instanceLabel,
@@ -395,6 +402,7 @@ export function InstanceTopology({
         position: positions.get(node.id) ?? { x: 0, y: 0 },
         data: {
           title: node.title,
+          modelName: node.modelName,
           icon: node.icon,
           unique: node.unique,
           side: node.side,
