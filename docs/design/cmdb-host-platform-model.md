@@ -474,6 +474,7 @@ resolve(source_system, entity_type, source_id, hints?)
 | `max_depth` / `max_nodes` / `max_paths` | 建议默认深度 4、硬上限可配置，节点/路径数必须有显式上限；压测后调整 |
 | `only_propagating` | 默认 true，只保留声明传播的关系；结构关系不进入传播 |
 | `include_structural_start` | 故障域起点（机柜/平台/集群）可沿结构成员展开初始集合，但后续传播仍只走传播边 |
+| `include_structural_ancestors` | 默认 true；成员起点可沿结构包含边反向上溯到所属容器（如数据库实例→集群）作为传播上下文；容器本身不计入受影响，仅传播其可达的影响边 |
 | `as_of` | 可选时间点；用于查询历史状态或带有效期的边，默认当前有效 |
 | `confidence_min` | 最低置信度阈值；低置信度边可返回但标记 low_confidence |
 | `relation_types` | 包含/排除关系类型；用于指定分析调用链或基础设施影响面 |
@@ -482,7 +483,7 @@ resolve(source_system, entity_type, source_id, hints?)
 
 #### 遍历与聚合规则
 
-1. **起点展开**：若起点是机柜/平台/集群等故障域，先沿结构成员关系（如 `HAS_LOCATION`、`HAS_MEMBER`）展开直接成员，再从成员沿传播边遍历；**结构边只用于起点展开，不参与后续故障传播**。
+1. **起点展开**：若起点是机柜/平台/集群等故障域，先沿结构成员关系（如 `HAS_LOCATION`、`HAS_MEMBER`）展开直接成员，再从成员沿传播边遍历；成员起点也可通过 `include_structural_ancestors`（默认开启）沿结构包含边反向上溯到所属容器，容器只作为传播上下文且不会向兄弟节点扩散；**结构边本身不参与故障传播**。
 2. **传播规则**：只有关系类型声明 `propagates=true` 且方向符合语义时才继续遍历；方向由关系类型的 `direction`（如 `dst_to_src`/`src_to_dst`）决定，不反转存储边。
 3. **去重与多路径**：同一 CI 被多条路径到达时只计一次，保留最优/最短路径和可选全部路径；按 CI 去重，不按关系边重复计数。
 4. **环路处理**：检测已访问节点，禁止无限循环；环路不能导致重复节点或路径爆炸。

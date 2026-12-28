@@ -21,8 +21,9 @@ func (h *Handler) registerImpact(r chi.Router) {
 // impactAnalysis runs one bounded, read-only impact traversal.
 //
 // Request: {start_ci_id, direction, max_depth, max_nodes, max_paths,
-// only_propagating, include_structural_start, as_of, confidence_min,
-// include_relation_types, exclude_relation_types, include_evidence, group_by}.
+// only_propagating, include_structural_start, include_structural_ancestors,
+// as_of, confidence_min, include_relation_types, exclude_relation_types,
+// include_evidence, group_by}.
 // Unknown fields are rejected so a typo cannot silently change propagation.
 // Response: the ImpactResult envelope with affected CIs, explainable paths,
 // explicit truncation flags, counts and optional groups/business roll-up.

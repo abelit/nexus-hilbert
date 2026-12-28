@@ -32,6 +32,12 @@ func TestImpactRouteRejectsMalformedQuery(t *testing.T) {
 	if rec.Code != http.StatusNotImplemented {
 		t.Fatalf("unwired impact status = %d, want 501", rec.Code)
 	}
+	req = httptest.NewRequest(http.MethodPost, "/v1/cmdb/impact", strings.NewReader(`{"start_ci_id":1,"include_structural_ancestors":false}`))
+	rec = httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNotImplemented {
+		t.Fatalf("structural ancestor flag status = %d, want 501 (resp: %s)", rec.Code, rec.Body.String())
+	}
 }
 
 func TestQualityRouteUnwiredReturnsNotImplemented(t *testing.T) {

@@ -949,30 +949,32 @@ var impactAnalysisSchema = json.RawMessage(`{
     "max_paths": {"type": "integer", "minimum": 1, "maximum": 500, "default": 50},
     "only_propagating": {"type": "boolean", "default": true, "description": "Skip structural/ownership edges unless false."},
     "include_structural_start": {"type": "boolean", "default": false, "description": "Expand a failure-domain start over structural membership before propagation."},
+    "include_structural_ancestors": {"type": "boolean", "default": true, "description": "Climb structural containment edges upward (member -> enclosing container, for example database instance -> db_cluster) as propagation context. Containers are not reported as affected; propagation from them is."},
     "as_of": {"type": "string", "description": "Optional RFC3339 time; edges outside validity are ignored."},
     "confidence_min": {"type": "number", "minimum": 0, "maximum": 1},
     "include_relation_types": {"type": "array", "items": {"type": "string"}},
     "exclude_relation_types": {"type": "array", "items": {"type": "string"}},
-    "include_evidence": {"type": "boolean", "default": false},
+    "include_evidence": {"type": "boolean", "default": true, "description": "Include evidence source, confidence and observed_at on every edge; defaults to true for the impact card."},
     "group_by": {"type": "string", "enum": ["model", "criticality", "business_service"]}
   },
   "required": ["start_ci_id"]
 }`)
 
 type impactAnalysisArgs struct {
-	StartCIID              int      `json:"start_ci_id"`
-	Direction              string   `json:"direction"`
-	MaxDepth               int      `json:"max_depth"`
-	MaxNodes               int      `json:"max_nodes"`
-	MaxPaths               int      `json:"max_paths"`
-	OnlyPropagating        *bool    `json:"only_propagating"`
-	IncludeStructuralStart bool     `json:"include_structural_start"`
-	AsOf                   string   `json:"as_of"`
-	ConfidenceMin          *float64 `json:"confidence_min"`
-	IncludeRelationTypes   []string `json:"include_relation_types"`
-	ExcludeRelationTypes   []string `json:"exclude_relation_types"`
-	IncludeEvidence        bool     `json:"include_evidence"`
-	GroupBy                string   `json:"group_by"`
+	StartCIID                  int      `json:"start_ci_id"`
+	Direction                  string   `json:"direction"`
+	MaxDepth                   int      `json:"max_depth"`
+	MaxNodes                   int      `json:"max_nodes"`
+	MaxPaths                   int      `json:"max_paths"`
+	OnlyPropagating            *bool    `json:"only_propagating"`
+	IncludeStructuralStart     bool     `json:"include_structural_start"`
+	IncludeStructuralAncestors *bool    `json:"include_structural_ancestors"`
+	AsOf                       string   `json:"as_of"`
+	ConfidenceMin              *float64 `json:"confidence_min"`
+	IncludeRelationTypes       []string `json:"include_relation_types"`
+	ExcludeRelationTypes       []string `json:"exclude_relation_types"`
+	IncludeEvidence            *bool    `json:"include_evidence"`
+	GroupBy                    string   `json:"group_by"`
 }
 
 func newImpactAnalysisTool(c *Client) basetool.BaseTool {
@@ -1008,6 +1010,9 @@ func newImpactAnalysisTool(c *Client) basetool.BaseTool {
 			if args.IncludeStructuralStart {
 				body["include_structural_start"] = true
 			}
+			if args.IncludeStructuralAncestors != nil {
+				body["include_structural_ancestors"] = *args.IncludeStructuralAncestors
+			}
 			if strings.TrimSpace(args.AsOf) != "" {
 				body["as_of"] = strings.TrimSpace(args.AsOf)
 			}
@@ -1020,9 +1025,11 @@ func newImpactAnalysisTool(c *Client) basetool.BaseTool {
 			if len(args.ExcludeRelationTypes) > 0 {
 				body["exclude_relation_types"] = args.ExcludeRelationTypes
 			}
-			if args.IncludeEvidence {
-				body["include_evidence"] = true
+			includeEvidence := true
+			if args.IncludeEvidence != nil {
+				includeEvidence = *args.IncludeEvidence
 			}
+			body["include_evidence"] = includeEvidence
 			if strings.TrimSpace(args.GroupBy) != "" {
 				body["group_by"] = strings.TrimSpace(args.GroupBy)
 			}

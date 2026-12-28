@@ -724,8 +724,8 @@ func TestImpactAnalysisToolPostsQuery(t *testing.T) {
 		}
 		_, _ = w.Write([]byte(`{"start_ci_id":100,"direction":"downstream","affected":[{"ci_id":200,"distance":1}],"counts":{"affected":1}}`))
 	})
-	res := runTool(t, c, ToolNameImpactAnalysis, `{"start_ci_id":100,"direction":"downstream","include_evidence":true,"max_depth":3,"exclude_relation_types":["HAS_MEMBER"]}`)
-	if got["start_ci_id"] != float64(100) || got["direction"] != "downstream" || got["include_evidence"] != true || got["max_depth"] != float64(3) {
+	res := runTool(t, c, ToolNameImpactAnalysis, `{"start_ci_id":100,"direction":"downstream","max_depth":3,"exclude_relation_types":["HAS_MEMBER"],"include_structural_ancestors":false}`)
+	if got["start_ci_id"] != float64(100) || got["direction"] != "downstream" || got["include_evidence"] != true || got["max_depth"] != float64(3) || got["include_structural_ancestors"] != false {
 		t.Fatalf("posted body = %+v", got)
 	}
 	if got["exclude_relation_types"] == nil {

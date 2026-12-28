@@ -76,6 +76,13 @@ type ImpactQuery struct {
 	// members before propagation (for example a rack's physical hosts).
 	IncludeStructuralStart bool `json:"include_structural_start"`
 
+	// IncludeStructuralAncestors lets a structural member climb containment
+	// edges upward to its enclosing containers (for example a database
+	// instance to its db_cluster) and use them as propagation context. The
+	// containers themselves are not reported as affected, only propagation
+	// reachable from them is. Defaults to true; set false to disable.
+	IncludeStructuralAncestors *bool `json:"include_structural_ancestors,omitempty"`
+
 	AsOf             *time.Time `json:"as_of,omitempty"`
 	ConfidenceMin    *float64   `json:"confidence_min,omitempty"`
 	IncludeRelations []string   `json:"include_relation_types,omitempty"`
@@ -122,6 +129,19 @@ type ImpactAffected struct {
 	BusinessServiceCIIDs []model.ID   `json:"business_service_ci_ids,omitempty"`
 }
 
+// ImpactNodeSummary is one node referenced by the impact result (start,
+// affected object or structural context container). It gives the renderer
+// display metadata for intermediate path nodes without another CI lookup.
+type ImpactNodeSummary struct {
+	CIID        model.ID `json:"ci_id"`
+	TypeID      model.ID `json:"type_id,omitempty"`
+	Model       string   `json:"model,omitempty"`
+	Name        string   `json:"name,omitempty"`
+	Criticality string   `json:"criticality,omitempty"`
+	Role        string   `json:"role"`
+	Distance    int      `json:"distance"`
+}
+
 // ImpactBusinessService is a business service rolled up from affected CIs.
 type ImpactBusinessService struct {
 	CIID model.ID `json:"ci_id"`
@@ -155,6 +175,7 @@ type ImpactResult struct {
 	Truncated         bool                    `json:"truncated"`
 	TruncatedLevels   []int                   `json:"truncated_levels,omitempty"`
 	Affected          []ImpactAffected        `json:"affected"`
+	Nodes             []ImpactNodeSummary     `json:"nodes,omitempty"`
 	BusinessServices  []ImpactBusinessService `json:"business_services,omitempty"`
 	ExpandedFromStart []model.ID              `json:"expanded_from_start,omitempty"`
 	Groups            []ImpactGroup           `json:"groups,omitempty"`
@@ -172,14 +193,44 @@ type impactStep struct {
 	edge ImpactEdge
 }
 
+func impactEdgePropagates(edge ImpactEdge) bool {
+	if edge.Propagates != nil {
+		return *edge.Propagates
+	}
+	return true
+}
+
+// impactStructuralContainer reports the container/member orientation of a
+// non-propagating structural containment edge. CMDB stores structural edges as
+// src_to_dst (whole -> part); dst_to_src is accepted defensively.
+func impactStructuralContainer(edge ImpactEdge) (container, member model.ID, ok bool) {
+	if impactEdgePropagates(edge) {
+		return 0, 0, false
+	}
+	name := strings.ToUpper(strings.TrimSpace(edge.RelationTypeName))
+	structural := strings.EqualFold(strings.TrimSpace(edge.RelationTypeCategory), "structure") ||
+		name == "CONTAINS" || name == "CONTAIN" || name == "HAS_MEMBER" ||
+		name == "HAS_INSTANCE" || name == "HAS_LOCATION" || name == "HAS_BELONGING" ||
+		name == "ALLOCATES"
+	if !structural {
+		return 0, 0, false
+	}
+	if strings.EqualFold(strings.TrimSpace(edge.RelationTypeDirection), "dst_to_src") {
+		container, member = edge.SecondCIID, edge.FirstCIID
+	} else {
+		container, member = edge.FirstCIID, edge.SecondCIID
+	}
+	if container == 0 || member == 0 || container == member {
+		return 0, 0, false
+	}
+	return container, member, true
+}
+
 // impactEdgeForPropagation returns the edge normalized for the requested
 // propagation direction. Structural-only edges return no steps when
 // onlyPropagating is true.
 func impactEdgeSteps(edge ImpactEdge, direction string, onlyPropagating bool) []impactStep {
-	propagates := true
-	if edge.Propagates != nil {
-		propagates = *edge.Propagates
-	}
+	propagates := impactEdgePropagates(edge)
 	if onlyPropagating && !propagates {
 		return nil
 	}
@@ -308,6 +359,11 @@ func (u *Usecase) impactAnalysis(ctx context.Context, query ImpactQuery, visibil
 	if query.OnlyPropagating != nil {
 		onlyPropagating = *query.OnlyPropagating
 	}
+	includeStructuralAncestors := true
+	if query.IncludeStructuralAncestors != nil {
+		includeStructuralAncestors = *query.IncludeStructuralAncestors
+	}
+	climbStructural := includeStructuralAncestors && (query.Direction == "downstream" || query.Direction == "both")
 	includeSet := relationFilterSet(query.IncludeRelations)
 	excludeSet := relationFilterSet(query.ExcludeRelations)
 	now := u.Now()
@@ -320,6 +376,10 @@ func (u *Usecase) impactAnalysis(ctx context.Context, query ImpactQuery, visibil
 		ciID     model.ID
 		distance int
 		path     ImpactPath
+		// climbed marks a structural container reached by walking a
+		// member -> container edge. It is traversal context, not an
+		// affected CI, and must not fan out through structural edges again.
+		climbed bool
 	}
 	type nodeState struct {
 		distance int
@@ -331,6 +391,7 @@ func (u *Usecase) impactAnalysis(ctx context.Context, query ImpactQuery, visibil
 		Direction: query.Direction, AsOf: query.AsOf, Affected: []ImpactAffected{},
 	}
 	nodes := map[model.ID]*nodeState{}
+	contexts := map[model.ID]int{}
 	nextOrder := 0
 	totalPaths := 0
 	truncated := false
@@ -361,6 +422,22 @@ func (u *Usecase) impactAnalysis(ctx context.Context, query ImpactQuery, visibil
 		nodes[target] = &nodeState{distance: distance, paths: []ImpactPath{path}, order: nextOrder}
 		nextOrder++
 		totalPaths++
+	}
+
+	extendPath := func(item state, to model.ID, edge ImpactEdge) ImpactPath {
+		ev := impactEvidence(edge, query.IncludeEvidence)
+		edgeWeight := impactEdgeWeight(edge)
+		path := ImpactPath{
+			Nodes:         append(append([]model.ID{}, item.path.Nodes...), to),
+			Edges:         append(append([]ImpactEdgeEvidence{}, item.path.Edges...), ev),
+			Weight:        item.path.Weight + edgeWeight,
+			LowConfidence: item.path.LowConfidence || impactEdgeLowConfidence(edge, query.ConfidenceMin),
+		}
+		path.Confidence = impactPathConfidence(path.Edges)
+		if len(path.Nodes) == 1 {
+			path.Nodes = []model.ID{query.StartCIID, to}
+		}
+		return path
 	}
 
 	// Expand the start failure domain over structure/containment edges only.
@@ -459,27 +536,46 @@ func (u *Usecase) impactAnalysis(ctx context.Context, query ImpactQuery, visibil
 				if !impactEdgeAllowed(edge, includeSet, excludeSet, asOf, query.ConfidenceMin) {
 					continue
 				}
-				for _, step := range impactEdgeSteps(edge, query.Direction, onlyPropagating) {
-					if step.from != item.ciID || step.to == 0 || step.to == query.StartCIID {
-						continue
+				propagates := impactEdgePropagates(edge)
+				// Climbed containers are context for their members; do not
+				// let them fan out over structural/ownership edges to
+				// unrelated siblings.
+				if !item.climbed || propagates {
+					for _, step := range impactEdgeSteps(edge, query.Direction, onlyPropagating) {
+						if step.from != item.ciID || step.to == 0 || step.to == query.StartCIID {
+							continue
+						}
+						path := extendPath(item, step.to, step.edge)
+						addPath(step.to, level, path, level)
+						if _, seen := nodes[step.to]; seen && !queued[step.to] && nodes[step.to].distance == level {
+							queued[step.to] = true
+							next = append(next, state{ciID: step.to, distance: level, path: path})
+						}
 					}
-					ev := impactEvidence(step.edge, query.IncludeEvidence)
-					edgeWeight := impactEdgeWeight(step.edge)
-					path := ImpactPath{
-						Nodes:         append(append([]model.ID{}, item.path.Nodes...), step.to),
-						Edges:         append(append([]ImpactEdgeEvidence{}, item.path.Edges...), ev),
-						Weight:        item.path.Weight + edgeWeight,
-						LowConfidence: item.path.LowConfidence || impactEdgeLowConfidence(step.edge, query.ConfidenceMin),
-					}
-					path.Confidence = impactPathConfidence(path.Edges)
-					if len(path.Nodes) == 1 {
-						path.Nodes = []model.ID{query.StartCIID, step.to}
-					}
-					addPath(step.to, level, path, level)
-					if _, seen := nodes[step.to]; seen && !queued[step.to] && nodes[step.to].distance == level {
-						queued[step.to] = true
-						next = append(next, state{ciID: step.to, distance: level, path: path})
-					}
+				}
+				if !climbStructural {
+					continue
+				}
+				container, member, ok := impactStructuralContainer(edge)
+				if !ok || member != item.ciID || container == item.ciID || container == query.StartCIID {
+					continue
+				}
+				if _, affected := nodes[container]; affected {
+					continue
+				}
+				if _, seen := contexts[container]; seen {
+					continue
+				}
+				if len(contexts) >= query.MaxNodes {
+					truncated = true
+					truncatedLevels[level] = true
+					continue
+				}
+				path := extendPath(item, container, edge)
+				contexts[container] = level
+				if !queued[container] {
+					queued[container] = true
+					next = append(next, state{ciID: container, distance: level, path: path, climbed: true})
 				}
 			}
 		}
@@ -502,10 +598,22 @@ func (u *Usecase) impactAnalysis(ctx context.Context, query ImpactQuery, visibil
 		res.TruncatedLevels = levels
 	}
 
-	// Load node metadata (model names, display names, criticality).
-	ids := make([]model.ID, 0, len(nodes)+1)
-	ids = append(ids, query.StartCIID)
+	referenced := map[model.ID]bool{query.StartCIID: true}
 	for id := range nodes {
+		referenced[id] = true
+	}
+	for _, item := range nodes {
+		for _, path := range item.paths {
+			for _, id := range path.Nodes {
+				referenced[id] = true
+			}
+		}
+	}
+	// Load node metadata (model names, display names, criticality). Structural
+	// context nodes appear in paths too, so load their labels as well; dead-end
+	// context nodes that no affected path uses are not returned.
+	ids := make([]model.ID, 0, len(referenced))
+	for id := range referenced {
 		ids = append(ids, id)
 	}
 	cis, err := u.repo.LoadCIs(ctx, ids)
@@ -529,10 +637,12 @@ func (u *Usecase) impactAnalysis(ctx context.Context, query ImpactQuery, visibil
 	names := u.impactNodeNames(ctx, cis, typeSets)
 	criticalities := u.impactNodeCriticalities(ctx, cis, typeSets)
 	models := map[model.ID]string{}
+	typeIDs := map[model.ID]model.ID{}
 	for id, ci := range cis {
 		if ci == nil {
 			continue
 		}
+		typeIDs[id] = ci.TypeID
 		if set := typeSets[ci.TypeID]; set != nil {
 			models[id] = set.Type.Name
 		}
@@ -574,6 +684,35 @@ func (u *Usecase) impactAnalysis(ctx context.Context, query ImpactQuery, visibil
 	}
 	res.BusinessServices = business
 	res.Affected = affected
+	nodeSummaries := make([]ImpactNodeSummary, 0, len(affected)+len(contexts)+1)
+	nodeSummaries = append(nodeSummaries, ImpactNodeSummary{
+		CIID: query.StartCIID, TypeID: typeIDs[query.StartCIID], Model: startModel, Name: startName,
+		Criticality: criticalities[query.StartCIID], Role: "start", Distance: 0,
+	})
+	for _, item := range affected {
+		nodeSummaries = append(nodeSummaries, ImpactNodeSummary{
+			CIID: item.CIID, TypeID: typeIDs[item.CIID], Model: item.Model, Name: item.Name,
+			Criticality: item.Criticality, Role: "affected", Distance: item.Distance,
+		})
+	}
+	contextIDs := make([]model.ID, 0, len(contexts))
+	for id := range contexts {
+		if id == query.StartCIID || !referenced[id] {
+			continue
+		}
+		if _, isAffected := nodes[id]; isAffected {
+			continue
+		}
+		contextIDs = append(contextIDs, id)
+	}
+	sort.Slice(contextIDs, func(i, j int) bool { return contextIDs[i] < contextIDs[j] })
+	for _, id := range contextIDs {
+		nodeSummaries = append(nodeSummaries, ImpactNodeSummary{
+			CIID: id, TypeID: typeIDs[id], Model: models[id], Name: names[id],
+			Criticality: criticalities[id], Role: "context", Distance: contexts[id],
+		})
+	}
+	res.Nodes = nodeSummaries
 	res.Counts = ImpactCounts{
 		Affected: len(affected), Paths: totalPaths, TruncatedLevels: len(res.TruncatedLevels),
 		LowConfidence: lowConfidence, BusinessServices: len(business),

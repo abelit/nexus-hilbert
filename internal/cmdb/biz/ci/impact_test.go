@@ -274,3 +274,148 @@ func TestImpactAnalysisFiltersConfidenceAndPaths(t *testing.T) {
 		t.Fatalf("path limited = %+v", limited)
 	}
 }
+
+func impactClusterFixture() (*impactTestRepo, impactTestResolver) {
+	repo, resolver := impactFixture()
+	for _, spec := range []struct {
+		key  string
+		id   model.ID
+		name string
+		attr model.ID
+	}{
+		{"7", 7, "db_cluster", 9},
+		{"8", 8, "database", 10},
+		{"9", 9, "deployment_group", 11},
+		{"10", 10, "business_service", 12},
+	} {
+		set := impactSet(spec.name, map[string]model.ID{"name": spec.attr})
+		set.Type.Base.ID = spec.id
+		resolver.sets[spec.key] = set
+	}
+	repo.cis[700] = cimodelCI(700, 7)
+	repo.cis[701] = cimodelCI(701, 8)
+	repo.cis[702] = cimodelCI(702, 3)
+	repo.cis[710] = cimodelCI(710, 9)
+	repo.cis[711] = cimodelCI(711, 4)
+	repo.cis[712] = cimodelCI(712, 10)
+	repo.rows[700] = []ValueRow{{AttrID: 9, Table: value.TableIndexTexts, Text: "SMS-MySQL数据库集群"}}
+	repo.rows[701] = []ValueRow{{AttrID: 10, Table: value.TableIndexTexts, Text: "SMS-数据库1(RW)"}}
+	repo.rows[702] = []ValueRow{{AttrID: 4, Table: value.TableIndexTexts, Text: "SMS应用实例-prod-001"}}
+	repo.rows[710] = []ValueRow{{AttrID: 11, Table: value.TableIndexTexts, Text: "SMS应用集群"}}
+	repo.rows[711] = []ValueRow{{AttrID: 5, Table: value.TableIndexTexts, Text: "SMS应用"}}
+	repo.rows[712] = []ValueRow{{AttrID: 12, Table: value.TableIndexTexts, Text: "安全管理（SMS）服务"}}
+	repo.edges = append(repo.edges,
+		ImpactEdge{RelationID: 1001, FirstCIID: 700, SecondCIID: 701, FirstTypeID: 7, SecondTypeID: 8,
+			RelationTypeID: 30, RelationTypeName: "CONTAINS", RelationTypeCategory: "structure",
+			RelationTypeDirection: "src_to_dst", Propagates: impactBool(false), Weight: impactFloat(0),
+			EvidenceSource: "legacy"},
+		ImpactEdge{RelationID: 1002, FirstCIID: 702, SecondCIID: 700, FirstTypeID: 3, SecondTypeID: 7,
+			RelationTypeID: 31, RelationTypeName: "DEPENDS_ON", RelationTypeCategory: "dependency",
+			RelationTypeDirection: "dst_to_src", Propagates: impactBool(true), Weight: impactFloat(0.8),
+			EvidenceSource: "inference"},
+		ImpactEdge{RelationID: 1003, FirstCIID: 710, SecondCIID: 702, FirstTypeID: 9, SecondTypeID: 3,
+			RelationTypeID: 32, RelationTypeName: "HAS_MEMBER", RelationTypeCategory: "structure",
+			RelationTypeDirection: "src_to_dst", Propagates: impactBool(false), Weight: impactFloat(0),
+			EvidenceSource: "inference"},
+		ImpactEdge{RelationID: 1004, FirstCIID: 711, SecondCIID: 710, FirstTypeID: 4, SecondTypeID: 9,
+			RelationTypeID: 33, RelationTypeName: "DEPLOYED_TO", RelationTypeCategory: "dependency",
+			RelationTypeDirection: "dst_to_src", Propagates: impactBool(true), Weight: impactFloat(0.7),
+			EvidenceSource: "inference"},
+		ImpactEdge{RelationID: 1005, FirstCIID: 712, SecondCIID: 711, FirstTypeID: 10, SecondTypeID: 4,
+			RelationTypeID: 34, RelationTypeName: "CONTAINS", RelationTypeCategory: "structure",
+			RelationTypeDirection: "src_to_dst", Propagates: impactBool(false), Weight: impactFloat(0),
+			EvidenceSource: "inference"},
+	)
+	return repo, resolver
+}
+
+func cimodelCI(id, typeID model.ID) *cimodel.CI {
+	return &cimodel.CI{Base: model.Base{ID: id}, TypeID: typeID}
+}
+
+func TestImpactAnalysisClimbsStructuralAncestorsToCluster(t *testing.T) {
+	repo, resolver := impactClusterFixture()
+	uc := NewUsecase(repo, resolver, nil)
+	res, err := uc.ImpactAnalysis(context.Background(), ImpactQuery{
+		StartCIID: 701, Direction: "downstream", IncludeEvidence: true,
+	})
+	if err != nil {
+		t.Fatalf("ImpactAnalysis: %v", err)
+	}
+	byID := map[model.ID]ImpactAffected{}
+	for _, a := range res.Affected {
+		byID[a.CIID] = a
+	}
+	instance, ok := byID[702]
+	if !ok {
+		t.Fatalf("service instance 702 missing from affected: %+v", res.Affected)
+	}
+	if instance.Distance != 2 || len(instance.Paths) == 0 {
+		t.Fatalf("service instance = %+v", instance)
+	}
+	if _, exists := byID[700]; exists {
+		t.Fatalf("structural container 700 must not be reported as affected: %+v", res.Affected)
+	}
+	path := instance.Paths[0]
+	wantNodes := []model.ID{701, 700, 702}
+	if len(path.Nodes) != len(wantNodes) {
+		t.Fatalf("path nodes = %v, want %v", path.Nodes, wantNodes)
+	}
+	for i := range wantNodes {
+		if path.Nodes[i] != wantNodes[i] {
+			t.Fatalf("path nodes = %v, want %v", path.Nodes, wantNodes)
+		}
+	}
+	if len(path.Edges) != 2 || path.Edges[0].RelationType != "CONTAINS" || path.Edges[0].Direction != "src_to_dst" ||
+		path.Edges[1].RelationType != "DEPENDS_ON" || path.Edges[1].EvidenceSource != "inference" {
+		t.Fatalf("path edges = %+v", path.Edges)
+	}
+
+	app, ok := byID[711]
+	if !ok || app.Distance != 4 {
+		t.Fatalf("application service 711 = %+v (affected: %+v)", app, res.Affected)
+	}
+	if len(res.BusinessServices) != 1 || res.BusinessServices[0].CIID != 712 {
+		t.Fatalf("business service rollup = %+v", res.BusinessServices)
+	}
+
+	nodesByID := map[model.ID]ImpactNodeSummary{}
+	for _, n := range res.Nodes {
+		nodesByID[n.CIID] = n
+	}
+	for _, want := range []ImpactNodeSummary{
+		{CIID: 701, Model: "database", Name: "SMS-数据库1(RW)", Role: "start", Distance: 0},
+		{CIID: 700, Model: "db_cluster", Name: "SMS-MySQL数据库集群", Role: "context", Distance: 1},
+		{CIID: 702, Model: "service_instance", Name: "SMS应用实例-prod-001", Role: "affected", Distance: 2},
+		{CIID: 710, Model: "deployment_group", Name: "SMS应用集群", Role: "context", Distance: 3},
+		{CIID: 711, Model: "application_service", Name: "SMS应用", Role: "affected", Distance: 4},
+	} {
+		got, ok := nodesByID[want.CIID]
+		if !ok || got.Model != want.Model || got.Name != want.Name || got.Role != want.Role || got.Distance != want.Distance {
+			t.Fatalf("node summary %d = %+v, want %+v", want.CIID, got, want)
+		}
+	}
+
+	shallow, err := uc.ImpactAnalysis(context.Background(), ImpactQuery{
+		StartCIID: 701, Direction: "downstream", MaxDepth: 3,
+	})
+	if err != nil {
+		t.Fatalf("shallow climb: %v", err)
+	}
+	for _, n := range shallow.Nodes {
+		if n.CIID == 710 {
+			t.Fatalf("dead-end context 710 must not appear in node summaries: %+v", shallow.Nodes)
+		}
+	}
+
+	disabled := impactBool(false)
+	noClimb, err := uc.ImpactAnalysis(context.Background(), ImpactQuery{
+		StartCIID: 701, Direction: "downstream", IncludeStructuralAncestors: disabled,
+	})
+	if err != nil {
+		t.Fatalf("disabled climb: %v", err)
+	}
+	if len(noClimb.Affected) != 0 {
+		t.Fatalf("disabled climb affected = %+v", noClimb.Affected)
+	}
+}

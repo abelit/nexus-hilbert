@@ -22,19 +22,21 @@ scope: cmdb:read
 - `max_paths`：默认 50，上限 500；
 - `only_propagating`：默认 true；
 - `include_structural_start`：故障域起点先按结构/包含边展开直接成员（`HAS_LOCATION`/`HAS_MEMBER`/`CONTAINS`）；
+- `include_structural_ancestors`：默认 true；成员起点可沿非传播的结构包含边反向上溯到所属容器（如 `database` → `db_cluster`），容器不计入受影响，仅作为传播上下文；设为 false 关闭；
 - `as_of`、`confidence_min`、`include_relation_types`、`exclude_relation_types`、`include_evidence`、`group_by`。
 
 请求体使用 `DisallowUnknownFields`，未知字段返回 400；响应为统一 `ImpactResult`，包含：
 
 - 受影响的 CI、`distance`、`model`、`name`、`criticality`、`weight`、`confidence`、可解释路径 `paths`；
 - 每条路径边的 `relation_type`、`direction`、`propagates`、`weight`，`include_evidence=true` 时附带 `evidence_source`/`confidence`/`observed_at`；
+- `nodes` 路径节点摘要（`ci_id`、`type_id`、`model`、`name`、`criticality`、`role=start|affected|context`、`distance`），包含结构上溯上下文节点，供链路卡片直接渲染；
 - `business_services` 业务上卷（沿结构 `CONTAINS` 反向映射 `business_service`）；
 - `expanded_from_start`、`groups`、`counts`、`truncated`/`truncated_levels`；
 - 未解析/缺失端点边不进入结果；节点/路径/深度/路径数超限均显式标记截断。
 
 实现要点：
 
-- 传播方向由关系类型的 `direction` 决定：`dst_to_src` 的 downstream 走存储 `Second→First`，`src_to_dst` 走 `First→Second`；结构关系在 `only_propagating=true` 时不遍历；
+- 传播方向由关系类型的 `direction` 决定：`dst_to_src` 的 downstream 走存储 `Second→First`，`src_to_dst` 走 `First→Second`；结构关系在 `only_propagating=true` 时不作为传播边；`include_structural_ancestors=true` 时允许成员起点沿结构包含边反向上溯到容器作为传播上下文，容器不会继续沿非传播结构边向兄弟节点扩散；
 - 遍历有界、按 CI 去重、环路不重复扩展、同一距离保留有限替代路径；
 - `MaxPaths`/`MaxNodes`/`MaxDepth` 触发截断时不会静默丢结果；
 - `confidence_min` 过滤低于阈值的边，缺失置信度的边标记 `low_confidence`；
@@ -50,6 +52,7 @@ cmdb_impact_analysis
 ```
 
 - 参数与 `/v1/cmdb/impact` 对齐，要求 `start_ci_id`；
+- `include_evidence` 默认 true，确保 AIOps 链路卡片拿到证据来源、置信度与观测时间；
 - 通过既有 CMDB HTTP client 调用 `POST /impact`，透传结果；
 - 适合替代手工多跳 `cmdb_relation_graph` 拼接 blast radius；`cmdb_relation_graph` 保留用于结构拓扑探索。
 
