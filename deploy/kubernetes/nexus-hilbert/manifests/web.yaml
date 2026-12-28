@@ -373,7 +373,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:topology-fullscreen-20261227"
+          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:impact-card-r2-20261228"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
