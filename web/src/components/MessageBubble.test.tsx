@@ -35,6 +35,17 @@ vi.mock('@/cmdb', () => ({
     'edges' in value
       ? value
       : null,
+  ImpactCard: ({ impact }: { impact: { start_ci_id: number } }) => (
+    <div data-testid="impact-card">impact {impact.start_ci_id}</div>
+  ),
+  parseImpactAnalysis: (value: unknown) =>
+    value &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    'start_ci_id' in value &&
+    'affected' in value
+      ? value
+      : null,
 }));
 
 afterEach(() => {
@@ -627,5 +638,51 @@ describe('MessageBubble relation graph card', () => {
 
     expect(screen.queryByTestId('relation-graph-card')).not.toBeInTheDocument();
     expect(screen.getByText('cmdb_relation_graph')).toBeInTheDocument();
+  });
+});
+
+describe('MessageBubble impact analysis card', () => {
+  const impact = {
+    start_ci_id: 3078,
+    start_name: 'SMS数据库1',
+    start_model: 'database',
+    direction: 'downstream',
+    depth_used: 2,
+    affected: [],
+    counts: { affected: 0, paths: 0, truncated_levels: 0, low_confidence: 0, business_services: 0 },
+  };
+
+  function toolCard(result: unknown, status: 'success' | 'error' = 'success'): ChatMessage {
+    return {
+      id: 'impact-analysis-tool',
+      role: 'tool',
+      kind: 'tool_card',
+      tool_call: {
+        name: 'cmdb_impact_analysis',
+        status,
+        result,
+      },
+    };
+  }
+
+  it('renders the impact card for an impact result', () => {
+    render(<MessageBubble message={toolCard(impact)} />);
+
+    expect(screen.getByTestId('impact-card')).toHaveTextContent('impact 3078');
+    expect(screen.queryByText('cmdb_impact_analysis')).not.toBeInTheDocument();
+  });
+
+  it('falls back to the generic tool block for a malformed result', () => {
+    render(<MessageBubble message={toolCard({ items: [] })} />);
+
+    expect(screen.queryByTestId('impact-card')).not.toBeInTheDocument();
+    expect(screen.getByText('cmdb_impact_analysis')).toBeInTheDocument();
+  });
+
+  it('does not render the card for an error result', () => {
+    render(<MessageBubble message={toolCard(impact, 'error')} />);
+
+    expect(screen.queryByTestId('impact-card')).not.toBeInTheDocument();
+    expect(screen.getByText('cmdb_impact_analysis')).toBeInTheDocument();
   });
 });

@@ -15,6 +15,16 @@ export { InstanceDetailPeek } from './components/InstanceDetailPeek';
 export { RelationGraphCard } from './components/RelationGraphCard';
 export { parseRelationGraph } from './lib/relation-graph';
 export type { RelationGraph, RelationNode, RelationEdge } from './lib/relation-graph';
+export { ImpactCard } from './components/ImpactCard';
+export { parseImpactAnalysis } from './lib/impact-graph';
+export type {
+  ImpactGraph,
+  ImpactPlacedNode,
+  ImpactResult,
+  ImpactNodeSummary,
+  ImpactAffected,
+  ImpactEdgeEvidence,
+} from './lib/impact-graph';
 export { Tree } from './components/Tree';
 export type { TreeNode } from './components/Tree';
 export { AttributeControl, AttributeValue } from './components/AttributeControl';

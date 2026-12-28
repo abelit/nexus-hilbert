@@ -28,7 +28,7 @@ import { Button, Chip } from '@/components/ui';
 import { executeOperationAction, getOperation, type Operation } from '@/api/operations';
 import { getPacketCaptureSession } from '@/api/packetCaptures';
 import { Modal } from '@/components/Modal';
-import { RelationGraphCard, parseRelationGraph } from '@/cmdb';
+import { ImpactCard, parseImpactAnalysis, RelationGraphCard, parseRelationGraph } from '@/cmdb';
 
 export type ConfigDraftResult = {
   kind: 'config_draft';
@@ -282,6 +282,10 @@ function ToolCallSummaryBlock({
   if (!workerStep && call.name === 'cmdb_relation_graph' && !isError) {
     const graph = parseRelationGraph(call.result);
     if (graph) return <RelationGraphCard graph={graph} />;
+  }
+  if (!workerStep && call.name === 'cmdb_impact_analysis' && !isError) {
+    const impact = parseImpactAnalysis(call.result);
+    if (impact) return <ImpactCard impact={impact} />;
   }
   const candidate = call.result && typeof call.result === 'object' ? call.result as Record<string, unknown> : undefined;
   const resultId = call.result_id ?? (candidate?.kind === 'tool_result' && typeof candidate.result_id === 'string' ? candidate.result_id : undefined);
