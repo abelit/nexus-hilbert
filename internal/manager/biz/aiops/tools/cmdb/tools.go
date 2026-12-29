@@ -102,7 +102,7 @@ func Tools(c *Client) []basetool.BaseTool {
 var searchCISchema = json.RawMessage(`{
   "type": "object",
   "properties": {
-    "q": {"type": "string", "description": "CMDB search expression. Use _type:<model> and attribute filters, e.g. \"_type:host private_ip:10.0.0.1\". The backend returns an error explaining the syntax for a malformed expression."},
+    "q": {"type": "string", "description": "CMDB search expression. Terms are separated by commas (not spaces): use _type:<model> and attribute filters, e.g. \"_type:host,name:web-01\". Use * for wildcards, e.g. name:*keyword*; a bare keyword without * is an exact match. The backend returns an error explaining the syntax for a malformed expression."},
     "page": {"type": "integer", "minimum": 1, "default": 1},
     "count": {"type": "integer", "minimum": 1, "maximum": 20, "default": 20},
     "sort": {"type": "string", "description": "Sort expression, e.g. -_updated_at for recent changes."},
@@ -123,7 +123,7 @@ func newSearchCITool(c *Client) basetool.BaseTool {
 	return &tool{
 		name:        ToolNameSearchCI,
 		description: "Search CMDB configuration items (CIs) by query expression.",
-		whenToUse:   "Use this first when you know a hostname, IP, model, or attribute value and need the CI id, type, or current attributes.",
+		whenToUse:   "Use this first when you know a hostname, IP, model, or attribute value and need the CI id, type, or current attributes. Terms are comma-separated; use *keyword* for partial/Chinese names when an exact match returns nothing.",
 		schema:      searchCISchema,
 		run: func(ctx context.Context, raw json.RawMessage) (any, error) {
 			var args searchCIArgs

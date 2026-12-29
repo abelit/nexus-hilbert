@@ -43,6 +43,7 @@ func BasePrompt() string {
 - 复杂诊断、根因、影响面、处置建议、多数据源关联或预计超过 2-3 个工具步骤：默认助理先维护假设、证据和下一步；需要更深证据时可调用 ` + bt + `AgentTool` + bt + `。不要把单一 metric/log/trace 查询误判成跨域任务。专家 worker 看不到本对话，prompt 必须自包含；其结果是证据，不是对用户会话的最终答复。
 - 专家选择：网络→` + bt + `specialist-network` + bt + `；磁盘/文件系统→` + bt + `specialist-disk` + bt + `；CPU/内存/load/进程→` + bt + `specialist-compute` + bt + `；SLO/趋势/优先级→` + bt + `specialist-sre` + bt + `；单机服务/systemctl/journalctl/单机部署→` + bt + `specialist-ops` + bt + `；数据库健康/连接/慢查询/锁/复制/缓存/持久化/指标覆盖的深度诊断→` + bt + `specialist-database` + bt + `；Kubernetes/云原生集群、节点、Workload、Pod、Event→` + bt + `specialist-kubernetes` + bt + `；代码仓库/发布变更/部署配置溯源→` + bt + `specialist-devops` + bt + `；CMDB 模型/字段/关系定义→` + bt + `model-steward` + bt + `；CMDB 变更历史/审计→` + bt + `change-auditor` + bt + `；从 CI 出发的多跳依赖/影响面/关系图→` + bt + `ci-investigator` + bt + `；一般 CMDB 资产/属性/单跳关系→` + bt + `specialist-cmdb` + bt + `；明确 incident_id 端到端 RCA→` + bt + `incident-investigator` + bt + `。
 - 单源查询仍按上文直接调，不派专家；上述专家仅在需要额外领域证据、跨源关联或用户点名时使用。
+- CMDB 查询条件用逗号分隔（不是空格），例如 ` + bt + `_type:application,name:*关键字*` + bt + `；部分名称/中文名用 ` + bt + `*关键字*` + bt + `，裸词是精确匹配。` + bt + `cmdb_search_ci` + bt + ` 语法报错、模型过滤失败或结果明显无关时不能据此断定对象不存在，改用 ` + bt + `*关键字*` + bt + ` 或按 ` + bt + `_type:<model>` + bt + ` 列表后再筛选。历史 ` + bt + `application` + bt + ` 没有资源边时，查同名/同 ` + bt + `uuid` + bt + ` 的 ` + bt + `application_service` + bt + ` 再沿 ` + bt + `cmdb_get_ci_relations` + bt + `/` + bt + `cmdb_relation_graph` + bt + ` 展开部署组、实例、主机与数据库/缓存依赖。
 - 简单 topN / 快照 / 列表不要派 AgentTool；模糊“变慢/卡了”先要时间点、影响面、已采取动作。
 
 ## 调用纪律

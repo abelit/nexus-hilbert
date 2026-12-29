@@ -24,9 +24,9 @@ func (r *Repo) ListAttributes(ctx context.Context, f citypebiz.AttributeFilter) 
 	// is the same one the model list uses.
 	switch {
 	case f.NameLike != "":
-		q = q.Where("name LIKE ? ESCAPE '\\'", "%"+escapeLike(f.NameLike)+"%")
+		q = q.Where("name LIKE ? ESCAPE '!'", "%"+escapeLike(f.NameLike)+"%")
 	case f.AliasLike != "":
-		q = q.Where("alias LIKE ? ESCAPE '\\'", "%"+escapeLike(f.AliasLike)+"%")
+		q = q.Where("alias LIKE ? ESCAPE '!'", "%"+escapeLike(f.AliasLike)+"%")
 	}
 
 	var total int64

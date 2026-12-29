@@ -35,7 +35,11 @@ func (r *Repo) ListTypes(ctx context.Context, filter citypebiz.ListFilter) ([]ci
 		//
 		// The escape characters are handled explicitly so a user-supplied `%`
 		// or `_` is matched literally rather than widening the search.
-		q = q.Where("name LIKE ? ESCAPE '\\'", "%"+escapeLike(filter.NameLike)+"%")
+		//
+		// `!` is the ESCAPE character because a backslash quoted in SQL
+		// (`ESCAPE '\'`) escapes the closing quote on MySQL and is a syntax
+		// error; both MySQL and SQLite accept `!` without quoting ambiguity.
+		q = q.Where("name LIKE ? ESCAPE '!'", "%"+escapeLike(filter.NameLike)+"%")
 	}
 	if len(filter.IDs) > 0 {
 		q = q.Where("id IN ?", filter.IDs)
@@ -134,15 +138,16 @@ func (r *Repo) TypeIcons(ctx context.Context) (map[model.ID]string, error) {
 	return out, nil
 }
 
-// escapeLike neutralises LIKE metacharacters in a user-supplied substring.
+// escapeLike neutralises LIKE metacharacters in a user-supplied substring for
+// the `!` ESCAPE character used by the model and attribute name filters.
 //
 // Without this, a model name containing `%` would turn the picker's search into
-// a wildcard match — the same class of bug the query DSL must avoid. The
-// backslash itself is escaped first so the order of replacement cannot produce
+// a wildcard match — the same class of bug the query DSL must avoid. The escape
+// character itself is escaped first so the order of replacement cannot produce
 // a spurious escape.
 func escapeLike(s string) string {
-	s = strings.ReplaceAll(s, `\`, `\\`)
-	s = strings.ReplaceAll(s, `%`, `\%`)
-	s = strings.ReplaceAll(s, `_`, `\_`)
+	s = strings.ReplaceAll(s, `!`, `!!`)
+	s = strings.ReplaceAll(s, `%`, `!%`)
+	s = strings.ReplaceAll(s, `_`, `!_`)
 	return s
 }

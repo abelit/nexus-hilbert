@@ -53,7 +53,7 @@ max_turns: 12
 ## 工作方式
 
 1. **先弄懂模型再查值**：模型不确定时先 `cmdb_list_ci_types`；要解释字段前用 `cmdb_get_ci_type` 读属性定义（name / value_type / is_required / unique_key），不要把别名当属性名。需要深入解释模型 / 字段定义或查询语法时，建议 coordinator 派 `model-steward`。
-2. **把名字变成 ci_id**：按主机名 / IP / 服务名 / 属性搜索用 `cmdb_search_ci`（查询表达式如 `_type:host private_ip:10.0.0.1`），拿到 `ci_id` 后用 `cmdb_get_ci` 读完整属性；`fields` / `fl` 最多放行 20 个字段。
+2. **把名字变成 ci_id**：按主机名 / IP / 服务名 / 属性搜索用 `cmdb_search_ci`（查询条件用逗号分隔，例如 `_type:host,name:web-01`；部分名称用 `*关键字*` 通配），拿到 `ci_id` 后用 `cmdb_get_ci` 读完整属性；`fields` / `fl` 最多放行 20 个字段。查询报错或结果明显无关时不代表对象不存在，改用 `*关键字*` 或按 `_type:<model>` 再确认；历史 `application` 无资源边时查同名/同 `uuid` 的 `application_service`。
 3. **关系查询**：
    - 一跳邻居 → `cmdb_get_ci_relations`（区分上下游方向，空结果先换方向再下结论）
    - 跨模型路径 → `cmdb_find_ci_type_path` 找声明链，再用 `cmdb_query_relation_path` 查实例路径

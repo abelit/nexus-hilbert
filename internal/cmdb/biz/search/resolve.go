@@ -3,6 +3,7 @@ package search
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	model "github.com/abelit/nexus-hilbert/internal/cmdb/model"
 	"github.com/abelit/nexus-hilbert/internal/cmdb/model/value"
@@ -241,7 +242,11 @@ func resolveTerm(t RawTerm, cat *Catalog) (Node, bool, error) {
 		for _, ref := range t.Match.Operands {
 			ty, ok := cat.Type(ref)
 			if !ok {
-				return nil, false, fmt.Errorf("%w: %q in %q", ErrUnknownType, ref, t.Text)
+				hint := ""
+				if strings.ContainsAny(ref, " \t") {
+					hint = "; terms are separated by commas, not spaces"
+				}
+				return nil, false, fmt.Errorf("%w: %q in %q%s", ErrUnknownType, ref, t.Text, hint)
 			}
 			types = append(types, ty.ID)
 		}

@@ -125,3 +125,17 @@ func containsString(values []string, want string) bool {
 	}
 	return false
 }
+
+func TestBasePromptGuidesCMDBQueryRecovery(t *testing.T) {
+	prompt := BasePrompt()
+	for _, want := range []string{
+		"CMDB 查询条件用逗号分隔",
+		"*关键字*",
+		"不能据此断定对象不存在",
+		"application_service",
+	} {
+		if !strings.Contains(prompt, want) {
+			t.Fatalf("base prompt missing CMDB query recovery guidance %q", want)
+		}
+	}
+}

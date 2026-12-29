@@ -736,3 +736,20 @@ func TestImpactAnalysisToolPostsQuery(t *testing.T) {
 		t.Fatalf("response = %+v", res)
 	}
 }
+
+func TestSearchCISchemaDocumentsCommaSeparatedSyntax(t *testing.T) {
+	c := testClient(t, func(http.ResponseWriter, *http.Request) {})
+	info, err := findTool(t, c, ToolNameSearchCI).Info(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	params := string(info.Parameters)
+	for _, want := range []string{"Terms are separated by commas", "_type:host,name:web-01", "name:*keyword*"} {
+		if !strings.Contains(params, want) {
+			t.Fatalf("search schema missing %q: %s", want, params)
+		}
+	}
+	if strings.Contains(params, "_type:host private_ip") {
+		t.Fatalf("search schema still shows the space-separated example: %s", params)
+	}
+}

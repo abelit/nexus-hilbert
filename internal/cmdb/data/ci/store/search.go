@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -420,14 +421,18 @@ func (c compiler) anySource(m search.Match) (ciSelect, error) {
 	parts := make([]string, 0, len(tables))
 	var args []any
 	for _, table := range tables {
-		cond, err := c.valueCondition(table, m)
+		match, ok := anyMatchForTable(table, m)
+		if !ok {
+			continue
+		}
+		cond, err := c.valueCondition(table, match)
 		if err != nil {
 			return ciSelect{}, err
 		}
 		if cond.sql == "" {
 			continue
 		}
-		parts = append(parts, "SELECT "+valueAlias+".ci_id FROM "+table+" "+valueAlias+
+		parts = append(parts, "SELECT DISTINCT "+valueAlias+".ci_id FROM "+table+" "+valueAlias+
 			" INNER JOIN c_cis ON c_cis.id = "+valueAlias+".ci_id AND c_cis.delete_marker = 0 AND c_cis.tenant_id = ?"+
 			" WHERE "+valueAlias+".delete_marker = 0 AND "+cond.sql)
 		args = append(args, c.tenant)
@@ -437,6 +442,75 @@ func (c compiler) anySource(m search.Match) (ciSelect, error) {
 		return ciSelect{}, nil
 	}
 	return ciSelect{sql: strings.Join(parts, " UNION "), args: args}, nil
+}
+
+// anyMatchForTable narrows a keyless free-text match to the value carriers the
+// table actually stores.
+//
+// A text keyword must never be bound against an integer, float or datetime
+// column: MySQL coerces the string to 0 and matches every zero-valued row (a
+// live keyword returned 669 unrelated IPAM rows through the integer zeros).
+// Operands that do not fit the table's carrier are dropped; when none remain
+// the table contributes no branch to the UNION.
+func anyMatchForTable(table string, m search.Match) (search.Match, bool) {
+	switch table {
+	case value.TableIndexTexts:
+		return m, true
+	case value.TableIndexIntegers:
+		return coerceAnyOperands(m, func(s string) (any, bool) {
+			n, err := strconv.ParseInt(strings.TrimSpace(s), 10, 32)
+			if err != nil {
+				return nil, false
+			}
+			return int32(n), true
+		})
+	case value.TableIndexFloats:
+		return coerceAnyOperands(m, func(s string) (any, bool) {
+			f, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
+			if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
+				return nil, false
+			}
+			return f, true
+		})
+	case value.TableIndexDateTime:
+		return coerceAnyOperands(m, func(s string) (any, bool) {
+			for _, vt := range []value.ValueType{value.TypeDateTime, value.TypeDate} {
+				if v, err := vt.Validate(s); err == nil && v != nil {
+					return v, true
+				}
+			}
+			return nil, false
+		})
+	default:
+		return m, true
+	}
+}
+
+// coerceAnyOperands keeps only operands that parse into the table's carrier.
+// Equality and set membership are the only match kinds that compare values;
+// patterns, prefixes and presence checks stay textual and pass through.
+func coerceAnyOperands(m search.Match, parse func(string) (any, bool)) (search.Match, bool) {
+	switch m.Kind {
+	case search.MatchValue, search.MatchIn:
+		out := m
+		out.Values = make([]any, 0, len(m.Values))
+		for _, raw := range m.Values {
+			s, ok := raw.(string)
+			if !ok {
+				out.Values = append(out.Values, raw)
+				continue
+			}
+			if v, ok := parse(s); ok {
+				out.Values = append(out.Values, v)
+			}
+		}
+		if len(out.Values) == 0 {
+			return search.Match{}, false
+		}
+		return out, true
+	default:
+		return m, true
+	}
 }
 
 // valueCondition compiles a match against the `value` column of one table.

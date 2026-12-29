@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
@@ -289,10 +290,11 @@ func TestSoftDeletedTypesAreHidden(t *testing.T) {
 func TestEscapeLike(t *testing.T) {
 	cases := map[string]string{
 		"plain": "plain",
-		"web_1": `web\_1`,
-		"100%":  `100\%`,
-		`a\b`:   `a\\b`,
-		`%_\`:   `\%\_\\`,
+		"web_1": `web!_1`,
+		"100%":  `100!%`,
+		`a\b`:   `a\b`,
+		`%_\`:   `!%!_\`,
+		"a!b":   `a!!b`,
 	}
 	for in, want := range cases {
 		if got := escapeLike(in); got != want {
@@ -321,4 +323,49 @@ func testDSN(t *testing.T) string {
 	t.Helper()
 	name := strings.NewReplacer("/", "_", " ", "_", "?", "_", "#", "_").Replace(t.Name())
 	return "file:cmdb-" + name + "?mode=memory&cache=shared"
+}
+
+// sqlRecorder captures the SQL GORM builds without executing it, so a test can
+// assert on dialect-sensitive fragments such as the LIKE ESCAPE literal.
+type sqlRecorder struct {
+	logger.Interface
+	sql []string
+}
+
+func (r *sqlRecorder) Trace(_ context.Context, _ time.Time, fc func() (string, int64), _ error) {
+	stmt, _ := fc()
+	r.sql = append(r.sql, stmt)
+}
+
+// A backslash escape quoted in SQL (`ESCAPE '\'`) is a syntax error on MySQL:
+// the backslash escapes the closing quote. The filter must use a portable
+// escape character so the same statement runs on MySQL and SQLite.
+func TestListFiltersUsePortableLikeEscape(t *testing.T) {
+	repo, db := newTestRepo(t)
+	rec := &sqlRecorder{Interface: logger.Default}
+	db = db.Session(&gorm.Session{DryRun: true})
+	db.Logger = rec
+	repo = NewRepo(db)
+
+	if _, err := repo.ListTypes(context.Background(), citypebiz.ListFilter{NameLike: "a%b_c!"}); err != nil {
+		t.Fatalf("ListTypes() error = %v", err)
+	}
+	if _, _, err := repo.ListAttributes(context.Background(), citypebiz.AttributeFilter{AliasLike: "a%b_c!"}); err != nil {
+		t.Fatalf("ListAttributes() error = %v", err)
+	}
+
+	if len(rec.sql) == 0 {
+		t.Fatal("no SQL captured")
+	}
+	for _, stmt := range rec.sql {
+		if !strings.Contains(stmt, `ESCAPE '!'`) {
+			t.Fatalf("SQL = %s\nwant portable ESCAPE '!'", stmt)
+		}
+		if strings.Contains(stmt, `ESCAPE '\'`) {
+			t.Fatalf("SQL = %s\ncontains MySQL-invalid ESCAPE backslash literal", stmt)
+		}
+		if !strings.Contains(stmt, "%a!%b!_c!!%") {
+			t.Fatalf("SQL = %s\nwant escaped pattern %%a!%%b!_c!!%%", stmt)
+		}
+	}
 }
