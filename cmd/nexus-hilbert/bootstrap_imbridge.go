@@ -41,6 +41,7 @@ func bootstrapIMBridge(rootCtx context.Context, cfg *config.Config, log *slog.Lo
 		log.Warn("IM approval links disabled: invalid NEXUS_HILBERT_PUBLIC_URL", slog.Any("err", urlErr))
 	}
 	var interaction *managerbizimbridge.Interaction
+	wecomProvider := aiops.wecom
 	imbridgeSvc := managerbizimbridge.NewBridge(aiops.imbridgeRepo, imbridgeAgentAdapter, imBridgeServiceUserID, log, managerbizimbridge.WithApprovalPublicURL(publicURL))
 	// Opt-in until real provider E2E and deployment migration checks complete.
 	if envcompat.Get("IM_APPROVAL_DELIVERY") == "true" {
@@ -54,6 +55,7 @@ func bootstrapIMBridge(rootCtx context.Context, cfg *config.Config, log *slog.Lo
 				"slack":    managerbizimbridgeslack.NewApprovalSender,
 				"telegram": managerbizimbridgetelegram.NewApprovalSender,
 				"dingtalk": managerbizimbridgedingtalk.NewApprovalSender,
+				"wecom":    wecomProvider.ApprovalSender,
 			}, log)
 		imbridgeSvc = managerbizimbridge.NewBridge(aiops.imbridgeRepo, imbridgeAgentAdapter, imBridgeServiceUserID, log, managerbizimbridge.WithApprovalPublicURL(publicURL), managerbizimbridge.WithApprovalDelivery(delivery))
 		delivery.SetInteraction(interaction)
@@ -70,6 +72,7 @@ func bootstrapIMBridge(rootCtx context.Context, cfg *config.Config, log *slog.Lo
 	}
 	imbridgeHandler := managerserverimbridge.NewHandler(imbridgeSvc, aiops.imbridgeRepo, aiops.imbridgeUC, log)
 	imbridgeHandler.SetInteraction(interaction)
+	imbridgeHandler.SetWeComProbe(wecomProvider.Probe)
 
 	// Stream supervisor: long-connection mode. Runs one
 	// goroutine per (enabled, stream-mode) ImApp; reconciles every
@@ -94,6 +97,7 @@ func bootstrapIMBridge(rootCtx context.Context, cfg *config.Config, log *slog.Lo
 	// enforced in the provider so a misconfigured open workspace can't
 	// turn the agent into an LLM toy for random members.
 	imbridgeStreamSupervisor.RegisterFactory("slack", managerbizimbridgeslack.NewStreamFactory(log))
+	imbridgeStreamSupervisor.RegisterFactory("wecom", wecomProvider.NewStream)
 	go imbridgeStreamSupervisor.Run(rootCtx)
 
 	// @-mention search backend (HLD: ChatInput @-popover). The shared runtime
