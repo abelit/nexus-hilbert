@@ -1,8 +1,20 @@
 # Nexus-Hilbert CMDB 评审与 AI 迁移准备包
 
-## 统一入口 · 架构、实例与 AI 实施
+## 集群、主备与故障影响 · 当前实施入口
 
-直接打开 [CMDB 架构与实例图谱](../aiops-model-altas-best-practice.html)。页面可离线运行，内嵌的 `script#atlas-data` 与[统一 JSON](../aiops-model-altas-best-practice.json)字节一致。新开发按此入口核对。[原目标图](aiops-model-atlas.html)、[原模型图](cmdb-atlas.html)和[录入手册](entry-examples.html)保留在本目录作为迁移来源。历史编号及通道差异见页面的“AI 实施”。
+打开[集群与主备架构图谱](../aiops-model-altas-cluster-best-practice.html)或读取[同版统一 JSON](../aiops-model-altas-cluster-best-practice.json)。HTML 支持离线使用，内嵌的 `script#atlas-data` 与独立 JSON 逐字节一致。版本为 `cmdb.cluster.design/1.0`。涉及集群、角色、复制、路由及本次现场口径时优先使用这一版。之前的字典保留给历史复核与既有导入流程。
+
+- 现场核验来自 2026-12-29 的只读快照，覆盖 109 个有效模型、2,101 项直接属性绑定、568 个绑定属性定义和 191 条实体规则。关系实例数为跨场景汇总，可能含示例与推断。按每个场景下方的“与现场对照”查看规则覆盖，不能据此认定某条生产链路已打通。
+- `models`、`attributes` 和 `rules` 提供核对基准。仅 `channel=实体` 代表已配置的模型关系。`plan` 提出 3 个新模型与 18 个存量模型的处理方案。`strategy` 记录取证、切换、故障判断、代码入口、验收与回退。`delta` 记录旧图谱差异，不能按清单删除对象。
+- 21 个合成案例覆盖 MySQL、Oracle RAC 与 Data Guard、NDB、TiDB、分片缓存、消息分区、容器与虚拟化等场景。S01 的“故障演练”可分六步回放切主与回切。S06、S07、S08 和 S10 展示分区级角色。S21 展示代理跨容器与 Kubernetes 的数据库分片路由。30 项故障判断包含各自的证据、业务影响、处置建议和反例。案例键只在各自场景内有效。此字典不能交给旧版实例导入工具。
+
+在本目录执行 `python3 -B cluster_practice.py` 校验示例、字典与 HTML。同版更新通过 [cluster_examples.py](cluster_examples.py) 和 [cluster_practice.py](cluster_practice.py) 维护案例与方案，运行 `python3 -B cluster_practice.py --render` 复用已有快照并同步两份文件。HTML 的非数据部分直接维护。使用项目 web 依赖执行 `node test_cluster_practice.cjs` 检查离线交互、下载、模型目录、深浅主题和四档宽度。可通过 `CHROMIUM_PATH` 指定浏览器。
+
+刷新现场前先核实目标环境和读取授权。`python3 -B cluster_practice.py --sql` 仅打印只读 MySQL 查询。在同一连接上完成采集，将无表头的制表符结果经标准输入交给 `python3 -B cluster_practice.py --refresh`，再核对字段、技术枚举、规则与现场差异。不要提交临时采集文件。该流程只更新设计产物，不执行生产写入或故障演练。
+
+## 上一版综合图谱 · 架构、实例与 AI 实施
+
+直接打开 [CMDB 架构与实例图谱](../aiops-model-altas-best-practice.html)。页面可离线运行，内嵌的 `script#atlas-data` 与[上一版 JSON](../aiops-model-altas-best-practice.json)字节一致。[原目标图](aiops-model-atlas.html)、[原模型图](cmdb-atlas.html)和[录入手册](entry-examples.html)保留在本目录作为迁移来源。历史编号及通道差异见页面的“AI 实施”。
 
 - “架构链路”提供 4 个业务场景、5 个数据与高可用场景、26 个部署场景。切换路径可查看其他副本、数据、调用、平台及灾备分支。点击节点查相邻关系和字段，点击箭头查证据。C00 逐项举例，不能将其合并成同一个部署。
 - “模型与属性”列出 118 个模型、1,595 项直接绑定、继承字段及样例涉及的 15 个技术枚举。其余枚举需从目标环境读取。“关系字典”分列 130 条主图、55 条存量规则和 62 项查询投影。投影不作实体关系写入。27 项主图业务基数与当前存储约束不一致，两者同时保留。
@@ -12,7 +24,7 @@
 
 使用项目 web 依赖与 Playwright Chromium 运行 `node test_best_practice.cjs`，可通过 `CHROMIUM_PATH` 指定浏览器。该测试离线运行，覆盖全部场景、模型、规则、路径切换、下载一致性、四档宽度及深浅主题。
 
-## 当前版本 · 118 个模型与实例录入
+## 历史基线 · 118 个模型与实例录入
 
 [上线复核与试点顺序](resilience-report.md) · [交互式录入手册](entry-examples.html) · [全量示例 JSON](entry-examples.json) · [模型、属性与关系字典](model-relations-current.json) · [26 类现场核验结果](resilience-audit.json)
 
