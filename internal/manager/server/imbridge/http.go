@@ -14,6 +14,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -392,7 +393,16 @@ type appPayload struct {
 	EncryptKey         string `json:"encrypt_key,omitempty"`
 	AllowFrom          string `json:"allow_from,omitempty"`
 	DefaultLocale      string `json:"default_locale,omitempty"`
-	Enabled            bool   `json:"enabled"`
+	Enabled            *bool  `json:"enabled"`
+}
+
+func (p appPayload) createInput() bizbridge.AppInput {
+	in := p.toInput()
+	if p.Enabled == nil {
+		// WeCom has always required an explicit opt-in on creation.
+		in.Enabled = !strings.EqualFold(strings.TrimSpace(p.Provider), "wecom")
+	}
+	return in
 }
 
 func (p appPayload) toInput() bizbridge.AppInput {
@@ -407,7 +417,7 @@ func (p appPayload) toInput() bizbridge.AppInput {
 		AllowFrom:          p.AllowFrom,
 		ApprovalTemplateID: p.ApprovalTemplateID,
 		DefaultLocale:      p.DefaultLocale,
-		Enabled:            p.Enabled,
+		Enabled:            p.Enabled != nil && *p.Enabled,
 	}
 }
 
@@ -454,7 +464,7 @@ func (h *Handler) createApp(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad json", http.StatusBadRequest)
 		return
 	}
-	app, err := h.uc.CreateApp(r.Context(), p.toInput())
+	app, err := h.uc.CreateApp(r.Context(), p.createInput())
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
