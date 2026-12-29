@@ -29,6 +29,10 @@ nexus-hilbert-cmdb --import-examples docs/design/aiops-model-altas-best-practice
 
 实例来源使用 `source_system=example` 的受控投影身份；关系写入 `evidence_source=import`、固定观测时间和包含场景编号的证据属性。执行记录、核对结果与清理边界见[示例导入记录](examples-import.md)。
 
+## 缓存集群与实例模型调整
+
+2026-12-29 的缓存模型调整由[缓存模型调整目录](../../../internal/cmdb/biz/citype/aiops_cache.json)承载，通过 `nexus-hilbert-cmdb --ensure-aiops-models --with-cache` 作为独立覆盖层显式执行，要求基础与灾备目录已安装，不重放已退役历史模型。`cache`、`cache_mw_cluster`、`cache_mw_instance` 分别定位为缓存服务、缓存集群和缓存实例；为集群和实例补充分片、副本、哨兵、节点标识与哈希槽属性，并新增 R193–R201 复制、运行载体、云托管、路由、依赖和团队管理规则。模型名称、定义和描述仅在仍为旧版默认文本时更新，保留人工编辑。存量 Redis 与数据库记录不自动迁移或合并，`monitor_target MONITORS` 继续使用查询投影。迁移前使用只读命令 `nexus-hilbert-cmdb --plan-cache-migration` 盘点 Redis 分组/实例、角色与槽位证据缺口、重复 UUID、需改挂关系和推断依赖；确认后使用 `--apply-cache-migration --dry-run` 预览、再 `--apply-cache-migration` 增量创建目标缓存对象、批次 `cache-model` 映射并改挂关系，旧数据库对象和关系保留。 需要把已映射的独立缓存改为单成员集群/实例时，使用 `--promote-cache-standalone --dry-run` 预览后再执行。 确认迁移完整后使用 `--delete-cache-legacy --dry-run` 预览、再执行以删除旧 `database`/`db_cluster` Redis 源记录和旧关系。影响分析对单个缓存副本故障按主节点存活和 `min_available_replicas` 判断集群是否仍可用，并以 `suppressed_contexts` 返回被抑制的扩散。AIOps `analyze_database_status` 已加入 Redis 复制链路/延迟、Cluster 槽位与 Sentinel 仲裁/切换指标发现。设计依据见[缓存模型方案](../cmdb-cache/cmdb-model-cache.md)。
+
 ## 控制台分层展示
 
 控制台的模型关系（列表、卡片与关系拓扑）、关系视图、实例链路和资源数据实例拓扑均显示模型所属层级，提供“按层级”布局及分层图例：模型关系与关系视图按模型层级排列，实例链路和资源拓扑按对象类型所在层级排列。模型配置列表除默认平铺和“按分组显示”外，还支持“按层级显示”：按后端配置的层级顺序分组，未配置层级的模型归入末尾的“未分层”分组，列表与网格视图及筛选均适用；左侧模型树在模型配置列表和模型详情页均可在“分组 / 层级”导航之间切换，层级模式按同一目录顺序展示并支持搜索与折叠，所选显示方式跨页面保留。模型层级由模型配置接口的 `layer` 字段维护（`GET/POST/PUT /api/v1/cmdb/ci-types`，可填任意已配置的层级编码，空值表示清除）。

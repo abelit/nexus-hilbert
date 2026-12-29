@@ -28,3 +28,19 @@
 `--repair-account-rule-145` 仅适用于核对过的历史库。需同时满足模型 ID、唯一属性绑定、谓词词汇、当前唯一实例边等现场前提。事务内原位修正规则并写历史。不能把行号当作其他数据库的通用语义标识。
 
 五类保留独立编码和必填系统 UUID 的模型，在受控投影确认要新建或重建后，用同一稳定身份补齐额外 UUID。复用既有身份不得重写历史 UUID。普通录入继续执行字段归属校验。[执行记录及恢复说明](../design/CMDB-AIOps-Design/resilience-report.md)列出现场检查、模拟范围和限制。
+
+## 2026-12-29 增补决策
+
+[缓存模型调整目录](../../internal/cmdb/biz/citype/aiops_cache.json)通过 `--ensure-aiops-models --with-cache` 作为独立覆盖层显式应用，要求基础与灾备目录已安装；不再重放旧目录，避免已退役的历史模型（例如 app_cluster）阻塞缓存升级。保留 `cache`、`cache_mw_cluster`、`cache_mw_instance` 编码，不新增同义模型，也不自动迁移或合并存量 Redis 与 database 记录。目录把三者的名称、定义和职责调整为缓存服务、缓存集群和缓存实例，并为缓存集群、缓存实例追加可选属性：分片数量、最低可用成员数、哨兵主组名称、缓存节点 ID、分片 ID 和哈希槽范围。
+
+新增 R193–R201 主图规则：缓存实例复制到缓存实例（仅允许模型自关联，实例自连继续由写入校验拒绝）、实例运行于容器或 K8s 节点、缓存集群部署于平台、端点路由到实例、应用服务和服务实例依赖实例、实例依赖存储卷以及团队管理集群。模型文案仅在现有值仍为旧版默认文本或未设置时更新，人工编辑的文案保留；重复执行不产生新增量。`monitor_target MONITORS` 继续沿用 `subject_type`/`subject_ref` 查询投影，不写入主图规则。存量缓存分组和 Redis 数据的核实、身份映射及自动发现不在本目录内处理。
+
+## 2026-12-29 缓存治理与运行分析补充
+
+存量 Redis 从 `database`/`db_cluster` 迁移到缓存模型前，新增只读命令 `nexus-hilbert-cmdb --plan-cache-migration`：按 `engine`/`cluster_type` 盘点 Redis 分组和实例，输出目标模型建议、孤立实例、哨兵/分片/角色证据缺口、重复 UUID、需改挂关系和推断依赖，全部待确认项进入 `review`，不写库。确认盘点结果后可使用 `--apply-cache-migration`（先 `--dry-run`）增量创建缓存服务/缓存集群/缓存实例，按批次 `cache-model` 记录旧 `db_cluster`/`database` 到目标 CI 的映射，并将涉及 Redis 端点的关系改挂到目标模型（保留原证据来源与旧关系）；旧 CI 与旧关系保持不变，便于回退。
+
+若已迁移的独立缓存需要按单成员集群建模，可使用 `--promote-cache-standalone`（先 `--dry-run`）：为已映射的独立 `cache` 目标补建单成员 `cache_mw_cluster` 与 `cache_mw_instance`，更新 `cache-model` 映射并改挂关系，再移除旧 `cache` 目标及其迁移关系。基础迁移在复查时会复用已提升的集群/实例映射，不会重新创建 `cache`。 确认目标数据和关系完整后，可用 `--delete-cache-legacy`（先 `--dry-run`）删除已映射的旧 `database`/`db_cluster` Redis CI 及其旧关系，保留 `cache-model` 映射和目标关系。
+
+CMDB 影响分析新增缓存副本可用性判断：当结构祖先为 `cache_mw_cluster`、失败成员为 `cache_mw_instance` 副本且存在其他存活主节点时，若剩余成员满足 `min_available_replicas`（未配置时要求主节点仍在），不得把单个副本故障扩散为整个集群不可用；集群仍作为上下文节点返回，并在 `suppressed_contexts` 说明原因。主节点故障、无可用主节点或剩余成员低于最低可用数时继续按原规则传播。
+
+AIOps 数据库状态分析补充 Redis 运行拓扑发现与判断：复制链路状态、主从 offset 延迟、Cluster 槽位覆盖/ok/pfail/fail、Sentinel 可用哨兵与仲裁数、健康副本数和故障切换进行中状态。缺失对应 exporter 指标时保持未知，不生成无依据结论。云厂商 Redis 自动发现仍依赖外部采集器适配；当前基于 redis_exporter 的故障切换和分片监控指标已纳入分析。

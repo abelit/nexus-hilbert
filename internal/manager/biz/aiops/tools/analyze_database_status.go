@@ -716,7 +716,7 @@ func (r databaseStatusRunner) analyzeSource(ctx context.Context, src databaseMet
 	}
 
 	selector := labelSelector(map[string]string{
-		"device_id":     strconv.FormatUint(src.DeviceID, 10),
+		"device_id":            strconv.FormatUint(src.DeviceID, 10),
 		"nexus_hilbert_source": src.SourceLabel,
 	})
 	activeSeriesExpr := fmt.Sprintf("sum(count by (__name__) ({%s}))", selector)
@@ -988,13 +988,13 @@ func databaseCapabilitySpecs(dbType string) []databaseCapabilitySpec {
 			{Name: "persistence_rdb", Any: []string{"redis_rdb_changes_since_last_save", "redis_rdb_bgsave_in_progress", "redis_rdb_last_bgsave_status", "redis_rdb_last_save_timestamp_seconds", "redis_latest_fork_seconds"}, Message: "RDB persistence state, bgsave status, and fork duration."},
 			{Name: "rdb_file_size", Any: []string{"redis_rdb_current_size_bytes"}, Message: "Optional local RDB file size metric when exporter can read the RDB file."},
 			{Name: "persistence_aof", Any: []string{"redis_aof_enabled", "redis_aof_rewrite_in_progress", "redis_aof_last_bgrewrite_status", "redis_aof_last_write_status", "redis_aof_last_cow_size_bytes"}, Message: "AOF state, rewrite status, write status, and COW size."},
-			{Name: "replication", Any: []string{"redis_connected_slaves", "redis_master_repl_offset", "redis_repl_backlog_is_active"}, Message: "Replica count and replication offsets/backlog state."},
+			{Name: "replication", Any: []string{"redis_connected_slaves", "redis_master_repl_offset", "redis_slave_repl_offset", "redis_master_link_status", "redis_repl_backlog_is_active"}, Message: "Replica count, link state, and replication offsets/backlog state."},
 			{Name: "replication_backlog", Any: []string{"redis_replication_backlog_bytes", "redis_repl_backlog_history_bytes", "redis_repl_backlog_first_byte_offset", "redis_replica_partial_resync_accepted", "redis_replica_partial_resync_denied"}, Message: "Replication backlog size/history and partial resync outcomes."},
 			{Name: "slowlog_blocking", Any: []string{"redis_slowlog_length", "redis_last_slow_execution_duration_seconds", "redis_blocked_clients"}, Message: "Slowlog length, last slow execution, blocked clients."},
 			{Name: "latency_latest", Prefixes: []string{"redis_latency_spike_"}, Message: "Optional LATENCY LATEST spike timestamp and duration metrics."},
 			{Name: "latency_histogram", Any: []string{"redis_commands_latencies_usec"}, Message: "Optional LATENCY HISTOGRAM per-command latency buckets."},
 			{Name: "pubsub", Any: []string{"redis_pubsub_clients", "redis_pubsub_channels", "redis_pubsub_patterns", "redis_pubsubshard_channels"}, Message: "Pub/sub clients and channel counts."},
-			{Name: "cluster", Any: []string{"redis_cluster_enabled", "redis_cluster_connections"}, Message: "Redis Cluster mode and cluster connection state."},
+			{Name: "cluster", Any: []string{"redis_cluster_enabled", "redis_cluster_connections", "redis_cluster_slots_assigned", "redis_cluster_slots_ok", "redis_cluster_slots_pfail", "redis_cluster_slots_fail"}, Message: "Redis Cluster mode, connection state, slot coverage, and fail/pfail counts."},
 			{Name: "cluster_nodes", Prefixes: []string{"redis_cluster_node_"}, Message: "Cluster node role/state/slot/link metrics when cluster collection is enabled."},
 			{Name: "streams", Prefixes: []string{"redis_stream_"}, Message: "Optional stream, consumer group, pending, lag, and consumer idle metrics."},
 			{Name: "lua_scripts", Any: []string{"redis_script_result", "redis_script_values"}, Message: "Optional custom Lua script result/value metrics."},
@@ -1746,6 +1746,189 @@ func (r databaseStatusRunner) analyzeRedis(ctx context.Context, selector string,
 		WarnAbove: floatPtr(100000),
 		CritAbove: floatPtr(1000000),
 		Unit:      "usec",
+	})
+	r.checkRedisReplication(ctx, selector, discovered, row)
+	r.checkRedisClusterAvailability(ctx, selector, discovered, row)
+	r.checkRedisSentinelAvailability(ctx, selector, discovered, row)
+}
+
+func (r databaseStatusRunner) checkRedisReplication(ctx context.Context, selector string, discovered map[string]struct{}, row *DatabaseStatusSource) {
+	r.checkThreshold(ctx, selector, discovered, row, numericCheck{
+		MetricKey: "master_link_status",
+		Code:      "redis_replication_link_down",
+		Title:     "Redis 副本与主节点复制链路断开",
+		Expr:      fmt.Sprintf("max(redis_master_link_status{%s})", selector),
+		Required:  []string{"redis_master_link_status"},
+		CritBelow: floatPtr(1),
+	})
+	if !hasRequiredMetrics(discovered, []string{"redis_master_repl_offset", "redis_slave_repl_offset"}) {
+		return
+	}
+	masterExpr := fmt.Sprintf("max(redis_master_repl_offset{%s})", selector)
+	slaveExpr := fmt.Sprintf("max(redis_slave_repl_offset{%s})", selector)
+	master, masterOK, masterErr := r.queryScalar(ctx, masterExpr)
+	if masterErr != nil {
+		r.appendRedisQueryError(row, masterExpr, masterErr)
+		return
+	}
+	slave, slaveOK, slaveErr := r.queryScalar(ctx, slaveExpr)
+	if slaveErr != nil {
+		r.appendRedisQueryError(row, slaveExpr, slaveErr)
+		return
+	}
+	if masterOK {
+		row.Metrics["master_repl_offset"] = master
+	}
+	if slaveOK {
+		row.Metrics["slave_repl_offset"] = slave
+	}
+	if !masterOK || !slaveOK || master < slave {
+		return
+	}
+	lag := master - slave
+	row.Metrics["replication_lag_bytes"] = lag
+	const warnLag = 10 * 1024 * 1024
+	const critLag = 100 * 1024 * 1024
+	expr := masterExpr + " - " + slaveExpr
+	switch {
+	case lag > critLag:
+		row.Findings = append(row.Findings, DatabaseStatusFinding{
+			Severity: "critical", Code: "redis_replication_lag_high", Title: "Redis 复制延迟偏高",
+			Value: lag, Threshold: "> 100MiB", PromQL: expr,
+		})
+	case lag > warnLag:
+		row.Findings = append(row.Findings, DatabaseStatusFinding{
+			Severity: "warning", Code: "redis_replication_lag_high", Title: "Redis 复制延迟偏高",
+			Value: lag, Threshold: "> 10MiB", PromQL: expr,
+		})
+	}
+}
+
+func (r databaseStatusRunner) checkRedisClusterAvailability(ctx context.Context, selector string, discovered map[string]struct{}, row *DatabaseStatusSource) {
+	if !hasRequiredMetrics(discovered, []string{"redis_cluster_enabled"}) {
+		return
+	}
+	enabledExpr := fmt.Sprintf("max(redis_cluster_enabled{%s})", selector)
+	enabled, ok, err := r.queryScalar(ctx, enabledExpr)
+	if err != nil {
+		r.appendRedisQueryError(row, enabledExpr, err)
+		return
+	}
+	if ok {
+		row.Metrics["cluster_enabled"] = enabled
+	}
+	if !ok || enabled <= 0 {
+		return
+	}
+	assignedExpr := fmt.Sprintf("max(redis_cluster_slots_assigned{%s})", selector)
+	assigned, assignedOK, assignedErr := r.queryScalar(ctx, assignedExpr)
+	if assignedErr != nil {
+		r.appendRedisQueryError(row, assignedExpr, assignedErr)
+	} else if assignedOK {
+		row.Metrics["cluster_slots_assigned"] = assigned
+		switch {
+		case assigned < 8192:
+			row.Findings = append(row.Findings, DatabaseStatusFinding{
+				Severity: "critical", Code: "redis_cluster_slots_incomplete", Title: "Redis Cluster 槽位覆盖不完整",
+				Value: assigned, Threshold: "< 8192", PromQL: assignedExpr,
+			})
+		case assigned < 16384:
+			row.Findings = append(row.Findings, DatabaseStatusFinding{
+				Severity: "warning", Code: "redis_cluster_slots_incomplete", Title: "Redis Cluster 槽位覆盖不完整",
+				Value: assigned, Threshold: "< 16384", PromQL: assignedExpr,
+			})
+		}
+	}
+	okExpr := fmt.Sprintf("max(redis_cluster_slots_ok{%s})", selector)
+	okSlots, okSlotsOK, okSlotsErr := r.queryScalar(ctx, okExpr)
+	if okSlotsErr != nil {
+		r.appendRedisQueryError(row, okExpr, okSlotsErr)
+	} else if okSlotsOK {
+		row.Metrics["cluster_slots_ok"] = okSlots
+		if assignedOK && okSlots < assigned {
+			row.Findings = append(row.Findings, DatabaseStatusFinding{
+				Severity: "warning", Code: "redis_cluster_slots_degraded", Title: "Redis Cluster 可用槽位少于已分配槽位",
+				Value: okSlots, Threshold: fmt.Sprintf("< %g assigned", assigned), PromQL: okExpr,
+			})
+		}
+	}
+	r.checkThreshold(ctx, selector, discovered, row, numericCheck{
+		MetricKey: "cluster_slots_pfail",
+		Code:      "redis_cluster_slots_pfail",
+		Title:     "Redis Cluster 存在疑似故障槽位",
+		Expr:      fmt.Sprintf("max(redis_cluster_slots_pfail{%s})", selector),
+		Required:  []string{"redis_cluster_slots_pfail"},
+		WarnAbove: floatPtr(0),
+		Unit:      "slots",
+	})
+	r.checkThreshold(ctx, selector, discovered, row, numericCheck{
+		MetricKey: "cluster_slots_fail",
+		Code:      "redis_cluster_slots_fail",
+		Title:     "Redis Cluster 存在故障槽位",
+		Expr:      fmt.Sprintf("max(redis_cluster_slots_fail{%s})", selector),
+		Required:  []string{"redis_cluster_slots_fail"},
+		WarnAbove: floatPtr(0),
+		CritAbove: floatPtr(0),
+		Unit:      "slots",
+	})
+}
+
+func (r databaseStatusRunner) checkRedisSentinelAvailability(ctx context.Context, selector string, discovered map[string]struct{}, row *DatabaseStatusSource) {
+	if hasRequiredMetrics(discovered, []string{"redis_sentinel_master_ok_sentinels", "redis_sentinel_master_quorum"}) {
+		okExpr := fmt.Sprintf("max(redis_sentinel_master_ok_sentinels{%s})", selector)
+		quorumExpr := fmt.Sprintf("max(redis_sentinel_master_quorum{%s})", selector)
+		okCount, okOK, okErr := r.queryScalar(ctx, okExpr)
+		if okErr != nil {
+			r.appendRedisQueryError(row, okExpr, okErr)
+		} else {
+			quorum, quorumOK, quorumErr := r.queryScalar(ctx, quorumExpr)
+			if quorumErr != nil {
+				r.appendRedisQueryError(row, quorumExpr, quorumErr)
+			} else {
+				if okOK {
+					row.Metrics["sentinel_ok_sentinels"] = okCount
+				}
+				if quorumOK {
+					row.Metrics["sentinel_quorum"] = quorum
+				}
+				if okOK && quorumOK && quorum > 0 && okCount < quorum {
+					row.Findings = append(row.Findings, DatabaseStatusFinding{
+						Severity: "critical", Code: "redis_sentinel_quorum_lost", Title: "Redis Sentinel 可用哨兵数低于仲裁数",
+						Value: okCount, Threshold: fmt.Sprintf("< quorum %g", quorum), PromQL: okExpr,
+					})
+				}
+			}
+		}
+	}
+	if hasRequiredMetrics(discovered, []string{"redis_sentinel_master_ok_slaves"}) {
+		slaveExpr := fmt.Sprintf("max(redis_sentinel_master_ok_slaves{%s})", selector)
+		okSlaves, okSlavesOK, slaveErr := r.queryScalar(ctx, slaveExpr)
+		if slaveErr != nil {
+			r.appendRedisQueryError(row, slaveExpr, slaveErr)
+		} else if okSlavesOK {
+			row.Metrics["sentinel_ok_slaves"] = okSlaves
+			if okSlaves <= 0 {
+				row.Findings = append(row.Findings, DatabaseStatusFinding{
+					Severity: "warning", Code: "redis_sentinel_no_healthy_replica", Title: "Redis Sentinel 未观察到健康副本",
+					Value: okSlaves, Threshold: "<= 0", PromQL: slaveExpr,
+				})
+			}
+		}
+	}
+	r.checkThreshold(ctx, selector, discovered, row, numericCheck{
+		MetricKey: "sentinel_failover_in_progress",
+		Code:      "redis_sentinel_failover_in_progress",
+		Title:     "Redis Sentinel 正在进行故障切换",
+		Expr:      fmt.Sprintf("max(redis_sentinel_master_failover_in_progress{%s})", selector),
+		Required:  []string{"redis_sentinel_master_failover_in_progress"},
+		WarnAbove: floatPtr(0),
+	})
+}
+
+func (r databaseStatusRunner) appendRedisQueryError(row *DatabaseStatusSource, expr string, err error) {
+	row.Findings = append(row.Findings, DatabaseStatusFinding{
+		Severity: "unknown", Code: "prom_query_error", Title: "Prometheus 查询失败",
+		PromQL: expr, Message: err.Error(),
 	})
 }
 

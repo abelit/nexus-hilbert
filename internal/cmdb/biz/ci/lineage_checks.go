@@ -175,6 +175,7 @@ func (g *Lineage) classify(visited map[lineageVisit]bool) {
 			check("R092", false, "HAS_MEMBER", "cache_mw_instance")
 		case "cache_mw_instance":
 			check("R092", true, "HAS_MEMBER", "cache_mw_cluster")
+			check("R093/194/195", false, "RUNS_ON", "host|container|k8s_node")
 		case "db_cluster":
 			check("R063", false, "CONTAINS", "database")
 		case "database":

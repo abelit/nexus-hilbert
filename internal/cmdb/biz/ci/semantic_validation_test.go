@@ -491,6 +491,13 @@ func TestValidateK8sAndDependencyRelationSemantics(t *testing.T) {
 	if err := ValidateRelationSemantics("DEPLOYED_TO", "database", "platform", db, platform, map[model.ID]any{}, semValues(platform, map[string]any{AttrPlatformType: "bad"})); !errors.Is(err, ErrRelationSemantics) {
 		t.Fatalf("database -> bad platform error = %v", err)
 	}
+	cacheCluster := semSet("cache_mw_cluster", semAttr{"uuid", "2"})
+	if err := ValidateRelationSemantics("DEPLOYED_TO", "cache_mw_cluster", "platform", cacheCluster, platform, map[model.ID]any{}, platformPublic); err != nil {
+		t.Fatalf("cache cluster -> public cloud rejected: %v", err)
+	}
+	if err := ValidateRelationSemantics("DEPLOYED_TO", "cache_mw_cluster", "platform", cacheCluster, platform, map[model.ID]any{}, semValues(platform, map[string]any{AttrPlatformType: "bad"})); !errors.Is(err, ErrRelationSemantics) {
+		t.Fatalf("cache cluster -> bad platform error = %v", err)
+	}
 }
 
 func TestAIOpsCatalogSemantics(t *testing.T) {

@@ -50,8 +50,8 @@ const (
 )
 
 func main() {
-	var resilience, repairAccountRule bool
-	var cleanupRelations, cleanupLegacyK8sRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureAIOpsModels, ensureBuiltinModels, ensureBuiltinChoices, backfillModelAliases, backfillModelUUIDs, checkSchemaCompatibility, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planDeploymentGroups, applyDeploymentGroups, planServiceGovernance, applyServiceGovernance, planServiceResidual, applyServiceResidual, planServiceCompletion, applyServiceCompletion, planLegacyRelationCompletion, applyLegacyRelationCompletion, planLegacyModelRetirement, applyLegacyModelRetirement, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings, cleanupAccessAudits bool
+	var resilience, cacheCatalogue, repairAccountRule bool
+	var cleanupRelations, cleanupLegacyK8sRelations, dryRun, skipMigrations, planRelationSplit, splitRelations, ensureVocabulary, ensureAIOpsModels, ensureBuiltinModels, ensureBuiltinChoices, backfillModelAliases, backfillModelUUIDs, checkSchemaCompatibility, planHostMapping, planCacheMigration, applyCacheMigration, promoteCacheStandalone, deleteCacheLegacy, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, classifyService, applyServiceEdges, rollbackServiceLayers, planDeploymentGroups, applyDeploymentGroups, planServiceGovernance, applyServiceGovernance, planServiceResidual, applyServiceResidual, planServiceCompletion, applyServiceCompletion, planLegacyRelationCompletion, applyLegacyRelationCompletion, planLegacyModelRetirement, applyLegacyModelRetirement, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, failOnFindings, cleanupAccessAudits bool
 	var serviceDecisionsPath, ingestCallEdgesPath, importExamplesPath string
 	var hostKindOverridesArg, platformTypeOverridesArg string
 	auditRetentionDays := 0
@@ -155,6 +155,8 @@ func main() {
 			ensureAIOpsModels = true
 		case "--with-resilience":
 			resilience = true
+		case "--with-cache":
+			cacheCatalogue = true
 		case "--repair-account-rule-145":
 			repairAccountRule = true
 		case "--ensure-builtin-models":
@@ -171,6 +173,14 @@ func main() {
 			checkSchemaCompatibility = true
 		case "--plan-host-mapping":
 			planHostMapping = true
+		case "--plan-cache-migration":
+			planCacheMigration = true
+		case "--apply-cache-migration":
+			applyCacheMigration = true
+		case "--promote-cache-standalone":
+			promoteCacheStandalone = true
+		case "--delete-cache-legacy":
+			deleteCacheLegacy = true
 		case "--apply-host-mapping":
 			applyHostMapping = true
 		case "--host-kind-overrides":
@@ -262,18 +272,18 @@ func main() {
 		fmt.Fprintln(os.Stderr, "--service-decisions is only valid with --apply-service-layers")
 		os.Exit(1)
 	}
-	if dryRun && !cleanupRelations && !cleanupLegacyK8sRelations && !splitRelations && !ensureVocabulary && !applyServiceLayers && !applyServiceEdges && !rollbackServiceLayers && !applyDeploymentGroups && !applyServiceGovernance && !applyServiceResidual && !applyServiceCompletion && !applyLegacyRelationCompletion && !applyLegacyModelRetirement && !planChoiceRepair && !applyChoiceRepair && !sweepShortLived && !cleanupAccessAudits && !migrateHostAttributeTypes && !ensureBuiltinChoices && !backfillModelAliases && !backfillModelUUIDs && !applyHostMapping && ingestCallEdgesPath == "" && importExamplesPath == "" {
-		fmt.Fprintln(os.Stderr, "--dry-run is only valid with --cleanup-relations, --split-relations, --ensure-relation-vocabulary, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-deployment-groups, --apply-deployment-groups, --plan-service-governance, --apply-service-governance, --plan-service-residual-relations, --apply-service-residual-relations, --apply-service-relation-completion, --apply-legacy-relation-completion, --apply-legacy-model-retirement, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --cleanup-access-audits, --migrate-host-attribute-types, --ensure-builtin-choices, --backfill-model-aliases, --backfill-model-uuids, --apply-host-mapping, --ingest-call-edges or --import-examples")
+	if dryRun && !cleanupRelations && !cleanupLegacyK8sRelations && !splitRelations && !ensureVocabulary && !applyServiceLayers && !applyServiceEdges && !rollbackServiceLayers && !applyDeploymentGroups && !applyServiceGovernance && !applyServiceResidual && !applyServiceCompletion && !applyLegacyRelationCompletion && !applyLegacyModelRetirement && !planChoiceRepair && !applyChoiceRepair && !applyCacheMigration && !promoteCacheStandalone && !deleteCacheLegacy && !sweepShortLived && !cleanupAccessAudits && !migrateHostAttributeTypes && !ensureBuiltinChoices && !backfillModelAliases && !backfillModelUUIDs && !applyHostMapping && ingestCallEdgesPath == "" && importExamplesPath == "" {
+		fmt.Fprintln(os.Stderr, "--dry-run is only valid with --cleanup-relations, --split-relations, --ensure-relation-vocabulary, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-deployment-groups, --apply-deployment-groups, --plan-service-governance, --apply-service-governance, --plan-service-residual-relations, --apply-service-residual-relations, --apply-service-relation-completion, --apply-legacy-relation-completion, --apply-legacy-model-retirement, --plan-choice-repair, --apply-choice-repair, --apply-cache-migration, --promote-cache-standalone, --delete-cache-legacy, --sweep-short-lived, --cleanup-access-audits, --migrate-host-attribute-types, --ensure-builtin-choices, --backfill-model-aliases, --backfill-model-uuids, --apply-host-mapping, --ingest-call-edges or --import-examples")
 		os.Exit(1)
 	}
 	commands := 0
-	for _, on := range []bool{cleanupRelations, cleanupLegacyK8sRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureAIOpsModels, ensureBuiltinModels, ensureBuiltinChoices, backfillModelAliases, backfillModelUUIDs, planHostMapping, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planDeploymentGroups, applyDeploymentGroups, planServiceGovernance, applyServiceGovernance, planServiceResidual, applyServiceResidual, planServiceCompletion, applyServiceCompletion, planLegacyRelationCompletion, applyLegacyRelationCompletion, planLegacyModelRetirement, applyLegacyModelRetirement, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, cleanupAccessAudits, checkSchemaCompatibility, ingestCallEdgesPath != "", importExamplesPath != ""} {
+	for _, on := range []bool{cleanupRelations, cleanupLegacyK8sRelations, splitRelations, planRelationSplit, ensureVocabulary, ensureAIOpsModels, ensureBuiltinModels, ensureBuiltinChoices, backfillModelAliases, backfillModelUUIDs, planHostMapping, planCacheMigration, applyCacheMigration, promoteCacheStandalone, deleteCacheLegacy, applyHostMapping, migrateHostAttributeTypes, planServiceLayers, applyServiceLayers, applyServiceEdges, rollbackServiceLayers, planDeploymentGroups, applyDeploymentGroups, planServiceGovernance, applyServiceGovernance, planServiceResidual, applyServiceResidual, planServiceCompletion, applyServiceCompletion, planLegacyRelationCompletion, applyLegacyRelationCompletion, planLegacyModelRetirement, applyLegacyModelRetirement, planChoiceRepair, applyChoiceRepair, sweepShortLived, qualityReport, qualityFindings, cleanupAccessAudits, checkSchemaCompatibility, ingestCallEdgesPath != "", importExamplesPath != ""} {
 		if on {
 			commands++
 		}
 	}
 	if commands > 1 {
-		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --cleanup-legacy-k8s-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-aiops-models, --ensure-builtin-models, --ensure-builtin-choices, --backfill-model-aliases, --backfill-model-uuids, --plan-host-mapping, --apply-host-mapping, --migrate-host-attribute-types, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-deployment-groups, --apply-deployment-groups, --plan-service-governance, --apply-service-governance, --plan-service-residual-relations, --apply-service-residual-relations, --apply-service-relation-completion, --plan-legacy-relation-completion, --apply-legacy-relation-completion, --plan-legacy-model-retirement, --apply-legacy-model-retirement, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --quality-findings, --cleanup-access-audits, --check-schema-compatibility, --ingest-call-edges")
+		fmt.Fprintln(os.Stderr, "choose one of --cleanup-relations, --cleanup-legacy-k8s-relations, --split-relations, --plan-relation-split, --ensure-relation-vocabulary, --ensure-aiops-models, --ensure-builtin-models, --ensure-builtin-choices, --backfill-model-aliases, --backfill-model-uuids, --plan-host-mapping, --plan-cache-migration, --apply-cache-migration, --promote-cache-standalone, --delete-cache-legacy, --apply-host-mapping, --migrate-host-attribute-types, --plan-service-layers, --apply-service-layers, --apply-service-edges, --rollback-service-layers, --plan-deployment-groups, --apply-deployment-groups, --plan-service-governance, --apply-service-governance, --plan-service-residual-relations, --apply-service-residual-relations, --apply-service-relation-completion, --plan-legacy-relation-completion, --apply-legacy-relation-completion, --plan-legacy-model-retirement, --apply-legacy-model-retirement, --plan-choice-repair, --apply-choice-repair, --sweep-short-lived, --quality-report, --quality-findings, --cleanup-access-audits, --check-schema-compatibility, --ingest-call-edges")
 		os.Exit(1)
 	}
 	if auditRetentionDays > 0 && !cleanupAccessAudits {
@@ -302,17 +312,17 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	if (resilience && !ensureAIOpsModels) || (repairAccountRule && !resilience) || (ensureAIOpsModels && dryRun) {
-		fmt.Fprintln(os.Stderr, "use --ensure-aiops-models [--with-resilience [--repair-account-rule-145]] without --dry-run")
+	if (resilience && !ensureAIOpsModels) || (cacheCatalogue && !ensureAIOpsModels) || (repairAccountRule && !resilience && !cacheCatalogue) || (ensureAIOpsModels && dryRun) {
+		fmt.Fprintln(os.Stderr, "use --ensure-aiops-models [--with-resilience] [--with-cache] [--repair-account-rule-145] without --dry-run")
 		os.Exit(1)
 	}
 	if skipMigrations {
 		readOnly := qualityReport || qualityFindings || checkSchemaCompatibility ||
-			planHostMapping || planRelationSplit || planServiceLayers || planDeploymentGroups || planServiceGovernance || planServiceResidual || planServiceCompletion || planLegacyRelationCompletion || planLegacyModelRetirement || ((applyLegacyRelationCompletion || applyLegacyModelRetirement) && dryRun) || planChoiceRepair ||
+			planHostMapping || planCacheMigration || planRelationSplit || planServiceLayers || planDeploymentGroups || planServiceGovernance || planServiceResidual || planServiceCompletion || planLegacyRelationCompletion || planLegacyModelRetirement || ((applyLegacyRelationCompletion || applyLegacyModelRetirement || applyCacheMigration || promoteCacheStandalone || deleteCacheLegacy) && dryRun) || planChoiceRepair ||
 			(sweepShortLived && dryRun) || (cleanupAccessAudits && dryRun) ||
 			(migrateHostAttributeTypes && dryRun) || (ensureBuiltinChoices && dryRun) || (cleanupLegacyK8sRelations && dryRun) || (backfillModelAliases && dryRun) || (backfillModelUUIDs && dryRun) || (applyHostMapping && dryRun) || importExamplesPath != ""
 		if !readOnly {
-			fmt.Fprintln(os.Stderr, "--skip-migrations is only valid with --quality-report, --quality-findings, --check-schema-compatibility, --plan-host-mapping, --plan-relation-split, --plan-service-layers, --plan-legacy-relation-completion, --plan-legacy-model-retirement, --plan-choice-repair, --sweep-short-lived --dry-run, --cleanup-access-audits --dry-run, --migrate-host-attribute-types --dry-run, --ensure-builtin-choices --dry-run, --cleanup-legacy-k8s-relations --dry-run, --backfill-model-aliases --dry-run, --backfill-model-uuids --dry-run, --apply-host-mapping --dry-run, --apply-legacy-relation-completion --dry-run, --apply-legacy-model-retirement --dry-run, or --import-examples")
+			fmt.Fprintln(os.Stderr, "--skip-migrations is only valid with --quality-report, --quality-findings, --check-schema-compatibility, --plan-host-mapping, --plan-cache-migration, --apply-cache-migration --dry-run, --promote-cache-standalone --dry-run, --delete-cache-legacy --dry-run, --plan-relation-split, --plan-service-layers, --plan-legacy-relation-completion, --plan-legacy-model-retirement, --plan-choice-repair, --sweep-short-lived --dry-run, --cleanup-access-audits --dry-run, --migrate-host-attribute-types --dry-run, --ensure-builtin-choices --dry-run, --cleanup-legacy-k8s-relations --dry-run, --backfill-model-aliases --dry-run, --backfill-model-uuids --dry-run, --apply-host-mapping --dry-run, --apply-legacy-relation-completion --dry-run, --apply-legacy-model-retirement --dry-run, or --import-examples")
 			os.Exit(1)
 		}
 	}
@@ -460,6 +470,54 @@ func main() {
 	// The host/platform mapping plan is read-only: it reports legacy server,
 	// vserver, host and platform identifiers, conflicts and review items; it
 	// never writes a CI or external identity.
+	if planCacheMigration {
+		report, err := cistore.PlanCacheMigration(rootCtx, db)
+		if err != nil {
+			fatal(log, "plan cache migration", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode cache migration plan", err)
+		}
+		return
+	}
+	if applyCacheMigration {
+		report, err := cistore.ApplyCacheMigration(rootCtx, db, dryRun)
+		if err != nil {
+			fatal(log, "apply cache migration", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode cache migration apply report", err)
+		}
+		return
+	}
+	if promoteCacheStandalone {
+		report, err := cistore.PromoteStandaloneCacheToClusters(rootCtx, db, dryRun)
+		if err != nil {
+			fatal(log, "promote standalone cache", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode standalone cache promotion report", err)
+		}
+		return
+	}
+	if deleteCacheLegacy {
+		report, err := cistore.DeleteCacheLegacy(rootCtx, db, dryRun)
+		if err != nil {
+			fatal(log, "delete cache legacy", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			fatal(log, "encode cache legacy delete report", err)
+		}
+		return
+	}
 	if planHostMapping {
 		report, err := cistore.PlanHostMapping(rootCtx, db)
 		if err != nil {
@@ -914,7 +972,11 @@ func main() {
 		defer cancel()
 		repo := cmdbcitypedata.NewRepo(db)
 		install := repo.EnsureAIOpsModels
-		if resilience {
+		if cacheCatalogue {
+			install = func(ctx context.Context) (*cmdbcitypebiz.AIOpsChanges, error) {
+				return repo.EnsureCacheModels(ctx, repairAccountRule)
+			}
+		} else if resilience {
 			install = func(ctx context.Context) (*cmdbcitypebiz.AIOpsChanges, error) {
 				return repo.EnsureResilienceModels(ctx, repairAccountRule)
 			}
@@ -1076,6 +1138,10 @@ Operational commands (choose one):
   --quality-report               print data-quality snapshot (read-only)
   --quality-findings             print threshold-evaluated quality findings (read-only)
   --plan-host-mapping            print legacy host mapping plan (read-only)
+  --plan-cache-migration         print Redis database/db_cluster cache migration plan (read-only)
+  --apply-cache-migration        create cache CIs/mappings/relations from Redis database records (use --dry-run to preview)
+  --promote-cache-standalone     convert mapped standalone cache CIs into cache_mw_cluster + cache_mw_instance (use --dry-run to preview)
+  --delete-cache-legacy          delete migrated Redis database/db_cluster source CIs and their legacy relations (use --dry-run to preview)
   --apply-host-mapping           materialize legacy host/platform mapping (use --dry-run to preview)
   --host-kind-overrides <list>   explicit host review decisions: ci_id=physical_server|virtual_machine|cloud_instance,...
   --platform-type-overrides <list> explicit platform review decisions: ci_id=bare_metal|virtualization|hci|private_cloud|public_cloud|other,...
@@ -1096,6 +1162,7 @@ Operational commands (choose one):
   --ensure-relation-vocabulary   provision managed relation vocabulary
   --ensure-aiops-models          extend an existing CMDB with the reviewed AIOps catalogue
   --with-resilience              include MQ and disaster recovery with --ensure-aiops-models
+  --with-cache                   apply the cache overlay with --ensure-aiops-models (baseline catalogue already installed)
   --repair-account-rule-145      additionally verify and correct the known account rule in place
   --ensure-builtin-models        create built-in AIOps models/relations
   --cleanup-legacy-k8s-relations remove old K8s node/workload -> cluster rules (use --dry-run to preview)

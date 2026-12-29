@@ -17,16 +17,23 @@ import (
 // before any snapshot reads so competing installers cannot both see a gap.
 // In particular SaveTypeRelation normally upserts by pair.
 func (r *Repo) EnsureAIOpsModels(ctx context.Context) (*citypebiz.AIOpsChanges, error) {
-	return r.installAIOps(ctx, false, false)
+	return r.installAIOps(ctx, false, false, false)
 }
 
 // EnsureResilienceModels extends the baseline catalogue in the same transaction.
 // The site-specific correction must be requested separately from additions.
 func (r *Repo) EnsureResilienceModels(ctx context.Context, repairAccountRule bool) (*citypebiz.AIOpsChanges, error) {
-	return r.installAIOps(ctx, true, repairAccountRule)
+	return r.installAIOps(ctx, true, false, repairAccountRule)
 }
 
-func (r *Repo) installAIOps(ctx context.Context, resilience, repairAccountRule bool) (*citypebiz.AIOpsChanges, error) {
+// EnsureCacheModels applies only the cache overlay. The baseline and resilience
+// catalogues must already be installed, so retired models in those older
+// catalogues do not block cache upgrades.
+func (r *Repo) EnsureCacheModels(ctx context.Context, repairAccountRule bool) (*citypebiz.AIOpsChanges, error) {
+	return r.installAIOps(ctx, false, true, repairAccountRule)
+}
+
+func (r *Repo) installAIOps(ctx context.Context, resilience, cacheOnly, repairAccountRule bool) (*citypebiz.AIOpsChanges, error) {
 	var report *citypebiz.AIOpsChanges
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		for _, table := range []any{&ct.CIType{}, &ct.Attribute{}, &ct.CITypeRelation{}, &ct.RelationType{}, &ct.CITypeGroupItem{}} {
@@ -37,7 +44,13 @@ func (r *Repo) installAIOps(ctx context.Context, resilience, repairAccountRule b
 		}
 		repo := NewRepo(tx.Session(&gorm.Session{DisableNestedTransaction: true}))
 		u := citypebiz.NewUsecase(repo, nil)
-		changes, err := u.InstallAIOpsCatalog(ctx, resilience)
+		var changes *citypebiz.AIOpsChanges
+		var err error
+		if cacheOnly {
+			changes, err = u.InstallAIOpsCacheCatalog(ctx)
+		} else {
+			changes, err = u.InstallAIOpsCatalog(ctx, resilience)
+		}
 		if err != nil {
 			return err
 		}

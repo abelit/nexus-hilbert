@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { placeLineageLayered, type TraceLink } from './lineage';
+import { modelLabel, placeLineageLayered, type TraceLink } from './lineage';
 
 const link = (key: string, source: number, target: number, predicate = 'CALLS'): TraceLink => ({
   key,
@@ -55,5 +55,14 @@ describe('layered lineage placement', () => {
     const custom = mixed.nodes.find((node) => node.id === 21)!;
     expect(custom.layer).toBe('U');
     expect(custom.x).toBeGreaterThan(mixed.nodes.find((node) => node.id === 20)!.x);
+  });
+});
+
+describe('cache model labels', () => {
+  it('uses the cache service, cluster and instance names', () => {
+    const tr = (zh: string, _en: string) => zh;
+    expect(modelLabel('cache', tr)).toBe('缓存服务');
+    expect(modelLabel('cache_mw_cluster', tr)).toBe('缓存集群');
+    expect(modelLabel('cache_mw_instance', tr)).toBe('缓存实例');
   });
 });

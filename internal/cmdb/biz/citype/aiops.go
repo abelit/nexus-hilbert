@@ -22,6 +22,9 @@ var aiopsCatalogue string
 //go:embed aiops_resilience.json
 var resilienceCatalogue string
 
+//go:embed aiops_cache.json
+var cacheCatalogue string
+
 type catalogAttribute struct {
 	Name, Alias, Kind string
 	Shared            bool
@@ -30,11 +33,21 @@ type catalogModel struct {
 	Name, Alias, Key, Definition, Description, Group, Layer string
 	Fields                                                  []string
 }
-type catalogRule struct{ ID, Src, Predicate, Dst, Cardinality string }
+type catalogRule struct {
+	ID, Src, Predicate, Dst, Cardinality string
+	AllowSelf                            bool `json:"allow_self"`
+}
+type catalogModelUpdate struct {
+	Name, Alias, Definition, Description string
+	PreviousAliases                      []string `json:"previous_aliases"`
+	PreviousDefinition                   string   `json:"previous_definition"`
+	PreviousDescription                  string   `json:"previous_description"`
+}
 type catalog struct {
 	Attributes         []catalogAttribute
 	Shared, Curated    []string
 	Models, Extensions []catalogModel
+	ModelUpdates       []catalogModelUpdate `json:"model_updates"`
 	Rules              []catalogRule
 }
 
@@ -42,6 +55,7 @@ type catalog struct {
 // for the store to attach in the same transaction without moving old members.
 type AIOpsChanges struct {
 	Models, Attributes, Bindings, Rules int
+	UpdatedModels                       int                 `json:"updated_models,omitempty"`
 	RepairedRuleID                      model.ID            `json:"repaired_rule_id,omitempty"`
 	Groups                              map[model.ID]string `json:"-"`
 }
@@ -54,16 +68,40 @@ func (u *Usecase) InstallAIOpsCatalog(ctx context.Context, resilience bool) (*AI
 		return nil, fmt.Errorf("decode AIOps catalogue: %w", err)
 	}
 	if resilience {
-		var extra catalog
-		if err := json.Unmarshal([]byte(resilienceCatalogue), &extra); err != nil {
-			return nil, fmt.Errorf("decode resilience catalogue: %w", err)
+		if err := mergeCatalog(&c, "resilience", resilienceCatalogue); err != nil {
+			return nil, err
 		}
-		c.Attributes = append(c.Attributes, extra.Attributes...)
-		c.Models = append(c.Models, extra.Models...)
-		c.Extensions = append(c.Extensions, extra.Extensions...)
-		c.Curated = append(c.Curated, extra.Curated...)
-		c.Rules = append(c.Rules, extra.Rules...)
 	}
+	return u.installCatalog(ctx, c)
+}
+
+// InstallAIOpsCacheCatalog applies the cache overlay only. The baseline and
+// resilience catalogues are prerequisites; not reloading them keeps the cache
+// upgrade usable after retired legacy models (for example app_cluster) have
+// been removed from the deployment.
+func (u *Usecase) InstallAIOpsCacheCatalog(ctx context.Context) (*AIOpsChanges, error) {
+	var c catalog
+	if err := json.Unmarshal([]byte(cacheCatalogue), &c); err != nil {
+		return nil, fmt.Errorf("decode cache catalogue: %w", err)
+	}
+	return u.installCatalog(ctx, c)
+}
+
+func mergeCatalog(c *catalog, name, body string) error {
+	var extra catalog
+	if err := json.Unmarshal([]byte(body), &extra); err != nil {
+		return fmt.Errorf("decode %s catalogue: %w", name, err)
+	}
+	c.Attributes = append(c.Attributes, extra.Attributes...)
+	c.Models = append(c.Models, extra.Models...)
+	c.Extensions = append(c.Extensions, extra.Extensions...)
+	c.ModelUpdates = append(c.ModelUpdates, extra.ModelUpdates...)
+	c.Curated = append(c.Curated, extra.Curated...)
+	c.Rules = append(c.Rules, extra.Rules...)
+	return nil
+}
+
+func (u *Usecase) installCatalog(ctx context.Context, c catalog) (*AIOpsChanges, error) {
 	out := &AIOpsChanges{Groups: make(map[model.ID]string)}
 	commonOut := &BuiltinModelResult{Created: []string{}, Existing: []string{}}
 	if err := u.ensureCommonModelFieldAttributes(ctx, 0, commonOut); err != nil {
@@ -83,6 +121,11 @@ func (u *Usecase) InstallAIOpsCatalog(ctx context.Context, resilience bool) (*AI
 	for _, m := range append(c.Models, c.Extensions...) {
 		if err := u.catalogModel(ctx, m, c, ids, out); err != nil {
 			return nil, fmt.Errorf("model %s: %w", m.Name, err)
+		}
+	}
+	for _, m := range c.ModelUpdates {
+		if err := u.catalogModelUpdate(ctx, m, out); err != nil {
+			return nil, fmt.Errorf("model update %s: %w", m.Name, err)
 		}
 	}
 	for _, r := range c.Rules {
@@ -169,7 +212,18 @@ func (u *Usecase) catalogModel(ctx context.Context, m catalogModel, c catalog, i
 	for _, name := range fields {
 		id := ids[name]
 		if id == 0 {
-			return fmt.Errorf("unknown attribute %s", name)
+			// Some upgraded models share dictionary entries created by the
+			// built-in bootstrap (for example engine). Resolve those by exact
+			// name without redefining or modifying them.
+			attr, err := u.repo.GetAttributeByName(ctx, name)
+			if err != nil {
+				return err
+			}
+			if attr == nil || attr.DeletedAt != nil {
+				return fmt.Errorf("unknown attribute %s", name)
+			}
+			id = attr.ID
+			ids[name] = id
 		}
 		if seen[id] {
 			continue
@@ -196,6 +250,46 @@ func (u *Usecase) catalogModel(ctx context.Context, m catalogModel, c catalog, i
 			return fmt.Errorf("bind common fields: %w", err)
 		}
 	}
+	return nil
+}
+
+// catalogModelUpdate adjusts the reviewed model text without overwriting local
+// edits. Each field changes only when it still carries the reviewed legacy
+// value (or was unset), and repeated runs are no-ops.
+func (u *Usecase) catalogModelUpdate(ctx context.Context, m catalogModelUpdate, out *AIOpsChanges) error {
+	t, err := u.repo.GetTypeByName(ctx, m.Name)
+	if err != nil {
+		return err
+	}
+	if t == nil || t.DeletedAt != nil || t.Name != m.Name {
+		return fmt.Errorf("missing exact model code")
+	}
+	currentDef, currentDesc := "", ""
+	if t.Definition != nil {
+		currentDef = *t.Definition
+	}
+	if t.Description != nil {
+		currentDesc = *t.Description
+	}
+	alias, definition, description := t.Alias, currentDef, currentDesc
+	if m.Alias != "" && alias != m.Alias && (alias == "" || alias == t.Name || slices.Contains(m.PreviousAliases, alias)) {
+		alias = m.Alias
+	}
+	if m.Definition != "" && definition != m.Definition && (definition == "" || definition == m.PreviousDefinition) {
+		definition = m.Definition
+	}
+	if m.Description != "" && description != m.Description && (description == "" || description == m.PreviousDescription) {
+		description = m.Description
+	}
+	if alias == t.Alias && definition == currentDef && description == currentDesc {
+		return nil
+	}
+	if _, err := u.Update(ctx, UpdateInput{
+		ID: t.ID, Name: t.Name, Alias: alias, Definition: &definition, Description: &description,
+	}); err != nil {
+		return err
+	}
+	out.UpdatedModels++
 	return nil
 }
 
@@ -236,7 +330,7 @@ func (u *Usecase) catalogRule(ctx context.Context, r catalogRule, out *AIOpsChan
 		}
 		return nil
 	}
-	_, err = u.SaveTypeRelation(ctx, TypeRelationInput{ParentRef: r.Src, ChildRef: r.Dst, RelationTypeID: rt.ID, Constraint: string(constraint), AllowSelf: r.ID == "R022" && r.Src == "service_endpoint" && r.Predicate == "ROUTES_TO"})
+	_, err = u.SaveTypeRelation(ctx, TypeRelationInput{ParentRef: r.Src, ChildRef: r.Dst, RelationTypeID: rt.ID, Constraint: string(constraint), AllowSelf: r.AllowSelf || (r.ID == "R022" && r.Src == "service_endpoint" && r.Predicate == "ROUTES_TO")})
 	if err != nil {
 		return err
 	}

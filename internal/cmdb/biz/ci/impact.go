@@ -148,6 +148,17 @@ type ImpactBusinessService struct {
 	Name string   `json:"name,omitempty"`
 }
 
+// ImpactSuppressedContext records a structural container reached from its
+// member that was intentionally not treated as a failed container, for example
+// a cache cluster that stays available after one replica fails.
+type ImpactSuppressedContext struct {
+	CIID     model.ID `json:"ci_id"`
+	Model    string   `json:"model,omitempty"`
+	Name     string   `json:"name,omitempty"`
+	Reason   string   `json:"reason"`
+	Distance int      `json:"distance,omitempty"`
+}
+
 // ImpactCounts summarizes the traversal.
 type ImpactCounts struct {
 	Affected         int `json:"affected"`
@@ -166,21 +177,22 @@ type ImpactGroup struct {
 
 // ImpactResult is the response of one impact query.
 type ImpactResult struct {
-	StartCIID         model.ID                `json:"start_ci_id"`
-	StartModel        string                  `json:"start_model,omitempty"`
-	StartName         string                  `json:"start_name,omitempty"`
-	Direction         string                  `json:"direction"`
-	DepthUsed         int                     `json:"depth_used"`
-	AsOf              *time.Time              `json:"as_of,omitempty"`
-	Truncated         bool                    `json:"truncated"`
-	TruncatedLevels   []int                   `json:"truncated_levels,omitempty"`
-	Affected          []ImpactAffected        `json:"affected"`
-	Nodes             []ImpactNodeSummary     `json:"nodes,omitempty"`
-	BusinessServices  []ImpactBusinessService `json:"business_services,omitempty"`
-	ExpandedFromStart []model.ID              `json:"expanded_from_start,omitempty"`
-	Groups            []ImpactGroup           `json:"groups,omitempty"`
-	Counts            ImpactCounts            `json:"counts"`
-	GroupBy           string                  `json:"group_by,omitempty"`
+	StartCIID          model.ID                  `json:"start_ci_id"`
+	StartModel         string                    `json:"start_model,omitempty"`
+	StartName          string                    `json:"start_name,omitempty"`
+	Direction          string                    `json:"direction"`
+	DepthUsed          int                       `json:"depth_used"`
+	AsOf               *time.Time                `json:"as_of,omitempty"`
+	Truncated          bool                      `json:"truncated"`
+	TruncatedLevels    []int                     `json:"truncated_levels,omitempty"`
+	Affected           []ImpactAffected          `json:"affected"`
+	Nodes              []ImpactNodeSummary       `json:"nodes,omitempty"`
+	BusinessServices   []ImpactBusinessService   `json:"business_services,omitempty"`
+	ExpandedFromStart  []model.ID                `json:"expanded_from_start,omitempty"`
+	Groups             []ImpactGroup             `json:"groups,omitempty"`
+	SuppressedContexts []ImpactSuppressedContext `json:"suppressed_contexts,omitempty"`
+	Counts             ImpactCounts              `json:"counts"`
+	GroupBy            string                    `json:"group_by,omitempty"`
 	// Filtered marks that ACL filtering removed at least one node or edge
 	// from what the traversal could otherwise have reached.
 	Filtered      bool `json:"filtered,omitempty"`
@@ -392,6 +404,11 @@ func (u *Usecase) impactAnalysis(ctx context.Context, query ImpactQuery, visibil
 	}
 	nodes := map[model.ID]*nodeState{}
 	contexts := map[model.ID]int{}
+	type suppressedCacheContext struct {
+		reason   string
+		distance int
+	}
+	suppressed := map[model.ID]suppressedCacheContext{}
 	nextOrder := 0
 	totalPaths := 0
 	truncated := false
@@ -571,6 +588,13 @@ func (u *Usecase) impactAnalysis(ctx context.Context, query ImpactQuery, visibil
 					truncatedLevels[level] = true
 					continue
 				}
+				if suppressedOK, reason, err := u.impactCacheClusterSuppressesMemberFailure(
+					ctx, graph, visibility, member, container, includeSet, excludeSet, asOf, query.ConfidenceMin); err != nil {
+					return nil, err
+				} else if suppressedOK {
+					suppressed[container] = suppressedCacheContext{reason: reason, distance: level}
+					continue
+				}
 				path := extendPath(item, container, edge)
 				contexts[container] = level
 				if !queued[container] {
@@ -600,6 +624,9 @@ func (u *Usecase) impactAnalysis(ctx context.Context, query ImpactQuery, visibil
 
 	referenced := map[model.ID]bool{query.StartCIID: true}
 	for id := range nodes {
+		referenced[id] = true
+	}
+	for id := range suppressed {
 		referenced[id] = true
 	}
 	for _, item := range nodes {
@@ -710,6 +737,27 @@ func (u *Usecase) impactAnalysis(ctx context.Context, query ImpactQuery, visibil
 		nodeSummaries = append(nodeSummaries, ImpactNodeSummary{
 			CIID: id, TypeID: typeIDs[id], Model: models[id], Name: names[id],
 			Criticality: criticalities[id], Role: "context", Distance: contexts[id],
+		})
+	}
+	suppressedIDs := make([]model.ID, 0, len(suppressed))
+	for id := range suppressed {
+		if id == query.StartCIID {
+			continue
+		}
+		if _, affected := nodes[id]; affected {
+			continue
+		}
+		suppressedIDs = append(suppressedIDs, id)
+	}
+	sort.Slice(suppressedIDs, func(i, j int) bool { return suppressedIDs[i] < suppressedIDs[j] })
+	for _, id := range suppressedIDs {
+		nodeSummaries = append(nodeSummaries, ImpactNodeSummary{
+			CIID: id, TypeID: typeIDs[id], Model: models[id], Name: names[id],
+			Criticality: criticalities[id], Role: "context", Distance: suppressed[id].distance,
+		})
+		res.SuppressedContexts = append(res.SuppressedContexts, ImpactSuppressedContext{
+			CIID: id, Model: models[id], Name: names[id],
+			Reason: suppressed[id].reason, Distance: suppressed[id].distance,
 		})
 	}
 	res.Nodes = nodeSummaries

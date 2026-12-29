@@ -113,3 +113,40 @@ func TestLineageK8sClusterChecksUseK8sCluster(t *testing.T) {
 		t.Fatalf("k8s_workload -> generic cluster must not satisfy R035; gaps=%+v", g.Gaps)
 	}
 }
+
+func TestLineageCacheInstanceRequiresMemberAndCarrier(t *testing.T) {
+	gaps := func(edges []LineageEdge) map[model.ID]string {
+		g := Lineage{
+			Nodes: []LineageNode{
+				{ID: 1, Model: "cache_mw_cluster"},
+				{ID: 2, Model: "cache_mw_instance"},
+				{ID: 3, Model: "container"},
+				{ID: 4, Model: "host"},
+			},
+			Edges: edges,
+		}
+		visited := map[lineageVisit]bool{}
+		for _, n := range g.Nodes {
+			visited[lineageVisit{n.ID, true}] = true
+			visited[lineageVisit{n.ID, false}] = true
+		}
+		g.classify(visited)
+		got := map[model.ID]string{}
+		for _, gap := range g.Gaps {
+			got[gap.CIID] = gap.Rule
+		}
+		return got
+	}
+	if got := gaps([]LineageEdge{
+		{Source: 1, Target: 2, Predicate: "HAS_MEMBER", Evidence: "manual"},
+		{Source: 2, Target: 3, Predicate: "RUNS_ON", Evidence: "manual"},
+		{Source: 3, Target: 4, Predicate: "RUNS_ON", Evidence: "manual"},
+	}); len(got) != 0 {
+		t.Fatalf("complete cache path has gaps %+v", got)
+	}
+	if got := gaps([]LineageEdge{
+		{Source: 1, Target: 2, Predicate: "HAS_MEMBER", Evidence: "manual"},
+	}); got[2] != "R093/194/195" {
+		t.Fatalf("cache instance without carrier gap = %q, want R093/194/195", got[2])
+	}
+}

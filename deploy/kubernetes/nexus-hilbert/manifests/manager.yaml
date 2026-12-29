@@ -91,7 +91,7 @@ spec:
       terminationGracePeriodSeconds: 45
       containers:
         - name: manager
-          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:impact-card-20261228"
+          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:cache-model-20261229"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

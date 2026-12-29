@@ -383,7 +383,7 @@ func validateDeployedToSemantics(firstModel, secondModel string, firstSet, secon
 		}
 		return nil
 	}
-	if firstModel == "database" || firstModel == "cache" || firstModel == "message_queue" {
+	if firstModel == "database" || firstModel == "cache" || firstModel == "message_queue" || firstModel == "cache_mw_cluster" {
 		if secondModel == "platform" && hasAttribute(secondSet, AttrPlatformType) {
 			platformType := strings.TrimSpace(textField(secondSet, secondValues, AttrPlatformType))
 			if platformType == "" {

@@ -68,7 +68,7 @@ func TargetRelationTypes() []RelationTypeSpec {
 		{
 			Name: "REPLICATES_TO", Category: "dependency", Direction: "dst_to_src",
 			DisplayZH: "复制到", DisplayEN: "Replicates to",
-			Description: "数据库主从/复制关系，复制故障影响依赖方。",
+			Description: "数据库、缓存等主从/复制关系，复制故障影响依赖方。",
 			Propagates:  true, Weight: 0.6,
 		},
 		{
