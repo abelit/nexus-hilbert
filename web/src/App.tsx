@@ -66,6 +66,8 @@ const SettingsIntegrations = lazy(() => import('@/pages/settings/Integrations'))
 const SettingsFederation = lazy(() => import('@/pages/settings/Federation'));
 const SettingsCIMonitoring = lazy(() => import('@/pages/settings/CIMonitoring'));
 const SettingsGeneral = lazy(() => import('@/pages/settings/General'));
+const SettingsLoginSecurity = lazy(() => import('@/pages/settings/LoginSecurity'));
+const AccountSecurityPage = lazy(() => import('@/pages/AccountSecurity'));
 const SettingsInfraSync = lazy(() => import('@/pages/settings/InfraSync'));
 const SettingsFileStorage = lazy(() => import('@/pages/settings/FileStorage'));
 const SettingsFilePreview = lazy(() => import('@/pages/settings/FilePreview'));
@@ -214,6 +216,7 @@ export default function App() {
         <Route path="/settings/im-apps" element={<Navigate to="/settings/channels" replace />} />
         <Route path="/settings/advanced" element={<Navigate to="/settings/integrations" replace />} />
         <Route path="/settings/monitor" element={<Navigate to="/settings/integrations" replace />} />
+        <Route path="/account/security" element={<AccountSecurityPage />} />
         <Route path="/settings" element={<SettingsLayout />}>
           <Route index element={<Navigate to="health" replace />} />
           <Route path="llm" element={<SettingsLLM />} />
@@ -226,6 +229,7 @@ export default function App() {
           <Route path="federation" element={<SettingsFederation />} />
           <Route path="ci-monitoring" element={<SettingsCIMonitoring />} />
           <Route path="general" element={<SettingsGeneral />} />
+          <Route path="login-security" element={<SettingsLoginSecurity />} />
           <Route path="infra-sync" element={<SettingsInfraSync />} />
           <Route path="file-storage" element={<SettingsFileStorage />} />
           <Route path="file-preview" element={<SettingsFilePreview />} />

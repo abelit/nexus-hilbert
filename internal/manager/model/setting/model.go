@@ -47,6 +47,7 @@ const (
 	CategoryEdge      = "edge"       // Edge install entry points shown in the UI
 	CategoryUpgrade   = "upgrade"    // platform release feed used by the Settings → Upgrade page
 	CategoryInfraSync = "infra_sync" // infrastructure → CMDB sync configuration
+	CategoryAuth      = "auth"       // login page style, captcha and TOTP policy (see internal/pkg/loginpolicy)
 )
 
 // Well-known keys under CategoryUpgrade. The manager reads them on every

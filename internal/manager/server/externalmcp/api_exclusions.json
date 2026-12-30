@@ -330,5 +330,19 @@
   {"method":"PUT","path":"/v1/cmdb/topology-views/groups/order","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
   {"method":"PUT","path":"/v1/cmdb/topology-views/groups/{id}","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
   {"method":"PUT","path":"/v1/cmdb/topology-views/order","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
-  {"method":"PUT","path":"/v1/cmdb/topology-views/{id}","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."}
+  {"method":"PUT","path":"/v1/cmdb/topology-views/{id}","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
+  {"method":"GET","path":"/v1/auth/login-config","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
+  {"method":"GET","path":"/v1/auth/captcha/mode","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
+  {"method":"GET","path":"/v1/auth/captcha/challenge","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
+  {"method":"POST","path":"/v1/auth/captcha/verify","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
+  {"method":"POST","path":"/v1/auth/totp/verify","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
+  {"method":"POST","path":"/v1/auth/totp/enroll","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
+  {"method":"POST","path":"/v1/auth/totp/activate","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
+  {"method":"GET","path":"/v1/auth/totp/status","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
+  {"method":"POST","path":"/v1/auth/totp/setup","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
+  {"method":"POST","path":"/v1/auth/totp/setup/confirm","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
+  {"method":"POST","path":"/v1/auth/totp/disable","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
+  {"method":"POST","path":"/v1/auth/totp/recovery-codes","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
+  {"method":"DELETE","path":"/v1/auth/lockouts","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
+  {"method":"POST","path":"/v1/users/{id}/totp/reset","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."}
 ]

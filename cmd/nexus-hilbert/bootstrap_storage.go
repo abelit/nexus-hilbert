@@ -7,6 +7,7 @@ import (
 	resultdata "github.com/abelit/nexus-hilbert/internal/manager/data/toolresult/store"
 	"log/slog"
 
+	iamdataauthstore "github.com/abelit/nexus-hilbert/internal/iam/data/authstore"
 	iamdatatoken "github.com/abelit/nexus-hilbert/internal/iam/data/integrationtoken"
 	iamdatamembership "github.com/abelit/nexus-hilbert/internal/iam/data/membership/store"
 	iamdataorg "github.com/abelit/nexus-hilbert/internal/iam/data/org/store"
@@ -66,6 +67,7 @@ func bootstrapStorage(rootCtx context.Context, cfg *config.Config, log *slog.Log
 		iamdatatoken.Migrate,
 		iamdataorg.Migrate,
 		iamdatamembership.Migrate,
+		iamdataauthstore.Migrate,
 		manageralertdata.Migrate,
 		managerbindingdata.Migrate,
 		managerfederationdata.Migrate,

@@ -9,11 +9,11 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/abelit/nexus-hilbert/internal/iam/biz/captcha"
 	"github.com/abelit/nexus-hilbert/internal/iam/model"
 	"github.com/abelit/nexus-hilbert/internal/iam/service"
 	"github.com/abelit/nexus-hilbert/internal/pkg/auditctx"
@@ -21,76 +21,9 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
-// loginThrottle caps failed-login bursts to defeat naive bruteforce /
-// password-spray. Keyed by client IP AND by email (whichever trips first
-// blocks both). Tracked entirely in-process: a single-manager MVP doesn't
-// need Redis. Restart drains the counter — that's a feature, not a bug,
-// because operator-grade attackers will reuse the same key after restart
-// anyway and we'd rather not over-engineer.
-type loginThrottle struct {
-	mu      sync.Mutex
-	byIP    map[string]*throttleSlot
-	byEmail map[string]*throttleSlot
-}
-
 type throttleSlot struct {
 	count    int
 	windowAt time.Time
-}
-
-const (
-	// IP-level limit: looser, since one IP may legitimately host multiple
-	// users (NAT, office gateway).
-	loginIPLimit  = 20
-	loginIPWindow = 5 * time.Minute
-	// Email-level limit: tighter — anyone trying 6+ passwords against
-	// admin@x in 15min is hostile.
-	loginEmailLimit  = 6
-	loginEmailWindow = 15 * time.Minute
-)
-
-func newLoginThrottle() *loginThrottle {
-	return &loginThrottle{
-		byIP:    map[string]*throttleSlot{},
-		byEmail: map[string]*throttleSlot{},
-	}
-}
-
-// check returns ErrTooManyAttempts iff the (ip, email) pair has already
-// burnt through either window. It does NOT consume a slot — callers
-// invoke recordFailure after the auth check, so successful logins don't
-// burn budget.
-func (t *loginThrottle) check(ip, email string) error {
-	now := time.Now()
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	if exceeded(t.byIP[ip], now, loginIPLimit, loginIPWindow) {
-		return errs.ErrTooManyAttempts
-	}
-	if exceeded(t.byEmail[email], now, loginEmailLimit, loginEmailWindow) {
-		return errs.ErrTooManyAttempts
-	}
-	return nil
-}
-
-// recordFailure bumps both counters on a failed login. Resets the window
-// when expired (sliding-window approximation: each new failure outside
-// the current window starts a fresh one).
-func (t *loginThrottle) recordFailure(ip, email string) {
-	now := time.Now()
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	t.byIP[ip] = bump(t.byIP[ip], now, loginIPWindow)
-	t.byEmail[email] = bump(t.byEmail[email], now, loginEmailWindow)
-}
-
-// recordSuccess clears the email-keyed slot — a real user who finally
-// gets their password right shouldn't stay throttled. IP keeps its
-// counter (the IP might still be hosting an attack against other users).
-func (t *loginThrottle) recordSuccess(email string) {
-	t.mu.Lock()
-	delete(t.byEmail, email)
-	t.mu.Unlock()
 }
 
 func exceeded(s *throttleSlot, now time.Time, limit int, window time.Duration) bool {
@@ -133,9 +66,8 @@ func clientIP(r *http.Request) string {
 
 // Handler bundles the Service with its logger and exposes chi routers.
 type Handler struct {
-	svc      *service.Service
-	log      *slog.Logger
-	throttle *loginThrottle
+	svc *service.Service
+	log *slog.Logger
 }
 
 // NewHandler builds the iam HTTP handler bundle. Callers register routes
@@ -143,13 +75,14 @@ type Handler struct {
 // and protected endpoints can share the same URL prefix despite differing
 // middleware chains.
 func NewHandler(svc *service.Service, log *slog.Logger) *Handler {
-	return &Handler{svc: svc, log: log, throttle: newLoginThrottle()}
+	return &Handler{svc: svc, log: log}
 }
 
 // RegisterPublic attaches routes that DO NOT require an auth token.
 func (h *Handler) RegisterPublic(r chi.Router) {
 	r.Post("/v1/auth/login", h.login)
 	r.Post("/v1/auth/refresh", h.refresh)
+	h.registerPublicAuthSecurity(r)
 }
 
 // RegisterProtected attaches routes that require a valid JWT. Caller must
@@ -167,6 +100,7 @@ func (h *Handler) RegisterProtected(r chi.Router) {
 	// is_superuser is kept for back-compat but no longer exposed.
 	r.Patch("/v1/users/{id}/password", h.resetPassword)
 	r.Delete("/v1/users/{id}", h.deleteUser)
+	h.registerProtectedAuthSecurity(r)
 
 	// Org CRUD (superuser-only writes; everyone authenticated can read
 	// their own list — Phase 1 keeps it simple, refine in Phase 2).
@@ -200,13 +134,23 @@ type loginReq struct {
 	// TenantID is the RFC-013 tenant to bind the session to. Empty means the
 	// reserved default tenant; org:<id> requires membership.
 	TenantID string `json:"tenant_id,omitempty"`
+	// CaptchaTicket is the one-time pass ticket from /auth/captcha/verify.
+	CaptchaTicket string `json:"captcha_ticket,omitempty"`
 }
 
 type loginResp struct {
-	AccessToken  string `json:"access_token"`
-	RefreshToken string `json:"refresh_token"`
-	ExpiresIn    int64  `json:"expires_in"`
-	Role         string `json:"role"`
+	AccessToken  string `json:"access_token,omitempty"`
+	RefreshToken string `json:"refresh_token,omitempty"`
+	ExpiresIn    int64  `json:"expires_in,omitempty"`
+	Role         string `json:"role,omitempty"`
+	// Second-factor challenge fields (present instead of tokens when 2FA or
+	// forced enrolment is still owed).
+	TOTPRequired           bool   `json:"totp_required,omitempty"`
+	TOTPEnrollmentRequired bool   `json:"totp_enrollment_required,omitempty"`
+	PendingTicket          string `json:"pending_ticket,omitempty"`
+	TTL                    int    `json:"ttl,omitempty"`
+	// Recovery codes are returned once after enrolment completes.
+	RecoveryCodes []string `json:"recovery_codes,omitempty"`
 }
 
 type refreshReq struct {
@@ -222,26 +166,19 @@ type setRoleReq struct {
 func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 	var in loginReq
 	if err := decode(r, &in); err != nil {
-		writeErr(w, err)
+		writeAuthErr(w, err)
 		return
 	}
-	ip := clientIP(r)
+	ip := captcha.ClientIP(r)
 	emailKey := strings.ToLower(strings.TrimSpace(in.Email))
-	if err := h.throttle.check(ip, emailKey); err != nil {
-		auditctx.SetAuditEvent(r, auditctx.Event{
-			Action:       auditctx.ActionAuthLoginFailed,
-			ResourceType: auditctx.ResourceAuth,
-			ResourceID:   emailKey,
-			UserEmail:    emailKey,
-			Status:       auditctx.StatusFailure,
-			ErrorMessage: "rate limited",
-		})
-		writeErr(w, err)
-		return
-	}
-	pair, err := h.svc.LoginWithTenant(r.Context(), in.Email, in.Password, in.TenantID)
+	out, err := h.svc.AttemptLogin(r.Context(), service.LoginInput{
+		Email:         in.Email,
+		Password:      in.Password,
+		TenantID:      in.TenantID,
+		IP:            ip,
+		CaptchaTicket: in.CaptchaTicket,
+	})
 	if err != nil {
-		h.throttle.recordFailure(ip, emailKey)
 		// HLD-010: record failed login. UserID stays nil; email comes
 		// from request body so we can spot password-spraying patterns.
 		auditctx.SetAuditEvent(r, auditctx.Event{
@@ -252,20 +189,25 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 			Status:       auditctx.StatusFailure,
 			ErrorMessage: err.Error(),
 		})
-		writeErr(w, err)
+		writeAuthErr(w, err)
 		return
 	}
-	h.throttle.recordSuccess(emailKey)
-	// Successful login no longer audited (operator flagged the row
-	// volume — auth_login_failed below stays for security). The
-	// resulting JWT carries user_id + email; subsequent mutating
-	// actions land audit rows attributed to the right caller via
-	// the tenantctx slot.
+	if out.Pair != nil {
+		// Successful login no longer audited (operator flagged the row
+		// volume — auth_login_failed stays for security).
+		writeJSON(w, http.StatusOK, loginResp{
+			AccessToken:  out.Pair.AccessToken,
+			RefreshToken: out.Pair.RefreshToken,
+			ExpiresIn:    out.Pair.ExpiresIn,
+			Role:         out.Pair.Role,
+		})
+		return
+	}
 	writeJSON(w, http.StatusOK, loginResp{
-		AccessToken:  pair.AccessToken,
-		RefreshToken: pair.RefreshToken,
-		ExpiresIn:    pair.ExpiresIn,
-		Role:         pair.Role,
+		TOTPRequired:           out.TOTPRequired,
+		TOTPEnrollmentRequired: out.TOTPEnrollmentRequired,
+		PendingTicket:          out.PendingTicket,
+		TTL:                    out.TTL,
 	})
 }
 

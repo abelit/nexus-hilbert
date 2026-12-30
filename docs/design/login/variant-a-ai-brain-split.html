@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nexus Hilbert · 方案 A · AI Brain 分栏</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root[data-theme="dark"] {
+    --bg: #0b0b11; --panel: rgba(23, 23, 32, 0.72); --card: #171720;
+    --border: rgba(63, 63, 78, 0.65); --border-soft: rgba(63, 63, 78, 0.4);
+    --text: #f4f4f5; --muted: #a1a1aa; --faint: #71717a;
+    --accent: #8c6df0; --accent2: #a78bfa; --cyan: #30a6d0; --magenta: #f15bc7;
+    --ok: #10b981;
+    --grid: rgba(130, 160, 220, 0.055);
+    --glow1: rgba(140, 109, 240, 0.22); --glow2: rgba(241, 91, 199, 0.14); --glow3: rgba(48, 166, 208, 0.16);
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f5f8; --panel: rgba(255, 255, 255, 0.78); --card: #ffffff;
+    --border: rgba(209, 213, 219, 0.9); --border-soft: rgba(209, 213, 219, 0.6);
+    --text: #111827; --muted: #475569; --faint: #64748b;
+    --accent: #6d57d9; --accent2: #8b5cf6; --cyan: #0e7490; --magenta: #c026d3;
+    --ok: #059669;
+    --grid: rgba(70, 100, 150, 0.07);
+    --glow1: rgba(109, 87, 217, 0.16); --glow2: rgba(192, 38, 211, 0.08); --glow3: rgba(14, 116, 144, 0.10);
+  }
+  html, body { min-height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100svh; overflow-x: hidden;
+    transition: background .35s ease, color .35s ease;
+  }
+  #brain-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    background-size: 48px 48px;
+    -webkit-mask-image: radial-gradient(ellipse at center, black 0%, transparent 75%);
+    mask-image: radial-gradient(ellipse at center, black 0%, transparent 75%);
+  }
+  .glow { position: fixed; border-radius: 999px; filter: blur(90px); opacity: .5; pointer-events: none; z-index: 0; }
+  .glow-1 { width: 300px; height: 300px; left: -90px; top: 18%; background: var(--glow1); }
+  .glow-2 { width: 340px; height: 340px; right: -110px; bottom: 6%; background: var(--glow2); }
+  .glow-3 { width: 200px; height: 200px; left: 44%; top: -90px; background: var(--glow3); }
+
+  .switches { position: fixed; top: 24px; right: 24px; z-index: 10; display: flex; gap: 10px; }
+  .sw {
+    height: 40px; padding: 0 13px; display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border); border-radius: 12px; cursor: pointer;
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    color: var(--muted); font-size: 12px; font-weight: 600;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    transition: border-color .2s, color .2s, transform .2s;
+  }
+  .sw:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--text); transform: translateY(-1px); }
+  .sw svg { width: 15px; height: 15px; }
+
+  .layout {
+    position: relative; z-index: 2;
+    min-height: 100svh; width: min(1240px, calc(100% - 80px));
+    margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(360px, 440px);
+    align-items: center; gap: 64px; padding: 64px 0;
+  }
+  .brand-row { display: flex; align-items: center; gap: 16px; }
+  .login-logo { width: 52px; height: 52px; display: grid; place-items: center; }
+  .brand-name { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
+  .brand-cap { margin-top: 2px; font-size: 11.5px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
+  .hero { margin-top: 56px; max-width: 600px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px;
+    border: 1px solid var(--border); border-radius: 999px;
+    background: color-mix(in srgb, var(--bg) 50%, transparent);
+    color: var(--muted); font-size: 12px; font-weight: 600;
+    backdrop-filter: blur(12px);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok);
+    box-shadow: 0 0 0 4px rgba(16,185,129,.12), 0 0 14px rgba(16,185,129,.6);
+    animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.55; transform:scale(.82); } }
+  h1 { margin-top: 26px; font-size: clamp(40px, 4.6vw, 64px); line-height: 1.06; letter-spacing: -0.045em; font-weight: 800; }
+  .grad {
+    background: linear-gradient(110deg, var(--accent), var(--magenta) 52%, var(--cyan));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p { margin-top: 20px; max-width: 520px; font-size: 16px; line-height: 1.85; color: var(--muted); }
+  .chips { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px;
+    border: 1px solid var(--border-soft); border-radius: 12px;
+    background: color-mix(in srgb, var(--card) 55%, transparent);
+    color: var(--muted); font-size: 12px; backdrop-filter: blur(10px);
+  }
+  .chip i { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px;
+    background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent2); font-style: normal; font-size: 11px; }
+  .chip svg { width: 13px; height: 13px; }
+
+  .panel {
+    width: 100%; padding: 38px;
+    border: 1px solid var(--border); border-radius: 22px;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--panel) 92%, transparent), color-mix(in srgb, var(--panel) 72%, transparent));
+    box-shadow: 0 30px 90px rgba(0,0,0,.42), 0 4px 20px rgba(0,0,0,.22);
+    backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+  }
+  :root[data-theme="light"] .panel { box-shadow: 0 24px 70px rgba(40,61,100,.14), 0 4px 16px rgba(40,61,100,.06); }
+  .panel h2 { font-size: 26px; font-weight: 600; letter-spacing: -0.4px; }
+  .panel .sub { margin-top: 8px; font-size: 13px; color: var(--muted); }
+  form { margin-top: 28px; display: grid; gap: 16px; }
+  label { display: block; margin-bottom: 7px; font-size: 12px; color: var(--muted); }
+  .field-wrap { position: relative; }
+  input {
+    width: 100%; height: 46px; padding: 0 14px; border-radius: 11px;
+    border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 55%, transparent);
+    color: var(--text); font-size: 14px; outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  input::placeholder { color: var(--faint); }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .eye { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--faint); cursor: pointer; padding: 6px; display: grid; place-items: center; }
+  .eye:hover { color: var(--text); }
+  .row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+  .check { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); cursor: pointer; }
+  .check input { width: 14px; height: 14px; accent-color: var(--accent); }
+  .link { color: var(--accent2); text-decoration: none; }
+  .link:hover { text-decoration: underline; }
+  .submit {
+    position: relative; margin-top: 4px; width: 100%; height: 50px; border: 0; border-radius: 12px;
+    cursor: pointer; overflow: hidden; color: #fff; font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    background: linear-gradient(105deg, var(--accent), var(--accent2) 55%, var(--cyan));
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 28%, transparent);
+    transition: transform .2s, box-shadow .2s;
+  }
+  .submit::before { content: ""; position: absolute; top: 0; left: -100%; width: 60%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent);
+    transform: skewX(-20deg); transition: left .65s ease; }
+  .submit:hover { transform: translateY(-1px); box-shadow: 0 14px 30px color-mix(in srgb, var(--accent) 36%, transparent); }
+  .submit:hover::before { left: 130%; }
+  .submit:disabled { opacity: .65; cursor: not-allowed; }
+  .footer { margin-top: 22px; text-align: center; font-size: 11px; line-height: 1.7; color: var(--faint); }
+
+  @media (max-width: 980px) {
+    .layout { width: min(620px, calc(100% - 40px)); grid-template-columns: 1fr; gap: 40px; padding: 92px 0 48px; }
+    .hero { margin-top: 40px; }
+    .panel { padding: 32px; }
+  }
+  @media (max-width: 560px) {
+    .layout { width: calc(100% - 28px); padding: 76px 0 30px; }
+    .panel { padding: 25px 21px; border-radius: 18px; }
+    .switches { top: 14px; right: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } .submit::before { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="brain-canvas" data-anchor="logo" aria-hidden="true"></canvas>
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="glow glow-1" aria-hidden="true"></div>
+<div class="glow glow-2" aria-hidden="true"></div>
+<div class="glow glow-3" aria-hidden="true"></div>
+
+<div class="switches">
+  <button class="sw" id="lang-btn" type="button" aria-label="Switch language">中 / EN</button>
+  <button class="sw" id="theme-btn" type="button" aria-label="Switch theme">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg>
+    <span data-zh="深色" data-en="Dark">深色</span>
+  </button>
+</div>
+
+<main class="layout">
+  <section class="brand">
+    <div class="brand-row">
+      <div class="login-logo">
+        <svg viewBox="0 0 256 256" width="52" height="52" aria-label="Nexus Hilbert">
+          <defs>
+            <linearGradient id="vA-tl" x1="36" y1="36" x2="102" y2="102" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F27BDA"/><stop offset="1" stop-color="#AE90FF"/></linearGradient>
+            <linearGradient id="vA-bl" x1="36" y1="220" x2="102" y2="154" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F27BDA"/><stop offset="1" stop-color="#AE90FF"/></linearGradient>
+            <linearGradient id="vA-tr" x1="220" y1="36" x2="154" y2="102" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4E96E8"/><stop offset="1" stop-color="#6FE0F0"/></linearGradient>
+            <linearGradient id="vA-br" x1="220" y1="220" x2="154" y2="154" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4E96E8"/><stop offset="1" stop-color="#6FE0F0"/></linearGradient>
+            <radialGradient id="vA-core" cx="121" cy="117" r="52" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".56"/><stop offset=".5" stop-color="#F4F7FF" stop-opacity=".24"/><stop offset="1" stop-color="#F4F7FF" stop-opacity="0"/></radialGradient>
+          </defs>
+          <path fill="url(#vA-tl)" d="M36 102V48A12 12 0 0 1 48 36H102V66H66V102Z"/>
+          <path fill="url(#vA-tr)" d="M154 36H208A12 12 0 0 1 220 48V102H190V66H154Z"/>
+          <path fill="url(#vA-br)" d="M220 154V208A12 12 0 0 1 208 220H154V190H190V154Z"/>
+          <path fill="url(#vA-bl)" d="M102 220H48A12 12 0 0 1 36 208V154H66V190H102Z"/>
+          <path fill="#F4F7FF" d="M128 86L170 128L128 170L86 128Z"/>
+          <path fill="url(#vA-core)" d="M128 86L170 128L128 170L86 128Z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">Nexus Hilbert</div>
+        <div class="brand-cap" data-zh="AIOps 工作台" data-en="AIOps Workbench">AIOps 工作台</div>
+      </div>
+    </div>
+
+    <div class="hero">
+      <div class="eyebrow"><span class="dot" aria-hidden="true"></span><span data-zh="AI 驱动 · 自愈运维闭环" data-en="AI-driven · Self-healing ops loop">AI 驱动 · 自愈运维闭环</span></div>
+      <h1>
+        <span data-zh="让 AI 接管" data-en="Let AI own">让 AI 接管</span><br />
+        <span class="grad" data-zh="复杂运维" data-en="complex ops">复杂运维</span>
+      </h1>
+      <p data-zh="从告警感知、根因分析到自愈执行，Nexus Hilbert 把可观测数据、CMDB 拓扑与智能体编排在同一个工作台里。" data-en="From alert sensing and root-cause analysis to self-healing execution, Nexus Hilbert unifies observability data, CMDB topology and agent orchestration in one workbench.">从告警感知、根因分析到自愈执行，Nexus Hilbert 把可观测数据、CMDB 拓扑与智能体编排在同一个工作台里。</p>
+      <div class="chips">
+        <div class="chip"><i>◆</i><span data-zh="CMDB 资产" data-en="CMDB">CMDB 资产</span></div>
+        <div class="chip"><i>◎</i><span data-zh="可观测性" data-en="Observability">可观测性</span></div>
+        <div class="chip"><i>✦</i><span data-zh="AIOps 智能运维" data-en="AIOps">AIOps 智能运维</span></div>
+        <div class="chip"><i>⟳</i><span data-zh="自动化工作流" data-en="Automation">自动化工作流</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="登录">
+    <h2 data-zh="欢迎回来" data-en="Welcome back">欢迎回来</h2>
+    <p class="sub" data-zh="登录以继续使用 Nexus Hilbert" data-en="Sign in to continue to Nexus Hilbert">登录以继续使用 Nexus Hilbert</p>
+    <form id="login-form" novalidate>
+      <div>
+        <label for="email" data-zh="邮箱" data-en="Email">邮箱</label>
+        <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+      </div>
+      <div>
+        <label for="password" data-zh="密码" data-en="Password">密码</label>
+        <div class="field-wrap">
+          <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" required />
+          <button class="eye" id="eye-btn" type="button" aria-label="显示密码">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" /><span data-zh="记住登录状态" data-en="Remember me">记住登录状态</span></label>
+        <a class="link" href="#" data-zh="忘记密码？" data-en="Forgot password?">忘记密码？</a>
+      </div>
+      <button class="submit" id="submit-btn" type="submit">
+        <span id="submit-label" data-zh="登录" data-en="Sign in">登录</span>
+      </button>
+    </form>
+    <div class="footer" data-zh="继续即表示你同意平台使用条款与隐私政策" data-en="By continuing you agree to the terms of service and privacy policy">继续即表示你同意平台使用条款与隐私政策</div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Theme / language / form demo interactions ---------- */
+  var root = document.documentElement;
+  var savedTheme = localStorage.getItem('nh-login-demo-theme');
+  if (savedTheme === 'light' || savedTheme === 'dark') root.dataset.theme = savedTheme;
+
+  var themeBtn = document.getElementById('theme-btn');
+  var themeLabel = themeBtn.querySelector('[data-zh]');
+  function syncThemeLabel() {
+    var isLight = root.dataset.theme === 'light';
+    themeLabel.dataset.zh = isLight ? '浅色' : '深色';
+    themeLabel.dataset.en = isLight ? 'Light' : 'Dark';
+    if (root.lang === 'en') themeLabel.textContent = themeLabel.dataset.en;
+    else themeLabel.textContent = themeLabel.dataset.zh;
+  }
+  themeBtn.addEventListener('click', function () {
+    root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+    localStorage.setItem('nh-login-demo-theme', root.dataset.theme);
+    syncThemeLabel();
+  });
+  syncThemeLabel();
+
+  var langBtn = document.getElementById('lang-btn');
+  var isEn = false;
+  function applyLang() {
+    root.lang = isEn ? 'en' : 'zh-CN';
+    document.querySelectorAll('[data-zh]').forEach(function (el) {
+      var val = isEn ? el.dataset.en : el.dataset.zh;
+      if (el.dataset.zhPlaceholder !== undefined) el.placeholder = isEn ? el.dataset.enPlaceholder : el.dataset.zhPlaceholder;
+      else el.textContent = val;
+    });
+  }
+  langBtn.addEventListener('click', function () { isEn = !isEn; applyLang(); });
+
+  var eyeBtn = document.getElementById('eye-btn');
+  var pwd = document.getElementById('password');
+  eyeBtn.addEventListener('click', function () {
+    var show = pwd.type === 'password';
+    pwd.type = show ? 'text' : 'password';
+    eyeBtn.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+  });
+
+  var form = document.getElementById('login-form');
+  var submitBtn = document.getElementById('submit-btn');
+  var submitLabel = document.getElementById('submit-label');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = document.getElementById('email').value.trim();
+    if (!email) { document.getElementById('email').focus(); return; }
+    submitBtn.disabled = true;
+    var old = submitLabel.textContent;
+    submitLabel.textContent = isEn ? 'Signing in…' : '登录中…';
+    setTimeout(function () {
+      submitBtn.disabled = false;
+      submitLabel.textContent = old;
+    }, 900);
+  });
+
+  /* ---------- AI Brain scene ---------- */
+  var canvas = document.getElementById('brain-canvas');
+  var ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  var DARK = {
+    node: '#00f2fe', anomaly: '#ff3366', healing: '#ffd700',
+    nodeLine: '0,242,254', anomalyLine: '255,51,102',
+    flow: '0,242,254', flowError: '255,51,102',
+    flowLabel: '120,220,255', flowLabelError: '255,100,120',
+    brainStroke: '0,242,254', brainNode: '0,242,254', neuralLine: '157,80,187',
+    chipGlow: '#00f2fe', chipGlowRgb: '0,242,254', chipFill: '10,20,38',
+    chipStroke: '0,242,254', chipGradientA: '#00f2fe', chipGradientB: '#9d50bb',
+    healWave: '0,255,170', healHex: '#00ffaa', metricWave: '0,242,254'
+  };
+  var LIGHT = {
+    node: '#0e7490', anomaly: '#e11d48', healing: '#ca8a04',
+    nodeLine: '14,116,144', anomalyLine: '225,29,72',
+    flow: '14,116,144', flowError: '225,29,72',
+    flowLabel: '2,132,199', flowLabelError: '225,90,110',
+    brainStroke: '14,116,144', brainNode: '14,116,144', neuralLine: '147,51,234',
+    chipGlow: '#0e7490', chipGlowRgb: '14,116,144', chipFill: '10,20,38',
+    chipStroke: '14,116,144', chipGradientA: '#0e7490', chipGradientB: '#7c3aed',
+    healWave: '5,150,105', healHex: '#059669', metricWave: '14,116,144'
+  };
+  function rgba(t, a) { return 'rgba(' + t + ', ' + a + ')'; }
+  var P = root.dataset.theme === 'light' ? LIGHT : DARK;
+
+  var UNITS_NORMAL = ['QPS', 'MB/s', 'ms', 'req/s', 'KB/s'];
+  var UNITS_ANOMALY = ['500 Error', 'Latency Spike', 'Timeout', '499 Drop'];
+  function randomUnit(isError) {
+    if (isError) {
+      var label = UNITS_ANOMALY[Math.floor(Math.random() * UNITS_ANOMALY.length)];
+      if (label.includes('Error') || label.includes('Drop')) return label;
+      return (Math.random() * 800 + 400).toFixed(0) + 'ms';
+    }
+    var type = UNITS_NORMAL[Math.floor(Math.random() * UNITS_NORMAL.length)];
+    if (type === 'QPS' || type === 'req/s') return (Math.random() * 3 + 0.2).toFixed(1) + 'k ' + type;
+    if (type === 'MB/s') return (Math.random() * 40 + 2).toFixed(1) + ' MB/s';
+    if (type === 'KB/s') return (Math.random() * 500 + 50).toFixed(0) + ' KB/s';
+    return (Math.random() * 15 + 2).toFixed(0) + 'ms';
+  }
+
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var W = 0, H = 0, time = 0;
+  var nodes = [], brainNodes = [], flows = [], scans = [], beams = [];
+  var bcx = 0, bcy = 0;
+  var anchorMode = canvas.dataset.anchor || 'logo';
+
+  function getBrainCenter() { return { x: bcx, y: bcy }; }
+  function isInBrainArea(x, y, cx, cy, scale) {
+    var dx = (x - cx) / (120 * scale);
+    var dy = (y - cy) / (120 * scale);
+    var dist = dx * dx + dy * dy;
+    return dist < 0.8 && !(Math.abs(dx) < 0.1 && dy > 0.35);
+  }
+
+  function computeAnchor() {
+    if (anchorMode === 'logo') {
+      var logo = document.querySelector('.login-logo');
+      if (logo) {
+        var r = logo.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) { bcx = r.left + r.width / 2; bcy = r.top + r.height / 2; return; }
+      }
+      bcx = Math.max(160, W * 0.18); bcy = H / 2; return;
+    }
+    bcx = W * (parseFloat(canvas.dataset.anchorX) || 0.5);
+    bcy = H * (parseFloat(canvas.dataset.anchorY) || 0.5);
+  }
+
+  function initBrainNodes() {
+    brainNodes = [];
+    var cx = bcx, cy = bcy, scale = 0.65;
+    for (var i = 0; i < 40; i++) {
+      var x, y;
+      do {
+        x = cx + (Math.random() - 0.5) * 240 * scale;
+        y = cy + (Math.random() - 0.5) * 240 * scale;
+      } while (!isInBrainArea(x, y, cx, cy, scale));
+      brainNodes.push({
+        x: x, y: y,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: (Math.random() - 0.5) * 0.4,
+        radius: Math.random() * 1.8 + 1.2
+      });
+    }
+  }
+
+  function ServiceNode() {
+    this.x = Math.random() * W;
+    this.y = Math.random() * H;
+    this.vx = (Math.random() - 0.5) * 0.4;
+    this.vy = (Math.random() - 0.5) * 0.4;
+    this.baseRadius = Math.random() * 3 + 2;
+    this.status = 'normal';
+  }
+  ServiceNode.prototype.update = function () {
+    this.x += this.vx; this.y += this.vy;
+    if (this.x < 50 || this.x > W - 50) this.vx *= -1;
+    if (this.y < 50 || this.y > H - 50) this.vy *= -1;
+    if (this.status === 'normal' && Math.random() < 0.0004) {
+      this.status = 'anomaly';
+      var self = this;
+      setTimeout(function () { beams.push(new DecisionBeam(self)); }, 400);
+    }
+  };
+  ServiceNode.prototype.draw = function () {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.baseRadius, 0, Math.PI * 2);
+    var color = this.status === 'anomaly' ? P.anomaly : this.status === 'healing' ? P.healing : P.node;
+    ctx.fillStyle = color;
+    ctx.shadowBlur = this.status === 'anomaly' ? 20 : 10;
+    ctx.shadowColor = color;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    if (this.status === 'anomaly') {
+      var pulseR = this.baseRadius + Math.sin(time * 0.1) * 6 + 6;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, pulseR, 0, Math.PI * 2);
+      ctx.strokeStyle = rgba(P.anomalyLine, 0.4);
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  };
+
+  function DataFlow(startNode, endNode) {
+    this.startNode = startNode; this.endNode = endNode;
+    this.progress = 0;
+    this.speed = Math.random() * 0.006 + 0.003;
+    this.length = Math.random() * 0.2 + 0.12;
+    this.isErrorFlow = startNode.status === 'anomaly' || endNode.status === 'anomaly';
+    this.hasLabel = Math.random() < 0.35;
+    this.unitLabel = this.hasLabel ? randomUnit(this.isErrorFlow) : '';
+  }
+  DataFlow.prototype.update = function () { this.progress += this.speed; };
+  DataFlow.prototype.draw = function () {
+    var sx = this.startNode.x + (this.endNode.x - this.startNode.x) * Math.max(0, this.progress - this.length);
+    var sy = this.startNode.y + (this.endNode.y - this.startNode.y) * Math.max(0, this.progress - this.length);
+    var ex = this.startNode.x + (this.endNode.x - this.startNode.x) * Math.min(1, this.progress);
+    var ey = this.startNode.y + (this.endNode.y - this.startNode.y) * Math.min(1, this.progress);
+    var color = this.isErrorFlow ? rgba(P.flowError, 0.85) : rgba(P.flow, 0.75);
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey);
+    ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+    ctx.shadowBlur = 6; ctx.shadowColor = color; ctx.stroke(); ctx.shadowBlur = 0;
+    if (this.hasLabel && this.progress > 0.1 && this.progress < 0.9) {
+      var alpha = Math.sin(this.progress * Math.PI) * 0.6;
+      ctx.font = '9px SF Mono, Monaco, Consolas, monospace';
+      ctx.fillStyle = this.isErrorFlow ? rgba(P.flowLabelError, alpha) : rgba(P.flowLabel, alpha);
+      ctx.fillText(this.unitLabel, (sx + ex) / 2, (sy + ey) / 2 - 6);
+    }
+  };
+
+  function DecisionBeam(targetNode) {
+    var bp = getBrainCenter();
+    this.startX = bp.x; this.startY = bp.y;
+    this.targetNode = targetNode;
+    this.progress = 0; this.speed = 0.025; this.length = 0.25;
+  }
+  DecisionBeam.prototype.update = function () {
+    this.progress += this.speed;
+    if (this.progress >= 1 && this.targetNode.status === 'anomaly') {
+      scans.push(new AIScanWave(this.targetNode.x, this.targetNode.y, this.targetNode));
+    }
+  };
+  DecisionBeam.prototype.draw = function () {
+    var ex = this.startX + (this.targetNode.x - this.startX) * Math.min(1, this.progress);
+    var ey = this.startY + (this.targetNode.y - this.startY) * Math.min(1, this.progress);
+    var sx = this.startX + (this.targetNode.x - this.startX) * Math.max(0, this.progress - this.length);
+    var sy = this.startY + (this.targetNode.y - this.startY) * Math.max(0, this.progress - this.length);
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey);
+    ctx.strokeStyle = P.healHex; ctx.lineWidth = 2.5;
+    ctx.shadowBlur = 12; ctx.shadowColor = P.healHex; ctx.stroke(); ctx.shadowBlur = 0;
+    if (this.progress > 0.2 && this.progress < 0.8) {
+      ctx.font = 'bold 9px SF Mono, Consolas, monospace';
+      ctx.fillStyle = rgba(P.healWave, 0.9);
+      ctx.fillText('AI_HEAL_EXEC()', (sx + ex) / 2, (sy + ey) / 2 - 8);
+    }
+  };
+
+  function AIScanWave(x, y, targetNode) {
+    this.x = x; this.y = y; this.radius = 2; this.maxRadius = 70;
+    this.targetNode = targetNode; this.opacity = 1;
+  }
+  AIScanWave.prototype.update = function () {
+    this.radius += 2.5;
+    this.opacity = 1 - this.radius / this.maxRadius;
+    if (this.radius > this.maxRadius * 0.5 && this.targetNode.status === 'anomaly') {
+      this.targetNode.status = 'healing';
+      var node = this.targetNode;
+      setTimeout(function () { node.status = 'normal'; }, 800);
+    }
+  };
+  AIScanWave.prototype.draw = function () {
+    if (this.opacity <= 0) return;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    ctx.strokeStyle = rgba(P.healWave, this.opacity);
+    ctx.lineWidth = 2; ctx.stroke();
+  };
+
+  function drawBrainCore() {
+    var cx = bcx, cy = bcy, scale = 0.65;
+    ctx.save();
+    ctx.translate(cx, cy); ctx.scale(scale, scale);
+    ctx.beginPath();
+    ctx.moveTo(0, -100);
+    ctx.bezierCurveTo(-55, -100, -110, -60, -110, 10);
+    ctx.bezierCurveTo(-110, 60, -70, 100, -15, 100);
+    ctx.bezierCurveTo(-8, 100, -4, 85, -4, 70);
+    ctx.bezierCurveTo(-4, 20, -8, -40, 0, -100);
+    ctx.moveTo(0, -100);
+    ctx.bezierCurveTo(55, -100, 110, -60, 110, 10);
+    ctx.bezierCurveTo(110, 60, 70, 100, 15, 100);
+    ctx.bezierCurveTo(8, 100, 4, 85, 4, 70);
+    ctx.bezierCurveTo(4, 20, 8, -40, 0, -100);
+    ctx.strokeStyle = rgba(P.brainStroke, 0.3);
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.restore();
+
+    for (var i = 0; i < brainNodes.length; i++) {
+      var node = brainNodes[i];
+      node.x += node.vx; node.y += node.vy;
+      if (!isInBrainArea(node.x, node.y, cx, cy, scale)) { node.vx *= -1; node.vy *= -1; }
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+      ctx.fillStyle = rgba(P.brainNode, 0.85);
+      ctx.fill();
+      for (var j = i + 1; j < brainNodes.length; j++) {
+        var target = brainNodes[j];
+        var dist = Math.hypot(node.x - target.x, node.y - target.y);
+        if (dist < 45 * scale) {
+          ctx.beginPath();
+          ctx.moveTo(node.x, node.y); ctx.lineTo(target.x, target.y);
+          ctx.strokeStyle = rgba(P.neuralLine, (1 - dist / (45 * scale)) * 0.6);
+          ctx.lineWidth = 0.8; ctx.stroke();
+        }
+      }
+    }
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    var pulse = Math.sin(time * 0.05) * 2;
+    var halfS = 18 + pulse * 0.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, halfS * 1.4, 0, Math.PI * 2);
+    ctx.fillStyle = rgba(P.chipGlowRgb, 0.15);
+    ctx.shadowBlur = 15; ctx.shadowColor = P.chipGlow; ctx.fill(); ctx.shadowBlur = 0;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-halfS, -halfS, halfS * 2, halfS * 2, 8);
+    else ctx.rect(-halfS, -halfS, halfS * 2, halfS * 2);
+    ctx.fillStyle = rgba(P.chipFill, 0.9);
+    ctx.strokeStyle = rgba(P.chipStroke, 0.85);
+    ctx.lineWidth = 1.2; ctx.fill(); ctx.stroke();
+    ctx.font = '900 15px SF Pro Display, -apple-system, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var grad = ctx.createLinearGradient(-10, -10, 10, 10);
+    grad.addColorStop(0, P.chipGradientA);
+    grad.addColorStop(1, P.chipGradientB);
+    ctx.fillStyle = grad;
+    ctx.shadowBlur = 8; ctx.shadowColor = P.chipGlow;
+    ctx.fillText('AI', 0, 1);
+    ctx.restore();
+  }
+
+  function drawMetricWaves() {
+    ctx.beginPath();
+    ctx.lineWidth = 1;
+    for (var x = 0; x < W; x += 5) {
+      var y = H - 80 + Math.sin(x * 0.01 + time * 0.03) * 20 + Math.cos(x * 0.02) * 10;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = rgba(P.metricWave, 0.08);
+    ctx.stroke();
+  }
+
+  function resize() {
+    W = Math.max(1, window.innerWidth);
+    H = Math.max(1, window.innerHeight);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    computeAnchor();
+    initBrainNodes();
+  }
+  window.addEventListener('resize', resize);
+
+  function renderFrame() {
+    ctx.clearRect(0, 0, W, H);
+    drawMetricWaves();
+    drawBrainCore();
+
+    for (var i = beams.length - 1; i >= 0; i--) {
+      beams[i].update(); beams[i].draw();
+      if (beams[i].progress >= 1) beams.splice(i, 1);
+    }
+    for (var n = 0; n < nodes.length; n++) {
+      var a = nodes[n];
+      a.update(); a.draw();
+      for (var m = n + 1; m < nodes.length; m++) {
+        var b = nodes[m];
+        var dx = a.x - b.x, dy = a.y - b.y;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 140) {
+          var alpha = (1 - dist / 140) * 0.15;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = a.status === 'anomaly' || b.status === 'anomaly'
+            ? rgba(P.anomalyLine, alpha * 1.5) : rgba(P.nodeLine, alpha);
+          ctx.lineWidth = 0.8; ctx.stroke();
+          if (Math.random() < 0.0018) flows.push(new DataFlow(a, b));
+        }
+      }
+    }
+    for (var f = flows.length - 1; f >= 0; f--) {
+      flows[f].update(); flows[f].draw();
+      if (flows[f].progress - flows[f].length >= 1) flows.splice(f, 1);
+    }
+    for (var s = scans.length - 1; s >= 0; s--) {
+      scans[s].update(); scans[s].draw();
+      if (scans[s].opacity <= 0) scans.splice(s, 1);
+    }
+  }
+
+  function animate() {
+    var t = root.dataset.theme === 'light' ? 'light' : 'dark';
+    if ((t === 'light' && P !== LIGHT) || (t === 'dark' && P !== DARK)) {
+      P = t === 'light' ? LIGHT : DARK;
+    }
+    time += 1;
+    renderFrame();
+    requestAnimationFrame(animate);
+  }
+
+  resize();
+  for (var i = 0; i < 45; i++) nodes.push(new ServiceNode());
+  animate();
+})();
+</script>
+</body>
+</html>

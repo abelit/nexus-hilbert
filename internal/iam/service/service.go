@@ -11,11 +11,14 @@ import (
 	"strings"
 
 	"github.com/abelit/nexus-hilbert/internal/iam/biz/authz"
+	"github.com/abelit/nexus-hilbert/internal/iam/biz/captcha"
 	"github.com/abelit/nexus-hilbert/internal/iam/biz/membership"
 	"github.com/abelit/nexus-hilbert/internal/iam/biz/org"
+	"github.com/abelit/nexus-hilbert/internal/iam/biz/totp"
 	biz "github.com/abelit/nexus-hilbert/internal/iam/biz/user"
 	"github.com/abelit/nexus-hilbert/internal/iam/model"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/loginpolicy"
 	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
@@ -28,6 +31,10 @@ type Service struct {
 	memberships *membership.Service
 	authz       *authz.Enforcer
 	log         *slog.Logger
+
+	policy  func(context.Context) loginpolicy.Config
+	captcha *captcha.Usecase
+	totp    *totp.Usecase
 }
 
 // New builds a Service. The post-Phase-1 services (orgs / memberships /
@@ -45,6 +52,14 @@ func (s *Service) SetMemberships(m *membership.Service) { s.memberships = m }
 
 // SetAuthz wires the casbin Enforcer post-construction.
 func (s *Service) SetAuthz(a *authz.Enforcer) { s.authz = a }
+
+// SetLoginSecurity wires the login policy reader and the captcha/TOTP
+// usecases. policy may be nil, in which case built-in defaults apply.
+func (s *Service) SetLoginSecurity(policy func(context.Context) loginpolicy.Config, captchaUC *captcha.Usecase, totpUC *totp.Usecase) {
+	s.policy = policy
+	s.captcha = captchaUC
+	s.totp = totpUC
+}
 
 // Orgs returns the Org service (may be nil).
 func (s *Service) Orgs() *org.Service { return s.orgs }
@@ -122,6 +137,12 @@ func (s *Service) validateTenant(ctx context.Context, user *model.User, tenantID
 		}
 	}
 	return fmt.Errorf("%w: user %d is not a member of org %d", errs.ErrForbidden, user.ID, orgID)
+}
+
+// GetByIDForAuth returns the user with PassHash intact for self-service
+// password re-verification.
+func (s *Service) GetByIDForAuth(ctx context.Context, id uint64) (*model.User, error) {
+	return s.user.GetByIDForAuth(ctx, id)
 }
 
 // GetByID returns the user with id.

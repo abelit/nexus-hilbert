@@ -1,0 +1,277 @@
+/*
+ * AI Brain login page styling (design variant A).
+ * Scoped under `.login-ai-page` so the rest of the console is untouched.
+ * Light/dark follows the `.dark` class set by the theme store on <html>.
+ */
+
+.login-ai-page {
+  --la-bg: #0b0b11;
+  --la-panel: rgba(23, 23, 32, 0.72);
+  --la-border: rgba(63, 63, 78, 0.65);
+  --la-border-soft: rgba(63, 63, 78, 0.4);
+  --la-text: #f4f4f5;
+  --la-muted: #a1a1aa;
+  --la-faint: #71717a;
+  --la-accent: #8c6df0;
+  --la-accent2: #a78bfa;
+  --la-cyan: #30a6d0;
+  --la-magenta: #f15bc7;
+  --la-ok: #10b981;
+  --la-grid: rgba(130, 160, 220, 0.055);
+  --la-glow1: rgba(140, 109, 240, 0.22);
+  --la-glow2: rgba(241, 91, 199, 0.14);
+  --la-glow3: rgba(48, 166, 208, 0.16);
+  --la-panel-shadow: 0 30px 90px rgba(0, 0, 0, 0.42), 0 4px 20px rgba(0, 0, 0, 0.22);
+  position: relative;
+  min-height: 100svh;
+  overflow-x: hidden;
+  background: var(--la-bg);
+  color: var(--la-text);
+  transition: background 0.35s ease, color 0.35s ease;
+}
+
+:root.light .login-ai-page {
+  --la-bg: #f4f5f8;
+  --la-panel: rgba(255, 255, 255, 0.78);
+  --la-border: rgba(209, 213, 219, 0.9);
+  --la-border-soft: rgba(209, 213, 219, 0.6);
+  --la-text: #111827;
+  --la-muted: #475569;
+  --la-faint: #64748b;
+  --la-accent: #6d57d9;
+  --la-accent2: #8b5cf6;
+  --la-cyan: #0e7490;
+  --la-magenta: #c026d3;
+  --la-ok: #059669;
+  --la-grid: rgba(70, 100, 150, 0.07);
+  --la-glow1: rgba(109, 87, 217, 0.16);
+  --la-glow2: rgba(192, 38, 211, 0.08);
+  --la-glow3: rgba(14, 116, 144, 0.1);
+  --la-panel-shadow: 0 24px 70px rgba(40, 61, 100, 0.14), 0 4px 16px rgba(40, 61, 100, 0.06);
+}
+
+.login-ai-page .ai-brain-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.la-grid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--la-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--la-grid) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse at center, black 0%, transparent 75%);
+  mask-image: radial-gradient(ellipse at center, black 0%, transparent 75%);
+}
+
+.la-glow {
+  position: fixed;
+  z-index: 0;
+  border-radius: 999px;
+  filter: blur(90px);
+  opacity: 0.5;
+  pointer-events: none;
+}
+.la-glow-1 { width: 300px; height: 300px; left: -90px; top: 18%; background: var(--la-glow1); }
+.la-glow-2 { width: 340px; height: 340px; right: -110px; bottom: 6%; background: var(--la-glow2); }
+.la-glow-3 { width: 200px; height: 200px; left: 44%; top: -90px; background: var(--la-glow3); }
+
+.la-switches {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 10;
+  display: flex;
+  gap: 10px;
+}
+.la-sw {
+  height: 40px;
+  padding: 0 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--la-border);
+  border-radius: 12px;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--la-bg) 78%, transparent);
+  color: var(--la-muted);
+  font-size: 12px;
+  font-weight: 600;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: border-color 0.2s, color 0.2s, transform 0.2s;
+}
+.la-sw:hover {
+  border-color: color-mix(in srgb, var(--la-accent) 45%, transparent);
+  color: var(--la-text);
+  transform: translateY(-1px);
+}
+
+.la-layout {
+  position: relative;
+  z-index: 2;
+  min-height: 100svh;
+  width: min(1240px, calc(100% - 80px));
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(360px, 440px);
+  align-items: center;
+  gap: 64px;
+  padding: 64px 0;
+}
+
+.la-brand-row { display: flex; align-items: center; gap: 16px; }
+.login-ai-page .login-logo { width: 52px; height: 52px; display: grid; place-items: center; }
+.la-brand-name { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
+.la-brand-cap { margin-top: 2px; font-size: 11.5px; letter-spacing: 0.14em; color: var(--la-muted); text-transform: uppercase; }
+
+.la-hero { margin-top: 56px; max-width: 600px; }
+.la-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--la-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--la-bg) 50%, transparent);
+  color: var(--la-muted);
+  font-size: 12px;
+  font-weight: 600;
+  backdrop-filter: blur(12px);
+}
+.la-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--la-ok);
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12), 0 0 14px rgba(16, 185, 129, 0.6);
+  animation: la-pulse 2s infinite;
+}
+@keyframes la-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.82); }
+}
+.la-title {
+  margin-top: 26px;
+  font-size: clamp(40px, 4.6vw, 64px);
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+  font-weight: 800;
+}
+.la-grad {
+  background: linear-gradient(110deg, var(--la-accent), var(--la-magenta) 52%, var(--la-cyan));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.la-lede { margin-top: 20px; max-width: 520px; font-size: 16px; line-height: 1.85; color: var(--la-muted); }
+.la-chips { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 10px; }
+.la-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border: 1px solid var(--la-border-soft);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--la-panel) 55%, transparent);
+  color: var(--la-muted);
+  font-size: 12px;
+  backdrop-filter: blur(10px);
+}
+.la-chip i {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--la-accent) 16%, transparent);
+  color: var(--la-accent2);
+  font-style: normal;
+}
+
+.la-panel {
+  width: 100%;
+  padding: 38px;
+  border: 1px solid var(--la-border);
+  border-radius: 22px;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--la-panel) 92%, transparent),
+    color-mix(in srgb, var(--la-panel) 72%, transparent)
+  );
+  box-shadow: var(--la-panel-shadow);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+}
+.la-panel-title { font-size: 26px; font-weight: 600; letter-spacing: -0.4px; }
+.la-panel-sub { margin-top: 8px; font-size: 13px; color: var(--la-muted); }
+
+/* Form controls inside the glass panel follow the prototype look. */
+.login-ai-page .la-panel .og-label { color: var(--la-muted); font-size: 12px; }
+.login-ai-page .la-panel .og-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 11px;
+  border: 1px solid var(--la-border);
+  background: color-mix(in srgb, var(--la-bg) 55%, transparent);
+  color: var(--la-text);
+  font-size: 14px;
+}
+.login-ai-page .la-panel .og-input::placeholder { color: var(--la-faint); }
+.login-ai-page .la-panel .og-input:focus {
+  border-color: var(--la-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--la-accent) 18%, transparent);
+}
+.login-ai-page .la-panel .og-button[data-variant="primary"] {
+  width: 100%;
+  height: 50px;
+  border: 0;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(105deg, var(--la-accent), var(--la-accent2) 55%, var(--la-cyan));
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--la-accent) 28%, transparent);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.login-ai-page .la-panel .og-button[data-variant="primary"]:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--la-accent) 36%, transparent);
+}
+.login-ai-page .la-panel [role="alert"] {
+  color: #fca5a5;
+}
+:root.light .login-ai-page .la-panel [role="alert"] {
+  color: #b91c1c;
+}
+.login-ai-page .la-footer {
+  margin-top: 22px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--la-faint);
+}
+
+@media (max-width: 980px) {
+  .la-layout {
+    width: min(620px, calc(100% - 40px));
+    grid-template-columns: 1fr;
+    gap: 40px;
+    padding: 92px 0 48px;
+  }
+  .la-hero { margin-top: 40px; }
+  .la-panel { padding: 32px; }
+}
+@media (max-width: 560px) {
+  .la-layout { width: calc(100% - 28px); padding: 76px 0 30px; }
+  .la-panel { padding: 25px 21px; border-radius: 18px; }
+  .la-switches { top: 14px; right: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .la-dot { animation: none; }
+}

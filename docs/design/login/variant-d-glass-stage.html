@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nexus Hilbert · 方案 D · 全景玻璃舞台</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root[data-theme="dark"] {
+    --bg: #0b0b11; --panel: rgba(20, 20, 30, 0.72); --card: #171720;
+    --border: rgba(63, 63, 78, 0.6); --border-soft: rgba(63, 63, 78, 0.35);
+    --text: #f4f4f5; --muted: #a1a1aa; --faint: #71717a;
+    --accent: #8c6df0; --accent2: #a78bfa; --cyan: #30a6d0; --magenta: #f15bc7;
+    --ok: #10b981;
+    --grid: rgba(130, 160, 220, 0.045);
+    --glow1: rgba(140, 109, 240, 0.18); --glow2: rgba(241, 91, 199, 0.12); --glow3: rgba(48, 166, 208, 0.14);
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f5f8; --panel: rgba(255, 255, 255, 0.78); --card: #ffffff;
+    --border: rgba(209, 213, 219, 0.9); --border-soft: rgba(209, 213, 219, 0.55);
+    --text: #111827; --muted: #475569; --faint: #64748b;
+    --accent: #6d57d9; --accent2: #8b5cf6; --cyan: #0e7490; --magenta: #c026d3;
+    --ok: #059669;
+    --grid: rgba(70, 100, 150, 0.06);
+    --glow1: rgba(109, 87, 217, 0.14); --glow2: rgba(192, 38, 211, 0.07); --glow3: rgba(14, 116, 144, 0.09);
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100svh; overflow-x: hidden;
+    transition: background .35s ease, color .35s ease;
+  }
+  #brain-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(ellipse at 50% 45%, black 0%, transparent 70%);
+    mask-image: radial-gradient(ellipse at 50% 45%, black 0%, transparent 70%);
+  }
+  .glow { position: fixed; border-radius: 999px; filter: blur(100px); opacity: .5; pointer-events: none; z-index: 0; }
+  .glow-1 { width: 360px; height: 360px; left: 8%; top: 20%; background: var(--glow1); }
+  .glow-2 { width: 320px; height: 320px; right: 4%; bottom: 10%; background: var(--glow2); }
+  .glow-3 { width: 240px; height: 240px; left: 46%; top: -90px; background: var(--glow3); }
+
+  .topbar { position: fixed; inset: 0 0 auto 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; padding: 24px 28px; }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand svg { width: 34px; height: 34px; }
+  .brand-name { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
+  .brand-cap { font-size: 10.5px; letter-spacing: .13em; color: var(--muted); text-transform: uppercase; margin-top: 1px; }
+  .switches { display: flex; gap: 10px; }
+  .sw {
+    height: 38px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border); border-radius: 11px; cursor: pointer;
+    background: color-mix(in srgb, var(--bg) 74%, transparent);
+    color: var(--muted); font-size: 12px; font-weight: 600;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    transition: border-color .2s, color .2s, transform .2s;
+  }
+  .sw:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--text); transform: translateY(-1px); }
+  .sw svg { width: 14px; height: 14px; }
+
+  .stage {
+    position: relative; z-index: 2; min-height: 100svh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 104px 24px 36px; text-align: center;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px;
+    border: 1px solid var(--border); border-radius: 999px;
+    background: color-mix(in srgb, var(--bg) 52%, transparent);
+    color: var(--muted); font-size: 11.5px; font-weight: 600; backdrop-filter: blur(12px);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok);
+    box-shadow: 0 0 0 4px rgba(16,185,129,.12), 0 0 14px rgba(16,185,129,.6);
+    animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.55; transform:scale(.82); } }
+  h1 { margin-top: 20px; font-size: clamp(36px, 5.4vw, 68px); line-height: 1.06; letter-spacing: -0.045em; font-weight: 800; max-width: 820px; }
+  .grad {
+    background: linear-gradient(110deg, var(--accent), var(--magenta) 52%, var(--cyan));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lede { margin-top: 16px; max-width: 540px; font-size: 14.5px; line-height: 1.85; color: var(--muted); }
+  .spacer { flex: 1; min-height: 26vh; }
+
+  .dock {
+    width: min(900px, 100%); padding: 24px 26px; text-align: left;
+    border: 1px solid var(--border); border-radius: 22px;
+    background: linear-gradient(150deg, color-mix(in srgb, var(--panel) 94%, transparent), color-mix(in srgb, var(--panel) 70%, transparent));
+    box-shadow: 0 30px 90px rgba(0,0,0,.45), 0 4px 20px rgba(0,0,0,.22);
+    backdrop-filter: blur(30px) saturate(1.1); -webkit-backdrop-filter: blur(30px) saturate(1.1);
+  }
+  :root[data-theme="light"] .dock { box-shadow: 0 24px 70px rgba(40,61,100,.14), 0 4px 16px rgba(40,61,100,.06); }
+  .dock-grid { display: grid; grid-template-columns: minmax(190px, 0.9fr) minmax(0, 1.6fr) auto; gap: 22px; align-items: end; }
+  .dock-intro .login-logo { width: 42px; height: 42px; display: grid; place-items: center; margin-bottom: 12px; }
+  .dock-intro h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.2px; }
+  .dock-intro p { margin-top: 5px; font-size: 12px; line-height: 1.65; color: var(--muted); }
+  .dock-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  label { display: block; margin-bottom: 6px; font-size: 12px; color: var(--muted); }
+  .field-wrap { position: relative; }
+  input {
+    width: 100%; height: 44px; padding: 0 13px; border-radius: 11px;
+    border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 55%, transparent);
+    color: var(--text); font-size: 14px; outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  input::placeholder { color: var(--faint); }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .eye { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--faint); cursor: pointer; padding: 6px; display: grid; place-items: center; }
+  .eye:hover { color: var(--text); }
+  .dock-action { display: flex; flex-direction: column; gap: 8px; }
+  .submit {
+    position: relative; height: 46px; min-width: 132px; padding: 0 22px; border: 0; border-radius: 12px;
+    cursor: pointer; overflow: hidden; color: #fff; font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    background: linear-gradient(105deg, var(--accent), var(--accent2) 55%, var(--cyan));
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 28%, transparent);
+    transition: transform .2s, box-shadow .2s;
+  }
+  .submit::before { content: ""; position: absolute; top: 0; left: -100%; width: 60%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent);
+    transform: skewX(-20deg); transition: left .65s ease; }
+  .submit:hover { transform: translateY(-1px); box-shadow: 0 14px 30px color-mix(in srgb, var(--accent) 36%, transparent); }
+  .submit:hover::before { left: 130%; }
+  .submit:disabled { opacity: .65; cursor: not-allowed; }
+  .dock-foot { margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 11px; color: var(--faint); }
+  .link { color: var(--accent2); text-decoration: none; }
+  .link:hover { text-decoration: underline; }
+
+  @media (max-width: 900px) {
+    .dock-grid { grid-template-columns: 1fr; gap: 16px; }
+    .dock-fields { grid-template-columns: 1fr; }
+    .dock-action { flex-direction: row; align-items: center; }
+    .submit { flex: 1; }
+  }
+  @media (max-width: 560px) {
+    .topbar { padding: 16px; }
+    .stage { padding: 84px 14px 24px; }
+    .dock { padding: 20px 18px; border-radius: 18px; }
+    .spacer { min-height: 18vh; }
+  }
+  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } .submit::before { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="brain-canvas" data-anchor="center" data-anchor-x="0.5" data-anchor-y="0.47" aria-hidden="true"></canvas>
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="glow glow-1" aria-hidden="true"></div>
+<div class="glow glow-2" aria-hidden="true"></div>
+<div class="glow glow-3" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 256 256" aria-hidden="true">
+      <defs>
+        <linearGradient id="vD-tl" x1="36" y1="36" x2="102" y2="102" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F27BDA"/><stop offset="1" stop-color="#AE90FF"/></linearGradient>
+        <linearGradient id="vD-bl" x1="36" y1="220" x2="102" y2="154" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F27BDA"/><stop offset="1" stop-color="#AE90FF"/></linearGradient>
+        <linearGradient id="vD-tr" x1="220" y1="36" x2="154" y2="102" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4E96E8"/><stop offset="1" stop-color="#6FE0F0"/></linearGradient>
+        <linearGradient id="vD-br" x1="220" y1="220" x2="154" y2="154" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4E96E8"/><stop offset="1" stop-color="#6FE0F0"/></linearGradient>
+        <radialGradient id="vD-core" cx="121" cy="117" r="52" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".56"/><stop offset=".5" stop-color="#F4F7FF" stop-opacity=".24"/><stop offset="1" stop-color="#F4F7FF" stop-opacity="0"/></radialGradient>
+      </defs>
+      <path fill="url(#vD-tl)" d="M36 102V48A12 12 0 0 1 48 36H102V66H66V102Z"/>
+      <path fill="url(#vD-tr)" d="M154 36H208A12 12 0 0 1 220 48V102H190V66H154Z"/>
+      <path fill="url(#vD-br)" d="M220 154V208A12 12 0 0 1 208 220H154V190H190V154Z"/>
+      <path fill="url(#vD-bl)" d="M102 220H48A12 12 0 0 1 36 208V154H66V190H102Z"/>
+      <path fill="#F4F7FF" d="M128 86L170 128L128 170L86 128Z"/>
+      <path fill="url(#vD-core)" d="M128 86L170 128L128 170L86 128Z"/>
+    </svg>
+    <div>
+      <div class="brand-name">Nexus Hilbert</div>
+      <div class="brand-cap" data-zh="AIOps 工作台" data-en="AIOps Workbench">AIOps 工作台</div>
+    </div>
+  </div>
+  <div class="switches">
+    <button class="sw" id="lang-btn" type="button" aria-label="Switch language">中 / EN</button>
+    <button class="sw" id="theme-btn" type="button" aria-label="Switch theme">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg>
+      <span data-zh="深色" data-en="Dark">深色</span>
+    </button>
+  </div>
+</header>
+
+<main class="stage">
+  <div class="eyebrow"><span class="dot" aria-hidden="true"></span><span data-zh="AI 驱动 · 自愈运维闭环" data-en="AI-driven · Self-healing ops loop">AI 驱动 · 自愈运维闭环</span></div>
+  <h1>
+    <span data-zh="让 AI 接管" data-en="Let AI own">让 AI 接管</span><br />
+    <span class="grad" data-zh="复杂运维" data-en="complex ops">复杂运维</span>
+  </h1>
+  <p class="lede" data-zh="可观测数据、CMDB 拓扑与智能体编排，在同一块画布上协同。" data-en="Observability data, CMDB topology and agent orchestration — working together on one canvas.">可观测数据、CMDB 拓扑与智能体编排，在同一块画布上协同。</p>
+
+  <div class="spacer" aria-hidden="true"></div>
+
+  <section class="dock" aria-label="登录">
+    <form id="login-form" novalidate>
+      <div class="dock-grid">
+        <div class="dock-intro">
+          <div class="login-logo">
+            <svg viewBox="0 0 256 256" width="42" height="42" aria-hidden="true">
+              <defs>
+                <linearGradient id="vD2-tl" x1="36" y1="36" x2="102" y2="102" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F27BDA"/><stop offset="1" stop-color="#AE90FF"/></linearGradient>
+                <linearGradient id="vD2-bl" x1="36" y1="220" x2="102" y2="154" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F27BDA"/><stop offset="1" stop-color="#AE90FF"/></linearGradient>
+                <linearGradient id="vD2-tr" x1="220" y1="36" x2="154" y2="102" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4E96E8"/><stop offset="1" stop-color="#6FE0F0"/></linearGradient>
+                <linearGradient id="vD2-br" x1="220" y1="220" x2="154" y2="154" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4E96E8"/><stop offset="1" stop-color="#6FE0F0"/></linearGradient>
+                <radialGradient id="vD2-core" cx="121" cy="117" r="52" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".56"/><stop offset=".5" stop-color="#F4F7FF" stop-opacity=".24"/><stop offset="1" stop-color="#F4F7FF" stop-opacity="0"/></radialGradient>
+              </defs>
+              <path fill="url(#vD2-tl)" d="M36 102V48A12 12 0 0 1 48 36H102V66H66V102Z"/>
+              <path fill="url(#vD2-tr)" d="M154 36H208A12 12 0 0 1 220 48V102H190V66H154Z"/>
+              <path fill="url(#vD2-br)" d="M220 154V208A12 12 0 0 1 208 220H154V190H190V154Z"/>
+              <path fill="url(#vD2-bl)" d="M102 220H48A12 12 0 0 1 36 208V154H66V190H102Z"/>
+              <path fill="#F4F7FF" d="M128 86L170 128L128 170L86 128Z"/>
+              <path fill="url(#vD2-core)" d="M128 86L170 128L128 170L86 128Z"/>
+            </svg>
+          </div>
+          <h2 data-zh="欢迎回来" data-en="Welcome back">欢迎回来</h2>
+          <p data-zh="登录以继续使用 Nexus Hilbert" data-en="Sign in to continue to Nexus Hilbert">登录以继续使用 Nexus Hilbert</p>
+        </div>
+
+        <div class="dock-fields">
+          <div>
+            <label for="email" data-zh="邮箱" data-en="Email">邮箱</label>
+            <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+          </div>
+          <div>
+            <label for="password" data-zh="密码" data-en="Password">密码</label>
+            <div class="field-wrap">
+              <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" required />
+              <button class="eye" id="eye-btn" type="button" aria-label="显示密码">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dock-action">
+          <button class="submit" id="submit-btn" type="submit"><span id="submit-label" data-zh="登录" data-en="Sign in">登录</span></button>
+        </div>
+      </div>
+
+      <div class="dock-foot">
+        <span data-zh="继续即表示你同意平台使用条款与隐私政策" data-en="By continuing you agree to the terms of service and privacy policy">继续即表示你同意平台使用条款与隐私政策</span>
+        <a class="link" href="#" data-zh="忘记密码？" data-en="Forgot password?">忘记密码？</a>
+      </div>
+    </form>
+  </section>
+</main>
+
+<script src="brain-scene.js"></script>
+<script>
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var savedTheme = localStorage.getItem('nh-login-demo-theme');
+  if (savedTheme === 'light' || savedTheme === 'dark') root.dataset.theme = savedTheme;
+  var themeBtn = document.getElementById('theme-btn');
+  var themeLabel = themeBtn.querySelector('[data-zh]');
+  function syncThemeLabel() {
+    var isLight = root.dataset.theme === 'light';
+    themeLabel.dataset.zh = isLight ? '浅色' : '深色';
+    themeLabel.dataset.en = isLight ? 'Light' : 'Dark';
+    themeLabel.textContent = root.lang === 'en' ? themeLabel.dataset.en : themeLabel.dataset.zh;
+  }
+  themeBtn.addEventListener('click', function () {
+    root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+    localStorage.setItem('nh-login-demo-theme', root.dataset.theme);
+    syncThemeLabel();
+  });
+  syncThemeLabel();
+
+  var isEn = false;
+  document.getElementById('lang-btn').addEventListener('click', function () {
+    isEn = !isEn;
+    root.lang = isEn ? 'en' : 'zh-CN';
+    document.querySelectorAll('[data-zh]').forEach(function (el) {
+      el.textContent = isEn ? el.dataset.en : el.dataset.zh;
+    });
+  });
+
+  var eyeBtn = document.getElementById('eye-btn');
+  var pwd = document.getElementById('password');
+  eyeBtn.addEventListener('click', function () {
+    var show = pwd.type === 'password';
+    pwd.type = show ? 'text' : 'password';
+    eyeBtn.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+  });
+
+  var form = document.getElementById('login-form');
+  var submitBtn = document.getElementById('submit-btn');
+  var submitLabel = document.getElementById('submit-label');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!document.getElementById('email').value.trim()) { document.getElementById('email').focus(); return; }
+    submitBtn.disabled = true;
+    var old = submitLabel.textContent;
+    submitLabel.textContent = isEn ? 'Signing in…' : '登录中…';
+    setTimeout(function () { submitBtn.disabled = false; submitLabel.textContent = old; }, 900);
+  });
+})();
+</script>
+</body>
+</html>
