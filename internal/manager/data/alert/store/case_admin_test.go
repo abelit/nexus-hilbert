@@ -277,7 +277,8 @@ func TestCaseUsecaseStructuredAIResultValidatesSources(t *testing.T) {
 	}, 2*time.Second, 20*time.Millisecond)
 	rows, _ := cr.ListCaseReports(ctx, c.ID)
 	require.Equal(t, "disk failure", rows[0].RootCause)
-	require.Contains(t, rows[0].EvidenceCheckJSON, `"references_valid":true`)
+	require.Contains(t, rows[0].EvidenceCheckJSON, `"status":"traceable"`)
+	require.Contains(t, rows[0].EvidenceCheckJSON, "ai_output_requires_manual_verification")
 
 	invalid := "```json\n{\"root_cause\":\"guessed\",\"root_cause_source_ids\":[\"episode:999999\"]}\n```"
 	uc.SetAIWorker(resultAIWorker{result: invalid}, 1, time.Second)

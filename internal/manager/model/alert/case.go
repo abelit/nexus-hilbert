@@ -35,6 +35,7 @@ type Case struct {
 	PartitionKey               string     `gorm:"column:partition_key;size:191;not null;index:idx_alert_cases_partition_anchor,priority:1"`
 	Anchor                     string     `gorm:"column:anchor;size:191;not null;index:idx_alert_cases_partition_anchor,priority:2"`
 	FaultFamily                string     `gorm:"column:fault_family;size:64;not null;default:'';index:idx_alert_cases_partition_anchor,priority:3"`
+	AnalysisVersion            int        `gorm:"column:analysis_version;not null;default:1"`
 	MaxActiveSeverity          string     `gorm:"column:max_active_severity;size:16;not null;default:''"`
 	PeakSeverity               string     `gorm:"column:peak_severity;size:16;not null;default:''"`
 	Priority                   string     `gorm:"column:priority;size:8;not null;default:'P3'"`

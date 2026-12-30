@@ -33,6 +33,7 @@ type Repo interface {
 	GetCaseByID(ctx context.Context, id uint64) (*model.Case, error)
 	UpdateCase(ctx context.Context, id, expectedVersion uint64, fields map[string]any) error
 	AssignEpisodeCase(ctx context.Context, episodeID, caseID uint64) error
+	SupersedeCaseReports(ctx context.Context, caseID uint64, at time.Time, reason string) error
 	NextCaseEventSeq(ctx context.Context, caseID uint64) (int, error)
 	CreateCaseEvent(ctx context.Context, ev *model.CaseEvent) error
 }
@@ -159,12 +160,16 @@ func (b *Builder) assignEpisode(ctx context.Context, ep *model.Episode) (bool, e
 			priority := moreUrgent(recurring.Priority, suggestion.priority)
 			if err := b.repo.UpdateCase(txCtx, recurring.ID, recurring.RowVersion, map[string]any{
 				"status": newStatus, "member_count": recurring.MemberCount + 1,
+				"analysis_version":    nextAnalysisVersion(recurring),
 				"max_active_severity": maxSeverity(recurring.MaxActiveSeverity, current.Severity),
 				"peak_severity":       sev, "priority": priority,
 				"peak_priority":           moreUrgent(recurring.PeakPriority, suggestion.priority),
 				"priority_pending_review": recurring.PriorityPendingReview || suggestion.pending,
 				"recovered_at":            nil, "observation_until": nil, "last_changed_at": at,
 			}); err != nil {
+				return err
+			}
+			if err := b.repo.SupersedeCaseReports(txCtx, recurring.ID, at, "recurrence"); err != nil {
 				return err
 			}
 			if err := b.repo.AssignEpisodeCase(txCtx, current.ID, recurring.ID); err != nil {
@@ -233,7 +238,7 @@ func (b *Builder) assignEpisode(ctx context.Context, ep *model.Episode) (bool, e
 		}
 		decisionJSON, _ := json.Marshal(decision)
 		newCase := &model.Case{
-			Scope: current.Scope, PartitionKey: partition, Anchor: anchor, FaultFamily: family,
+			Scope: current.Scope, PartitionKey: partition, Anchor: anchor, FaultFamily: family, AnalysisVersion: 1,
 			MaxActiveSeverity: current.Severity, PeakSeverity: current.Severity,
 			Priority: suggestion.priority, PeakPriority: suggestion.priority,
 			PriorityPendingReview: suggestion.pending || len(candidates) > 1,

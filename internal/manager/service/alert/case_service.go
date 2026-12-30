@@ -101,6 +101,11 @@ type CaseReport struct {
 	CaseID            uint64          `json:"case_id"`
 	AnalysisVersion   int             `json:"analysis_version"`
 	RunNo             int             `json:"run_no"`
+	CaseVersion       uint64          `json:"case_version,omitempty"`
+	FrozenContext     json.RawMessage `json:"frozen_context,omitempty"`
+	FrozenPermissions json.RawMessage `json:"frozen_permissions,omitempty"`
+	SupersededAt      *time.Time      `json:"superseded_at,omitempty"`
+	SupersededReason  string          `json:"superseded_reason,omitempty"`
 	Kind              string          `json:"kind"`
 	Status            string          `json:"status"`
 	StatusReason      string          `json:"status_reason,omitempty"`
@@ -179,9 +184,12 @@ func (s *CaseService) GetCase(ctx context.Context, _ Caller, id uint64) (*CaseDe
 	return out, nil
 }
 
-func (s *CaseService) ListCaseReports(ctx context.Context, _ Caller, caseID uint64) ([]*CaseReport, error) {
+func (s *CaseService) ListCaseReports(ctx context.Context, caller Caller, caseID uint64) ([]*CaseReport, error) {
 	if s == nil || s.uc == nil {
 		return nil, errs.ErrNotWiredYet
+	}
+	if caller.UserID == 0 {
+		return nil, fmt.Errorf("%w: caller user required", errs.ErrUnauthorized)
 	}
 	rows, err := s.uc.ListCaseReports(ctx, caseID)
 	if err != nil {
@@ -189,9 +197,25 @@ func (s *CaseService) ListCaseReports(ctx context.Context, _ Caller, caseID uint
 	}
 	out := make([]*CaseReport, 0, len(rows))
 	for i := range rows {
+		if !casesbiz.ReportAccessAllowed(&rows[i], caller.UserID, caller.Role, caller.TenantID, caller.IsSuperuser) {
+			continue
+		}
 		out = append(out, toCaseReport(&rows[i]))
 	}
 	return out, nil
+}
+
+// ReadCaseReportEvidence authorizes and returns one raw report observation.
+func (s *CaseService) ReadCaseReportEvidence(ctx context.Context, caller Caller, caseID, reportID uint64, sourceID string) (*model.EvidenceDetail, error) {
+	if s == nil || s.uc == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	if caller.UserID == 0 {
+		return nil, fmt.Errorf("%w: caller user required", errs.ErrUnauthorized)
+	}
+	return s.uc.ReadCaseReportEvidence(ctx, caseID, reportID, sourceID, casesbiz.ReportActor{
+		UserID: caller.UserID, Role: caller.Role, TenantID: caller.TenantID, Superuser: caller.IsSuperuser,
+	})
 }
 
 func (s *CaseService) GenerateCaseReport(ctx context.Context, caller Caller, caseID uint64) (*CaseReport, error) {
@@ -201,7 +225,9 @@ func (s *CaseService) GenerateCaseReport(ctx context.Context, caller Caller, cas
 	if caller.UserID == 0 {
 		return nil, fmt.Errorf("%w: caller user required", errs.ErrUnauthorized)
 	}
-	rep, err := s.uc.GenerateBaselineReport(ctx, caseID, caller.UserID)
+	rep, err := s.uc.GenerateBaselineReportWithActor(ctx, caseID, casesbiz.ReportActor{
+		UserID: caller.UserID, Role: caller.Role, TenantID: caller.TenantID, Superuser: caller.IsSuperuser,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -316,7 +342,9 @@ func (s *CaseService) GenerateCaseAIReport(ctx context.Context, caller Caller, c
 	if caller.UserID == 0 {
 		return nil, fmt.Errorf("%w: caller user required", errs.ErrUnauthorized)
 	}
-	rep, err := s.uc.GenerateAIReport(ctx, caseID, caller.UserID)
+	rep, err := s.uc.GenerateAIReportWithActor(ctx, caseID, casesbiz.ReportActor{
+		UserID: caller.UserID, Role: caller.Role, TenantID: caller.TenantID, Superuser: caller.IsSuperuser,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -404,6 +432,8 @@ func toCaseReport(rep *model.CaseReport) *CaseReport {
 	}
 	return &CaseReport{
 		ID: rep.ID, CaseID: rep.CaseID, AnalysisVersion: rep.AnalysisVersion, RunNo: rep.RunNo,
+		CaseVersion: rep.CaseVersion, FrozenContext: raw(rep.FrozenContextJSON),
+		FrozenPermissions: raw(rep.FrozenPermissionsJSON), SupersededAt: rep.SupersededAt, SupersededReason: rep.SupersededReason,
 		Kind: rep.Kind, Status: rep.Status, StatusReason: rep.StatusReason, Summary: rep.Summary,
 		RootCause: rep.RootCause, AffectedWindow: rep.AffectedWindow,
 		PinpointedTarget: raw(rep.PinpointedTarget), RelatedAlerts: raw(rep.RelatedAlertsJSON),

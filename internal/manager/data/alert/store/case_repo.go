@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -114,6 +115,9 @@ func (r *CaseRepo) CreateCase(ctx context.Context, c *model.Case) error {
 	if c.RowVersion == 0 {
 		c.RowVersion = 1
 	}
+	if c.AnalysisVersion < 1 {
+		c.AnalysisVersion = 1
+	}
 	return dbx.WithContext(ctx, r.db).Create(c).Error
 }
 
@@ -189,10 +193,14 @@ func (r *CaseRepo) CountCaseReportsSince(ctx context.Context, scope, kind string
 	return n, nil
 }
 
-func (r *CaseRepo) NextCaseReportRunNo(ctx context.Context, caseID uint64) (int, error) {
+func (r *CaseRepo) NextCaseReportRunNo(ctx context.Context, caseID uint64, analysisVersion int) (int, error) {
+	if analysisVersion < 1 {
+		analysisVersion = 1
+	}
 	var maxRun int
 	if err := dbx.WithContext(ctx, r.db).Model(&model.CaseReport{}).
-		Where("case_id = ?", caseID).Select("COALESCE(MAX(run_no), -1)").Scan(&maxRun).Error; err != nil {
+		Where("case_id = ? AND analysis_version = ?", caseID, analysisVersion).
+		Select("COALESCE(MAX(run_no), -1)").Scan(&maxRun).Error; err != nil {
 		return 0, err
 	}
 	return maxRun + 1, nil
@@ -338,6 +346,7 @@ func (r *CaseRepo) ListRecoverableCaseReports(ctx context.Context, now time.Time
 	}
 	var out []model.CaseReport
 	err := dbx.WithContext(ctx, r.db).
+		Where("superseded_at IS NULL").
 		Where("status = ? OR (status = ? AND (lease_until IS NULL OR lease_until < ?))",
 			model.CaseReportStatusPending, model.CaseReportStatusRunning, now.UTC()).
 		Order("id ASC").Limit(limit).Find(&out).Error
@@ -618,4 +627,47 @@ func (r *CaseRepo) DeleteCaseIdempotency(ctx context.Context, id uint64) error {
 		return nil
 	}
 	return dbx.WithContext(ctx, r.db).Delete(&model.CaseIdempotencyKey{}, id).Error
+}
+
+func (r *CaseRepo) GetCaseReportByID(ctx context.Context, caseID, reportID uint64) (*model.CaseReport, error) {
+	if caseID == 0 || reportID == 0 {
+		return nil, errs.ErrInvalid
+	}
+	var rep model.CaseReport
+	if err := dbx.WithContext(ctx, r.db).Where("id = ? AND case_id = ?", reportID, caseID).First(&rep).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, errs.ErrNotFound
+		}
+		return nil, err
+	}
+	return &rep, nil
+}
+
+func (r *CaseRepo) SupersedeCaseReports(ctx context.Context, caseID uint64, at time.Time, reason string) error {
+	if caseID == 0 {
+		return errs.ErrInvalid
+	}
+	reason = strings.TrimSpace(reason)
+	if reason == "" {
+		reason = "superseded"
+	}
+	if len(reason) > 64 {
+		reason = reason[:64]
+	}
+	// Pending reports have not started yet: cancel them. Running workers may
+	// still finish, but superseded_at keeps their result historical.
+	if err := dbx.WithContext(ctx, r.db).Model(&model.CaseReport{}).
+		Where("case_id = ? AND superseded_at IS NULL AND status = ?", caseID, model.CaseReportStatusPending).
+		Updates(map[string]any{
+			"superseded_at": at.UTC(), "superseded_reason": reason,
+			"status": model.CaseReportStatusSkipped, "status_reason": "superseded:" + reason,
+			"lease_owner": "", "lease_until": nil, "updated_at": time.Now().UTC(),
+		}).Error; err != nil {
+		return err
+	}
+	return dbx.WithContext(ctx, r.db).Model(&model.CaseReport{}).
+		Where("case_id = ? AND superseded_at IS NULL", caseID).
+		Updates(map[string]any{
+			"superseded_at": at.UTC(), "superseded_reason": reason, "updated_at": time.Now().UTC(),
+		}).Error
 }

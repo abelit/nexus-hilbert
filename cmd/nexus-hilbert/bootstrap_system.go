@@ -40,6 +40,7 @@ func bootstrapSystem(cfg *config.Config, storage *storageModule, iam *iamModule,
 		))
 	}
 	if alerts != nil && alerts.caseUC != nil {
+		alerts.caseUC.SetEvidenceReader(aiops.aiopsRepo)
 		alertHandler.WithCases(managersvcalert.NewCaseService(alerts.caseUC)).
 			WithCaseIdempotency(manageralertdata.NewCaseRepo(storage.db))
 	}

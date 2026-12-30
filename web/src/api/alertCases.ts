@@ -178,6 +178,11 @@ export type AlertCaseReport = {
   case_id: number;
   analysis_version: number;
   run_no: number;
+  case_version?: number;
+  frozen_context?: unknown;
+  frozen_permissions?: unknown;
+  superseded_at?: string | null;
+  superseded_reason?: string;
   kind: string;
   status: string;
   status_reason?: string;
@@ -191,6 +196,34 @@ export type AlertCaseReport = {
   created_at: string;
   ready_at?: string;
 };
+
+export type AlertCaseEvidenceDetail = {
+  source: {
+    id: string;
+    tool_call_id: string;
+    session_id: string;
+    tool: string;
+    state: string;
+    reason?: string;
+    target?: string;
+    started_at: string;
+    ended_at?: string;
+    data_start?: string;
+    data_end?: string;
+    result_index?: number;
+  };
+  arguments: string;
+  result: string;
+  error?: string;
+  truncated: boolean;
+};
+
+export function getAlertCaseReportEvidence(caseId: number, reportId: number, sourceId: string) {
+  return request<AlertCaseEvidenceDetail>(
+    'GET',
+    `/alert-cases/${caseId}/reports/${reportId}/evidence/${encodeURIComponent(sourceId)}`
+  );
+}
 
 export function listAlertCaseReports(caseId: number) {
   return request<{ items: AlertCaseReport[]; total: number }>('GET', `/alert-cases/${caseId}/reports`);

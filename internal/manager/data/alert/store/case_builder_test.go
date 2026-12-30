@@ -124,6 +124,10 @@ func TestCaseBuilderRecurrenceDuringObservationReopensSameCase(t *testing.T) {
 	until := now.Add(4 * time.Minute)
 	c := &model.Case{Scope: "active:default", PartitionKey: "active:default|prod|", Anchor: "device:11", FaultFamily: "disk", Status: model.CaseStatusObserving, Priority: model.CasePriorityP3, PeakPriority: model.CasePriorityP3, DecisionJSON: "{}", MemberCount: 1, OwnerUserID: &owner, StartedAt: now.Add(-2 * time.Minute), FirstMemberAt: now.Add(-2 * time.Minute), RecoveredAt: &recovered, ObservationUntil: &until, LastChangedAt: now.Add(-time.Minute), RowVersion: 1}
 	require.NoError(t, cr.CreateCase(ctx, c))
+	require.NoError(t, cr.CreateCaseReport(ctx, &model.CaseReport{
+		Scope: c.Scope, CaseID: c.ID, AnalysisVersion: 1, RunNo: 0,
+		Kind: model.CaseReportKindDeterministic, Status: model.CaseReportStatusReady,
+	}))
 	ep := &model.Episode{Scope: "active:default", EpisodeKey: "rec", SignalKey: "recs", RuleName: "DeviceDiskHigh", Severity: "warning", State: model.EpisodeStateFiring, FiringSeen: true, StartSec: now.Unix(), ObservedCount: 1, InstanceID: &inc.ID}
 	require.NoError(t, NewIngestRepo(repo.db).CreateEpisode(ctx, ep))
 	builder := cases.NewBuilder(NewCaseRepo(repo.db), cases.BuilderOptions{BatchSize: 10})
@@ -138,6 +142,12 @@ func TestCaseBuilderRecurrenceDuringObservationReopensSameCase(t *testing.T) {
 	require.Equal(t, 2, got.MemberCount)
 	require.Nil(t, got.RecoveredAt)
 	require.Nil(t, got.ObservationUntil)
+	require.Equal(t, 2, got.AnalysisVersion)
+	reports, err := cr.ListCaseReports(ctx, c.ID)
+	require.NoError(t, err)
+	require.Len(t, reports, 1)
+	require.NotNil(t, reports[0].SupersededAt)
+	require.Equal(t, "recurrence", reports[0].SupersededReason)
 	var fresh model.Episode
 	require.NoError(t, repo.db.First(&fresh, ep.ID).Error)
 	require.NotNil(t, fresh.CaseID)

@@ -20,8 +20,10 @@ import (
 )
 
 type Caller struct {
-	UserID uint64
-	Role   string
+	UserID      uint64
+	Role        string
+	TenantID    string
+	IsSuperuser bool
 }
 
 type IncidentFilter struct {

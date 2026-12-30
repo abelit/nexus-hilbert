@@ -9,6 +9,7 @@ import (
 	"time"
 
 	chatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/alert/investigator"
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
@@ -31,7 +32,7 @@ type ManagementRepo interface {
 	CreateCasePriorityAssessment(ctx context.Context, a *model.CasePriorityAssessment) error
 	ListCasePriorityAssessments(ctx context.Context, caseID uint64, limit int) ([]model.CasePriorityAssessment, error)
 	LatestCasePriorityAssessment(ctx context.Context, caseID uint64) (*model.CasePriorityAssessment, error)
-	NextCaseReportRunNo(ctx context.Context, caseID uint64) (int, error)
+	NextCaseReportRunNo(ctx context.Context, caseID uint64, analysisVersion int) (int, error)
 	CreateCaseReport(ctx context.Context, rep *model.CaseReport) error
 	CreateCaseAIReportWithQuota(ctx context.Context, rep *model.CaseReport, dailyLimit int, now time.Time) (bool, error)
 	CountActiveCaseReports(ctx context.Context, kind string, now time.Time) (int64, error)
@@ -41,6 +42,8 @@ type ManagementRepo interface {
 	UpdateCaseReport(ctx context.Context, id uint64, fields map[string]any) error
 	CountCaseReportsSince(ctx context.Context, scope, kind string, since time.Time) (int64, error)
 	ListCaseReports(ctx context.Context, caseID uint64) ([]model.CaseReport, error)
+	GetCaseReportByID(ctx context.Context, caseID, reportID uint64) (*model.CaseReport, error)
+	SupersedeCaseReports(ctx context.Context, caseID uint64, at time.Time, reason string) error
 	CreateCase(ctx context.Context, c *model.Case) error
 	GetCasePostmortem(ctx context.Context, caseID uint64) (*model.CasePostmortem, error)
 	UpsertCasePostmortem(ctx context.Context, pm *model.CasePostmortem) error
@@ -69,6 +72,10 @@ type AIWorker interface {
 // AI requests.
 func (u *Usecase) SetAIDailyLimit(limit int) {
 	u.aiDailyLimit = limit
+}
+
+func (u *Usecase) SetEvidenceReader(reader investigator.EvidenceReader) {
+	u.evidenceReader = reader
 }
 
 func (u *Usecase) SetAIWorker(worker AIWorker, maxConcurrent int, timeout time.Duration) {
@@ -100,6 +107,7 @@ type Usecase struct {
 	aiTimeout       time.Duration
 	aiDailyLimit    int
 	aiMaxConcurrent int
+	evidenceReader  investigator.EvidenceReader
 }
 
 func NewUsecase(repo ManagementRepo) *Usecase {
@@ -176,6 +184,12 @@ func (u *Usecase) ListCaseReports(ctx context.Context, caseID uint64) ([]model.C
 // root cause: RootCause stays empty and evidence checks are explicitly marked
 // as baseline-only.
 func (u *Usecase) GenerateBaselineReport(ctx context.Context, caseID, actorID uint64) (*model.CaseReport, error) {
+	return u.GenerateBaselineReportWithActor(ctx, caseID, ReportActor{UserID: actorID, Role: "user", TenantID: "default"})
+}
+
+// GenerateBaselineReportWithActor writes the deterministic baseline while
+// freezing the case context and permissions used for this report.
+func (u *Usecase) GenerateBaselineReportWithActor(ctx context.Context, caseID uint64, actor ReportActor) (*model.CaseReport, error) {
 	if u == nil || u.repo == nil {
 		return nil, errs.ErrNotWiredYet
 	}
@@ -188,6 +202,9 @@ func (u *Usecase) GenerateBaselineReport(ctx context.Context, caseID, actorID ui
 		if err != nil {
 			return err
 		}
+		if !actorCanAccessScope(actor, c.Scope) {
+			return errs.ErrForbidden
+		}
 		members, err := u.repo.ListCaseMembers(txCtx, caseID)
 		if err != nil {
 			return err
@@ -196,7 +213,12 @@ func (u *Usecase) GenerateBaselineReport(ctx context.Context, caseID, actorID ui
 		if err != nil {
 			return err
 		}
-		runNo, err := u.repo.NextCaseReportRunNo(txCtx, caseID)
+		resources, err := u.repo.ListCaseResourceMatches(txCtx, caseID)
+		if err != nil {
+			return err
+		}
+		av := analysisVersionOf(c)
+		runNo, err := u.repo.NextCaseReportRunNo(txCtx, caseID, av)
 		if err != nil {
 			return err
 		}
@@ -219,20 +241,21 @@ func (u *Usecase) GenerateBaselineReport(ctx context.Context, caseID, actorID ui
 		}
 		evidenceJSON, _ := json.Marshal(evidence)
 		relatedJSON, _ := json.Marshal(related)
-		checkJSON, _ := json.Marshal(map[string]any{
-			"passed": false, "issues": []string{"deterministic_baseline_only", "no_ai_evidence_collection"},
-		})
+		check := baselineEvidenceCheck()
+		checkJSON, _ := json.Marshal(check)
 		findings := fmt.Sprintf("# 故障事件 #%d\n\n## 已观测事实\n- 优先级：%s（峰值 %s）\n- 锚点：%s\n- 故障族：%s\n- 成员轮次：%d\n- 事件数：%d\n- 时间线事件：%d\n\n## 候选原因\n- 当前仅有规则族与成员摘要，尚未执行 AI 根因分析。\n\n## 证据与缺口\n- 证据引用：%d 个成员轮次。\n- 缺口：未采集日志/指标/链路/变更证据，根因未确定。\n",
 			c.ID, c.Priority, c.PeakPriority, c.Anchor, c.FaultFamily, len(members), len(events), len(events), len(evidence))
 		var createdBy *uint64
-		if actorID > 0 {
-			uid := actorID
+		if actor.UserID > 0 {
+			uid := actor.UserID
 			createdBy = &uid
 		}
 		readyAt := now
 		rep := &model.CaseReport{
-			Scope: c.Scope, CaseID: c.ID, AnalysisVersion: 1, RunNo: runNo,
-			Kind: model.CaseReportKindDeterministic, Status: model.CaseReportStatusReady,
+			Scope: c.Scope, CaseID: c.ID, AnalysisVersion: av, RunNo: runNo, CaseVersion: c.RowVersion,
+			FrozenContextJSON:     buildFrozenContext(c, members, resources, now),
+			FrozenPermissionsJSON: buildFrozenPermissions(c, actor, now),
+			Kind:                  model.CaseReportKindDeterministic, Status: model.CaseReportStatusReady,
 			StatusReason: "", Summary: fmt.Sprintf("故障事件 #%d：%d 个成员，优先级 %s", c.ID, len(members), c.Priority),
 			RootCause: "", AffectedWindow: start.Format(time.RFC3339) + "/" + end.Format(time.RFC3339),
 			PinpointedTarget: "{}", RelatedAlertsJSON: string(relatedJSON), EvidenceJSON: string(evidenceJSON),
@@ -373,9 +396,16 @@ func (u *Usecase) MergeCases(ctx context.Context, targetID, sourceID uint64, rea
 		}
 		now := u.now().UTC()
 		if err := u.repo.UpdateCase(txCtx, target.ID, target.RowVersion, map[string]any{
-			"member_count": target.MemberCount + len(members), "max_active_severity": maxSeverity(target.MaxActiveSeverity, sev),
-			"peak_severity": sev, "priority": prio, "peak_priority": moreUrgent(target.PeakPriority, prio), "last_changed_at": now,
+			"member_count": target.MemberCount + len(members), "analysis_version": nextAnalysisVersion(target),
+			"max_active_severity": maxSeverity(target.MaxActiveSeverity, sev),
+			"peak_severity":       sev, "priority": prio, "peak_priority": moreUrgent(target.PeakPriority, prio), "last_changed_at": now,
 		}); err != nil {
+			return err
+		}
+		if err := u.repo.SupersedeCaseReports(txCtx, target.ID, now, "merge"); err != nil {
+			return err
+		}
+		if err := u.repo.SupersedeCaseReports(txCtx, source.ID, now, "merge"); err != nil {
 			return err
 		}
 		mergedInto := target.ID
@@ -496,7 +526,7 @@ func (u *Usecase) SplitCase(ctx context.Context, caseID uint64, episodeIDs []uin
 		}
 		decision, _ := json.Marshal(map[string]any{"strategy": "manual_split", "from_case_id": c.ID, "reason": reason})
 		newCase := &model.Case{
-			Scope: c.Scope, PartitionKey: c.PartitionKey, Anchor: c.Anchor, FaultFamily: c.FaultFamily,
+			Scope: c.Scope, PartitionKey: c.PartitionKey, Anchor: c.Anchor, FaultFamily: c.FaultFamily, AnalysisVersion: 1,
 			MaxActiveSeverity: maxSeverityOf(selected), PeakSeverity: maxSeverityOf(selected),
 			Priority: priorityForMembers(selected), PeakPriority: priorityForMembers(selected),
 			DecisionJSON: string(decision), Status: model.CaseStatusOpen, MemberCount: len(selected),
@@ -509,10 +539,14 @@ func (u *Usecase) SplitCase(ctx context.Context, caseID uint64, episodeIDs []uin
 			return err
 		}
 		if err := u.repo.UpdateCase(txCtx, c.ID, c.RowVersion, map[string]any{
-			"member_count": len(remaining), "max_active_severity": maxSeverityOf(remaining),
-			"peak_severity": maxSeverityOf(remaining), "priority": priorityForMembers(remaining),
+			"member_count": len(remaining), "analysis_version": nextAnalysisVersion(c),
+			"max_active_severity": maxSeverityOf(remaining),
+			"peak_severity":       maxSeverityOf(remaining), "priority": priorityForMembers(remaining),
 			"last_changed_at": now,
 		}); err != nil {
+			return err
+		}
+		if err := u.repo.SupersedeCaseReports(txCtx, c.ID, now, "split"); err != nil {
 			return err
 		}
 		if err := u.appendEvent(txCtx, c.Scope, c.ID, model.CaseEventMemberRemoved, userID, map[string]any{
@@ -761,18 +795,27 @@ func (u *Usecase) UpsertPostmortem(ctx context.Context, caseID uint64, actorID u
 // row is returned immediately in pending state; the worker runs in the
 // background and updates the same row. It never changes alert/case state.
 func (u *Usecase) GenerateAIReport(ctx context.Context, caseID, actorID uint64) (*model.CaseReport, error) {
+	return u.GenerateAIReportWithActor(ctx, caseID, ReportActor{UserID: actorID, Role: "user", TenantID: "default"})
+}
+
+// GenerateAIReportWithActor queues an AI report with a frozen case snapshot
+// and permission context for the requesting actor.
+func (u *Usecase) GenerateAIReportWithActor(ctx context.Context, caseID uint64, actor ReportActor) (*model.CaseReport, error) {
 	if u == nil || u.repo == nil {
 		return nil, errs.ErrNotWiredYet
 	}
 	if u.aiWorker == nil {
 		return nil, errs.ErrNotWiredYet
 	}
-	if caseID == 0 || actorID == 0 {
+	if caseID == 0 || actor.UserID == 0 {
 		return nil, fmt.Errorf("%w: case id and user id required", errs.ErrInvalid)
 	}
 	c, err := u.repo.GetCaseByID(ctx, caseID)
 	if err != nil {
 		return nil, err
+	}
+	if !actorCanAccessScope(actor, c.Scope) {
+		return nil, errs.ErrForbidden
 	}
 	members, err := u.repo.ListCaseMembers(ctx, caseID)
 	if err != nil {
@@ -782,35 +825,47 @@ func (u *Usecase) GenerateAIReport(ctx context.Context, caseID, actorID uint64) 
 	if err != nil {
 		return nil, err
 	}
+	resources, err := u.repo.ListCaseResourceMatches(ctx, caseID)
+	if err != nil {
+		return nil, err
+	}
+	av := analysisVersionOf(c)
 	existingReports, err := u.repo.ListCaseReports(ctx, caseID)
 	if err != nil {
 		return nil, err
 	}
 	for i := range existingReports {
 		r := &existingReports[i]
+		if r.SupersededAt != nil || r.AnalysisVersion != av {
+			continue
+		}
 		if r.Kind == model.CaseReportKindAI && (r.Status == model.CaseReportStatusPending || r.Status == model.CaseReportStatusRunning) {
 			return r, nil
 		}
 	}
-	runNo, err := u.repo.NextCaseReportRunNo(ctx, caseID)
+	runNo, err := u.repo.NextCaseReportRunNo(ctx, caseID, av)
 	if err != nil {
 		return nil, err
 	}
-	uid := actorID
+	nowCreate := u.now().UTC()
+	uid := actor.UserID
 	rep := &model.CaseReport{
-		Scope: c.Scope, CaseID: c.ID, AnalysisVersion: 1, RunNo: runNo,
-		Kind: model.CaseReportKindAI, Status: model.CaseReportStatusPending,
+		Scope: c.Scope, CaseID: c.ID, AnalysisVersion: av, RunNo: runNo, CaseVersion: c.RowVersion,
+		FrozenContextJSON:     buildFrozenContext(c, members, resources, nowCreate),
+		FrozenPermissionsJSON: buildFrozenPermissions(c, actor, nowCreate),
+		Kind:                  model.CaseReportKindAI, Status: model.CaseReportStatusPending,
 		Summary: "AI 案例调查排队中", RootCause: "", PinpointedTarget: "{}",
 		RelatedAlertsJSON: "[]", EvidenceJSON: "[]", EvidenceCheckJSON: "{}",
 		SuggestedJSON: "[]", ConfidenceFactors: "{}", CreatedBy: &uid,
 	}
-	quotaExceeded, err := u.repo.CreateCaseAIReportWithQuota(ctx, rep, u.aiDailyLimit, u.now().UTC())
+	quotaExceeded, err := u.repo.CreateCaseAIReportWithQuota(ctx, rep, u.aiDailyLimit, nowCreate)
 	if err != nil {
 		if errors.Is(err, errs.ErrConflict) {
 			// Another replica won the same run_no race; return its active report.
 			if rows, listErr := u.repo.ListCaseReports(ctx, caseID); listErr == nil {
 				for i := range rows {
-					if rows[i].Kind == model.CaseReportKindAI && (rows[i].Status == model.CaseReportStatusPending || rows[i].Status == model.CaseReportStatusRunning) {
+					if rows[i].AnalysisVersion == av && rows[i].SupersededAt == nil &&
+						rows[i].Kind == model.CaseReportKindAI && (rows[i].Status == model.CaseReportStatusPending || rows[i].Status == model.CaseReportStatusRunning) {
 						return &rows[i], nil
 					}
 				}
@@ -922,85 +977,149 @@ func (u *Usecase) runAIReport(reportID uint64, prompt string, memberIDs []uint64
 		summary = summary[:1024]
 	}
 	sessionID := worker.SessionID
+	evidenceMode := u.evidenceReader != nil
+	var sources []model.EvidenceSource
+	var collectIssues []string
+	toolCalls := 0
+	if evidenceMode && sessionID != "" {
+		sources, collectIssues, _, toolCalls = investigator.CollectEvidence(context.Background(), u.evidenceReader, sessionID)
+	}
 	fields := map[string]any{
 		"status": model.CaseReportStatusReady, "status_reason": "", "summary": summary,
 		"root_cause": "", "findings_md": worker.Result, "ready_at": u.now().UTC(),
-		"evidence_check_json": `{"passed":false,"issues":["ai_output_requires_manual_verification"]}`,
+		"evidence_check_json": `{}`,
 		"worker_id":           worker.ID, "audit_session_id": sessionID,
 		"lease_owner": "", "lease_until": nil,
 	}
-	applyStructuredAIResult(fields, worker.Result, memberIDs)
+	if toolCalls > 0 {
+		fields["tool_call_count"] = toolCalls
+	}
+	applyStructuredAIResult(fields, worker.Result, memberIDs, sources, collectIssues, evidenceMode)
 	u.updateReportWithRetry(updateCtx, reportID, fields)
 	prom.IncAlertCaseReport(model.CaseReportKindAI, model.CaseReportStatusReady)
 }
 
 type aiCaseExtract struct {
-	RootCause        string           `json:"root_cause"`
-	RootCauseSources []string         `json:"root_cause_source_ids"`
-	AffectedWindow   string           `json:"affected_window"`
-	Evidence         []map[string]any `json:"evidence"`
-	SuggestedActions []map[string]any `json:"suggested_actions"`
-	Confidence       *float64         `json:"confidence"`
+	RootCause        string                        `json:"root_cause"`
+	RootCauseSources []string                      `json:"root_cause_source_ids"`
+	AffectedWindow   string                        `json:"affected_window"`
+	Evidence         []model.InvestigationEvidence `json:"evidence"`
+	SuggestedActions []map[string]any              `json:"suggested_actions"`
+	Confidence       *float64                      `json:"confidence"`
 }
 
-func applyStructuredAIResult(fields map[string]any, result string, memberIDs []uint64) {
-	check := map[string]any{
-		"passed": false, "issues": []string{"ai_output_requires_manual_verification"},
+func applyStructuredAIResult(fields map[string]any, result string, memberIDs []uint64, sources []model.EvidenceSource, collectIssues []string, evidenceMode bool) {
+	check := model.EvidenceCheck{
+		Version: 1, Status: "incomplete",
+		RootCause: model.EvidenceReference{SourceIDs: []string{}, Status: "unverified"},
+		Sources:   append([]model.EvidenceSource{}, sources...),
+		Issues:    []string{"ai_output_requires_manual_verification"},
 	}
-	allowed := map[string]struct{}{}
-	for _, id := range memberIDs {
-		allowed[fmt.Sprintf("episode:%d", id)] = struct{}{}
-		allowed[fmt.Sprintf("member:%d", id)] = struct{}{}
-	}
-	block := extractAIJSONBlock(result)
-	if block == "" {
-		check["issues"] = []string{"ai_output_requires_manual_verification", "structured_extraction_unavailable"}
+	check.Issues = append(check.Issues, collectIssues...)
+	finalize := func() {
 		if b, err := json.Marshal(check); err == nil {
 			fields["evidence_check_json"] = string(b)
 		}
+	}
+	block := extractAIJSONBlock(result)
+	if block == "" {
+		check.Issues = append(check.Issues, "structured_extraction_unavailable")
+		finalize()
 		return
 	}
 	var ex aiCaseExtract
 	if err := json.Unmarshal([]byte(block), &ex); err != nil {
-		check["issues"] = []string{"ai_output_requires_manual_verification", "structured_extraction_invalid"}
-		if b, err := json.Marshal(check); err == nil {
-			fields["evidence_check_json"] = string(b)
-		}
+		check.Issues = append(check.Issues, "structured_extraction_invalid")
+		finalize()
 		return
 	}
-	issues := []string{"ai_output_requires_manual_verification"}
 	rootCause := strings.TrimSpace(ex.RootCause)
-	if rootCause != "" {
-		valid := len(ex.RootCauseSources) > 0
+	if evidenceMode {
+		rootRef := investigator.CheckEvidenceReference(ex.RootCauseSources, sources)
+		check.RootCause = rootRef
+		if rootCause != "" && (rootRef.Status != "traceable" || len(ex.RootCauseSources) == 0) {
+			check.Issues = appendIssueUnique(check.Issues, "root_cause_sources_unverified")
+			check.Issues = append(check.Issues, rootRef.Issues...)
+			rootCause = ""
+		}
+	} else {
+		allowed := map[string]struct{}{}
+		for _, id := range memberIDs {
+			allowed[fmt.Sprintf("episode:%d", id)] = struct{}{}
+			allowed[fmt.Sprintf("member:%d", id)] = struct{}{}
+		}
+		refs := make([]string, 0, len(ex.RootCauseSources))
+		valid := true
 		for _, ref := range ex.RootCauseSources {
-			if _, ok := allowed[strings.TrimSpace(ref)]; !ok {
+			ref = strings.TrimSpace(ref)
+			refs = append(refs, ref)
+			if _, ok := allowed[ref]; !ok {
 				valid = false
 			}
 		}
-		if !valid {
-			issues = append(issues, "root_cause_sources_unverified")
+		if rootCause != "" && (len(refs) == 0 || !valid) {
+			valid = false
+		}
+		if len(refs) > 0 {
+			check.RootCause.SourceIDs = refs
+		}
+		if valid && rootCause != "" {
+			check.RootCause.Status = "traceable"
+		} else if rootCause != "" {
+			check.RootCause.Issues = []string{"unknown_source"}
+			check.Issues = appendIssueUnique(check.Issues, "root_cause_sources_unverified")
 			rootCause = ""
 		}
 	}
-	validEvidence := make([]map[string]any, 0, len(ex.Evidence))
+	validEvidence := make([]model.InvestigationEvidence, 0, len(ex.Evidence))
 	for _, item := range ex.Evidence {
-		refs, _ := item["source_ids"].([]any)
-		ok := len(refs) > 0
-		for _, raw := range refs {
-			if _, found := allowed[fmt.Sprintf("%v", raw)]; !found {
-				ok = false
+		var ref model.EvidenceReference
+		if evidenceMode {
+			ref = investigator.CheckEvidenceReference(item.SourceIDs, sources)
+		} else {
+			allowed := map[string]struct{}{}
+			for _, id := range memberIDs {
+				allowed[fmt.Sprintf("episode:%d", id)] = struct{}{}
+				allowed[fmt.Sprintf("member:%d", id)] = struct{}{}
+			}
+			ok := len(item.SourceIDs) > 0
+			for _, id := range item.SourceIDs {
+				if _, found := allowed[strings.TrimSpace(id)]; !found {
+					ok = false
+				}
+			}
+			ref = model.EvidenceReference{SourceIDs: append([]string(nil), item.SourceIDs...), Status: "unverified"}
+			if ok {
+				ref.Status = "traceable"
 			}
 		}
-		if !ok {
-			issues = append(issues, "evidence_source_unverified")
+		if ref.Status != "traceable" {
+			check.Issues = appendIssueUnique(check.Issues, "evidence_source_unverified")
 			continue
+		}
+		item.EvidenceReference = ref
+		item.Step = len(validEvidence) + 1
+		if evidenceMode {
+			tools := ""
+			for _, source := range sources {
+				for _, id := range item.SourceIDs {
+					if source.ID == strings.TrimSpace(id) && source.Tool != "" && !strings.Contains(tools, source.Tool) {
+						if tools != "" {
+							tools += ", "
+						}
+						tools += source.Tool
+					}
+				}
+			}
+			item.Tool = tools
+		} else {
+			item.Tool = ""
 		}
 		validEvidence = append(validEvidence, item)
 	}
-	check["passed"] = false
-	check["references_valid"] = rootCause != ""
-	check["issues"] = issues
-	check["root_cause_source_ids"] = ex.RootCauseSources
+	if rootCause != "" && check.RootCause.Status == "traceable" {
+		check.Status = "partial"
+	}
 	if b, err := json.Marshal(check); err == nil {
 		fields["evidence_check_json"] = string(b)
 	}
@@ -1029,6 +1148,15 @@ func applyStructuredAIResult(fields map[string]any, result string, memberIDs []u
 		}
 		fields["confidence"] = c
 	}
+}
+
+func appendIssueUnique(issues []string, issue string) []string {
+	for _, existing := range issues {
+		if existing == issue {
+			return issues
+		}
+	}
+	return append(issues, issue)
 }
 
 func extractAIJSONBlock(result string) string {

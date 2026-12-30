@@ -50,6 +50,18 @@ func Migrate(db *gorm.DB) error {
 		Update("priority_manual_evidence_json", "").Error; err != nil {
 		return err
 	}
+	if err := db.Model(&model.Case{}).Where("analysis_version IS NULL OR analysis_version < 1").
+		Update("analysis_version", 1).Error; err != nil {
+		return err
+	}
+	if err := db.Model(&model.CaseReport{}).Where("frozen_context_json IS NULL").
+		Update("frozen_context_json", "").Error; err != nil {
+		return err
+	}
+	if err := db.Model(&model.CaseReport{}).Where("frozen_permissions_json IS NULL").
+		Update("frozen_permissions_json", "").Error; err != nil {
+		return err
+	}
 
 	// PR-E backfill: rows created before Rule.Kind existed default to
 	// metric_raw (post-Phase-3-final collapse, the friendly metric_threshold

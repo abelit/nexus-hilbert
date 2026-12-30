@@ -10,17 +10,19 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/require"
 
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 	svc "github.com/abelit/nexus-hilbert/internal/manager/service/alert"
 	"github.com/abelit/nexus-hilbert/internal/pkg/tenantctx"
 )
 
 type fakeCaseService struct {
 	CaseService
-	listCalls   int
-	claimCalls  int
-	mergeCalls  int
-	prioCalls   int
-	lastEvidence svc.CasePriorityEvidence
+	listCalls     int
+	claimCalls    int
+	mergeCalls    int
+	prioCalls     int
+	lastEvidence  svc.CasePriorityEvidence
+	evidenceReads int
 }
 
 func (f *fakeCaseService) ListCases(context.Context, svc.Caller, svc.CaseFilter) (*svc.CaseListResult, error) {
@@ -38,6 +40,14 @@ func (f *fakeCaseService) MergeCases(context.Context, svc.Caller, uint64, uint64
 func (f *fakeCaseService) PreviewMerge(context.Context, svc.Caller, uint64, uint64) (*svc.CaseMergePreview, error) {
 	return &svc.CaseMergePreview{TargetID: 1, SourceID: 2}, nil
 }
+func (f *fakeCaseService) ReadCaseReportEvidence(_ context.Context, _ svc.Caller, caseID, reportID uint64, sourceID string) (*alertmodel.EvidenceDetail, error) {
+	f.evidenceReads++
+	return &alertmodel.EvidenceDetail{
+		Source: alertmodel.EvidenceSource{ID: sourceID, Tool: "query_promql", State: "available"},
+		Result: `{"records":[]}`,
+	}, nil
+}
+
 func (f *fakeCaseService) EvaluatePriority(_ context.Context, _ svc.Caller, id uint64, in svc.CasePriorityEvidence) (*svc.CasePriorityEvaluation, error) {
 	f.prioCalls++
 	f.lastEvidence = in
@@ -100,4 +110,24 @@ func TestCaseHTTPEvaluatePriorityPassesEvidence(t *testing.T) {
 	require.EqualValues(t, 3, fake.lastEvidence.ExpectedVersion)
 	require.Equal(t, []string{"probe:e1"}, fake.lastEvidence.EvidenceRefs)
 	require.NotNil(t, fake.lastEvidence.EvidenceAt)
+}
+
+func TestCaseHTTPReportEvidenceEndpointNoStore(t *testing.T) {
+	fake := &fakeCaseService{}
+	h := NewHandler(nil, nil, nil).WithCases(fake)
+	r := chi.NewRouter()
+	h.Register(r)
+
+	req := caseRequest(http.MethodGet, "/v1/alert-cases/1/reports/2/evidence/E1", "", "user")
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	require.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
+	require.Contains(t, rec.Body.String(), `"id":"E1"`)
+	require.Equal(t, 1, fake.evidenceReads)
+
+	unauth := httptest.NewRecorder()
+	r.ServeHTTP(unauth, caseRequest(http.MethodGet, "/v1/alert-cases/1/reports/2/evidence/E1", "", ""))
+	require.Equal(t, 401, unauth.Code)
+	require.Equal(t, 1, fake.evidenceReads)
 }

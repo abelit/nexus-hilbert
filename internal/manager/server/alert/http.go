@@ -180,6 +180,7 @@ func (h *Handler) Register(r chi.Router) {
 	r.Get("/v1/alert-cases/{id}/postmortem", h.getCasePostmortem)
 	r.Post("/v1/alert-cases/{id}/postmortem", h.withCaseIdempotency(h.upsertCasePostmortem))
 	r.Get("/v1/alert-cases/{id}/reports", h.listCaseReports)
+	r.Get("/v1/alert-cases/{id}/reports/{reportID}/evidence/{sourceID}", h.getCaseReportEvidence)
 	r.Post("/v1/alert-cases/{id}/reports", h.withCaseIdempotency(h.generateCaseReport))
 	r.Post("/v1/alert-cases/{id}/ai-reports", h.withCaseIdempotency(h.generateCaseAIReport))
 	r.Get("/v1/alerts/incidents/{id}/investigation", h.getIncidentInvestigation)
@@ -979,7 +980,7 @@ func callerFromRequest(r *http.Request) (svc.Caller, bool) {
 	if !ok {
 		return svc.Caller{}, false
 	}
-	return svc.Caller{UserID: tenant.UserID, Role: tenant.Role}, true
+	return svc.Caller{UserID: tenant.UserID, Role: tenant.Role, TenantID: tenant.TenantID, IsSuperuser: tenant.IsSuperuser}, true
 }
 
 func requireAdmin(w http.ResponseWriter, r *http.Request) (svc.Caller, bool) {

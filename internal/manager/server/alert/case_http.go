@@ -6,9 +6,13 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
+	"github.com/go-chi/chi/v5"
+
 	bizaudit "github.com/abelit/nexus-hilbert/internal/manager/biz/audit"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
 	auditmw "github.com/abelit/nexus-hilbert/internal/manager/server/middleware"
 	svc "github.com/abelit/nexus-hilbert/internal/manager/service/alert"
@@ -23,6 +27,7 @@ type CaseService interface {
 	EvaluatePriority(ctx context.Context, caller svc.Caller, id uint64, in svc.CasePriorityEvidence) (*svc.CasePriorityEvaluation, error)
 	CloseCase(ctx context.Context, caller svc.Caller, id uint64, reason string, expectedVersion uint64) (*svc.CaseSummary, error)
 	ListCaseReports(ctx context.Context, caller svc.Caller, caseID uint64) ([]*svc.CaseReport, error)
+	ReadCaseReportEvidence(ctx context.Context, caller svc.Caller, caseID, reportID uint64, sourceID string) (*alertmodel.EvidenceDetail, error)
 	GenerateCaseReport(ctx context.Context, caller svc.Caller, caseID uint64) (*svc.CaseReport, error)
 	GenerateCaseAIReport(ctx context.Context, caller svc.Caller, caseID uint64) (*svc.CaseReport, error)
 	PreviewMerge(ctx context.Context, caller svc.Caller, targetID, sourceID uint64) (*svc.CaseMergePreview, error)
@@ -541,4 +546,38 @@ func (h *Handler) evaluateCasePriority(w http.ResponseWriter, r *http.Request) {
 		ResourceName: item.AppliedPriority, Status: auditmodel.StatusSuccess,
 	})
 	writeJSON(w, http.StatusOK, item)
+}
+
+func (h *Handler) getCaseReportEvidence(w http.ResponseWriter, r *http.Request) {
+	caller, ok := callerFromRequest(r)
+	if !ok {
+		writeErr(w, errs.ErrUnauthorized)
+		return
+	}
+	if h.cases == nil {
+		writeErr(w, errs.ErrNotWiredYet)
+		return
+	}
+	id, err := parseID(r)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	reportID, err := strconv.ParseUint(strings.TrimSpace(chi.URLParam(r, "reportID")), 10, 64)
+	if err != nil || reportID == 0 {
+		writeErr(w, errs.ErrInvalid)
+		return
+	}
+	sourceID := strings.TrimSpace(chi.URLParam(r, "sourceID"))
+	if sourceID == "" {
+		writeErr(w, errs.ErrInvalid)
+		return
+	}
+	detail, err := h.cases.ReadCaseReportEvidence(r.Context(), caller, id, reportID, sourceID)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, detail)
 }
