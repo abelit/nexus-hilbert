@@ -6,6 +6,7 @@ import (
 	externalmcpdata "github.com/abelit/nexus-hilbert/internal/manager/data/externalmcp"
 	resultdata "github.com/abelit/nexus-hilbert/internal/manager/data/toolresult/store"
 	"log/slog"
+	"time"
 
 	iamdatatoken "github.com/abelit/nexus-hilbert/internal/iam/data/integrationtoken"
 	iamdatamembership "github.com/abelit/nexus-hilbert/internal/iam/data/membership/store"
@@ -61,7 +62,7 @@ func bootstrapStorage(rootCtx context.Context, cfg *config.Config, log *slog.Log
 	// This flag is sampled before AutoMigrate. It distinguishes an existing
 	// installation being upgraded from a fresh database created by this boot.
 	upgradingExistingInstall := db.Migrator().HasTable("devices")
-	if err := dbx.RunMigrations(db, log,
+	if err := dbx.RunMigrationsLocked(rootCtx, db, 60*time.Second, log,
 		iamdatauser.Migrate,
 		iamdatatoken.Migrate,
 		iamdataorg.Migrate,

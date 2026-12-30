@@ -1,7 +1,8 @@
 import { request } from './client';
+import type { AlertSeverityValue } from '@/lib/alertSeverity';
 
 export type IncidentStatus = 'open' | 'acknowledged' | 'silenced' | 'resolved';
-export type IncidentSeverity = 'info' | 'warning' | 'critical' | string;
+export type IncidentSeverity = AlertSeverityValue;
 
 export type Incident = {
   id: number;

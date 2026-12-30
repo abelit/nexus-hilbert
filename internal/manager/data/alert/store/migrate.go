@@ -23,6 +23,11 @@ func Migrate(db *gorm.DB) error {
 		&model.Channel{},
 		&model.Delivery{},
 		&model.InvestigationReport{},
+		&model.SignalHead{},
+		&model.Episode{},
+		&model.ControlSignal{},
+		&model.ProcessingState{},
+		&model.Task{},
 	); err != nil {
 		return err
 	}

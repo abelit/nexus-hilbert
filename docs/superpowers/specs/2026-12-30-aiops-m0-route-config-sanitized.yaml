@@ -1,0 +1,334 @@
+# AIOps Alert Center — M0 sanitized live Alertmanager configuration
+#
+# observed_at_utc: 2026-12-29T16:27:16Z
+# alertmanager_version: 0.35.1
+# replica/cluster status: replicas=1 (ready=1, StatefulSet observed 2026-12-29T16:34:00Z);
+#   cluster.status=disabled, peers=0 (single replica, no HA).
+# counts: root_child_routes=7; receivers=7 (3 referenced, 4 unreferenced);
+#   inhibit_rules=12; silences=0; templates=1; active_alerts=48; alert_groups=26;
+#   max_group_size=6.
+# sanitization: all credentials, authorization blocks, auth/http_config blocks and email
+#   addresses are stripped. Alertmanager 0.35.1 /api/v2/status returns webhook `url` and
+#   authorization credentials as the literal string "<secret>", so receiver endpoint
+#   host+path could not be observed from this read-only snapshot; no Kubernetes Secret
+#   was read. No query strings or tokens are present. Email recipients/smarthost are
+#   placeholders only.
+# source: generated from live-am-config-sanitized.json (internal read-only snapshot; not published; observed via
+#   kubectl service proxy /api/v2/status). Route tree and inhibit_rules were cross-checked
+#   as identical against am_sanitized.json (internal read-only snapshot; not published); that older snapshot's
+#   email fields were NOT copied. Raw secret-bearing files were not used.
+# evidence: [现场观测] Alertmanager status 2026-12-29T16:27:16Z and StatefulSet metadata
+#   16:34:00Z; [合成] dead-branch and inhibit-reachability notes; see inventory-summary.md.
+
+schema: aiops-m0-route-config-sanitized/v1
+
+metadata:
+  observed_at_utc: "2026-12-29T16:27:16Z"
+  source: >-
+    kubectl --context kubernetes-admin@kubernetes get --raw
+    "/api/v1/namespaces/cgzair-aiops/services/kps-kube-prometheus-stack-alertmanager:9093/proxy/api/v2/status"
+  source_snapshot: live-am-config-sanitized.json (internal; not published)
+  cross_check_snapshot: am_sanitized.json (internal; not published)
+  alertmanager_version: "0.35.1"
+  uptime_start_utc: "2026-12-21T07:30:52.935Z"
+  cluster:
+    status: "disabled"
+    peers_count: 0
+  replicas:
+    desired: 1
+    ready: 1
+    evidence_utc: "2026-12-29T16:34:00Z"
+    evidence: "kubectl get StatefulSet alertmanager-kps-kube-prometheus-stack-alertmanager"
+  counts:
+    root_child_routes: 7
+    receivers_total: 7
+    receivers_referenced: 3
+    receivers_unreferenced: 4
+    inhibit_rules: 12
+    silences: 0
+    templates: 1
+    active_alerts_at_snapshot: 48
+    alert_groups_at_snapshot: 26
+    max_group_size: 6
+  allflags_recheck_utc: "2026-12-29T16:35:05Z"
+  sanitization:
+    credentials_stripped: true
+    auth_http_config_blocks_stripped: true
+    email_addresses_redacted: true
+    raw_secret_bearing_files_used: false
+    endpoint_note: >-
+      Webhook url and authorization credentials are returned as literal "<secret>"
+      by Alertmanager 0.35.1 /api/v2/status. Endpoint host+path is therefore not
+      available from this read-only snapshot. Only host+path would be retained if it
+      were observable; query strings/tokens are never included.
+
+global:
+  resolve_timeout: "1m"
+  smtp_configured_redacted: true
+  smtp_require_tls: true
+  templates_count: 1
+  templates_names:
+    - "*.tmpl"
+
+# Route tree is flat (no nested routes). Every route has continue=false, so Alertmanager
+# selects the first matching route in order and never fans out to multiple receivers for
+# one alert. `route_index` is 1-based to match route-hit-set.csv; config array index is
+# route_index - 1. Matchers are ANDed; missing labels compare as empty strings; =~ is
+# fully anchored. None of the routes matches on severity.
+route:
+  receiver: nxmorse_send_to_blackhole
+  group_by:
+    - alertname
+  group_wait: "10s"
+  group_interval: "1m"
+  repeat_interval: "12h"
+  continue: false
+  # Root fallback is logically unreachable: route #7 has no matchers and always matches.
+  routes:
+    # route #1 (config routes[0]) — ci_mon_alert_enabled=0 with level 0-5 -> blackhole
+    - route_index: 1
+      receiver: nxmorse_send_to_blackhole
+      matchers:
+        - 'ci_mon_alert_enabled="0"'
+        - 'level=~"0|1|2|3|4|5"'
+      continue: false
+
+    # route #2 (config routes[1]) — ci_mon_enabled=0 with level 0-5 -> blackhole
+    - route_index: 2
+      receiver: nxmorse_send_to_blackhole
+      matchers:
+        - 'ci_mon_enabled="0"'
+        - 'level=~"0|1|2|3|4|5"'
+      continue: false
+
+    # route #3 (config routes[2]) — any level 4 or 5 -> database (before prod/dev branches)
+    - route_index: 3
+      receiver: nxmorse_send_to_database
+      matchers:
+        - 'level=~"4|5"'
+      continue: false
+
+    # route #4 (config routes[3]) — prod + both monitoring flags=1 + level 0-3 -> yidaflow
+    - route_index: 4
+      receiver: nxmorse_send_to_yidaflow
+      matchers:
+        - 'ci_mon_alert_enabled="1"'
+        - 'ci_mon_enabled="1"'
+        - 'environment="prod"'
+        - 'level=~"0|1|2|3"'
+      continue: false
+      repeat_interval: "6h"
+
+    # route #5 (config routes[4]) — DEAD/SHADOWED branch: every level=4 alert is already
+    # caught by route #3, and flag=0 alerts are caught by routes #1/#2. It is unreachable
+    # for every possible label combination; its repeat_interval=1d override has no effect.
+    - route_index: 5
+      receiver: nxmorse_send_to_database
+      matchers:
+        - 'environment=~"dev|test|pre|uat"'
+        - 'level="4"'
+      continue: false
+      repeat_interval: "1d"
+
+    # route #6 (config routes[5]) — remaining alerts carrying level 0-5 -> blackhole
+    - route_index: 6
+      receiver: nxmorse_send_to_blackhole
+      matchers:
+        - 'level=~"0|1|2|3|4|5"'
+      continue: false
+
+    # route #7 (config routes[6]) — catch-all (no matchers); absorbs absent/unknown level
+    # regardless of ci_mon_* or environment; root fallback receiver is never used.
+    - route_index: 7
+      receiver: nxmorse_send_to_blackhole
+      continue: false
+
+# Receiver blocks retain only non-secret structural facts. `auth_present` is a boolean;
+# credentials and auth/http_config blocks are intentionally omitted. `template`-like
+# email content and SMTP identities are redacted. `referenced_by_routes` uses 1-based
+# route_index values plus a separate root flag.
+receivers:
+  - name: nxmorse_send_to_blackhole
+    type: webhook_configs
+    send_resolved: true
+    endpoint:
+      host_path: null
+      host_path_visibility: masked_by_alertmanager_api
+    auth_present: true
+    http_config_present: true
+    tls_configured: true
+    insecure_skip_verify: false
+    max_alerts: 0
+    timeout: "0s"
+    referenced: true
+    referenced_by_routes: [1, 2, 6, 7]
+    referenced_by_root: true
+    reachable: true
+
+  - name: nxmorse_send_to_database
+    type: webhook_configs
+    send_resolved: true
+    endpoint:
+      host_path: null
+      host_path_visibility: masked_by_alertmanager_api
+    auth_present: true
+    http_config_present: true
+    tls_configured: true
+    insecure_skip_verify: false
+    max_alerts: 0
+    timeout: "0s"
+    referenced: true
+    referenced_by_routes: [3, 5]
+    referenced_by_root: false
+    reachable: true
+    # route #5 is dead; this receiver remains reachable through route #3.
+
+  - name: nxmorse_send_to_yidaflow
+    type: webhook_configs
+    send_resolved: true
+    endpoint:
+      host_path: null
+      host_path_visibility: masked_by_alertmanager_api
+    auth_present: true
+    http_config_present: true
+    tls_configured: true
+    insecure_skip_verify: false
+    max_alerts: 0
+    timeout: "0s"
+    referenced: true
+    referenced_by_routes: [4]
+    referenced_by_root: false
+    reachable: true
+
+  - name: dingtalk_webhook
+    type: webhook_configs
+    send_resolved: true
+    endpoint:
+      host_path: null
+      host_path_visibility: masked_by_alertmanager_api
+    auth_present: false
+    http_config_present: true
+    tls_configured: false
+    max_alerts: 0
+    timeout: "0s"
+    referenced: false
+    referenced_by_routes: []
+    referenced_by_root: false
+    reachable: false
+
+  - name: dingtalk_webhook_mention_all
+    type: webhook_configs
+    send_resolved: true
+    endpoint:
+      host_path: null
+      host_path_visibility: masked_by_alertmanager_api
+    auth_present: false
+    http_config_present: true
+    tls_configured: false
+    max_alerts: 0
+    timeout: "0s"
+    referenced: false
+    referenced_by_routes: []
+    referenced_by_root: false
+    reachable: false
+
+  - name: dingtalk_webhook_mention_users
+    type: webhook_configs
+    send_resolved: true
+    endpoint:
+      host_path: null
+      host_path_visibility: masked_by_alertmanager_api
+    auth_present: false
+    http_config_present: true
+    tls_configured: false
+    max_alerts: 0
+    timeout: "0s"
+    referenced: false
+    referenced_by_routes: []
+    referenced_by_root: false
+    reachable: false
+
+  - name: email
+    type: email_configs
+    send_resolved: true
+    endpoint:
+      to: "<email-redacted>"
+      from: "<email-redacted>"
+      smarthost: "<smtp-host-redacted>"
+    auth_present: true
+    require_tls: true
+    insecure_skip_verify: false
+    referenced: false
+    referenced_by_routes: []
+    referenced_by_root: false
+    reachable: false
+
+# 12 inhibit rules: source level="a" inhibits target level="b" with equal=[instance, alertname].
+# Distribution: level=0 -> 1/2/3/4/5 (5 rules); level=1 -> 2/3/4/5 (4 rules);
+# level=2 -> 3/4/5 (3 rules).
+# [合成] No live alertname defines more than one level (0 names with multiple levels), and
+# no active alert pairs share (instance, alertname) with different levels; therefore these
+# rules have no reachable source/target pair in the current rule set. Because `equal`
+# includes alertname, they also cannot suppress alerts with a different alertname on the
+# same instance. Review intent before relying on them; see inventory-summary.md.
+inhibit_rules:
+  - source_matchers:
+      - 'level="0"'
+    target_matchers:
+      - 'level="1"'
+    equal: [instance, alertname]
+  - source_matchers:
+      - 'level="0"'
+    target_matchers:
+      - 'level="2"'
+    equal: [instance, alertname]
+  - source_matchers:
+      - 'level="0"'
+    target_matchers:
+      - 'level="3"'
+    equal: [instance, alertname]
+  - source_matchers:
+      - 'level="0"'
+    target_matchers:
+      - 'level="4"'
+    equal: [instance, alertname]
+  - source_matchers:
+      - 'level="0"'
+    target_matchers:
+      - 'level="5"'
+    equal: [instance, alertname]
+  - source_matchers:
+      - 'level="1"'
+    target_matchers:
+      - 'level="2"'
+    equal: [instance, alertname]
+  - source_matchers:
+      - 'level="1"'
+    target_matchers:
+      - 'level="3"'
+    equal: [instance, alertname]
+  - source_matchers:
+      - 'level="1"'
+    target_matchers:
+      - 'level="4"'
+    equal: [instance, alertname]
+  - source_matchers:
+      - 'level="1"'
+    target_matchers:
+      - 'level="5"'
+    equal: [instance, alertname]
+  - source_matchers:
+      - 'level="2"'
+    target_matchers:
+      - 'level="3"'
+    equal: [instance, alertname]
+  - source_matchers:
+      - 'level="2"'
+    target_matchers:
+      - 'level="4"'
+    equal: [instance, alertname]
+  - source_matchers:
+      - 'level="2"'
+    target_matchers:
+      - 'level="5"'
+    equal: [instance, alertname]

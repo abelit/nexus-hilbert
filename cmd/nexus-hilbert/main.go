@@ -110,7 +110,7 @@ func run() (runErr error) {
 	// the same caller-authenticated client. Nil leaves the endpoint 503.
 	runtime.aiopsHandler.SetCMDBFormAssist(cmdbClient)
 	automation := bootstrapAutomation(rootCtx, cfg, log, reg, notifyRouter, &cleanup, storage, settings, models, alerts, telemetry, aiops, runtime)
-	system := bootstrapSystem(cfg, storage, iam, settings, models, telemetry, aiops, knowledge, automation)
+	system := bootstrapSystem(cfg, storage, iam, settings, models, telemetry, aiops, knowledge, automation, alerts)
 	extensions := bootstrapExtensions(rootCtx, cfg, log, reg, notifyRouter, storage, settings, devices, alerts, tunnel, aiops, runtime, automation, iam)
 	imbridge := bootstrapIMBridge(rootCtx, cfg, log, storage, models, devices, alerts, telemetry, aiops, runtime, extensions, reg)
 	external, err := bootstrapExternalMCP(cfg, log, reg, iam.signer, storage, settings, devices, tunnel, aiops, extensions)

@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/cn';
 import { useI18n } from '@/i18n/locale';
+import { severityDotClass, severityLabel } from '@/lib/alertSeverity';
 import type {
   ChangeFact,
   HeroStat,
@@ -176,11 +177,18 @@ function EntityText({ text }: { text: string }) {
   return <>{parts}</>;
 }
 
-const SEV_DOT: Record<string, string> = { critical: 'bg-red-500', warning: 'bg-amber-500', info: 'bg-sky-500' };
 function IncidentRow({ ki }: { ki: KeyIncident }) {
+  const { tr } = useI18n();
+  const label = severityLabel(ki.severity, tr);
   return (
     <Link to={`/alerts/incidents/${ki.id}`} className="flex items-center gap-2 rounded-md border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-sm hover:border-zinc-700">
-      <span className={cn('h-2 w-2 shrink-0 rounded-full', SEV_DOT[ki.severity] ?? 'bg-zinc-600')} />
+      <span
+        role="img"
+        aria-label={`${tr('级别', 'Severity')}: ${label}`}
+        title={`severity: ${ki.severity || 'unknown'}`}
+        data-severity={ki.severity}
+        className={cn('h-2 w-2 shrink-0 rounded-full', severityDotClass(ki.severity))}
+      />
       <span className="text-zinc-400">I-{ki.id}</span>
       <span className="flex-1 truncate text-zinc-200">{ki.title}</span>
       {ki.root_cause_snippet && <span className="hidden truncate text-xs text-zinc-500 md:inline">{ki.root_cause_snippet}</span>}

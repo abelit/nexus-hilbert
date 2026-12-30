@@ -28,6 +28,8 @@ import (
 	chatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
 	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
 )
 
 // Repo is the persistence contract — implemented by
@@ -43,9 +45,9 @@ type Repo interface {
 	GetByIncident(ctx context.Context, incidentID uint64) (*alertmodel.InvestigationReport, error)
 	DeleteByIncident(ctx context.Context, incidentID uint64) error
 	// ListIncidentsWithoutReport powers the boot compensation pass — see
-	// BackfillUnstartedIncidents. Returns incident IDs in [since, now)
+	// BackfillUnstartedIncidents. Returns incident IDs in [since, until)
 	// that have no investigation_reports row at all, ordered freshest first.
-	ListIncidentsWithoutReport(ctx context.Context, since time.Time, limit int) ([]uint64, error)
+	ListIncidentsWithoutReport(ctx context.Context, since, until time.Time, limit int) ([]uint64, error)
 }
 
 // IncidentLoader is the narrow seam BackfillUnstartedIncidents uses to
@@ -356,11 +358,15 @@ func (uc *Usecase) EnqueueWith(ctx context.Context, incident *alertmodel.Inciden
 	if incident == nil {
 		return
 	}
+	if !incident.IsNativeSource() {
+		return
+	}
 
-	// Gate 1: severity floor. info / debug skip silently — no row
-	// written, no log noise. The threshold is configurable; default
-	// "warning" means we only investigate warning / error / critical.
-	if !severityAtLeast(incident.Severity, uc.cfg.MinSeverity) {
+	// Gate 1: severity floor on the shared five-level ladder. info skips
+	// silently — no row written, no log noise. The threshold is
+	// configurable; default "warning" means warning/important/critical/
+	// disaster are investigated.
+	if !notify.SeverityAtLeast(incident.Severity, uc.cfg.MinSeverity) {
 		return
 	}
 
@@ -490,7 +496,10 @@ func (uc *Usecase) ForceEnqueueWith(ctx context.Context, incident *alertmodel.In
 	if incident == nil {
 		return fmt.Errorf("investigator: nil incident")
 	}
-	if !severityAtLeast(incident.Severity, uc.cfg.MinSeverity) {
+	if !incident.IsNativeSource() {
+		return fmt.Errorf("%w: source %q does not allow per-incident investigations", errs.ErrForbidden, incident.SourceType)
+	}
+	if !notify.SeverityAtLeast(incident.Severity, uc.cfg.MinSeverity) {
 		return fmt.Errorf("investigator: incident severity %q below floor %q", incident.Severity, uc.cfg.MinSeverity)
 	}
 
@@ -547,11 +556,11 @@ func (uc *Usecase) ForceEnqueueWith(ctx context.Context, incident *alertmodel.In
 // Bounded by `limit` to cap the LLM cost of a burst (the global concurrency
 // cap in Enqueue further damps the burst — over-cap calls land as skipped
 // rows rather than queueing).
-func (uc *Usecase) BackfillUnstartedIncidents(ctx context.Context, since time.Time, limit int, loadIncident IncidentLoader) (int, error) {
+func (uc *Usecase) BackfillUnstartedIncidents(ctx context.Context, since, until time.Time, limit int, loadIncident IncidentLoader) (int, error) {
 	if uc == nil || !uc.cfg.Enabled || loadIncident == nil {
 		return 0, nil
 	}
-	ids, err := uc.repo.ListIncidentsWithoutReport(ctx, since, limit)
+	ids, err := uc.repo.ListIncidentsWithoutReport(ctx, since, until, limit)
 	if err != nil {
 		return 0, fmt.Errorf("list unstarted: %w", err)
 	}
@@ -561,6 +570,9 @@ func (uc *Usecase) BackfillUnstartedIncidents(ctx context.Context, since time.Ti
 		if lerr != nil || inc == nil {
 			uc.log.Info("backfill: skip incident (load failed)",
 				slog.Uint64("incident_id", id), slog.Any("err", lerr))
+			continue
+		}
+		if !inc.IsNativeSource() {
 			continue
 		}
 		// Skip resolved incidents — investigating a closed alert produces
@@ -574,7 +586,7 @@ func (uc *Usecase) BackfillUnstartedIncidents(ctx context.Context, since time.Ti
 	if dispatched > 0 {
 		uc.log.Info("backfill: enqueued unstarted incidents",
 			slog.Int("count", dispatched), slog.Int("scanned", len(ids)),
-			slog.Time("since", since))
+			slog.Time("since", since), slog.Time("until", until))
 	}
 	return dispatched, nil
 }
@@ -761,12 +773,6 @@ func localeDirective(locale string) string {
 	}
 }
 
-// severityAtLeast does a coarse ordering check on alert severities.
-// Unknown values default to the lowest tier so they pass any floor.
-func severityAtLeast(have, min string) bool {
-	return severityRank(have) >= severityRank(min)
-}
-
 // isMaxStepsError matches the eino graph runtime's MaxStep exceeded
 // error. Substring match because the wrapped error format includes
 // node path + bracket fluff that's not stable across versions.
@@ -827,22 +833,4 @@ func (uc *Usecase) salvagePartialAnswer(sessionID string) string {
 		}
 	}
 	return strings.TrimSpace(b.String())
-}
-
-func severityRank(s string) int {
-	switch strings.ToLower(strings.TrimSpace(s)) {
-	case "critical", "crit", "page":
-		return 4
-	case "error", "high":
-		return 3
-	case "warning", "warn":
-		return 2
-	case "info", "notice":
-		return 1
-	case "debug":
-		return 0
-	}
-	// Unknown → treat as warning so existing rules without a severity
-	// still trigger an investigation under the default floor.
-	return 2
 }

@@ -61,6 +61,13 @@ func runWorkers(rootCtx context.Context, cfg *config.Config, log *slog.Logger, n
 		eg.Go(func() error { return managersvcaiops.RunWorkerMetrics(egCtx, runtime.aiopsRuntime) })
 	}
 
+	// M1 isolated Alertmanager ingest worker: drains shadow_observe tasks
+	// with leases. Started only when the webhook source is enabled; it has no
+	// business side effects and is independent from the legacy alert pipeline.
+	if alerts != nil && alerts.ingestWorker != nil {
+		eg.Go(func() error { return alerts.ingestWorker.Loop(egCtx) })
+	}
+
 	// Packet captures outlive the HTTP/SSE turn that created them. Register
 	// their domain reconciler with the generic Operation coordinator; future
 	// operation kinds share this scheduler instead of adding another loop.

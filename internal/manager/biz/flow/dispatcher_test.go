@@ -38,3 +38,31 @@ func TestAlertMatches(t *testing.T) {
 		}
 	}
 }
+
+func TestAlertMatchesFiveLevelSeverity(t *testing.T) {
+	cfg := func(minSev string) json.RawMessage {
+		b, _ := json.Marshal(alertTriggerConfig{MinSeverity: minSev})
+		return b
+	}
+	cases := []struct {
+		name     string
+		min, sev string
+		want     bool
+	}{
+		{"important floor accepts disaster", "important", "disaster", true},
+		{"important floor accepts critical", "important", "critical", true},
+		{"important floor accepts important", "important", "important", true},
+		{"important floor rejects warning", "important", "warning", false},
+		{"critical floor accepts disaster", "critical", "disaster", true},
+		{"critical floor rejects important", "critical", "important", false},
+		{"disaster floor accepts disaster", "disaster", "disaster", true},
+		{"disaster floor rejects critical", "disaster", "critical", false},
+		{"legacy error floor accepts important alias", "error", "high", true},
+		{"legacy error floor rejects warning", "error", "warning", false},
+	}
+	for _, c := range cases {
+		if got := alertMatches(cfg(c.min), "x", "X", c.sev); got != c.want {
+			t.Errorf("%s: alertMatches(min=%q, sev=%q) = %v, want %v", c.name, c.min, c.sev, got, c.want)
+		}
+	}
+}

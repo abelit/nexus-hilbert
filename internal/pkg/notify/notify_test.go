@@ -211,9 +211,12 @@ func TestSlackSenderColorByUnknownSeverity(t *testing.T) {
 		t.Errorf("color empty for unknown severity")
 	}
 	cases := map[Severity]string{
-		SeverityCritical: "#d92f2f",
-		SeverityWarning:  "#f2c037",
-		SeverityInfo:     "#36a64f",
+		SeverityDisaster:  "#7f1d1d",
+		SeverityCritical:  "#d92f2f",
+		SeverityImportant: "#e67e22",
+		SeverityWarning:   "#f2c037",
+		SeverityInfo:      "#36a64f",
+		SeverityNone:      "#6f7a87",
 	}
 	for sev, want := range cases {
 		if got := slackColor(sev); got != want {

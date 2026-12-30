@@ -149,6 +149,20 @@ var (
 	// FederationUpstreamLatency observes the same calls. The kind label is
 	// the bounded source kind; no connection id or upstream URL.
 	FederationUpstreamLatency *prometheus.HistogramVec
+
+	// AlertmanagerWebhookRequestsTotal counts Alertmanager v4 webhook
+	// requests by bounded outcome (accepted|unauthorized|disabled|invalid|
+	// too_large|unsupported_media_type|rate_limited|unavailable). Never
+	// labelled by source URL, IP, rule, or token.
+	AlertmanagerWebhookRequestsTotal *prometheus.CounterVec
+
+	// AlertmanagerWebhookAuthFailuresTotal counts webhook bearer auth
+	// failures separately for alerting without per-IP cardinality.
+	AlertmanagerWebhookAuthFailuresTotal prometheus.Counter
+
+	// AlertmanagerWebhookAlertsTotal counts processed alert items by bounded
+	// outcome (created|reopened|resolved|duplicate|stale|control|quarantined).
+	AlertmanagerWebhookAlertsTotal *prometheus.CounterVec
 )
 
 // alertEvaluatorBuckets are the histogram buckets for AlertEvaluatorLatency.
@@ -309,6 +323,24 @@ func RegisterManagerMetrics(reg *prometheus.Registry, log *slog.Logger) {
 		},
 		[]string{"kind"},
 	)
+	amWebhookReqs := prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "nexus_hilbert_alertmanager_webhook_requests_total",
+			Help: "Alertmanager v4 webhook requests by bounded outcome.",
+		},
+		[]string{"outcome"},
+	)
+	amWebhookAuthFailures := prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "nexus_hilbert_alertmanager_webhook_auth_failures_total",
+		Help: "Alertmanager v4 webhook requests rejected by bearer authentication.",
+	})
+	amWebhookAlerts := prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "nexus_hilbert_alertmanager_webhook_alerts_total",
+			Help: "Alertmanager v4 webhook alert items processed by bounded outcome.",
+		},
+		[]string{"outcome"},
+	)
 
 	HTTPRequestsTotal = registerOrExistingCounterVec2(registerer, httpReqs, log, "nexus_hilbert_http_requests_total")
 	HTTPRequestDuration = registerOrExistingHistogramVec(registerer, httpDur, log)
@@ -325,6 +357,9 @@ func RegisterManagerMetrics(reg *prometheus.Registry, log *slog.Logger) {
 	InvestigatorInflight = registerOrExistingGauge(registerer, investigatorInflight, log, "nexus_hilbert_investigator_inflight")
 	FederationUpstreamRequestsTotal = registerOrExistingCounterVec2(registerer, federationReqs, log, "federation_upstream_requests_total")
 	FederationUpstreamLatency = registerOrExistingHistogramVec(registerer, federationLatency, log)
+	AlertmanagerWebhookRequestsTotal = registerOrExistingCounterVec2(registerer, amWebhookReqs, log, "nexus_hilbert_alertmanager_webhook_requests_total")
+	AlertmanagerWebhookAuthFailuresTotal = registerOrExistingCounter(registerer, amWebhookAuthFailures, log, "nexus_hilbert_alertmanager_webhook_auth_failures_total")
+	AlertmanagerWebhookAlertsTotal = registerOrExistingCounterVec2(registerer, amWebhookAlerts, log, "nexus_hilbert_alertmanager_webhook_alerts_total")
 
 	// Go runtime + process collectors give us goroutines / heap / GC / fd
 	// for free. Idempotent — ignore AlreadyRegisteredError so a second
@@ -554,4 +589,28 @@ func IncAlertEvent(eventType, severity, rule string) {
 		return
 	}
 	AlertEventsTotal.WithLabelValues(eventType, severity, rule).Inc()
+}
+
+// IncAlertmanagerWebhookRequest records one webhook request outcome.
+func IncAlertmanagerWebhookRequest(outcome string) {
+	if AlertmanagerWebhookRequestsTotal == nil {
+		return
+	}
+	AlertmanagerWebhookRequestsTotal.WithLabelValues(outcome).Inc()
+}
+
+// IncAlertmanagerWebhookAuthFailure records one bearer authentication failure.
+func IncAlertmanagerWebhookAuthFailure() {
+	if AlertmanagerWebhookAuthFailuresTotal == nil {
+		return
+	}
+	AlertmanagerWebhookAuthFailuresTotal.Inc()
+}
+
+// AddAlertmanagerWebhookAlerts adds a processed alert count for one outcome.
+func AddAlertmanagerWebhookAlerts(outcome string, n int) {
+	if AlertmanagerWebhookAlertsTotal == nil || n <= 0 {
+		return
+	}
+	AlertmanagerWebhookAlertsTotal.WithLabelValues(outcome).Add(float64(n))
 }

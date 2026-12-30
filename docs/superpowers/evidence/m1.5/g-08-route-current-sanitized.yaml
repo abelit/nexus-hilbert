@@ -1,0 +1,154 @@
+# Sanitized current Alertmanager route/receiver shape from read-only /api/v2/status.
+# Contains no endpoints, auth blocks, email addresses, or credentials.
+route:
+  receiver: nxmorse_send_to_blackhole
+  continue: false
+  group_by:
+  - alertname
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 12h
+  routes:
+  - receiver: nxmorse_send_to_blackhole
+    matchers:
+    - ci_mon_alert_enabled="0"
+    - level=~"0|1|2|3|4|5"
+    continue: false
+  - receiver: nxmorse_send_to_blackhole
+    matchers:
+    - ci_mon_enabled="0"
+    - level=~"0|1|2|3|4|5"
+    continue: false
+  - receiver: nxmorse_send_to_database
+    matchers:
+    - level=~"4|5"
+    continue: false
+  - receiver: nxmorse_send_to_yidaflow
+    matchers:
+    - ci_mon_alert_enabled="1"
+    - ci_mon_enabled="1"
+    - environment="prod"
+    - level=~"0|1|2|3"
+    continue: false
+    repeat_interval: 6h
+  - receiver: nxmorse_send_to_database
+    matchers:
+    - environment=~"dev|test|pre|uat"
+    - level="4"
+    continue: false
+    repeat_interval: 1d
+  - receiver: nxmorse_send_to_blackhole
+    matchers:
+    - level=~"0|1|2|3|4|5"
+    continue: false
+  - receiver: nxmorse_send_to_blackhole
+    continue: false
+receivers:
+- name: nxmorse_send_to_blackhole
+  webhook_configs:
+  - send_resolved: true
+- name: nxmorse_send_to_database
+  webhook_configs:
+  - send_resolved: true
+- name: nxmorse_send_to_yidaflow
+  webhook_configs:
+  - send_resolved: true
+- name: dingtalk_webhook
+  webhook_configs:
+  - send_resolved: true
+- name: dingtalk_webhook_mention_all
+  webhook_configs:
+  - send_resolved: true
+- name: dingtalk_webhook_mention_users
+  webhook_configs:
+  - send_resolved: true
+- name: email
+  email_configs:
+  - send_resolved: true
+inhibit_rules:
+- source_matchers:
+  - level="0"
+  target_matchers:
+  - level="1"
+  equal:
+  - instance
+  - alertname
+- source_matchers:
+  - level="0"
+  target_matchers:
+  - level="2"
+  equal:
+  - instance
+  - alertname
+- source_matchers:
+  - level="0"
+  target_matchers:
+  - level="3"
+  equal:
+  - instance
+  - alertname
+- source_matchers:
+  - level="0"
+  target_matchers:
+  - level="4"
+  equal:
+  - instance
+  - alertname
+- source_matchers:
+  - level="0"
+  target_matchers:
+  - level="5"
+  equal:
+  - instance
+  - alertname
+- source_matchers:
+  - level="1"
+  target_matchers:
+  - level="2"
+  equal:
+  - instance
+  - alertname
+- source_matchers:
+  - level="1"
+  target_matchers:
+  - level="3"
+  equal:
+  - instance
+  - alertname
+- source_matchers:
+  - level="1"
+  target_matchers:
+  - level="4"
+  equal:
+  - instance
+  - alertname
+- source_matchers:
+  - level="1"
+  target_matchers:
+  - level="5"
+  equal:
+  - instance
+  - alertname
+- source_matchers:
+  - level="2"
+  target_matchers:
+  - level="3"
+  equal:
+  - instance
+  - alertname
+- source_matchers:
+  - level="2"
+  target_matchers:
+  - level="4"
+  equal:
+  - instance
+  - alertname
+- source_matchers:
+  - level="2"
+  target_matchers:
+  - level="5"
+  equal:
+  - instance
+  - alertname
+global:
+  resolve_timeout: 1m

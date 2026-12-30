@@ -100,3 +100,17 @@ func TestBuiltinInhibitorIgnoresResolvedRoot(t *testing.T) {
 		t.Errorf("resolved root should not inhibit downstream incidents")
 	}
 }
+
+func TestBuiltinInhibitorIgnoresMirrorActiveIncident(t *testing.T) {
+	lookup := fakeIncidentLookup{byKey: map[string]*model.Incident{
+		"host:42:edge_offline": {
+			ID: 9, Status: model.IncidentStatusOpen, SourceType: model.RuleSourcePrometheus,
+		},
+	}}
+	inh := NewBuiltinInhibitor(lookup)
+	edge := uint64(42)
+	cpu := &model.Incident{ID: 100, ScopeType: model.RuleScopeHost, Rule: "cpu_high", DeviceID: &edge}
+	if _, suppressed := inh.Suppress(context.Background(), cpu); suppressed {
+		t.Fatal("mirror incident must not inhibit native notifications")
+	}
+}

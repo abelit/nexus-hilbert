@@ -1,0 +1,1732 @@
+{
+  "ok": true,
+  "schema": "aiops-m0-alertmanager-readonly-snapshot/v1",
+  "data_classification": "live-readonly-sanitized-alertmanager",
+  "collected_at_utc": "2026-12-30T03:26:01Z",
+  "method": "read-only kubectl get --raw Alertmanager API proxy; in-memory allowlist projection only; no raw labels/annotations/generator URLs/matcher values/silence comments/authors or config values stored",
+  "limitations": [
+    "Alertmanager API does not expose resolved alerts or real groupKey; group_id_sha256 is a synthetic hash of allowlisted group labels + receiver, not the Alertmanager groupKey.",
+    "Alertmanager API routeLabels are observed as returned; empty routeLabels is recorded as such and does not prove internal routing state.",
+    "Active alert labels are projected to an allowlist; non-allowlisted key values are omitted and only a count is recorded."
+  ],
+  "groups": {
+    "total": 23,
+    "max_group_size": 6,
+    "size_histogram": {
+      "1": 14,
+      "2": 4,
+      "3": 2,
+      "4": 1,
+      "5": 1,
+      "6": 1
+    },
+    "groups_by_receiver": {
+      "nxmorse_send_to_blackhole": 14,
+      "nxmorse_send_to_database": 1,
+      "nxmorse_send_to_yidaflow": 8
+    },
+    "items": [
+      {
+        "group_index": 1,
+        "group_id_sha256": "7db4cee3b87e654e08addaf062079b440d3c8b81cacd40001d1d4afa3a8a35a3",
+        "receiver": "nxmorse_send_to_yidaflow",
+        "group_labels_allowlist": {
+          "alertname": "AppleProfileExpiringDisaster"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 2,
+        "alerts_by_state": {
+          "active": 2
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "AppleProfileExpiringDisaster": 2
+        }
+      },
+      {
+        "group_index": 2,
+        "group_id_sha256": "ac140a524ec0e3d47ed93351bfd450f1b8689936d810ce4fd55381bc3045e25a",
+        "receiver": "nxmorse_send_to_yidaflow",
+        "group_labels_allowlist": {
+          "alertname": "CertificateExpiringCritical"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 1,
+        "alerts_by_state": {
+          "active": 1
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "CertificateExpiringCritical": 1
+        }
+      },
+      {
+        "group_index": 3,
+        "group_id_sha256": "e611c31c327d0287766f3e53d5e8f507ac3965b443965435612aa27a34cc1f46",
+        "receiver": "nxmorse_send_to_blackhole",
+        "group_labels_allowlist": {
+          "alertname": "CertificateExpiringDisaster"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 1,
+        "alerts_by_state": {
+          "active": 1
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "CertificateExpiringDisaster": 1
+        }
+      },
+      {
+        "group_index": 4,
+        "group_id_sha256": "68c05017e4d301e2fa1f6682d6fc6b7e8402657b2deb67d3fbaaa7ac8ad243a2",
+        "receiver": "nxmorse_send_to_yidaflow",
+        "group_labels_allowlist": {
+          "alertname": "CertificateExpiringDisaster"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 1,
+        "alerts_by_state": {
+          "active": 1
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "CertificateExpiringDisaster": 1
+        }
+      },
+      {
+        "group_index": 5,
+        "group_id_sha256": "2645bdc11c112b3a939f3ca92841324e3f998ef8d7989d1277ad810813181521",
+        "receiver": "nxmorse_send_to_blackhole",
+        "group_labels_allowlist": {
+          "alertname": "DiskCapacityCritical"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 1,
+        "alerts_by_state": {
+          "active": 1
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "DiskCapacityCritical": 1
+        }
+      },
+      {
+        "group_index": 6,
+        "group_id_sha256": "2645bdc11c112b3a939f3ca92841324e3f998ef8d7989d1277ad810813181521",
+        "receiver": "nxmorse_send_to_blackhole",
+        "group_labels_allowlist": {
+          "alertname": "DiskCapacityCritical"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 1,
+        "alerts_by_state": {
+          "active": 1
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "DiskCapacityCritical": 1
+        }
+      },
+      {
+        "group_index": 7,
+        "group_id_sha256": "12e78da53067370bd70cf570f6e79b4f484901e6b2fc498a61a16b660dac3755",
+        "receiver": "nxmorse_send_to_yidaflow",
+        "group_labels_allowlist": {
+          "alertname": "DiskCapacityCritical"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 4,
+        "alerts_by_state": {
+          "active": 4
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "DiskCapacityCritical": 4
+        }
+      },
+      {
+        "group_index": 8,
+        "group_id_sha256": "0cd24f279d1932c9d696f7b641e4550b972637b5567ca88bfaa04c7109981932",
+        "receiver": "nxmorse_send_to_yidaflow",
+        "group_labels_allowlist": {
+          "alertname": "DiskCapacityDisaster"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 2,
+        "alerts_by_state": {
+          "active": 2
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "DiskCapacityDisaster": 2
+        }
+      },
+      {
+        "group_index": 9,
+        "group_id_sha256": "7029c6bfaccd5aec4db9143aa15d8306e1092a80eca6240de3f51edfbe16ae0e",
+        "receiver": "nxmorse_send_to_database",
+        "group_labels_allowlist": {
+          "alertname": "DiskCapacityWarning"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 1,
+        "alerts_by_state": {
+          "active": 1
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "DiskCapacityWarning": 1
+        }
+      },
+      {
+        "group_index": 10,
+        "group_id_sha256": "a668098e0418cb488a43defa59709d4a06c372be4eb920082831da7e5bb054aa",
+        "receiver": "nxmorse_send_to_blackhole",
+        "group_labels_allowlist": {
+          "alertname": "GenericServiceDown"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 1,
+        "alerts_by_state": {
+          "active": 1
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "GenericServiceDown": 1
+        }
+      },
+      {
+        "group_index": 11,
+        "group_id_sha256": "34eb301c68d81ef8f087bd3f91303daa06f79d994ed582e0a4cf64d43f21ba63",
+        "receiver": "nxmorse_send_to_yidaflow",
+        "group_labels_allowlist": {
+          "alertname": "GenericServiceDown"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 3,
+        "alerts_by_state": {
+          "active": 3
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "GenericServiceDown": 3
+        }
+      },
+      {
+        "group_index": 12,
+        "group_id_sha256": "6ca589c3beef79e35f6799a8c4649def58100e4b61340c29af374bbc35c624ec",
+        "receiver": "nxmorse_send_to_blackhole",
+        "group_labels_allowlist": {
+          "alertname": "KubeDeploymentReplicasMismatch"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 2,
+        "alerts_by_state": {
+          "active": 2
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "KubeDeploymentReplicasMismatch": 2
+        }
+      },
+      {
+        "group_index": 13,
+        "group_id_sha256": "761fa2d588c52c91bcac1f4de2045f53841e4339d5cabdddb6a2606a1257e644",
+        "receiver": "nxmorse_send_to_blackhole",
+        "group_labels_allowlist": {
+          "alertname": "KubeDeploymentRolloutStuck"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 2,
+        "alerts_by_state": {
+          "active": 2
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "KubeDeploymentRolloutStuck": 2
+        }
+      },
+      {
+        "group_index": 14,
+        "group_id_sha256": "418592a20cdc35f8f052009e0fe79b5e3f2a06db5e901991f6b0511dff8749a2",
+        "receiver": "nxmorse_send_to_blackhole",
+        "group_labels_allowlist": {
+          "alertname": "KubePodNotReady"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 3,
+        "alerts_by_state": {
+          "active": 3
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "KubePodNotReady": 3
+        }
+      },
+      {
+        "group_index": 15,
+        "group_id_sha256": "eba7462e0f1fb57ed3284cd22c231ae1dd11b70a1df04bf4b50116b380f03fbe",
+        "receiver": "nxmorse_send_to_blackhole",
+        "group_labels_allowlist": {
+          "alertname": "NexusHilbertCMDBQualityCriticalFindings"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 1,
+        "alerts_by_state": {
+          "active": 1
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "NexusHilbertCMDBQualityCriticalFindings": 1
+        }
+      },
+      {
+        "group_index": 16,
+        "group_id_sha256": "21682e738bad4a18aca781fdee5bea6ebda922594cf67834b2df241f396c8e54",
+        "receiver": "nxmorse_send_to_blackhole",
+        "group_labels_allowlist": {
+          "alertname": "PrometheusRuleFailures"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 1,
+        "alerts_by_state": {
+          "active": 1
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "PrometheusRuleFailures": 1
+        }
+      },
+      {
+        "group_index": 17,
+        "group_id_sha256": "d8e6f6629eab70483f153b207e18efe5f54448deedc4f6d810eb9443fd15a129",
+        "receiver": "nxmorse_send_to_blackhole",
+        "group_labels_allowlist": {
+          "alertname": "RedisInstanceDown"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 1,
+        "alerts_by_state": {
+          "active": 1
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "RedisInstanceDown": 1
+        }
+      },
+      {
+        "group_index": 18,
+        "group_id_sha256": "83252508d454f806045c6c9ffb14affe3d919a45df8ad75454ea4467ffea4e0b",
+        "receiver": "nxmorse_send_to_yidaflow",
+        "group_labels_allowlist": {
+          "alertname": "RedisInstanceDown"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 6,
+        "alerts_by_state": {
+          "active": 6
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "RedisInstanceDown": 6
+        }
+      },
+      {
+        "group_index": 19,
+        "group_id_sha256": "e6676465086b9f9be10e04f5468bf65ae8dbe3cbd399391f8afac05267b43eab",
+        "receiver": "nxmorse_send_to_blackhole",
+        "group_labels_allowlist": {
+          "alertname": "ServerNodeDown"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 1,
+        "alerts_by_state": {
+          "active": 1
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "ServerNodeDown": 1
+        }
+      },
+      {
+        "group_index": 20,
+        "group_id_sha256": "e6676465086b9f9be10e04f5468bf65ae8dbe3cbd399391f8afac05267b43eab",
+        "receiver": "nxmorse_send_to_blackhole",
+        "group_labels_allowlist": {
+          "alertname": "ServerNodeDown"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 1,
+        "alerts_by_state": {
+          "active": 1
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "ServerNodeDown": 1
+        }
+      },
+      {
+        "group_index": 21,
+        "group_id_sha256": "732fa800d035b6b77303d5303ff9703fac784e00e6b36a230f3fec8a0a088599",
+        "receiver": "nxmorse_send_to_yidaflow",
+        "group_labels_allowlist": {
+          "alertname": "ServerNodeDown"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 5,
+        "alerts_by_state": {
+          "active": 5
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "ServerNodeDown": 5
+        }
+      },
+      {
+        "group_index": 22,
+        "group_id_sha256": "b19f0dd847657cd1a81a07a8cb3357366b42487599ba9e4b7fef7b1d85bb9631",
+        "receiver": "nxmorse_send_to_blackhole",
+        "group_labels_allowlist": {
+          "alertname": "TargetDown"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 1,
+        "alerts_by_state": {
+          "active": 1
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "TargetDown": 1
+        }
+      },
+      {
+        "group_index": 23,
+        "group_id_sha256": "4ae7e0beab07ae24e137f16f512df519f65719ffd217003bef0fbce760b5286a",
+        "receiver": "nxmorse_send_to_blackhole",
+        "group_labels_allowlist": {
+          "alertname": "Watchdog"
+        },
+        "non_allowlisted_group_label_key_count": 0,
+        "route_labels_present": false,
+        "route_labels_allowlist": {},
+        "route_label_key_count": 0,
+        "alert_count": 1,
+        "alerts_by_state": {
+          "active": 1
+        },
+        "silenced_alert_count": 0,
+        "inhibited_alert_count": 0,
+        "muted_alert_count": 0,
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "alertnames": {
+          "Watchdog": 1
+        }
+      }
+    ]
+  },
+  "alerts": {
+    "total": 43,
+    "by_state": {
+      "active": 43
+    },
+    "by_severity": {
+      "critical": 8,
+      "disaster": 24,
+      "none": 1,
+      "warning": 10
+    },
+    "receivers_counts": {
+      "nxmorse_send_to_blackhole": 18,
+      "nxmorse_send_to_database": 1,
+      "nxmorse_send_to_yidaflow": 24
+    },
+    "distinct_alertnames": 16,
+    "top_alertnames": [
+      [
+        "ServerNodeDown",
+        7
+      ],
+      [
+        "RedisInstanceDown",
+        7
+      ],
+      [
+        "DiskCapacityCritical",
+        6
+      ],
+      [
+        "GenericServiceDown",
+        4
+      ],
+      [
+        "KubePodNotReady",
+        3
+      ],
+      [
+        "AppleProfileExpiringDisaster",
+        2
+      ],
+      [
+        "KubeDeploymentReplicasMismatch",
+        2
+      ],
+      [
+        "DiskCapacityDisaster",
+        2
+      ],
+      [
+        "KubeDeploymentRolloutStuck",
+        2
+      ],
+      [
+        "CertificateExpiringDisaster",
+        2
+      ],
+      [
+        "CertificateExpiringCritical",
+        1
+      ],
+      [
+        "PrometheusRuleFailures",
+        1
+      ],
+      [
+        "TargetDown",
+        1
+      ],
+      [
+        "DiskCapacityWarning",
+        1
+      ],
+      [
+        "NexusHilbertCMDBQualityCriticalFindings",
+        1
+      ]
+    ],
+    "route_label_allowlist": [
+      "alertname",
+      "severity",
+      "level",
+      "ci_mon_alert_enabled",
+      "ci_mon_enabled",
+      "environment",
+      "prometheus",
+      "source",
+      "cluster",
+      "cluster_uid",
+      "cluster_id"
+    ],
+    "items": [
+      {
+        "alert_ref_sha256": "c1f05a4e980b15a631923f04409dff56df873d4dc50e12a8108376737af85f65",
+        "labels_allowlist": {
+          "alertname": "DiskCapacityCritical",
+          "severity": "critical",
+          "level": "2",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 98,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-26T09:26:28.530Z",
+        "ends_at": "2026-12-30T03:29:13.530Z",
+        "updated_at": "2026-12-30T03:25:16.067Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "0f287c808293162f3209007bc671f562a52cba1fd7d66f196cca6b4a39b58757",
+        "labels_allowlist": {
+          "alertname": "GenericServiceDown",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 107,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-23T07:39:49.635Z",
+        "ends_at": "2026-12-30T03:28:49.635Z",
+        "updated_at": "2026-12-30T03:24:49.657Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "72480a66ee33be75469b4636c5334f7904f2be7690f5660d6606474093afc8db",
+        "labels_allowlist": {
+          "alertname": "CertificateExpiringCritical",
+          "severity": "critical",
+          "level": "2",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 100,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-25T16:03:06.335Z",
+        "ends_at": "2026-12-30T03:29:36.335Z",
+        "updated_at": "2026-12-30T03:25:36.342Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "73511f5bd2b700d810bfd5a9012049aef2669ed2cd5b50f6d7e1af4341120f64",
+        "labels_allowlist": {
+          "alertname": "PrometheusRuleFailures",
+          "severity": "critical",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 8,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_blackhole"
+        ],
+        "starts_at": "2026-12-24T01:12:39.516Z",
+        "ends_at": "2026-12-30T03:29:09.516Z",
+        "updated_at": "2026-12-30T03:25:09.524Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "eeb9467d95c3ce1fefeeea290e6929c05d8a922df17372ae7f85e8fd6c9f7d47",
+        "labels_allowlist": {
+          "alertname": "ServerNodeDown",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 39,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-22T03:11:44.088Z",
+        "ends_at": "2026-12-30T03:29:59.088Z",
+        "updated_at": "2026-12-30T03:25:59.100Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "4cdaadd2fc95b0e7bbb7659b89acbf3105f58caedca6a20354b0b332467d4c60",
+        "labels_allowlist": {
+          "alertname": "AppleProfileExpiringDisaster",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 100,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-22T09:12:48.724Z",
+        "ends_at": "2026-12-30T03:29:18.724Z",
+        "updated_at": "2026-12-30T03:25:18.730Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "ba1e52ab309d29a9e36d5cc6d6a4ae30caa527dea71c2d39e0547937aeafa035",
+        "labels_allowlist": {
+          "alertname": "ServerNodeDown",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "test",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 95,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_blackhole"
+        ],
+        "starts_at": "2026-12-22T03:11:44.088Z",
+        "ends_at": "2026-12-30T03:29:59.088Z",
+        "updated_at": "2026-12-30T03:25:59.100Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "626cf552e02123999cac5c95de8a9693e0ec99c7f2d8cc72a6561336e64ab66d",
+        "labels_allowlist": {
+          "alertname": "KubePodNotReady",
+          "severity": "warning",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 3,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_blackhole"
+        ],
+        "starts_at": "2026-12-27T04:47:50.700Z",
+        "ends_at": "2026-12-30T03:29:20.700Z",
+        "updated_at": "2026-12-30T03:25:20.712Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "a8210a23a8ae34e5f4dd4434442601846d41df434d0f27059401188f429adb83",
+        "labels_allowlist": {
+          "alertname": "KubeDeploymentReplicasMismatch",
+          "severity": "warning",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 8,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_blackhole"
+        ],
+        "starts_at": "2026-12-24T04:23:50.700Z",
+        "ends_at": "2026-12-30T03:29:05.700Z",
+        "updated_at": "2026-12-30T03:25:05.712Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "daa8c1708646fd691b90233e6b8b14717931ddf6db8c91d35a54901d7aa4f938",
+        "labels_allowlist": {
+          "alertname": "TargetDown",
+          "severity": "warning",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 0,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_blackhole"
+        ],
+        "starts_at": "2026-12-24T04:19:29.331Z",
+        "ends_at": "2026-12-30T03:29:44.331Z",
+        "updated_at": "2026-12-30T03:25:44.349Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "f9a41b1135cc591804eb1b9372ab334fa65a2c6ae95a33accfdaaf669ac5e108",
+        "labels_allowlist": {
+          "alertname": "DiskCapacityDisaster",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 96,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-29T08:56:55.338Z",
+        "ends_at": "2026-12-30T03:29:40.338Z",
+        "updated_at": "2026-12-30T03:25:40.562Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "b60580735c61aedd0ab1003f01073cfc53b843659d334576aa7e1c907a93e7c4",
+        "labels_allowlist": {
+          "alertname": "RedisInstanceDown",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 95,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-22T09:15:00.199Z",
+        "ends_at": "2026-12-30T03:29:00.199Z",
+        "updated_at": "2026-12-30T03:25:00.215Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "27c939f2f4aec51e59f455ce64e42620f65d892d3e03a5f38d066745b066010a",
+        "labels_allowlist": {
+          "alertname": "DiskCapacityWarning",
+          "severity": "warning",
+          "level": "4",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 96,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_database"
+        ],
+        "starts_at": "2026-12-22T09:13:10.338Z",
+        "ends_at": "2026-12-30T03:29:40.338Z",
+        "updated_at": "2026-12-30T03:25:40.969Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "c2a020d20a6a3a6ef9e1e693a310a79812435010d001042f0c254e48e71bd09c",
+        "labels_allowlist": {
+          "alertname": "DiskCapacityCritical",
+          "severity": "critical",
+          "level": "2",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 98,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-27T06:36:28.530Z",
+        "ends_at": "2026-12-30T03:29:13.530Z",
+        "updated_at": "2026-12-30T03:25:16.067Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "ef3222afa506c846f79970616bdb16d6c27dee4a217bd8ae4000df48b0ec478f",
+        "labels_allowlist": {
+          "alertname": "DiskCapacityCritical",
+          "severity": "critical",
+          "level": "2",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 98,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-29T06:28:13.530Z",
+        "ends_at": "2026-12-30T03:29:43.530Z",
+        "updated_at": "2026-12-30T03:25:46.156Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "59058db69955b5f655377db1a45658565d2a21a317507820f6b51796208bf7bc",
+        "labels_allowlist": {
+          "alertname": "KubeDeploymentRolloutStuck",
+          "severity": "warning",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 11,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_blackhole"
+        ],
+        "starts_at": "2026-12-27T04:57:50.700Z",
+        "ends_at": "2026-12-30T03:29:20.700Z",
+        "updated_at": "2026-12-30T03:25:20.715Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "ae034f1d7b00879c3e2283a6c16b186759324ce96a5e884237a2c334e31fefa6",
+        "labels_allowlist": {
+          "alertname": "ServerNodeDown",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 36,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-23T07:38:13.530Z",
+        "ends_at": "2026-12-30T03:29:43.530Z",
+        "updated_at": "2026-12-30T03:25:43.543Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "450a7ec55e649700ef6d8cc1f9a8113da409910bb826ea1b113eb9ebd7a07b61",
+        "labels_allowlist": {
+          "alertname": "KubeDeploymentRolloutStuck",
+          "severity": "warning",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 11,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_blackhole"
+        ],
+        "starts_at": "2026-12-27T04:57:50.700Z",
+        "ends_at": "2026-12-30T03:29:20.700Z",
+        "updated_at": "2026-12-30T03:25:20.715Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "c5d6ec0c25ac2e4c7f0e424e9e861b1ef98bdad2214f66b325f2c02f377b5a50",
+        "labels_allowlist": {
+          "alertname": "NexusHilbertCMDBQualityCriticalFindings",
+          "severity": "warning",
+          "source": "self"
+        },
+        "non_allowlisted_label_key_count": 2,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_blackhole"
+        ],
+        "starts_at": "2026-12-29T04:53:26.179Z",
+        "ends_at": "2026-12-30T03:28:56.179Z",
+        "updated_at": "2026-12-30T03:24:56.186Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "0601857bb5d7a3a38014a89ca4db3f315bf5ee69b63a85ba554aee6d5368a746",
+        "labels_allowlist": {
+          "alertname": "ServerNodeDown",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 95,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-22T03:11:44.088Z",
+        "ends_at": "2026-12-30T03:29:44.088Z",
+        "updated_at": "2026-12-30T03:25:44.100Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "201846d6bb941de28c6439a46c764abc1ea055c8a75a9e049e0dcb5ee8df673b",
+        "labels_allowlist": {
+          "alertname": "DiskCapacityCritical",
+          "severity": "critical",
+          "level": "2",
+          "ci_mon_alert_enabled": "0",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 98,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_blackhole"
+        ],
+        "starts_at": "2026-12-22T09:12:43.530Z",
+        "ends_at": "2026-12-30T03:29:13.530Z",
+        "updated_at": "2026-12-30T03:25:16.067Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "3055491376dad26938dee3954c026da7f6cfbe3f730548896986774256e1b926",
+        "labels_allowlist": {
+          "alertname": "DiskCapacityDisaster",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 98,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-26T00:48:28.530Z",
+        "ends_at": "2026-12-30T03:29:58.530Z",
+        "updated_at": "2026-12-30T03:25:59.388Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "5b660411efc8be51b1474c6524b0c5c9dc675bab94a34f4d536bc6a14bb6254c",
+        "labels_allowlist": {
+          "alertname": "RedisInstanceDown",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 95,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-22T09:15:00.199Z",
+        "ends_at": "2026-12-30T03:29:00.199Z",
+        "updated_at": "2026-12-30T03:25:00.215Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "55c2a3289e0494425d803aec2f3fa9848da6a8c77609fd6e18b0eed1140eb1c5",
+        "labels_allowlist": {
+          "alertname": "CertificateExpiringDisaster",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "dev",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 100,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_blackhole"
+        ],
+        "starts_at": "2026-12-22T09:12:51.335Z",
+        "ends_at": "2026-12-30T03:29:21.335Z",
+        "updated_at": "2026-12-30T03:25:21.341Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "7917003479c5c3ef4d118633d85b223175c360820abea5b82268f2dea437c03f",
+        "labels_allowlist": {
+          "alertname": "DiskCapacityCritical",
+          "severity": "critical",
+          "level": "2",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 98,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-27T04:18:43.530Z",
+        "ends_at": "2026-12-30T03:28:58.530Z",
+        "updated_at": "2026-12-30T03:25:01.092Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "d7acc7dbcaf5ad4f3fcb38591243c64b290a0e4dddfb44b2c4be21aacad27c0a",
+        "labels_allowlist": {
+          "alertname": "ServerNodeDown",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "0",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 95,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_blackhole"
+        ],
+        "starts_at": "2026-12-23T07:38:14.088Z",
+        "ends_at": "2026-12-30T03:29:44.088Z",
+        "updated_at": "2026-12-30T03:25:44.100Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "205dd35f8c4b2255009da161d142fce59cdf57a566f580d658e7ec135d7fb232",
+        "labels_allowlist": {
+          "alertname": "DiskCapacityCritical",
+          "severity": "critical",
+          "level": "2",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 8,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_blackhole"
+        ],
+        "starts_at": "2026-12-29T06:27:58.530Z",
+        "ends_at": "2026-12-30T03:29:28.530Z",
+        "updated_at": "2026-12-30T03:25:31.037Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "49913eeaa59c42f1c5130dc252c4c3467081a7093505aa25ca9860571dc40a80",
+        "labels_allowlist": {
+          "alertname": "KubePodNotReady",
+          "severity": "warning",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 3,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_blackhole"
+        ],
+        "starts_at": "2026-12-24T04:23:50.700Z",
+        "ends_at": "2026-12-30T03:29:05.700Z",
+        "updated_at": "2026-12-30T03:25:05.710Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "6fc6433a8b1be3f9482d7df3f56bda1f616b925ae584e94197d39206daaa65f7",
+        "labels_allowlist": {
+          "alertname": "GenericServiceDown",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 95,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-22T09:13:04.635Z",
+        "ends_at": "2026-12-30T03:29:34.635Z",
+        "updated_at": "2026-12-30T03:25:34.657Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "3c680ac70e6e0bc63e99666a58017815611d13b73226826dcca6f53c51a2ffee",
+        "labels_allowlist": {
+          "alertname": "CertificateExpiringDisaster",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 100,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-22T09:12:51.335Z",
+        "ends_at": "2026-12-30T03:29:21.335Z",
+        "updated_at": "2026-12-30T03:25:21.341Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "8f70d57a1aa1b418c711425a512598836bdd252ba06e6dc786d2fc4463c86555",
+        "labels_allowlist": {
+          "alertname": "RedisInstanceDown",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 95,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-22T09:14:45.199Z",
+        "ends_at": "2026-12-30T03:30:00.199Z",
+        "updated_at": "2026-12-30T03:26:00.213Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "6c1ca7bee2a518269b2759aec249485238cba0adbfb2f13cc4d926ceb9707c69",
+        "labels_allowlist": {
+          "alertname": "Watchdog",
+          "severity": "none",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 0,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_blackhole"
+        ],
+        "starts_at": "2026-12-21T03:16:59.331Z",
+        "ends_at": "2026-12-30T03:29:59.331Z",
+        "updated_at": "2026-12-30T03:25:59.348Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "e52dce894da880214901bc8fa5e159fa3e39866db4aeee8838bbda0054884f4d",
+        "labels_allowlist": {
+          "alertname": "RedisInstanceDown",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 95,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-22T09:15:00.199Z",
+        "ends_at": "2026-12-30T03:29:00.199Z",
+        "updated_at": "2026-12-30T03:25:00.215Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "0b6180553a4962fe6671d3e9771c05920d4e4eeda51928c13fcf331dd10f74df",
+        "labels_allowlist": {
+          "alertname": "ServerNodeDown",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 62,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-22T03:11:43.530Z",
+        "ends_at": "2026-12-30T03:29:58.530Z",
+        "updated_at": "2026-12-30T03:25:58.543Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "e3b2e095bbddb29fcf4c57e6a85c9116a2014df528e47e1b10abf316afd4fbec",
+        "labels_allowlist": {
+          "alertname": "GenericServiceDown",
+          "severity": "disaster",
+          "level": "0",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus",
+          "cluster_id": "4"
+        },
+        "non_allowlisted_label_key_count": 9,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_blackhole"
+        ],
+        "starts_at": "2026-12-24T04:12:34.635Z",
+        "ends_at": "2026-12-30T03:29:04.635Z",
+        "updated_at": "2026-12-30T03:25:04.658Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "55af752d9851ee75d5ebd1c4a0e69ba4495c4e1fce3fc3a903dd41be65912d95",
+        "labels_allowlist": {
+          "alertname": "KubePodNotReady",
+          "severity": "warning",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 3,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_blackhole"
+        ],
+        "starts_at": "2026-12-27T04:47:50.700Z",
+        "ends_at": "2026-12-30T03:29:20.700Z",
+        "updated_at": "2026-12-30T03:25:20.712Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "af698ff914d6851e76e2386ebea7e71605b4dd202038fc65f117ad7ca3d2471f",
+        "labels_allowlist": {
+          "alertname": "AppleProfileExpiringDisaster",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 100,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-22T09:12:48.724Z",
+        "ends_at": "2026-12-30T03:29:18.724Z",
+        "updated_at": "2026-12-30T03:25:18.730Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "798754cffede655ba9527e97a62c011ee9d0c74a7e403ee5d569a7409c4a9a2a",
+        "labels_allowlist": {
+          "alertname": "RedisInstanceDown",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 95,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-22T09:14:45.199Z",
+        "ends_at": "2026-12-30T03:30:00.199Z",
+        "updated_at": "2026-12-30T03:26:00.213Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "4bb90997ead3c227442917bdf1f92a82eb8275711f86dc6f2ea417188c3e46d1",
+        "labels_allowlist": {
+          "alertname": "GenericServiceDown",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 95,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-23T07:40:04.635Z",
+        "ends_at": "2026-12-30T03:29:04.635Z",
+        "updated_at": "2026-12-30T03:25:04.658Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "84cb05eea64284db9480c2b3ba45cf593ea2ef4a539a5370bdf507bf896d5d31",
+        "labels_allowlist": {
+          "alertname": "KubeDeploymentReplicasMismatch",
+          "severity": "warning",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 8,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_blackhole"
+        ],
+        "starts_at": "2026-12-24T04:23:50.700Z",
+        "ends_at": "2026-12-30T03:29:05.700Z",
+        "updated_at": "2026-12-30T03:25:05.712Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "3d925a5156de629bc4afaddb642059c3da1ea32d20cff23c8b8e1ebe5dd90cbf",
+        "labels_allowlist": {
+          "alertname": "RedisInstanceDown",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "test",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 95,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_blackhole"
+        ],
+        "starts_at": "2026-12-22T09:15:00.199Z",
+        "ends_at": "2026-12-30T03:29:00.199Z",
+        "updated_at": "2026-12-30T03:25:00.215Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "58669a527577e0d18b8effdbe88bdf4ecc27eacd0f0e9ae3987266c0149057bb",
+        "labels_allowlist": {
+          "alertname": "RedisInstanceDown",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 95,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-22T09:14:45.199Z",
+        "ends_at": "2026-12-30T03:30:00.199Z",
+        "updated_at": "2026-12-30T03:26:00.213Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      },
+      {
+        "alert_ref_sha256": "dc7609adc449adf40b854b5db745ea8eb975fccfe3c65322db3438196d060e6c",
+        "labels_allowlist": {
+          "alertname": "ServerNodeDown",
+          "severity": "disaster",
+          "level": "0",
+          "ci_mon_alert_enabled": "1",
+          "ci_mon_enabled": "1",
+          "environment": "prod",
+          "prometheus": "cgzair-aiops/kps-kube-prometheus-stack-prometheus"
+        },
+        "non_allowlisted_label_key_count": 95,
+        "status_state": "active",
+        "silenced_by_id_count": 0,
+        "inhibited_by_id_count": 0,
+        "muted_by_id_count": 0,
+        "receivers": [
+          "nxmorse_send_to_yidaflow"
+        ],
+        "starts_at": "2026-12-23T07:38:13.530Z",
+        "ends_at": "2026-12-30T03:29:43.530Z",
+        "updated_at": "2026-12-30T03:25:43.543Z",
+        "has_generator_url": true,
+        "annotations_key_count": 3
+      }
+    ]
+  },
+  "silences": {
+    "total": 0,
+    "by_state": {},
+    "items": []
+  }
+}

@@ -31,6 +31,8 @@ import {
   YAxis,
 } from 'recharts';
 import { Modal } from '@/components/Modal';
+import { SeverityBadge } from '@/components/alerts/SeverityBadge';
+import { normalizeSeverity, severityOptions, severityVisual } from '@/lib/alertSeverity';
 import { cn } from '@/lib/cn';
 import { chartTooltipLabelStyle, chartTooltipStyle } from '@/lib/chartTheme';
 import {
@@ -60,6 +62,10 @@ import {
 import { RULE_PRESETS, RULE_PRESET_GROUPS, localizedPresetGroup, type RulePreset } from '@/lib/rule_presets';
 import { tr as trInline, useI18n } from '@/i18n/locale';
 import { usePermissions } from '@/store/me';
+
+// Legacy ongrid_builtin rows predate the rebrand and must stay protected as
+// built-in rules alongside the current nexus_hilbert_builtin source value.
+const isBuiltinRuleSource = (source?: string) => source === 'nexus_hilbert_builtin' || source === 'ongrid_builtin';
 
 // Short, single-word Chinese source labels for the table — the engine
 // name (Prometheus / Loki / Tempo) is already on the SIGNAL_SOURCES
@@ -255,7 +261,7 @@ export default function AlertRulesPage() {
     const byKind: Record<string, number> = {};
     for (const r of items) {
       if (r.enabled) enabled++;
-      if (r.source_type === 'nexus_hilbert_builtin') builtin++;
+      if (isBuiltinRuleSource(r.source_type)) builtin++;
       byKind[r.kind] = (byKind[r.kind] || 0) + 1;
     }
     return { total: items.length, enabled, builtin, byKind };
@@ -272,8 +278,8 @@ export default function AlertRulesPage() {
     <>{dialog}<>
       <main className="anim-fade flex flex-1 flex-col overflow-hidden">
         <header className="app-header border-b border-zinc-800/60 px-6 py-4">
-          <div className="flex items-center justify-between gap-4">
-            <div>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
               <div className="flex items-center gap-2 text-xs text-zinc-500">
                 <Link to="/alerts" className="inline-flex items-center gap-1 text-zinc-400 hover:text-zinc-200">
                   <ChevronLeft size={12} /> {tr('返回告警', 'Back to alerts')}
@@ -307,7 +313,7 @@ export default function AlertRulesPage() {
                 )}
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               <Button variant="outline" size="sm"
                 type="button"
                 onClick={() => fetchRules(true)}
@@ -361,15 +367,15 @@ export default function AlertRulesPage() {
             } />
           ) : (
             <table className="w-full text-sm">
-              <thead className="sticky top-0 border-b border-zinc-800/60 bg-zinc-950/40 text-left text-[11px] uppercase tracking-wider text-zinc-500">
+              <thead className="sticky top-0 whitespace-nowrap border-b border-zinc-800/60 bg-zinc-950/40 text-left text-[11px] uppercase tracking-wider text-zinc-500">
                 <tr>
                   <th className="px-6 py-2.5 font-medium">{tr('来源', 'Source')}</th>
-                  <th className="py-2.5 font-medium">{tr('类型', 'Type')}</th>
-                  <th className="py-2.5 font-medium">{tr('规则键 · 名称', 'Rule key · Name')}</th>
-                  <th className="py-2.5 font-medium">{tr('范围', 'Scope')}</th>
-                  <th className="py-2.5 font-medium">{tr('级别', 'Severity')}</th>
-                  <th className="py-2.5 font-medium">{tr('条件摘要', 'Condition')}</th>
-                  <th className="py-2.5 font-medium">{tr('状态', 'Status')}</th>
+                  <th className="px-3 py-2.5 font-medium">{tr('类型', 'Type')}</th>
+                  <th className="px-3 py-2.5 font-medium">{tr('规则键 · 名称', 'Rule key · Name')}</th>
+                  <th className="px-3 py-2.5 font-medium">{tr('范围', 'Scope')}</th>
+                  <th className="px-3 py-2.5 font-medium">{tr('级别', 'Severity')}</th>
+                  <th className="px-3 py-2.5 font-medium">{tr('条件摘要', 'Condition')}</th>
+                  <th className="px-3 py-2.5 font-medium">{tr('状态', 'Status')}</th>
                   <th className="px-6 py-2.5 text-right font-medium">{tr('操作', 'Actions')}</th>
                 </tr>
               </thead>
@@ -484,7 +490,7 @@ function RuleRow({
   viewerTip?: string;
 }) {
   const { tr } = useI18n();
-  const isBuiltin = rule.source_type === 'nexus_hilbert_builtin';
+  const isBuiltin = isBuiltinRuleSource(rule.source_type);
   const desc = describeKind(rule.kind);
   const scopeLabel =
     rule.scope_type === 'host' ? tr('按主机', 'Per host')
@@ -495,21 +501,21 @@ function RuleRow({
     <tr className="border-b border-zinc-800/40 hover:bg-zinc-900/40">
       <td className="px-6 py-2.5">
         {isBuiltin ? (
-          <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-200 ring-1 ring-inset ring-amber-500/30">
+          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-200 ring-1 ring-inset ring-amber-500/30">
             <Lock size={10} /> {tr('内置', 'Built-in')}
           </span>
         ) : (
-          <span className="inline-flex items-center rounded-md bg-zinc-800 px-1.5 py-0.5 text-[11px] font-medium text-zinc-300 ring-1 ring-inset ring-zinc-700">
+          <span className="inline-flex items-center whitespace-nowrap rounded-md bg-zinc-800 px-1.5 py-0.5 text-[11px] font-medium text-zinc-300 ring-1 ring-inset ring-zinc-700">
             {tr('自定义', 'Custom')}
           </span>
         )}
       </td>
-      <td className="py-2.5">
+      <td className="px-3 py-2.5">
         <div className="flex flex-wrap items-center gap-1">
           {desc.meta && (
             <span
               className={cn(
-                'rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset',
+                'whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset',
                 SOURCE_PILL_STYLE[desc.meta.source],
               )}
             >
@@ -518,44 +524,33 @@ function RuleRow({
           )}
           <Hint content={rule.kind}><span
 
-            className="rounded-md bg-zinc-800/80 px-1.5 py-0.5 text-[11px] font-medium text-zinc-200 ring-1 ring-inset ring-zinc-700"
+            className="whitespace-nowrap rounded-md bg-zinc-800/80 px-1.5 py-0.5 text-[11px] font-medium text-zinc-200 ring-1 ring-inset ring-zinc-700"
           >
             {desc.triggerLabel}
           </span></Hint>
         </div>
       </td>
-      <td className="py-2.5">
+      <td className="px-3 py-2.5">
         <div className="flex flex-col leading-tight">
           <span className="text-xs text-zinc-200">{localizedRuleName(rule.rule_key, rule.name)}</span>
           <span className="font-mono text-[10px] text-zinc-500">{rule.rule_key}</span>
         </div>
       </td>
-      <td className="py-2.5 text-xs text-zinc-300">{scopeLabel}</td>
-      <td className="py-2.5">
-        <span
-          className={cn(
-            'rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset',
-            rule.severity === 'critical'
-              ? 'bg-red-500/15 text-red-300 ring-red-500/40'
-              : rule.severity === 'warning'
-              ? 'bg-amber-500/10 text-amber-300 ring-amber-500/30'
-              : 'bg-zinc-800 text-zinc-300 ring-zinc-700'
-          )}
-        >
-          {rule.severity}
-        </span>
+      <td className="whitespace-nowrap px-3 py-2.5 text-xs text-zinc-300">{scopeLabel}</td>
+      <td className="px-3 py-2.5">
+        <SeverityBadge severity={rule.severity} />
       </td>
-      <td className="py-2.5 text-zinc-400">
+      <td className="px-3 py-2.5 text-zinc-400">
         <code className="text-[11px]">{summarizeRule(rule)}</code>
       </td>
-      <td className="py-2.5">
+      <td className="px-3 py-2.5">
         <Hint content={viewerTip}><Button variant="subtle" size="sm"
           type="button"
           onClick={() => onToggle(!rule.enabled)}
           disabled={!canMutate}
 
           className={cn(
-            'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset transition-colors disabled:opacity-40',
+            'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset transition-colors disabled:opacity-40',
             rule.enabled
               ? 'bg-emerald-500/10 text-emerald-300 ring-emerald-500/30 hover:bg-emerald-500/20'
               : 'bg-zinc-800 text-zinc-400 ring-zinc-700 hover:bg-zinc-700'
@@ -707,7 +702,7 @@ function RuleEditorModalInner({
   onSaved(): void;
 }) {
   const { tr } = useI18n();
-  const isBuiltin = rule?.source_type === 'nexus_hilbert_builtin';
+  const isBuiltin = isBuiltinRuleSource(rule?.source_type);
 
   const [form, setForm] = useState<RuleInput>(() => {
     const kind = rule?.kind ?? seed?.kind ?? 'metric_threshold';
@@ -717,7 +712,7 @@ function RuleEditorModalInner({
       name: rule?.name ?? '',
       scope_type: rule?.scope_type ?? 'host',
       join_mode: rule?.join_mode ?? 'all',
-      severity: rule?.severity ?? 'warning',
+      severity: rule ? (normalizeSeverity(rule.severity) ?? rule.severity) : 'warning',
       enabled: rule?.enabled ?? true,
       conditions: conditionsForKind(kind, rule?.conditions),
       spec: rule?.spec ?? {},
@@ -757,6 +752,15 @@ function RuleEditorModalInner({
     };
   }, []);
 
+  const severityChoices = useMemo(
+    () =>
+      severityOptions(tr).map((opt) => ({
+        ...opt,
+        cls: severityVisual(opt.value).badgeClass,
+      })),
+    [tr],
+  );
+
   const runPreview = async () => {
     setPreviewing(true);
     setPreviewErr(null);
@@ -778,6 +782,10 @@ function RuleEditorModalInner({
     }
     if (!form.name.trim()) {
       setErr(tr('请填写规则名称', 'Please enter a rule name'));
+      return;
+    }
+    if (!normalizeSeverity(form.severity)) {
+      setErr(tr('请选择有效的告警级别（信息/一般/重要/严重/灾难）', 'Select a valid severity (Info/Warning/Important/Critical/Disaster)'));
       return;
     }
     setSubmitting(true);
@@ -964,18 +972,16 @@ function RuleEditorModalInner({
         {/* —————————————————— Step 4: 告警级别 + 通知 —————————————————— */}
         <Section step={4} title={tr('告警级别与通知', 'Severity & notifications')} hint={tr('级别 + 通知通道 + 发送策略', 'Severity + notification channels + send policy')}>
           <Field label={<><span className="text-red-400">*</span> {tr('告警级别', 'Severity')}</>}>
-            <div className="inline-flex rounded-md border border-zinc-800 bg-zinc-950 p-0.5">
-              {([
-                { code: 'critical', label: tr('严重（高）', 'Critical (high)'), cls: 'bg-red-500/15 text-red-200 ring-red-500/40' },
-                { code: 'warning',  label: tr('警告（中）', 'Warning (medium)'), cls: 'bg-amber-500/15 text-amber-200 ring-amber-500/40' },
-                { code: 'info',     label: tr('通知（低）', 'Info (low)'), cls: 'bg-zinc-700 text-zinc-200 ring-zinc-600' },
-              ] as const).map((s) => {
-                const active = form.severity === s.code;
+            <div className="inline-flex flex-wrap rounded-md border border-zinc-800 bg-zinc-950 p-0.5">
+              {severityChoices.map((s) => {
+                const active = normalizeSeverity(form.severity) === s.value;
                 return (
                   <Button variant="subtle" size="sm"
-                    key={s.code}
+                    key={s.value}
                     type="button"
-                    onClick={() => setForm({ ...form, severity: s.code })}
+                    aria-label={s.label}
+                    aria-pressed={active}
+                    onClick={() => setForm({ ...form, severity: s.value })}
                     className={cn(
                       'rounded px-3 py-1 text-xs font-medium transition',
                       active
@@ -988,6 +994,14 @@ function RuleEditorModalInner({
                 );
               })}
             </div>
+            {form.severity && !normalizeSeverity(form.severity) && (
+              <div className="mt-1.5 text-[11px] text-amber-300">
+                {tr(
+                  `历史级别 "${form.severity}" 未映射到五级，请重新选择后再保存`,
+                  `Legacy severity "${form.severity}" is not mapped to the five levels; choose one before saving`,
+                )}
+              </div>
+            )}
           </Field>
           <ChannelsField
             channels={channels}

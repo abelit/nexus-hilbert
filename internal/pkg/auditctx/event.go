@@ -112,6 +112,10 @@ const (
 	ActionAlertBindingPublish  = "alert_binding_publish"
 	ActionAlertBindingRollback = "alert_binding_rollback"
 	ActionAlertBindingTestSend = "alert_binding_test_send"
+
+	// Alertmanager shadow webhook ingest batch (counts only; never labels,
+	// annotations, tokens, or raw payloads).
+	ActionAlertIngestBatch = "alert_ingest_batch"
 )
 
 // ResourceType buckets used in the resource_type column. Same flat-list
@@ -132,4 +136,5 @@ const (
 	ResourceAudit        = "audit"
 	ResourceAuth         = "auth"
 	ResourceAlertBinding = "alert_binding"
+	ResourceAlertIngest  = "alert_ingest"
 )

@@ -33,6 +33,14 @@ func TestLoadDefaults(t *testing.T) {
 		"NEXUS_HILBERT_NOTIFY_DINGTALK_ENABLED", "NEXUS_HILBERT_NOTIFY_DINGTALK_NAME", "NEXUS_HILBERT_NOTIFY_DINGTALK_WEBHOOK_URL", "NEXUS_HILBERT_NOTIFY_DINGTALK_SECRET",
 		"NEXUS_HILBERT_ALERT_ENABLED", "NEXUS_HILBERT_ALERT_COOLDOWN", "NEXUS_HILBERT_ALERT_CPU_PERCENT", "NEXUS_HILBERT_ALERT_MEM_PERCENT",
 		"NEXUS_HILBERT_ALERT_DISK_USED_PERCENT", "NEXUS_HILBERT_ALERT_LOAD1",
+		"NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN", "NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS",
+		"NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_DOMAIN_ID", "NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ORIGIN_ID",
+		"NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_MODE", "NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_UID",
+		"NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_LABEL", "NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_MAP",
+		"NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ALLOWED_ENVIRONMENTS", "NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_EXPECTED_CONTROLS",
+		"NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_WATCHDOG_REPEAT", "NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_WATCHDOG_GRACE",
+		"NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_REQUEST_TIMEOUT", "NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_MAX_INFLIGHT",
+		"NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_RATE_PER_SECOND", "NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_RATE_BURST",
 	}
 	for _, k := range vars {
 		t.Setenv(k, "")
@@ -237,6 +245,52 @@ func TestLoadAlertmanagerOverrides(t *testing.T) {
 	}
 	if !cfg.Alertmanager.TLSInsecure || cfg.Alertmanager.TLSCAPath != "/etc/ssl/am-ca.pem" {
 		t.Errorf("Alertmanager TLS = insecure:%v ca:%q", cfg.Alertmanager.TLSInsecure, cfg.Alertmanager.TLSCAPath)
+	}
+}
+
+func TestLoadAlertIngestOverrides(t *testing.T) {
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN", " current-token ")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS", "old-1, old-2")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_DOMAIN_ID", "prod")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ORIGIN_ID", "am-a")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_MODE", "SHADOW")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_UID", "cluster-uid-1")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_LABEL", "k8s_cluster")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_MAP", "prod=cluster-uid-1")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ALLOWED_ENVIRONMENTS", "prod,staging")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_EXPECTED_CONTROLS", "Watchdog,InfoInhibitor")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_WATCHDOG_REPEAT", "6h")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_WATCHDOG_GRACE", "20m")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_REQUEST_TIMEOUT", "3s")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_MAX_INFLIGHT", "7")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_RATE_PER_SECOND", "12.5")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_RATE_BURST", "25")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	got := cfg.AlertIngest
+	if got.Token != "current-token" || len(got.PreviousTokens) != 2 || got.PreviousTokens[0] != "old-1" || got.PreviousTokens[1] != "old-2" {
+		t.Errorf("tokens = %q / %v", got.Token, got.PreviousTokens)
+	}
+	if got.DomainID != "prod" || got.OriginID != "am-a" || got.Mode != "shadow" {
+		t.Errorf("ids/mode = %q/%q/%q", got.DomainID, got.OriginID, got.Mode)
+	}
+	if got.ClusterUID != "cluster-uid-1" || got.ClusterLabel != "k8s_cluster" || got.ClusterMap != "prod=cluster-uid-1" {
+		t.Errorf("cluster = %q/%q/%q", got.ClusterUID, got.ClusterLabel, got.ClusterMap)
+	}
+	if len(got.AllowedEnvironments) != 2 || got.AllowedEnvironments[0] != "prod" || got.AllowedEnvironments[1] != "staging" {
+		t.Errorf("allowed envs = %v", got.AllowedEnvironments)
+	}
+	if len(got.ExpectedControls) != 2 || got.ExpectedControls[0] != "Watchdog" || got.ExpectedControls[1] != "InfoInhibitor" {
+		t.Errorf("expected controls = %v", got.ExpectedControls)
+	}
+	if got.WatchdogRepeat != 6*time.Hour || got.WatchdogGrace != 20*time.Minute || got.RequestTimeout != 3*time.Second || got.MaxInflight != 7 {
+		t.Errorf("durations/inflight = %v/%v/%v/%d", got.WatchdogRepeat, got.WatchdogGrace, got.RequestTimeout, got.MaxInflight)
+	}
+	if got.RatePerSecond != 12.5 || got.RateBurst != 25 {
+		t.Errorf("rate limit = %v/%d", got.RatePerSecond, got.RateBurst)
 	}
 }
 

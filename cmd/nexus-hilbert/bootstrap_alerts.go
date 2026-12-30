@@ -3,11 +3,14 @@ package main
 import (
 	"context"
 	"log/slog"
+	"strings"
 
 	managerbizalert "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	managerbizingest "github.com/abelit/nexus-hilbert/internal/manager/biz/alert/ingest"
 	managerbizmetric "github.com/abelit/nexus-hilbert/internal/manager/biz/metric"
 	manageralertdata "github.com/abelit/nexus-hilbert/internal/manager/data/alert/store"
 	managermetricdata "github.com/abelit/nexus-hilbert/internal/manager/data/metric/store"
+	managersvcalert "github.com/abelit/nexus-hilbert/internal/manager/service/alert"
 	managersvcmetric "github.com/abelit/nexus-hilbert/internal/manager/service/metric"
 	"github.com/abelit/nexus-hilbert/internal/pkg/config"
 )
@@ -19,6 +22,9 @@ type alertsModule struct {
 	alertResolver   *managerbizalert.DBChannelResolver
 	alertInhibitor  *managerbizalert.BuiltinInhibitor
 	metricIngestSvc *managerbizalert.NoopHostMetricIngester
+	ingestSvc       managersvcalert.IngestWebhookService
+	ingestControl   managersvcalert.IngestControlService
+	ingestWorker    *managerbizingest.TaskWorker
 }
 
 func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logger, storage *storageModule) *alertsModule {
@@ -74,6 +80,41 @@ func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logg
 	// ingester just accepts the batch so edges back off cleanly.
 	// New edges write directly to Prom via push_prom_samples.
 	metricIngestSvc := managerbizalert.NewNoopHostMetricIngester()
+
+	// M1 isolated shadow ingest: server-bound source policy, five shadow
+	// tables, default-off webhook. M1 only accepts shadow mode; active mode
+	// keeps Enabled() false so the public route returns 404.
+	ingestBinding := buildAlertIngestBinding(cfg.AlertIngest, log)
+	ingestRepo := manageralertdata.NewIngestRepo(storage.db)
+	ingestUC := managerbizingest.NewUsecase(ingestRepo, ingestBinding, log.With(slog.String("comp", "alert-ingest")))
+	ingestSvc := managersvcalert.NewIngestWebhookService(ingestUC, managersvcalert.IngestWebhookOptions{
+		Timeout:       cfg.AlertIngest.RequestTimeout,
+		MaxInflight:   cfg.AlertIngest.MaxInflight,
+		RatePerSecond: cfg.AlertIngest.RatePerSecond,
+		RateBurst:     cfg.AlertIngest.RateBurst,
+	})
+	ingestControl := managersvcalert.NewIngestControlService(ingestUC)
+	var ingestWorker *managerbizingest.TaskWorker
+	if ingestSvc.Enabled() {
+		wake := make(chan struct{}, 1)
+		ingestUC.SetWaker(func(scope string) {
+			if scope != ingestBinding.Scope() {
+				return
+			}
+			select {
+			case wake <- struct{}{}:
+			default:
+			}
+		})
+		ingestWorker = managerbizingest.NewTaskWorker(ingestUC, managerbizingest.TaskWorkerOptions{
+			Wake: wake,
+			Log:  log.With(slog.String("comp", "alert-ingest-worker")),
+		})
+	}
+	if cfg.AlertIngest.Token != "" && cfg.AlertIngest.Mode != "shadow" {
+		log.Warn("alertmanager webhook disabled: M1 accepts only shadow mode",
+			slog.String("mode", cfg.AlertIngest.Mode))
+	}
 	// PR-F: legacy MySQL-backed metric service + handler removed from the
 	// router. Replacement registered after promQueryClient is constructed.
 	// metricQuery := managerbizmetric.NewQueryUsecase(metricReader, log)
@@ -88,5 +129,71 @@ func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logg
 		alertResolver:   alertResolver,
 		alertInhibitor:  alertInhibitor,
 		metricIngestSvc: metricIngestSvc,
+		ingestSvc:       ingestSvc,
+		ingestControl:   ingestControl,
+		ingestWorker:    ingestWorker,
 	}
+}
+
+func buildAlertIngestBinding(cfg config.AlertIngestConfig, log *slog.Logger) managerbizingest.SourceBinding {
+	mode := strings.ToLower(strings.TrimSpace(cfg.Mode))
+	if mode == "" {
+		mode = "shadow"
+	}
+	b := managerbizingest.SourceBinding{
+		DomainID:         strings.TrimSpace(cfg.DomainID),
+		OriginID:         strings.TrimSpace(cfg.OriginID),
+		Mode:             mode,
+		ClusterUID:       strings.TrimSpace(cfg.ClusterUID),
+		ClusterLabel:     strings.TrimSpace(cfg.ClusterLabel),
+		PolicyVersion:    "m1-shadow-v1",
+		MappingVersion:   managerbizingest.MappingVersionAMv1,
+		ExpectedControls: cfg.ExpectedControls,
+		WatchdogRepeat:   cfg.WatchdogRepeat,
+		WatchdogGrace:    cfg.WatchdogGrace,
+	}
+	currentToken := strings.TrimSpace(cfg.Token)
+	if currentToken != "" {
+		b.CurrentTokenConfigured = true
+		b.TokenDigests = append(b.TokenDigests, managerbizingest.TokenDigest(currentToken))
+	}
+	seenTokens := map[[32]byte]struct{}{}
+	if currentToken != "" {
+		seenTokens[managerbizingest.TokenDigest(currentToken)] = struct{}{}
+	}
+	for _, token := range cfg.PreviousTokens {
+		token = strings.TrimSpace(token)
+		if token == "" {
+			continue
+		}
+		d := managerbizingest.TokenDigest(token)
+		if _, dup := seenTokens[d]; dup {
+			continue
+		}
+		seenTokens[d] = struct{}{}
+		b.TokenDigests = append(b.TokenDigests, d)
+	}
+	if currentToken == "" && len(b.TokenDigests) > 0 {
+		log.Warn("alertmanager webhook disabled: previous token is configured without a current token")
+	}
+	if strings.TrimSpace(cfg.ClusterMap) != "" {
+		b.ClusterMap = map[string]string{}
+		for _, pair := range strings.Split(cfg.ClusterMap, ",") {
+			parts := strings.SplitN(strings.TrimSpace(pair), "=", 2)
+			if len(parts) != 2 || strings.TrimSpace(parts[0]) == "" || strings.TrimSpace(parts[1]) == "" {
+				log.Warn("ignoring malformed alertmanager webhook cluster map entry", slog.String("entry", pair))
+				continue
+			}
+			b.ClusterMap[strings.TrimSpace(parts[0])] = strings.TrimSpace(parts[1])
+		}
+	}
+	if len(cfg.AllowedEnvironments) > 0 {
+		b.AllowedEnvironments = make(map[string]struct{}, len(cfg.AllowedEnvironments))
+		for _, env := range cfg.AllowedEnvironments {
+			if env = strings.ToLower(strings.TrimSpace(env)); env != "" {
+				b.AllowedEnvironments[env] = struct{}{}
+			}
+		}
+	}
+	return b
 }

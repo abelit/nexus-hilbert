@@ -105,6 +105,29 @@ spec:
                 secretKeyRef:
                   name: {{ $secretName }}
                   key: NEXUS_HILBERT_YIDA_FORMS_TOKEN
+                  {{- if .Values.secrets.existingSecret }}
+                  optional: true
+                  {{- end }}
+            {{- end }}
+            {{- if or .Values.secrets.existingSecret .Values.secrets.alertmanagerWebhookToken }}
+            - name: NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN
+                  {{- if .Values.secrets.existingSecret }}
+                  optional: true
+                  {{- end }}
+            {{- end }}
+            {{- if or .Values.secrets.existingSecret .Values.secrets.alertmanagerWebhookTokenPrevious }}
+            - name: NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS
+                  {{- if .Values.secrets.existingSecret }}
+                  optional: true
+                  {{- end }}
             {{- end }}
             {{- with .Values.manager.extraEnv }}
             {{- toYaml . | nindent 12 }}

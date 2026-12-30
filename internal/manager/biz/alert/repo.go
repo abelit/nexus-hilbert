@@ -45,6 +45,10 @@ type LegacyLogRuleMigration struct {
 //   - Delivery records — every notification attempt produces a row that the
 //     PR-D retry worker drains.
 type Repo interface {
+	// Transaction runs fn in one unit of work; repo methods called with the
+	// callback context participate in the same database transaction.
+	Transaction(ctx context.Context, fn func(context.Context) error) error
+
 	ListIncidents(ctx context.Context, filter IncidentFilter) ([]*model.Incident, error)
 	// CountIncidents returns the number of incidents matching the
 	// filter's predicate (Status / Severity / DeviceID / RuleKey),

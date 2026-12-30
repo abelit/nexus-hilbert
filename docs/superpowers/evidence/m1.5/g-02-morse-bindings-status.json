@@ -1,0 +1,142 @@
+{
+  "ok": true,
+  "schema": "aiops-m0-morse-bindings-status-readonly/v1",
+  "captured_at_utc": "2026-12-30T03:15:08Z",
+  "data_classification": "live-readonly-sanitized-morse-status",
+  "endpoint": "/api/v1/webhook/dingtalk/yida/bindings/status",
+  "credential_source": "existing_process_env_legacy",
+  "credential_printed": false,
+  "request_headers_recorded": false,
+  "raw_response_stored": false,
+  "method": "authorized read-only GET inside Morse pod localhost using existing process environment credential; no Secret/env file printed; only status metadata projected; no definitions/PII/credentials stored",
+  "http_status": 200,
+  "response_status": "success",
+  "response_code": 200,
+  "data": {
+    "source": "synced",
+    "revision": 11,
+    "initialized": true,
+    "fetched_at": "2026-12-30T02:47:37.194051+00:00",
+    "bindings": [
+      {
+        "key": "default",
+        "enabled": true,
+        "version": 6,
+        "priority": 0
+      }
+    ]
+  },
+  "collected_at_utc": "2026-12-30T03:15:08Z",
+  "authorization": "User explicitly authorized read-only in-pod GET of bindings/status using existing process environment credential; no Secret/env value printed or stored",
+  "parity": {
+    "metadata_parity_ok": true,
+    "source_synced": true,
+    "fetched_at_matches_mongo_lkg": true,
+    "mismatches": [],
+    "notes": [],
+    "status": {
+      "source": "synced",
+      "revision": 11,
+      "initialized": true,
+      "fetched_at": "2026-12-30T02:47:37.194051+00:00",
+      "bindings": [
+        {
+          "key": "default",
+          "enabled": true,
+          "version": 6,
+          "priority": 0
+        }
+      ]
+    },
+    "hilbert": {
+      "revision": 11,
+      "initialized": true,
+      "bindings": [
+        {
+          "key": "default",
+          "enabled": true,
+          "version": 6,
+          "priority": 0
+        }
+      ]
+    },
+    "mongo_lkg": {
+      "revision": 11,
+      "initialized": true,
+      "fetched_at": "2026-12-30T02:47:37.194000Z",
+      "bindings": [
+        {
+          "key": "default",
+          "enabled": true,
+          "version": 6,
+          "priority": 0
+        }
+      ]
+    },
+    "views": [
+      {
+        "integration": "status",
+        "revision": 11,
+        "initialized": true,
+        "fetched_at": "2026-12-30T02:47:37.194051+00:00",
+        "source": "synced",
+        "bindings": [
+          {
+            "key": "default",
+            "enabled": true,
+            "version": 6,
+            "priority": 0
+          }
+        ]
+      },
+      {
+        "integration": "hilbert_active",
+        "revision": 11,
+        "initialized": true,
+        "bindings": [
+          {
+            "key": "default",
+            "enabled": true,
+            "version": 6,
+            "priority": 0
+          }
+        ]
+      },
+      {
+        "integration": "mongo_lkg",
+        "revision": 11,
+        "initialized": true,
+        "fetched_at": "2026-12-30T02:47:37.194000Z",
+        "bindings": [
+          {
+            "key": "default",
+            "enabled": true,
+            "version": 6,
+            "priority": 0
+          }
+        ]
+      }
+    ],
+    "gate_closed": false,
+    "closure_note": "Evidence only; G-02 stays pending until named sign-off and source=synced plus fresh fetched_at are reviewed."
+  },
+  "gate2_evidence_summary": {
+    "source_synced": true,
+    "metadata_parity_ok": true,
+    "fetched_at_matches_mongo_lkg": true,
+    "mismatches": [],
+    "status_fetched_at": "2026-12-30T02:47:37.194051+00:00",
+    "mongo_lkg_fetched_at": "2026-12-30T02:47:37.194000Z",
+    "hilbert_revision": 11,
+    "bindings": [
+      {
+        "key": "default",
+        "enabled": true,
+        "version": 6,
+        "priority": 0
+      }
+    ],
+    "gate_closed": false,
+    "note": "G-02 remains pending named sign-off even though live status is synced and metadata matches Hilbert/Mongo."
+  }
+}

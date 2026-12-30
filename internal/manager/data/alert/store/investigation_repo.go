@@ -48,6 +48,7 @@ func (r *InvestigationRepo) RelatedToIncident(ctx context.Context, target *model
 	to := target.LastFiredAt.Add(halfWindow)
 	q := r.db.WithContext(ctx).
 		Where("id != ?", target.ID).
+		Where("(source_type IS NULL OR source_type IN ?)", model.NativeIncidentSourceValues()).
 		Where("last_fired_at BETWEEN ? AND ?", from, to)
 	if target.DeviceID != nil {
 		q = q.Where("device_id = ?", *target.DeviceID)
@@ -114,7 +115,7 @@ func (r *InvestigationRepo) FailOrphaned(ctx context.Context, reason string) (in
 }
 
 // ListIncidentsWithoutReport returns IDs of incidents that fired in [since,
-// now) but have no investigation_reports row at all. Backs the boot
+// until) but have no investigation_reports row at all. Backs the boot
 // compensation pass: if the manager started without an LLM provider
 // configured, alertUC.SetInvestigator was never called and incidents that
 // fired in that window had their auto-investigation silently skipped (no
@@ -125,7 +126,7 @@ func (r *InvestigationRepo) FailOrphaned(ctx context.Context, reason string) (in
 //
 // Ordered by fired_at DESC so freshest incidents get analyzed first when
 // the limit clips. Limit bounds the LLM cost of a backfill burst.
-func (r *InvestigationRepo) ListIncidentsWithoutReport(ctx context.Context, since time.Time, limit int) ([]uint64, error) {
+func (r *InvestigationRepo) ListIncidentsWithoutReport(ctx context.Context, since, until time.Time, limit int) ([]uint64, error) {
 	if limit <= 0 {
 		return nil, nil
 	}
@@ -134,7 +135,9 @@ func (r *InvestigationRepo) ListIncidentsWithoutReport(ctx context.Context, sinc
 		Table("alert_incidents AS i").
 		Joins("LEFT JOIN investigation_reports AS r ON r.incident_id = i.id AND r.deleted_at IS NULL").
 		Where("r.id IS NULL").
+		Where("(i.source_type IS NULL OR i.source_type IN ?)", model.NativeIncidentSourceValues()).
 		Where("i.first_fired_at >= ?", since).
+		Where("i.first_fired_at < ?", until).
 		Where("i.deleted_at IS NULL").
 		Order("i.first_fired_at DESC").
 		Limit(limit).
@@ -249,6 +252,7 @@ func (r *InvestigationRepo) RecentlySpawnedFor(ctx context.Context, ruleName str
 	tx := r.db.WithContext(ctx).Model(&model.InvestigationReport{}).
 		Joins("JOIN alert_incidents ON alert_incidents.id = investigation_reports.incident_id").
 		Where("investigation_reports.created_at >= ?", cutoff).
+		Where("(alert_incidents.source_type IS NULL OR alert_incidents.source_type IN ?)", model.NativeIncidentSourceValues()).
 		Where("alert_incidents.rule = ?", ruleName)
 	if deviceID != nil {
 		tx = tx.Where("alert_incidents.device_id = ?", *deviceID)

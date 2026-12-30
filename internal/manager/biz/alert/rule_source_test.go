@@ -79,6 +79,29 @@ func TestCreateRulePreservesMetricForecastSelector(t *testing.T) {
 	}
 }
 
+func TestDeleteRuleRejectsLegacyBuiltinRule(t *testing.T) {
+	repo := newFakeRepo()
+	uc := NewUsecase(repo, nil)
+	repo.rules["cpu_high"] = &model.Rule{
+		ID: 1, RuleKey: "cpu_high", Kind: model.RuleKindMetricRaw, Name: "CPU High",
+		SourceType: model.RuleSourceLegacyBuiltin, ScopeType: model.RuleScopeHost,
+		Severity: "warning", Enabled: true,
+	}
+	if err := uc.DeleteRule(context.Background(), 1); !errors.Is(err, errs.ErrForbidden) {
+		t.Fatalf("DeleteRule legacy builtin err = %v, want ErrForbidden", err)
+	}
+	updated, err := uc.UpdateRule(context.Background(), 1, RuleInput{
+		Kind: model.RuleKindMetricRaw, Name: "CPU High", Severity: "warning", Enabled: true,
+		Spec: map[string]any{"expr": "up == 0"},
+	})
+	if err != nil {
+		t.Fatalf("UpdateRule legacy builtin: %v", err)
+	}
+	if updated.SourceType != model.RuleSourceLegacyBuiltin || updated.ScopeType != model.RuleScopeHost {
+		t.Fatalf("legacy builtin metadata changed: %+v", updated)
+	}
+}
+
 func TestDeleteRuleRejectsBuiltinRule(t *testing.T) {
 	repo := newFakeRepo()
 	uc := NewUsecase(repo, nil)

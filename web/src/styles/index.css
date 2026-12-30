@@ -381,12 +381,20 @@ html.light .text-amber-400           { color: rgb(180 83 9); }                 /
 html.light .border-amber-500\/30,
 html.light .border-amber-500\/40     { border-color: rgb(252 211 77); }        /* amber-300 */
 
-html.light .bg-red-500\/10           { background-color: rgb(254 226 226); }   /* red-100 */
+html.light .bg-red-500\/10,
+html.light .bg-red-500\/15           { background-color: rgb(254 226 226); }   /* red-100 */
+html.light .bg-red-500\/25           { background-color: rgb(254 202 202); }   /* red-200 — disaster stays distinct */
+html.light .text-red-100              { color: rgb(153 27 27); }                /* red-800 on red-200 */
 html.light .text-red-200,
 html.light .text-red-300             { color: rgb(185 28 28); }                /* red-700 */
 html.light .border-red-500\/20,
 html.light .border-red-500\/30,
 html.light .border-red-500\/40       { border-color: rgb(252 165 165); }       /* red-300 */
+html.light .ring-red-400\/60,
+html.light .ring-red-500\/40         { --tw-ring-color: rgb(252 165 165); }      /* red-300 */
+html.light .ring-orange-500\/40       { --tw-ring-color: rgb(253 186 116); }      /* orange-300 */
+html.light .ring-amber-500\/30        { --tw-ring-color: rgb(252 211 77); }       /* amber-300 */
+html.light .ring-sky-500\/30          { --tw-ring-color: rgb(125 211 252); }      /* sky-300 */
 html.light .bg-red-900\/30           { background-color: rgb(254 226 226); }
 
 /* Sidebar user button — text-zinc-500 was already remapped to
@@ -466,6 +474,7 @@ html.light .text-cyan-400                { color: rgb(14 116 144); }  /* cyan-70
 html.light .text-teal-400                { color: rgb(15 118 110); }  /* teal-700 */
 html.light .text-orange-200,
 html.light .text-orange-300              { color: rgb(194 65 12); }   /* orange-700 */
+html.light .bg-orange-500\/15            { background-color: rgb(255 237 213); } /* orange-100 */
 html.light .text-green-300               { color: rgb(21 128 61); }   /* green-700 */
 
 /* (d) dark semantic borders -> light tints */

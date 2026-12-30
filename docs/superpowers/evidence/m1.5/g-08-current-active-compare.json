@@ -1,0 +1,63 @@
+{
+  "schema": "aiops-m15-offline-prep/v1",
+  "config_path": "docs/superpowers/evidence/m1.5/g-08-route-current-sanitized.yaml",
+  "config_sha256": "ec5111544323c0a9cd29bead72a0c297ea77a2afc59bb1791b465e108c95dd0f",
+  "labels_path": "docs/superpowers/evidence/m1.5/g-08-current-active-route-labels.jsonl",
+  "labels_sha256": "b14a822699495aed7f95eb4b45c7412689640b3a23d65e767484007b0ecf518e",
+  "shadow": {
+    "business_receiver": "hilbert-shadow-business",
+    "control_receiver": "hilbert-shadow-control",
+    "business_matcher": "severity=~\"disaster|critical|important|warning|info\"",
+    "control_matcher": "severity=\"none\""
+  },
+  "route_compare": {
+    "schema": "aiops-m15-route-compare/v1",
+    "config_path": "docs/superpowers/evidence/m1.5/g-08-route-current-sanitized.yaml",
+    "config_sha256": "ec5111544323c0a9cd29bead72a0c297ea77a2afc59bb1791b465e108c95dd0f",
+    "shadow": {
+      "business_receiver": "hilbert-shadow-business",
+      "control_receiver": "hilbert-shadow-control",
+      "business_matcher": "severity=~\"disaster|critical|important|warning|info\"",
+      "control_matcher": "severity=\"none\""
+    },
+    "summary": {
+      "total_checks": 48,
+      "original_receiver_changes": 0,
+      "original_grouping_changes": 0,
+      "shadow_business_hits": 47,
+      "shadow_control_hits": 1,
+      "shadow_missing_expected": 0,
+      "shadow_unexpected_hits": 0,
+      "baseline_receiver_mismatches": 0,
+      "baseline_route_index_mismatches": 0,
+      "missing_or_unknown_severity": 0,
+      "shadow_hit_by_severity": {
+        "critical": 9,
+        "disaster": 24,
+        "none": 1,
+        "warning": 14
+      },
+      "baseline_receiver_counts": {
+        "nxmorse_send_to_blackhole": 23,
+        "nxmorse_send_to_database": 1,
+        "nxmorse_send_to_yidaflow": 24
+      }
+    },
+    "invariants": {
+      "baseline_expected_receiver": true,
+      "baseline_expected_route_index": true,
+      "original_delivery_unchanged": true,
+      "original_grouping_unchanged": true,
+      "shadow_only_added": true
+    },
+    "violations": []
+  },
+  "invariants": {
+    "baseline_expected_receiver": true,
+    "baseline_expected_route_index": true,
+    "original_delivery_unchanged": true,
+    "original_grouping_unchanged": true,
+    "shadow_only_added": true
+  },
+  "violations": []
+}

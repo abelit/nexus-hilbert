@@ -78,6 +78,10 @@ func newFakeRepo() *fakeRepo {
 	}
 }
 
+func (r *fakeRepo) Transaction(ctx context.Context, fn func(context.Context) error) error {
+	return fn(ctx)
+}
+
 func (r *fakeRepo) ListEnabledRulesByScope(_ context.Context, scopeType string) ([]*model.Rule, error) {
 	out := make([]*model.Rule, 0, len(r.rules))
 	for _, rule := range r.rules {

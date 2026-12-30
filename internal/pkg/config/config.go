@@ -63,6 +63,7 @@ type Config struct {
 	FrontierClient FrontierClientConfig
 	Prom           PromConfig
 	Alertmanager   AlertmanagerConfig
+	AlertIngest    AlertIngestConfig
 	Grafana        GrafanaConfig
 	Notification   NotificationConfig
 	Alert          AlertConfig
@@ -434,6 +435,29 @@ type AlertmanagerConfig struct {
 	TLSCAPath   string
 }
 
+// AlertIngestConfig configures the inbound Alertmanager webhook / shadow
+// ingest path (M1). It is separate from AlertmanagerConfig (outbound sample
+// client credentials). An empty Token keeps the webhook disabled (404);
+// M1 accepts only shadow mode.
+type AlertIngestConfig struct {
+	Token               string        // env: NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN
+	PreviousTokens      []string      // env: ..._TOKEN_PREVIOUS (CSV, rotation)
+	DomainID            string        // env: ..._DOMAIN_ID; default default
+	OriginID            string        // env: ..._ORIGIN_ID; default alertmanager-default
+	Mode                string        // env: ..._MODE; default shadow (M1 shadow only)
+	ClusterUID          string        // env: ..._CLUSTER_UID; default default
+	ClusterLabel        string        // env: ..._CLUSTER_LABEL; default cluster
+	ClusterMap          string        // env: ..._CLUSTER_MAP; CSV labelValue=clusterUID
+	AllowedEnvironments []string      // env: ..._ALLOWED_ENVIRONMENTS (CSV)
+	ExpectedControls    []string      // env: ..._EXPECTED_CONTROLS (CSV); default Watchdog
+	WatchdogRepeat      time.Duration // env: ..._WATCHDOG_REPEAT; default 12h
+	WatchdogGrace       time.Duration // env: ..._WATCHDOG_GRACE; default 15m
+	RequestTimeout      time.Duration // env: ..._REQUEST_TIMEOUT; default 5s
+	MaxInflight         int           // env: ..._MAX_INFLIGHT; default 4
+	RatePerSecond       float64       // env: ..._RATE_PER_SECOND; default 50 (per source)
+	RateBurst           int           // env: ..._RATE_BURST; default 100
+}
+
 // FrontierClientConfig drives the manager-side service-end SDK that dials
 // the upstream github.com/singchia/frontier broker. The broker itself is
 // a separate docker container; this struct only describes how to reach it.
@@ -770,6 +794,24 @@ func Load() (*Config, error) {
 	c.Alertmanager.BasicPassword = getEnv("NEXUS_HILBERT_ALERTMANAGER_BASIC_PASSWORD", "")
 	c.Alertmanager.TLSInsecure = getEnvBool("NEXUS_HILBERT_ALERTMANAGER_TLS_INSECURE", false)
 	c.Alertmanager.TLSCAPath = strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_TLS_CA_FILE", ""))
+	c.AlertIngest = AlertIngestConfig{
+		Token:               strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN", "")),
+		PreviousTokens:      getEnvCSV("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS", nil),
+		DomainID:            strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_DOMAIN_ID", "default")),
+		OriginID:            strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ORIGIN_ID", "alertmanager-default")),
+		Mode:                strings.ToLower(strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_MODE", "shadow"))),
+		ClusterUID:          strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_UID", "default")),
+		ClusterLabel:        strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_LABEL", "cluster")),
+		ClusterMap:          strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_MAP", "")),
+		AllowedEnvironments: getEnvCSV("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ALLOWED_ENVIRONMENTS", nil),
+		ExpectedControls:    getEnvCSV("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_EXPECTED_CONTROLS", []string{"Watchdog"}),
+		WatchdogRepeat:      getEnvDuration("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_WATCHDOG_REPEAT", 12*time.Hour),
+		WatchdogGrace:       getEnvDuration("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_WATCHDOG_GRACE", 15*time.Minute),
+		RequestTimeout:      getEnvDuration("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_REQUEST_TIMEOUT", 5*time.Second),
+		MaxInflight:         getEnvInt("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_MAX_INFLIGHT", 4),
+		RatePerSecond:       getEnvFloat("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_RATE_PER_SECOND", 50),
+		RateBurst:           getEnvInt("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_RATE_BURST", 100),
+	}
 	c.Grafana.InternalRootURL = getEnv("NEXUS_HILBERT_GRAFANA_INTERNAL_URL", "http://grafana:3000/grafana")
 	c.Grafana.BootstrapUser = getEnv("NEXUS_HILBERT_GRAFANA_BOOTSTRAP_USER", "admin")
 	c.Grafana.BootstrapPassword = getEnv("NEXUS_HILBERT_GRAFANA_BOOTSTRAP_PASSWORD", "")

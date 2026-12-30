@@ -299,7 +299,9 @@ func (s *Service) GetIncidentModel(ctx context.Context, _ Caller, id uint64) (*m
 	if s.uc == nil {
 		return nil, errs.ErrNotWiredYet
 	}
-	return s.uc.GetIncident(ctx, id)
+	// Raw load so the manual investigation path can reject a mirrored row
+	// with 403 (source policy) instead of a misleading 404.
+	return s.uc.GetIncidentAnySource(ctx, id)
 }
 
 // AcknowledgeIncident transitions an incident to acknowledged. Note is
@@ -749,6 +751,9 @@ func validateRuleInput(in RuleInput, requireKey bool) error {
 	}
 	if strings.TrimSpace(in.Severity) == "" {
 		return fmt.Errorf("%w: severity required", errs.ErrInvalid)
+	}
+	if !notify.IsBusinessSeverity(in.Severity) {
+		return fmt.Errorf("%w: severity %q must be one of info, warning, important, critical, disaster", errs.ErrInvalid, in.Severity)
 	}
 	// metric_threshold (UI-only friendly form) needs at least one
 	// condition; other kinds rely on the biz-layer kind-specific

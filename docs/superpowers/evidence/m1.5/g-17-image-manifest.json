@@ -1,0 +1,802 @@
+{
+  "ok": true,
+  "schema": "aiops-m0-image-manifest/v1",
+  "data_classification": "live-readonly-sanitized-kubernetes-metadata",
+  "collected_at_utc": "2026-12-30T03:44:14Z",
+  "method": "read-only kubectl pod metadata/status + manager/Morse service proxy health/version; no Secret/env/registry credentials; digest-to-commit verification not performed",
+  "limitations": [
+    "Digest-to-git-commit mapping requires CI build records/registry provenance or owner confirmation; this manifest cannot prove it.",
+    "Current running digest is recorded as a future rollback baseline only; historical rollback image pullability is not verified.",
+    "Image repository paths are sanitized/truncated to avoid credential-bearing references; tags/digests are exact as reported by pod status."
+  ],
+  "pods": {
+    "count": 43,
+    "pods": [
+      {
+        "pod": "alertmanager-kps-kube-prometheus-stack-alertmanager-0",
+        "phase": "Running",
+        "pod_started_at": "2026-12-21T07:30:50Z",
+        "containers": [
+          {
+            "container": "alertmanager",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/alertmanager:v0.35.1-distroless",
+            "tag": "v0.35.1-distroless",
+            "digest": "sha256:c41f5f1a7dda9f9e9c6e01116ea90de4138dcb2eafc794f1a1b0f2c5d5e96f44",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-21T07:30:52Z"
+          },
+          {
+            "container": "config-reloader",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus-config-reloader:v0.95.2",
+            "tag": "v0.95.2",
+            "digest": "sha256:2f8a40d66b5e9f334e1faaab23736ef57c0d58c7a36a81eef3f3e58ae2a708eb",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-21T07:30:53Z"
+          },
+          {
+            "container": "init-config-reloader",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus-config-reloader:v0.95.2",
+            "tag": "v0.95.2",
+            "digest": "sha256:2f8a40d66b5e9f334e1faaab23736ef57c0d58c7a36a81eef3f3e58ae2a708eb",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": null
+          }
+        ]
+      },
+      {
+        "pod": "consul-0",
+        "phase": "Running",
+        "pod_started_at": "2026-12-01T01:06:03Z",
+        "containers": [
+          {
+            "container": "consul",
+            "image_repository_path": "harbor.it.cgzair.com/library/consul:1.15.4",
+            "tag": "1.15.4",
+            "digest": "sha256:a9ea68f555f30bc89d31529bd87d03865a32f8281d19873e194c24e5f31ec074",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-01T01:06:05Z"
+          }
+        ]
+      },
+      {
+        "pod": "consul-1",
+        "phase": "Running",
+        "pod_started_at": "2026-12-01T01:06:03Z",
+        "containers": [
+          {
+            "container": "consul",
+            "image_repository_path": "harbor.it.cgzair.com/library/consul:1.15.4",
+            "tag": "1.15.4",
+            "digest": "sha256:a9ea68f555f30bc89d31529bd87d03865a32f8281d19873e194c24e5f31ec074",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-01T01:06:04Z"
+          }
+        ]
+      },
+      {
+        "pod": "consul-2",
+        "phase": "Running",
+        "pod_started_at": "2026-12-01T01:06:02Z",
+        "containers": [
+          {
+            "container": "consul",
+            "image_repository_path": "harbor.it.cgzair.com/library/consul:1.15.4",
+            "tag": "1.15.4",
+            "digest": "sha256:a9ea68f555f30bc89d31529bd87d03865a32f8281d19873e194c24e5f31ec074",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-01T01:06:03Z"
+          }
+        ]
+      },
+      {
+        "pod": "coredns-67567cc787-dbmft",
+        "phase": "Running",
+        "pod_started_at": "2026-12-08T07:23:06Z",
+        "containers": [
+          {
+            "container": "coredns",
+            "image_repository_path": "registry.aliyuncs.com/google_containers/coredns:v1.14.6",
+            "tag": "v1.14.6",
+            "digest": "sha256:30da998ce0fff8691ed1e13a311d376d26ebfe8e083f2a60d86c4a02ed4da330",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-08T07:23:08Z"
+          }
+        ]
+      },
+      {
+        "pod": "coredns-67567cc787-lhlcm",
+        "phase": "Running",
+        "pod_started_at": "2026-12-08T07:23:19Z",
+        "containers": [
+          {
+            "container": "coredns",
+            "image_repository_path": "registry.aliyuncs.com/google_containers/coredns:v1.14.6",
+            "tag": "v1.14.6",
+            "digest": "sha256:30da998ce0fff8691ed1e13a311d376d26ebfe8e083f2a60d86c4a02ed4da330",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-08T07:23:20Z"
+          }
+        ]
+      },
+      {
+        "pod": "harbor-core-79588fd465-kcppj",
+        "phase": "Running",
+        "pod_started_at": "2026-12-09T01:05:24Z",
+        "containers": [
+          {
+            "container": "core",
+            "image_repository_path": "harbor.it.cgzair.com/goharbor/harbor-core:v2.15.5",
+            "tag": "v2.15.5",
+            "digest": "sha256:f7c0ad9b8bae40d4a6460e80be88b6c7d624eebdfbb5690b5b7ae13b4c1bd862",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-09T01:05:26Z"
+          }
+        ]
+      },
+      {
+        "pod": "harbor-database-0",
+        "phase": "Running",
+        "pod_started_at": "2026-12-08T08:49:41Z",
+        "containers": [
+          {
+            "container": "database",
+            "image_repository_path": "harbor.it.cgzair.com/goharbor/harbor-db:v2.15.5",
+            "tag": "v2.15.5",
+            "digest": "sha256:17819a6e98319a5d4656b3793a4df34553f5b159875931e7f4794c9c88868ad3",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-08T08:51:58Z"
+          },
+          {
+            "container": "data-permissions-ensurer",
+            "image_repository_path": "harbor.it.cgzair.com/goharbor/harbor-db:v2.15.5",
+            "tag": "v2.15.5",
+            "digest": "sha256:17819a6e98319a5d4656b3793a4df34553f5b159875931e7f4794c9c88868ad3",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": null
+          }
+        ]
+      },
+      {
+        "pod": "harbor-jobservice-7f67b474fb-95ntd",
+        "phase": "Running",
+        "pod_started_at": "2026-12-09T01:05:24Z",
+        "containers": [
+          {
+            "container": "jobservice",
+            "image_repository_path": "harbor.it.cgzair.com/goharbor/harbor-jobservice:v2.15.5",
+            "tag": "v2.15.5",
+            "digest": "sha256:aafa49237fef5ce8be2990caf7dcd4c9ff8d921d77c129bd36e4a5c510868a7c",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-09T01:05:26Z"
+          }
+        ]
+      },
+      {
+        "pod": "harbor-portal-6d9b79c64d-4x6wk",
+        "phase": "Running",
+        "pod_started_at": "2026-12-08T08:49:42Z",
+        "containers": [
+          {
+            "container": "portal",
+            "image_repository_path": "harbor.it.cgzair.com/goharbor/harbor-portal:v2.15.5",
+            "tag": "v2.15.5",
+            "digest": "sha256:2c05137a69a8f1cd51ce238b81f70d774396ff3a92494351857ced142d03253d",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-08T08:51:49Z"
+          }
+        ]
+      },
+      {
+        "pod": "harbor-redis-0",
+        "phase": "Running",
+        "pod_started_at": "2026-12-08T08:51:04Z",
+        "containers": [
+          {
+            "container": "redis",
+            "image_repository_path": "harbor.it.cgzair.com/goharbor/valkey-photon:v2.15.5",
+            "tag": "v2.15.5",
+            "digest": "sha256:1040491cc2665d2005e7180ae76a26cceed7db47bd1bb5cfdbc896371d1205f8",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-08T08:51:19Z"
+          }
+        ]
+      },
+      {
+        "pod": "harbor-registry-cbd65c954-xmvh2",
+        "phase": "Running",
+        "pod_started_at": "2026-12-09T15:39:42Z",
+        "containers": [
+          {
+            "container": "registry",
+            "image_repository_path": "harbor.it.cgzair.com/goharbor/registry-photon:v2.15.5",
+            "tag": "v2.15.5",
+            "digest": "sha256:6f9670a13d7f0ba2f896c571543343c1fcd9a36f585e30fe0f8c4edc9a0f8aa9",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-09T15:39:44Z"
+          },
+          {
+            "container": "registryctl",
+            "image_repository_path": "harbor.it.cgzair.com/goharbor/harbor-registryctl:v2.15.5",
+            "tag": "v2.15.5",
+            "digest": "sha256:664bfe9df7d239d08fc815fd4e2dafa21d865c0b6264004cf689f02028e55c79",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-09T15:39:44Z"
+          }
+        ]
+      },
+      {
+        "pod": "harbor-trivy-0",
+        "phase": "Running",
+        "pod_started_at": "2026-12-08T09:00:00Z",
+        "containers": [
+          {
+            "container": "trivy",
+            "image_repository_path": "harbor.it.cgzair.com/goharbor/trivy-adapter-photon:v2.15.5",
+            "tag": "v2.15.5",
+            "digest": "sha256:0d0cf39fd91d0fe23e73036be05cbdc695d3c70adfc506b8ffc7d91f003370d1",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-08T09:00:01Z"
+          }
+        ]
+      },
+      {
+        "pod": "kps-blackbox-exporter-767fbf645b-cq4dv",
+        "phase": "Running",
+        "pod_started_at": "2026-12-21T03:16:29Z",
+        "containers": [
+          {
+            "container": "blackbox-exporter",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/blackbox-exporter:v0.29.0",
+            "tag": "v0.29.0",
+            "digest": "sha256:2cf8aaad3e5dd6afd8d95687f4fe3a3bde9d3444620b62bd8a2e33e98da802b0",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-21T03:16:36Z"
+          }
+        ]
+      },
+      {
+        "pod": "kps-grafana-6bc9784cd9-qmp5j",
+        "phase": "Running",
+        "pod_started_at": "2026-12-21T18:04:31Z",
+        "containers": [
+          {
+            "container": "grafana-sc-dashboard",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/k8s-sidecar:2.14.3",
+            "tag": "2.14.3",
+            "digest": "sha256:82b9b52bb52aee06b47c8375c996f3031a6c783908e73759d1ca48554ec06581",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-21T18:04:31Z"
+          },
+          {
+            "container": "grafana-sc-datasources",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/k8s-sidecar:2.14.3",
+            "tag": "2.14.3",
+            "digest": "sha256:82b9b52bb52aee06b47c8375c996f3031a6c783908e73759d1ca48554ec06581",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-21T18:04:32Z"
+          },
+          {
+            "container": "grafana",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/grafana:13.4.0-distroless",
+            "tag": "13.4.0-distroless",
+            "digest": "sha256:4d3c49c46d1f805023a6af9cd2667411fb93df3de811d272169c81ed058bc30c",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-21T18:04:32Z"
+          }
+        ]
+      },
+      {
+        "pod": "kps-kube-prometheus-stack-operator-679c67db56-c6fvv",
+        "phase": "Running",
+        "pod_started_at": "2026-12-21T03:05:19Z",
+        "containers": [
+          {
+            "container": "kube-prometheus-stack",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus-operator:v0.95.2",
+            "tag": "v0.95.2",
+            "digest": "sha256:9cf2d3566b639ae40a6b2bee7a3034ec11eb192d0301ffdac0d1980a0da9f708",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-21T03:16:08Z"
+          }
+        ]
+      },
+      {
+        "pod": "kps-kube-state-metrics-55c4cb7897-gq8fm",
+        "phase": "Running",
+        "pod_started_at": "2026-12-21T03:16:29Z",
+        "containers": [
+          {
+            "container": "kube-state-metrics",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/kube-state-metrics:v2.21.0",
+            "tag": "v2.21.0",
+            "digest": "sha256:b5f34578ce5f9ec579d7c5b32d21b7a9ca9b0cff27c489e7a5773364398f4910",
+            "ready": true,
+            "restart_count": 1,
+            "started_at": "2026-12-24T04:09:51Z"
+          }
+        ]
+      },
+      {
+        "pod": "kps-prometheus-node-exporter-629bd",
+        "phase": "Running",
+        "pod_started_at": "2026-12-17T04:09:42Z",
+        "containers": [
+          {
+            "container": "node-exporter",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/node-exporter:v1.13.1-distroless",
+            "tag": "v1.13.1-distroless",
+            "digest": "sha256:1abdc6f066cb95cfe746c66685d598a7fc8a549222cf4bcd1f0078f100643794",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-17T04:09:42Z"
+          }
+        ]
+      },
+      {
+        "pod": "kps-prometheus-node-exporter-92mhq",
+        "phase": "Running",
+        "pod_started_at": "2026-12-17T04:09:42Z",
+        "containers": [
+          {
+            "container": "node-exporter",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/node-exporter:v1.13.1-distroless",
+            "tag": "v1.13.1-distroless",
+            "digest": "sha256:1abdc6f066cb95cfe746c66685d598a7fc8a549222cf4bcd1f0078f100643794",
+            "ready": true,
+            "restart_count": 1,
+            "started_at": "2026-12-21T03:07:43Z"
+          }
+        ]
+      },
+      {
+        "pod": "kps-prometheus-node-exporter-9tgdn",
+        "phase": "Running",
+        "pod_started_at": "2026-12-17T04:09:42Z",
+        "containers": [
+          {
+            "container": "node-exporter",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/node-exporter:v1.13.1-distroless",
+            "tag": "v1.13.1-distroless",
+            "digest": "sha256:1abdc6f066cb95cfe746c66685d598a7fc8a549222cf4bcd1f0078f100643794",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-17T04:09:42Z"
+          }
+        ]
+      },
+      {
+        "pod": "kps-prometheus-node-exporter-dvsbf",
+        "phase": "Running",
+        "pod_started_at": "2026-12-17T15:52:03Z",
+        "containers": [
+          {
+            "container": "node-exporter",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/node-exporter:v1.13.1-distroless",
+            "tag": "v1.13.1-distroless",
+            "digest": "sha256:1abdc6f066cb95cfe746c66685d598a7fc8a549222cf4bcd1f0078f100643794",
+            "ready": true,
+            "restart_count": 66,
+            "started_at": "2026-12-17T21:18:55Z"
+          }
+        ]
+      },
+      {
+        "pod": "kps-prometheus-node-exporter-kb64g",
+        "phase": "Running",
+        "pod_started_at": "2026-12-17T21:26:56Z",
+        "containers": [
+          {
+            "container": "node-exporter",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/node-exporter:v1.13.1-distroless",
+            "tag": "v1.13.1-distroless",
+            "digest": "sha256:1abdc6f066cb95cfe746c66685d598a7fc8a549222cf4bcd1f0078f100643794",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-17T21:29:20Z"
+          }
+        ]
+      },
+      {
+        "pod": "kps-prometheus-node-exporter-kvcmg",
+        "phase": "Running",
+        "pod_started_at": "2026-12-17T04:09:41Z",
+        "containers": [
+          {
+            "container": "node-exporter",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/node-exporter:v1.13.1-distroless",
+            "tag": "v1.13.1-distroless",
+            "digest": "sha256:1abdc6f066cb95cfe746c66685d598a7fc8a549222cf4bcd1f0078f100643794",
+            "ready": true,
+            "restart_count": 2,
+            "started_at": "2026-12-24T04:42:52Z"
+          }
+        ]
+      },
+      {
+        "pod": "kps-prometheus-node-exporter-r497w",
+        "phase": "Running",
+        "pod_started_at": "2026-12-17T04:09:42Z",
+        "containers": [
+          {
+            "container": "node-exporter",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/node-exporter:v1.13.1-distroless",
+            "tag": "v1.13.1-distroless",
+            "digest": "sha256:1abdc6f066cb95cfe746c66685d598a7fc8a549222cf4bcd1f0078f100643794",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-17T04:09:42Z"
+          }
+        ]
+      },
+      {
+        "pod": "kps-prometheus-node-exporter-wq8tv",
+        "phase": "Running",
+        "pod_started_at": "2026-12-17T04:09:42Z",
+        "containers": [
+          {
+            "container": "node-exporter",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/node-exporter:v1.13.1-distroless",
+            "tag": "v1.13.1-distroless",
+            "digest": "sha256:1abdc6f066cb95cfe746c66685d598a7fc8a549222cf4bcd1f0078f100643794",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-17T04:09:42Z"
+          }
+        ]
+      },
+      {
+        "pod": "kps-prometheus-node-exporter-wzt2s",
+        "phase": "Running",
+        "pod_started_at": "2026-12-17T04:09:42Z",
+        "containers": [
+          {
+            "container": "node-exporter",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/node-exporter:v1.13.1-distroless",
+            "tag": "v1.13.1-distroless",
+            "digest": "sha256:1abdc6f066cb95cfe746c66685d598a7fc8a549222cf4bcd1f0078f100643794",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-17T04:09:42Z"
+          }
+        ]
+      },
+      {
+        "pod": "kps-prometheus-node-exporter-zphvs",
+        "phase": "Running",
+        "pod_started_at": "2026-12-20T07:18:25Z",
+        "containers": [
+          {
+            "container": "node-exporter",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/node-exporter:v1.13.1-distroless",
+            "tag": "v1.13.1-distroless",
+            "digest": "sha256:1abdc6f066cb95cfe746c66685d598a7fc8a549222cf4bcd1f0078f100643794",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-20T07:22:52Z"
+          }
+        ]
+      },
+      {
+        "pod": "kps-pushgateway-6fb8685965-8f9bn",
+        "phase": "Running",
+        "pod_started_at": "2026-12-21T03:16:29Z",
+        "containers": [
+          {
+            "container": "pushgateway",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/pushgateway:v1.11.5-distroless",
+            "tag": "v1.11.5-distroless",
+            "digest": "sha256:590440589cf4f7df68475ef223e764233eb3119ef36970141a4ce501564313e0",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-21T03:16:30Z"
+          }
+        ]
+      },
+      {
+        "pod": "nexus-hilbert-cmdb-b59495697-m9swf",
+        "phase": "Running",
+        "pod_started_at": "2026-12-29T04:37:49Z",
+        "containers": [
+          {
+            "container": "cmdb",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:cache-model-r9-20261229",
+            "tag": "cache-model-r9-20261229",
+            "digest": "sha256:4f2cf0bab20b531d82a021ccc4d97d9e9f5599dfc1395522ee25c268eea513b1",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-29T04:37:51Z"
+          }
+        ]
+      },
+      {
+        "pod": "nexus-hilbert-frontier-678fdd475d-l72nq",
+        "phase": "Running",
+        "pod_started_at": "2026-12-21T03:16:29Z",
+        "containers": [
+          {
+            "container": "frontier",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/frontier:1.2.6",
+            "tag": "1.2.6",
+            "digest": "sha256:cca12d35e5f36267684ad58811157c03fd5c2b3e0b3d857c78485b10dca24305",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-21T03:16:30Z"
+          }
+        ]
+      },
+      {
+        "pod": "nexus-hilbert-infra-connector-69d586cb89-xsj76",
+        "phase": "Running",
+        "pod_started_at": "2026-12-27T04:41:58Z",
+        "containers": [
+          {
+            "container": "connector",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-infra-connector:host-kind-20261227",
+            "tag": "host-kind-20261227",
+            "digest": "sha256:4a0d18860ea4b7e1eb4a91bb7a89eb15b062384b61d0f46cf2c40e44bc1423bd",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-27T04:41:59Z"
+          }
+        ]
+      },
+      {
+        "pod": "nexus-hilbert-kkfileview-6577b6f9d7-f82nr",
+        "phase": "Running",
+        "pod_started_at": "2026-12-24T12:34:56Z",
+        "containers": [
+          {
+            "container": "kkfileview",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/kkfileview:5.1.0",
+            "tag": "5.1.0",
+            "digest": "sha256:f0aa694f161bf0c10db9235637fc369c0a9d7464f0545728ada2c0f13a32f311",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-24T12:36:00Z"
+          }
+        ]
+      },
+      {
+        "pod": "nexus-hilbert-manager-68c88db4f6-ssm59",
+        "phase": "Running",
+        "pod_started_at": "2026-12-29T03:00:36Z",
+        "containers": [
+          {
+            "container": "manager",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:cache-model-20261229",
+            "tag": "cache-model-20261229",
+            "digest": "sha256:a00810d5fd02eb6125cd60c1d9e899019e07fc96e4c93f003439962545c5e382",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-29T03:00:40Z"
+          }
+        ]
+      },
+      {
+        "pod": "nexus-hilbert-mysql-888fd9db-b266w",
+        "phase": "Running",
+        "pod_started_at": "2026-12-21T03:07:50Z",
+        "containers": [
+          {
+            "container": "mysql",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/mysql:8.0",
+            "tag": "8.0",
+            "digest": "sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-21T03:07:51Z"
+          }
+        ]
+      },
+      {
+        "pod": "nexus-hilbert-prometheus-75c4d9bc65-jh78l",
+        "phase": "Running",
+        "pod_started_at": "2026-12-21T03:07:50Z",
+        "containers": [
+          {
+            "container": "prometheus",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus:v2.54.0",
+            "tag": "v2.54.0",
+            "digest": "sha256:497fe921f22fea8535fa2bcb1c193dacc6ce98c08274257b3d18a4eaae0f9647",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-21T03:07:51Z"
+          }
+        ]
+      },
+      {
+        "pod": "nexus-hilbert-qdrant-7ddf5f9fc8-7zxwf",
+        "phase": "Running",
+        "pod_started_at": "2026-12-21T03:07:50Z",
+        "containers": [
+          {
+            "container": "qdrant",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/qdrant:v1.11.3",
+            "tag": "v1.11.3",
+            "digest": "sha256:da426bb8aa0ba0a3032b3110e71d0d1516d51a686aa17b39bde4e090ce3b8e7c",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-21T03:07:51Z"
+          }
+        ]
+      },
+      {
+        "pod": "nexus-hilbert-web-5d79fd47db-7mgpx",
+        "phase": "Running",
+        "pod_started_at": "2026-12-29T03:07:01Z",
+        "containers": [
+          {
+            "container": "web",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:cache-model-20261229",
+            "tag": "cache-model-20261229",
+            "digest": "sha256:94aa0d0269888c8e2ce7ceff8e54ad1f04e2ea85dd5f2b7fc796da34e606ed13",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-29T03:07:03Z"
+          }
+        ]
+      },
+      {
+        "pod": "nexus-laplace-apiexporter-fc5bd4f4f-g5wbr",
+        "phase": "Running",
+        "pod_started_at": "2026-12-21T03:05:18Z",
+        "containers": [
+          {
+            "container": "app",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-laplace-apiexporter:1.0.0",
+            "tag": "1.0.0",
+            "digest": "sha256:b85115d3d8dacc0f4df15f02d9d701ecf936436a435953e2cbab60d3b985207e",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-21T03:16:14Z"
+          }
+        ]
+      },
+      {
+        "pod": "nexus-laplace-consul-8455686d57-7mmv8",
+        "phase": "Running",
+        "pod_started_at": "2026-12-21T05:46:30Z",
+        "containers": [
+          {
+            "container": "app",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-laplace-consul:1.7.5",
+            "tag": "1.7.5",
+            "digest": "sha256:837dedd6f026d1dffde6789929848ab54ca4e8a4a2a271ce37116ed079d2d211",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-21T05:46:31Z"
+          }
+        ]
+      },
+      {
+        "pod": "nexus-laplace-dingtalk-5c8bd89cff-sv5kh",
+        "phase": "Running",
+        "pod_started_at": "2026-12-21T15:00:25Z",
+        "containers": [
+          {
+            "container": "app",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-laplace-dingtalk:1.2.3",
+            "tag": "1.2.3",
+            "digest": "sha256:b20ed7a0a7026318d60e22acf604e7eb37105fa8f7f7f5403be5497ce5f8017a",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-21T15:00:28Z"
+          }
+        ]
+      },
+      {
+        "pod": "nexus-morse-975777589-wq4b6",
+        "phase": "Running",
+        "pod_started_at": "2026-12-29T15:20:22Z",
+        "containers": [
+          {
+            "container": "app",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-morse:v2.1.3",
+            "tag": "v2.1.3",
+            "digest": "sha256:528eca67c0c077b6fca709f79c3e581e0aa6fa57b405ad624fe5668469d0bf4f",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-29T15:20:24Z"
+          }
+        ]
+      },
+      {
+        "pod": "prometheus-kps-kube-prometheus-stack-prometheus-0",
+        "phase": "Running",
+        "pod_started_at": "2026-12-22T09:09:28Z",
+        "containers": [
+          {
+            "container": "prometheus",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus:v3.17.0-distroless",
+            "tag": "v3.17.0-distroless",
+            "digest": "sha256:a9aa1af6bb0413a674f45adc6fcd0055991517330a821b1117eee17aed9c81a5",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-22T09:09:30Z"
+          },
+          {
+            "container": "config-reloader",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus-config-reloader:v0.95.2",
+            "tag": "v0.95.2",
+            "digest": "sha256:2f8a40d66b5e9f334e1faaab23736ef57c0d58c7a36a81eef3f3e58ae2a708eb",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": "2026-12-22T09:09:30Z"
+          },
+          {
+            "container": "init-config-reloader",
+            "image_repository_path": "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus-config-reloader:v0.95.2",
+            "tag": "v0.95.2",
+            "digest": "sha256:2f8a40d66b5e9f334e1faaab23736ef57c0d58c7a36a81eef3f3e58ae2a708eb",
+            "ready": true,
+            "restart_count": 0,
+            "started_at": null
+          }
+        ]
+      },
+      {
+        "pod": "vaultwarden-6f8746c58f-j85cd",
+        "phase": "Running",
+        "pod_started_at": "2026-12-07T08:53:11Z",
+        "containers": [
+          {
+            "container": "vaultwarden",
+            "image_repository_path": "harbor.aiops.cgzair.com/vaultwarden/server:1.37.4",
+            "tag": "1.37.4",
+            "digest": "sha256:b64ca6b2413e8ae155548fca8472ba753ccb0b35aa637358e169540b1d3be7d8",
+            "ready": true,
+            "restart_count": 376,
+            "started_at": "2026-12-30T02:47:43Z"
+          }
+        ]
+      }
+    ]
+  },
+  "manager_health": {
+    "healthz": {
+      "ok": true,
+      "body": "ok"
+    },
+    "readyz": {
+      "ok": true,
+      "body": "ready"
+    }
+  },
+  "morse_http": {
+    "healthy": {
+      "status": "ok",
+      "version": null
+    },
+    "version": {
+      "status": null,
+      "version": "2.0.5"
+    }
+  },
+  "provenance": {
+    "digest_to_commit_verified": false,
+    "morse_version_identity_verified": false,
+    "note": "Needs CI/registry owner evidence and Morse owner release/tag confirmation before G-17 can close."
+  }
+}

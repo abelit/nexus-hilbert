@@ -1,0 +1,2202 @@
+{
+  "schema": "aiops-m0-mysql-readonly-snapshot/v1",
+  "data_classification": "live-readonly-sanitized-mysql",
+  "collected_at_utc": "2026-12-30T03:41:00Z",
+  "method": "local deploy/.env read-only account through short-lived kubectl port-forward; SELECT/SHOW only; SET SESSION TRANSACTION READ ONLY; aggregate/structural output only; no config_json/secret/PII values",
+  "database": "nexus_hilbert",
+  "limitations": [
+    "All identifiers are table/column/rule/binding metadata only; no emails, display names, phones, alert summaries, messages, or raw payloads were selected.",
+    "notification_channels.config_json and alert_form_binding_versions.definition_json are never written to disk; only aggregate/structural summaries are retained.",
+    "This snapshot does not replace named-owner signoff, Morse binding status, Mongo audit, or backup/restore drill evidence."
+  ],
+  "server": {
+    "version": "8.0.46",
+    "version_comment": "MySQL Community Server - GPL",
+    "max_connections": 151,
+    "max_user_connections": 0,
+    "wait_timeout": 28800,
+    "innodb_buffer_pool_size": 134217728,
+    "character_set_server": "utf8mb4",
+    "collation_server": "utf8mb4_unicode_ci",
+    "time_zone": "SYSTEM",
+    "system_time_zone": "UTC",
+    "sql_mode": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+    "database": "nexus_hilbert"
+  },
+  "global_status": {
+    "Com_delete": "31192",
+    "Com_insert": "344811",
+    "Com_select": "8831840",
+    "Com_update": "745571",
+    "Max_used_connections": "58",
+    "Questions": "12475297",
+    "Threads_connected": "6",
+    "Threads_running": "2",
+    "Uptime": "779588"
+  },
+  "global_variables": {
+    "binlog_expire_logs_seconds": "2592000",
+    "binlog_format": "ROW",
+    "character_set_server": "utf8mb4",
+    "collation_server": "utf8mb4_unicode_ci",
+    "expire_logs_days": "0",
+    "have_ssl": "YES",
+    "innodb_buffer_pool_size": "134217728",
+    "innodb_file_per_table": "ON",
+    "interactive_timeout": "28800",
+    "log_bin": "ON",
+    "long_query_time": "10.000000",
+    "max_connections": "151",
+    "max_user_connections": "0",
+    "performance_schema": "ON",
+    "slow_query_log": "OFF",
+    "sync_binlog": "1",
+    "wait_timeout": "28800"
+  },
+  "tables": {
+    "aiops_operation_artifacts": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "aiops_operation_events": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "aiops_operations": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 180224,
+      "engine": "InnoDB"
+    },
+    "alert_events": {
+      "approx_rows": 48032,
+      "data_length": 108675072,
+      "index_length": 6864896,
+      "engine": "InnoDB"
+    },
+    "alert_form_binding_meta": {
+      "approx_rows": 1,
+      "data_length": 16384,
+      "index_length": 0,
+      "engine": "InnoDB"
+    },
+    "alert_form_binding_versions": {
+      "approx_rows": 6,
+      "data_length": 81920,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "alert_form_bindings": {
+      "approx_rows": 1,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "alert_incidents": {
+      "approx_rows": 69,
+      "data_length": 409600,
+      "index_length": 131072,
+      "engine": "InnoDB"
+    },
+    "alert_rules": {
+      "approx_rows": 10,
+      "data_length": 16384,
+      "index_length": 65536,
+      "engine": "InnoDB"
+    },
+    "alert_silences": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "approvals": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 81920,
+      "engine": "InnoDB"
+    },
+    "audit_logs": {
+      "approx_rows": 150,
+      "data_length": 81920,
+      "index_length": 81920,
+      "engine": "InnoDB"
+    },
+    "c_access_audits": {
+      "approx_rows": 284,
+      "data_length": 81920,
+      "index_length": 131072,
+      "engine": "InnoDB"
+    },
+    "c_acl_policies": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 98304,
+      "engine": "InnoDB"
+    },
+    "c_acl_policy_versions": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "c_ad_accounts": {
+      "approx_rows": 1,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "c_ad_agent_principals": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "c_ad_ci": {
+      "approx_rows": 12,
+      "data_length": 32768,
+      "index_length": 98304,
+      "engine": "InnoDB"
+    },
+    "c_ad_ci_type_relations": {
+      "approx_rows": 1,
+      "data_length": 16384,
+      "index_length": 65536,
+      "engine": "InnoDB"
+    },
+    "c_ad_ci_types": {
+      "approx_rows": 27,
+      "data_length": 16384,
+      "index_length": 81920,
+      "engine": "InnoDB"
+    },
+    "c_ad_enrollment_tokens": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "c_ad_euler_task_states": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "c_ad_eulers": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 65536,
+      "engine": "InnoDB"
+    },
+    "c_ad_exec_histories": {
+      "approx_rows": 20289,
+      "data_length": 2637824,
+      "index_length": 884736,
+      "engine": "InnoDB"
+    },
+    "c_ad_report_receipts": {
+      "approx_rows": 84,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "c_ad_rule_sync_histories": {
+      "approx_rows": 15,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "c_ad_rules": {
+      "approx_rows": 27,
+      "data_length": 49152,
+      "index_length": 65536,
+      "engine": "InnoDB"
+    },
+    "c_attribute_histories": {
+      "approx_rows": 158146,
+      "data_length": 15220736,
+      "index_length": 18415616,
+      "engine": "InnoDB"
+    },
+    "c_attributes": {
+      "approx_rows": 698,
+      "data_length": 114688,
+      "index_length": 81920,
+      "engine": "InnoDB"
+    },
+    "c_c_t_t": {
+      "approx_rows": 11,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "c_c_t_u_c": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "c_choice_floats": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "c_choice_integers": {
+      "approx_rows": 3,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "c_choice_texts": {
+      "approx_rows": 528,
+      "data_length": 98304,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "c_ci_external_identities": {
+      "approx_rows": 1404,
+      "data_length": 278528,
+      "index_length": 376832,
+      "engine": "InnoDB"
+    },
+    "c_ci_layer_mappings": {
+      "approx_rows": 1424,
+      "data_length": 180224,
+      "index_length": 262144,
+      "engine": "InnoDB"
+    },
+    "c_ci_projection_batches": {
+      "approx_rows": 4557,
+      "data_length": 11026432,
+      "index_length": 753664,
+      "engine": "InnoDB"
+    },
+    "c_ci_projection_items": {
+      "approx_rows": 40001,
+      "data_length": 13123584,
+      "index_length": 21725184,
+      "engine": "InnoDB"
+    },
+    "c_ci_relations": {
+      "approx_rows": 5973,
+      "data_length": 1589248,
+      "index_length": 1884160,
+      "engine": "InnoDB"
+    },
+    "c_ci_trigger_histories": {
+      "approx_rows": 2251,
+      "data_length": 311296,
+      "index_length": 245760,
+      "engine": "InnoDB"
+    },
+    "c_ci_type_attribute_group_items": {
+      "approx_rows": 3154,
+      "data_length": 212992,
+      "index_length": 245760,
+      "engine": "InnoDB"
+    },
+    "c_ci_type_attribute_groups": {
+      "approx_rows": 283,
+      "data_length": 49152,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "c_ci_type_attributes": {
+      "approx_rows": 2527,
+      "data_length": 196608,
+      "index_length": 196608,
+      "engine": "InnoDB"
+    },
+    "c_ci_type_group_items": {
+      "approx_rows": 180,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "c_ci_type_groups": {
+      "approx_rows": 22,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "c_ci_type_histories": {
+      "approx_rows": 4232,
+      "data_length": 4734976,
+      "index_length": 344064,
+      "engine": "InnoDB"
+    },
+    "c_ci_type_inheritance": {
+      "approx_rows": 63,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "c_ci_type_layers": {
+      "approx_rows": 10,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "c_ci_type_relations": {
+      "approx_rows": 268,
+      "data_length": 49152,
+      "index_length": 65536,
+      "engine": "InnoDB"
+    },
+    "c_ci_types": {
+      "approx_rows": 145,
+      "data_length": 65536,
+      "index_length": 98304,
+      "engine": "InnoDB"
+    },
+    "c_cis": {
+      "approx_rows": 6454,
+      "data_length": 3637248,
+      "index_length": 638976,
+      "engine": "InnoDB"
+    },
+    "c_dcim_operation_histories": {
+      "approx_rows": 103,
+      "data_length": 16384,
+      "index_length": 65536,
+      "engine": "InnoDB"
+    },
+    "c_file_settings": {
+      "approx_rows": 2,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "c_files": {
+      "approx_rows": 20,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "c_ipam_operation_histories": {
+      "approx_rows": 67,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "c_ipam_subnet_scan_histories": {
+      "approx_rows": 842,
+      "data_length": 1589248,
+      "index_length": 163840,
+      "engine": "InnoDB"
+    },
+    "c_ipam_subnet_scans": {
+      "approx_rows": 9,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "c_pasc": {
+      "approx_rows": 2,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "c_pcto": {
+      "approx_rows": 139,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "c_prv": {
+      "approx_rows": 9,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "c_psa": {
+      "approx_rows": 2208,
+      "data_length": 180224,
+      "index_length": 294912,
+      "engine": "InnoDB"
+    },
+    "c_pso": {
+      "approx_rows": 52,
+      "data_length": 16384,
+      "index_length": 81920,
+      "engine": "InnoDB"
+    },
+    "c_ptv": {
+      "approx_rows": 6,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "c_quality_snapshots": {
+      "approx_rows": 8,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "c_records": {
+      "approx_rows": 96638,
+      "data_length": 3686400,
+      "index_length": 5816320,
+      "engine": "InnoDB"
+    },
+    "c_relation_histories": {
+      "approx_rows": 8055,
+      "data_length": 1589248,
+      "index_length": 819200,
+      "engine": "InnoDB"
+    },
+    "c_relation_types": {
+      "approx_rows": 28,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "c_schema_meta": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "c_topology_view_groups": {
+      "approx_rows": 3,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "c_topology_views": {
+      "approx_rows": 7,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "c_value_index_datetime": {
+      "approx_rows": 3424,
+      "data_length": 327680,
+      "index_length": 327680,
+      "engine": "InnoDB"
+    },
+    "c_value_index_floats": {
+      "approx_rows": 872,
+      "data_length": 81920,
+      "index_length": 81920,
+      "engine": "InnoDB"
+    },
+    "c_value_index_integers": {
+      "approx_rows": 8634,
+      "data_length": 1589248,
+      "index_length": 606208,
+      "engine": "InnoDB"
+    },
+    "c_value_index_texts": {
+      "approx_rows": 65192,
+      "data_length": 6832128,
+      "index_length": 7864320,
+      "engine": "InnoDB"
+    },
+    "c_value_json": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "c_value_texts": {
+      "approx_rows": 9867,
+      "data_length": 1589248,
+      "index_length": 655360,
+      "engine": "InnoDB"
+    },
+    "casbin_rule": {
+      "approx_rows": 17,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "chat_attachments": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 65536,
+      "engine": "InnoDB"
+    },
+    "chat_messages": {
+      "approx_rows": 1368,
+      "data_length": 13123584,
+      "index_length": 278528,
+      "engine": "InnoDB"
+    },
+    "chat_mutating_proposals": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 98304,
+      "engine": "InnoDB"
+    },
+    "chat_sessions": {
+      "approx_rows": 85,
+      "data_length": 65536,
+      "index_length": 114688,
+      "engine": "InnoDB"
+    },
+    "chat_tool_calls": {
+      "approx_rows": 611,
+      "data_length": 9928704,
+      "index_length": 180224,
+      "engine": "InnoDB"
+    },
+    "ci_monitoring_connections": {
+      "approx_rows": 2,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "ci_monitoring_links": {
+      "approx_rows": 8,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "device_identifiers": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "device_network": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "devices": {
+      "approx_rows": 24,
+      "data_length": 16384,
+      "index_length": 98304,
+      "engine": "InnoDB"
+    },
+    "edge_devices": {
+      "approx_rows": 24,
+      "data_length": 16384,
+      "index_length": 65536,
+      "engine": "InnoDB"
+    },
+    "edge_enrollment_profiles": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 81920,
+      "engine": "InnoDB"
+    },
+    "edge_enrollments": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 65536,
+      "engine": "InnoDB"
+    },
+    "edge_plugin_configs": {
+      "approx_rows": 220,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "edge_upgrade_job_items": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "edge_upgrade_jobs": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "edges": {
+      "approx_rows": 44,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "external_mcp_execution_locks": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "external_mcp_preflights": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "federation_center_filters": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "federation_ci_mappings": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "federation_connections": {
+      "approx_rows": 1,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "federation_display_columns": {
+      "approx_rows": 8,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "flow_run_nodes": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "flow_runs": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "flows": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "host_metrics_1h": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 0,
+      "engine": "InnoDB"
+    },
+    "host_metrics_5m": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 0,
+      "engine": "InnoDB"
+    },
+    "host_metrics_dead_letter": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 0,
+      "engine": "InnoDB"
+    },
+    "host_metrics_raw": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "host_plugin_configs": {
+      "approx_rows": 122,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "iam_integration_tokens": {
+      "approx_rows": 3,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "im_approval_action_tokens": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "im_approval_commands": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "im_approval_notifications": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "im_approval_targets": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "im_apps": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "im_binding_challenges": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 65536,
+      "engine": "InnoDB"
+    },
+    "im_delivery_gates": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 0,
+      "engine": "InnoDB"
+    },
+    "im_identity_bindings": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "im_threads": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "infra_sync_requests": {
+      "approx_rows": 35,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "installed_skills": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "investigation_reports": {
+      "approx_rows": 21,
+      "data_length": 1589248,
+      "index_length": 65536,
+      "engine": "InnoDB"
+    },
+    "k8s_clusters": {
+      "approx_rows": 4,
+      "data_length": 16384,
+      "index_length": 98304,
+      "engine": "InnoDB"
+    },
+    "k8s_events": {
+      "approx_rows": 20,
+      "data_length": 16384,
+      "index_length": 81920,
+      "engine": "InnoDB"
+    },
+    "k8s_installations": {
+      "approx_rows": 1,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "k8s_nodes": {
+      "approx_rows": 10,
+      "data_length": 16384,
+      "index_length": 65536,
+      "engine": "InnoDB"
+    },
+    "k8s_pods": {
+      "approx_rows": 139,
+      "data_length": 65536,
+      "index_length": 65536,
+      "engine": "InnoDB"
+    },
+    "k8s_telemetry_credentials": {
+      "approx_rows": 1,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "k8s_workloads": {
+      "approx_rows": 188,
+      "data_length": 245760,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "knowledge_repos": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "log_backend_assignments": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 81920,
+      "engine": "InnoDB"
+    },
+    "log_backends": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "mcp_servers": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "monitor_panels": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "network_discovery_candidates": {
+      "approx_rows": 34,
+      "data_length": 16384,
+      "index_length": 131072,
+      "engine": "InnoDB"
+    },
+    "network_interfaces": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "network_links": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 81920,
+      "engine": "InnoDB"
+    },
+    "node_types": {
+      "approx_rows": 5,
+      "data_length": 16384,
+      "index_length": 0,
+      "engine": "InnoDB"
+    },
+    "nodes": {
+      "approx_rows": 52,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "notification_channels": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "notification_deliveries": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 65536,
+      "engine": "InnoDB"
+    },
+    "org_memberships": {
+      "approx_rows": 8,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "orgs": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "packet_capture_sessions": {
+      "approx_rows": 1,
+      "data_length": 16384,
+      "index_length": 147456,
+      "engine": "InnoDB"
+    },
+    "packet_captures": {
+      "approx_rows": 1,
+      "data_length": 16384,
+      "index_length": 262144,
+      "engine": "InnoDB"
+    },
+    "relation_types": {
+      "approx_rows": 8,
+      "data_length": 16384,
+      "index_length": 0,
+      "engine": "InnoDB"
+    },
+    "relations": {
+      "approx_rows": 10,
+      "data_length": 16384,
+      "index_length": 65536,
+      "engine": "InnoDB"
+    },
+    "report_schedules": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "reports": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 131072,
+      "engine": "InnoDB"
+    },
+    "secrets": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "skill_executions": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 65536,
+      "engine": "InnoDB"
+    },
+    "ssh_identities": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "system_settings": {
+      "approx_rows": 45,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "tasks": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "tool_result_refs": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "tool_results": {
+      "approx_rows": 19,
+      "data_length": 81920,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    },
+    "user_agents": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "users": {
+      "approx_rows": 8,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "webshell_credentials": {
+      "approx_rows": 0,
+      "data_length": 16384,
+      "index_length": 32768,
+      "engine": "InnoDB"
+    },
+    "webshell_known_hosts": {
+      "approx_rows": 2,
+      "data_length": 16384,
+      "index_length": 16384,
+      "engine": "InnoDB"
+    },
+    "webshell_sessions": {
+      "approx_rows": 6,
+      "data_length": 16384,
+      "index_length": 49152,
+      "engine": "InnoDB"
+    }
+  },
+  "exact_table_counts": {
+    "alert_rules": 10,
+    "notification_channels": 0,
+    "alert_incidents": 79,
+    "alert_events": 50820,
+    "notification_deliveries": 0,
+    "alert_silences": 0,
+    "flows": 1,
+    "flow_runs": 0,
+    "flow_run_nodes": 0,
+    "investigation_reports": 36,
+    "chat_sessions": 85,
+    "chat_messages": 1475,
+    "chat_tool_calls": 797,
+    "system_settings": 45,
+    "alert_form_bindings": 1,
+    "alert_form_binding_versions": 6,
+    "alert_form_binding_meta": 1,
+    "users": 8,
+    "orgs": 1,
+    "org_memberships": 8
+  },
+  "schema_columns": {
+    "alert_rules": [
+      "id",
+      "rule_key",
+      "kind",
+      "name",
+      "source_type",
+      "scope_type",
+      "join_mode",
+      "severity",
+      "enabled",
+      "conditions_json",
+      "labels_json",
+      "annotations_json",
+      "runbook_url",
+      "notify_channel_ids_json",
+      "notify_window_seconds",
+      "notify_min_fires",
+      "created_by",
+      "created_at",
+      "updated_at",
+      "deleted_at"
+    ],
+    "notification_channels": [
+      "id",
+      "name",
+      "channel_type",
+      "enabled",
+      "config_json",
+      "match_severity_min",
+      "match_scope_types",
+      "created_by",
+      "created_at",
+      "updated_at",
+      "deleted_at"
+    ],
+    "alert_incidents": [
+      "id",
+      "rule_id",
+      "device_id",
+      "title",
+      "scope",
+      "scope_type",
+      "rule",
+      "rule_name",
+      "severity",
+      "status",
+      "summary",
+      "description",
+      "dedupe_key",
+      "value",
+      "threshold",
+      "labels_json",
+      "annotations_json",
+      "runbook_url",
+      "event_count",
+      "first_fired_at",
+      "last_fired_at",
+      "last_notified_at",
+      "silenced_until",
+      "acknowledged_at",
+      "acknowledged_by",
+      "resolved_at",
+      "resolved_by",
+      "source_type",
+      "created_at",
+      "updated_at",
+      "deleted_at"
+    ],
+    "alert_events": [
+      "id",
+      "incident_id",
+      "event_type",
+      "status_after",
+      "severity",
+      "title",
+      "message",
+      "actor_type",
+      "actor_id",
+      "operator_user_id",
+      "snapshot_json",
+      "reason",
+      "occurred_at",
+      "created_at",
+      "updated_at",
+      "deleted_at"
+    ],
+    "notification_deliveries": [
+      "id",
+      "incident_id",
+      "event_id",
+      "channel_id",
+      "status",
+      "attempt_count",
+      "provider_message_id",
+      "request_json",
+      "response_json",
+      "error_message",
+      "sent_at",
+      "finished_at",
+      "created_at",
+      "updated_at",
+      "deleted_at"
+    ],
+    "alert_silences": [
+      "id",
+      "name",
+      "scope",
+      "scope_type",
+      "device_id",
+      "rule",
+      "status",
+      "matchers_json",
+      "reason",
+      "created_by",
+      "cancelled_by",
+      "starts_at",
+      "ends_at",
+      "cancelled_at",
+      "created_at",
+      "updated_at",
+      "deleted_at"
+    ],
+    "flows": [
+      "id",
+      "name",
+      "description",
+      "graph_json",
+      "enabled",
+      "version",
+      "created_by",
+      "created_at",
+      "updated_at",
+      "deleted_at"
+    ],
+    "flow_runs": [
+      "id",
+      "flow_id",
+      "flow_version",
+      "status",
+      "trigger_type",
+      "trigger_json",
+      "error",
+      "created_by",
+      "started_at",
+      "finished_at",
+      "created_at",
+      "updated_at"
+    ],
+    "investigation_reports": [
+      "id",
+      "incident_id",
+      "status",
+      "status_reason",
+      "root_cause",
+      "affected_window",
+      "pinpointed_target_json",
+      "related_alerts_json",
+      "evidence_json",
+      "suggested_actions_json",
+      "findings_md",
+      "confidence",
+      "confidence_factors_json",
+      "audit_session_id",
+      "worker_id",
+      "tool_call_count",
+      "created_at",
+      "ready_at",
+      "updated_at",
+      "deleted_at",
+      "evidence_check_json"
+    ],
+    "chat_sessions": [
+      "apm_source",
+      "id",
+      "user_id",
+      "title",
+      "scope_json",
+      "provider",
+      "model",
+      "root_session_id",
+      "initiator",
+      "audience",
+      "owner_agent_id",
+      "agent_id",
+      "parent_session_id",
+      "background",
+      "related_incident_id",
+      "kind",
+      "created_at",
+      "updated_at",
+      "closed_at",
+      "runtime_version",
+      "reasoning_effort",
+      "page_context",
+      "context_window",
+      "context_checkpoint",
+      "context_turn",
+      "context_revision",
+      "context_usage"
+    ],
+    "system_settings": [
+      "id",
+      "category",
+      "key",
+      "value",
+      "sensitive",
+      "updated_at",
+      "created_at"
+    ],
+    "alert_form_bindings": [
+      "id",
+      "key",
+      "name",
+      "enabled",
+      "priority",
+      "draft_json",
+      "active_version",
+      "created_by",
+      "updated_by",
+      "created_at",
+      "updated_at"
+    ],
+    "alert_form_binding_versions": [
+      "id",
+      "binding_key",
+      "version",
+      "definition_json",
+      "published_by",
+      "published_at"
+    ],
+    "users": [
+      "id",
+      "email",
+      "pass_hash",
+      "display_name",
+      "phone",
+      "role",
+      "is_superuser",
+      "status",
+      "created_at",
+      "updated_at"
+    ],
+    "orgs": [
+      "id",
+      "name",
+      "description",
+      "parent_id",
+      "created_at",
+      "updated_at"
+    ],
+    "org_memberships": [
+      "id",
+      "user_id",
+      "org_id",
+      "role",
+      "created_at",
+      "updated_at"
+    ]
+  },
+  "tenant_or_org_columns": [
+    {
+      "table": "c_access_audits",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_acl_policies",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_acl_policy_versions",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ad_accounts",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ad_agent_principals",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ad_ci",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ad_ci_type_relations",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ad_ci_types",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ad_enrollment_tokens",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ad_euler_task_states",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ad_eulers",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ad_exec_histories",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ad_report_receipts",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ad_rule_sync_histories",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ad_rules",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_attribute_histories",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ci_external_identities",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ci_layer_mappings",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ci_projection_batches",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ci_projection_items",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ci_relations",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ci_trigger_histories",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_cis",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_dcim_operation_histories",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_files",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ipam_operation_histories",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ipam_subnet_scan_histories",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_ipam_subnet_scans",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_quality_snapshots",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_records",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_relation_histories",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_topology_view_groups",
+      "column": "tenant_id"
+    },
+    {
+      "table": "c_topology_views",
+      "column": "tenant_id"
+    },
+    {
+      "table": "iam_integration_tokens",
+      "column": "tenant_id"
+    },
+    {
+      "table": "installed_skills",
+      "column": "tenant_id"
+    },
+    {
+      "table": "org_memberships",
+      "column": "org_id"
+    }
+  ],
+  "iam": {
+    "users_by_role_status_superuser": [
+      {
+        "role": "admin",
+        "status": "active",
+        "is_superuser": true,
+        "users": 1
+      },
+      {
+        "role": "user",
+        "status": "disabled",
+        "is_superuser": false,
+        "users": 7
+      }
+    ],
+    "orgs_count": 1,
+    "org_memberships_by_role": [
+      {
+        "role": "member",
+        "count": 7
+      },
+      {
+        "role": "org_admin",
+        "count": 1
+      }
+    ],
+    "org_membership_distinct_users": 8,
+    "integration_tokens_total": 3,
+    "integration_tokens_by_audience": [
+      {
+        "audience": "api",
+        "count": 3,
+        "revoked": 0,
+        "expired": 0,
+        "last_used_present": 3,
+        "tenant_id_present": 3
+      }
+    ],
+    "users_without_org_membership_total": 0
+  },
+  "alert_rules": {
+    "total": 10,
+    "soft_deleted": 0,
+    "groups": [
+      {
+        "kind": "metric_raw",
+        "scope_type": "global",
+        "severity": "critical",
+        "source_type": "ongrid_builtin",
+        "enabled": true,
+        "count": 1
+      },
+      {
+        "kind": "metric_raw",
+        "scope_type": "host",
+        "severity": "critical",
+        "source_type": "ongrid_builtin",
+        "enabled": true,
+        "count": 1
+      },
+      {
+        "kind": "metric_raw",
+        "scope_type": "host",
+        "severity": "warning",
+        "source_type": "ongrid_builtin",
+        "enabled": true,
+        "count": 6
+      },
+      {
+        "kind": "metric_raw",
+        "scope_type": "monitoring_pipeline",
+        "severity": "critical",
+        "source_type": "ongrid_builtin",
+        "enabled": true,
+        "count": 1
+      },
+      {
+        "kind": "metric_raw",
+        "scope_type": "monitoring_pipeline",
+        "severity": "warning",
+        "source_type": "ongrid_builtin",
+        "enabled": true,
+        "count": 1
+      }
+    ],
+    "enabled_rule_keys": [
+      {
+        "rule_key": "cpu_high",
+        "kind": "metric_raw",
+        "severity": "warning",
+        "scope_type": "host",
+        "source_type": "ongrid_builtin"
+      },
+      {
+        "rule_key": "cpu_high_default",
+        "kind": "metric_raw",
+        "severity": "warning",
+        "scope_type": "host",
+        "source_type": "ongrid_builtin"
+      },
+      {
+        "rule_key": "device_offline",
+        "kind": "metric_raw",
+        "severity": "critical",
+        "scope_type": "global",
+        "source_type": "ongrid_builtin"
+      },
+      {
+        "rule_key": "disk_full_warning",
+        "kind": "metric_raw",
+        "severity": "warning",
+        "scope_type": "host",
+        "source_type": "ongrid_builtin"
+      },
+      {
+        "rule_key": "disk_high",
+        "kind": "metric_raw",
+        "severity": "warning",
+        "scope_type": "host",
+        "source_type": "ongrid_builtin"
+      },
+      {
+        "rule_key": "fd_exhaustion",
+        "kind": "metric_raw",
+        "severity": "critical",
+        "scope_type": "host",
+        "source_type": "ongrid_builtin"
+      },
+      {
+        "rule_key": "mem_high",
+        "kind": "metric_raw",
+        "severity": "warning",
+        "scope_type": "host",
+        "source_type": "ongrid_builtin"
+      },
+      {
+        "rule_key": "prom_ingest_fail",
+        "kind": "metric_raw",
+        "severity": "critical",
+        "scope_type": "monitoring_pipeline",
+        "source_type": "ongrid_builtin"
+      },
+      {
+        "rule_key": "scrape_down",
+        "kind": "metric_raw",
+        "severity": "warning",
+        "scope_type": "monitoring_pipeline",
+        "source_type": "ongrid_builtin"
+      },
+      {
+        "rule_key": "swap_high",
+        "kind": "metric_raw",
+        "severity": "warning",
+        "scope_type": "host",
+        "source_type": "ongrid_builtin"
+      }
+    ]
+  },
+  "notification_channels": {
+    "total": 0,
+    "soft_deleted": 0,
+    "groups": []
+  },
+  "alert_incidents": {
+    "total": 79,
+    "soft_deleted": 0,
+    "groups": [
+      {
+        "status": "acknowledged",
+        "severity": "warning",
+        "source_type": "nexus_hilbert_builtin",
+        "count": 7
+      },
+      {
+        "status": "open",
+        "severity": "critical",
+        "source_type": "ongrid_builtin",
+        "count": 2
+      },
+      {
+        "status": "open",
+        "severity": "warning",
+        "source_type": "nexus_hilbert_builtin",
+        "count": 11
+      },
+      {
+        "status": "open",
+        "severity": "warning",
+        "source_type": "ongrid_builtin",
+        "count": 1
+      },
+      {
+        "status": "resolved",
+        "severity": "critical",
+        "source_type": "nexus_hilbert_builtin",
+        "count": 2
+      },
+      {
+        "status": "resolved",
+        "severity": "critical",
+        "source_type": "ongrid_builtin",
+        "count": 4
+      },
+      {
+        "status": "resolved",
+        "severity": "warning",
+        "source_type": "nexus_hilbert_builtin",
+        "count": 32
+      },
+      {
+        "status": "resolved",
+        "severity": "warning",
+        "source_type": "ongrid_builtin",
+        "count": 20
+      }
+    ],
+    "source_counts": {
+      "null": 0,
+      "empty": 0,
+      "builtin": 52,
+      "prometheus_external": 0
+    },
+    "time_bounds": {
+      "min_first_fired_at": "2026-10-27 09:28:28.299",
+      "max_first_fired_at": "2026-12-29 06:20:43.224",
+      "min_last_fired_at": "2026-11-12 11:40:07.455",
+      "max_last_fired_at": "2026-12-30 03:40:43.224"
+    },
+    "fired_last_24h": 2,
+    "fired_last_7d": 17,
+    "lifecycle": {
+      "resolved_with_resolved_at": 58,
+      "acknowledged_with_ack_at": 9,
+      "resolved_duration_seconds": {
+        "count": 58,
+        "min": 300,
+        "avg": 399067.6724,
+        "max": 3106931
+      }
+    }
+  },
+  "alert_events": {
+    "total": 50820,
+    "groups": [
+      {
+        "event_type": "acknowledged",
+        "severity": "warning",
+        "count": 9
+      },
+      {
+        "event_type": "ai_initial_diagnosis",
+        "severity": "critical",
+        "count": 7
+      },
+      {
+        "event_type": "ai_initial_diagnosis",
+        "severity": "warning",
+        "count": 26
+      },
+      {
+        "event_type": "firing",
+        "severity": "critical",
+        "count": 1734
+      },
+      {
+        "event_type": "firing",
+        "severity": "warning",
+        "count": 40402
+      },
+      {
+        "event_type": "reopened",
+        "severity": "critical",
+        "count": 13
+      },
+      {
+        "event_type": "reopened",
+        "severity": "warning",
+        "count": 258
+      },
+      {
+        "event_type": "repeat_suppressed",
+        "severity": "",
+        "count": 8042
+      },
+      {
+        "event_type": "resolved",
+        "severity": "critical",
+        "count": 19
+      },
+      {
+        "event_type": "resolved",
+        "severity": "warning",
+        "count": 310
+      }
+    ],
+    "by_actor_type": [
+      {
+        "actor_type": "system",
+        "count": 50811
+      },
+      {
+        "actor_type": "user",
+        "count": 9
+      }
+    ]
+  },
+  "notification_deliveries": {
+    "total": 0,
+    "by_status": [],
+    "by_channel_type_status": []
+  },
+  "alert_silences": {
+    "total": 0,
+    "by_status": []
+  },
+  "flows": {
+    "definitions_total": 1,
+    "definitions_by_enabled": [
+      {
+        "enabled": true,
+        "count": 1
+      }
+    ],
+    "runs_by_status_trigger": [],
+    "run_nodes_by_status": []
+  },
+  "investigations": {
+    "reports_total": 36,
+    "by_status": [
+      {
+        "status": "failed",
+        "count": 2,
+        "sum_tool_calls": 0,
+        "max_tool_calls": 0
+      },
+      {
+        "status": "ready",
+        "count": 24,
+        "sum_tool_calls": 186,
+        "max_tool_calls": 9
+      },
+      {
+        "status": "skipped",
+        "count": 10,
+        "sum_tool_calls": 0,
+        "max_tool_calls": 0
+      }
+    ],
+    "ready_duration": [
+      {
+        "count": 24,
+        "avg_seconds": 63.9167,
+        "max_seconds": 187
+      }
+    ],
+    "chat_sessions_by_kind": [
+      {
+        "kind": "investigation",
+        "initiator": "agent",
+        "count": 28
+      },
+      {
+        "kind": "user",
+        "initiator": "user",
+        "count": 57
+      }
+    ]
+  },
+  "audit_logs": {
+    "total": 150,
+    "time_bounds": {
+      "min_occurred_at": "2026-11-06 09:54:00.646",
+      "max_occurred_at": "2026-12-27 21:40:46.161"
+    },
+    "top_action_resource_status": [
+      {
+        "action": "setting_update",
+        "resource_type": "setting",
+        "status": "success",
+        "count": 67
+      },
+      {
+        "action": "auth_login_failed",
+        "resource_type": "auth",
+        "status": "failure",
+        "count": 33
+      },
+      {
+        "action": "alert_binding_update",
+        "resource_type": "alert_binding",
+        "status": "success",
+        "count": 12
+      },
+      {
+        "action": "incident_ack",
+        "resource_type": "incident",
+        "status": "success",
+        "count": 9
+      },
+      {
+        "action": "setting_delete",
+        "resource_type": "setting",
+        "status": "success",
+        "count": 8
+      },
+      {
+        "action": "alert_binding_test_send",
+        "resource_type": "alert_binding",
+        "status": "success",
+        "count": 7
+      },
+      {
+        "action": "alert_binding_publish",
+        "resource_type": "alert_binding",
+        "status": "success",
+        "count": 6
+      },
+      {
+        "action": "access_key_create",
+        "resource_type": "integration_token",
+        "status": "success",
+        "count": 3
+      },
+      {
+        "action": "rule_update",
+        "resource_type": "rule",
+        "status": "success",
+        "count": 2
+      },
+      {
+        "action": "access_key_exchange_failed",
+        "resource_type": "auth",
+        "status": "failure",
+        "count": 1
+      },
+      {
+        "action": "alert_binding_create",
+        "resource_type": "alert_binding",
+        "status": "success",
+        "count": 1
+      },
+      {
+        "action": "access_key_update",
+        "resource_type": "integration_token",
+        "status": "success",
+        "count": 1
+      }
+    ],
+    "top_error_codes": []
+  },
+  "system_settings": [
+    {
+      "category": "ci_monitoring",
+      "key": "grafana_internal_enabled",
+      "sensitive": false
+    },
+    {
+      "category": "ci_monitoring",
+      "key": "prometheus_internal_enabled",
+      "sensitive": false
+    },
+    {
+      "category": "embedding",
+      "key": "dim",
+      "sensitive": false
+    },
+    {
+      "category": "embedding",
+      "key": "model",
+      "sensitive": false
+    },
+    {
+      "category": "embedding",
+      "key": "provider",
+      "sensitive": false
+    },
+    {
+      "category": "grafana",
+      "key": "root_url",
+      "sensitive": false
+    },
+    {
+      "category": "grafana",
+      "key": "sa_token",
+      "sensitive": true
+    },
+    {
+      "category": "grafana",
+      "key": "tls_insecure",
+      "sensitive": false
+    },
+    {
+      "category": "infra_sync",
+      "key": "device_model",
+      "sensitive": false
+    },
+    {
+      "category": "infra_sync",
+      "key": "dry_run",
+      "sensitive": false
+    },
+    {
+      "category": "infra_sync",
+      "key": "enabled",
+      "sensitive": false
+    },
+    {
+      "category": "infra_sync",
+      "key": "interval_seconds",
+      "sensitive": false
+    },
+    {
+      "category": "infra_sync",
+      "key": "k8s_cluster_model",
+      "sensitive": false
+    },
+    {
+      "category": "infra_sync",
+      "key": "k8s_node_model",
+      "sensitive": false
+    },
+    {
+      "category": "infra_sync",
+      "key": "sources",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "anthropic_default_model",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "anthropic_models",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "deepseek_api_key",
+      "sensitive": true
+    },
+    {
+      "category": "llm",
+      "key": "deepseek_base_url",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "deepseek_context_windows",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "deepseek_default_model",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "deepseek_models",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "deepseek_reasoning_overrides",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "gemini_default_model",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "gemini_models",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "kimi_default_model",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "kimi_models",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "minimax_default_model",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "minimax_models",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "openai_default_model",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "openai_model",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "openai_models",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "xiaomi_default_model",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "xiaomi_models",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "zhipu_default_model",
+      "sensitive": false
+    },
+    {
+      "category": "llm",
+      "key": "zhipu_models",
+      "sensitive": false
+    },
+    {
+      "category": "loki",
+      "key": "url",
+      "sensitive": false
+    },
+    {
+      "category": "platform",
+      "key": "network_discovery_enabled",
+      "sensitive": false
+    },
+    {
+      "category": "prom",
+      "key": "query_url",
+      "sensitive": false
+    },
+    {
+      "category": "prom",
+      "key": "tls_ca_pem",
+      "sensitive": false
+    },
+    {
+      "category": "prom",
+      "key": "tls_insecure",
+      "sensitive": false
+    },
+    {
+      "category": "tempo",
+      "key": "url",
+      "sensitive": false
+    },
+    {
+      "category": "ui",
+      "key": "infrastructure_menu_upgrade_v0_10",
+      "sensitive": false
+    },
+    {
+      "category": "websearch",
+      "key": "provider",
+      "sensitive": false
+    },
+    {
+      "category": "websearch",
+      "key": "searxng_url",
+      "sensitive": false
+    }
+  ],
+  "alert_bindings": {
+    "bindings": [
+      {
+        "key": "default",
+        "enabled": true,
+        "priority": 0,
+        "active_version": 6,
+        "updated_at": "2026-12-22 02:21:37.155"
+      }
+    ],
+    "meta": [
+      {
+        "revision": 11,
+        "initialized": true,
+        "updated_at": "2026-12-22 02:03:46.811"
+      }
+    ],
+    "active_definitions": [
+      {
+        "target_app": "cgzair_prod",
+        "match_receiver": "",
+        "match_label_conditions": [],
+        "field_count": 32,
+        "field_types": {
+          "employee": 2,
+          "json": 1,
+          "rich_text": 1,
+          "text": 20,
+          "timestamp": 7,
+          "uuid": 1
+        },
+        "event_actions": {
+          "fired": {
+            "action": "start_instance",
+            "field_count": 0
+          },
+          "resolved": {
+            "action": "update_instance",
+            "field_count": 0
+          }
+        },
+        "display_columns": 0,
+        "referenced_label_keys": [
+          "ci_mon_type",
+          "ci_name",
+          "ci_product",
+          "ci_product_dev_owner_userid",
+          "ci_product_level",
+          "ci_product_ops_owner_userid",
+          "ci_provider_model",
+          "ci_service",
+          "ci_service_level",
+          "ci_service_sla_resolution_time",
+          "ci_service_sla_response_time",
+          "ci_uuid"
+        ],
+        "cmdb_label_refs": [],
+        "ci_label_refs": [
+          "ci_mon_type",
+          "ci_name",
+          "ci_product",
+          "ci_product_dev_owner_userid",
+          "ci_product_level",
+          "ci_product_ops_owner_userid",
+          "ci_provider_model",
+          "ci_service",
+          "ci_service_level",
+          "ci_service_sla_resolution_time",
+          "ci_service_sla_response_time",
+          "ci_uuid"
+        ],
+        "uses_ci_labels": true,
+        "uses_cmdb_labels": false,
+        "binding_key": "default",
+        "version": 6
+      }
+    ],
+    "unpublished_count": 0
+  }
+}

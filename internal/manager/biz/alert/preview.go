@@ -12,6 +12,7 @@ import (
 
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 	"github.com/abelit/nexus-hilbert/internal/pkg/logquery"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
 	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
@@ -98,7 +99,14 @@ type PreviewDeps struct {
 // same code path as CreateRule), then dispatches to a per-kind
 // previewer. Persists nothing.
 func PreviewRule(ctx context.Context, in PreviewInput, deps PreviewDeps) (*PreviewResult, error) {
-	row, err := buildRuleRow(in.Input, false)
+	// Preview is a read-only side-channel: an operator may iterate on the
+	// query before picking a severity. Default it to info here so
+	// buildRuleRow still enforces the five-level contract for supplied values.
+	input := in.Input
+	if strings.TrimSpace(input.Severity) == "" {
+		input.Severity = string(notify.SeverityInfo)
+	}
+	row, err := buildRuleRow(input, false)
 	if err != nil {
 		return nil, err
 	}

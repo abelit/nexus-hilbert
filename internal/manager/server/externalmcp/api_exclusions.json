@@ -330,5 +330,7 @@
   {"method":"PUT","path":"/v1/cmdb/topology-views/groups/order","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
   {"method":"PUT","path":"/v1/cmdb/topology-views/groups/{id}","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
   {"method":"PUT","path":"/v1/cmdb/topology-views/order","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
-  {"method":"PUT","path":"/v1/cmdb/topology-views/{id}","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."}
+  {"method":"PUT","path":"/v1/cmdb/topology-views/{id}","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
+  {"method":"POST","path":"/v1/alerts/webhook/alertmanager","reason":"Machine-authenticated Alertmanager webhook receiver; not exposed through the external API catalog or MCP proxy."},
+  {"method":"GET","path":"/v1/alerts/control-signals","reason":"Admin-only control-link health and ingest-gap read surface; not exposed through the external API catalog or MCP proxy."}
 ]

@@ -1,0 +1,467 @@
+{
+  "schema": "aiops-m0-manager-metrics-readonly/v1",
+  "data_classification": "live-readonly-sanitized-manager-metrics",
+  "collected_at_utc": "2026-12-30T03:27:30Z",
+  "method": "read-only kubectl get --raw manager /metrics proxy; only allowlisted route/status/method sums and metric-family presence stored; no raw request payloads/PII/URLs",
+  "limitations": [
+    "Route/status values are lifetime counters for the running manager process; they are not a time-windowed error root cause.",
+    "The running manager image may predate M1.4 webhook metrics; family presence is recorded explicitly."
+  ],
+  "ok": true,
+  "http_requests_total": {
+    "series_count": 72,
+    "rows": [
+      {
+        "method": "GET",
+        "route": "/api/v1/agents",
+        "status": "2xx",
+        "value": 1.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/aiops/models",
+        "status": "2xx",
+        "value": 12.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/alert-bindings",
+        "status": "2xx",
+        "value": 7.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/alert-bindings/sync",
+        "status": "2xx",
+        "value": 177.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/alert-bindings/sync",
+        "status": "3xx",
+        "value": 1354.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/alerts/incidents",
+        "status": "2xx",
+        "value": 2819.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/alerts/incidents",
+        "status": "4xx",
+        "value": 121.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/apm/dependencies",
+        "status": "2xx",
+        "value": 2.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/apm/services",
+        "status": "2xx",
+        "value": 7.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/approvals",
+        "status": "2xx",
+        "value": 967.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/chat/sessions",
+        "status": "2xx",
+        "value": 36.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/devices",
+        "status": "2xx",
+        "value": 24.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/edges",
+        "status": "2xx",
+        "value": 33.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/federation/alerts",
+        "status": "5xx",
+        "value": 24.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/federation/alerts/stats",
+        "status": "2xx",
+        "value": 24.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/federation/center-filters",
+        "status": "2xx",
+        "value": 28.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/federation/center-filters/summaries",
+        "status": "2xx",
+        "value": 21.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/federation/ci-types",
+        "status": "2xx",
+        "value": 33.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/federation/columns",
+        "status": "2xx",
+        "value": 49.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/federation/connections",
+        "status": "2xx",
+        "value": 56.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/federation/connections/health",
+        "status": "2xx",
+        "value": 28.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/federation/mappings",
+        "status": "2xx",
+        "value": 28.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/federation/tickets",
+        "status": "2xx",
+        "value": 2.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/federation/tickets/stats",
+        "status": "2xx",
+        "value": 2.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/flow-tools",
+        "status": "2xx",
+        "value": 1.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/flows",
+        "status": "2xx",
+        "value": 2.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/iam/access-keys",
+        "status": "2xx",
+        "value": 1.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/iam/mcp-tokens",
+        "status": "2xx",
+        "value": 1.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/infra-sync/v1/config",
+        "status": "2xx",
+        "value": 8778.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/infra-sync/v1/devices",
+        "status": "2xx",
+        "value": 292.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/infra-sync/v1/k8s/clusters",
+        "status": "2xx",
+        "value": 292.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/infra-sync/v1/k8s/nodes",
+        "status": "2xx",
+        "value": 292.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/infra-sync/v1/network-devices",
+        "status": "2xx",
+        "value": 292.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/integrations/plugin-counts",
+        "status": "2xx",
+        "value": 4.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/k8s/clusters",
+        "status": "2xx",
+        "value": 3.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/k8s/edge-attachments",
+        "status": "2xx",
+        "value": 5.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/logs/backend",
+        "status": "4xx",
+        "value": 4.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/logs/fields",
+        "status": "2xx",
+        "value": 4.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/mcp/servers",
+        "status": "2xx",
+        "value": 1.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/me",
+        "status": "2xx",
+        "value": 14.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/me",
+        "status": "4xx",
+        "value": 3.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/monitor/panels",
+        "status": "2xx",
+        "value": 2.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/notification-channels",
+        "status": "2xx",
+        "value": 1.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/observability/ci-links",
+        "status": "2xx",
+        "value": 10.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/observability/monitoring-connections",
+        "status": "2xx",
+        "value": 15.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/observability/monitoring-connections/health",
+        "status": "2xx",
+        "value": 15.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/secrets",
+        "status": "2xx",
+        "value": 1.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/skills",
+        "status": "2xx",
+        "value": 1.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/system-settings",
+        "status": "2xx",
+        "value": 45.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/system-settings",
+        "status": "4xx",
+        "value": 3.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/topology/node-types",
+        "status": "2xx",
+        "value": 6.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/topology/nodes",
+        "status": "2xx",
+        "value": 18.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/topology/relation-types",
+        "status": "2xx",
+        "value": 10.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/topology/relations",
+        "status": "2xx",
+        "value": 16.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/traces/search",
+        "status": "5xx",
+        "value": 6.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/usage/today",
+        "status": "2xx",
+        "value": 8.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/users",
+        "status": "2xx",
+        "value": 6.0
+      },
+      {
+        "method": "GET",
+        "route": "/api/v1/version",
+        "status": "2xx",
+        "value": 1.0
+      },
+      {
+        "method": "GET",
+        "route": "/healthz",
+        "status": "2xx",
+        "value": 8806.0
+      },
+      {
+        "method": "GET",
+        "route": "/internal/auth/edge-verify",
+        "status": "2xx",
+        "value": 1466.0
+      },
+      {
+        "method": "GET",
+        "route": "/readyz",
+        "status": "2xx",
+        "value": 17607.0
+      },
+      {
+        "method": "POST",
+        "route": "/api/v1/auth/aksk/token",
+        "status": "2xx",
+        "value": 206.0
+      },
+      {
+        "method": "POST",
+        "route": "/api/v1/auth/login",
+        "status": "2xx",
+        "value": 14.0
+      },
+      {
+        "method": "POST",
+        "route": "/api/v1/auth/refresh",
+        "status": "2xx",
+        "value": 124.0
+      },
+      {
+        "method": "POST",
+        "route": "/api/v1/chat/sessions",
+        "status": "2xx",
+        "value": 5.0
+      },
+      {
+        "method": "POST",
+        "route": "/api/v1/infra-sync/v1/requests/claim",
+        "status": "2xx",
+        "value": 8778.0
+      },
+      {
+        "method": "POST",
+        "route": "/api/v1/logs/histogram",
+        "status": "5xx",
+        "value": 4.0
+      },
+      {
+        "method": "POST",
+        "route": "/api/v1/logs/search",
+        "status": "5xx",
+        "value": 4.0
+      },
+      {
+        "method": "POST",
+        "route": "/api/v1/prometheus/launch",
+        "status": "2xx",
+        "value": 1.0
+      },
+      {
+        "method": "POST",
+        "route": "/api/v1/prometheus/query_range",
+        "status": "2xx",
+        "value": 20.0
+      },
+      {
+        "method": "POST",
+        "route": "/api/v1/system/health/check",
+        "status": "2xx",
+        "value": 3.0
+      },
+      {
+        "method": "POST",
+        "route": "/internal/k8s/telemetry-config",
+        "status": "2xx",
+        "value": 1466.0
+      }
+    ],
+    "by_status_class": {
+      "2xx": 52989.0,
+      "3xx": 1354.0,
+      "4xx": 131.0,
+      "5xx": 38.0
+    },
+    "by_method": {
+      "GET": 43887.0,
+      "POST": 10625.0
+    },
+    "series_with_other_label_keys_count": 0,
+    "malformed_metric_lines": 23
+  },
+  "metric_family_present": {
+    "nexus_hilbert_http_requests_total": true,
+    "nexus_hilbert_alertmanager_webhook_requests_total": false,
+    "nexus_hilbert_alertmanager_webhook_auth_failures_total": false,
+    "nexus_hilbert_alertmanager_webhook_alerts_total": false
+  },
+  "alert_events_total_line_count": 15
+}

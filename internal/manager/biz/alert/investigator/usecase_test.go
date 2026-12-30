@@ -11,6 +11,7 @@ import (
 	chatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
 	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
 )
 
 // fakeRepo records every call so the tests can assert state transitions.
@@ -74,7 +75,7 @@ func (r *fakeRepo) GetByIncident(_ context.Context, _ uint64) (*alertmodel.Inves
 
 func (r *fakeRepo) DeleteByIncident(_ context.Context, _ uint64) error { return nil }
 
-func (r *fakeRepo) ListIncidentsWithoutReport(_ context.Context, _ time.Time, _ int) ([]uint64, error) {
+func (r *fakeRepo) ListIncidentsWithoutReport(_ context.Context, _, _ time.Time, _ int) ([]uint64, error) {
 	return nil, nil
 }
 
@@ -304,23 +305,71 @@ func TestEnqueue_WorkerError(t *testing.T) {
 	}
 }
 
-// TestSeverityRank — sanity for the severity floor logic. Unknown
-// values default to 'warning' rank so existing rules without an
-// explicit severity still trip a default-warning floor.
+// TestSeverityRank — shared five-level ladder. Legacy error/high map to
+// important; unknown values are not silently promoted to warning.
 func TestSeverityRank(t *testing.T) {
 	cases := []struct {
-		s    string
-		want int
+		s      string
+		want   int
+		wantOK bool
 	}{
-		{"critical", 4}, {"crit", 4}, {"page", 4},
-		{"error", 3}, {"high", 3},
-		{"warning", 2}, {"warn", 2}, {"", 2}, {"???", 2},
-		{"info", 1}, {"notice", 1},
-		{"debug", 0},
+		{"disaster", 4, true},
+		{"critical", 3, true},
+		{"important", 2, true},
+		{"error", 2, true}, {"high", 2, true},
+		{"warning", 1, true},
+		{"info", 0, true},
+		{"bogus", 0, false}, {"", 0, false},
 	}
 	for _, tc := range cases {
-		if got := severityRank(tc.s); got != tc.want {
-			t.Errorf("severityRank(%q) = %d, want %d", tc.s, got, tc.want)
+		got, ok := notify.SeverityRank(tc.s)
+		if got != tc.want || ok != tc.wantOK {
+			t.Errorf("SeverityRank(%q) = (%d, %v), want (%d, %v)", tc.s, got, ok, tc.want, tc.wantOK)
 		}
+	}
+}
+
+func TestEnqueueFiveLevelSeverityGate(t *testing.T) {
+	cases := []struct {
+		name     string
+		floor    string
+		severity string
+		want     int
+	}{
+		{"critical floor accepts disaster", "critical", "disaster", 1},
+		{"critical floor rejects important", "critical", "important", 0},
+		{"warning floor accepts important", "warning", "important", 1},
+		{"warning floor accepts legacy error alias", "warning", "error", 1},
+		{"warning floor rejects info", "warning", "info", 0},
+		{"warning floor rejects unknown", "warning", "bogus", 0},
+		{"disaster floor accepts disaster", "disaster", "disaster", 1},
+		{"disaster floor rejects critical", "disaster", "critical", 0},
+	}
+	for _, tc := range cases {
+		repo := &fakeRepo{}
+		uc := NewUsecase(repo, &fakeSpawner{}, nil, Config{Enabled: true, MinSeverity: tc.floor}, nil)
+		uc.Enqueue(context.Background(), &alertmodel.Incident{ID: 42, Rule: "r", Severity: tc.severity})
+		if len(repo.created) != tc.want {
+			t.Errorf("%s: Enqueue(floor=%q, sev=%q) created %d rows, want %d", tc.name, tc.floor, tc.severity, len(repo.created), tc.want)
+		}
+	}
+}
+
+func TestMirrorIncidentCannotEnqueueOrForceInvestigation(t *testing.T) {
+	repo := &fakeRepo{}
+	uc := NewUsecase(repo, &fakeSpawner{}, nil, Config{Enabled: true, MinSeverity: "warning"}, nil)
+	inc := &alertmodel.Incident{
+		ID: 77, Rule: "prometheus:MySQLInstanceDown", Severity: "critical",
+		SourceType: alertmodel.RuleSourcePrometheus,
+	}
+	uc.Enqueue(context.Background(), inc)
+	if len(repo.created) != 0 {
+		t.Fatalf("mirror Enqueue created %d reports, want 0", len(repo.created))
+	}
+	if err := uc.ForceEnqueue(context.Background(), inc); !errors.Is(err, errs.ErrForbidden) {
+		t.Fatalf("mirror ForceEnqueue err = %v, want ErrForbidden", err)
+	}
+	if len(repo.created) != 0 {
+		t.Fatalf("mirror ForceEnqueue created %d reports, want 0", len(repo.created))
 	}
 }

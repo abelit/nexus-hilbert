@@ -11,6 +11,7 @@ import (
 
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/federation"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
 )
 
 // ViewerIdentityResolver maps the authenticated caller to the identity values
@@ -612,7 +613,12 @@ func severitiesFor(kind string) []string {
 	if kind == KindITSMTicket {
 		return nil
 	}
-	return []string{"critical", "warning", "info"}
+	ladder := notify.BusinessSeverities()
+	out := make([]string, 0, len(ladder))
+	for i := len(ladder) - 1; i >= 0; i-- {
+		out = append(out, string(ladder[i]))
+	}
+	return out
 }
 
 func defaultColumns(kind string) []model.DisplayColumn {

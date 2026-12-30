@@ -118,6 +118,9 @@ type Handler struct {
 	// which the SPA treats as "unknown / not surfaced".
 	evaluatorInterval time.Duration
 	notifyCooldown    time.Duration
+	webhook           WebhookService
+	ingestControl     IngestControlReader
+	webhookAuthLog    webhookAuthLog
 }
 
 // NewHandler accepts the three services (or one combined Service satisfying
@@ -165,6 +168,9 @@ func (h *Handler) Register(r chi.Router) {
 	r.Post("/v1/alerts/incidents/{id}/resolve", h.resolveIncident)
 	r.Post("/v1/alerts/incidents/{id}/silence", h.silenceIncident)
 	r.Get("/v1/alerts/runtime-info", h.getRuntimeInfo)
+	if h.ingestControl != nil {
+		r.Get("/v1/alerts/control-signals", h.listControlSignals)
+	}
 
 	r.Get("/v1/notification-channels", h.listChannels)
 	r.Get("/v1/notification-channels/{id}", h.getChannel)
@@ -439,6 +445,10 @@ func (h *Handler) triggerIncidentInvestigation(w http.ResponseWriter, r *http.Re
 	// see [[feedback_ai_output_locale]]: AI 输出语言跟随用户 UI locale.
 	opts := investigator.EnqueueOpts{Locale: localeFromRequest(r)}
 	if err := h.investigationsTrigger.ForceEnqueueWith(r.Context(), incident, opts); err != nil {
+		if errors.Is(err, errs.ErrForbidden) || errors.Is(err, errs.ErrNotFound) {
+			writeErr(w, err)
+			return
+		}
 		writeErr(w, fmt.Errorf("%w: %s", errs.ErrInvalid, err))
 		return
 	}

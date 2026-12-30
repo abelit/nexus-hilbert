@@ -12,6 +12,7 @@ import (
 	biz "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
 )
 
 // Repo is the GORM-backed biz/alert.Repo.
@@ -23,13 +24,42 @@ func NewRepo(db *gorm.DB) *Repo { return &Repo{db: db} }
 
 var _ biz.Repo = (*Repo)(nil)
 
+// Transaction runs fn in one unit of work; dbx.WithContext inside Repo
+// methods joins the transaction carried on the callback context.
+func (r *Repo) Transaction(ctx context.Context, fn func(context.Context) error) error {
+	return dbx.Transaction(ctx, r.db, fn)
+}
+
+// severityFilterValues expands a five-level severity filter to include the
+// reviewed legacy aliases that map to the same canonical level, so historical
+// rows stored as error/high are found when filtering for important.
+func severityFilterValues(raw string) []string {
+	canonical, ok := notify.NormalizeSeverity(raw)
+	if !ok {
+		return []string{raw}
+	}
+	out := []string{string(canonical)}
+	for alias, target := range notify.LegacySeverityAliases() {
+		if target == canonical {
+			out = append(out, alias)
+		}
+	}
+	return out
+}
+
+// nativeIncidentScope applies the default native-source predicate. Historical
+// rows with an empty source remain native; mirrored/unknown sources fail closed.
+func nativeIncidentScope(tx *gorm.DB) *gorm.DB {
+	return tx.Where("(source_type IS NULL OR source_type IN ?)", model.NativeIncidentSourceValues())
+}
+
 func (r *Repo) ListIncidents(ctx context.Context, f biz.IncidentFilter) ([]*model.Incident, error) {
-	tx := dbx.WithContext(ctx, r.db).Model(&model.Incident{})
+	tx := nativeIncidentScope(dbx.WithContext(ctx, r.db).Model(&model.Incident{}))
 	if f.Status != "" {
 		tx = tx.Where("status = ?", f.Status)
 	}
 	if f.Severity != "" {
-		tx = tx.Where("severity = ?", f.Severity)
+		tx = tx.Where("severity IN ?", severityFilterValues(f.Severity))
 	}
 	if f.RuleKey != "" {
 		tx = tx.Where("rule = ?", f.RuleKey)
@@ -55,12 +85,12 @@ func (r *Repo) ListIncidents(ctx context.Context, f biz.IncidentFilter) ([]*mode
 // global count stay in sync — fixes the "badge says 1 but page shows 9"
 // bug caused by the handler taking total = len(items).
 func (r *Repo) CountIncidents(ctx context.Context, f biz.IncidentFilter) (int64, error) {
-	tx := dbx.WithContext(ctx, r.db).Model(&model.Incident{})
+	tx := nativeIncidentScope(dbx.WithContext(ctx, r.db).Model(&model.Incident{}))
 	if f.Status != "" {
 		tx = tx.Where("status = ?", f.Status)
 	}
 	if f.Severity != "" {
-		tx = tx.Where("severity = ?", f.Severity)
+		tx = tx.Where("severity IN ?", severityFilterValues(f.Severity))
 	}
 	if f.RuleKey != "" {
 		tx = tx.Where("rule = ?", f.RuleKey)
@@ -87,7 +117,7 @@ func (r *Repo) GetIncidentByID(ctx context.Context, id uint64) (*model.Incident,
 }
 
 func (r *Repo) ListIncidentRows(ctx context.Context, filter IncidentFilter) ([]*model.Incident, error) {
-	tx := dbx.WithContext(ctx, r.db).Model(&model.Incident{})
+	tx := nativeIncidentScope(dbx.WithContext(ctx, r.db).Model(&model.Incident{}))
 	if filter.Status != "" {
 		tx = tx.Where("status = ?", filter.Status)
 	}
@@ -98,7 +128,7 @@ func (r *Repo) ListIncidentRows(ctx context.Context, filter IncidentFilter) ([]*
 		tx = tx.Where("rule_id = ?", *filter.RuleID)
 	}
 	if filter.Severity != "" {
-		tx = tx.Where("severity = ?", filter.Severity)
+		tx = tx.Where("severity IN ?", severityFilterValues(filter.Severity))
 	}
 	if filter.Limit > 0 {
 		tx = tx.Limit(filter.Limit)
@@ -314,12 +344,14 @@ func (r *Repo) ListRetriableDeliveries(ctx context.Context, maxAttempts uint32, 
 	}
 	var out []*model.Delivery
 	tx := dbx.WithContext(ctx, r.db).Model(&model.Delivery{}).
-		Where("status = ?", model.DeliveryStatusFailed).
-		Where("attempt_count < ?", maxAttempts)
+		Joins("JOIN alert_incidents AS i ON i.id = notification_deliveries.incident_id AND i.deleted_at IS NULL").
+		Where("(i.source_type IS NULL OR i.source_type IN ?)", model.NativeIncidentSourceValues()).
+		Where("notification_deliveries.status = ?", model.DeliveryStatusFailed).
+		Where("notification_deliveries.attempt_count < ?", maxAttempts)
 	if !before.IsZero() {
 		tx = tx.Where("finished_at IS NULL OR finished_at <= ?", before)
 	}
-	if err := tx.Order("id ASC").Limit(limit).Find(&out).Error; err != nil {
+	if err := tx.Order("notification_deliveries.id ASC").Limit(limit).Find(&out).Error; err != nil {
 		return nil, err
 	}
 	return out, nil

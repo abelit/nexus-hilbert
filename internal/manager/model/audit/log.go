@@ -92,6 +92,7 @@ const (
 	ActionAlertBindingPublish     = auditctx.ActionAlertBindingPublish
 	ActionAlertBindingRollback    = auditctx.ActionAlertBindingRollback
 	ActionAlertBindingTestSend    = auditctx.ActionAlertBindingTestSend
+	ActionAlertIngestBatch        = auditctx.ActionAlertIngestBatch
 	ResourceUser                  = auditctx.ResourceUser
 	ResourceDevice                = auditctx.ResourceDevice
 	ResourceIncident              = auditctx.ResourceIncident
@@ -107,4 +108,5 @@ const (
 	ResourceAudit                 = auditctx.ResourceAudit
 	ResourceAuth                  = auditctx.ResourceAuth
 	ResourceAlertBinding          = auditctx.ResourceAlertBinding
+	ResourceAlertIngest           = auditctx.ResourceAlertIngest
 )

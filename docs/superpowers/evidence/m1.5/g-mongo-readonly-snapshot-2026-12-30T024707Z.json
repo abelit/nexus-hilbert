@@ -1,0 +1,250 @@
+{
+  "ok": true,
+  "schema": "aiops-m0-mongo-readonly-audit/v1",
+  "collected_at_utc": "2026-12-30T02:47:07Z",
+  "data_classification": "live-readonly-sanitized-mongo",
+  "method": "authorized read-only MongoDB queries inside Morse runtime using existing MONGO_URI env; no writes; aggregate/projection only; no raw documents stored",
+  "server_version": "8.0.3",
+  "database": "alertmanagerdb",
+  "db_stats": {
+    "collections": 8,
+    "objects": 2799,
+    "dataSize": 58203652.0,
+    "storageSize": 15265792.0,
+    "indexes": 36,
+    "indexSize": 1531904.0
+  },
+  "collection_count": 8,
+  "target_collections_present": {
+    "alert_instances": true,
+    "alert_form_bindings_cache": true
+  },
+  "alert_instances": {
+    "document_count": 1894,
+    "valid_alert_id_count": 1894,
+    "missing_or_empty_alert_id_count": 0,
+    "distinct_alert_ids": 1894,
+    "duplicate_alert_id_groups": 0,
+    "extra_rows_above_one_per_alert_id": 0,
+    "max_rows_per_alert_id": 1,
+    "status_counts": {
+      "firing": 102,
+      "resolved": 1792
+    },
+    "source_counts_or_null": {
+      "yidaflow": 1617,
+      "dbonly": 278
+    },
+    "created_at_min": "2025-09-08T20:22:54.203000Z",
+    "created_at_max": "2026-12-30T02:45:53.651000Z",
+    "array_stats": {
+      "events": {
+        "docs_with_field": 1894,
+        "total_items": 7687,
+        "max_items": 50
+      },
+      "notifications": {
+        "docs_with_field": 1078,
+        "total_items": 2033,
+        "max_items": 3
+      }
+    },
+    "indexes": [
+      {
+        "name": "_id_",
+        "key": [
+          [
+            "_id",
+            "1"
+          ]
+        ],
+        "unique": false,
+        "partial": false,
+        "partial_filter": null,
+        "expire_after_seconds": null
+      },
+      {
+        "name": "idx_alert_severity_starts_at",
+        "key": [
+          [
+            "alert.labels.severity",
+            "1"
+          ],
+          [
+            "created_at",
+            "-1"
+          ]
+        ],
+        "unique": false,
+        "partial": false,
+        "partial_filter": null,
+        "expire_after_seconds": null
+      },
+      {
+        "name": "idx_alert_environment_starts_at",
+        "key": [
+          [
+            "alert.labels.environment",
+            "1"
+          ],
+          [
+            "created_at",
+            "-1"
+          ]
+        ],
+        "unique": false,
+        "partial": false,
+        "partial_filter": null,
+        "expire_after_seconds": null
+      },
+      {
+        "name": "idx_yida_instance_id",
+        "key": [
+          [
+            "notify_data.yida_flow.process_instance_id",
+            "1"
+          ]
+        ],
+        "unique": false,
+        "partial": false,
+        "partial_filter": null,
+        "expire_after_seconds": null
+      },
+      {
+        "name": "idx_notification_external_id",
+        "key": [
+          [
+            "notifications.external_id",
+            "1"
+          ]
+        ],
+        "unique": false,
+        "partial": false,
+        "partial_filter": null,
+        "expire_after_seconds": null
+      },
+      {
+        "name": "idx_created_at",
+        "key": [
+          [
+            "created_at",
+            "1"
+          ]
+        ],
+        "unique": false,
+        "partial": false,
+        "partial_filter": null,
+        "expire_after_seconds": null
+      },
+      {
+        "name": "idx_current_alerts",
+        "key": [
+          [
+            "starts_at",
+            "-1"
+          ]
+        ],
+        "unique": false,
+        "partial": true,
+        "partial_filter": {
+          "keys": [
+            "status"
+          ],
+          "field_names": [
+            "firing"
+          ]
+        },
+        "expire_after_seconds": null
+      },
+      {
+        "name": "idx_starts_at",
+        "key": [
+          [
+            "starts_at",
+            "-1"
+          ]
+        ],
+        "unique": false,
+        "partial": false,
+        "partial_filter": null,
+        "expire_after_seconds": null
+      },
+      {
+        "name": "idx_alert_id",
+        "key": [
+          [
+            "alert_id",
+            "1"
+          ]
+        ],
+        "unique": true,
+        "partial": true,
+        "partial_filter": {
+          "keys": [
+            "alert_id"
+          ],
+          "field_names": []
+        },
+        "expire_after_seconds": null
+      },
+      {
+        "name": "idx_alertname_starts_at",
+        "key": [
+          [
+            "alertname",
+            "1"
+          ],
+          [
+            "starts_at",
+            "-1"
+          ]
+        ],
+        "unique": false,
+        "partial": false,
+        "partial_filter": null,
+        "expire_after_seconds": null
+      }
+    ],
+    "idx_alert_id": {
+      "present": true,
+      "unique": true,
+      "partial": true,
+      "partial_filter": {
+        "keys": [
+          "alert_id"
+        ],
+        "field_names": []
+      }
+    },
+    "coll_stats": {
+      "count": 1894,
+      "size": 47140674,
+      "storageSize": 12861440,
+      "totalIndexSize": 946176,
+      "nindexes": 10,
+      "avgObjSize": 24889
+    }
+  },
+  "binding_cache": {
+    "document_count": 1,
+    "snapshot_present": true,
+    "revision": 11,
+    "initialized": true,
+    "fetched_at": "2026-12-22T02:47:53.055000Z",
+    "binding_count": 1,
+    "bindings": [
+      {
+        "key": "default",
+        "enabled": true,
+        "version": 6,
+        "priority": 0
+      }
+    ],
+    "indexes": [
+      {
+        "name": "_id_",
+        "unique": false
+      }
+    ]
+  }
+}

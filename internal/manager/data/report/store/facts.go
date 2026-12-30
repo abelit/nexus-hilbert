@@ -9,7 +9,9 @@ import (
 	"gorm.io/gorm"
 
 	bizreport "github.com/abelit/nexus-hilbert/internal/manager/biz/report"
+	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 	devicemodel "github.com/abelit/nexus-hilbert/internal/manager/model/device"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
 	"github.com/abelit/nexus-hilbert/internal/pkg/promquery"
 )
 
@@ -41,8 +43,6 @@ func NewFactsCollector(db *gorm.DB, prom PromQuerier) *FactsCollector {
 }
 
 var _ bizreport.FactsCollector = (*FactsCollector)(nil)
-
-var severityRank = map[string]int{"info": 0, "warning": 1, "critical": 2}
 
 func (c *FactsCollector) Collect(ctx context.Context, period, prev bizreport.Period, scope bizreport.Scope) (*bizreport.ReportFacts, error) {
 	facts := &bizreport.ReportFacts{
@@ -305,6 +305,7 @@ func (c *FactsCollector) collectIncidents(ctx context.Context, p bizreport.Perio
 		Select("id, rule_name, severity, status, device_id, first_fired_at, resolved_at").
 		Where("deleted_at IS NULL").
 		Where("first_fired_at >= ? AND first_fired_at < ?", p.Start, p.End)
+	q = applyNativeSourceScope(q)
 	q = applyEdgeScope(q, scope)
 	q = applySeverityScope(q, scope)
 
@@ -373,6 +374,7 @@ func (c *FactsCollector) collectAlertCounts(ctx context.Context, p bizreport.Per
 		Select("severity, COUNT(*) as cnt").
 		Where("deleted_at IS NULL").
 		Where("first_fired_at >= ? AND first_fired_at < ?", p.Start, p.End)
+	q = applyNativeSourceScope(q)
 	q = applyEdgeScope(q, scope)
 	var rows []sevRow
 	_ = q.Group("severity").Find(&rows).Error
@@ -387,6 +389,7 @@ func (c *FactsCollector) countIncidents(ctx context.Context, p bizreport.Period,
 	q := c.db.WithContext(ctx).Table("alert_incidents").
 		Where("deleted_at IS NULL").
 		Where("first_fired_at >= ? AND first_fired_at < ?", p.Start, p.End)
+	q = applyNativeSourceScope(q)
 	q = applyEdgeScope(q, scope)
 	var n int64
 	_ = q.Count(&n).Error
@@ -420,6 +423,13 @@ func (c *FactsCollector) buildHero(p, prev bizreport.Period, scope bizreport.Sco
 
 // --- helpers ---
 
+// applyNativeSourceScope keeps scheduled reports on the legacy native alert
+// source. Historical rows with empty source stay visible; mirror/unknown
+// sources stay out until the M2 reports feature explicitly adds them.
+func applyNativeSourceScope(q *gorm.DB) *gorm.DB {
+	return q.Where("(source_type IS NULL OR source_type IN ?)", alertmodel.NativeIncidentSourceValues())
+}
+
 func applyEdgeScope(q *gorm.DB, scope bizreport.Scope) *gorm.DB {
 	if len(scope.EdgeIDs) > 0 {
 		return q.Where("device_id IN ?", scope.EdgeIDs)
@@ -431,14 +441,19 @@ func applySeverityScope(q *gorm.DB, scope bizreport.Scope) *gorm.DB {
 	if scope.SeverityMin == "" {
 		return q
 	}
-	min, ok := severityRank[scope.SeverityMin]
+	min, ok := notify.SeverityRank(scope.SeverityMin)
 	if !ok {
 		return q
 	}
-	allowed := make([]string, 0, 3)
-	for sev, rank := range severityRank {
-		if rank >= min {
-			allowed = append(allowed, sev)
+	allowed := make([]string, 0, 7)
+	for _, sev := range notify.BusinessSeverities() {
+		if rank, ok := notify.SeverityRank(string(sev)); ok && rank >= min {
+			allowed = append(allowed, string(sev))
+		}
+	}
+	for alias := range notify.LegacySeverityAliases() {
+		if rank, ok := notify.SeverityRank(alias); ok && rank >= min {
+			allowed = append(allowed, alias)
 		}
 	}
 	return q.Where("severity IN ?", allowed)
