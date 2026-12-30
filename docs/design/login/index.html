@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus Hilbert · AI Brain 登录页方案</title>
+  <style>
+    :root {
+      --bg: #0b0b11;
+      --card: #171720;
+      --border: #282832;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent: #8c6df0;
+      --cyan: #30a6d0;
+      --magenta: #f15bc7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 20px 64px;
+    }
+    header { text-align: center; max-width: 620px; margin-bottom: 36px; }
+    h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.4px; }
+    header p { margin-top: 10px; font-size: 13px; line-height: 1.8; color: var(--muted); }
+    .grid {
+      width: 100%;
+      max-width: 1080px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    a.card {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--card);
+      padding: 22px;
+      transition: border-color .2s, transform .2s;
+    }
+    a.card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--cyan);
+      background: rgba(48, 166, 208, 0.12);
+      border-radius: 999px;
+      padding: 3px 9px;
+      margin-bottom: 12px;
+    }
+    .card h2 { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+    .card p { font-size: 12.5px; line-height: 1.75; color: var(--muted); }
+    .open { margin-top: 14px; font-size: 12px; color: var(--accent); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Nexus Hilbert · AI Brain 登录页方案</h1>
+    <p>四个基于 cantor AI Brain 场景的独立原型，均适配 Nexus Hilbert 品牌色，支持中英文与深/浅主题。点击卡片打开完整页面。</p>
+  </header>
+  <div class="grid">
+    <a class="card" href="variant-a-ai-brain-split.html">
+      <span class="tag">方案 A · 推荐</span>
+      <h2>AI Brain 分栏</h2>
+      <p>最贴近 cantor 的经典分栏：左侧品牌叙事与能力标签，右侧毛玻璃登录面板，AI 大脑锚定在 Logo 位置。</p>
+      <div class="open">打开方案 A →</div>
+    </a>
+    <a class="card" href="variant-b-centered-halo.html">
+      <span class="tag">方案 B</span>
+      <h2>居中光环</h2>
+      <p>AI 大脑居中作为背景核心，登录卡片悬浮其上。更克制、更聚焦，适合把登录页作为“单一动作”入口。</p>
+      <div class="open">打开方案 B →</div>
+    </a>
+    <a class="card" href="variant-c-command-deck.html">
+      <span class="tag">方案 C</span>
+      <h2>镜像指挥台</h2>
+      <p>登录面板在左，AI 大脑与拓扑在右，底部带实时运行指标条。更偏“运维指挥台”气质。</p>
+      <div class="open">打开方案 C →</div>
+    </a>
+    <a class="card" href="variant-d-glass-stage.html">
+      <span class="tag">方案 D</span>
+      <h2>全景玻璃舞台</h2>
+      <p>全幅动态大脑场景，品牌标题置于上方，登录卡片底部居中悬浮。移动端天然友好。</p>
+      <div class="open">打开方案 D →</div>
+    </a>
+  </div>
+</body>
+</html>
