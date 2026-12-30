@@ -184,6 +184,7 @@ export type AlertCaseReport = {
   superseded_at?: string | null;
   superseded_reason?: string;
   kind: string;
+  trigger?: string;
   status: string;
   status_reason?: string;
   summary?: string;

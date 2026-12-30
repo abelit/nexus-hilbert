@@ -6,6 +6,7 @@ import (
 	"log/slog"
 
 	"strconv"
+	"strings"
 	"time"
 
 	aiopsinvestigator "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/investigator"
@@ -135,8 +136,18 @@ func bootstrapAutomation(rootCtx context.Context, cfg *config.Config, log *slog.
 		}
 	}
 
-	if chained := managerbizalert.ChainInvestigators(initialInv, rcaInv); chained != nil {
-		alerts.alertUC.SetInvestigator(chained)
+	strategy := strings.ToLower(strings.TrimSpace(cfg.Alert.CaseInvestigationStrategy))
+	if strategy == "" {
+		strategy = "legacy"
+	}
+	legacyAutoInvestigation := strategy == "legacy"
+	if legacyAutoInvestigation {
+		if chained := managerbizalert.ChainInvestigators(initialInv, rcaInv); chained != nil {
+			alerts.alertUC.SetInvestigator(chained)
+		}
+	} else {
+		log.Info("alert: automatic per-incident investigations disabled by case investigation strategy",
+			slog.String("strategy", strategy))
 	}
 
 	// Report scheduler + API (HLD-014): scheduled operational reports.
@@ -222,7 +233,7 @@ func bootstrapAutomation(rootCtx context.Context, cfg *config.Config, log *slog.
 	// gates. Bounded by limit=100 to cap the LLM burst (the global
 	// concurrency cap further damps it). Goroutine + brief detached ctx so
 	// boot doesn't block on the DB scan.
-	if rcaInvConcrete != nil {
+	if rcaInvConcrete != nil && legacyAutoInvestigation {
 		go managersvcalert.BackfillInvestigations(rcaInvConcrete, alerts.alertUC, log)
 	}
 

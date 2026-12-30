@@ -203,7 +203,13 @@ func (r *CaseRepo) NextCaseReportRunNo(ctx context.Context, caseID uint64, analy
 		Select("COALESCE(MAX(run_no), -1)").Scan(&maxRun).Error; err != nil {
 		return 0, err
 	}
-	return maxRun + 1, nil
+	next := maxRun + 1
+	if next < 1 {
+		// Run number 0 is reserved for the single automatic investigation
+		// per analysis version; manual reports start at 1.
+		next = 1
+	}
+	return next, nil
 }
 
 func (r *CaseRepo) CreateCaseReport(ctx context.Context, rep *model.CaseReport) error {
@@ -227,6 +233,9 @@ func (r *CaseRepo) CreateCaseReport(ctx context.Context, rep *model.CaseReport) 
 	}
 	if rep.ConfidenceFactors == "" {
 		rep.ConfidenceFactors = "{}"
+	}
+	if rep.Trigger == "" {
+		rep.Trigger = model.CaseReportTriggerManual
 	}
 	if err := dbx.WithContext(ctx, r.db).Create(rep).Error; err != nil {
 		if isDuplicateKey(err) {
@@ -283,6 +292,9 @@ func (r *CaseRepo) CreateCaseAIReportWithQuota(ctx context.Context, rep *model.C
 		}
 		if rep.ConfidenceFactors == "" {
 			rep.ConfidenceFactors = "{}"
+		}
+		if rep.Trigger == "" {
+			rep.Trigger = model.CaseReportTriggerManual
 		}
 		if err := dbx.WithContext(txCtx, r.db).Create(rep).Error; err != nil {
 			if isDuplicateKey(err) {
@@ -670,4 +682,34 @@ func (r *CaseRepo) SupersedeCaseReports(ctx context.Context, caseID uint64, at t
 		Updates(map[string]any{
 			"superseded_at": at.UTC(), "superseded_reason": reason, "updated_at": time.Now().UTC(),
 		}).Error
+}
+
+func (r *CaseRepo) ListAutoInvestigationCandidates(ctx context.Context, limit int) ([]model.Case, error) {
+	if limit <= 0 || limit > 200 {
+		limit = 50
+	}
+	var out []model.Case
+	err := dbx.WithContext(ctx, r.db).Model(&model.Case{}).
+		Where("status IN ?", []string{model.CaseStatusOpen, model.CaseStatusAcknowledged}).
+		Where("priority IN ?", []string{model.CasePriorityP0, model.CasePriorityP1, model.CasePriorityP2, model.CasePriorityP3}).
+		Where("EXISTS (SELECT 1 FROM alert_episodes e WHERE e.case_id = alert_cases.id AND e.state = ?)", model.EpisodeStateFiring).
+		Where(`NOT EXISTS (SELECT 1 FROM alert_case_reports r WHERE r.case_id = alert_cases.id AND r.kind = ? AND r.analysis_version = alert_cases.analysis_version AND r.superseded_at IS NULL AND (r.trigger_kind = ? OR r.status IN (?, ?)))`,
+			model.CaseReportKindAI, model.CaseReportTriggerAutomatic, model.CaseReportStatusPending, model.CaseReportStatusRunning).
+		Order("CASE priority WHEN 'P0' THEN 0 WHEN 'P1' THEN 1 WHEN 'P2' THEN 2 ELSE 3 END").
+		Order("first_member_at ASC, id ASC").Limit(limit).Find(&out).Error
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (r *CaseRepo) CountCaseAutoReportsSince(ctx context.Context, caseID uint64, since time.Time) (int64, error) {
+	var n int64
+	if err := dbx.WithContext(ctx, r.db).Model(&model.CaseReport{}).
+		Where("case_id = ? AND kind = ? AND trigger_kind = ? AND created_at >= ?",
+			caseID, model.CaseReportKindAI, model.CaseReportTriggerAutomatic, since.UTC()).
+		Count(&n).Error; err != nil {
+		return 0, err
+	}
+	return n, nil
 }

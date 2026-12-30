@@ -41,6 +41,8 @@ type ManagementRepo interface {
 	ListRecoverableCaseReports(ctx context.Context, now time.Time, limit int) ([]model.CaseReport, error)
 	UpdateCaseReport(ctx context.Context, id uint64, fields map[string]any) error
 	CountCaseReportsSince(ctx context.Context, scope, kind string, since time.Time) (int64, error)
+	CountCaseAutoReportsSince(ctx context.Context, caseID uint64, since time.Time) (int64, error)
+	ListAutoInvestigationCandidates(ctx context.Context, limit int) ([]model.Case, error)
 	ListCaseReports(ctx context.Context, caseID uint64) ([]model.CaseReport, error)
 	GetCaseReportByID(ctx context.Context, caseID, reportID uint64) (*model.CaseReport, error)
 	SupersedeCaseReports(ctx context.Context, caseID uint64, at time.Time, reason string) error
@@ -78,6 +80,12 @@ func (u *Usecase) SetEvidenceReader(reader investigator.EvidenceReader) {
 	u.evidenceReader = reader
 }
 
+// SetAutoInvestigationEnabled controls the M4 automatic case scheduler. It is
+// enabled only by the explicit "case" investigation strategy.
+func (u *Usecase) SetAutoInvestigationEnabled(enabled bool) {
+	u.autoInvestigationEnabled = enabled
+}
+
 func (u *Usecase) SetAIWorker(worker AIWorker, maxConcurrent int, timeout time.Duration) {
 	u.aiWorker = worker
 	u.aiMaxConcurrent = maxConcurrent
@@ -100,14 +108,15 @@ type CaseDetail struct {
 
 // Usecase implements the M3 case-center read and manual action paths.
 type Usecase struct {
-	repo            ManagementRepo
-	now             func() time.Time
-	aiWorker        AIWorker
-	aiSem           chan struct{}
-	aiTimeout       time.Duration
-	aiDailyLimit    int
-	aiMaxConcurrent int
-	evidenceReader  investigator.EvidenceReader
+	repo                     ManagementRepo
+	now                      func() time.Time
+	aiWorker                 AIWorker
+	aiSem                    chan struct{}
+	aiTimeout                time.Duration
+	aiDailyLimit             int
+	aiMaxConcurrent          int
+	evidenceReader           investigator.EvidenceReader
+	autoInvestigationEnabled bool
 }
 
 func NewUsecase(repo ManagementRepo) *Usecase {
@@ -847,22 +856,33 @@ func (u *Usecase) GenerateAIReportWithActor(ctx context.Context, caseID uint64, 
 	if err != nil {
 		return nil, err
 	}
+	return u.queueAIReport(ctx, c, members, events, resources, actor, runNo, model.CaseReportTriggerManual, av)
+}
+
+func (u *Usecase) queueAIReport(ctx context.Context, c *model.Case, members []model.Episode, events []model.CaseEvent, resources []model.ResourceMatch, actor ReportActor, runNo int, trigger string, av int) (*model.CaseReport, error) {
+	if trigger == "" {
+		trigger = model.CaseReportTriggerManual
+	}
 	nowCreate := u.now().UTC()
-	uid := actor.UserID
+	var createdBy *uint64
+	if actor.UserID > 0 {
+		uid := actor.UserID
+		createdBy = &uid
+	}
 	rep := &model.CaseReport{
 		Scope: c.Scope, CaseID: c.ID, AnalysisVersion: av, RunNo: runNo, CaseVersion: c.RowVersion,
 		FrozenContextJSON:     buildFrozenContext(c, members, resources, nowCreate),
 		FrozenPermissionsJSON: buildFrozenPermissions(c, actor, nowCreate),
-		Kind:                  model.CaseReportKindAI, Status: model.CaseReportStatusPending,
+		Kind:                  model.CaseReportKindAI, Trigger: trigger, Status: model.CaseReportStatusPending,
 		Summary: "AI 案例调查排队中", RootCause: "", PinpointedTarget: "{}",
 		RelatedAlertsJSON: "[]", EvidenceJSON: "[]", EvidenceCheckJSON: "{}",
-		SuggestedJSON: "[]", ConfidenceFactors: "{}", CreatedBy: &uid,
+		SuggestedJSON: "[]", ConfidenceFactors: "{}", CreatedBy: createdBy,
 	}
 	quotaExceeded, err := u.repo.CreateCaseAIReportWithQuota(ctx, rep, u.aiDailyLimit, nowCreate)
 	if err != nil {
-		if errors.Is(err, errs.ErrConflict) {
+		if errors.Is(err, errs.ErrConflict) && trigger != model.CaseReportTriggerAutomatic {
 			// Another replica won the same run_no race; return its active report.
-			if rows, listErr := u.repo.ListCaseReports(ctx, caseID); listErr == nil {
+			if rows, listErr := u.repo.ListCaseReports(ctx, c.ID); listErr == nil {
 				for i := range rows {
 					if rows[i].AnalysisVersion == av && rows[i].SupersededAt == nil &&
 						rows[i].Kind == model.CaseReportKindAI && (rows[i].Status == model.CaseReportStatusPending || rows[i].Status == model.CaseReportStatusRunning) {
@@ -920,7 +940,7 @@ func (u *Usecase) GenerateAIReportWithActor(ctx context.Context, caseID uint64, 
 	}
 	if !claimed {
 		// Another replica claimed this report row; return its latest state.
-		if rows, listErr := u.repo.ListCaseReports(ctx, caseID); listErr == nil {
+		if rows, listErr := u.repo.ListCaseReports(ctx, c.ID); listErr == nil {
 			for i := range rows {
 				if rows[i].ID == rep.ID {
 					return &rows[i], nil
@@ -1249,15 +1269,48 @@ func (u *Usecase) RecoverAIReportsOnce(ctx context.Context, limit int) (int, err
 				<-sem
 			}
 		}
+		cancel := func(reason string) {
+			_ = u.repo.UpdateCaseReport(ctx, rep.ID, map[string]any{
+				"status": model.CaseReportStatusSkipped, "status_reason": reason, "lease_owner": "", "lease_until": nil,
+			})
+			if sem != nil {
+				<-sem
+			}
+		}
 		c, err := u.repo.GetCaseByID(ctx, rep.CaseID)
 		if err != nil {
 			fail(err.Error())
+			continue
+		}
+		if rep.AnalysisVersion > 0 && rep.AnalysisVersion != analysisVersionOf(c) {
+			cancel("superseded_analysis_version")
 			continue
 		}
 		members, err := u.repo.ListCaseMembers(ctx, rep.CaseID)
 		if err != nil {
 			fail(err.Error())
 			continue
+		}
+		if rep.Trigger == model.CaseReportTriggerAutomatic {
+			if c.Status != model.CaseStatusOpen && c.Status != model.CaseStatusAcknowledged {
+				cancel("case_not_active")
+				continue
+			}
+			if c.Priority == model.CasePriorityP4 {
+				cancel("priority_manual_only")
+				continue
+			}
+			active := false
+			for j := range members {
+				if members[j].State == model.EpisodeStateFiring {
+					active = true
+					break
+				}
+			}
+			if !active {
+				cancel("case_not_active")
+				continue
+			}
 		}
 		events, err := u.repo.ListCaseEvents(ctx, rep.CaseID)
 		if err != nil {

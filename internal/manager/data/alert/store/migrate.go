@@ -62,6 +62,10 @@ func Migrate(db *gorm.DB) error {
 		Update("frozen_permissions_json", "").Error; err != nil {
 		return err
 	}
+	if err := db.Model(&model.CaseReport{}).Where("trigger_kind IS NULL OR trigger_kind = ''").
+		Update("trigger_kind", model.CaseReportTriggerManual).Error; err != nil {
+		return err
+	}
 
 	// PR-E backfill: rows created before Rule.Kind existed default to
 	// metric_raw (post-Phase-3-final collapse, the friendly metric_threshold

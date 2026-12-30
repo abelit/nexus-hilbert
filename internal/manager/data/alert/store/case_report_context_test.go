@@ -176,7 +176,7 @@ func TestCaseReportSupersededOnSplitAndNextAnalysisVersion(t *testing.T) {
 	require.Equal(t, 1, rep.AnalysisVersion)
 	require.NotEmpty(t, rep.FrozenContextJSON)
 	pending := &model.CaseReport{
-		Scope: c.Scope, CaseID: c.ID, AnalysisVersion: 1, RunNo: 1,
+		Scope: c.Scope, CaseID: c.ID, AnalysisVersion: 1, RunNo: 2,
 		Kind: model.CaseReportKindAI, Status: model.CaseReportStatusPending,
 	}
 	require.NoError(t, cr.CreateCaseReport(ctx, pending))
@@ -200,5 +200,5 @@ func TestCaseReportSupersededOnSplitAndNextAnalysisVersion(t *testing.T) {
 	next, err := uc.GenerateBaselineReportWithActor(ctx, c.ID, actor)
 	require.NoError(t, err)
 	require.Equal(t, 2, next.AnalysisVersion)
-	require.Equal(t, 0, next.RunNo)
+	require.Equal(t, 1, next.RunNo)
 }

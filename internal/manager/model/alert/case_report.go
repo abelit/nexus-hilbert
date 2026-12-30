@@ -11,6 +11,9 @@ const (
 
 	CaseReportKindDeterministic = "deterministic_baseline"
 	CaseReportKindAI            = "ai_case"
+
+	CaseReportTriggerManual    = "manual"
+	CaseReportTriggerAutomatic = "automatic"
 )
 
 // CaseReport is the M4 report artifact bound to a fault case and analysis
@@ -25,6 +28,7 @@ type CaseReport struct {
 	FrozenContextJSON     string     `gorm:"column:frozen_context_json;type:text"`
 	FrozenPermissionsJSON string     `gorm:"column:frozen_permissions_json;type:text"`
 	Kind                  string     `gorm:"column:kind;size:32;not null;default:''"`
+	Trigger               string     `gorm:"column:trigger_kind;size:16;not null;default:'manual'"`
 	Status                string     `gorm:"column:status;size:16;not null;default:'pending'"`
 	StatusReason          string     `gorm:"column:status_reason;type:text;not null"`
 	Summary               string     `gorm:"column:summary;size:1024;not null;default:''"`

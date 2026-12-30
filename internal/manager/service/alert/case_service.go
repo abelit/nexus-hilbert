@@ -107,6 +107,7 @@ type CaseReport struct {
 	SupersededAt      *time.Time      `json:"superseded_at,omitempty"`
 	SupersededReason  string          `json:"superseded_reason,omitempty"`
 	Kind              string          `json:"kind"`
+	Trigger           string          `json:"trigger,omitempty"`
 	Status            string          `json:"status"`
 	StatusReason      string          `json:"status_reason,omitempty"`
 	Summary           string          `json:"summary,omitempty"`
@@ -434,7 +435,7 @@ func toCaseReport(rep *model.CaseReport) *CaseReport {
 		ID: rep.ID, CaseID: rep.CaseID, AnalysisVersion: rep.AnalysisVersion, RunNo: rep.RunNo,
 		CaseVersion: rep.CaseVersion, FrozenContext: raw(rep.FrozenContextJSON),
 		FrozenPermissions: raw(rep.FrozenPermissionsJSON), SupersededAt: rep.SupersededAt, SupersededReason: rep.SupersededReason,
-		Kind: rep.Kind, Status: rep.Status, StatusReason: rep.StatusReason, Summary: rep.Summary,
+		Kind: rep.Kind, Trigger: rep.Trigger, Status: rep.Status, StatusReason: rep.StatusReason, Summary: rep.Summary,
 		RootCause: rep.RootCause, AffectedWindow: rep.AffectedWindow,
 		PinpointedTarget: raw(rep.PinpointedTarget), RelatedAlerts: raw(rep.RelatedAlertsJSON),
 		Evidence: raw(rep.EvidenceJSON), EvidenceCheck: raw(rep.EvidenceCheckJSON),

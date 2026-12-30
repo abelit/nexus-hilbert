@@ -83,6 +83,9 @@ func runWorkers(rootCtx context.Context, cfg *config.Config, log *slog.Logger, n
 	if alerts != nil && alerts.caseAIRecovery != nil {
 		eg.Go(func() error { return alerts.caseAIRecovery.Loop(egCtx) })
 	}
+	if alerts != nil && alerts.caseAIScheduler != nil {
+		eg.Go(func() error { return alerts.caseAIScheduler.Loop(egCtx) })
+	}
 
 	// Packet captures outlive the HTTP/SSE turn that created them. Register
 	// their domain reconciler with the generic Operation coordinator; future

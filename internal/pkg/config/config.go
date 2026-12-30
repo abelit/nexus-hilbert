@@ -395,6 +395,12 @@ type AlertConfig struct {
 	// CaseAIDailyLimit caps case-level AI report jobs per scope per UTC day.
 	// env: NEXUS_HILBERT_ALERT_CASE_AI_DAILY_LIMIT; default 20.
 	CaseAIDailyLimit int
+	// CaseInvestigationStrategy selects the M4 single-investigation entry:
+	// legacy keeps native per-incident auto investigations, observe disables
+	// both automatic paths, and case routes automatic investigations only
+	// through queued case reports. Default legacy until M3 gates close.
+	// env: NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_STRATEGY; default legacy.
+	CaseInvestigationStrategy string
 }
 
 // PromConfig points the manager at a cloud-side Prometheus instance for
@@ -878,6 +884,16 @@ func Load() (*Config, error) {
 	c.Alert.CasesEnabled = getEnvBool("NEXUS_HILBERT_ALERT_CASES_ENABLED", false)
 	c.Alert.CaseAIEnabled = getEnvBool("NEXUS_HILBERT_ALERT_CASE_AI_ENABLED", false)
 	c.Alert.CaseAIDailyLimit = getEnvInt("NEXUS_HILBERT_ALERT_CASE_AI_DAILY_LIMIT", 20)
+	strategy := strings.ToLower(strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_STRATEGY", "legacy")))
+	if strategy == "" {
+		strategy = "legacy"
+	}
+	switch strategy {
+	case "legacy", "observe", "case":
+		c.Alert.CaseInvestigationStrategy = strategy
+	default:
+		return nil, fmt.Errorf("invalid NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_STRATEGY %q: expected legacy, observe or case", strategy)
+	}
 
 	c.ExternalMCP.Enabled = getEnvBool("NEXUS_HILBERT_EXTERNAL_MCP_ENABLED", false)
 	c.ExternalMCP.WritesEnabled = getEnvBool("NEXUS_HILBERT_EXTERNAL_MCP_WRITES_ENABLED", false)

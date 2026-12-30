@@ -35,6 +35,7 @@ type alertsModule struct {
 	caseBuilder          *managercases.Builder
 	caseUC               *managercases.Usecase
 	caseAIRecovery       *managercases.RecoveryWorker
+	caseAIScheduler      *managercases.AutoScheduler
 }
 
 func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logger, storage *storageModule, cmdbClient *cmdbclient.Client, deviceUC *devicebiz.Usecase) *alertsModule {
@@ -125,8 +126,17 @@ func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logg
 	caseRepo := manageralertdata.NewCaseRepo(storage.db)
 	caseUC := managercases.NewUsecase(caseRepo)
 	var caseAIRecovery *managercases.RecoveryWorker
+	var caseAIScheduler *managercases.AutoScheduler
+	strategy := strings.ToLower(strings.TrimSpace(cfg.Alert.CaseInvestigationStrategy))
+	if strategy == "" {
+		strategy = "legacy"
+	}
 	if cfg.Alert.CaseAIEnabled {
 		caseAIRecovery = managercases.NewRecoveryWorker(caseUC, 30*time.Second, 20, log.With(slog.String("comp", "alert-case-ai-recovery")))
+		if strategy == "case" {
+			caseUC.SetAutoInvestigationEnabled(true)
+			caseAIScheduler = managercases.NewAutoScheduler(caseUC, 30*time.Second, 20, log.With(slog.String("comp", "alert-case-ai-scheduler")))
+		}
 	}
 	var caseBuilder *managercases.Builder
 	if cfg.Alert.CasesEnabled {
@@ -185,6 +195,7 @@ func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logg
 		caseBuilder:          caseBuilder,
 		caseUC:               caseUC,
 		caseAIRecovery:       caseAIRecovery,
+		caseAIScheduler:      caseAIScheduler,
 	}
 }
 

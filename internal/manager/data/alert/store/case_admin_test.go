@@ -90,7 +90,7 @@ func TestCaseUsecaseClaimPriorityCloseAndDetail(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, model.CaseReportKindDeterministic, rep.Kind)
 	require.Equal(t, model.CaseReportStatusReady, rep.Status)
-	require.Equal(t, 0, rep.RunNo)
+	require.Equal(t, 1, rep.RunNo)
 	require.Empty(t, rep.RootCause)
 	require.Contains(t, rep.FindingsMD, "尚未执行 AI 根因分析")
 	require.Contains(t, rep.EvidenceCheckJSON, "deterministic_baseline_only")
@@ -98,7 +98,7 @@ func TestCaseUsecaseClaimPriorityCloseAndDetail(t *testing.T) {
 
 	rep2, err := uc.GenerateBaselineReport(ctx, c.ID, 9)
 	require.NoError(t, err)
-	require.Equal(t, 1, rep2.RunNo)
+	require.Equal(t, 2, rep2.RunNo)
 	reports, err := uc.ListCaseReports(ctx, c.ID)
 	require.NoError(t, err)
 	require.Len(t, reports, 2)
@@ -286,7 +286,7 @@ func TestCaseUsecaseStructuredAIResultValidatesSources(t *testing.T) {
 	require.NoError(t, err)
 	require.Eventually(t, func() bool {
 		rows, _ := cr.ListCaseReports(ctx, c.ID)
-		return len(rows) > 1 && rows[0].Status == model.CaseReportStatusReady && rows[0].RunNo == 1
+		return len(rows) > 1 && rows[0].Status == model.CaseReportStatusReady && rows[0].RunNo == 2
 	}, 2*time.Second, 20*time.Millisecond)
 	rows, _ = cr.ListCaseReports(ctx, c.ID)
 	require.Empty(t, rows[0].RootCause)
