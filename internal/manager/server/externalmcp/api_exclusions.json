@@ -351,5 +351,12 @@
   {"method":"GET","path":"/v1/alert-cases/{id}/reports","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
   {"method":"GET","path":"/v1/alert-cases/{id}/reports/{reportID}/evidence/{sourceID}","reason":"Interactive case report evidence retains report permission, role, tenant and session ownership checks; not exposed through the external API catalog or MCP proxy."},
   {"method":"POST","path":"/v1/alert-cases/{id}/reports","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
-  {"method":"POST","path":"/v1/alert-cases/{id}/ai-reports","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."}
+  {"method":"POST","path":"/v1/alert-cases/{id}/ai-reports","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
+  {"method":"PUT","path":"/v1/cmdb/ci-types/{ref}/attribute-groups/order","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
+  {"method":"DELETE","path":"/v1/cmdb/ci-type-layers/{code}","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
+  {"method":"GET","path":"/v1/cmdb/ci-type-layers","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
+  {"method":"POST","path":"/v1/cmdb/ci-type-layers","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
+  {"method":"POST","path":"/v1/cmdb/topology-views/{id}/expand","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
+  {"method":"PUT","path":"/v1/cmdb/ci-type-layers/order","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
+  {"method":"PUT","path":"/v1/cmdb/ci-type-layers/{code}","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."}
 ]

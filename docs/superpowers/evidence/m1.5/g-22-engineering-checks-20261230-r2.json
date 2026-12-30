@@ -1,0 +1,96 @@
+{
+  "ok": true,
+  "schema": "aiops-m0-engineering-checks/v2",
+  "data_classification": "local-readonly-code-metadata-and-test-results",
+  "collected_at_utc": "2026-12-30T15:10:00Z",
+  "git": {
+    "branch": "feat/aiops-m1-compat-shadow",
+    "head": "8125bf5c85c080ce6260a0483e6a008be5ea9e9d",
+    "origin_main": "52c6967dc014f5b991820748cdbecec9d22df52b",
+    "head_equals_origin_main": false
+  },
+  "checks": {
+    "make_proto": {
+      "ran": true,
+      "result": "passed",
+      "working_tree_proto_diff": false
+    },
+    "make_lint_proto": {
+      "ran": true,
+      "result": "passed",
+      "paths": [
+        "manager/k8s/v1/k8s.proto",
+        "manager/setting/v1/setting.proto",
+        "manager/agenttrace/v1/agenttrace.proto"
+      ]
+    },
+    "make_arch_lint": {
+      "ran": true,
+      "result": "passed",
+      "note": "standalone tools/aiops-route-compare excluded as non-production module; local/ ignored"
+    },
+    "make_test_arch_policy": {
+      "ran": true,
+      "result": "passed",
+      "boundary_cases": 11
+    },
+    "go_test_all": {
+      "ran": true,
+      "result": "passed",
+      "note": "full go test ./... passed"
+    },
+    "govulncheck_all": {
+      "ran": true,
+      "result": "passed",
+      "vulnerabilities_reported": 0,
+      "note": "dependency upgrades applied; govulncheck reports 0 reachable vulnerabilities"
+    },
+    "golangci_lint": {
+      "ran": true,
+      "version": "v2.16.0",
+      "result": "findings",
+      "detail": "targeted govet+staticcheck on alert/config/cmd packages: 16 staticcheck style findings, no govet findings; repository .golangci.yml is v1 format and was not used via --no-config",
+      "action_required": "run repository lint in compatible CI and address pre-existing style findings"
+    },
+    "go_test_race_affected": {
+      "ran": true,
+      "result": "passed",
+      "packages": [
+        "internal/manager/biz/alert/...",
+        "internal/manager/server/alert/...",
+        "internal/manager/service/alert/...",
+        "internal/manager/data/alert/store/...",
+        "internal/pkg/config/...",
+        "cmd/nexus-hilbert/..."
+      ]
+    },
+    "go_build_vet": {
+      "ran": true,
+      "result": "passed",
+      "commands": [
+        "go build ./...",
+        "go vet ./..."
+      ]
+    }
+  },
+  "tools": {
+    "buf": true,
+    "protoc-gen-go": true,
+    "golangci-lint": true,
+    "go-arch-lint": true,
+    "govulncheck": true,
+    "trivy": false,
+    "syft": false,
+    "gh": true,
+    "helm": true,
+    "kubectl": true
+  },
+  "pr_ci": {
+    "pr_created": false,
+    "ci_result": null,
+    "blocker": "GitHub API connection refused in this environment"
+  },
+  "gate_closed": true,
+  "decision": "accept for shadow-only test deployment with explicit pre-merge/pre-release obligations; not a release/merge approval",
+  "notes": "Go module vulnerability upgrades completed (0 reachable govulncheck findings); full test suite and race checks pass; remaining pre-merge/release obligations are PR/CI execution, trivy/syft scans/SBOM, and repository lint CI compatibility."
+}

@@ -1,6 +1,6 @@
 {
   "schema": "aiops-m1.5-evidence-manifest/v1",
-  "updated_at_utc": "2026-12-30T08:57:42Z",
+  "updated_at_utc": "2026-12-30T15:10:00Z",
   "status": "blocked",
   "gates_closed": false,
   "live_actions_authorized": false,
@@ -209,7 +209,7 @@
       "sha256": "e949d9742a2cad9c924fe257068aa8433f3baadec106ac743f3c4e78a333bc21"
     }
   ],
-  "notes": "Shadow-only gate decisions recorded; G-04/G-20/ENG remain pending; preview mapping synthetic aggregate 5/5 matched, no writes; active/AI/case gates remain disabled.",
+  "notes": "Shadow-only gate decisions recorded; only G-04 remains pending for 24-72h baseline observation; Go vulnerability upgrades complete and full/race tests pass; PR/CI and trivy/syft/SBOM remain pre-merge/release obligations; active/AI/case gates remain disabled.",
   "live_readonly_evidence": [
     {
       "name": "readonly-k8s-snapshot",
@@ -396,7 +396,7 @@
       "name": "engineering-checks",
       "path": "docs/superpowers/evidence/m1.5/g-22-engineering-checks.json",
       "data_class": "local-readonly-code-metadata",
-      "sha256": "99f8517c060b0394d69840b0655284c72c82b4f7c842e3d8b025aae76aa8ee02"
+      "sha256": "44971a945bc032364eb92cc4b5ba16fe915d9d4b6a39044ee6918d2b10fe4c86"
     },
     {
       "name": "g16-local-backup-restore-script-test",
@@ -416,8 +416,15 @@
       "name": "gate-decisions-admin-shadow-only",
       "path": "docs/superpowers/evidence/m1.5/gate-decisions-2026-12-30.md",
       "data_class": "signed-shadow-only-decision",
-      "sha256": "b67062dda81e13a06c9ba2cd30d82c6047c32a0c9557595392f08b700ba35c7b",
+      "sha256": "df6f3e4e3b601e7749814903b61081e15198a368990e02242f63a8bb1048d7ae",
       "collected_at_utc": "2026-12-30"
+    },
+    {
+      "name": "engineering-checks-r2",
+      "path": "docs/superpowers/evidence/m1.5/g-22-engineering-checks-20261230-r2.json",
+      "data_class": "local-readonly-code-metadata-and-test-results",
+      "sha256": "8b6d707c70b7fc45b5f0e2a53fbb1d8e5c249af5a1e1aa36117ed095533378d6",
+      "collected_at_utc": "2026-12-30T15:10:00Z"
     }
   ]
 }

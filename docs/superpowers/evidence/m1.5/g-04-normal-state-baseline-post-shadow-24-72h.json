@@ -680,16 +680,354 @@
       },
       "raw_logs_stored": false,
       "credentials_read_by_collector": false
+    },
+    {
+      "sample_time_utc": "2026-12-30T09:03:30Z",
+      "elapsed_seconds_since_baseline": 13890.0,
+      "alertmanager": {
+        "window_seconds_since_baseline": 13890,
+        "prom_query_window_seconds": 13890,
+        "window_capped_at_72h": false,
+        "raw_totals": {
+          "notifications_total": 232.0,
+          "notifications_failed_total": 159.0,
+          "alerts_received_total": 8417.0,
+          "alerts_invalid_total": 0.0,
+          "config_reload_successful": 1.0
+        },
+        "since_baseline": {
+          "notifications_total": 10.011,
+          "notifications_failed_total": 0.0,
+          "alerts_received_total": 7734.352,
+          "alerts_invalid_total": 0.0,
+          "notifications_failure_ratio": 0.0
+        },
+        "since_baseline_by_integration": [
+          {
+            "integration": "webhook",
+            "value": 10.011
+          }
+        ],
+        "since_baseline_failed_by_integration_reason": [],
+        "failure_scan": {
+          "start_utc": "2026-12-30T05:13:00Z",
+          "end_utc": "2026-12-30T09:03:30Z",
+          "step_seconds": 60,
+          "samples_checked": 231,
+          "nonzero_minute_buckets": 0,
+          "last_nonzero_bucket_utc": null,
+          "max_failed_increase_value": 0.0
+        }
+      },
+      "morse_http": {
+        "healthy": {
+          "http_ok": true,
+          "status": "ok"
+        },
+        "version": {
+          "http_ok": true,
+          "version": "2.0.5"
+        }
+      },
+      "morse_logs": {
+        "total_log_lines": 2337,
+        "counts": {
+          "binding_sync_fetch_failed": 1,
+          "binding_sync_load_lkg_failed": 0,
+          "binding_sync_rejected_snapshot": 0,
+          "binding_sync_save_lkg_failed": 0,
+          "binding_sync_save_lkg_failed_timeout": 0,
+          "binding_sync_unexpected_error": 0,
+          "dingtalk_bot_send_failed": 0,
+          "dingtalk_send_failed": 0,
+          "dingtalk_send_success": 0,
+          "index_check_completed": 0,
+          "index_readback_failed": 0,
+          "mongo_index_skip_unreachable": 0,
+          "save_to_db_failed": 0,
+          "timeout_mentions": 0,
+          "truncated_alerts_warning": 0,
+          "unique_index_create_failed": 0,
+          "unique_index_missing": 0,
+          "yida_create_alert_error": 0,
+          "yida_create_failed": 0,
+          "yida_existing_fired_skipped": 4,
+          "yida_existing_resolved_skipped": 0,
+          "yida_resolved_missing_instance": 0,
+          "yida_update_error": 0
+        },
+        "http_post_routes": {
+          "blackhole": 4,
+          "database_alerts": 0,
+          "yida_instances": 0,
+          "bindings_status": 0,
+          "webhook_other": 1
+        },
+        "http_status_classes": {
+          "2xx": 2175,
+          "3xx": 0,
+          "4xx": 0,
+          "5xx": 0,
+          "other": 0
+        },
+        "delivery_summary": {
+          "db_save_ok_batches": 0,
+          "db_save_ok_alerts_sum": 0,
+          "yida_process_ok_batches": 1,
+          "yida_firing_delivered_sum": 0,
+          "yida_resolved_updated_sum": 1,
+          "yida_existing_fired_skipped": 4,
+          "yida_existing_resolved_skipped": 0,
+          "yida_resolved_missing_instance": 0
+        },
+        "raw_logs_stored": false,
+        "window_since_time_utc": "2026-12-30T05:12:00Z"
+      },
+      "mongo": {
+        "source_path": "docs/superpowers/evidence/m1.5/g-mongo-readonly-snapshot.json",
+        "ok": true,
+        "schema": "aiops-m0-mongo-readonly-audit/v1",
+        "collected_at_utc": "2026-12-30T03:33:45Z",
+        "server_version": "8.0.3",
+        "database": "alertmanagerdb",
+        "alert_instances": {
+          "document_count": 1894,
+          "missing_or_empty_alert_id_count": 0,
+          "duplicate_alert_id_groups": 0,
+          "status_counts": {
+            "resolved": 1792,
+            "firing": 102
+          },
+          "source_counts_or_null": {
+            "yidaflow": 1617,
+            "dbonly": 278
+          },
+          "created_at_min": "2025-09-08T20:22:54.203000Z",
+          "created_at_max": "2026-12-30T02:45:53.651000Z"
+        },
+        "binding_cache": {
+          "snapshot_present": true,
+          "revision": 11,
+          "initialized": true,
+          "fetched_at": "2026-12-30T02:47:37.194000Z",
+          "bindings": [
+            {
+              "key": "default",
+              "enabled": true,
+              "version": 6,
+              "priority": 0
+            }
+          ]
+        }
+      },
+      "binding_status": {
+        "source_path": "docs/superpowers/evidence/m1.5/g-02-morse-bindings-status.json",
+        "ok": true,
+        "captured_at_utc": "2026-12-30T03:15:08Z",
+        "http_status": 200,
+        "data": {
+          "source": "synced",
+          "revision": 11,
+          "initialized": true,
+          "fetched_at": "2026-12-30T02:47:37.194051+00:00",
+          "bindings": [
+            {
+              "key": "default",
+              "enabled": true,
+              "version": 6,
+              "priority": 0
+            }
+          ]
+        },
+        "parity_summary": {
+          "metadata_parity_ok": true,
+          "source_synced": true,
+          "mismatches": [],
+          "notes": [],
+          "gate_closed": false
+        }
+      },
+      "raw_logs_stored": false,
+      "credentials_read_by_collector": false
+    },
+    {
+      "sample_time_utc": "2026-12-30T14:44:37Z",
+      "elapsed_seconds_since_baseline": 34357.0,
+      "alertmanager": {
+        "window_seconds_since_baseline": 34357,
+        "prom_query_window_seconds": 34357,
+        "window_capped_at_72h": false,
+        "raw_totals": {
+          "notifications_total": 252.0,
+          "notifications_failed_total": 159.0,
+          "alerts_received_total": 19855.0,
+          "alerts_invalid_total": 0.0,
+          "config_reload_successful": 1.0
+        },
+        "since_baseline": {
+          "notifications_total": 30.019,
+          "notifications_failed_total": 0.0,
+          "alerts_received_total": 19176.279,
+          "alerts_invalid_total": 0.0,
+          "notifications_failure_ratio": 0.0
+        },
+        "since_baseline_by_integration": [
+          {
+            "integration": "webhook",
+            "value": 30.019
+          }
+        ],
+        "since_baseline_failed_by_integration_reason": [],
+        "failure_scan": {
+          "start_utc": "2026-12-30T05:13:00Z",
+          "end_utc": "2026-12-30T14:44:37Z",
+          "step_seconds": 60,
+          "samples_checked": 572,
+          "nonzero_minute_buckets": 0,
+          "last_nonzero_bucket_utc": null,
+          "max_failed_increase_value": 0.0
+        }
+      },
+      "morse_http": {
+        "healthy": {
+          "http_ok": true,
+          "status": "ok"
+        },
+        "version": {
+          "http_ok": true,
+          "version": "2.0.5"
+        }
+      },
+      "morse_logs": {
+        "total_log_lines": 5507,
+        "counts": {
+          "binding_sync_fetch_failed": 1,
+          "binding_sync_load_lkg_failed": 0,
+          "binding_sync_rejected_snapshot": 0,
+          "binding_sync_save_lkg_failed": 0,
+          "binding_sync_save_lkg_failed_timeout": 0,
+          "binding_sync_unexpected_error": 0,
+          "dingtalk_bot_send_failed": 0,
+          "dingtalk_send_failed": 0,
+          "dingtalk_send_success": 0,
+          "index_check_completed": 0,
+          "index_readback_failed": 0,
+          "mongo_index_skip_unreachable": 0,
+          "save_to_db_failed": 0,
+          "timeout_mentions": 0,
+          "truncated_alerts_warning": 0,
+          "unique_index_create_failed": 0,
+          "unique_index_missing": 0,
+          "yida_create_alert_error": 0,
+          "yida_create_failed": 0,
+          "yida_existing_fired_skipped": 26,
+          "yida_existing_resolved_skipped": 0,
+          "yida_resolved_missing_instance": 0,
+          "yida_update_error": 0
+        },
+        "http_post_routes": {
+          "blackhole": 6,
+          "database_alerts": 0,
+          "yida_instances": 0,
+          "bindings_status": 0,
+          "webhook_other": 13
+        },
+        "http_status_classes": {
+          "2xx": 5261,
+          "3xx": 0,
+          "4xx": 0,
+          "5xx": 0,
+          "other": 0
+        },
+        "delivery_summary": {
+          "db_save_ok_batches": 0,
+          "db_save_ok_alerts_sum": 0,
+          "yida_process_ok_batches": 13,
+          "yida_firing_delivered_sum": 2,
+          "yida_resolved_updated_sum": 3,
+          "yida_existing_fired_skipped": 26,
+          "yida_existing_resolved_skipped": 0,
+          "yida_resolved_missing_instance": 0
+        },
+        "raw_logs_stored": false,
+        "window_since_time_utc": "2026-12-30T05:12:00Z"
+      },
+      "mongo": {
+        "source_path": "docs/superpowers/evidence/m1.5/g-mongo-readonly-snapshot.json",
+        "ok": true,
+        "schema": "aiops-m0-mongo-readonly-audit/v1",
+        "collected_at_utc": "2026-12-30T03:33:45Z",
+        "server_version": "8.0.3",
+        "database": "alertmanagerdb",
+        "alert_instances": {
+          "document_count": 1894,
+          "missing_or_empty_alert_id_count": 0,
+          "duplicate_alert_id_groups": 0,
+          "status_counts": {
+            "resolved": 1792,
+            "firing": 102
+          },
+          "source_counts_or_null": {
+            "yidaflow": 1617,
+            "dbonly": 278
+          },
+          "created_at_min": "2025-09-08T20:22:54.203000Z",
+          "created_at_max": "2026-12-30T02:45:53.651000Z"
+        },
+        "binding_cache": {
+          "snapshot_present": true,
+          "revision": 11,
+          "initialized": true,
+          "fetched_at": "2026-12-30T02:47:37.194000Z",
+          "bindings": [
+            {
+              "key": "default",
+              "enabled": true,
+              "version": 6,
+              "priority": 0
+            }
+          ]
+        }
+      },
+      "binding_status": {
+        "source_path": "docs/superpowers/evidence/m1.5/g-02-morse-bindings-status.json",
+        "ok": true,
+        "captured_at_utc": "2026-12-30T03:15:08Z",
+        "http_status": 200,
+        "data": {
+          "source": "synced",
+          "revision": 11,
+          "initialized": true,
+          "fetched_at": "2026-12-30T02:47:37.194051+00:00",
+          "bindings": [
+            {
+              "key": "default",
+              "enabled": true,
+              "version": 6,
+              "priority": 0
+            }
+          ]
+        },
+        "parity_summary": {
+          "metadata_parity_ok": true,
+          "source_synced": true,
+          "mismatches": [],
+          "notes": [],
+          "gate_closed": false
+        }
+      },
+      "raw_logs_stored": false,
+      "credentials_read_by_collector": false
     }
   ],
-  "updated_at_utc": "2026-12-30T08:54:31Z",
+  "updated_at_utc": "2026-12-30T14:44:37Z",
   "summary": {
-    "sample_count": 4,
+    "sample_count": 6,
     "baseline_start_utc": "2026-12-30T05:12:00Z",
     "first_sample_utc": "2026-12-30T05:44:28Z",
-    "latest_sample_utc": "2026-12-30T08:54:31Z",
-    "elapsed_seconds": 13351.0,
-    "elapsed_hours": 3.7086,
+    "latest_sample_utc": "2026-12-30T14:44:37Z",
+    "elapsed_seconds": 34357.0,
+    "elapsed_hours": 9.5436,
     "min_window_hours": 24.0,
     "max_window_hours": 72.0,
     "min_window_hours_met": false,
@@ -702,7 +1040,7 @@
     "gate_closed": false,
     "note": "Window status is informational; G-04 requires named owner review and sign-off.",
     "latest_notifications_failed_increase": 0.0,
-    "latest_notifications_total_increase": 10.012,
+    "latest_notifications_total_increase": 30.019,
     "latest_notifications_failure_ratio": 0.0,
     "latest_mongo_document_count": 1894,
     "latest_mongo_lkg_fetched_at": "2026-12-30T02:47:37.194000Z",

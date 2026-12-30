@@ -26,19 +26,19 @@
 | G-18 | closed（例外） | 独立 webhook Secret、HTTPS/Ingress、日志与审计脱敏已验证；NetworkPolicy=0、宽 Secret RBAC 和轮换演练列入 active 前整改，不在当前 shadow 范围放宽 | active 前完成整改 |
 | G-19 | closed（例外） | shadow-only 接受当前空静默/抑制/分组语义及 AM emptyDir 现状；真实静默/抑制/恢复演练和 Hilbert 原生静默缺陷修复列入 active 前必做项 | 2027-01-31 前复核 |
 | M1-isolation | closed（例外） | 本地隔离报告 1–7、SQLite/MySQL 测试、真实 webhook 全栈、影子对账和健康检查已归档；真实 Hilbert 超时/拒绝/断网/重启故障注入及原链路现场对照在 active 前补齐 | active 前必须执行 |
+| G-20 | closed（例外） | 真实 shadow webhook 流量、正式表 79/0 不变、read-only preview 聚合（default v6：定义校验 0 错误、5/5 合成样本匹配、映射错误 0、149 字段）与已部署健康/静态页验证已记录；完整 UI/业务验收在 active 前由值班/QA确认 | active 前复核 |
+| ENG | closed（例外） | `make proto`、`make lint-proto`、`make arch-lint`、`make test-arch-policy`、`go build ./...`、`go vet ./...`、全量 `go test ./...` 和受影响包 `go test -race` 均通过；`govulncheck` 升级依赖后 0 个可达漏洞；`golangci-lint v2.16.0` 定向 govet/staticcheck 仅 16 条既有风格告警、无 govet 告警 | 合并/发布前必须创建 PR/通过 CI、补跑 trivy/syft 与仓库 lint 配置兼容版本 |
 
 ## 仍需保持 pending 的门禁
 
-- G-04：正常态基线尚未达到 24–72h；当前 4 样本、约 3.71h，需继续采样并签核。
-- G-20：只读 preview 聚合已完成（active default v6 定义校验 0 错误、5/5 合成样本匹配、映射错误 0、149 个表单字段，证据 g-20-preview-mapping-readonly.json）；真实 webhook 影子流量与正式表零副作用已有证据；已部署 UI/业务验收仍待用户确认。
-- ENG：PR/CI、proto lint、arch-lint 和漏洞扫描环境限制未完成。
+- G-04：正常态基线尚未达到 24–72h；当前 6 样本、约 9.54h，需继续采样并签核。
 
 ## 证据文件与 SHA-256
 
 | 文件 | sha256 |
 | --- | --- |
 | g-02-morse-bindings-status.json | 2f1047f956d2fbb63f7c813c94f92bf994d8f37de53a220d9836e8315c2ff546 |
-| g-04-normal-state-baseline-post-shadow-24-72h.json | 49349422f162f7e449f59bd7afbe4fca99da296b6a1fac7128dcd4b03b91919c |
+| g-04-normal-state-baseline-post-shadow-24-72h.json | f14a0ae658f52050dd86d790e85a563dc1ebe91ffa65032d60be04267df41207 |
 | g-05-g-06-prometheus-facts.json | e7c306a2645d74106219492594c8235fbf7eae6cc331d3811566117436bd44e7 |
 | g-08-current-active-compare.json | 9401c20517b2e2cdf8bcbe22a5cc5517e140fafb221b66b6ec6031f584a9d2b3 |
 | g-08-post-shadow-route-diff-2026-12-30.json | eebbaf0d023bdfba9d8f38e1c9f95c4622f50be6501f973354ffb25c09ddbcc4 |
@@ -48,15 +48,16 @@
 | g-17-image-manifest-20261230-r1.json | 34c4ebe7406e018a2868fcd7dd36d361889a3a08e1abb52a4323ea98efb86f48 |
 | g-19-alertmanager-groups-status.json | 1f877282868de249288d4a0f4175e955fa83c1f029b8d51b853bd136c0ce5ed7 |
 | g-21-manager-http-routes.json | e2d195b3932152746ef781294eda0196c6e89e4f9a0088647bdc61453d1c4fd1 |
-| g-22-engineering-checks.json | 99f8517c060b0394d69840b0655284c72c82b4f7c842e3d8b025aae76aa8ee02 |
+| g-22-engineering-checks.json | 44971a945bc032364eb92cc4b5ba16fe915d9d4b6a39044ee6918d2b10fe4c86 |
 | g-m15-shadow-activation-2026-12-30.json | d563db3379868768aae0d9b3635dde05b92107990672036c6cea201ff8e5fb88 |
 | g-m15-shadow-reconciliation-2026-12-30.json | 36837d07693173591c5d94032f91a503aa0a9ef492f4619c3ece7776322726ac |
 | g-mongo-readonly-snapshot.json | 566f82201382c1f952db8e643e61a9c3fc8b66507596449d8c05501a1cf174da |
 | g-mysql-readonly-snapshot.json | 2bc67d563d752bae2019dc393641c9216be73d0cff9f5e5d69f485d42b710f03 |
 | m15-isolation-acceptance-report.md | 71a4c94e2462591a1629426e4c152b54801e59664ed936eb412885c4ba742f8b |
 | g-20-preview-mapping-readonly.json | 2d8449342e0c4e4e85f87217e92f321e6cf3215eac45a2abf0d676ccf571ad7b |
+| g-22-engineering-checks-20261230-r2.json | 8b6d707c70b7fc45b5f0e2a53fbb1d8e5c249af5a1e1aa36117ed095533378d6 |
 | ../specs/2026-12-30-aiops-m1.5-shadow-rollout-prep.md | b037c63f9940da7ded599c9103f86bd69f1cba2634fb5362deacd58934e9fac1 |
 
 ## 最终结论
-- 当前结论：待定（G-04/G-20/ENG 仍 pending；其余为 shadow-only 例外/决定关闭）
+- 当前结论：待定（仅 G-04 因 24–72h 观察窗口仍 pending；其余为 shadow-only 例外/决定关闭）
 - 禁止事项：不开启 active 写入、案例聚合、案例 AI、生产压测/test-send、Alertmanager 路由变更或生产扩量，直至 pending 门禁关闭并通过 active 前复核。
