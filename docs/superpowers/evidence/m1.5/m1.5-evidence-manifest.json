@@ -1,6 +1,6 @@
 {
   "schema": "aiops-m1.5-evidence-manifest/v1",
-  "updated_at_utc": "2026-12-30T05:20:00Z",
+  "updated_at_utc": "2026-12-30T05:50:00Z",
   "status": "blocked",
   "gates_closed": false,
   "live_actions_authorized": false,
@@ -285,13 +285,13 @@
       "name": "g04-baseline-collecting",
       "path": "docs/superpowers/evidence/m1.5/g-04-normal-state-baseline-24-72h.json",
       "data_class": "live-readonly-sanitized-baseline-in-progress",
-      "sha256": "c27d07cd0d4b9dd2cf969b071a5c3cd8746b0e07c07e4ed97bde46511dfb1a3b",
-      "collected_at_utc": "2026-12-30T03:43:49Z",
+      "sha256": "489c8b22862d1d95e14a964d8343a3e162e917d68aad3fc6d25058ceb6384e1e",
+      "collected_at_utc": "2026-12-30T05:44:12Z",
       "status": "collecting",
       "window_min_hours_met": false,
-      "note": "In-progress short-window samples (7 samples, ~0.95h); gate_closed=false; must be updated with 24-72h samples and rehashed.",
-      "sample_count": 7,
-      "elapsed_hours": 0.945
+      "note": "Historical baseline contaminated by shadow rollout transient failures (16 failure buckets, 159.1 failed increase); gate_closed=false.",
+      "sample_count": 8,
+      "elapsed_hours": 2.9514
     },
     {
       "name": "morse-bindings-status",
@@ -343,6 +343,24 @@
       "data_class": "live-readonly-sanitized-activation-record",
       "sha256": "d563db3379868768aae0d9b3635dde05b92107990672036c6cea201ff8e5fb88",
       "collected_at_utc": "2026-12-30T05:12:32Z"
+    },
+    {
+      "name": "g04-post-shadow-baseline-collecting",
+      "path": "docs/superpowers/evidence/m1.5/g-04-normal-state-baseline-post-shadow-24-72h.json",
+      "data_class": "live-readonly-sanitized-baseline-in-progress",
+      "sha256": "58885efe08d3b3da7c9808357377d972a7a6d0d271e97de84a10d1d47f043bd6",
+      "collected_at_utc": "2026-12-30T05:44:28Z",
+      "status": "collecting",
+      "gate_closed": false
+    },
+    {
+      "name": "m15-shadow-reconciliation",
+      "path": "docs/superpowers/evidence/m1.5/g-m15-shadow-reconciliation-2026-12-30.json",
+      "data_class": "live-readonly-sanitized-shadow-reconciliation",
+      "sha256": "36837d07693173591c5d94032f91a503aa0a9ef492f4619c3ece7776322726ac",
+      "collected_at_utc": "2026-12-30T05:44:12Z",
+      "status": "collecting",
+      "gate_closed": false
     }
   ],
   "local_evidence": [
@@ -356,7 +374,7 @@
       "name": "m0-gate-evidence-status",
       "path": "docs/superpowers/evidence/m1.5/m0-gate-evidence-status-2026-12-30.md",
       "data_class": "documentation/aggregate",
-      "sha256": "ff6a60cc6211552c04095fb74e889525a4a23e28958386bcdb5ebfe0b28928b5"
+      "sha256": "48109461df7e06a4af51194781ed7a164694a42f260f6c5b2359ae7e96c589d0"
     },
     {
       "name": "engineering-checks",

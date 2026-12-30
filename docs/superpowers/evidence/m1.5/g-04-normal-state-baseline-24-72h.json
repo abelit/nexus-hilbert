@@ -961,30 +961,153 @@
       "binding_status": null,
       "raw_logs_stored": false,
       "credentials_read_by_collector": false
+    },
+    {
+      "sample_time_utc": "2026-12-30T05:44:12Z",
+      "elapsed_seconds_since_baseline": 10625.0,
+      "alertmanager": {
+        "window_seconds_since_baseline": 10625,
+        "prom_query_window_seconds": 10625,
+        "window_capped_at_72h": false,
+        "raw_totals": {
+          "notifications_total": 230.0,
+          "notifications_failed_total": 159.0,
+          "alerts_received_total": 1855.0,
+          "alerts_invalid_total": 0.0,
+          "config_reload_successful": 1.0
+        },
+        "since_baseline": {
+          "notifications_total": 236.714,
+          "notifications_failed_total": 159.107,
+          "alerts_received_total": 6311.496,
+          "alerts_invalid_total": 0.0,
+          "notifications_failure_ratio": 0.672149
+        },
+        "since_baseline_by_integration": [
+          {
+            "integration": "webhook",
+            "value": 236.741
+          }
+        ],
+        "since_baseline_failed_by_integration_reason": [
+          {
+            "integration": "webhook",
+            "reason": "clientError",
+            "value": 106.085
+          },
+          {
+            "integration": "webhook",
+            "reason": "other",
+            "value": 44.035
+          },
+          {
+            "integration": "webhook",
+            "reason": "serverError",
+            "value": 9.007
+          }
+        ],
+        "failure_scan": {
+          "start_utc": "2026-12-30T02:48:07Z",
+          "end_utc": "2026-12-30T05:44:12Z",
+          "step_seconds": 60,
+          "samples_checked": 177,
+          "nonzero_minute_buckets": 16,
+          "last_nonzero_bucket_utc": "2026-12-30T05:11:07Z",
+          "max_failed_increase_value": 51.746
+        }
+      },
+      "morse_http": {
+        "healthy": {
+          "http_ok": true,
+          "status": "ok"
+        },
+        "version": {
+          "http_ok": true,
+          "version": "2.0.5"
+        }
+      },
+      "morse_logs": {
+        "total_log_lines": 1997,
+        "counts": {
+          "binding_sync_fetch_failed": 2,
+          "binding_sync_load_lkg_failed": 0,
+          "binding_sync_rejected_snapshot": 0,
+          "binding_sync_save_lkg_failed": 0,
+          "binding_sync_save_lkg_failed_timeout": 0,
+          "binding_sync_unexpected_error": 0,
+          "dingtalk_bot_send_failed": 0,
+          "dingtalk_send_failed": 0,
+          "dingtalk_send_success": 0,
+          "index_check_completed": 0,
+          "index_readback_failed": 0,
+          "mongo_index_skip_unreachable": 0,
+          "save_to_db_failed": 0,
+          "timeout_mentions": 0,
+          "truncated_alerts_warning": 0,
+          "unique_index_create_failed": 0,
+          "unique_index_missing": 0,
+          "yida_create_alert_error": 0,
+          "yida_create_failed": 0,
+          "yida_existing_fired_skipped": 31,
+          "yida_existing_resolved_skipped": 1,
+          "yida_resolved_missing_instance": 0,
+          "yida_update_error": 0
+        },
+        "http_post_routes": {
+          "blackhole": 41,
+          "database_alerts": 1,
+          "yida_instances": 0,
+          "bindings_status": 2,
+          "webhook_other": 15
+        },
+        "http_status_classes": {
+          "2xx": 1716,
+          "3xx": 0,
+          "4xx": 0,
+          "5xx": 0,
+          "other": 0
+        },
+        "delivery_summary": {
+          "db_save_ok_batches": 1,
+          "db_save_ok_alerts_sum": 1,
+          "yida_process_ok_batches": 15,
+          "yida_firing_delivered_sum": 3,
+          "yida_resolved_updated_sum": 1,
+          "yida_existing_fired_skipped": 31,
+          "yida_existing_resolved_skipped": 1,
+          "yida_resolved_missing_instance": 0
+        },
+        "raw_logs_stored": false,
+        "window_since_time_utc": "2026-12-30T02:47:07Z"
+      },
+      "mongo": null,
+      "binding_status": null,
+      "raw_logs_stored": false,
+      "credentials_read_by_collector": false
     }
   ],
-  "updated_at_utc": "2026-12-30T03:43:49Z",
+  "updated_at_utc": "2026-12-30T05:44:12Z",
   "summary": {
-    "sample_count": 7,
+    "sample_count": 8,
     "baseline_start_utc": "2026-12-30T02:47:07Z",
     "first_sample_utc": "2026-12-30T02:59:43Z",
-    "latest_sample_utc": "2026-12-30T03:43:49Z",
-    "elapsed_seconds": 3402.0,
-    "elapsed_hours": 0.945,
+    "latest_sample_utc": "2026-12-30T05:44:12Z",
+    "elapsed_seconds": 10625.0,
+    "elapsed_hours": 2.9514,
     "min_window_hours": 24.0,
     "max_window_hours": 72.0,
     "min_window_hours_met": false,
     "within_target_window": true,
     "over_target_window": false,
     "failure_scan_available": true,
-    "post_baseline_failed_samples": 0,
-    "post_baseline_failure_free_from_prom_scan": true,
+    "post_baseline_failed_samples": 16,
+    "post_baseline_failure_free_from_prom_scan": false,
     "gate_status": "collecting",
     "gate_closed": false,
     "note": "Window status is informational; G-04 requires named owner review and sign-off.",
-    "latest_notifications_failed_increase": 0.0,
-    "latest_notifications_total_increase": 8.028,
-    "latest_notifications_failure_ratio": 0.0,
+    "latest_notifications_failed_increase": 159.107,
+    "latest_notifications_total_increase": 236.714,
+    "latest_notifications_failure_ratio": 0.672149,
     "latest_mongo_document_count": 1894,
     "latest_mongo_lkg_fetched_at": "2026-12-30T02:47:37.194000Z",
     "latest_binding_status_source": "synced",
