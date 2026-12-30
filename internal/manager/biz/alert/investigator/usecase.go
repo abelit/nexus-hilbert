@@ -26,6 +26,7 @@ import (
 	"time"
 
 	chatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/alert/budget"
 	aiopsmodel "github.com/abelit/nexus-hilbert/internal/manager/model/aiops"
 	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
@@ -196,6 +197,10 @@ type Usecase struct {
 	// non-blocking — over-cap callers mark the row skipped instead of
 	// queueing.
 	sem chan struct{}
+
+	autoFilter  func(*alertmodel.Incident) bool
+	budget      budget.Gate
+	budgetLimit int
 }
 
 // NewUsecase wires the orchestrator. spawner may be nil — when nil,
@@ -339,6 +344,27 @@ type EnqueueOpts struct {
 	// setting is absent, HTTP manual triggers use Accept-Language while
 	// auto-fire / backfill falls back to Config.DefaultLocale.
 	Locale string
+	manual bool
+}
+
+// WithInvestigationBudget wires the deployment-wide shared concurrency gate.
+// limit <= 0 falls back to cfg.MaxConcurrent (default 5).
+func (uc *Usecase) WithInvestigationBudget(g budget.Gate, limit int) *Usecase {
+	uc.budget = g
+	if limit <= 0 {
+		limit = uc.cfg.MaxConcurrent
+	}
+	if limit <= 0 {
+		limit = 5
+	}
+	uc.budgetLimit = limit
+	return uc
+}
+
+// SetAutoInvestigationFilter gates automatic Enqueue calls by source/rule
+// policy without affecting manual ForceEnqueue. Nil allows all auto calls.
+func (uc *Usecase) SetAutoInvestigationFilter(fn func(*alertmodel.Incident) bool) {
+	uc.autoFilter = fn
 }
 
 // Enqueue is the lower-level entry that takes a context — exposed for
@@ -359,6 +385,9 @@ func (uc *Usecase) EnqueueWith(ctx context.Context, incident *alertmodel.Inciden
 		return
 	}
 	if !incident.IsNativeSource() {
+		return
+	}
+	if !opts.manual && uc.autoFilter != nil && !uc.autoFilter(incident) {
 		return
 	}
 
@@ -390,34 +419,54 @@ func (uc *Usecase) EnqueueWith(ctx context.Context, incident *alertmodel.Inciden
 	uc.inflight[key] = true
 	uc.inflightMu.Unlock()
 
-	// Gate 3: global concurrency cap. Caps the manager-wide live worker
-	// count at cfg.MaxConcurrent (default 5). Over-cap callers get a
-	// status=skipped row instead of queueing, so operators see
-	// "concurrency limit hit" in the UI immediately rather than the
-	// investigation silently piling up. The cap defends LLM provider
-	// rate-limits + bounded RAM when 100 incidents fire at once.
-	acquired := uc.tryAcquireSem()
-	if !acquired {
+	// Gate 3: shared cross-replica concurrency budget followed by the local
+	// process guard. Over-cap callers get a skipped row with an explicit reason.
+	skipReason := func(reason string) {
 		uc.inflightMu.Lock()
 		delete(uc.inflight, key)
 		uc.inflightMu.Unlock()
-		// Persist a skipped row so the UI shows the user something
-		// (otherwise "not_started" forever, indistinguishable from
-		// pre-feature incidents).
 		rep := &alertmodel.InvestigationReport{
-			IncidentID:   incident.ID,
-			Status:       alertmodel.InvestigationStatusSkipped,
-			StatusReason: fmt.Sprintf("concurrency limit reached (%d workers in flight); try again shortly", uc.cfg.MaxConcurrent),
+			IncidentID: incident.ID, Status: alertmodel.InvestigationStatusSkipped, StatusReason: reason,
 		}
 		skipCtx, skipCancel := context.WithTimeout(ctx, 3*time.Second)
 		defer skipCancel()
 		if err := uc.repo.Create(skipCtx, rep); err != nil {
-			uc.log.Info("concurrency-skip row create failed",
+			uc.logger().Info("concurrency-skip row create failed",
 				slog.Uint64("incident_id", incident.ID), slog.Any("err", err))
 		}
-		uc.log.Info("investigation skipped (concurrency limit)",
-			slog.Uint64("incident_id", incident.ID),
-			slog.Int("max_concurrent", uc.cfg.MaxConcurrent))
+		uc.logger().Info("investigation skipped (concurrency limit)",
+			slog.Uint64("incident_id", incident.ID), slog.String("reason", reason))
+	}
+	sharedKey := "native:" + key
+	sharedOwner := "native-owner:" + key
+	sharedAcquired := false
+	if uc.budget != nil && uc.budgetLimit > 0 {
+		now := time.Now().UTC()
+		ok, err := uc.budget.Acquire(ctx, sharedKey, budget.KindNative, sharedOwner, uc.budgetLimit, now, now.Add(uc.cfg.WorkerTimeout+5*time.Minute))
+		if err != nil {
+			uc.logger().Warn("shared investigation budget acquire failed",
+				slog.Uint64("incident_id", incident.ID), slog.Any("err", err))
+			skipReason("shared concurrency budget unavailable; try again shortly")
+			return
+		}
+		if !ok {
+			skipReason(fmt.Sprintf("shared concurrency limit reached (%d workers in flight); try again shortly", uc.budgetLimit))
+			return
+		}
+		sharedAcquired = true
+	}
+	releaseShared := func() {
+		if sharedAcquired && uc.budget != nil {
+			if err := uc.budget.Release(context.Background(), sharedKey, sharedOwner); err != nil {
+				uc.logger().Warn("shared investigation budget release failed",
+					slog.String("slot_key", sharedKey), slog.Any("err", err))
+			}
+		}
+	}
+	acquired := uc.tryAcquireSem()
+	if !acquired {
+		releaseShared()
+		skipReason(fmt.Sprintf("concurrency limit reached (%d workers in flight); try again shortly", uc.cfg.MaxConcurrent))
 		return
 	}
 
@@ -433,6 +482,7 @@ func (uc *Usecase) EnqueueWith(ctx context.Context, incident *alertmodel.Inciden
 	defer createCancel()
 	if err := uc.repo.Create(createCtx, rep); err != nil {
 		uc.releaseSem()
+		releaseShared()
 		uc.inflightMu.Lock()
 		delete(uc.inflight, key)
 		uc.inflightMu.Unlock()
@@ -447,7 +497,10 @@ func (uc *Usecase) EnqueueWith(ctx context.Context, incident *alertmodel.Inciden
 	// run() defers releaseSem so the slot frees on any termination
 	// path (success / error / panic / timeout).
 	locale := uc.resolveLocale(ctx, opts.Locale)
-	go uc.run(rep.ID, *incident, key, locale)
+	go func() {
+		defer releaseShared()
+		uc.run(rep.ID, *incident, key, locale)
+	}()
 }
 
 func (uc *Usecase) resolveLocale(ctx context.Context, requested string) string {
@@ -533,6 +586,7 @@ func (uc *Usecase) ForceEnqueueWith(ctx context.Context, incident *alertmodel.In
 
 	// Now enqueue normally (dedup check will pass since we just deleted
 	// the row; inflight will pass since we just cleared it).
+	opts.manual = true
 	uc.EnqueueWith(ctx, incident, opts)
 	return nil
 }

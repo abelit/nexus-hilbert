@@ -107,7 +107,7 @@ func run() (runErr error) {
 	knowledge := bootstrapKnowledge(rootCtx, cfg, log, storage, settings, telemetry, aiops)
 	runtime := bootstrapRuntime(rootCtx, cfg, log, reg, tracing, models, devices, telemetry, tunnel, aiops, settings)
 	if cfg.Alert.CaseAIEnabled && alerts != nil && alerts.caseUC != nil && runtime.aiopsRuntime != nil {
-		alerts.caseUC.SetAIWorker(runtime.aiopsRuntime, 5, 0)
+		alerts.caseUC.SetAIWorker(runtime.aiopsRuntime, cfg.Alert.InvestigationMaxConcurrent, 0)
 		alerts.caseUC.SetAIDailyLimit(cfg.Alert.CaseAIDailyLimit)
 	}
 	// The form-assist endpoint reads the authoritative model schema through

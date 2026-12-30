@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 	"time"
 
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
@@ -57,6 +58,9 @@ func (u *Usecase) AutoInvestigateOnce(ctx context.Context, limit int) (int, erro
 	dispatched := 0
 	for i := range cases {
 		c := &cases[i]
+		if u.autoStrategyResolver != nil && strings.ToLower(strings.TrimSpace(u.autoStrategyResolver(c))) != "case" {
+			continue
+		}
 		due, ok := autoInvestigationDueAt(c)
 		if !ok || now.Before(due) {
 			continue

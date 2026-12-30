@@ -15,6 +15,7 @@ import (
 	managerbizmetric "github.com/abelit/nexus-hilbert/internal/manager/biz/metric"
 	manageralertdata "github.com/abelit/nexus-hilbert/internal/manager/data/alert/store"
 	managermetricdata "github.com/abelit/nexus-hilbert/internal/manager/data/metric/store"
+	modelalert "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 	managersvcalert "github.com/abelit/nexus-hilbert/internal/manager/service/alert"
 	managersvcmetric "github.com/abelit/nexus-hilbert/internal/manager/service/metric"
 	"github.com/abelit/nexus-hilbert/internal/pkg/config"
@@ -127,21 +128,34 @@ func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logg
 	caseUC := managercases.NewUsecase(caseRepo)
 	var caseAIRecovery *managercases.RecoveryWorker
 	var caseAIScheduler *managercases.AutoScheduler
-	strategy := strings.ToLower(strings.TrimSpace(cfg.Alert.CaseInvestigationStrategy))
-	if strategy == "" {
-		strategy = "legacy"
+	hasCaseStrategy := cfg.Alert.InvestigationStrategyForFamily("") == "case"
+	for _, fam := range cfg.Alert.CaseInvestigationFamilyStrategies {
+		if strings.EqualFold(strings.TrimSpace(fam), "case") {
+			hasCaseStrategy = true
+			break
+		}
 	}
 	if cfg.Alert.CaseAIEnabled {
 		caseAIRecovery = managercases.NewRecoveryWorker(caseUC, 30*time.Second, 20, log.With(slog.String("comp", "alert-case-ai-recovery")))
-		if strategy == "case" {
+		if hasCaseStrategy {
 			caseUC.SetAutoInvestigationEnabled(true)
+			caseUC.SetAutoInvestigationStrategyResolver(func(c *modelalert.Case) string {
+				if c == nil {
+					return cfg.Alert.InvestigationStrategyForFamily("")
+				}
+				if strings.TrimSpace(c.InvestigationStrategy) != "" {
+					return c.InvestigationStrategy
+				}
+				return cfg.Alert.InvestigationStrategyForFamily(c.FaultFamily)
+			})
 			caseAIScheduler = managercases.NewAutoScheduler(caseUC, 30*time.Second, 20, log.With(slog.String("comp", "alert-case-ai-scheduler")))
 		}
 	}
 	var caseBuilder *managercases.Builder
 	if cfg.Alert.CasesEnabled {
 		caseBuilder = managercases.NewBuilder(caseRepo, managercases.BuilderOptions{
-			Log: log.With(slog.String("comp", "alert-cases")),
+			Log:              log.With(slog.String("comp", "alert-cases")),
+			StrategyResolver: cfg.Alert.InvestigationStrategyForFamily,
 		})
 	}
 	ingestUC := managerbizingest.NewUsecase(ingestRepo, ingestBinding, log.With(slog.String("comp", "alert-ingest")))

@@ -21,6 +21,7 @@ export type AlertCase = {
   priority: CasePriority | string;
   peak_priority: CasePriority | string;
   priority_pending_review: boolean;
+  investigation_strategy?: string;
   priority_manual?: string;
   priority_manual_until?: string | null;
   priority_manual_reason?: string;

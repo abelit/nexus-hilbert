@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
 	chatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/alert/budget"
 	"github.com/abelit/nexus-hilbert/internal/manager/biz/alert/investigator"
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
@@ -80,10 +82,29 @@ func (u *Usecase) SetEvidenceReader(reader investigator.EvidenceReader) {
 	u.evidenceReader = reader
 }
 
+// SetInvestigationBudget wires the deployment-wide shared concurrency gate
+// used by both native investigations and case AI reports.
+func (u *Usecase) SetInvestigationBudget(g budget.Gate, limit int) {
+	u.budget = g
+	if limit <= 0 {
+		limit = u.aiMaxConcurrent
+	}
+	if limit <= 0 {
+		limit = 5
+	}
+	u.budgetLimit = limit
+}
+
 // SetAutoInvestigationEnabled controls the M4 automatic case scheduler. It is
 // enabled only by the explicit "case" investigation strategy.
 func (u *Usecase) SetAutoInvestigationEnabled(enabled bool) {
 	u.autoInvestigationEnabled = enabled
+}
+
+// SetAutoInvestigationStrategyResolver resolves the strategy fixed on each
+// case (with a deployment fallback for historical rows).
+func (u *Usecase) SetAutoInvestigationStrategyResolver(fn func(*model.Case) string) {
+	u.autoStrategyResolver = fn
 }
 
 func (u *Usecase) SetAIWorker(worker AIWorker, maxConcurrent int, timeout time.Duration) {
@@ -117,6 +138,9 @@ type Usecase struct {
 	aiMaxConcurrent          int
 	evidenceReader           investigator.EvidenceReader
 	autoInvestigationEnabled bool
+	autoStrategyResolver     func(*model.Case) string
+	budget                   budget.Gate
+	budgetLimit              int
 }
 
 func NewUsecase(repo ManagementRepo) *Usecase {
@@ -536,7 +560,8 @@ func (u *Usecase) SplitCase(ctx context.Context, caseID uint64, episodeIDs []uin
 		decision, _ := json.Marshal(map[string]any{"strategy": "manual_split", "from_case_id": c.ID, "reason": reason})
 		newCase := &model.Case{
 			Scope: c.Scope, PartitionKey: c.PartitionKey, Anchor: c.Anchor, FaultFamily: c.FaultFamily, AnalysisVersion: 1,
-			MaxActiveSeverity: maxSeverityOf(selected), PeakSeverity: maxSeverityOf(selected),
+			InvestigationStrategy: c.InvestigationStrategy,
+			MaxActiveSeverity:     maxSeverityOf(selected), PeakSeverity: maxSeverityOf(selected),
 			Priority: priorityForMembers(selected), PeakPriority: priorityForMembers(selected),
 			DecisionJSON: string(decision), Status: model.CaseStatusOpen, MemberCount: len(selected),
 			StartedAt: time.Unix(start, 0).UTC(), FirstMemberAt: time.Unix(start, 0).UTC(), LastChangedAt: now, RowVersion: 1,
@@ -904,41 +929,70 @@ func (u *Usecase) queueAIReport(ctx context.Context, c *model.Case, members []mo
 	worker := u.aiWorker
 	sem := u.aiSem
 	timeout := u.aiTimeout
-	if u.aiMaxConcurrent > 0 {
+	budgetKey := fmt.Sprintf("case_ai:%d", rep.ID)
+	budgetOwner := fmt.Sprintf("case-ai-slot:%d", rep.ID)
+	sharedAcquired := false
+	releaseBudget := func() {
+		if sharedAcquired && u.budget != nil {
+			if err := u.budget.Release(context.Background(), budgetKey, budgetOwner); err != nil {
+				slog.Default().Warn("case AI investigation budget release failed", slog.Any("err", err))
+			}
+		}
+	}
+	markSkipped := func(reason string) (*model.CaseReport, error) {
+		_ = u.repo.UpdateCaseReport(ctx, rep.ID, map[string]any{
+			"status": model.CaseReportStatusSkipped, "status_reason": reason,
+		})
+		rep.Status = model.CaseReportStatusSkipped
+		rep.StatusReason = reason
+		prom.IncAlertCaseReport(model.CaseReportKindAI, model.CaseReportStatusSkipped)
+		return rep, nil
+	}
+	if u.budget != nil && u.budgetLimit > 0 {
+		ok, berr := u.budget.Acquire(ctx, budgetKey, budget.KindCaseAI, budgetOwner, u.budgetLimit, nowCreate, nowCreate.Add(timeout+5*time.Minute))
+		if berr != nil {
+			slog.Default().Warn("case AI shared budget acquire failed", slog.Any("err", berr))
+			return markSkipped("shared_concurrency_unavailable")
+		}
+		if !ok {
+			return markSkipped("shared_concurrency_limit")
+		}
+		sharedAcquired = true
+	}
+	if u.budget == nil && u.aiMaxConcurrent > 0 {
 		active, countErr := u.repo.CountActiveCaseReports(ctx, model.CaseReportKindAI, u.now().UTC())
 		if countErr != nil {
+			releaseBudget()
 			return nil, countErr
 		}
 		if active >= int64(u.aiMaxConcurrent) {
-			_ = u.repo.UpdateCaseReport(ctx, rep.ID, map[string]any{
-				"status": model.CaseReportStatusSkipped, "status_reason": "global_concurrency_limit",
-			})
-			rep.Status = model.CaseReportStatusSkipped
-			rep.StatusReason = "global_concurrency_limit"
-			prom.IncAlertCaseReport(model.CaseReportKindAI, model.CaseReportStatusSkipped)
-			return rep, nil
+			releaseBudget()
+			return markSkipped("global_concurrency_limit")
 		}
 	}
 	if sem != nil {
 		select {
 		case sem <- struct{}{}:
 		default:
-			_ = u.repo.UpdateCaseReport(ctx, rep.ID, map[string]any{
-				"status": model.CaseReportStatusSkipped, "status_reason": "concurrency_limit",
-			})
-			rep.Status = model.CaseReportStatusSkipped
-			rep.StatusReason = "concurrency_limit"
-			dbx.AfterCommit(ctx, func() { prom.IncAlertCaseReport(model.CaseReportKindAI, model.CaseReportStatusSkipped) })
-			return rep, nil
+			releaseBudget()
+			return markSkipped("concurrency_limit")
 		}
 	}
 	workerID := fmt.Sprintf("case-ai-%d", time.Now().UTC().UnixNano())
 	nowClaim := u.now().UTC()
 	claimed, err := u.repo.ClaimCaseReport(ctx, rep.ID, workerID, nowClaim, nowClaim.Add(timeout+5*time.Minute))
 	if err != nil {
+		releaseBudget()
+		if sem != nil {
+			<-sem
+		}
 		return nil, err
 	}
 	if !claimed {
+		releaseBudget()
+		if sem != nil {
+			<-sem
+		}
 		// Another replica claimed this report row; return its latest state.
 		if rows, listErr := u.repo.ListCaseReports(ctx, c.ID); listErr == nil {
 			for i := range rows {
@@ -955,7 +1009,10 @@ func (u *Usecase) queueAIReport(ctx context.Context, c *model.Case, members []mo
 	for _, ep := range members {
 		memberIDs = append(memberIDs, ep.ID)
 	}
-	go u.runAIReport(rep.ID, prompt, memberIDs, worker, sem, timeout)
+	go func() {
+		defer releaseBudget()
+		u.runAIReport(rep.ID, prompt, memberIDs, worker, sem, timeout)
+	}()
 	return rep, nil
 }
 
@@ -1239,7 +1296,7 @@ func (u *Usecase) RecoverAIReportsOnce(ctx context.Context, limit int) (int, err
 	dispatched := 0
 	for i := range rows {
 		rep := rows[i]
-		if u.aiMaxConcurrent > 0 {
+		if u.budget == nil && u.aiMaxConcurrent > 0 {
 			active, countErr := u.repo.CountActiveCaseReports(ctx, model.CaseReportKindAI, now)
 			if countErr != nil {
 				return dispatched, countErr
@@ -1248,34 +1305,59 @@ func (u *Usecase) RecoverAIReportsOnce(ctx context.Context, limit int) (int, err
 				break
 			}
 		}
-		workerID := fmt.Sprintf("case-ai-recover-%d-%d", time.Now().UTC().UnixNano(), i)
-		claimed, err := u.repo.ClaimCaseReport(ctx, rep.ID, workerID, now, now.Add(timeout+5*time.Minute))
-		if err != nil || !claimed {
-			continue
-		}
 		if sem != nil {
 			select {
 			case sem <- struct{}{}:
 			default:
-				_ = u.repo.ReleaseCaseReport(ctx, rep.ID, workerID)
 				continue
 			}
+		}
+		budgetKey := fmt.Sprintf("case_ai:%d", rep.ID)
+		budgetOwner := fmt.Sprintf("case-ai-recover-slot:%d", rep.ID)
+		sharedAcquired := false
+		if u.budget != nil && u.budgetLimit > 0 {
+			ok, berr := u.budget.Acquire(ctx, budgetKey, budget.KindCaseAI, budgetOwner, u.budgetLimit, now, now.Add(timeout+5*time.Minute))
+			if berr != nil || !ok {
+				if berr != nil {
+					slog.Default().Warn("case AI recovery shared budget acquire failed", slog.Any("err", berr))
+				}
+				if sem != nil {
+					<-sem
+				}
+				continue
+			}
+			sharedAcquired = true
+		}
+		releaseBudget := func() {
+			if sharedAcquired && u.budget != nil {
+				if err := u.budget.Release(context.Background(), budgetKey, budgetOwner); err != nil {
+					slog.Default().Warn("case AI recovery budget release failed", slog.Any("err", err))
+				}
+			}
+		}
+		releaseAll := func() {
+			releaseBudget()
+			if sem != nil {
+				<-sem
+			}
+		}
+		workerID := fmt.Sprintf("case-ai-recover-%d-%d", time.Now().UTC().UnixNano(), i)
+		claimed, err := u.repo.ClaimCaseReport(ctx, rep.ID, workerID, now, now.Add(timeout+5*time.Minute))
+		if err != nil || !claimed {
+			releaseAll()
+			continue
 		}
 		fail := func(reason string) {
 			_ = u.repo.UpdateCaseReport(ctx, rep.ID, map[string]any{
 				"status": model.CaseReportStatusFailed, "status_reason": reason, "lease_owner": "", "lease_until": nil,
 			})
-			if sem != nil {
-				<-sem
-			}
+			releaseAll()
 		}
 		cancel := func(reason string) {
 			_ = u.repo.UpdateCaseReport(ctx, rep.ID, map[string]any{
 				"status": model.CaseReportStatusSkipped, "status_reason": reason, "lease_owner": "", "lease_until": nil,
 			})
-			if sem != nil {
-				<-sem
-			}
+			releaseAll()
 		}
 		c, err := u.repo.GetCaseByID(ctx, rep.CaseID)
 		if err != nil {
@@ -1321,7 +1403,10 @@ func (u *Usecase) RecoverAIReportsOnce(ctx context.Context, limit int) (int, err
 		for _, ep := range members {
 			memberIDs = append(memberIDs, ep.ID)
 		}
-		go u.runAIReport(rep.ID, buildCasePrompt(c, members, events), memberIDs, spawner, sem, timeout)
+		go func() {
+			defer releaseBudget()
+			u.runAIReport(rep.ID, buildCasePrompt(c, members, events), memberIDs, spawner, sem, timeout)
+		}()
 		dispatched++
 	}
 	return dispatched, nil

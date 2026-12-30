@@ -348,12 +348,12 @@
       "name": "g04-post-shadow-baseline-collecting",
       "path": "docs/superpowers/evidence/m1.5/g-04-normal-state-baseline-post-shadow-24-72h.json",
       "data_class": "live-readonly-sanitized-baseline-in-progress",
-      "sha256": "3dace1cd1469ca2065d1dba6242c216def0ea4fd390b2bf09946bcf9c770b1f2",
-      "collected_at_utc": "2026-12-30T05:57:46Z",
+      "sha256": "e113074b18fff29b8230bc8606f2ab3fbe0d3160221506c15117540560e24c21",
+      "collected_at_utc": "2026-12-30T08:28:12Z",
       "status": "collecting",
       "gate_closed": false,
-      "sample_count": 2,
-      "elapsed_hours": 0.7628
+      "sample_count": 3,
+      "elapsed_hours": 3.27
     },
     {
       "name": "m15-shadow-reconciliation",

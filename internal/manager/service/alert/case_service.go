@@ -25,6 +25,7 @@ type CaseSummary struct {
 	Priority              string     `json:"priority"`
 	PeakPriority          string     `json:"peak_priority"`
 	PriorityPendingReview bool       `json:"priority_pending_review"`
+	InvestigationStrategy string     `json:"investigation_strategy,omitempty"`
 	Anchor                string     `json:"anchor"`
 	FaultFamily           string     `json:"fault_family"`
 	MaxActiveSeverity     string     `json:"max_active_severity"`
@@ -400,7 +401,8 @@ func toCaseSummary(c *model.Case) *CaseSummary {
 	}
 	return &CaseSummary{
 		ID: c.ID, Scope: c.Scope, Status: c.Status, Priority: c.Priority, PeakPriority: c.PeakPriority,
-		PriorityPendingReview: c.PriorityPendingReview, Anchor: c.Anchor, FaultFamily: c.FaultFamily,
+		PriorityPendingReview: c.PriorityPendingReview, InvestigationStrategy: c.InvestigationStrategy,
+		Anchor: c.Anchor, FaultFamily: c.FaultFamily,
 		MaxActiveSeverity: c.MaxActiveSeverity, PeakSeverity: c.PeakSeverity, MemberCount: c.MemberCount,
 		OwnerUserID: c.OwnerUserID, StartedAt: c.StartedAt, FirstMemberAt: c.FirstMemberAt,
 		LastChangedAt: c.LastChangedAt, RecoveredAt: c.RecoveredAt, ClosedAt: c.ClosedAt,

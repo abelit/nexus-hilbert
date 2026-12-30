@@ -401,6 +401,27 @@ type AlertConfig struct {
 	// through queued case reports. Default legacy until M3 gates close.
 	// env: NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_STRATEGY; default legacy.
 	CaseInvestigationStrategy string
+	// CaseInvestigationFamilyStrategies optionally overrides the investigation
+	// strategy per canonical fault family (for example disk=case, network=observe).
+	// env: NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_FAMILY_STRATEGIES; default empty.
+	CaseInvestigationFamilyStrategies map[string]string
+	// InvestigationMaxConcurrent is the deployment-wide concurrent AI
+	// investigation limit shared by native and case reports across replicas.
+	// env: NEXUS_HILBERT_ALERT_INVESTIGATION_MAX_CONCURRENT; default 5.
+	InvestigationMaxConcurrent int
+}
+
+// InvestigationStrategyForFamily resolves the configured M4 strategy for one
+// fault family, falling back to the deployment default.
+func (a AlertConfig) InvestigationStrategyForFamily(family string) string {
+	family = strings.ToLower(strings.TrimSpace(family))
+	if s := strings.ToLower(strings.TrimSpace(a.CaseInvestigationFamilyStrategies[family])); s != "" {
+		return s
+	}
+	if s := strings.ToLower(strings.TrimSpace(a.CaseInvestigationStrategy)); s != "" {
+		return s
+	}
+	return "legacy"
 }
 
 // PromConfig points the manager at a cloud-side Prometheus instance for
@@ -893,6 +914,26 @@ func Load() (*Config, error) {
 		c.Alert.CaseInvestigationStrategy = strategy
 	default:
 		return nil, fmt.Errorf("invalid NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_STRATEGY %q: expected legacy, observe or case", strategy)
+	}
+	familyStrategies := map[string]string{}
+	for _, entry := range getEnvCSV("NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_FAMILY_STRATEGIES", nil) {
+		family, rawStrategy, ok := strings.Cut(entry, "=")
+		family = strings.ToLower(strings.TrimSpace(family))
+		rawStrategy = strings.ToLower(strings.TrimSpace(rawStrategy))
+		if !ok || family == "" || rawStrategy == "" {
+			return nil, fmt.Errorf("invalid case investigation family strategy %q: expected family=strategy", entry)
+		}
+		switch rawStrategy {
+		case "legacy", "observe", "case":
+			familyStrategies[family] = rawStrategy
+		default:
+			return nil, fmt.Errorf("invalid case investigation family strategy %q: expected legacy, observe or case", entry)
+		}
+	}
+	c.Alert.CaseInvestigationFamilyStrategies = familyStrategies
+	c.Alert.InvestigationMaxConcurrent = getEnvInt("NEXUS_HILBERT_ALERT_INVESTIGATION_MAX_CONCURRENT", 5)
+	if c.Alert.InvestigationMaxConcurrent <= 0 {
+		c.Alert.InvestigationMaxConcurrent = 5
 	}
 
 	c.ExternalMCP.Enabled = getEnvBool("NEXUS_HILBERT_EXTERNAL_MCP_ENABLED", false)

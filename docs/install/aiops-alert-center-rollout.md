@@ -15,7 +15,7 @@
 1. 保持原链路；先完成影子接收与对账，不开启自动外发、建单、工作流或修复。
 2. 每批只提升一个来源或一个规则族；记录切换点、水位、活动轮次和旧轮终态。
 3. 观察窗口覆盖一次约定重发和一次可核对的恢复；核对接收端与发送端、Alertmanager、Morse、Mongo 计数。
-4. 关闭案例聚合/AI 调查时先验证确定性基线报告；开启 AI 前确认预算、并发、租约、证据权限和人工核验流程。将 `NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_STRATEGY` 从 `legacy`/`observe` 切到 `case` 前，确认单一调查入口、P0～P3 等待窗口、每小时上限和回滚到 `legacy` 的方式。
+4. 关闭案例聚合/AI 调查时先验证确定性基线报告；开启 AI 前确认预算、并发、租约、证据权限和人工核验流程。将 `NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_STRATEGY` 或 `NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_FAMILY_STRATEGIES` 从 `legacy`/`observe` 切到 `case` 前，确认单一调查入口、P0～P3 等待窗口、每小时上限、`NEXUS_HILBERT_ALERT_INVESTIGATION_MAX_CONCURRENT` 共享并发预算和回滚到 `legacy` 的方式。
 5. 新批次的证据文件、签核和回滚记录独立保存，不继承其他批次的通过结论。
 
 ## 验证指标

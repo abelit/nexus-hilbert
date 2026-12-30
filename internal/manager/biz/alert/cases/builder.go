@@ -43,16 +43,20 @@ type BuilderOptions struct {
 	BatchSize int
 	Tick      time.Duration
 	Log       *slog.Logger
+	// StrategyResolver fixes the M4 investigation strategy when a case is
+	// first created. Nil defaults to legacy.
+	StrategyResolver func(family string) string
 }
 
 // Builder creates/extends fault cases from eligible firing episodes. It is
 // deliberately conservative: ambiguous candidate sets create an independent
 // case rather than guessing, and unsupported anchors stay independent.
 type Builder struct {
-	repo      Repo
-	batchSize int
-	tick      time.Duration
-	log       *slog.Logger
+	repo             Repo
+	batchSize        int
+	tick             time.Duration
+	log              *slog.Logger
+	strategyResolver func(string) string
 }
 
 func NewBuilder(repo Repo, opts BuilderOptions) *Builder {
@@ -65,7 +69,7 @@ func NewBuilder(repo Repo, opts BuilderOptions) *Builder {
 	if opts.Log == nil {
 		opts.Log = slog.Default()
 	}
-	return &Builder{repo: repo, batchSize: opts.BatchSize, tick: opts.Tick, log: opts.Log}
+	return &Builder{repo: repo, batchSize: opts.BatchSize, tick: opts.Tick, log: opts.Log, strategyResolver: opts.StrategyResolver}
 }
 
 func (b *Builder) Loop(ctx context.Context) error {
@@ -158,11 +162,16 @@ func (b *Builder) assignEpisode(ctx context.Context, ep *model.Episode) (bool, e
 			}
 			sev := maxSeverity(recurring.PeakSeverity, current.Severity)
 			priority := moreUrgent(recurring.Priority, suggestion.priority)
+			strategy := recurring.InvestigationStrategy
+			if strategy == "" {
+				strategy = b.strategyFor(family)
+			}
 			if err := b.repo.UpdateCase(txCtx, recurring.ID, recurring.RowVersion, map[string]any{
 				"status": newStatus, "member_count": recurring.MemberCount + 1,
-				"analysis_version":    nextAnalysisVersion(recurring),
-				"max_active_severity": maxSeverity(recurring.MaxActiveSeverity, current.Severity),
-				"peak_severity":       sev, "priority": priority,
+				"analysis_version":       nextAnalysisVersion(recurring),
+				"investigation_strategy": strategy,
+				"max_active_severity":    maxSeverity(recurring.MaxActiveSeverity, current.Severity),
+				"peak_severity":          sev, "priority": priority,
 				"peak_priority":           moreUrgent(recurring.PeakPriority, suggestion.priority),
 				"priority_pending_review": recurring.PriorityPendingReview || suggestion.pending,
 				"recovered_at":            nil, "observation_until": nil, "last_changed_at": at,
@@ -199,8 +208,13 @@ func (b *Builder) assignEpisode(ctx context.Context, ep *model.Episode) (bool, e
 			c := candidates[0]
 			sev := maxSeverity(c.PeakSeverity, current.Severity)
 			priority := moreUrgent(c.Priority, suggestion.priority)
+			strategy := c.InvestigationStrategy
+			if strategy == "" {
+				strategy = b.strategyFor(family)
+			}
 			fields := map[string]any{
 				"member_count":            c.MemberCount + 1,
+				"investigation_strategy":  strategy,
 				"max_active_severity":     maxSeverity(c.MaxActiveSeverity, current.Severity),
 				"peak_severity":           sev,
 				"priority":                priority,
@@ -239,7 +253,8 @@ func (b *Builder) assignEpisode(ctx context.Context, ep *model.Episode) (bool, e
 		decisionJSON, _ := json.Marshal(decision)
 		newCase := &model.Case{
 			Scope: current.Scope, PartitionKey: partition, Anchor: anchor, FaultFamily: family, AnalysisVersion: 1,
-			MaxActiveSeverity: current.Severity, PeakSeverity: current.Severity,
+			InvestigationStrategy: b.strategyFor(family),
+			MaxActiveSeverity:     current.Severity, PeakSeverity: current.Severity,
 			Priority: suggestion.priority, PeakPriority: suggestion.priority,
 			PriorityPendingReview: suggestion.pending || len(candidates) > 1,
 			DecisionJSON:          string(decisionJSON), Status: model.CaseStatusOpen, MemberCount: 1,
@@ -377,6 +392,19 @@ func uintString(v uint64) string {
 		v /= 10
 	}
 	return string(b[i:])
+}
+
+// FaultFamilyForRule exposes the canonical fault-family mapping for strategy
+// routing outside the case builder.
+func FaultFamilyForRule(rule string) string { return faultFamily(rule) }
+
+func (b *Builder) strategyFor(family string) string {
+	if b != nil && b.strategyResolver != nil {
+		if s := strings.ToLower(strings.TrimSpace(b.strategyResolver(family))); s == "legacy" || s == "observe" || s == "case" {
+			return s
+		}
+	}
+	return "legacy"
 }
 
 func faultFamily(rule string) string {
