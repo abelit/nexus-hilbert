@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
@@ -53,8 +54,22 @@ func nativeIncidentScope(tx *gorm.DB) *gorm.DB {
 	return tx.Where("(source_type IS NULL OR source_type IN ?)", model.NativeIncidentSourceValues())
 }
 
+// incidentSourceScope applies the explicit source filter. Empty/"native"
+// preserves the legacy native-only query; "all" is intentionally unsupported
+// so callers cannot accidentally mix source semantics.
+func incidentSourceScope(tx *gorm.DB, source string) *gorm.DB {
+	switch strings.ToLower(strings.TrimSpace(source)) {
+	case "", "native", "native_alerts":
+		return nativeIncidentScope(tx)
+	case model.IncidentSourceMirror:
+		return tx.Where("source_type = ?", model.IncidentSourceMirror)
+	default:
+		return tx.Where("1 = 0")
+	}
+}
+
 func (r *Repo) ListIncidents(ctx context.Context, f biz.IncidentFilter) ([]*model.Incident, error) {
-	tx := nativeIncidentScope(dbx.WithContext(ctx, r.db).Model(&model.Incident{}))
+	tx := incidentSourceScope(dbx.WithContext(ctx, r.db).Model(&model.Incident{}), f.SourceType)
 	if f.Status != "" {
 		tx = tx.Where("status = ?", f.Status)
 	}
@@ -85,7 +100,7 @@ func (r *Repo) ListIncidents(ctx context.Context, f biz.IncidentFilter) ([]*mode
 // global count stay in sync — fixes the "badge says 1 but page shows 9"
 // bug caused by the handler taking total = len(items).
 func (r *Repo) CountIncidents(ctx context.Context, f biz.IncidentFilter) (int64, error) {
-	tx := nativeIncidentScope(dbx.WithContext(ctx, r.db).Model(&model.Incident{}))
+	tx := incidentSourceScope(dbx.WithContext(ctx, r.db).Model(&model.Incident{}), f.SourceType)
 	if f.Status != "" {
 		tx = tx.Where("status = ?", f.Status)
 	}
@@ -396,6 +411,54 @@ func (r *Repo) CreateEvent(ctx context.Context, ev *model.Event) error {
 
 // CountEventsByType counts up to limit matching events created at or after since.
 // Optional filters narrow by event severity and the parent incident's rule key.
+func (r *Repo) ListCurrentEpisodeIDs(ctx context.Context, incidentIDs []uint64) (map[uint64]uint64, error) {
+	out := map[uint64]uint64{}
+	if len(incidentIDs) == 0 {
+		return out, nil
+	}
+	var heads []model.SignalHead
+	if err := dbx.WithContext(ctx, r.db).
+		Where("incident_id IN ? AND current_episode_id IS NOT NULL", incidentIDs).
+		Order("updated_at DESC").
+		Find(&heads).Error; err != nil {
+		return nil, err
+	}
+	for _, h := range heads {
+		if h.IncidentID == nil || h.CurrentEpisodeID == nil {
+			continue
+		}
+		if _, exists := out[*h.IncidentID]; !exists {
+			out[*h.IncidentID] = *h.CurrentEpisodeID
+		}
+	}
+	// Fallback for rows whose head was not materialized but an episode has an
+	// instance pointer (for example during a partial migration).
+	var missing []uint64
+	for _, id := range incidentIDs {
+		if _, ok := out[id]; !ok {
+			missing = append(missing, id)
+		}
+	}
+	if len(missing) > 0 {
+		var eps []model.Episode
+		if err := dbx.WithContext(ctx, r.db).
+			Where("instance_id IN ?", missing).
+			Order("start_sec DESC, start_nsec DESC, id DESC").
+			Find(&eps).Error; err != nil {
+			return nil, err
+		}
+		for _, ep := range eps {
+			if ep.InstanceID == nil {
+				continue
+			}
+			if _, exists := out[*ep.InstanceID]; !exists {
+				out[*ep.InstanceID] = ep.ID
+			}
+		}
+	}
+	return out, nil
+}
+
 func (r *Repo) CountEventsByType(ctx context.Context, eventType string, since time.Time, filterRule, filterSeverity string, limit int) (int64, error) {
 	if limit <= 0 {
 		return 0, errs.ErrInvalid

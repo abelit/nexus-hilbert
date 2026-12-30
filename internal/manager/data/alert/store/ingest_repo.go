@@ -116,6 +116,113 @@ func (r *IngestRepo) UpdateEpisode(ctx context.Context, id, expectedVersion uint
 	return r.conditionalUpdate(ctx, &model.Episode{}, id, expectedVersion, fields)
 }
 
+func (r *IngestRepo) GetMirrorIncidentByDedupeKey(ctx context.Context, dedupeKey string) (*model.Incident, error) {
+	if dedupeKey == "" {
+		return nil, errs.ErrInvalid
+	}
+	var inc model.Incident
+	if err := dbx.WithContext(ctx, r.db).Where("dedupe_key = ?", normalizeAlertDedupeKey(dedupeKey)).First(&inc).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, errs.ErrNotFound
+		}
+		return nil, err
+	}
+	return &inc, nil
+}
+
+func (r *IngestRepo) CreateMirrorIncident(ctx context.Context, inc *model.Incident) error {
+	if inc == nil || inc.DedupeKey == "" {
+		return errs.ErrInvalid
+	}
+	if inc.SourceType != model.IncidentSourceMirror {
+		return fmt.Errorf("%w: mirror incident source must be %q", errs.ErrInvalid, model.IncidentSourceMirror)
+	}
+	inc.Title = limitAlertTitle(inc.Title)
+	inc.DedupeKey = normalizeAlertDedupeKey(inc.DedupeKey)
+	if err := dbx.WithContext(ctx, r.db).Create(inc).Error; err != nil {
+		if isDuplicateKey(err) {
+			return errs.ErrConflict
+		}
+		return err
+	}
+	return nil
+}
+
+func (r *IngestRepo) ReopenMirrorIncident(ctx context.Context, id uint64, update ingest.MirrorIncidentRefresh, now time.Time) error {
+	if id == 0 {
+		return errs.ErrInvalid
+	}
+	if now.IsZero() {
+		now = time.Now().UTC()
+	}
+	if update.FiredAt.IsZero() {
+		update.FiredAt = now
+	}
+	res := dbx.WithContext(ctx, r.db).Model(&model.Incident{}).
+		Where("id = ? AND source_type = ?", id, model.IncidentSourceMirror).
+		Updates(map[string]any{
+			"title":            limitAlertTitle(update.Title),
+			"rule":             update.Rule,
+			"rule_name":        update.RuleName,
+			"severity":         update.Severity,
+			"status":           model.StatusOpen,
+			"summary":          update.Summary,
+			"description":      update.Description,
+			"labels_json":      update.LabelsJSON,
+			"annotations_json": update.AnnotationsJSON,
+			"runbook_url":      update.RunbookURL,
+			"event_count":      gorm.Expr("event_count + ?", 1),
+			"last_fired_at":    update.FiredAt,
+			"acknowledged_at":  nil,
+			"acknowledged_by":  nil,
+			"silenced_until":   nil,
+			"resolved_at":      nil,
+			"resolved_by":      nil,
+			"updated_at":       now,
+		})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return errs.ErrNotFound
+	}
+	return nil
+}
+
+func (r *IngestRepo) ResolveMirrorIncident(ctx context.Context, id uint64, resolvedAt, now time.Time) error {
+	if id == 0 {
+		return errs.ErrInvalid
+	}
+	if resolvedAt.IsZero() {
+		resolvedAt = now
+	}
+	if now.IsZero() {
+		now = time.Now().UTC()
+	}
+	// Local resolution and source recovery are distinct facts. If the
+	// incident was resolved locally first, keep the local timestamp and only
+	// let the episode/event record the upstream recovery.
+	return dbx.WithContext(ctx, r.db).Model(&model.Incident{}).
+		Where("id = ? AND source_type = ? AND status <> ?", id, model.IncidentSourceMirror, model.StatusResolved).
+		Updates(map[string]any{
+			"status":      model.StatusResolved,
+			"resolved_at": resolvedAt,
+			"resolved_by": nil,
+			"updated_at":  now,
+		}).Error
+}
+
+func (r *IngestRepo) CreateMirrorEvent(ctx context.Context, ev *model.Event) error {
+	if ev == nil || ev.IncidentID == 0 {
+		return errs.ErrInvalid
+	}
+	ev.Title = limitAlertTitle(ev.Title)
+	if ev.SnapshotJSON == "" {
+		ev.SnapshotJSON = "{}"
+	}
+	return dbx.WithContext(ctx, r.db).Create(ev).Error
+}
+
 func (r *IngestRepo) CreateTaskIfAbsent(ctx context.Context, task *model.Task) (bool, error) {
 	if task == nil || task.Scope == "" || task.Kind == "" || task.OperationKey == "" {
 		return false, fmt.Errorf("%w: task scope/kind/operation key required", errs.ErrInvalid)

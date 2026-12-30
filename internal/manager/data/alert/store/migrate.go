@@ -28,6 +28,13 @@ func Migrate(db *gorm.DB) error {
 		&model.ControlSignal{},
 		&model.ProcessingState{},
 		&model.Task{},
+		&model.ResourceMatch{},
+		&model.Case{},
+		&model.CaseEvent{},
+		&model.CaseReport{},
+		&model.CasePostmortem{},
+		&model.CaseExclusion{},
+		&model.CaseAIQuota{},
 	); err != nil {
 		return err
 	}

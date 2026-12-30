@@ -2,7 +2,9 @@ package ingest
 
 import (
 	"context"
+	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,7 +13,9 @@ import (
 	"time"
 
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
 )
 
 const (
@@ -69,8 +73,10 @@ func (u *Usecase) wakeScope(scope string) {
 	}
 }
 
-// Enabled reports whether the webhook entry may accept traffic. M1 only
-// allows shadow mode; active/unknown modes keep the endpoint disabled (404).
+// Enabled reports whether the webhook entry may accept traffic. Shadow mode
+// is the M1 default. Active mode additionally requires the explicit
+// ActiveWritesEnabled gate so changing an environment value alone cannot
+// start formal mirror writes before M2 sign-off.
 func (u *Usecase) Enabled() bool {
 	if u == nil || u.repo == nil || len(u.binding.TokenDigests) == 0 || !u.binding.CurrentTokenConfigured {
 		return false
@@ -79,7 +85,20 @@ func (u *Usecase) Enabled() bool {
 	if mode == "" {
 		mode = model.RunModeShadow
 	}
-	return mode == model.RunModeShadow && strings.TrimSpace(u.binding.DomainID) != "" && strings.TrimSpace(u.binding.OriginID) != ""
+	switch mode {
+	case model.RunModeShadow:
+		return strings.TrimSpace(u.binding.DomainID) != "" && strings.TrimSpace(u.binding.OriginID) != ""
+	case model.RunModeActive:
+		return u.binding.ActiveWritesEnabled && strings.TrimSpace(u.binding.DomainID) != "" && strings.TrimSpace(u.binding.OriginID) != ""
+	default:
+		return false
+	}
+}
+
+// activeWrites reports whether this binding is allowed to persist formal
+// mirror instances. Shadow mode always remains isolated.
+func (u *Usecase) activeWrites(binding SourceBinding) bool {
+	return binding.Mode == model.RunModeActive && binding.ActiveWritesEnabled
 }
 
 // Authenticate compares the bearer token against every configured digest in
@@ -244,10 +263,7 @@ func (u *Usecase) applyBusinessTx(ctx context.Context, binding SourceBinding, cm
 				if err := u.repo.CreateEpisode(ctx, newEp); err != nil {
 					return "", err
 				}
-				if err := u.updateHead(ctx, head, startSec, startNsec, newEp.ID); err != nil {
-					return "", err
-				}
-				if err := u.createObserveTask(ctx, newEp, now); err != nil {
+				if err := u.finishNewFiring(ctx, binding, cmd, newEp, head, startSec, startNsec, now); err != nil {
 					return "", err
 				}
 				return "created", nil
@@ -261,10 +277,7 @@ func (u *Usecase) applyBusinessTx(ctx context.Context, binding SourceBinding, cm
 				if err := u.repo.CreateEpisode(ctx, newEp); err != nil {
 					return "", err
 				}
-				if err := u.updateHead(ctx, head, startSec, startNsec, newEp.ID); err != nil {
-					return "", err
-				}
-				if err := u.createObserveTask(ctx, newEp, now); err != nil {
+				if err := u.finishNewFiring(ctx, binding, cmd, newEp, head, startSec, startNsec, now); err != nil {
 					return "", err
 				}
 				return "reopened", nil
@@ -317,7 +330,7 @@ func (u *Usecase) applyBusinessTx(ctx context.Context, binding SourceBinding, cm
 			if err := u.repo.CreateEpisode(ctx, newEp); err != nil {
 				return "", err
 			}
-			if err := u.updateHead(ctx, head, startSec, startNsec, newEp.ID); err != nil {
+			if err := u.updateHead(ctx, head, startSec, startNsec, newEp.ID, nil); err != nil {
 				return "", err
 			}
 			return "resolved", nil
@@ -331,7 +344,7 @@ func (u *Usecase) applyBusinessTx(ctx context.Context, binding SourceBinding, cm
 			if err := u.repo.CreateEpisode(ctx, newEp); err != nil {
 				return "", err
 			}
-			if err := u.updateHead(ctx, head, startSec, startNsec, newEp.ID); err != nil {
+			if err := u.updateHead(ctx, head, startSec, startNsec, newEp.ID, nil); err != nil {
 				return "", err
 			}
 			return "resolved", nil
@@ -379,6 +392,9 @@ func (u *Usecase) applyBusinessTx(ctx context.Context, binding SourceBinding, cm
 	if err := u.resolveEpisode(ctx, ep, cmd, now); err != nil {
 		return "", err
 	}
+	if err := u.applyFormalResolve(ctx, binding, cmd, ep, now, isCurrent); err != nil {
+		return "", err
+	}
 	return "resolved", nil
 }
 
@@ -417,24 +433,191 @@ func (u *Usecase) supersedeCurrent(ctx context.Context, head *model.SignalHead) 
 	})
 }
 
-func (u *Usecase) updateHead(ctx context.Context, head *model.SignalHead, startSec int64, startNsec int32, episodeID uint64) error {
-	return u.repo.UpdateSignalHead(ctx, head.ID, head.RowVersion, map[string]any{
+func (u *Usecase) finishNewFiring(ctx context.Context, binding SourceBinding, cmd *BusinessCommand, ep *model.Episode, head *model.SignalHead, startSec int64, startNsec int32, now time.Time) error {
+	var incidentID *uint64
+	if u.activeWrites(binding) {
+		inc, err := u.syncMirrorIncident(ctx, binding, cmd, ep, now)
+		if err != nil {
+			return err
+		}
+		if err := u.repo.UpdateEpisode(ctx, ep.ID, ep.RowVersion, map[string]any{
+			"instance_id": inc.ID,
+		}); err != nil {
+			return err
+		}
+		ep.InstanceID = &inc.ID
+		id := inc.ID
+		incidentID = &id
+	}
+	if err := u.updateHead(ctx, head, startSec, startNsec, ep.ID, incidentID); err != nil {
+		return err
+	}
+	return u.createObserveTask(ctx, binding, ep, now)
+}
+
+func (u *Usecase) syncMirrorIncident(ctx context.Context, binding SourceBinding, cmd *BusinessCommand, ep *model.Episode, now time.Time) (*model.Incident, error) {
+	existing, err := u.repo.GetMirrorIncidentByDedupeKey(ctx, cmd.DedupeKey())
+	if err != nil && !errors.Is(err, errs.ErrNotFound) {
+		return nil, err
+	}
+	if existing != nil {
+		if existing.SourceType != model.IncidentSourceMirror {
+			return nil, fmt.Errorf("%w: dedupe key belongs to source %q", errs.ErrForbidden, existing.SourceType)
+		}
+		wasResolved := existing.Status == model.IncidentStatusResolved
+		refresh := MirrorIncidentRefresh{
+			Title: cmd.Title, Rule: mirrorRuleKey(cmd.RuleName), RuleName: mirrorRuleName(cmd.DisplayName, cmd.RuleName),
+			Severity: cmd.Severity, Summary: cmd.Summary, Description: cmd.Description,
+			LabelsJSON: encodeMapJSON(cmd.FullLabels), AnnotationsJSON: encodeMapJSON(cmd.FullAnnotations),
+			RunbookURL: cmd.RunbookURL, FiredAt: cmd.Start,
+		}
+		if err := u.repo.ReopenMirrorIncident(ctx, existing.ID, refresh, now); err != nil {
+			return nil, err
+		}
+		eventType := model.EventTypeFiring
+		if wasResolved {
+			eventType = model.EventTypeReopened
+		}
+		if err := u.createMirrorEvent(ctx, existing.ID, ep, eventType, model.StatusOpen, cmd.Start, cmd.Title, cmd.Severity, cmd, now); err != nil {
+			return nil, err
+		}
+		existing.Status = model.StatusOpen
+		existing.AcknowledgedAt = nil
+		existing.AcknowledgedBy = nil
+		existing.SilencedUntil = nil
+		existing.ResolvedAt = nil
+		existing.ResolvedBy = nil
+		existing.LastFiredAt = cmd.Start
+		existing.EventCount++
+		return existing, nil
+	}
+	inc := &model.Incident{
+		Title:           cmd.Title,
+		Scope:           model.RuleScopeGlobal,
+		ScopeType:       model.RuleScopeGlobal,
+		Rule:            mirrorRuleKey(cmd.RuleName),
+		RuleName:        mirrorRuleName(cmd.DisplayName, cmd.RuleName),
+		Severity:        cmd.Severity,
+		Status:          model.StatusOpen,
+		Summary:         cmd.Summary,
+		Description:     cmd.Description,
+		DedupeKey:       cmd.DedupeKey(),
+		LabelsJSON:      encodeMapJSON(cmd.FullLabels),
+		AnnotationsJSON: encodeMapJSON(cmd.FullAnnotations),
+		RunbookURL:      cmd.RunbookURL,
+		EventCount:      1,
+		FirstFiredAt:    cmd.Start,
+		LastFiredAt:     cmd.Start,
+		SourceType:      model.IncidentSourceMirror,
+	}
+	if err := u.repo.CreateMirrorIncident(ctx, inc); err != nil {
+		return nil, err
+	}
+	if err := u.createMirrorEvent(ctx, inc.ID, ep, model.EventTypeFiring, model.StatusOpen, cmd.Start, cmd.Title, cmd.Severity, cmd, now); err != nil {
+		return nil, err
+	}
+	return inc, nil
+}
+
+func (u *Usecase) createMirrorEvent(ctx context.Context, incidentID uint64, ep *model.Episode, eventType, statusAfter string, occurredAt time.Time, title, severity string, cmd *BusinessCommand, now time.Time) error {
+	if occurredAt.IsZero() {
+		occurredAt = now
+	}
+	snapshot, err := json.Marshal(map[string]any{
+		"source": "prometheus_external", "episode_key": ep.EpisodeKey,
+		"labels": cmd.FullLabels,
+	})
+	if err != nil {
+		snapshot = []byte("{}")
+	}
+	episodeID := ep.ID
+	ev := &model.Event{
+		IncidentID:   incidentID,
+		EpisodeID:    &episodeID,
+		EventType:    eventType,
+		StatusAfter:  statusAfter,
+		Severity:     severity,
+		Title:        title,
+		ActorType:    model.ActorTypeSystem,
+		SnapshotJSON: string(snapshot),
+		OccurredAt:   occurredAt,
+	}
+	if err := u.repo.CreateMirrorEvent(ctx, ev); err != nil {
+		return err
+	}
+	dbx.AfterCommit(ctx, func() {
+		prom.IncAlertEvent(ev.EventType, ev.Severity, model.IncidentSourceMirror)
+	})
+	return nil
+}
+
+func (u *Usecase) applyFormalResolve(ctx context.Context, binding SourceBinding, cmd *BusinessCommand, ep *model.Episode, now time.Time, isCurrent bool) error {
+	if !u.activeWrites(binding) || !isCurrent || ep.InstanceID == nil {
+		return nil
+	}
+	if err := u.repo.ResolveMirrorIncident(ctx, *ep.InstanceID, cmd.End, now); err != nil {
+		return err
+	}
+	return u.createMirrorEvent(ctx, *ep.InstanceID, ep, model.EventTypeResolved, model.StatusResolved, cmd.End, cmd.Title, cmd.Severity, cmd, now)
+}
+
+func (u *Usecase) updateHead(ctx context.Context, head *model.SignalHead, startSec int64, startNsec int32, episodeID uint64, incidentID *uint64) error {
+	fields := map[string]any{
 		"latest_start_sec":   startSec,
 		"latest_start_nsec":  startNsec,
 		"current_episode_id": episodeID,
-	})
+	}
+	if incidentID != nil {
+		fields["incident_id"] = *incidentID
+	}
+	return u.repo.UpdateSignalHead(ctx, head.ID, head.RowVersion, fields)
 }
 
-func (u *Usecase) createObserveTask(ctx context.Context, ep *model.Episode, now time.Time) error {
+func (u *Usecase) createObserveTask(ctx context.Context, binding SourceBinding, ep *model.Episode, now time.Time) error {
 	payload, _ := json.Marshal(map[string]any{"episode_id": ep.ID, "signal_key": ep.SignalKey})
+	kind := model.TaskKindShadowObserve
+	if u.activeWrites(binding) {
+		kind = model.TaskKindMirrorResolve
+	}
 	_, err := u.repo.CreateTaskIfAbsent(ctx, &model.Task{
-		Scope: ep.Scope, Kind: model.TaskKindShadowObserve,
+		Scope: ep.Scope, Kind: kind,
 		OperationKey: "episode:" + ep.EpisodeKey,
 		PayloadJSON:  string(payload),
 		State:        model.TaskStatePending,
 		NotBefore:    now,
 	})
 	return err
+}
+
+func mirrorRuleKey(alertName string) string {
+	const prefix = "prometheus:"
+	name := alertName
+	if truncateRunes(prefix+name, 128) == prefix+name {
+		return prefix + name
+	}
+	sum := sha256.Sum256([]byte(name))
+	suffix := ":" + hex.EncodeToString(sum[:8])
+	keep := 128 - len(prefix) - len(suffix)
+	if keep < 1 {
+		keep = 1
+	}
+	return prefix + truncateRunes(name, keep) + suffix
+}
+
+func mirrorRuleName(displayName, alertName string) string {
+	name := firstNonEmpty(displayName, alertName)
+	return truncateRunes(name, 128)
+}
+
+func encodeMapJSON(values map[string]string) string {
+	if values == nil {
+		return "{}"
+	}
+	b, err := json.Marshal(values)
+	if err != nil {
+		return "{}"
+	}
+	return string(b)
 }
 
 func buildEpisode(cmd *BusinessCommand, now time.Time, state string, firingSeen, resolvedSeen bool) *model.Episode {

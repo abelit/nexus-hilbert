@@ -36,12 +36,53 @@ func TestGetIncidentHidesMirrorAndRawAccessorReturnsIt(t *testing.T) {
 	}
 }
 
-func TestListEventsHidesMirrorParent(t *testing.T) {
+func TestListEventsAllowsMirrorParent(t *testing.T) {
 	repo := newFakeRepo()
 	repo.incidents[5] = mirrorIncident(5)
+	ep := uint64(77)
+	repo.events = append(repo.events, &model.Event{IncidentID: 5, EpisodeID: &ep, EventType: model.EventTypeFiring})
 	uc := NewUsecase(repo, nil)
-	if _, err := uc.ListEvents(context.Background(), 5, 10); !errors.Is(err, errs.ErrNotFound) {
-		t.Fatalf("ListEvents(mirror) err = %v, want ErrNotFound", err)
+	got, err := uc.ListEvents(context.Background(), 5, 10)
+	if err != nil {
+		t.Fatalf("ListEvents(mirror) err = %v", err)
+	}
+	if len(got) != 1 || got[0].EpisodeID == nil || *got[0].EpisodeID != 77 {
+		t.Fatalf("ListEvents(mirror) = %+v", got)
+	}
+}
+
+func TestMirrorLocalMutationsRequireCurrentEpisode(t *testing.T) {
+	repo := newFakeRepo()
+	inc := mirrorIncident(5)
+	repo.incidents[5] = inc
+	repo.episodes[5] = 77
+	uc := NewUsecase(repo, nil)
+	ctx := context.Background()
+
+	if err := uc.AckIncidentWithEpisode(ctx, 5, 9, "taken", 76); !errors.Is(err, errs.ErrConflict) {
+		t.Fatalf("stale episode ack err = %v, want ErrConflict", err)
+	}
+	if inc.Status != model.IncidentStatusOpen || len(repo.events) != 0 {
+		t.Fatalf("stale mutation changed state: status=%q events=%d", inc.Status, len(repo.events))
+	}
+	if err := uc.AckIncidentWithEpisode(ctx, 5, 9, "taken", 77); err != nil {
+		t.Fatalf("AckIncidentWithEpisode: %v", err)
+	}
+	if inc.Status != model.IncidentStatusAcknowledged {
+		t.Fatalf("status = %q, want acknowledged", inc.Status)
+	}
+	if len(repo.events) != 1 || repo.events[0].EpisodeID == nil || *repo.events[0].EpisodeID != 77 ||
+		repo.events[0].ActorType != model.ActorTypeUser || repo.events[0].EventType != model.EventTypeAcknowledged {
+		t.Fatalf("ack event = %+v", repo.events)
+	}
+	if err := uc.ResolveIncidentWithEpisode(ctx, 5, 9, "fixed", 77); err != nil {
+		t.Fatalf("ResolveIncidentWithEpisode: %v", err)
+	}
+	if inc.Status != model.IncidentStatusResolved {
+		t.Fatalf("status = %q, want resolved", inc.Status)
+	}
+	if len(repo.events) != 2 || repo.events[1].EpisodeID == nil || *repo.events[1].EpisodeID != 77 {
+		t.Fatalf("resolve event = %+v", repo.events)
 	}
 }
 

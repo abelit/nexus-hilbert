@@ -1074,8 +1074,8 @@ function ActionDialog({
     setSubmitting(true);
     setErr(null);
     try {
-      if (kind === 'ack') await ackIncident(incident.id, note.trim());
-      else if (kind === 'resolve') await resolveIncident(incident.id, note.trim());
+      if (kind === 'ack') await ackIncident(incident.id, note.trim(), incident.current_episode_id);
+      else if (kind === 'resolve') await resolveIncident(incident.id, note.trim(), incident.current_episode_id);
       else await silenceIncident(incident.id, until.trim(), note.trim());
       onDone();
     } catch (e) {

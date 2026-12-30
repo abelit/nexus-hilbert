@@ -21,6 +21,14 @@ type Repo interface {
 	UpdateEpisode(ctx context.Context, id, expectedVersion uint64, fields map[string]any) error
 	CreateTaskIfAbsent(ctx context.Context, task *model.Task) (bool, error)
 
+	// Formal mirror writes used only when the binding is in active mode and
+	// ActiveWritesEnabled is explicitly true. Shadow mode never calls these.
+	GetMirrorIncidentByDedupeKey(ctx context.Context, dedupeKey string) (*model.Incident, error)
+	CreateMirrorIncident(ctx context.Context, inc *model.Incident) error
+	ReopenMirrorIncident(ctx context.Context, id uint64, update MirrorIncidentRefresh, now time.Time) error
+	ResolveMirrorIncident(ctx context.Context, id uint64, resolvedAt, now time.Time) error
+	CreateMirrorEvent(ctx context.Context, ev *model.Event) error
+
 	LockControlSignal(ctx context.Context, scope, originID, signalKey string, seed model.ControlSignal) (*model.ControlSignal, bool, error)
 	UpdateControlSignal(ctx context.Context, id, expectedVersion uint64, fields map[string]any) error
 

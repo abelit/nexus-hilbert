@@ -95,6 +95,47 @@ func TestMaybeNotifyBlocksMirrorIncident(t *testing.T) {
 	}
 }
 
+func TestSystemResolveRecordsClearObservationForLocallyResolvedIncident(t *testing.T) {
+	repo := newFakeRepo()
+	now := time.Date(2026, 12, 30, 9, 0, 0, 0, time.UTC)
+	inc := &model.Incident{
+		ID: 10, ScopeType: model.RuleScopeGlobal, Rule: "r", RuleName: "Rule R",
+		Severity: "warning", Status: model.IncidentStatusResolved, DedupeKey: "global:r",
+		SourceType: model.RuleSourceBuiltin, Title: "Rule R",
+	}
+	repo.incidents[10] = inc
+	repo.byDedupe["global:r"] = inc
+	// The manual transition event is the latest row before source recovery.
+	local := &model.Event{IncidentID: 10, EventType: model.EventTypeResolved, ActorType: model.ActorTypeUser, CreatedAt: now.Add(-time.Minute)}
+	repo.events = append(repo.events, local)
+	uc := NewUsecase(repo, nil)
+
+	changed, err := uc.SystemResolveIncident(context.Background(), "global:r", "prom condition cleared", now)
+	if err != nil {
+		t.Fatalf("SystemResolveIncident: %v", err)
+	}
+	if changed {
+		t.Fatal("already-resolved incident status should not change")
+	}
+	if inc.Status != model.IncidentStatusResolved {
+		t.Fatalf("status = %q", inc.Status)
+	}
+	if len(repo.events) != 2 {
+		t.Fatalf("events = %d, want manual + system clear observation", len(repo.events))
+	}
+	got := repo.events[1]
+	if got.EventType != model.EventTypeResolved || got.ActorType != model.ActorTypeSystem || got.StatusAfter != model.IncidentStatusResolved {
+		t.Fatalf("system clear event = %+v", got)
+	}
+	// Repeated evaluator passes must not append duplicate clear observations.
+	if _, err := uc.SystemResolveIncident(context.Background(), "global:r", "prom condition cleared", now.Add(time.Minute)); err != nil {
+		t.Fatalf("second SystemResolveIncident: %v", err)
+	}
+	if len(repo.events) != 2 {
+		t.Fatalf("duplicate system clear events: %d", len(repo.events))
+	}
+}
+
 func TestSystemResolveDoesNotCloseMirrorIncident(t *testing.T) {
 	repo := newFakeRepo()
 	inc := &model.Incident{

@@ -68,6 +68,22 @@ func runWorkers(rootCtx context.Context, cfg *config.Config, log *slog.Logger, n
 		eg.Go(func() error { return alerts.ingestWorker.Loop(egCtx) })
 	}
 
+	// M2.2 native alert episode scanner (default off). It is independent of
+	// the webhook token because native evaluation/notification must not wait
+	// for the inbound Alertmanager source.
+	if alerts != nil && alerts.nativeEpisodeScanner != nil {
+		eg.Go(func() error { return alerts.nativeEpisodeScanner.Loop(egCtx) })
+	}
+	if alerts != nil && alerts.resourceScanner != nil {
+		eg.Go(func() error { return alerts.resourceScanner.Loop(egCtx) })
+	}
+	if alerts != nil && alerts.caseBuilder != nil {
+		eg.Go(func() error { return alerts.caseBuilder.Loop(egCtx) })
+	}
+	if alerts != nil && alerts.caseAIRecovery != nil {
+		eg.Go(func() error { return alerts.caseAIRecovery.Loop(egCtx) })
+	}
+
 	// Packet captures outlive the HTTP/SSE turn that created them. Register
 	// their domain reconciler with the generic Operation coordinator; future
 	// operation kinds share this scheduler instead of adding another loop.

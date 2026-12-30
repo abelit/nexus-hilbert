@@ -7,6 +7,7 @@ import (
 	managerserverknowledge "github.com/abelit/nexus-hilbert/internal/manager/server/knowledge"
 	managerserversystemhealth "github.com/abelit/nexus-hilbert/internal/manager/server/systemhealth"
 	managerserversystemupgrade "github.com/abelit/nexus-hilbert/internal/manager/server/systemupgrade"
+	managersvcalert "github.com/abelit/nexus-hilbert/internal/manager/service/alert"
 	managersvcsystemhealth "github.com/abelit/nexus-hilbert/internal/manager/service/systemhealth"
 	managersvcsystemupgrade "github.com/abelit/nexus-hilbert/internal/manager/service/systemupgrade"
 	"github.com/abelit/nexus-hilbert/internal/pkg/config"
@@ -19,7 +20,7 @@ type systemModule struct {
 	knowledgeHandler     *managerserverknowledge.Handler
 }
 
-func bootstrapSystem(cfg *config.Config, storage *storageModule, iam *iamModule, settings *settingsModule, models *modelsModule, telemetry *telemetryModule, aiops *aiopsModule, knowledge *knowledgeModule, automation *automationModule, alerts *alertsModule) *systemModule {
+func bootstrapSystem(cfg *config.Config, storage *storageModule, iam *iamModule, settings *settingsModule, models *modelsModule, telemetry *telemetryModule, aiops *aiopsModule, knowledge *knowledgeModule, automation *automationModule, alerts *alertsModule, federation *federationModule) *systemModule {
 	alertHandler := managerserveralert.NewHandler(aiops.alertSvc, aiops.alertSvc, aiops.alertSvc).
 		WithInvestigations(manageralertdata.NewInvestigationRepo(storage.db)).
 		WithEvidenceReader(aiops.aiopsRepo).
@@ -32,6 +33,14 @@ func bootstrapSystem(cfg *config.Config, storage *storageModule, iam *iamModule,
 	}
 	if automation.rcaInvConcrete != nil {
 		alertHandler.WithInvestigationTrigger(automation.rcaInvConcrete)
+	}
+	if federation != nil && federation.uc != nil {
+		alertHandler.WithExternalRecords(newEpisodeExternalRecords(
+			manageralertdata.NewIngestRepo(storage.db), federation.uc, nil,
+		))
+	}
+	if alerts != nil && alerts.caseUC != nil {
+		alertHandler.WithCases(managersvcalert.NewCaseService(alerts.caseUC))
 	}
 	var healthDB managersvcsystemhealth.DBPinger
 	if storage.errDB == nil {

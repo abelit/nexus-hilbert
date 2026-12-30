@@ -19,13 +19,20 @@ const (
 	ControlStateResolved     = "resolved"
 
 	TaskKindShadowObserve = "shadow_observe"
+	// TaskKindMirrorResolve is the durable post-commit task created for an
+	// active-mode mirrored episode. M2.1 creates it in the same transaction
+	// as the formal instance; M2.3 attaches asynchronous resource resolution.
+	TaskKindMirrorResolve = "mirror_resolve"
 	TaskStatePending      = "pending"
 	TaskStateRunning      = "running"
 	TaskStateDone         = "done"
 	TaskStateFailed       = "failed"
 
-	ProcessingKindQuarantine = "ingest_quarantine"
-	ProcessingKindGap        = "ingest_gap"
+	ProcessingKindQuarantine          = "ingest_quarantine"
+	ProcessingKindGap                 = "ingest_gap"
+	ProcessingKindNativeEventScan     = "native_event_scan"
+	ProcessingKindResourceResolveScan = "resource_resolve_scan"
+	EpisodeQualityPartialHistory      = "partial_history"
 )
 
 // SignalHead is the per-(scope, signal_key) head/watermark row.

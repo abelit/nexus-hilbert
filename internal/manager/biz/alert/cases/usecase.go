@@ -1,0 +1,1319 @@
+package cases
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	chatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/contract"
+	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/dbx"
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	"github.com/abelit/nexus-hilbert/internal/pkg/prom"
+)
+
+// ManagementRepo is the case-center read/action persistence contract.
+type ManagementRepo interface {
+	Transaction(ctx context.Context, fn func(context.Context) error) error
+	GetCaseByID(ctx context.Context, id uint64) (*model.Case, error)
+	ListCases(ctx context.Context, status, priority string, limit, offset int) ([]model.Case, error)
+	CountCases(ctx context.Context, status, priority string) (int64, error)
+	ListCaseMembers(ctx context.Context, caseID uint64) ([]model.Episode, error)
+	ListCaseEvents(ctx context.Context, caseID uint64) ([]model.CaseEvent, error)
+	ListCaseResourceMatches(ctx context.Context, caseID uint64) ([]model.ResourceMatch, error)
+	UpdateCase(ctx context.Context, id, expectedVersion uint64, fields map[string]any) error
+	MoveCaseMembers(ctx context.Context, fromCaseID, toCaseID uint64, episodeIDs []uint64) (int64, error)
+	NextCaseEventSeq(ctx context.Context, caseID uint64) (int, error)
+	CreateCaseEvent(ctx context.Context, ev *model.CaseEvent) error
+	NextCaseReportRunNo(ctx context.Context, caseID uint64) (int, error)
+	CreateCaseReport(ctx context.Context, rep *model.CaseReport) error
+	CreateCaseAIReportWithQuota(ctx context.Context, rep *model.CaseReport, dailyLimit int, now time.Time) (bool, error)
+	CountActiveCaseReports(ctx context.Context, kind string, now time.Time) (int64, error)
+	ClaimCaseReport(ctx context.Context, id uint64, workerID string, now, leaseUntil time.Time) (bool, error)
+	ReleaseCaseReport(ctx context.Context, id uint64, workerID string) error
+	ListRecoverableCaseReports(ctx context.Context, now time.Time, limit int) ([]model.CaseReport, error)
+	UpdateCaseReport(ctx context.Context, id uint64, fields map[string]any) error
+	CountCaseReportsSince(ctx context.Context, scope, kind string, since time.Time) (int64, error)
+	ListCaseReports(ctx context.Context, caseID uint64) ([]model.CaseReport, error)
+	CreateCase(ctx context.Context, c *model.Case) error
+	GetCasePostmortem(ctx context.Context, caseID uint64) (*model.CasePostmortem, error)
+	UpsertCasePostmortem(ctx context.Context, pm *model.CasePostmortem) error
+	CreateCaseExclusion(ctx context.Context, ex *model.CaseExclusion) error
+	HasCaseExclusion(ctx context.Context, scope string, a, b uint64) (bool, error)
+}
+
+type PostmortemInput struct {
+	RootCauseStatus string
+	Conclusion      string
+	ActualImpact    string
+	ActionsJSON     string
+	PreventionJSON  string
+	MergeCorrect    *bool
+	AIUseful        *bool
+	EvidenceGaps    string
+}
+
+// AIWorker is the chatruntime worker seam for M4 case-level RCA.
+type AIWorker interface {
+	SpawnWorker(ctx context.Context, req chatruntime.SpawnRequest) (*chatruntime.Worker, error)
+}
+
+// SetAIWorker enables the optional case-level AI report worker. Keeping it
+// unset leaves deterministic baseline reports available and fails closed for
+// AI requests.
+func (u *Usecase) SetAIDailyLimit(limit int) {
+	u.aiDailyLimit = limit
+}
+
+func (u *Usecase) SetAIWorker(worker AIWorker, maxConcurrent int, timeout time.Duration) {
+	u.aiWorker = worker
+	u.aiMaxConcurrent = maxConcurrent
+	if maxConcurrent > 0 {
+		u.aiSem = make(chan struct{}, maxConcurrent)
+	}
+	if timeout > 0 {
+		u.aiTimeout = timeout
+	}
+}
+
+// CaseDetail is the read model for one case with its members and timeline.
+type CaseDetail struct {
+	Case      model.Case            `json:"case"`
+	Members   []model.Episode       `json:"members"`
+	Events    []model.CaseEvent     `json:"events"`
+	Resources []model.ResourceMatch `json:"resources,omitempty"`
+}
+
+// Usecase implements the M3 case-center read and manual action paths.
+type Usecase struct {
+	repo            ManagementRepo
+	now             func() time.Time
+	aiWorker        AIWorker
+	aiSem           chan struct{}
+	aiTimeout       time.Duration
+	aiDailyLimit    int
+	aiMaxConcurrent int
+}
+
+func NewUsecase(repo ManagementRepo) *Usecase {
+	return &Usecase{repo: repo, now: func() time.Time { return time.Now().UTC() }, aiTimeout: 5 * time.Minute, aiDailyLimit: 20}
+}
+
+func (u *Usecase) SetClock(now func() time.Time) {
+	if now != nil {
+		u.now = now
+	}
+}
+
+func (u *Usecase) ListCases(ctx context.Context, status, priority string, limit, offset int) ([]model.Case, error) {
+	if u == nil || u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	return u.repo.ListCases(ctx, strings.TrimSpace(status), strings.TrimSpace(priority), limit, offset)
+}
+
+func (u *Usecase) CountCases(ctx context.Context, status, priority string) (int64, error) {
+	if u == nil || u.repo == nil {
+		return 0, errs.ErrNotWiredYet
+	}
+	return u.repo.CountCases(ctx, strings.TrimSpace(status), strings.TrimSpace(priority))
+}
+
+func (u *Usecase) GetCase(ctx context.Context, id uint64) (*CaseDetail, error) {
+	if u == nil || u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	if id == 0 {
+		return nil, fmt.Errorf("%w: case id required", errs.ErrInvalid)
+	}
+	c, err := u.repo.GetCaseByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	members, err := u.repo.ListCaseMembers(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	events, err := u.repo.ListCaseEvents(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	resources, err := u.repo.ListCaseResourceMatches(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return &CaseDetail{Case: *c, Members: members, Events: events, Resources: resources}, nil
+}
+
+// ClaimCase assigns ownership and acknowledges an open case. expectedVersion
+// is optional for legacy callers; when provided it is enforced with 409.
+func (u *Usecase) ListCaseReports(ctx context.Context, caseID uint64) ([]model.CaseReport, error) {
+	if u == nil || u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	if caseID == 0 {
+		return nil, fmt.Errorf("%w: case id required", errs.ErrInvalid)
+	}
+	if _, err := u.repo.GetCaseByID(ctx, caseID); err != nil {
+		return nil, err
+	}
+	return u.repo.ListCaseReports(ctx, caseID)
+}
+
+// GenerateBaselineReport writes a deterministic, evidence-preserving report
+// for manual validation before any AI worker is enabled. It never invents a
+// root cause: RootCause stays empty and evidence checks are explicitly marked
+// as baseline-only.
+func (u *Usecase) GenerateBaselineReport(ctx context.Context, caseID, actorID uint64) (*model.CaseReport, error) {
+	if u == nil || u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	if caseID == 0 {
+		return nil, fmt.Errorf("%w: case id required", errs.ErrInvalid)
+	}
+	var out *model.CaseReport
+	err := u.repo.Transaction(ctx, func(txCtx context.Context) error {
+		c, err := u.repo.GetCaseByID(txCtx, caseID)
+		if err != nil {
+			return err
+		}
+		members, err := u.repo.ListCaseMembers(txCtx, caseID)
+		if err != nil {
+			return err
+		}
+		events, err := u.repo.ListCaseEvents(txCtx, caseID)
+		if err != nil {
+			return err
+		}
+		runNo, err := u.repo.NextCaseReportRunNo(txCtx, caseID)
+		if err != nil {
+			return err
+		}
+		now := u.now().UTC()
+		start := time.Unix(membersStart(members, c), 0).UTC()
+		end := now
+		if c.ClosedAt != nil {
+			end = c.ClosedAt.UTC()
+		}
+		evidence := make([]map[string]any, 0, len(members))
+		related := make([]map[string]any, 0, len(members))
+		for _, ep := range members {
+			evidence = append(evidence, map[string]any{
+				"type": "episode", "episode_id": ep.ID, "rule": ep.RuleName,
+				"state": ep.State, "severity": ep.Severity, "start_sec": ep.StartSec,
+			})
+			related = append(related, map[string]any{
+				"episode_id": ep.ID, "rule": ep.RuleName, "severity": ep.Severity, "state": ep.State,
+			})
+		}
+		evidenceJSON, _ := json.Marshal(evidence)
+		relatedJSON, _ := json.Marshal(related)
+		checkJSON, _ := json.Marshal(map[string]any{
+			"passed": false, "issues": []string{"deterministic_baseline_only", "no_ai_evidence_collection"},
+		})
+		findings := fmt.Sprintf("# 故障事件 #%d\n\n## 已观测事实\n- 优先级：%s（峰值 %s）\n- 锚点：%s\n- 故障族：%s\n- 成员轮次：%d\n- 事件数：%d\n- 时间线事件：%d\n\n## 候选原因\n- 当前仅有规则族与成员摘要，尚未执行 AI 根因分析。\n\n## 证据与缺口\n- 证据引用：%d 个成员轮次。\n- 缺口：未采集日志/指标/链路/变更证据，根因未确定。\n",
+			c.ID, c.Priority, c.PeakPriority, c.Anchor, c.FaultFamily, len(members), len(events), len(events), len(evidence))
+		var createdBy *uint64
+		if actorID > 0 {
+			uid := actorID
+			createdBy = &uid
+		}
+		readyAt := now
+		rep := &model.CaseReport{
+			Scope: c.Scope, CaseID: c.ID, AnalysisVersion: 1, RunNo: runNo,
+			Kind: model.CaseReportKindDeterministic, Status: model.CaseReportStatusReady,
+			StatusReason: "", Summary: fmt.Sprintf("故障事件 #%d：%d 个成员，优先级 %s", c.ID, len(members), c.Priority),
+			RootCause: "", AffectedWindow: start.Format(time.RFC3339) + "/" + end.Format(time.RFC3339),
+			PinpointedTarget: "{}", RelatedAlertsJSON: string(relatedJSON), EvidenceJSON: string(evidenceJSON),
+			EvidenceCheckJSON: string(checkJSON), SuggestedJSON: "[]", FindingsMD: findings,
+			ConfidenceFactors: "{}", ToolCallCount: 0, CreatedBy: createdBy, ReadyAt: &readyAt,
+		}
+		if err := u.repo.CreateCaseReport(txCtx, rep); err != nil {
+			return err
+		}
+		out = rep
+		dbx.AfterCommit(txCtx, func() { prom.IncAlertCaseReport(model.CaseReportKindDeterministic, model.CaseReportStatusReady) })
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func membersStart(members []model.Episode, c *model.Case) int64 {
+	if len(members) == 0 {
+		if !c.StartedAt.IsZero() {
+			return c.StartedAt.Unix()
+		}
+		return time.Now().UTC().Unix()
+	}
+	min := members[0].StartSec
+	for _, m := range members[1:] {
+		if m.StartSec < min {
+			min = m.StartSec
+		}
+	}
+	return min
+}
+
+// MergePreview describes the effect of merging source into target.
+type MergePreview struct {
+	TargetID        uint64   `json:"target_id"`
+	SourceID        uint64   `json:"source_id"`
+	TargetMembers   int      `json:"target_members"`
+	SourceMembers   int      `json:"source_members"`
+	MovedEpisodeIDs []uint64 `json:"moved_episode_ids"`
+	TargetPriority  string   `json:"target_priority"`
+}
+
+func (u *Usecase) PreviewMerge(ctx context.Context, targetID, sourceID uint64) (*MergePreview, error) {
+	if u == nil || u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	target, source, err := u.loadMergePair(ctx, targetID, sourceID)
+	if err != nil {
+		return nil, err
+	}
+	members, err := u.repo.ListCaseMembers(ctx, source.ID)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]uint64, 0, len(members))
+	for _, ep := range members {
+		ids = append(ids, ep.ID)
+	}
+	prio := target.Priority
+	for i := range members {
+		prio = moreUrgent(prio, priorityForEpisode(&members[i]).priority)
+	}
+	return &MergePreview{
+		TargetID: target.ID, SourceID: source.ID, TargetMembers: target.MemberCount,
+		SourceMembers: len(members), MovedEpisodeIDs: ids, TargetPriority: prio,
+	}, nil
+}
+
+func (u *Usecase) loadMergePair(ctx context.Context, targetID, sourceID uint64) (*model.Case, *model.Case, error) {
+	if targetID == 0 || sourceID == 0 || targetID == sourceID {
+		return nil, nil, fmt.Errorf("%w: distinct target and source case ids required", errs.ErrInvalid)
+	}
+	target, err := u.repo.GetCaseByID(ctx, targetID)
+	if err != nil {
+		return nil, nil, err
+	}
+	source, err := u.repo.GetCaseByID(ctx, sourceID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if target.Scope != source.Scope {
+		return nil, nil, fmt.Errorf("%w: cases belong to different scopes", errs.ErrConflict)
+	}
+	excluded, err := u.repo.HasCaseExclusion(ctx, target.Scope, target.ID, source.ID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if excluded {
+		return nil, nil, fmt.Errorf("%w: cases were previously split and are excluded from merging", errs.ErrConflict)
+	}
+	if target.Status == model.CaseStatusClosed || target.Status == model.CaseStatusMerged ||
+		source.Status == model.CaseStatusClosed || source.Status == model.CaseStatusMerged {
+		return nil, nil, fmt.Errorf("%w: closed or merged case cannot be merged", errs.ErrConflict)
+	}
+	if target.MemberCount+source.MemberCount > 200 {
+		return nil, nil, fmt.Errorf("%w: merged case would exceed 200 members", errs.ErrConflict)
+	}
+	return target, source, nil
+}
+
+func (u *Usecase) MergeCases(ctx context.Context, targetID, sourceID uint64, reason string, userID, targetVersion, sourceVersion uint64) (*model.Case, error) {
+	if u == nil || u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	reason = strings.TrimSpace(reason)
+	if reason == "" {
+		return nil, fmt.Errorf("%w: merge reason required", errs.ErrInvalid)
+	}
+	var out *model.Case
+	err := u.repo.Transaction(ctx, func(txCtx context.Context) error {
+		target, source, err := u.loadMergePair(txCtx, targetID, sourceID)
+		if err != nil {
+			return err
+		}
+		if targetVersion > 0 && target.RowVersion != targetVersion {
+			return errs.ErrConflict
+		}
+		if sourceVersion > 0 && source.RowVersion != sourceVersion {
+			return errs.ErrConflict
+		}
+		members, err := u.repo.ListCaseMembers(txCtx, source.ID)
+		if err != nil {
+			return err
+		}
+		ids := make([]uint64, 0, len(members))
+		sev := target.PeakSeverity
+		prio := target.Priority
+		for _, ep := range members {
+			ids = append(ids, ep.ID)
+			sev = maxSeverity(sev, ep.Severity)
+			prio = moreUrgent(prio, priorityForEpisode(&ep).priority)
+		}
+		if _, err := u.repo.MoveCaseMembers(txCtx, source.ID, target.ID, ids); err != nil {
+			return err
+		}
+		now := u.now().UTC()
+		if err := u.repo.UpdateCase(txCtx, target.ID, target.RowVersion, map[string]any{
+			"member_count": target.MemberCount + len(members), "max_active_severity": maxSeverity(target.MaxActiveSeverity, sev),
+			"peak_severity": sev, "priority": prio, "peak_priority": moreUrgent(target.PeakPriority, prio), "last_changed_at": now,
+		}); err != nil {
+			return err
+		}
+		mergedInto := target.ID
+		if err := u.repo.UpdateCase(txCtx, source.ID, source.RowVersion, map[string]any{
+			"status": model.CaseStatusMerged, "merged_into_case_id": mergedInto, "last_changed_at": now,
+		}); err != nil {
+			return err
+		}
+		if err := u.appendEvent(txCtx, target.Scope, target.ID, "merged", userID, map[string]any{
+			"source_case_id": source.ID, "moved_members": len(members), "reason": reason,
+		}, now); err != nil {
+			return err
+		}
+		if err := u.appendEvent(txCtx, source.Scope, source.ID, model.CaseEventStatus, userID, map[string]any{
+			"from_status": source.Status, "to_status": model.CaseStatusMerged, "merged_into_case_id": target.ID, "reason": reason,
+		}, now); err != nil {
+			return err
+		}
+		out, err = u.repo.GetCaseByID(txCtx, target.ID)
+		if err == nil {
+			dbx.AfterCommit(txCtx, func() { prom.IncAlertCaseOutcome("merged") })
+		}
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SplitPreview describes the effect of splitting a subset of episodes.
+type SplitPreview struct {
+	CaseID            uint64   `json:"case_id"`
+	SelectedIDs       []uint64 `json:"selected_episode_ids"`
+	RemainingIDs      []uint64 `json:"remaining_episode_ids"`
+	NewPriority       string   `json:"new_priority"`
+	RemainingPriority string   `json:"remaining_priority"`
+}
+
+func (u *Usecase) PreviewSplit(ctx context.Context, caseID uint64, episodeIDs []uint64) (*SplitPreview, error) {
+	if u == nil || u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	c, selected, remaining, err := u.loadSplit(ctx, caseID, episodeIDs)
+	if err != nil {
+		return nil, err
+	}
+	return &SplitPreview{
+		CaseID: c.ID, SelectedIDs: episodeIDsOf(selected), RemainingIDs: episodeIDsOf(remaining),
+		NewPriority: priorityForMembers(selected), RemainingPriority: priorityForMembers(remaining),
+	}, nil
+}
+
+func (u *Usecase) loadSplit(ctx context.Context, caseID uint64, episodeIDs []uint64) (*model.Case, []model.Episode, []model.Episode, error) {
+	if caseID == 0 || len(episodeIDs) == 0 {
+		return nil, nil, nil, fmt.Errorf("%w: case id and non-empty episode subset required", errs.ErrInvalid)
+	}
+	c, err := u.repo.GetCaseByID(ctx, caseID)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	if c.Status == model.CaseStatusClosed || c.Status == model.CaseStatusMerged {
+		return nil, nil, nil, fmt.Errorf("%w: closed or merged case cannot be split", errs.ErrConflict)
+	}
+	members, err := u.repo.ListCaseMembers(ctx, caseID)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	want := map[uint64]struct{}{}
+	for _, id := range episodeIDs {
+		want[id] = struct{}{}
+	}
+	if len(want) != len(episodeIDs) {
+		return nil, nil, nil, fmt.Errorf("%w: duplicate episode ids in split", errs.ErrInvalid)
+	}
+	selected := make([]model.Episode, 0, len(want))
+	remaining := make([]model.Episode, 0, len(members))
+	for _, ep := range members {
+		if _, ok := want[ep.ID]; ok {
+			selected = append(selected, ep)
+			delete(want, ep.ID)
+		} else {
+			remaining = append(remaining, ep)
+		}
+	}
+	if len(want) > 0 {
+		return nil, nil, nil, fmt.Errorf("%w: selected episode does not belong to case", errs.ErrInvalid)
+	}
+	if len(selected) == 0 || len(remaining) == 0 {
+		return nil, nil, nil, fmt.Errorf("%w: split must be a non-empty proper subset", errs.ErrInvalid)
+	}
+	return c, selected, remaining, nil
+}
+
+func (u *Usecase) SplitCase(ctx context.Context, caseID uint64, episodeIDs []uint64, reason string, userID, expectedVersion uint64) (*model.Case, error) {
+	if u == nil || u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	reason = strings.TrimSpace(reason)
+	if reason == "" {
+		return nil, fmt.Errorf("%w: split reason required", errs.ErrInvalid)
+	}
+	var out *model.Case
+	err := u.repo.Transaction(ctx, func(txCtx context.Context) error {
+		c, selected, remaining, err := u.loadSplit(txCtx, caseID, episodeIDs)
+		if err != nil {
+			return err
+		}
+		if expectedVersion > 0 && c.RowVersion != expectedVersion {
+			return errs.ErrConflict
+		}
+		now := u.now().UTC()
+		start := selected[0].StartSec
+		for _, ep := range selected[1:] {
+			if ep.StartSec < start {
+				start = ep.StartSec
+			}
+		}
+		decision, _ := json.Marshal(map[string]any{"strategy": "manual_split", "from_case_id": c.ID, "reason": reason})
+		newCase := &model.Case{
+			Scope: c.Scope, PartitionKey: c.PartitionKey, Anchor: c.Anchor, FaultFamily: c.FaultFamily,
+			MaxActiveSeverity: maxSeverityOf(selected), PeakSeverity: maxSeverityOf(selected),
+			Priority: priorityForMembers(selected), PeakPriority: priorityForMembers(selected),
+			DecisionJSON: string(decision), Status: model.CaseStatusOpen, MemberCount: len(selected),
+			StartedAt: time.Unix(start, 0).UTC(), FirstMemberAt: time.Unix(start, 0).UTC(), LastChangedAt: now, RowVersion: 1,
+		}
+		if err := u.repo.CreateCase(txCtx, newCase); err != nil {
+			return err
+		}
+		if _, err := u.repo.MoveCaseMembers(txCtx, c.ID, newCase.ID, episodeIDsOf(selected)); err != nil {
+			return err
+		}
+		if err := u.repo.UpdateCase(txCtx, c.ID, c.RowVersion, map[string]any{
+			"member_count": len(remaining), "max_active_severity": maxSeverityOf(remaining),
+			"peak_severity": maxSeverityOf(remaining), "priority": priorityForMembers(remaining),
+			"last_changed_at": now,
+		}); err != nil {
+			return err
+		}
+		if err := u.appendEvent(txCtx, c.Scope, c.ID, model.CaseEventMemberRemoved, userID, map[string]any{
+			"new_case_id": newCase.ID, "episode_ids": episodeIDsOf(selected), "reason": reason,
+		}, now); err != nil {
+			return err
+		}
+		if err := u.appendEvent(txCtx, newCase.Scope, newCase.ID, model.CaseEventCreated, userID, map[string]any{
+			"split_from_case_id": c.ID, "episode_ids": episodeIDsOf(selected), "reason": reason,
+		}, now); err != nil {
+			return err
+		}
+		uid := userID
+		if err := u.repo.CreateCaseExclusion(txCtx, &model.CaseExclusion{
+			Scope: c.Scope, CaseAID: c.ID, CaseBID: newCase.ID, Reason: reason, CreatedBy: &uid,
+		}); err != nil {
+			return err
+		}
+		out = newCase
+		dbx.AfterCommit(txCtx, func() { prom.IncAlertCaseOutcome("split") })
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// BeginObservation starts the 5-minute observation window after all members
+// have a terminal source state.
+func (u *Usecase) BeginObservation(ctx context.Context, id, userID, expectedVersion uint64) (*model.Case, error) {
+	if u == nil || u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	if id == 0 || userID == 0 {
+		return nil, fmt.Errorf("%w: case id and user id required", errs.ErrInvalid)
+	}
+	var out *model.Case
+	err := u.repo.Transaction(ctx, func(txCtx context.Context) error {
+		c, err := u.repo.GetCaseByID(txCtx, id)
+		if err != nil {
+			return err
+		}
+		if c.Status == model.CaseStatusClosed || c.Status == model.CaseStatusMerged {
+			return fmt.Errorf("%w: case is %s", errs.ErrConflict, c.Status)
+		}
+		if expectedVersion > 0 && c.RowVersion != expectedVersion {
+			return errs.ErrConflict
+		}
+		members, err := u.repo.ListCaseMembers(txCtx, id)
+		if err != nil {
+			return err
+		}
+		if len(members) == 0 {
+			return fmt.Errorf("%w: case has no members", errs.ErrConflict)
+		}
+		for _, ep := range members {
+			if ep.State != model.EpisodeStateResolved {
+				return fmt.Errorf("%w: member episode %d is not resolved", errs.ErrConflict, ep.ID)
+			}
+		}
+		now := u.now().UTC()
+		until := now.Add(5 * time.Minute)
+		recovered := now
+		if c.RecoveredAt != nil {
+			recovered = *c.RecoveredAt
+		}
+		if err := u.repo.UpdateCase(txCtx, c.ID, c.RowVersion, map[string]any{
+			"status": model.CaseStatusObserving, "recovered_at": recovered, "observation_until": until, "last_changed_at": now,
+		}); err != nil {
+			return err
+		}
+		if err := u.appendEvent(txCtx, c.Scope, c.ID, model.CaseEventStatus, userID, map[string]any{
+			"from_status": c.Status, "to_status": model.CaseStatusObserving, "observation_until": until.Format(time.RFC3339),
+		}, now); err != nil {
+			return err
+		}
+		out, err = u.repo.GetCaseByID(txCtx, c.ID)
+		if err == nil {
+			dbx.AfterCommit(txCtx, func() { prom.IncAlertCaseOutcome("observing") })
+		}
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (u *Usecase) MarkPendingClose(ctx context.Context, id, userID, expectedVersion uint64) (*model.Case, error) {
+	if u == nil || u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	if id == 0 || userID == 0 {
+		return nil, fmt.Errorf("%w: case id and user id required", errs.ErrInvalid)
+	}
+	var out *model.Case
+	err := u.repo.Transaction(ctx, func(txCtx context.Context) error {
+		c, err := u.repo.GetCaseByID(txCtx, id)
+		if err != nil {
+			return err
+		}
+		if c.Status != model.CaseStatusObserving {
+			return fmt.Errorf("%w: case is not observing", errs.ErrConflict)
+		}
+		if expectedVersion > 0 && c.RowVersion != expectedVersion {
+			return errs.ErrConflict
+		}
+		now := u.now().UTC()
+		if c.ObservationUntil != nil && now.Before(*c.ObservationUntil) {
+			return fmt.Errorf("%w: observation window has not elapsed", errs.ErrConflict)
+		}
+		if err := u.repo.UpdateCase(txCtx, c.ID, c.RowVersion, map[string]any{
+			"status": model.CaseStatusPendingClose, "last_changed_at": now,
+		}); err != nil {
+			return err
+		}
+		if err := u.appendEvent(txCtx, c.Scope, c.ID, model.CaseEventStatus, userID, map[string]any{
+			"from_status": model.CaseStatusObserving, "to_status": model.CaseStatusPendingClose,
+		}, now); err != nil {
+			return err
+		}
+		out, err = u.repo.GetCaseByID(txCtx, c.ID)
+		if err == nil {
+			dbx.AfterCommit(txCtx, func() { prom.IncAlertCaseOutcome("pending_close") })
+		}
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func episodeIDsOf(eps []model.Episode) []uint64 {
+	out := make([]uint64, 0, len(eps))
+	for _, ep := range eps {
+		out = append(out, ep.ID)
+	}
+	return out
+}
+
+func priorityForMembers(members []model.Episode) string {
+	if len(members) == 0 {
+		return model.CasePriorityP3
+	}
+	best := priorityForEpisode(&members[0])
+	for i := 1; i < len(members); i++ {
+		d := priorityForEpisode(&members[i])
+		if priorityRank(d.priority) < priorityRank(best.priority) {
+			best = d
+		}
+	}
+	return best.priority
+}
+
+func maxSeverityOf(members []model.Episode) string {
+	if len(members) == 0 {
+		return ""
+	}
+	out := members[0].Severity
+	for i := 1; i < len(members); i++ {
+		out = maxSeverity(out, members[i].Severity)
+	}
+	return out
+}
+
+func (u *Usecase) GetPostmortem(ctx context.Context, caseID uint64) (*model.CasePostmortem, error) {
+	if u == nil || u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	if caseID == 0 {
+		return nil, fmt.Errorf("%w: case id required", errs.ErrInvalid)
+	}
+	if _, err := u.repo.GetCaseByID(ctx, caseID); err != nil {
+		return nil, err
+	}
+	return u.repo.GetCasePostmortem(ctx, caseID)
+}
+
+// UpsertPostmortem records the retrospective for a closed case. Root cause
+// may explicitly remain undetermined.
+func (u *Usecase) UpsertPostmortem(ctx context.Context, caseID uint64, actorID uint64, in PostmortemInput) (*model.CasePostmortem, error) {
+	if u == nil || u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	if caseID == 0 || actorID == 0 {
+		return nil, fmt.Errorf("%w: case id and user id required", errs.ErrInvalid)
+	}
+	status := strings.ToLower(strings.TrimSpace(in.RootCauseStatus))
+	if status == "" {
+		status = model.PostmortemRootCauseUnknown
+	}
+	if status != model.PostmortemRootCauseConfirmed && status != model.PostmortemRootCauseUnknown {
+		return nil, fmt.Errorf("%w: invalid root cause status %q", errs.ErrInvalid, status)
+	}
+	if strings.TrimSpace(in.Conclusion) == "" {
+		return nil, fmt.Errorf("%w: conclusion required", errs.ErrInvalid)
+	}
+	var out *model.CasePostmortem
+	err := u.repo.Transaction(ctx, func(txCtx context.Context) error {
+		c, err := u.repo.GetCaseByID(txCtx, caseID)
+		if err != nil {
+			return err
+		}
+		if c.Status != model.CaseStatusClosed {
+			return fmt.Errorf("%w: postmortem requires a closed case", errs.ErrConflict)
+		}
+		now := u.now().UTC()
+		uid := actorID
+		pm := &model.CasePostmortem{
+			Scope: c.Scope, CaseID: caseID, RootCauseStatus: status, Conclusion: strings.TrimSpace(in.Conclusion),
+			ActualImpact: strings.TrimSpace(in.ActualImpact), ActionsJSON: in.ActionsJSON, PreventionJSON: in.PreventionJSON,
+			MergeCorrect: in.MergeCorrect, AIUseful: in.AIUseful, EvidenceGaps: strings.TrimSpace(in.EvidenceGaps),
+			CreatedBy: &uid, UpdatedBy: &uid,
+		}
+		if pm.ActionsJSON == "" {
+			pm.ActionsJSON = "[]"
+		}
+		if pm.PreventionJSON == "" {
+			pm.PreventionJSON = "[]"
+		}
+		existing, getErr := u.repo.GetCasePostmortem(txCtx, caseID)
+		if getErr != nil && !errors.Is(getErr, errs.ErrNotFound) {
+			return getErr
+		}
+		if existing != nil {
+			pm.ID = existing.ID
+			pm.CreatedAt = existing.CreatedAt
+			pm.CreatedBy = existing.CreatedBy
+		}
+		if err := u.repo.UpsertCasePostmortem(txCtx, pm); err != nil {
+			return err
+		}
+		out = pm
+		out.UpdatedAt = now
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GenerateAIReport queues one case-level AI investigation report. The report
+// row is returned immediately in pending state; the worker runs in the
+// background and updates the same row. It never changes alert/case state.
+func (u *Usecase) GenerateAIReport(ctx context.Context, caseID, actorID uint64) (*model.CaseReport, error) {
+	if u == nil || u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	if u.aiWorker == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	if caseID == 0 || actorID == 0 {
+		return nil, fmt.Errorf("%w: case id and user id required", errs.ErrInvalid)
+	}
+	c, err := u.repo.GetCaseByID(ctx, caseID)
+	if err != nil {
+		return nil, err
+	}
+	members, err := u.repo.ListCaseMembers(ctx, caseID)
+	if err != nil {
+		return nil, err
+	}
+	events, err := u.repo.ListCaseEvents(ctx, caseID)
+	if err != nil {
+		return nil, err
+	}
+	existingReports, err := u.repo.ListCaseReports(ctx, caseID)
+	if err != nil {
+		return nil, err
+	}
+	for i := range existingReports {
+		r := &existingReports[i]
+		if r.Kind == model.CaseReportKindAI && (r.Status == model.CaseReportStatusPending || r.Status == model.CaseReportStatusRunning) {
+			return r, nil
+		}
+	}
+	runNo, err := u.repo.NextCaseReportRunNo(ctx, caseID)
+	if err != nil {
+		return nil, err
+	}
+	uid := actorID
+	rep := &model.CaseReport{
+		Scope: c.Scope, CaseID: c.ID, AnalysisVersion: 1, RunNo: runNo,
+		Kind: model.CaseReportKindAI, Status: model.CaseReportStatusPending,
+		Summary: "AI 案例调查排队中", RootCause: "", PinpointedTarget: "{}",
+		RelatedAlertsJSON: "[]", EvidenceJSON: "[]", EvidenceCheckJSON: "{}",
+		SuggestedJSON: "[]", ConfidenceFactors: "{}", CreatedBy: &uid,
+	}
+	quotaExceeded, err := u.repo.CreateCaseAIReportWithQuota(ctx, rep, u.aiDailyLimit, u.now().UTC())
+	if err != nil {
+		if errors.Is(err, errs.ErrConflict) {
+			// Another replica won the same run_no race; return its active report.
+			if rows, listErr := u.repo.ListCaseReports(ctx, caseID); listErr == nil {
+				for i := range rows {
+					if rows[i].Kind == model.CaseReportKindAI && (rows[i].Status == model.CaseReportStatusPending || rows[i].Status == model.CaseReportStatusRunning) {
+						return &rows[i], nil
+					}
+				}
+				if len(rows) > 0 {
+					return &rows[0], nil
+				}
+			}
+		}
+		return nil, err
+	}
+	if quotaExceeded {
+		prom.IncAlertCaseReport(model.CaseReportKindAI, model.CaseReportStatusSkipped)
+		return rep, nil
+	}
+	dbx.AfterCommit(ctx, func() { prom.IncAlertCaseReport(model.CaseReportKindAI, model.CaseReportStatusPending) })
+	worker := u.aiWorker
+	sem := u.aiSem
+	timeout := u.aiTimeout
+	if u.aiMaxConcurrent > 0 {
+		active, countErr := u.repo.CountActiveCaseReports(ctx, model.CaseReportKindAI, u.now().UTC())
+		if countErr != nil {
+			return nil, countErr
+		}
+		if active >= int64(u.aiMaxConcurrent) {
+			_ = u.repo.UpdateCaseReport(ctx, rep.ID, map[string]any{
+				"status": model.CaseReportStatusSkipped, "status_reason": "global_concurrency_limit",
+			})
+			rep.Status = model.CaseReportStatusSkipped
+			rep.StatusReason = "global_concurrency_limit"
+			prom.IncAlertCaseReport(model.CaseReportKindAI, model.CaseReportStatusSkipped)
+			return rep, nil
+		}
+	}
+	if sem != nil {
+		select {
+		case sem <- struct{}{}:
+		default:
+			_ = u.repo.UpdateCaseReport(ctx, rep.ID, map[string]any{
+				"status": model.CaseReportStatusSkipped, "status_reason": "concurrency_limit",
+			})
+			rep.Status = model.CaseReportStatusSkipped
+			rep.StatusReason = "concurrency_limit"
+			dbx.AfterCommit(ctx, func() { prom.IncAlertCaseReport(model.CaseReportKindAI, model.CaseReportStatusSkipped) })
+			return rep, nil
+		}
+	}
+	workerID := fmt.Sprintf("case-ai-%d", time.Now().UTC().UnixNano())
+	nowClaim := u.now().UTC()
+	claimed, err := u.repo.ClaimCaseReport(ctx, rep.ID, workerID, nowClaim, nowClaim.Add(timeout+5*time.Minute))
+	if err != nil {
+		return nil, err
+	}
+	if !claimed {
+		// Another replica claimed this report row; return its latest state.
+		if rows, listErr := u.repo.ListCaseReports(ctx, caseID); listErr == nil {
+			for i := range rows {
+				if rows[i].ID == rep.ID {
+					return &rows[i], nil
+				}
+			}
+		}
+		return rep, nil
+	}
+	rep.Status = model.CaseReportStatusRunning
+	prompt := buildCasePrompt(c, members, events)
+	memberIDs := make([]uint64, 0, len(members))
+	for _, ep := range members {
+		memberIDs = append(memberIDs, ep.ID)
+	}
+	go u.runAIReport(rep.ID, prompt, memberIDs, worker, sem, timeout)
+	return rep, nil
+}
+
+func (u *Usecase) runAIReport(reportID uint64, prompt string, memberIDs []uint64, spawner AIWorker, sem chan struct{}, timeout time.Duration) {
+	if sem != nil {
+		defer func() { <-sem }()
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	worker, err := spawner.SpawnWorker(ctx, chatruntime.SpawnRequest{
+		AgentName: "incident-investigator", Prompt: prompt, Background: false,
+		SessionKind: "investigation", Locale: "zh",
+	})
+	updateCtx, updateCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer updateCancel()
+	if err != nil {
+		u.updateReportWithRetry(updateCtx, reportID, map[string]any{
+			"status": model.CaseReportStatusFailed, "status_reason": err.Error(),
+			"lease_owner": "", "lease_until": nil,
+		})
+		prom.IncAlertCaseReport(model.CaseReportKindAI, model.CaseReportStatusFailed)
+		return
+	}
+	if worker == nil || worker.Status != chatruntime.WorkerStatusCompleted {
+		reason := "worker did not complete"
+		if worker != nil && worker.Err != "" {
+			reason = worker.Err
+		}
+		fields := map[string]any{"status": model.CaseReportStatusFailed, "status_reason": reason, "lease_owner": "", "lease_until": nil}
+		if worker != nil {
+			fields["worker_id"] = worker.ID
+		}
+		u.updateReportWithRetry(updateCtx, reportID, fields)
+		prom.IncAlertCaseReport(model.CaseReportKindAI, model.CaseReportStatusFailed)
+		return
+	}
+	summary := worker.Result
+	if len(summary) > 1024 {
+		summary = summary[:1024]
+	}
+	sessionID := worker.SessionID
+	fields := map[string]any{
+		"status": model.CaseReportStatusReady, "status_reason": "", "summary": summary,
+		"root_cause": "", "findings_md": worker.Result, "ready_at": u.now().UTC(),
+		"evidence_check_json": `{"passed":false,"issues":["ai_output_requires_manual_verification"]}`,
+		"worker_id":           worker.ID, "audit_session_id": sessionID,
+		"lease_owner": "", "lease_until": nil,
+	}
+	applyStructuredAIResult(fields, worker.Result, memberIDs)
+	u.updateReportWithRetry(updateCtx, reportID, fields)
+	prom.IncAlertCaseReport(model.CaseReportKindAI, model.CaseReportStatusReady)
+}
+
+type aiCaseExtract struct {
+	RootCause        string           `json:"root_cause"`
+	RootCauseSources []string         `json:"root_cause_source_ids"`
+	AffectedWindow   string           `json:"affected_window"`
+	Evidence         []map[string]any `json:"evidence"`
+	SuggestedActions []map[string]any `json:"suggested_actions"`
+	Confidence       *float64         `json:"confidence"`
+}
+
+func applyStructuredAIResult(fields map[string]any, result string, memberIDs []uint64) {
+	check := map[string]any{
+		"passed": false, "issues": []string{"ai_output_requires_manual_verification"},
+	}
+	allowed := map[string]struct{}{}
+	for _, id := range memberIDs {
+		allowed[fmt.Sprintf("episode:%d", id)] = struct{}{}
+		allowed[fmt.Sprintf("member:%d", id)] = struct{}{}
+	}
+	block := extractAIJSONBlock(result)
+	if block == "" {
+		check["issues"] = []string{"ai_output_requires_manual_verification", "structured_extraction_unavailable"}
+		if b, err := json.Marshal(check); err == nil {
+			fields["evidence_check_json"] = string(b)
+		}
+		return
+	}
+	var ex aiCaseExtract
+	if err := json.Unmarshal([]byte(block), &ex); err != nil {
+		check["issues"] = []string{"ai_output_requires_manual_verification", "structured_extraction_invalid"}
+		if b, err := json.Marshal(check); err == nil {
+			fields["evidence_check_json"] = string(b)
+		}
+		return
+	}
+	issues := []string{"ai_output_requires_manual_verification"}
+	rootCause := strings.TrimSpace(ex.RootCause)
+	if rootCause != "" {
+		valid := len(ex.RootCauseSources) > 0
+		for _, ref := range ex.RootCauseSources {
+			if _, ok := allowed[strings.TrimSpace(ref)]; !ok {
+				valid = false
+			}
+		}
+		if !valid {
+			issues = append(issues, "root_cause_sources_unverified")
+			rootCause = ""
+		}
+	}
+	validEvidence := make([]map[string]any, 0, len(ex.Evidence))
+	for _, item := range ex.Evidence {
+		refs, _ := item["source_ids"].([]any)
+		ok := len(refs) > 0
+		for _, raw := range refs {
+			if _, found := allowed[fmt.Sprintf("%v", raw)]; !found {
+				ok = false
+			}
+		}
+		if !ok {
+			issues = append(issues, "evidence_source_unverified")
+			continue
+		}
+		validEvidence = append(validEvidence, item)
+	}
+	check["passed"] = false
+	check["references_valid"] = rootCause != ""
+	check["issues"] = issues
+	check["root_cause_source_ids"] = ex.RootCauseSources
+	if b, err := json.Marshal(check); err == nil {
+		fields["evidence_check_json"] = string(b)
+	}
+	if rootCause != "" {
+		fields["root_cause"] = rootCause
+	}
+	if strings.TrimSpace(ex.AffectedWindow) != "" {
+		fields["affected_window"] = strings.TrimSpace(ex.AffectedWindow)
+	}
+	if b, err := json.Marshal(validEvidence); err == nil {
+		fields["evidence_json"] = string(b)
+	}
+	if b, err := json.Marshal(ex.SuggestedActions); err == nil {
+		fields["suggested_actions_json"] = string(b)
+	}
+	if ex.Confidence != nil {
+		c := *ex.Confidence
+		if c > 1 {
+			c = c / 100
+		}
+		if c > 1 {
+			c = 1
+		}
+		if c < 0 {
+			c = 0
+		}
+		fields["confidence"] = c
+	}
+}
+
+func extractAIJSONBlock(result string) string {
+	start := strings.Index(result, "```json")
+	if start >= 0 {
+		rest := result[start+len("```json"):]
+		if end := strings.Index(rest, "```"); end >= 0 {
+			return strings.TrimSpace(rest[:end])
+		}
+	}
+	start = strings.Index(result, "{")
+	end := strings.LastIndex(result, "}")
+	if start < 0 || end <= start || end-start > 64*1024 {
+		return ""
+	}
+	return strings.TrimSpace(result[start : end+1])
+}
+
+func (u *Usecase) updateReportWithRetry(ctx context.Context, reportID uint64, fields map[string]any) {
+	for attempt := 0; attempt < 8; attempt++ {
+		if err := u.repo.UpdateCaseReport(ctx, reportID, fields); err == nil {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(25 * time.Millisecond):
+		}
+	}
+}
+
+func buildCasePrompt(c *model.Case, members []model.Episode, events []model.CaseEvent) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "请对故障事件 #%d 做只读根因分析。不要修改任何告警、案例、配置或工单；无法核实的结论必须标记未知。\n\n", c.ID)
+	fmt.Fprintf(&b, "## 事件\n- 状态: %s\n- 优先级: %s (峰值 %s)\n- 锚点: %s\n- 故障族: %s\n- 成员数: %d\n\n", c.Status, c.Priority, c.PeakPriority, c.Anchor, c.FaultFamily, len(members))
+	b.WriteString("## 成员轮次\n")
+	for _, ep := range members {
+		fmt.Fprintf(&b, "- episode=%d rule=%s severity=%s state=%s observed=%d\n", ep.ID, ep.RuleName, ep.Severity, ep.State, ep.ObservedCount)
+	}
+	b.WriteString("\n## 时间线\n")
+	for _, ev := range events {
+		fmt.Fprintf(&b, "- %s at %s\n", ev.EventType, ev.OccurredAt.UTC().Format(time.RFC3339))
+	}
+	b.WriteString("\n输出 Markdown：已观测事实、候选原因与反证、影响、证据缺口、下一步核验。\n")
+	return b.String()
+}
+
+// RecoverAIReportsOnce reclaims pending reports and expired running leases
+// and dispatches them to the worker. It is safe to run on every replica.
+func (u *Usecase) RecoverAIReportsOnce(ctx context.Context, limit int) (int, error) {
+	if u == nil || u.repo == nil || u.aiWorker == nil {
+		return 0, nil
+	}
+	spawner, sem, timeout := u.aiWorker, u.aiSem, u.aiTimeout
+	now := u.now().UTC()
+	rows, err := u.repo.ListRecoverableCaseReports(ctx, now, limit)
+	if err != nil {
+		return 0, err
+	}
+	dispatched := 0
+	for i := range rows {
+		rep := rows[i]
+		if u.aiMaxConcurrent > 0 {
+			active, countErr := u.repo.CountActiveCaseReports(ctx, model.CaseReportKindAI, now)
+			if countErr != nil {
+				return dispatched, countErr
+			}
+			if active >= int64(u.aiMaxConcurrent) {
+				break
+			}
+		}
+		workerID := fmt.Sprintf("case-ai-recover-%d-%d", time.Now().UTC().UnixNano(), i)
+		claimed, err := u.repo.ClaimCaseReport(ctx, rep.ID, workerID, now, now.Add(timeout+5*time.Minute))
+		if err != nil || !claimed {
+			continue
+		}
+		if sem != nil {
+			select {
+			case sem <- struct{}{}:
+			default:
+				_ = u.repo.ReleaseCaseReport(ctx, rep.ID, workerID)
+				continue
+			}
+		}
+		fail := func(reason string) {
+			_ = u.repo.UpdateCaseReport(ctx, rep.ID, map[string]any{
+				"status": model.CaseReportStatusFailed, "status_reason": reason, "lease_owner": "", "lease_until": nil,
+			})
+			if sem != nil {
+				<-sem
+			}
+		}
+		c, err := u.repo.GetCaseByID(ctx, rep.CaseID)
+		if err != nil {
+			fail(err.Error())
+			continue
+		}
+		members, err := u.repo.ListCaseMembers(ctx, rep.CaseID)
+		if err != nil {
+			fail(err.Error())
+			continue
+		}
+		events, err := u.repo.ListCaseEvents(ctx, rep.CaseID)
+		if err != nil {
+			fail(err.Error())
+			continue
+		}
+		memberIDs := make([]uint64, 0, len(members))
+		for _, ep := range members {
+			memberIDs = append(memberIDs, ep.ID)
+		}
+		go u.runAIReport(rep.ID, buildCasePrompt(c, members, events), memberIDs, spawner, sem, timeout)
+		dispatched++
+	}
+	return dispatched, nil
+}
+
+func (u *Usecase) ClaimCase(ctx context.Context, id, userID, expectedVersion uint64) (*model.Case, error) {
+	if u == nil || u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	if id == 0 || userID == 0 {
+		return nil, fmt.Errorf("%w: case id and user id required", errs.ErrInvalid)
+	}
+	var out *model.Case
+	err := u.repo.Transaction(ctx, func(txCtx context.Context) error {
+		c, err := u.repo.GetCaseByID(txCtx, id)
+		if err != nil {
+			return err
+		}
+		if c.Status == model.CaseStatusClosed || c.Status == model.CaseStatusMerged {
+			return fmt.Errorf("%w: case is %s", errs.ErrConflict, c.Status)
+		}
+		if expectedVersion > 0 && c.RowVersion != expectedVersion {
+			return errs.ErrConflict
+		}
+		if c.OwnerUserID != nil && *c.OwnerUserID != userID {
+			return fmt.Errorf("%w: case already owned by another user", errs.ErrConflict)
+		}
+		now := u.now().UTC()
+		fields := map[string]any{
+			"owner_user_id": userID, "status": model.CaseStatusAcknowledged, "last_changed_at": now,
+		}
+		if err := u.repo.UpdateCase(txCtx, c.ID, c.RowVersion, fields); err != nil {
+			return err
+		}
+		if err := u.appendEvent(txCtx, c.Scope, c.ID, model.CaseEventClaimed, userID, map[string]any{
+			"from_status": c.Status, "to_status": model.CaseStatusAcknowledged,
+		}, now); err != nil {
+			return err
+		}
+		out, err = u.repo.GetCaseByID(txCtx, c.ID)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// AdjustPriority applies a manual priority override with an auditable reason.
+func (u *Usecase) AdjustPriority(ctx context.Context, id uint64, priority, reason string, userID, expectedVersion uint64) (*model.Case, error) {
+	if u == nil || u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	if id == 0 || userID == 0 {
+		return nil, fmt.Errorf("%w: case id and user id required", errs.ErrInvalid)
+	}
+	priority = strings.ToUpper(strings.TrimSpace(priority))
+	if !validCasePriority(priority) {
+		return nil, fmt.Errorf("%w: invalid priority %q", errs.ErrInvalid, priority)
+	}
+	reason = strings.TrimSpace(reason)
+	if reason == "" {
+		return nil, fmt.Errorf("%w: reason required", errs.ErrInvalid)
+	}
+	var out *model.Case
+	err := u.repo.Transaction(ctx, func(txCtx context.Context) error {
+		c, err := u.repo.GetCaseByID(txCtx, id)
+		if err != nil {
+			return err
+		}
+		if c.Status == model.CaseStatusClosed || c.Status == model.CaseStatusMerged {
+			return fmt.Errorf("%w: case is %s", errs.ErrConflict, c.Status)
+		}
+		if expectedVersion > 0 && c.RowVersion != expectedVersion {
+			return errs.ErrConflict
+		}
+		now := u.now().UTC()
+		peak := moreUrgent(c.PeakPriority, priority)
+		if err := u.repo.UpdateCase(txCtx, c.ID, c.RowVersion, map[string]any{
+			"priority": priority, "peak_priority": peak, "priority_pending_review": false, "last_changed_at": now,
+		}); err != nil {
+			return err
+		}
+		if err := u.appendEvent(txCtx, c.Scope, c.ID, model.CaseEventPriority, userID, map[string]any{
+			"from": c.Priority, "to": priority, "reason": reason, "manual": true,
+		}, now); err != nil {
+			return err
+		}
+		out, err = u.repo.GetCaseByID(txCtx, c.ID)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CloseCase closes a case only after all member episodes are resolved.
+func (u *Usecase) CloseCase(ctx context.Context, id uint64, reason string, userID, expectedVersion uint64) (*model.Case, error) {
+	if u == nil || u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	if id == 0 || userID == 0 {
+		return nil, fmt.Errorf("%w: case id and user id required", errs.ErrInvalid)
+	}
+	reason = strings.TrimSpace(reason)
+	if reason == "" {
+		return nil, fmt.Errorf("%w: close reason required", errs.ErrInvalid)
+	}
+	var out *model.Case
+	err := u.repo.Transaction(ctx, func(txCtx context.Context) error {
+		c, err := u.repo.GetCaseByID(txCtx, id)
+		if err != nil {
+			return err
+		}
+		if c.Status != model.CaseStatusPendingClose {
+			return fmt.Errorf("%w: case must be pending_close before closing", errs.ErrConflict)
+		}
+		if expectedVersion > 0 && c.RowVersion != expectedVersion {
+			return errs.ErrConflict
+		}
+		members, err := u.repo.ListCaseMembers(txCtx, id)
+		if err != nil {
+			return err
+		}
+		for _, ep := range members {
+			if ep.State == model.EpisodeStateFiring || ep.State == model.EpisodeStateSupersededUnverified {
+				return fmt.Errorf("%w: member episode %d is still active or unverified", errs.ErrConflict, ep.ID)
+			}
+		}
+		now := u.now().UTC()
+		fields := map[string]any{
+			"status": model.CaseStatusClosed, "closed_at": now, "last_changed_at": now,
+		}
+		if c.RecoveredAt == nil {
+			fields["recovered_at"] = now
+		}
+		if err := u.repo.UpdateCase(txCtx, c.ID, c.RowVersion, fields); err != nil {
+			return err
+		}
+		if err := u.appendEvent(txCtx, c.Scope, c.ID, model.CaseEventClosed, userID, map[string]any{
+			"reason": reason, "from_status": c.Status,
+		}, now); err != nil {
+			return err
+		}
+		out, err = u.repo.GetCaseByID(txCtx, c.ID)
+		if err == nil {
+			dbx.AfterCommit(txCtx, func() { prom.IncAlertCaseOutcome("closed") })
+		}
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (u *Usecase) appendEvent(ctx context.Context, scope string, caseID uint64, eventType string, userID uint64, payload map[string]any, at time.Time) error {
+	seq, err := u.repo.NextCaseEventSeq(ctx, caseID)
+	if err != nil {
+		return err
+	}
+	blob, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	actor := model.ActorTypeUser
+	var actorID *uint64
+	if userID > 0 {
+		uid := userID
+		actorID = &uid
+	} else {
+		actor = model.ActorTypeSystem
+	}
+	return u.repo.CreateCaseEvent(ctx, &model.CaseEvent{
+		Scope: scope, CaseID: caseID, Seq: seq, EventType: eventType,
+		ActorType: actor, ActorID: actorID, PayloadJSON: string(blob), OccurredAt: at,
+	})
+}
+
+func validCasePriority(p string) bool {
+	return p == model.CasePriorityP0 || p == model.CasePriorityP1 || p == model.CasePriorityP2 ||
+		p == model.CasePriorityP3 || p == model.CasePriorityP4
+}

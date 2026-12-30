@@ -44,3 +44,20 @@ func TestBuildAlertIngestBindingTokenRotationRequiresCurrentToken(t *testing.T) 
 		t.Fatalf("previous-only digests = %v", previousOnly.TokenDigests)
 	}
 }
+
+func TestBuildAlertIngestBindingActiveGate(t *testing.T) {
+	active := buildAlertIngestBinding(config.AlertIngestConfig{
+		Token: "active-token", DomainID: "default", OriginID: "origin-a",
+		Mode: "active", ActiveWritesEnabled: true, ClusterUID: "cluster-a",
+	}, slog.Default())
+	if !active.ActiveWritesEnabled || active.PolicyVersion != "m2-active-v1" {
+		t.Fatalf("active binding = enabled:%v policy:%q", active.ActiveWritesEnabled, active.PolicyVersion)
+	}
+	gated := buildAlertIngestBinding(config.AlertIngestConfig{
+		Token: "active-token", DomainID: "default", OriginID: "origin-a",
+		Mode: "active", ActiveWritesEnabled: false, ClusterUID: "cluster-a",
+	}, slog.Default())
+	if gated.ActiveWritesEnabled || gated.PolicyVersion != "m1-shadow-v1" {
+		t.Fatalf("gated binding = enabled:%v policy:%q", gated.ActiveWritesEnabled, gated.PolicyVersion)
+	}
+}

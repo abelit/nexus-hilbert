@@ -185,6 +185,12 @@ func (w *TaskWorker) process(_ context.Context, task *model.Task) error {
 		// M1 shadow observe has no external side effects; the durable task
 		// marker is completed so the watermark and task state are verifiable.
 		return nil
+	case model.TaskKindMirrorResolve:
+		// M2.1 creates the durable marker in the same transaction as the
+		// formal mirror instance. M2.3 will attach asynchronous resource
+		// resolution here; until then the no-side-effect completion keeps the
+		// queue drained and lease semantics verifiable.
+		return nil
 	default:
 		return fmt.Errorf("%w: %s", errUnsupportedTaskKind, task.Kind)
 	}

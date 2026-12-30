@@ -4,9 +4,14 @@ import (
 	"context"
 	"log/slog"
 	"strings"
+	"time"
 
+	cmdbclient "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/cmdb"
 	managerbizalert "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	managercases "github.com/abelit/nexus-hilbert/internal/manager/biz/alert/cases"
 	managerbizingest "github.com/abelit/nexus-hilbert/internal/manager/biz/alert/ingest"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/alert/resourcematch"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
 	managerbizmetric "github.com/abelit/nexus-hilbert/internal/manager/biz/metric"
 	manageralertdata "github.com/abelit/nexus-hilbert/internal/manager/data/alert/store"
 	managermetricdata "github.com/abelit/nexus-hilbert/internal/manager/data/metric/store"
@@ -16,18 +21,23 @@ import (
 )
 
 type alertsModule struct {
-	alertRepo       *manageralertdata.Repo
-	alertUC         *managerbizalert.Usecase
-	alertRules      *managerbizalert.CachedRulesProvider
-	alertResolver   *managerbizalert.DBChannelResolver
-	alertInhibitor  *managerbizalert.BuiltinInhibitor
-	metricIngestSvc *managerbizalert.NoopHostMetricIngester
-	ingestSvc       managersvcalert.IngestWebhookService
-	ingestControl   managersvcalert.IngestControlService
-	ingestWorker    *managerbizingest.TaskWorker
+	alertRepo            *manageralertdata.Repo
+	alertUC              *managerbizalert.Usecase
+	alertRules           *managerbizalert.CachedRulesProvider
+	alertResolver        *managerbizalert.DBChannelResolver
+	alertInhibitor       *managerbizalert.BuiltinInhibitor
+	metricIngestSvc      *managerbizalert.NoopHostMetricIngester
+	ingestSvc            managersvcalert.IngestWebhookService
+	ingestControl        managersvcalert.IngestControlService
+	ingestWorker         *managerbizingest.TaskWorker
+	nativeEpisodeScanner *managerbizingest.NativeScanner
+	resourceScanner      *resourcematch.Scanner
+	caseBuilder          *managercases.Builder
+	caseUC               *managercases.Usecase
+	caseAIRecovery       *managercases.RecoveryWorker
 }
 
-func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logger, storage *storageModule) *alertsModule {
+func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logger, storage *storageModule, cmdbClient *cmdbclient.Client, deviceUC *devicebiz.Usecase) *alertsModule {
 	// PR-F: MySQL fast path commented out — single source of truth is now
 	// cloud Prometheus. Edges still emit push_host_metrics for backward
 	// compat (NoopHostMetricIngester drops the batch); host-metric alerts
@@ -81,11 +91,49 @@ func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logg
 	// New edges write directly to Prom via push_prom_samples.
 	metricIngestSvc := managerbizalert.NewNoopHostMetricIngester()
 
-	// M1 isolated shadow ingest: server-bound source policy, five shadow
-	// tables, default-off webhook. M1 only accepts shadow mode; active mode
-	// keeps Enabled() false so the public route returns 404.
+	// Alertmanager ingest: server-bound source policy and isolated tables.
+	// Shadow is the default. Active formal mirror writes additionally require
+	// the explicit ActiveWritesEnabled gate; otherwise the route stays 404.
 	ingestBinding := buildAlertIngestBinding(cfg.AlertIngest, log)
 	ingestRepo := manageralertdata.NewIngestRepo(storage.db)
+	var nativeEpisodeScanner *managerbizingest.NativeScanner
+	if cfg.Alert.NativeEpisodesEnabled {
+		nativeEpisodeScanner = managerbizingest.NewNativeScanner(ingestRepo, managerbizingest.NativeScannerOptions{
+			Log: log.With(slog.String("comp", "alert-native-episodes")),
+		})
+	}
+	var resourceScanner *resourcematch.Scanner
+	if cfg.Alert.ResourceResolveEnabled {
+		var resolver resourcematch.Resolver
+		if cmdbClient != nil && cfg.CMDB.ServiceReadEnabled {
+			resolver = cmdbResourceResolver{client: cmdbClient}
+		}
+		var fingerprint resourcematch.DeviceFingerprint
+		if deviceUC != nil {
+			fingerprint = func(ctx context.Context, deviceID uint64) (string, error) {
+				d, err := deviceUC.Get(ctx, deviceID)
+				if err != nil {
+					return "", err
+				}
+				return d.Fingerprint, nil
+			}
+		}
+		resourceScanner = resourcematch.NewScanner(ingestRepo, resolver, fingerprint, resourcematch.ScannerOptions{
+			Log: log.With(slog.String("comp", "alert-resource-match")),
+		})
+	}
+	caseRepo := manageralertdata.NewCaseRepo(storage.db)
+	caseUC := managercases.NewUsecase(caseRepo)
+	var caseAIRecovery *managercases.RecoveryWorker
+	if cfg.Alert.CaseAIEnabled {
+		caseAIRecovery = managercases.NewRecoveryWorker(caseUC, 30*time.Second, 20, log.With(slog.String("comp", "alert-case-ai-recovery")))
+	}
+	var caseBuilder *managercases.Builder
+	if cfg.Alert.CasesEnabled {
+		caseBuilder = managercases.NewBuilder(caseRepo, managercases.BuilderOptions{
+			Log: log.With(slog.String("comp", "alert-cases")),
+		})
+	}
 	ingestUC := managerbizingest.NewUsecase(ingestRepo, ingestBinding, log.With(slog.String("comp", "alert-ingest")))
 	ingestSvc := managersvcalert.NewIngestWebhookService(ingestUC, managersvcalert.IngestWebhookOptions{
 		Timeout:       cfg.AlertIngest.RequestTimeout,
@@ -111,8 +159,8 @@ func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logg
 			Log:  log.With(slog.String("comp", "alert-ingest-worker")),
 		})
 	}
-	if cfg.AlertIngest.Token != "" && cfg.AlertIngest.Mode != "shadow" {
-		log.Warn("alertmanager webhook disabled: M1 accepts only shadow mode",
+	if cfg.AlertIngest.Token != "" && cfg.AlertIngest.Mode != "shadow" && !ingestBinding.ActiveWritesEnabled {
+		log.Warn("alertmanager webhook disabled: active mode requires the explicit active-writes gate",
 			slog.String("mode", cfg.AlertIngest.Mode))
 	}
 	// PR-F: legacy MySQL-backed metric service + handler removed from the
@@ -123,15 +171,20 @@ func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logg
 	_ = managersvcmetric.New
 
 	return &alertsModule{
-		alertRepo:       alertRepo,
-		alertUC:         alertUC,
-		alertRules:      alertRules,
-		alertResolver:   alertResolver,
-		alertInhibitor:  alertInhibitor,
-		metricIngestSvc: metricIngestSvc,
-		ingestSvc:       ingestSvc,
-		ingestControl:   ingestControl,
-		ingestWorker:    ingestWorker,
+		alertRepo:            alertRepo,
+		alertUC:              alertUC,
+		alertRules:           alertRules,
+		alertResolver:        alertResolver,
+		alertInhibitor:       alertInhibitor,
+		metricIngestSvc:      metricIngestSvc,
+		ingestSvc:            ingestSvc,
+		ingestControl:        ingestControl,
+		ingestWorker:         ingestWorker,
+		nativeEpisodeScanner: nativeEpisodeScanner,
+		resourceScanner:      resourceScanner,
+		caseBuilder:          caseBuilder,
+		caseUC:               caseUC,
+		caseAIRecovery:       caseAIRecovery,
 	}
 }
 
@@ -140,17 +193,22 @@ func buildAlertIngestBinding(cfg config.AlertIngestConfig, log *slog.Logger) man
 	if mode == "" {
 		mode = "shadow"
 	}
+	policyVersion := "m1-shadow-v1"
+	if mode == "active" && cfg.ActiveWritesEnabled {
+		policyVersion = "m2-active-v1"
+	}
 	b := managerbizingest.SourceBinding{
-		DomainID:         strings.TrimSpace(cfg.DomainID),
-		OriginID:         strings.TrimSpace(cfg.OriginID),
-		Mode:             mode,
-		ClusterUID:       strings.TrimSpace(cfg.ClusterUID),
-		ClusterLabel:     strings.TrimSpace(cfg.ClusterLabel),
-		PolicyVersion:    "m1-shadow-v1",
-		MappingVersion:   managerbizingest.MappingVersionAMv1,
-		ExpectedControls: cfg.ExpectedControls,
-		WatchdogRepeat:   cfg.WatchdogRepeat,
-		WatchdogGrace:    cfg.WatchdogGrace,
+		DomainID:            strings.TrimSpace(cfg.DomainID),
+		OriginID:            strings.TrimSpace(cfg.OriginID),
+		Mode:                mode,
+		ActiveWritesEnabled: cfg.ActiveWritesEnabled,
+		ClusterUID:          strings.TrimSpace(cfg.ClusterUID),
+		ClusterLabel:        strings.TrimSpace(cfg.ClusterLabel),
+		PolicyVersion:       policyVersion,
+		MappingVersion:      managerbizingest.MappingVersionAMv1,
+		ExpectedControls:    cfg.ExpectedControls,
+		WatchdogRepeat:      cfg.WatchdogRepeat,
+		WatchdogGrace:       cfg.WatchdogGrace,
 	}
 	currentToken := strings.TrimSpace(cfg.Token)
 	if currentToken != "" {

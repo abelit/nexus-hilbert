@@ -121,6 +121,8 @@ type Handler struct {
 	webhook           WebhookService
 	ingestControl     IngestControlReader
 	webhookAuthLog    webhookAuthLog
+	externalRecords   ExternalRecordsReader
+	cases             CaseService
 }
 
 // NewHandler accepts the three services (or one combined Service satisfying
@@ -161,6 +163,23 @@ func (h *Handler) Register(r chi.Router) {
 	r.Get("/v1/alerts/incidents", h.listIncidents)
 	r.Get("/v1/alerts/incidents/{id}", h.getIncident)
 	r.Get("/v1/alerts/incidents/{id}/events", h.listIncidentEvents)
+	r.Get("/v1/alerts/episodes/{id}/external-records", h.listEpisodeExternalRecords)
+	r.Get("/v1/alert-cases", h.listCases)
+	r.Get("/v1/alert-cases/{id}", h.getCase)
+	r.Post("/v1/alert-cases/{id}/claim", h.claimCase)
+	r.Post("/v1/alert-cases/{id}/priority", h.priorityCase)
+	r.Post("/v1/alert-cases/{id}/close", h.closeCase)
+	r.Post("/v1/alert-cases/{id}/merge-preview", h.mergeCasePreview)
+	r.Post("/v1/alert-cases/{id}/merge", h.mergeCase)
+	r.Post("/v1/alert-cases/{id}/split-preview", h.splitCasePreview)
+	r.Post("/v1/alert-cases/{id}/split", h.splitCase)
+	r.Post("/v1/alert-cases/{id}/observe", h.observeCase)
+	r.Post("/v1/alert-cases/{id}/pending-close", h.pendingCloseCase)
+	r.Get("/v1/alert-cases/{id}/postmortem", h.getCasePostmortem)
+	r.Post("/v1/alert-cases/{id}/postmortem", h.upsertCasePostmortem)
+	r.Get("/v1/alert-cases/{id}/reports", h.listCaseReports)
+	r.Post("/v1/alert-cases/{id}/reports", h.generateCaseReport)
+	r.Post("/v1/alert-cases/{id}/ai-reports", h.generateCaseAIReport)
 	r.Get("/v1/alerts/incidents/{id}/investigation", h.getIncidentInvestigation)
 	r.Get("/v1/alerts/incidents/{id}/investigation/{reportID}/evidence/{sourceID}", h.getInvestigationEvidence)
 	r.Post("/v1/alerts/incidents/{id}/investigation", h.triggerIncidentInvestigation)
@@ -287,7 +306,8 @@ type rulePreviewReq struct {
 }
 
 type mutationReq struct {
-	Note string `json:"note"`
+	Note              string `json:"note"`
+	ExpectedEpisodeID uint64 `json:"expected_episode_id,omitempty"`
 }
 
 type channelReq struct {
@@ -309,12 +329,17 @@ func (h *Handler) listIncidents(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, errs.ErrUnauthorized)
 		return
 	}
+	sourceType := strings.TrimSpace(r.URL.Query().Get("source_type"))
+	if sourceType == "" {
+		sourceType = strings.TrimSpace(r.URL.Query().Get("source"))
+	}
 	filter := svc.IncidentFilter{
-		Status:   r.URL.Query().Get("status"),
-		Severity: r.URL.Query().Get("severity"),
-		Query:    r.URL.Query().Get("query"),
-		Page:     intQuery(r, "page", 1),
-		PageSize: intQuery(r, "page_size", 20),
+		Status:     r.URL.Query().Get("status"),
+		Severity:   r.URL.Query().Get("severity"),
+		SourceType: sourceType,
+		Query:      r.URL.Query().Get("query"),
+		Page:       intQuery(r, "page", 1),
+		PageSize:   intQuery(r, "page_size", 20),
 	}
 	items, err := h.incidents.ListIncidents(r.Context(), caller, filter)
 	if err != nil {
@@ -602,7 +627,7 @@ func (h *Handler) mutateIncident(w http.ResponseWriter, r *http.Request, action 
 		writeErr(w, errors.Join(errs.ErrInvalid, err))
 		return
 	}
-	item, err := fn(r.Context(), caller, id, svc.IncidentMutationInput{Note: req.Note})
+	item, err := fn(r.Context(), caller, id, svc.IncidentMutationInput{Note: req.Note, ExpectedEpisodeID: req.ExpectedEpisodeID})
 	if err != nil {
 		writeErr(w, err)
 		return

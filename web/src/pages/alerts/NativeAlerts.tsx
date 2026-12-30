@@ -45,6 +45,7 @@ export default function NativeAlertsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('open');
+  const [sourceFilter, setSourceFilter] = useState<string>('native');
   const [searchParams, setSearchParams] = useSearchParams();
   const severityParam = normalizeSeverity(searchParams.get('severity')) ?? '';
   const [severityFilter, setSeverityFilter] = useState<string>(severityParam);
@@ -106,6 +107,7 @@ export default function NativeAlertsPage() {
         const r = await listIncidents({
           status: statusFilter || undefined,
           severity: severityFilter || undefined,
+          sourceType: sourceFilter === 'native' ? undefined : sourceFilter,
           page: page + 1,
           pageSize: PAGE_SIZE,
         });
@@ -126,7 +128,7 @@ export default function NativeAlertsPage() {
         setRefreshing(false);
       }
     },
-    [statusFilter, severityFilter, page, refreshBadge]
+    [statusFilter, severityFilter, sourceFilter, page, refreshBadge]
   );
 
   // Load the edge inventory once for Target-column name resolution.
@@ -214,6 +216,18 @@ export default function NativeAlertsPage() {
             </div>}
           extra={<div className="flex flex-wrap items-center gap-3 text-xs text-zinc-400">
           <FilterGroup
+            label={tr('来源', 'Source')}
+            options={[
+              { key: 'native', label: tr('原生', 'Native') },
+              { key: 'prometheus_external', label: 'Prometheus' },
+            ]}
+            value={sourceFilter}
+            onChange={(next) => {
+              setPage(0);
+              setSourceFilter(next);
+            }}
+          />
+          <FilterGroup
             label={tr('状态', 'Status')}
             options={STATUS_FILTERS.map((o) => ({ key: o.key, label: tr(o.labelZh, o.labelEn) }))}
             value={statusFilter}
@@ -272,7 +286,7 @@ export default function NativeAlertsPage() {
                     onAck={async () => {
                       setAckBusyId(inc.id);
                       try {
-                        await ackIncident(inc.id, '');
+                        await ackIncident(inc.id, '', inc.current_episode_id);
                         await Promise.all([
                           fetchIncidents({ silent: true }),
                           refreshBadge(),
@@ -335,8 +349,9 @@ function IncidentRow({
   const { tr } = useI18n();
   const navigate = useNavigate();
   const viewerTip = canMutate ? undefined : tr('只读账号不能操作告警', 'Viewer accounts cannot act on alerts');
-  const canAck = canMutate && incident.status === 'open' && !ackBusy;
-  const canResolve = canMutate && incident.status !== 'resolved';
+  const mirrorReady = incident.source_type !== 'prometheus_external' || Boolean(incident.current_episode_id);
+  const canAck = canMutate && incident.status === 'open' && !ackBusy && mirrorReady;
+  const canResolve = canMutate && incident.status !== 'resolved' && mirrorReady;
   const detailHref = `/alerts/incidents/${incident.id}`;
   // Row-level click → detail page. Skip when the click target is inside
   // an interactive element (buttons / nested Link) so action buttons
@@ -369,8 +384,13 @@ function IncidentRow({
           className="block hover:underline"
         >
           <div className="font-medium text-zinc-100">{localizedRuleName(incident.rule_key, incident.rule_name || incident.rule_key)}</div>
-          <div className="text-[11px] text-zinc-500">
-            #{incident.id} · {incident.rule_key}
+          <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
+            <span>#{incident.id} · {incident.rule_key}</span>
+            {incident.source_type === 'prometheus_external' && (
+              <span className="rounded border border-sky-500/40 bg-sky-500/10 px-1 py-0.5 text-[10px] text-sky-300">
+                {tr('镜像·仅 Hilbert', 'Mirror · Hilbert only')}
+              </span>
+            )}
           </div>
         </Link>
       </td>
@@ -439,7 +459,7 @@ function ResolveDialog({
     setSubmitting(true);
     setErr(null);
     try {
-      await resolveIncident(incident.id, note.trim());
+      await resolveIncident(incident.id, note.trim(), incident.current_episode_id);
       onDone();
     } catch (e) {
       setErr(e instanceof ApiError ? e.message : (e as Error).message);

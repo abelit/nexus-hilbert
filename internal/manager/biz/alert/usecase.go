@@ -190,6 +190,18 @@ func (u *Usecase) ResolveIncident(ctx context.Context, id, operatorUserID uint64
 	return u.transition(ctx, id, model.EventTypeResolved, model.IncidentStatusResolved, operatorUserID, note)
 }
 
+// AckIncidentWithEpisode is the M2.4 mirror-aware ack entry point. For
+// mirrored incidents the caller must present the current episode ID; a
+// stale episode (for example a browser holding an old round) returns 409.
+func (u *Usecase) AckIncidentWithEpisode(ctx context.Context, id, operatorUserID uint64, note string, expectedEpisodeID uint64) error {
+	return u.transitionMirrorOrNative(ctx, id, model.EventTypeAcknowledged, model.IncidentStatusAcknowledged, operatorUserID, note, expectedEpisodeID)
+}
+
+// ResolveIncidentWithEpisode is the M2.4 mirror-aware resolve entry point.
+func (u *Usecase) ResolveIncidentWithEpisode(ctx context.Context, id, operatorUserID uint64, note string, expectedEpisodeID uint64) error {
+	return u.transitionMirrorOrNative(ctx, id, model.EventTypeResolved, model.IncidentStatusResolved, operatorUserID, note, expectedEpisodeID)
+}
+
 func (u *Usecase) SilenceIncident(ctx context.Context, id, operatorUserID uint64, until, reason string) error {
 	if u.repo == nil {
 		return errs.ErrNotWiredYet
@@ -279,7 +291,7 @@ func (u *Usecase) ListEvents(ctx context.Context, incidentID uint64, limit int) 
 	if incidentID == 0 {
 		return nil, fmt.Errorf("%w: incident id must be positive", errs.ErrInvalid)
 	}
-	if _, err := u.GetIncident(ctx, incidentID); err != nil {
+	if _, err := u.GetIncidentAnySource(ctx, incidentID); err != nil {
 		return nil, err
 	}
 	return u.repo.ListEventsByIncident(ctx, incidentID, limit)
@@ -316,6 +328,67 @@ func (u *Usecase) transition(ctx context.Context, id uint64, eventType string, s
 		evt.Message = &noteCopy
 	}
 	return u.createEvent(ctx, evt, incident.Rule)
+}
+
+func (u *Usecase) transitionMirrorOrNative(ctx context.Context, id uint64, eventType string, status string, operatorUserID uint64, note string, expectedEpisodeID uint64) error {
+	if u.repo == nil {
+		return errs.ErrNotWiredYet
+	}
+	incident, err := u.GetIncidentAnySource(ctx, id)
+	if err != nil {
+		return err
+	}
+	if incident.IsNativeSource() {
+		return u.transition(ctx, id, eventType, status, operatorUserID, note)
+	}
+	if incident.SourceType != model.IncidentSourceMirror {
+		return fmt.Errorf("%w: source %q does not allow incident mutations", errs.ErrForbidden, incident.SourceType)
+	}
+	if expectedEpisodeID == 0 {
+		return fmt.Errorf("%w: expected_episode_id is required for mirrored incidents", errs.ErrInvalid)
+	}
+	current, err := u.repo.ListCurrentEpisodeIDs(ctx, []uint64{id})
+	if err != nil {
+		return fmt.Errorf("load current episode: %w", err)
+	}
+	episodeID, ok := current[id]
+	if !ok || episodeID == 0 {
+		return fmt.Errorf("%w: incident has no current episode", errs.ErrConflict)
+	}
+	if episodeID != expectedEpisodeID {
+		return fmt.Errorf("%w: episode is no longer current", errs.ErrConflict)
+	}
+	note = strings.TrimSpace(note)
+	now := u.clock.Now()
+	if err := u.repo.UpdateIncidentStatus(ctx, id, status, &operatorUserID, now); err != nil {
+		return err
+	}
+	epID := episodeID
+	evt := &model.Event{
+		IncidentID:  id,
+		EpisodeID:   &epID,
+		EventType:   eventType,
+		StatusAfter: status,
+		Severity:    incident.Severity,
+		Title:       incident.Title,
+		ActorType:   model.ActorTypeUser,
+		ActorID:     &operatorUserID,
+		OccurredAt:  now,
+	}
+	if note != "" {
+		noteCopy := note
+		evt.Message = &noteCopy
+	}
+	return u.createEvent(ctx, evt, incident.Rule)
+}
+
+// ListCurrentEpisodeIDs proxies the current-episode pointer lookup to the
+// repository so the service layer can attach it to incident DTOs.
+func (u *Usecase) ListCurrentEpisodeIDs(ctx context.Context, incidentIDs []uint64) (map[uint64]uint64, error) {
+	if u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	return u.repo.ListCurrentEpisodeIDs(ctx, incidentIDs)
 }
 
 // FiringInput is the parameter object for RecordFiring. Fields below the
@@ -1366,6 +1439,30 @@ func (u *Usecase) SystemResolveIncident(ctx context.Context, dedupeKey, reason s
 		return false, nil
 	}
 	if incident.Status == model.IncidentStatusResolved {
+		// Manual resolution changes only local disposition; it is not proof
+		// that the source condition cleared. Record one system clear
+		// observation so downstream native episode scanning can resolve the
+		// matching round without spamming on every evaluator tick.
+		events, err := u.repo.ListEventsByIncident(ctx, incident.ID, 1)
+		if err != nil {
+			return false, fmt.Errorf("list latest incident event: %w", err)
+		}
+		if len(events) > 0 && events[0].EventType == model.EventTypeResolved && events[0].ActorType == model.ActorTypeSystem {
+			return false, nil
+		}
+		reasonCopy := reason
+		if err := u.createEvent(ctx, &model.Event{
+			IncidentID:  incident.ID,
+			EventType:   model.EventTypeResolved,
+			StatusAfter: model.IncidentStatusResolved,
+			Severity:    incident.Severity,
+			Title:       incident.Title,
+			ActorType:   model.ActorTypeSystem,
+			Reason:      reasonCopy,
+			OccurredAt:  occurredAt,
+		}, incident.Rule); err != nil {
+			return false, err
+		}
 		return false, nil
 	}
 	if err := u.repo.UpdateIncidentStatus(ctx, incident.ID, model.IncidentStatusResolved, nil, occurredAt); err != nil {

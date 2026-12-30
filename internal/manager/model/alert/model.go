@@ -257,8 +257,11 @@ type Incident struct {
 func (Incident) TableName() string { return "alert_incidents" }
 
 type Event struct {
-	ID             uint64         `gorm:"column:id;primaryKey;autoIncrement"`
-	IncidentID     uint64         `gorm:"column:incident_id;not null;index:idx_alert_events_incident_created,priority:1;index:idx_alert_events_type_created,priority:4"`
+	ID         uint64 `gorm:"column:id;primaryKey;autoIncrement"`
+	IncidentID uint64 `gorm:"column:incident_id;not null;index:idx_alert_events_incident_created,priority:1;index:idx_alert_events_type_created,priority:4"`
+	// EpisodeID links a mirrored Alertmanager timeline row to its source
+	// episode. Native and legacy rows keep NULL for backward compatibility.
+	EpisodeID      *uint64        `gorm:"column:episode_id;index:idx_alert_events_episode_id"`
 	EventType      string         `gorm:"column:event_type;size:24;not null;default:'';index:idx_alert_events_type_created,priority:1"`
 	StatusAfter    string         `gorm:"column:status_after;size:16;not null;default:''"`
 	Severity       string         `gorm:"column:severity;size:16;not null;default:''"`

@@ -1,6 +1,6 @@
 # Alertmanager 影子接收入口（M1）
 
-本说明对应 [RFC-014](../rfc/RFC-014-aiops-alert-center.md) 与[Prometheus 接入设计](../superpowers/specs/2026-12-29-prometheus-alertmanager-ingest-design.md)的 M1 范围：接收 Alertmanager v4 webhook 并写入隔离影子表，用于验证五级契约、来源隔离和控制链路健康。**M1 默认关闭，只支持 `shadow` 模式**；不会写正式 `alert_incidents`、通知、工作流、调查、工单或报表。
+本说明对应 [RFC-014](../rfc/RFC-014-aiops-alert-center.md) 与[Prometheus 接入设计](../superpowers/specs/2026-12-29-prometheus-alertmanager-ingest-design.md)的 M1 范围：接收 Alertmanager v4 webhook 并写入隔离影子表，用于验证五级契约、来源隔离和控制链路健康。**默认关闭，`shadow` 为默认模式**；`shadow` 不写正式 `alert_incidents`、通知、工作流、调查、工单或报表。M2.1 的 `active` 正式镜像写入需额外显式开启 `ACTIVE_WRITES`，仍不产生通知、工单或原生工作流副作用。
 
 > M1.5 的真实影子流量和 Alertmanager 路由变更必须在 M0 阻塞项关闭并取得单独授权后进行。本文不授权修改线上 Alertmanager 配置或路由。
 
@@ -8,7 +8,7 @@
 
 - 路由：`POST /api/v1/alerts/webhook/alertmanager`
 - 鉴权：`Authorization: Bearer <NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN>`，服务端常量时间比较，支持轮换期双 token；与出站查询 Alertmanager 的凭据（`NEXUS_HILBERT_ALERTMANAGER_*`）完全独立。
-- 默认关闭：未配置当前 `NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN`（即使仅配置了旧 token）、或模式不是 `shadow` 时返回 `404`。
+- 默认关闭：未配置当前 `NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN`（即使仅配置了旧 token）、模式不是受支持的 `shadow`/`active`，或 `active` 未同时开启 `NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ACTIVE_WRITES` 时返回 `404`。
 - 错误契约：凭据错误 `401`；非 `application/json` `415`；非法信封/未知字段/版本不是 `4` `400`；请求体超过 1 MiB 或单批超过 500 项 `413`；限流或内部暂时失败 `503`（带 `Retry-After`）。
 - 成功返回逐项计数：`received/created/reopened/resolved/duplicate/stale/control/quarantined`。业务、控制（`severity=none`）和隔离三路互斥，混合批逐项提交。
 
@@ -20,7 +20,8 @@
 | `NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS` | 空 | 轮换期旧 token，可多个（逗号分隔）；仅在当前 token 存在时有效，单独配置不会启用入口 |
 | `NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_DOMAIN_ID` | `default` | 授权域，进入范围键 `shadow:<domain>` |
 | `NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ORIGIN_ID` | `alertmanager-default` | 逻辑来源标识 |
-| `NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_MODE` | `shadow` | M1 只接受 `shadow`，其他值入口保持关闭 |
+| `NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_MODE` | `shadow` | `shadow` 写隔离影子表；`active` 需同时开启显式写入门；其他值入口保持关闭 |
+| `NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ACTIVE_WRITES` | `false` | M2 正式镜像写入显式门禁；即使 `MODE=active`，默认仍保持关闭 |
 | `NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_UID` | `default` | 未启用集群映射时的固定集群标识 |
 | `NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_LABEL` | `cluster` | 集群映射使用的标签名 |
 | `NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_MAP` | 空 | 逗号分隔 `labelValue=clusterUID`；空表示使用固定集群 |
@@ -113,3 +114,4 @@ Chart 会把这些值写入 chart-managed Secret 并以 `secretKeyRef` 注入 ma
 - 未配置当前 token（包括仅设置 previous）时不启动影子任务 worker；已入队的任务会在重新启用后按租约恢复。
 - 写入新等级或影子状态后，不应直接回退到只识别三级等级的旧二进制；先停用入口并保留隔离数据，按门禁文档评估回退限制。
 - M1 不包含正式实例写入（M2）、归并算法（M3）和事件级 RCA（M4）。
+- 当前代码已实现 M2.1 正式镜像写入的默认关闭路径：`MODE=active` 且 `ACTIVE_WRITES=true` 时，在同事务内写入 `alert_incidents`、带 `episode_id` 的 `alert_events`、轮次/水位和 `mirror_resolve` 任务；仍不发送通知、不建单、不触发原生工作流，也不开放旧静默。M2.2–M2.5 尚未完成，M0/M1 门禁未关闭前不得开启该门禁。

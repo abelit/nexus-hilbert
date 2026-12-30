@@ -163,6 +163,14 @@ var (
 	// AlertmanagerWebhookAlertsTotal counts processed alert items by bounded
 	// outcome (created|reopened|resolved|duplicate|stale|control|quarantined).
 	AlertmanagerWebhookAlertsTotal *prometheus.CounterVec
+
+	// AlertCasesTotal counts M3 case lifecycle actions by bounded outcome
+	// (created|joined|recurrence|merged|split|observing|pending_close|closed).
+	AlertCasesTotal *prometheus.CounterVec
+
+	// AlertCaseReportsTotal counts M4 case report outcomes by bounded
+	// kind (deterministic_baseline|ai_case) and status/outcome.
+	AlertCaseReportsTotal *prometheus.CounterVec
 )
 
 // alertEvaluatorBuckets are the histogram buckets for AlertEvaluatorLatency.
@@ -341,6 +349,20 @@ func RegisterManagerMetrics(reg *prometheus.Registry, log *slog.Logger) {
 		},
 		[]string{"outcome"},
 	)
+	alertCases := prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "nexus_hilbert_alert_cases_total",
+			Help: "M3 alert fault-case lifecycle actions by bounded outcome.",
+		},
+		[]string{"outcome"},
+	)
+	alertCaseReports := prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "nexus_hilbert_alert_case_reports_total",
+			Help: "M4 alert case report outcomes by kind and status.",
+		},
+		[]string{"kind", "outcome"},
+	)
 
 	HTTPRequestsTotal = registerOrExistingCounterVec2(registerer, httpReqs, log, "nexus_hilbert_http_requests_total")
 	HTTPRequestDuration = registerOrExistingHistogramVec(registerer, httpDur, log)
@@ -360,6 +382,8 @@ func RegisterManagerMetrics(reg *prometheus.Registry, log *slog.Logger) {
 	AlertmanagerWebhookRequestsTotal = registerOrExistingCounterVec2(registerer, amWebhookReqs, log, "nexus_hilbert_alertmanager_webhook_requests_total")
 	AlertmanagerWebhookAuthFailuresTotal = registerOrExistingCounter(registerer, amWebhookAuthFailures, log, "nexus_hilbert_alertmanager_webhook_auth_failures_total")
 	AlertmanagerWebhookAlertsTotal = registerOrExistingCounterVec2(registerer, amWebhookAlerts, log, "nexus_hilbert_alertmanager_webhook_alerts_total")
+	AlertCasesTotal = registerOrExistingCounterVec2(registerer, alertCases, log, "nexus_hilbert_alert_cases_total")
+	AlertCaseReportsTotal = registerOrExistingCounterVec2(registerer, alertCaseReports, log, "nexus_hilbert_alert_case_reports_total")
 
 	// Go runtime + process collectors give us goroutines / heap / GC / fd
 	// for free. Idempotent — ignore AlreadyRegisteredError so a second
@@ -613,4 +637,20 @@ func AddAlertmanagerWebhookAlerts(outcome string, n int) {
 		return
 	}
 	AlertmanagerWebhookAlertsTotal.WithLabelValues(outcome).Add(float64(n))
+}
+
+// IncAlertCaseOutcome records one M3 case lifecycle action.
+func IncAlertCaseOutcome(outcome string) {
+	if AlertCasesTotal == nil {
+		return
+	}
+	AlertCasesTotal.WithLabelValues(outcome).Inc()
+}
+
+// IncAlertCaseReport records one M4 report outcome for a bounded report kind.
+func IncAlertCaseReport(kind, outcome string) {
+	if AlertCaseReportsTotal == nil {
+		return
+	}
+	AlertCaseReportsTotal.WithLabelValues(kind, outcome).Inc()
 }

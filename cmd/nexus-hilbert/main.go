@@ -90,7 +90,7 @@ func run() (runErr error) {
 	// tools out of the bag. See ADR-037.
 	cmdbClient := newCMDBClient(cfg, iam.signer, log)
 	devices := bootstrapDevices(rootCtx, cfg, log, storage, iam, settings, cmdbClient)
-	alerts := bootstrapAlerts(rootCtx, cfg, log, storage)
+	alerts := bootstrapAlerts(rootCtx, cfg, log, storage, cmdbClient, devices.deviceUC)
 	telemetry, err := bootstrapTelemetry(rootCtx, cfg, log, storage, settings, models, devices, alerts)
 	if err != nil {
 		return err
@@ -106,11 +106,15 @@ func run() (runErr error) {
 	ciobs := bootstrapCIObs(log, storage, cmdbClient, telemetry.promQueryClient, settings)
 	knowledge := bootstrapKnowledge(rootCtx, cfg, log, storage, settings, telemetry, aiops)
 	runtime := bootstrapRuntime(rootCtx, cfg, log, reg, tracing, models, devices, telemetry, tunnel, aiops, settings)
+	if cfg.Alert.CaseAIEnabled && alerts != nil && alerts.caseUC != nil && runtime.aiopsRuntime != nil {
+		alerts.caseUC.SetAIWorker(runtime.aiopsRuntime, 5, 0)
+		alerts.caseUC.SetAIDailyLimit(cfg.Alert.CaseAIDailyLimit)
+	}
 	// The form-assist endpoint reads the authoritative model schema through
 	// the same caller-authenticated client. Nil leaves the endpoint 503.
 	runtime.aiopsHandler.SetCMDBFormAssist(cmdbClient)
 	automation := bootstrapAutomation(rootCtx, cfg, log, reg, notifyRouter, &cleanup, storage, settings, models, alerts, telemetry, aiops, runtime)
-	system := bootstrapSystem(cfg, storage, iam, settings, models, telemetry, aiops, knowledge, automation, alerts)
+	system := bootstrapSystem(cfg, storage, iam, settings, models, telemetry, aiops, knowledge, automation, alerts, federation)
 	extensions := bootstrapExtensions(rootCtx, cfg, log, reg, notifyRouter, storage, settings, devices, alerts, tunnel, aiops, runtime, automation, iam)
 	imbridge := bootstrapIMBridge(rootCtx, cfg, log, storage, models, devices, alerts, telemetry, aiops, runtime, extensions, reg)
 	external, err := bootstrapExternalMCP(cfg, log, reg, iam.signer, storage, settings, devices, tunnel, aiops, extensions)

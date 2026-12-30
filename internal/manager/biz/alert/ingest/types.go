@@ -32,15 +32,19 @@ type SourceBinding struct {
 	DomainID               string
 	OriginID               string
 	Mode                   string
-	ClusterUID             string
-	ClusterLabel           string
-	ClusterMap             map[string]string
-	AllowedEnvironments    map[string]struct{}
-	PolicyVersion          string
-	MappingVersion         string
-	ExpectedControls       []string
-	WatchdogRepeat         time.Duration
-	WatchdogGrace          time.Duration
+	// ActiveWritesEnabled is the explicit server-side gate for M2 formal
+	// mirror writes. It defaults to false so merely changing Mode to active
+	// cannot enable formal incident writes before sign-off.
+	ActiveWritesEnabled bool
+	ClusterUID          string
+	ClusterLabel        string
+	ClusterMap          map[string]string
+	AllowedEnvironments map[string]struct{}
+	PolicyVersion       string
+	MappingVersion      string
+	ExpectedControls    []string
+	WatchdogRepeat      time.Duration
+	WatchdogGrace       time.Duration
 }
 
 // Scope returns the server-managed ingest scope "<mode>:<domain>".
@@ -157,6 +161,21 @@ type ControlCommand struct {
 	QualityFlags   []string
 	Fingerprint    string
 	FullLabels     map[string]string
+}
+
+// MirrorIncidentRefresh carries the fields refreshed on a new mirrored round.
+// FirstFiredAt is intentionally absent: the instance keeps its first trigger.
+type MirrorIncidentRefresh struct {
+	Title           string
+	Rule            string
+	RuleName        string
+	Severity        string
+	Summary         string
+	Description     string
+	LabelsJSON      string
+	AnnotationsJSON string
+	RunbookURL      string
+	FiredAt         time.Time
 }
 
 // TokenDigest returns the SHA-256 digest used for bearer authentication.

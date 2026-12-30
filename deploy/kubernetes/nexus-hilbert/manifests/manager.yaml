@@ -16,8 +16,15 @@ data:
   NEXUS_HILBERT_ALERTMANAGER_URL: "http://kps-kube-prometheus-stack-alertmanager.cgzair-aiops.svc.cluster.local:9093"
   # M1.4/M1.5 shadow webhook: bound to server configuration; disabled until
   # NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN is added to nexus-hilbert-secrets
-  # (optional secretKeyRef below). M1 accepts only shadow mode.
+  # (optional secretKeyRef below). Shadow is the default; active formal writes
+  # also require ACTIVE_WRITES=true after M0/M1 sign-off.
   NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_MODE: "shadow"
+  NEXUS_HILBERT_ALERT_NATIVE_EPISODES_ENABLED: "false"
+  NEXUS_HILBERT_ALERT_RESOURCE_RESOLVE_ENABLED: "false"
+  NEXUS_HILBERT_ALERT_CASES_ENABLED: "false"
+  NEXUS_HILBERT_ALERT_CASE_AI_ENABLED: "false"
+  NEXUS_HILBERT_ALERT_CASE_AI_DAILY_LIMIT: "20"
+  NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ACTIVE_WRITES: "false"
   NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_DOMAIN_ID: "default"
   NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ORIGIN_ID: "kps-alertmanager"
   NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_UID: "kube-system-4554a43c-5b54-4c92-b990-53ff8f9ffbfe"

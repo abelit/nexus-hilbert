@@ -377,6 +377,24 @@ type AlertConfig struct {
 	// or above which the prom_ingest_fail rule fires.
 	// env: NEXUS_HILBERT_ALERT_PROM_INGEST_FAIL_LIMIT; default 5.
 	PromIngestFailLimit int
+	// NativeEpisodesEnabled gates the M2.2 asynchronous native-event to
+	// alert_episodes scanner. Default false until M0/M1 gates are closed.
+	// env: NEXUS_HILBERT_ALERT_NATIVE_EPISODES_ENABLED; default false.
+	NativeEpisodesEnabled bool
+	// ResourceResolveEnabled gates the M2.3 asynchronous episode resource
+	// identity resolver. Default false until CMDB/ACL gates are closed.
+	// env: NEXUS_HILBERT_ALERT_RESOURCE_RESOLVE_ENABLED; default false.
+	ResourceResolveEnabled bool
+	// CasesEnabled gates the M3 fault case builder. Default false until M2
+	// gates are closed.
+	// env: NEXUS_HILBERT_ALERT_CASES_ENABLED; default false.
+	CasesEnabled bool
+	// CaseAIEnabled gates the M4 case-level AI report worker. Default false.
+	// env: NEXUS_HILBERT_ALERT_CASE_AI_ENABLED; default false.
+	CaseAIEnabled bool
+	// CaseAIDailyLimit caps case-level AI report jobs per scope per UTC day.
+	// env: NEXUS_HILBERT_ALERT_CASE_AI_DAILY_LIMIT; default 20.
+	CaseAIDailyLimit int
 }
 
 // PromConfig points the manager at a cloud-side Prometheus instance for
@@ -435,16 +453,17 @@ type AlertmanagerConfig struct {
 	TLSCAPath   string
 }
 
-// AlertIngestConfig configures the inbound Alertmanager webhook / shadow
-// ingest path (M1). It is separate from AlertmanagerConfig (outbound sample
-// client credentials). An empty Token keeps the webhook disabled (404);
-// M1 accepts only shadow mode.
+// AlertIngestConfig configures the inbound Alertmanager webhook / ingest
+// path. It is separate from AlertmanagerConfig (outbound sample client
+// credentials). An empty Token keeps the webhook disabled (404). Shadow is
+// the default; active formal writes additionally require ActiveWritesEnabled.
 type AlertIngestConfig struct {
 	Token               string        // env: NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN
 	PreviousTokens      []string      // env: ..._TOKEN_PREVIOUS (CSV, rotation)
 	DomainID            string        // env: ..._DOMAIN_ID; default default
 	OriginID            string        // env: ..._ORIGIN_ID; default alertmanager-default
-	Mode                string        // env: ..._MODE; default shadow (M1 shadow only)
+	Mode                string        // env: ..._MODE; default shadow
+	ActiveWritesEnabled bool          // env: ..._ACTIVE_WRITES; explicit M2 formal-write gate, default false
 	ClusterUID          string        // env: ..._CLUSTER_UID; default default
 	ClusterLabel        string        // env: ..._CLUSTER_LABEL; default cluster
 	ClusterMap          string        // env: ..._CLUSTER_MAP; CSV labelValue=clusterUID
@@ -800,6 +819,7 @@ func Load() (*Config, error) {
 		DomainID:            strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_DOMAIN_ID", "default")),
 		OriginID:            strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ORIGIN_ID", "alertmanager-default")),
 		Mode:                strings.ToLower(strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_MODE", "shadow"))),
+		ActiveWritesEnabled: getEnvBool("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ACTIVE_WRITES", false),
 		ClusterUID:          strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_UID", "default")),
 		ClusterLabel:        strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_LABEL", "cluster")),
 		ClusterMap:          strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_MAP", "")),
@@ -853,6 +873,11 @@ func Load() (*Config, error) {
 	c.Alert.EvaluatorInterval = getEnvDuration("NEXUS_HILBERT_ALERT_EVAL_INTERVAL", 5*time.Minute)
 	c.Alert.EdgeOfflineThreshold = getEnvDuration("NEXUS_HILBERT_ALERT_EDGE_OFFLINE_THRESHOLD", 90*time.Second)
 	c.Alert.PromIngestFailLimit = getEnvInt("NEXUS_HILBERT_ALERT_PROM_INGEST_FAIL_LIMIT", 5)
+	c.Alert.NativeEpisodesEnabled = getEnvBool("NEXUS_HILBERT_ALERT_NATIVE_EPISODES_ENABLED", false)
+	c.Alert.ResourceResolveEnabled = getEnvBool("NEXUS_HILBERT_ALERT_RESOURCE_RESOLVE_ENABLED", false)
+	c.Alert.CasesEnabled = getEnvBool("NEXUS_HILBERT_ALERT_CASES_ENABLED", false)
+	c.Alert.CaseAIEnabled = getEnvBool("NEXUS_HILBERT_ALERT_CASE_AI_ENABLED", false)
+	c.Alert.CaseAIDailyLimit = getEnvInt("NEXUS_HILBERT_ALERT_CASE_AI_DAILY_LIMIT", 20)
 
 	c.ExternalMCP.Enabled = getEnvBool("NEXUS_HILBERT_EXTERNAL_MCP_ENABLED", false)
 	c.ExternalMCP.WritesEnabled = getEnvBool("NEXUS_HILBERT_EXTERNAL_MCP_WRITES_ENABLED", false)

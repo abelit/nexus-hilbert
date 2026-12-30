@@ -8,12 +8,13 @@ import (
 )
 
 type IncidentFilter struct {
-	Status   string
-	Severity string
-	RuleKey  string
-	DeviceID *uint64
-	Limit    int
-	Offset   int
+	Status     string
+	Severity   string
+	RuleKey    string
+	SourceType string
+	DeviceID   *uint64
+	Limit      int
+	Offset     int
 }
 
 // ChannelFilter is the biz-layer paged list filter for notification_channels.
@@ -59,6 +60,9 @@ type Repo interface {
 	UpdateIncidentStatus(ctx context.Context, id uint64, status string, actorID *uint64, occurredAt time.Time) error
 	CreateEvent(ctx context.Context, ev *model.Event) error
 	ListEventsByIncident(ctx context.Context, incidentID uint64, limit int) ([]*model.Event, error)
+	// ListCurrentEpisodeIDs returns the current episode pointer for each
+	// incident that has one. Native/legacy rows may have no episode yet.
+	ListCurrentEpisodeIDs(ctx context.Context, incidentIDs []uint64) (map[uint64]uint64, error)
 	// CountEventsByType counts up to limit alert_events of a given type since `since`.
 	// Optional filterRule narrows to events whose parent incident.rule
 	// matches; filterSeverity narrows by event severity. Limit must be positive.
