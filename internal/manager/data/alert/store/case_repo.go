@@ -521,3 +521,101 @@ func (r *CaseRepo) CreateCaseEvent(ctx context.Context, ev *model.CaseEvent) err
 	}
 	return dbx.WithContext(ctx, r.db).Create(ev).Error
 }
+
+func (r *CaseRepo) CreateCasePriorityAssessment(ctx context.Context, a *model.CasePriorityAssessment) error {
+	if a == nil || a.CaseID == 0 || a.Scope == "" {
+		return fmt.Errorf("%w: priority assessment requires scope and case id", errs.ErrInvalid)
+	}
+	if a.InputsJSON == "" {
+		a.InputsJSON = "{}"
+	}
+	if a.EvidenceRefsJSON == "" {
+		a.EvidenceRefsJSON = "[]"
+	}
+	if a.OccurredAt.IsZero() {
+		a.OccurredAt = time.Now().UTC()
+	}
+	return dbx.WithContext(ctx, r.db).Create(a).Error
+}
+
+func (r *CaseRepo) ListCasePriorityAssessments(ctx context.Context, caseID uint64, limit int) ([]model.CasePriorityAssessment, error) {
+	if limit <= 0 || limit > 200 {
+		limit = 50
+	}
+	var out []model.CasePriorityAssessment
+	if err := dbx.WithContext(ctx, r.db).Where("case_id = ?", caseID).
+		Order("occurred_at DESC, id DESC").Limit(limit).Find(&out).Error; err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (r *CaseRepo) LatestCasePriorityAssessment(ctx context.Context, caseID uint64) (*model.CasePriorityAssessment, error) {
+	rows, err := r.ListCasePriorityAssessments(ctx, caseID, 1)
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return nil, errs.ErrNotFound
+	}
+	return &rows[0], nil
+}
+
+func (r *CaseRepo) BeginCaseIdempotency(ctx context.Context, owner, operation, key, requestHash string, now, expiresAt time.Time) (*model.CaseIdempotencyKey, bool, error) {
+	if owner == "" || operation == "" || key == "" || requestHash == "" {
+		return nil, false, fmt.Errorf("%w: idempotency owner, operation, key and hash required", errs.ErrInvalid)
+	}
+	var lastErr error
+	for attempt := 0; attempt < 2; attempt++ {
+		rec := &model.CaseIdempotencyKey{
+			Owner: owner, Operation: operation, Key: key, RequestHash: requestHash,
+			Status: model.CaseIdempotencyInProgress, ExpiresAt: expiresAt,
+		}
+		err := dbx.WithContext(ctx, r.db).Create(rec).Error
+		if err == nil {
+			return rec, true, nil
+		}
+		lastErr = err
+		var existing model.CaseIdempotencyKey
+		qerr := dbx.WithContext(ctx, r.db).
+			Where("owner = ? AND operation = ? AND key = ?", owner, operation, key).
+			First(&existing).Error
+		if qerr != nil {
+			return nil, false, err
+		}
+		if !existing.ExpiresAt.IsZero() && !now.Before(existing.ExpiresAt) {
+			if derr := dbx.WithContext(ctx, r.db).Delete(&model.CaseIdempotencyKey{}, existing.ID).Error; derr != nil {
+				return nil, false, derr
+			}
+			continue
+		}
+		return &existing, false, nil
+	}
+	return nil, false, lastErr
+}
+
+func (r *CaseRepo) CompleteCaseIdempotency(ctx context.Context, id uint64, status int, body []byte, now time.Time) error {
+	if id == 0 || status == 0 {
+		return errs.ErrInvalid
+	}
+	res := dbx.WithContext(ctx, r.db).Model(&model.CaseIdempotencyKey{}).
+		Where("id = ? AND status = ?", id, model.CaseIdempotencyInProgress).
+		Updates(map[string]any{
+			"status": model.CaseIdempotencyCompleted, "response_status": status,
+			"response_body": string(body), "updated_at": now,
+		})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected != 1 {
+		return errs.ErrConflict
+	}
+	return nil
+}
+
+func (r *CaseRepo) DeleteCaseIdempotency(ctx context.Context, id uint64) error {
+	if id == 0 {
+		return nil
+	}
+	return dbx.WithContext(ctx, r.db).Delete(&model.CaseIdempotencyKey{}, id).Error
+}

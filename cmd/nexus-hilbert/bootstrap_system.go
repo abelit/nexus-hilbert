@@ -40,7 +40,8 @@ func bootstrapSystem(cfg *config.Config, storage *storageModule, iam *iamModule,
 		))
 	}
 	if alerts != nil && alerts.caseUC != nil {
-		alertHandler.WithCases(managersvcalert.NewCaseService(alerts.caseUC))
+		alertHandler.WithCases(managersvcalert.NewCaseService(alerts.caseUC)).
+			WithCaseIdempotency(manageralertdata.NewCaseRepo(storage.db))
 	}
 	var healthDB managersvcsystemhealth.DBPinger
 	if storage.errDB == nil {

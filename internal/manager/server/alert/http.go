@@ -123,6 +123,7 @@ type Handler struct {
 	webhookAuthLog    webhookAuthLog
 	externalRecords   ExternalRecordsReader
 	cases             CaseService
+	caseIdem          CaseIdempotencyStore
 }
 
 // NewHandler accepts the three services (or one combined Service satisfying
@@ -166,20 +167,21 @@ func (h *Handler) Register(r chi.Router) {
 	r.Get("/v1/alerts/episodes/{id}/external-records", h.listEpisodeExternalRecords)
 	r.Get("/v1/alert-cases", h.listCases)
 	r.Get("/v1/alert-cases/{id}", h.getCase)
-	r.Post("/v1/alert-cases/{id}/claim", h.claimCase)
-	r.Post("/v1/alert-cases/{id}/priority", h.priorityCase)
-	r.Post("/v1/alert-cases/{id}/close", h.closeCase)
+	r.Post("/v1/alert-cases/{id}/claim", h.withCaseIdempotency(h.claimCase))
+	r.Post("/v1/alert-cases/{id}/priority", h.withCaseIdempotency(h.priorityCase))
+	r.Post("/v1/alert-cases/{id}/priority/evaluate", h.withCaseIdempotency(h.evaluateCasePriority))
+	r.Post("/v1/alert-cases/{id}/close", h.withCaseIdempotency(h.closeCase))
 	r.Post("/v1/alert-cases/{id}/merge-preview", h.mergeCasePreview)
-	r.Post("/v1/alert-cases/{id}/merge", h.mergeCase)
+	r.Post("/v1/alert-cases/{id}/merge", h.withCaseIdempotency(h.mergeCase))
 	r.Post("/v1/alert-cases/{id}/split-preview", h.splitCasePreview)
-	r.Post("/v1/alert-cases/{id}/split", h.splitCase)
-	r.Post("/v1/alert-cases/{id}/observe", h.observeCase)
-	r.Post("/v1/alert-cases/{id}/pending-close", h.pendingCloseCase)
+	r.Post("/v1/alert-cases/{id}/split", h.withCaseIdempotency(h.splitCase))
+	r.Post("/v1/alert-cases/{id}/observe", h.withCaseIdempotency(h.observeCase))
+	r.Post("/v1/alert-cases/{id}/pending-close", h.withCaseIdempotency(h.pendingCloseCase))
 	r.Get("/v1/alert-cases/{id}/postmortem", h.getCasePostmortem)
-	r.Post("/v1/alert-cases/{id}/postmortem", h.upsertCasePostmortem)
+	r.Post("/v1/alert-cases/{id}/postmortem", h.withCaseIdempotency(h.upsertCasePostmortem))
 	r.Get("/v1/alert-cases/{id}/reports", h.listCaseReports)
-	r.Post("/v1/alert-cases/{id}/reports", h.generateCaseReport)
-	r.Post("/v1/alert-cases/{id}/ai-reports", h.generateCaseAIReport)
+	r.Post("/v1/alert-cases/{id}/reports", h.withCaseIdempotency(h.generateCaseReport))
+	r.Post("/v1/alert-cases/{id}/ai-reports", h.withCaseIdempotency(h.generateCaseAIReport))
 	r.Get("/v1/alerts/incidents/{id}/investigation", h.getIncidentInvestigation)
 	r.Get("/v1/alerts/incidents/{id}/investigation/{reportID}/evidence/{sourceID}", h.getInvestigationEvidence)
 	r.Post("/v1/alerts/incidents/{id}/investigation", h.triggerIncidentInvestigation)
@@ -1044,6 +1046,8 @@ func errCode(err error) int {
 		return http.StatusNotImplemented
 	case errors.Is(err, errs.ErrInvalid):
 		return http.StatusBadRequest
+	case errors.Is(err, errs.ErrConflict):
+		return http.StatusConflict
 	default:
 		return http.StatusInternalServerError
 	}
@@ -1105,6 +1109,8 @@ func errSlug(err error) string {
 		return "not-wired-yet"
 	case errors.Is(err, errs.ErrInvalid):
 		return "invalid-argument"
+	case errors.Is(err, errs.ErrConflict):
+		return "conflict"
 	default:
 		return "internal"
 	}

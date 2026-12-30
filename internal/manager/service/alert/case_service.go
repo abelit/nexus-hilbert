@@ -505,3 +505,89 @@ func toCaseResourceMatch(m *model.ResourceMatch) CaseResourceMatch {
 		ObservedAt: m.ObservedAt, StaleAt: m.StaleAt, PolicyVersion: m.PolicyVersion,
 	}
 }
+
+// CasePriorityEvidence is the transport-neutral evidence input for RFC-014
+// section 4.3 priority adjudication.
+type CasePriorityEvidence struct {
+	PolicyVersion string
+
+	BusinessConsistency string
+
+	ProductionTarget                   bool
+	CoreTarget                         bool
+	KeyProductionTarget                bool
+	CoreBusinessAllPathsDown           bool
+	IndependentObservationCorroborated bool
+	CommanderConfirmed                 bool
+	ImportantProductionInterrupted     bool
+	CoreServiceSevereDegradation       bool
+	ImportantServiceDegraded           bool
+	CriticalRedundancyLost             bool
+	CriticalResourceRecentRisk         bool
+	LowRiskVerified                    bool
+	NoCurrentBusinessImpact            bool
+	SufficientHandlingWindow           bool
+	ScopedLocalAnomaly                 bool
+	IsolatedTestInstance               bool
+
+	EvidenceAt         *time.Time
+	EvidenceValidUntil *time.Time
+	EvidenceRefs       []string
+
+	Reason           string
+	ConfirmDowngrade bool
+	ExpectedVersion  uint64
+}
+
+// CasePriorityEvaluation is the adjudication result returned to the SPA.
+type CasePriorityEvaluation struct {
+	CaseID             uint64       `json:"case_id"`
+	Case               *CaseSummary `json:"case,omitempty"`
+	PolicyVersion      string       `json:"policy_version"`
+	EvidenceState      string       `json:"evidence_state"`
+	EvidenceSufficient bool         `json:"evidence_sufficient"`
+	MatchedRule        string       `json:"matched_rule"`
+	SuggestedPriority  string       `json:"suggested_priority"`
+	AppliedPriority    string       `json:"applied_priority"`
+	PendingReview      bool         `json:"pending_review"`
+	ManualOverride     bool         `json:"manual_override"`
+	EvidenceRefs       []string     `json:"evidence_refs,omitempty"`
+	CaseVersion        uint64       `json:"case_version"`
+	OccurredAt         time.Time    `json:"occurred_at"`
+}
+
+func (s *CaseService) EvaluatePriority(ctx context.Context, caller Caller, id uint64, in CasePriorityEvidence) (*CasePriorityEvaluation, error) {
+	if s == nil || s.uc == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	if caller.UserID == 0 {
+		return nil, fmt.Errorf("%w: caller user required", errs.ErrUnauthorized)
+	}
+	c, a, err := s.uc.EvaluatePriority(ctx, id, caller.UserID, casesbiz.PriorityEvidenceInput{
+		PolicyVersion: in.PolicyVersion, BusinessConsistency: in.BusinessConsistency,
+		ProductionTarget: in.ProductionTarget, CoreTarget: in.CoreTarget, KeyProductionTarget: in.KeyProductionTarget,
+		CoreBusinessAllPathsDown: in.CoreBusinessAllPathsDown, IndependentObservationCorroborated: in.IndependentObservationCorroborated,
+		CommanderConfirmed: in.CommanderConfirmed, ImportantProductionInterrupted: in.ImportantProductionInterrupted,
+		CoreServiceSevereDegradation: in.CoreServiceSevereDegradation, ImportantServiceDegraded: in.ImportantServiceDegraded,
+		CriticalRedundancyLost: in.CriticalRedundancyLost, CriticalResourceRecentRisk: in.CriticalResourceRecentRisk,
+		LowRiskVerified: in.LowRiskVerified, NoCurrentBusinessImpact: in.NoCurrentBusinessImpact,
+		SufficientHandlingWindow: in.SufficientHandlingWindow, ScopedLocalAnomaly: in.ScopedLocalAnomaly,
+		IsolatedTestInstance: in.IsolatedTestInstance, EvidenceAt: in.EvidenceAt, EvidenceValidUntil: in.EvidenceValidUntil,
+		EvidenceRefs: in.EvidenceRefs, Reason: in.Reason, ConfirmDowngrade: in.ConfirmDowngrade,
+		ExpectedVersion: in.ExpectedVersion,
+	})
+	if err != nil {
+		return nil, err
+	}
+	var refs []string
+	if a.EvidenceRefsJSON != "" {
+		_ = json.Unmarshal([]byte(a.EvidenceRefsJSON), &refs)
+	}
+	return &CasePriorityEvaluation{
+		CaseID: c.ID, Case: toCaseSummary(c), PolicyVersion: a.PolicyVersion, EvidenceState: a.EvidenceState,
+		EvidenceSufficient: a.EvidenceState == casesbiz.PriorityEvidenceStateValid,
+		MatchedRule:        a.MatchedRule, SuggestedPriority: a.SuggestedPriority, AppliedPriority: a.AppliedPriority,
+		PendingReview: a.PendingReview, ManualOverride: a.ManualOverride, EvidenceRefs: refs,
+		CaseVersion: a.CaseVersion, OccurredAt: a.OccurredAt,
+	}, nil
+}

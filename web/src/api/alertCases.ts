@@ -1,5 +1,16 @@
 import { request } from './client';
 
+function newCaseWriteKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+
+function caseWriteOptions() {
+  return { headers: { 'Idempotency-Key': newCaseWriteKey() } };
+}
+
 export type CasePriority = 'P0' | 'P1' | 'P2' | 'P3' | 'P4';
 export type CaseStatus = 'open' | 'acknowledged' | 'observing' | 'pending_close' | 'closed' | 'merged';
 
@@ -10,6 +21,11 @@ export type AlertCase = {
   priority: CasePriority | string;
   peak_priority: CasePriority | string;
   priority_pending_review: boolean;
+  priority_manual?: string;
+  priority_manual_until?: string | null;
+  priority_manual_reason?: string;
+  priority_downgrade_candidate?: string;
+  priority_downgrade_since?: string | null;
   anchor: string;
   fault_family: string;
   max_active_severity: string;
@@ -64,11 +80,71 @@ export type AlertCaseResourceMatch = {
   policy_version?: string;
 };
 
+export type AlertCasePriorityEvidence = {
+  policy_version?: string;
+  business_consistency?: 'consistent' | 'conflicting' | 'unknown' | string;
+  production_target?: boolean;
+  core_target?: boolean;
+  key_production_target?: boolean;
+  core_business_all_paths_down?: boolean;
+  independent_observation_corroborated?: boolean;
+  commander_confirmed?: boolean;
+  important_production_interrupted?: boolean;
+  core_service_severe_degradation?: boolean;
+  important_service_degraded?: boolean;
+  critical_redundancy_lost?: boolean;
+  critical_resource_recent_risk?: boolean;
+  low_risk_verified?: boolean;
+  no_current_business_impact?: boolean;
+  sufficient_handling_window?: boolean;
+  scoped_local_anomaly?: boolean;
+  isolated_test_instance?: boolean;
+  evidence_at?: string;
+  evidence_valid_until?: string;
+  evidence_refs?: string[];
+  reason?: string;
+  confirm_downgrade?: boolean;
+  expected_version?: number;
+};
+
+export type AlertCasePriorityAssessment = {
+  id: number;
+  case_id: number;
+  case_version: number;
+  policy_version: string;
+  evidence_state: string;
+  matched_rule: string;
+  suggested_priority: string;
+  applied_priority: string;
+  pending_review: boolean;
+  manual_override: boolean;
+  manual_priority?: string;
+  reason?: string;
+  occurred_at: string;
+};
+
+export type AlertCasePriorityEvaluation = {
+  case_id: number;
+  case?: AlertCase;
+  policy_version: string;
+  evidence_state: string;
+  evidence_sufficient: boolean;
+  matched_rule: string;
+  suggested_priority: string;
+  applied_priority: string;
+  pending_review: boolean;
+  manual_override: boolean;
+  evidence_refs?: string[];
+  case_version: number;
+  occurred_at: string;
+};
+
 export type AlertCaseDetail = {
   case: AlertCase;
   members: AlertCaseMember[];
   events: AlertCaseEvent[];
   resources?: AlertCaseResourceMatch[];
+  priority_assessments?: AlertCasePriorityAssessment[];
 };
 
 export type AlertCaseListResult = {
@@ -121,13 +197,16 @@ export function listAlertCaseReports(caseId: number) {
 }
 
 export function generateAlertCaseReport(caseId: number) {
-  return request<AlertCaseReport>('POST', `/alert-cases/${caseId}/reports`, {});
+  return request<AlertCaseReport>('POST', `/alert-cases/${caseId}/reports`, {}, caseWriteOptions());
 }
 
 export function claimAlertCase(id: number, expectedVersion: number) {
-  return request<AlertCase>('POST', `/alert-cases/${id}/claim`, {
-    expected_version: expectedVersion,
-  });
+  return request<AlertCase>(
+    'POST',
+    `/alert-cases/${id}/claim`,
+    { expected_version: expectedVersion },
+    caseWriteOptions()
+  );
 }
 
 export function adjustAlertCasePriority(
@@ -136,18 +215,28 @@ export function adjustAlertCasePriority(
   reason: string,
   expectedVersion: number
 ) {
-  return request<AlertCase>('POST', `/alert-cases/${id}/priority`, {
-    priority,
-    reason,
-    expected_version: expectedVersion,
-  });
+  return request<AlertCase>(
+    'POST',
+    `/alert-cases/${id}/priority`,
+    { priority, reason, expected_version: expectedVersion },
+    caseWriteOptions()
+  );
+}
+
+export function evaluateAlertCasePriority(
+  id: number,
+  evidence: AlertCasePriorityEvidence
+) {
+  return request<AlertCasePriorityEvaluation>('POST', `/alert-cases/${id}/priority/evaluate`, evidence, caseWriteOptions());
 }
 
 export function closeAlertCase(id: number, reason: string, expectedVersion: number) {
-  return request<AlertCase>('POST', `/alert-cases/${id}/close`, {
-    reason,
-    expected_version: expectedVersion,
-  });
+  return request<AlertCase>(
+    'POST',
+    `/alert-cases/${id}/close`,
+    { reason, expected_version: expectedVersion },
+    caseWriteOptions()
+  );
 }
 
 export type CaseMergePreview = {
@@ -180,12 +269,17 @@ export function mergeAlertCases(
   targetVersion: number,
   sourceVersion: number
 ) {
-  return request<AlertCase>('POST', `/alert-cases/${targetId}/merge`, {
-    source_case_id: sourceId,
-    reason,
-    expected_version: targetVersion,
-    source_version: sourceVersion,
-  });
+  return request<AlertCase>(
+    'POST',
+    `/alert-cases/${targetId}/merge`,
+    {
+      source_case_id: sourceId,
+      reason,
+      expected_version: targetVersion,
+      source_version: sourceVersion,
+    },
+    caseWriteOptions()
+  );
 }
 
 export function previewSplitCase(caseId: number, episodeIds: number[]) {
@@ -200,23 +294,30 @@ export function splitAlertCase(
   reason: string,
   expectedVersion: number
 ) {
-  return request<AlertCase>('POST', `/alert-cases/${caseId}/split`, {
-    episode_ids: episodeIds,
-    reason,
-    expected_version: expectedVersion,
-  });
+  return request<AlertCase>(
+    'POST',
+    `/alert-cases/${caseId}/split`,
+    { episode_ids: episodeIds, reason, expected_version: expectedVersion },
+    caseWriteOptions()
+  );
 }
 
 export function beginCaseObservation(caseId: number, expectedVersion: number) {
-  return request<AlertCase>('POST', `/alert-cases/${caseId}/observe`, {
-    expected_version: expectedVersion,
-  });
+  return request<AlertCase>(
+    'POST',
+    `/alert-cases/${caseId}/observe`,
+    { expected_version: expectedVersion },
+    caseWriteOptions()
+  );
 }
 
 export function markCasePendingClose(caseId: number, expectedVersion: number) {
-  return request<AlertCase>('POST', `/alert-cases/${caseId}/pending-close`, {
-    expected_version: expectedVersion,
-  });
+  return request<AlertCase>(
+    'POST',
+    `/alert-cases/${caseId}/pending-close`,
+    { expected_version: expectedVersion },
+    caseWriteOptions()
+  );
 }
 
 export type AlertCasePostmortem = {
@@ -249,9 +350,9 @@ export function getCasePostmortem(caseId: number) {
 }
 
 export function upsertCasePostmortem(caseId: number, input: AlertCasePostmortemInput) {
-  return request<AlertCasePostmortem>('POST', `/alert-cases/${caseId}/postmortem`, input);
+  return request<AlertCasePostmortem>('POST', `/alert-cases/${caseId}/postmortem`, input, caseWriteOptions());
 }
 
 export function generateAlertCaseAIReport(caseId: number) {
-  return request<AlertCaseReport>('POST', `/alert-cases/${caseId}/ai-reports`, {});
+  return request<AlertCaseReport>('POST', `/alert-cases/${caseId}/ai-reports`, {}, caseWriteOptions());
 }

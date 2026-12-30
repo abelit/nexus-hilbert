@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	bizaudit "github.com/abelit/nexus-hilbert/internal/manager/biz/audit"
 	auditmodel "github.com/abelit/nexus-hilbert/internal/manager/model/audit"
@@ -19,6 +20,7 @@ type CaseService interface {
 	GetCase(ctx context.Context, caller svc.Caller, id uint64) (*svc.CaseDetail, error)
 	ClaimCase(ctx context.Context, caller svc.Caller, id uint64, expectedVersion uint64) (*svc.CaseSummary, error)
 	AdjustPriority(ctx context.Context, caller svc.Caller, id uint64, priority, reason string, expectedVersion uint64) (*svc.CaseSummary, error)
+	EvaluatePriority(ctx context.Context, caller svc.Caller, id uint64, in svc.CasePriorityEvidence) (*svc.CasePriorityEvaluation, error)
 	CloseCase(ctx context.Context, caller svc.Caller, id uint64, reason string, expectedVersion uint64) (*svc.CaseSummary, error)
 	ListCaseReports(ctx context.Context, caller svc.Caller, caseID uint64) ([]*svc.CaseReport, error)
 	GenerateCaseReport(ctx context.Context, caller svc.Caller, caseID uint64) (*svc.CaseReport, error)
@@ -76,6 +78,33 @@ func (h *Handler) WithCases(c CaseService) *Handler {
 
 type caseClaimReq struct {
 	ExpectedVersion uint64 `json:"expected_version,omitempty"`
+}
+
+type casePriorityEvidenceReq struct {
+	PolicyVersion                      string     `json:"policy_version"`
+	BusinessConsistency                string     `json:"business_consistency"`
+	ProductionTarget                   bool       `json:"production_target"`
+	CoreTarget                         bool       `json:"core_target"`
+	KeyProductionTarget                bool       `json:"key_production_target"`
+	CoreBusinessAllPathsDown           bool       `json:"core_business_all_paths_down"`
+	IndependentObservationCorroborated bool       `json:"independent_observation_corroborated"`
+	CommanderConfirmed                 bool       `json:"commander_confirmed"`
+	ImportantProductionInterrupted     bool       `json:"important_production_interrupted"`
+	CoreServiceSevereDegradation       bool       `json:"core_service_severe_degradation"`
+	ImportantServiceDegraded           bool       `json:"important_service_degraded"`
+	CriticalRedundancyLost             bool       `json:"critical_redundancy_lost"`
+	CriticalResourceRecentRisk         bool       `json:"critical_resource_recent_risk"`
+	LowRiskVerified                    bool       `json:"low_risk_verified"`
+	NoCurrentBusinessImpact            bool       `json:"no_current_business_impact"`
+	SufficientHandlingWindow           bool       `json:"sufficient_handling_window"`
+	ScopedLocalAnomaly                 bool       `json:"scoped_local_anomaly"`
+	IsolatedTestInstance               bool       `json:"isolated_test_instance"`
+	EvidenceAt                         *time.Time `json:"evidence_at,omitempty"`
+	EvidenceValidUntil                 *time.Time `json:"evidence_valid_until,omitempty"`
+	EvidenceRefs                       []string   `json:"evidence_refs,omitempty"`
+	Reason                             string     `json:"reason,omitempty"`
+	ConfirmDowngrade                   bool       `json:"confirm_downgrade,omitempty"`
+	ExpectedVersion                    uint64     `json:"expected_version,omitempty"`
 }
 
 type casePriorityReq struct {
@@ -157,7 +186,7 @@ func (h *Handler) getCasePostmortem(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) upsertCasePostmortem(w http.ResponseWriter, r *http.Request) {
-	h.mutateCase(w, r, "alert_case_postmortem", func(caller svc.Caller, id uint64) (any, string, error) {
+	h.mutateCase(w, r, "alert_case_postmortem", false, func(caller svc.Caller, id uint64) (any, string, error) {
 		var req casePostmortemReq
 		if err := decodeCaseBody(r, &req); err != nil {
 			return nil, "", err
@@ -175,9 +204,8 @@ func (h *Handler) upsertCasePostmortem(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) generateCaseAIReport(w http.ResponseWriter, r *http.Request) {
-	caller, ok := callerFromRequest(r)
+	caller, ok := requireCaseWriter(w, r)
 	if !ok {
-		writeErr(w, errs.ErrUnauthorized)
 		return
 	}
 	if h.cases == nil {
@@ -225,9 +253,8 @@ func (h *Handler) listCaseReports(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) generateCaseReport(w http.ResponseWriter, r *http.Request) {
-	caller, ok := callerFromRequest(r)
+	caller, ok := requireCaseWriter(w, r)
 	if !ok {
-		writeErr(w, errs.ErrUnauthorized)
 		return
 	}
 	if h.cases == nil {
@@ -252,9 +279,8 @@ func (h *Handler) generateCaseReport(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) mergeCasePreview(w http.ResponseWriter, r *http.Request) {
-	caller, ok := callerFromRequest(r)
+	caller, ok := requireCaseAdmin(w, r)
 	if !ok {
-		writeErr(w, errs.ErrUnauthorized)
 		return
 	}
 	if h.cases == nil {
@@ -280,7 +306,7 @@ func (h *Handler) mergeCasePreview(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) mergeCase(w http.ResponseWriter, r *http.Request) {
-	h.mutateCase(w, r, "alert_case_merge", func(caller svc.Caller, id uint64) (any, string, error) {
+	h.mutateCase(w, r, "alert_case_merge", true, func(caller svc.Caller, id uint64) (any, string, error) {
 		var req caseMergeReq
 		if err := decodeCaseBody(r, &req); err != nil {
 			return nil, "", err
@@ -294,9 +320,8 @@ func (h *Handler) mergeCase(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) splitCasePreview(w http.ResponseWriter, r *http.Request) {
-	caller, ok := callerFromRequest(r)
+	caller, ok := requireCaseAdmin(w, r)
 	if !ok {
-		writeErr(w, errs.ErrUnauthorized)
 		return
 	}
 	if h.cases == nil {
@@ -322,7 +347,7 @@ func (h *Handler) splitCasePreview(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) splitCase(w http.ResponseWriter, r *http.Request) {
-	h.mutateCase(w, r, "alert_case_split", func(caller svc.Caller, id uint64) (any, string, error) {
+	h.mutateCase(w, r, "alert_case_split", true, func(caller svc.Caller, id uint64) (any, string, error) {
 		var req caseSplitReq
 		if err := decodeCaseBody(r, &req); err != nil {
 			return nil, "", err
@@ -336,7 +361,7 @@ func (h *Handler) splitCase(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) observeCase(w http.ResponseWriter, r *http.Request) {
-	h.mutateCase(w, r, "alert_case_observe", func(caller svc.Caller, id uint64) (any, string, error) {
+	h.mutateCase(w, r, "alert_case_observe", false, func(caller svc.Caller, id uint64) (any, string, error) {
 		var req caseVersionReq
 		if err := decodeCaseBody(r, &req); err != nil {
 			return nil, "", err
@@ -350,7 +375,7 @@ func (h *Handler) observeCase(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) pendingCloseCase(w http.ResponseWriter, r *http.Request) {
-	h.mutateCase(w, r, "alert_case_pending_close", func(caller svc.Caller, id uint64) (any, string, error) {
+	h.mutateCase(w, r, "alert_case_pending_close", false, func(caller svc.Caller, id uint64) (any, string, error) {
 		var req caseVersionReq
 		if err := decodeCaseBody(r, &req); err != nil {
 			return nil, "", err
@@ -364,7 +389,7 @@ func (h *Handler) pendingCloseCase(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) claimCase(w http.ResponseWriter, r *http.Request) {
-	h.mutateCase(w, r, "alert_case_claim", func(caller svc.Caller, id uint64) (any, string, error) {
+	h.mutateCase(w, r, "alert_case_claim", false, func(caller svc.Caller, id uint64) (any, string, error) {
 		var req caseClaimReq
 		if err := decodeCaseBody(r, &req); err != nil {
 			return nil, "", err
@@ -378,7 +403,7 @@ func (h *Handler) claimCase(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) priorityCase(w http.ResponseWriter, r *http.Request) {
-	h.mutateCase(w, r, "alert_case_priority", func(caller svc.Caller, id uint64) (any, string, error) {
+	h.mutateCase(w, r, "alert_case_priority", false, func(caller svc.Caller, id uint64) (any, string, error) {
 		var req casePriorityReq
 		if err := decodeCaseBody(r, &req); err != nil {
 			return nil, "", err
@@ -392,7 +417,7 @@ func (h *Handler) priorityCase(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) closeCase(w http.ResponseWriter, r *http.Request) {
-	h.mutateCase(w, r, "alert_case_close", func(caller svc.Caller, id uint64) (any, string, error) {
+	h.mutateCase(w, r, "alert_case_close", false, func(caller svc.Caller, id uint64) (any, string, error) {
 		var req caseCloseReq
 		if err := decodeCaseBody(r, &req); err != nil {
 			return nil, "", err
@@ -405,10 +430,13 @@ func (h *Handler) closeCase(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (h *Handler) mutateCase(w http.ResponseWriter, r *http.Request, action string, fn func(svc.Caller, uint64) (any, string, error)) {
-	caller, ok := callerFromRequest(r)
+func (h *Handler) mutateCase(w http.ResponseWriter, r *http.Request, action string, adminOnly bool, fn func(svc.Caller, uint64) (any, string, error)) {
+	caller, ok := requireCaseWriter(w, r)
 	if !ok {
-		writeErr(w, errs.ErrUnauthorized)
+		return
+	}
+	if adminOnly && caller.Role != "admin" {
+		writeErr(w, errs.ErrForbidden)
 		return
 	}
 	if h.cases == nil {
@@ -445,4 +473,72 @@ func decodeCaseBody(r *http.Request, out any) error {
 		return errors.Join(errs.ErrInvalid, err)
 	}
 	return nil
+}
+
+func requireCaseWriter(w http.ResponseWriter, r *http.Request) (svc.Caller, bool) {
+	caller, ok := callerFromRequest(r)
+	if !ok {
+		writeErr(w, errs.ErrUnauthorized)
+		return svc.Caller{}, false
+	}
+	if caller.Role != "admin" && caller.Role != "user" {
+		writeErr(w, errs.ErrForbidden)
+		return svc.Caller{}, false
+	}
+	return caller, true
+}
+
+func requireCaseAdmin(w http.ResponseWriter, r *http.Request) (svc.Caller, bool) {
+	caller, ok := requireCaseWriter(w, r)
+	if !ok {
+		return svc.Caller{}, false
+	}
+	if caller.Role != "admin" {
+		writeErr(w, errs.ErrForbidden)
+		return svc.Caller{}, false
+	}
+	return caller, true
+}
+
+func (h *Handler) evaluateCasePriority(w http.ResponseWriter, r *http.Request) {
+	caller, ok := requireCaseWriter(w, r)
+	if !ok {
+		return
+	}
+	if h.cases == nil {
+		writeErr(w, errs.ErrNotWiredYet)
+		return
+	}
+	id, err := parseID(r)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	var req casePriorityEvidenceReq
+	if err := decodeCaseBody(r, &req); err != nil {
+		writeErr(w, err)
+		return
+	}
+	item, err := h.cases.EvaluatePriority(r.Context(), caller, id, svc.CasePriorityEvidence{
+		PolicyVersion: req.PolicyVersion, BusinessConsistency: req.BusinessConsistency,
+		ProductionTarget: req.ProductionTarget, CoreTarget: req.CoreTarget, KeyProductionTarget: req.KeyProductionTarget,
+		CoreBusinessAllPathsDown: req.CoreBusinessAllPathsDown, IndependentObservationCorroborated: req.IndependentObservationCorroborated,
+		CommanderConfirmed: req.CommanderConfirmed, ImportantProductionInterrupted: req.ImportantProductionInterrupted,
+		CoreServiceSevereDegradation: req.CoreServiceSevereDegradation, ImportantServiceDegraded: req.ImportantServiceDegraded,
+		CriticalRedundancyLost: req.CriticalRedundancyLost, CriticalResourceRecentRisk: req.CriticalResourceRecentRisk,
+		LowRiskVerified: req.LowRiskVerified, NoCurrentBusinessImpact: req.NoCurrentBusinessImpact,
+		SufficientHandlingWindow: req.SufficientHandlingWindow, ScopedLocalAnomaly: req.ScopedLocalAnomaly,
+		IsolatedTestInstance: req.IsolatedTestInstance, EvidenceAt: req.EvidenceAt, EvidenceValidUntil: req.EvidenceValidUntil,
+		EvidenceRefs: req.EvidenceRefs, Reason: req.Reason, ConfirmDowngrade: req.ConfirmDowngrade,
+		ExpectedVersion: req.ExpectedVersion,
+	})
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	auditmw.SetAuditEvent(r, bizaudit.Event{
+		Action: "alert_case_priority_evaluate", ResourceType: "alert_case", ResourceID: strconv.FormatUint(id, 10),
+		ResourceName: item.AppliedPriority, Status: auditmodel.StatusSuccess,
+	})
+	writeJSON(w, http.StatusOK, item)
 }

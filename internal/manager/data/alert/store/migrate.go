@@ -31,11 +31,23 @@ func Migrate(db *gorm.DB) error {
 		&model.ResourceMatch{},
 		&model.Case{},
 		&model.CaseEvent{},
+		&model.CasePriorityAssessment{},
 		&model.CaseReport{},
 		&model.CasePostmortem{},
 		&model.CaseExclusion{},
 		&model.CaseAIQuota{},
+		&model.CaseIdempotencyKey{},
 	); err != nil {
+		return err
+	}
+	// M3 priority override columns are nullable for rolling SQLite/MySQL
+	// upgrades; normalize old rows once so Go string scans stay non-NULL.
+	if err := db.Model(&model.Case{}).Where("priority_manual_reason IS NULL").
+		Update("priority_manual_reason", "").Error; err != nil {
+		return err
+	}
+	if err := db.Model(&model.Case{}).Where("priority_manual_evidence_json IS NULL").
+		Update("priority_manual_evidence_json", "").Error; err != nil {
 		return err
 	}
 

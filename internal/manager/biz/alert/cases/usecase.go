@@ -28,6 +28,9 @@ type ManagementRepo interface {
 	MoveCaseMembers(ctx context.Context, fromCaseID, toCaseID uint64, episodeIDs []uint64) (int64, error)
 	NextCaseEventSeq(ctx context.Context, caseID uint64) (int, error)
 	CreateCaseEvent(ctx context.Context, ev *model.CaseEvent) error
+	CreateCasePriorityAssessment(ctx context.Context, a *model.CasePriorityAssessment) error
+	ListCasePriorityAssessments(ctx context.Context, caseID uint64, limit int) ([]model.CasePriorityAssessment, error)
+	LatestCasePriorityAssessment(ctx context.Context, caseID uint64) (*model.CasePriorityAssessment, error)
 	NextCaseReportRunNo(ctx context.Context, caseID uint64) (int, error)
 	CreateCaseReport(ctx context.Context, rep *model.CaseReport) error
 	CreateCaseAIReportWithQuota(ctx context.Context, rep *model.CaseReport, dailyLimit int, now time.Time) (bool, error)
@@ -81,10 +84,11 @@ func (u *Usecase) SetAIWorker(worker AIWorker, maxConcurrent int, timeout time.D
 
 // CaseDetail is the read model for one case with its members and timeline.
 type CaseDetail struct {
-	Case      model.Case            `json:"case"`
-	Members   []model.Episode       `json:"members"`
-	Events    []model.CaseEvent     `json:"events"`
-	Resources []model.ResourceMatch `json:"resources,omitempty"`
+	Case                model.Case                     `json:"case"`
+	Members             []model.Episode                `json:"members"`
+	Events              []model.CaseEvent              `json:"events"`
+	Resources           []model.ResourceMatch          `json:"resources,omitempty"`
+	PriorityAssessments []model.CasePriorityAssessment `json:"priority_assessments,omitempty"`
 }
 
 // Usecase implements the M3 case-center read and manual action paths.
@@ -145,7 +149,11 @@ func (u *Usecase) GetCase(ctx context.Context, id uint64) (*CaseDetail, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &CaseDetail{Case: *c, Members: members, Events: events, Resources: resources}, nil
+	assessments, err := u.repo.ListCasePriorityAssessments(ctx, id, 20)
+	if err != nil {
+		return nil, err
+	}
+	return &CaseDetail{Case: *c, Members: members, Events: events, Resources: resources, PriorityAssessments: assessments}, nil
 }
 
 // ClaimCase assigns ownership and acknowledges an open case. expectedVersion
@@ -1183,6 +1191,13 @@ func (u *Usecase) ClaimCase(ctx context.Context, id, userID, expectedVersion uin
 
 // AdjustPriority applies a manual priority override with an auditable reason.
 func (u *Usecase) AdjustPriority(ctx context.Context, id uint64, priority, reason string, userID, expectedVersion uint64) (*model.Case, error) {
+	return u.AdjustPriorityWithOptions(ctx, id, priority, reason, userID, expectedVersion, PriorityOverrideOptions{})
+}
+
+// AdjustPriorityWithOptions applies a manual override with evidence, expiry
+// and conflict-review protection. Manual raises act as a floor while valid;
+// lowering below the latest stored evidence requires ConflictReviewed.
+func (u *Usecase) AdjustPriorityWithOptions(ctx context.Context, id uint64, priority, reason string, userID, expectedVersion uint64, opts PriorityOverrideOptions) (*model.Case, error) {
 	if u == nil || u.repo == nil {
 		return nil, errs.ErrNotWiredYet
 	}
@@ -1197,6 +1212,24 @@ func (u *Usecase) AdjustPriority(ctx context.Context, id uint64, priority, reaso
 	if reason == "" {
 		return nil, fmt.Errorf("%w: reason required", errs.ErrInvalid)
 	}
+	now := u.now().UTC()
+	// Every manual override has a deadline. Callers may choose it; otherwise
+	// the pilot default is four hours and a later evaluation recalculates.
+	var expires *time.Time
+	if opts.ExpiresAt != nil && !opts.ExpiresAt.IsZero() {
+		t := opts.ExpiresAt.UTC()
+		if !t.After(now) {
+			return nil, fmt.Errorf("%w: manual priority expiry must be in the future", errs.ErrInvalid)
+		}
+		expires = &t
+	} else {
+		t := now.Add(4 * time.Hour)
+		expires = &t
+	}
+	refs := append([]string(nil), opts.EvidenceRefs...)
+	evidenceJSON, _ := json.Marshal(map[string]any{
+		"evidence_refs": refs, "conflict_reviewed": opts.ConflictReviewed,
+	})
 	var out *model.Case
 	err := u.repo.Transaction(ctx, func(txCtx context.Context) error {
 		c, err := u.repo.GetCaseByID(txCtx, id)
@@ -1209,16 +1242,44 @@ func (u *Usecase) AdjustPriority(ctx context.Context, id uint64, priority, reaso
 		if expectedVersion > 0 && c.RowVersion != expectedVersion {
 			return errs.ErrConflict
 		}
-		now := u.now().UTC()
+		latest, latestErr := u.repo.LatestCasePriorityAssessment(txCtx, c.ID)
+		if latestErr != nil && !errors.Is(latestErr, errs.ErrNotFound) {
+			return latestErr
+		}
+		if latest != nil && priorityRank(priority) > priorityRank(latest.SuggestedPriority) && !opts.ConflictReviewed {
+			return ErrPriorityConflictReviewRequired
+		}
 		peak := moreUrgent(c.PeakPriority, priority)
-		if err := u.repo.UpdateCase(txCtx, c.ID, c.RowVersion, map[string]any{
-			"priority": priority, "peak_priority": peak, "priority_pending_review": false, "last_changed_at": now,
-		}); err != nil {
+		uid := userID
+		fields := map[string]any{
+			"priority": priority, "peak_priority": peak, "priority_pending_review": false,
+			"priority_manual": priority, "priority_manual_until": expires, "priority_manual_by": &uid,
+			"priority_manual_reason": reason, "priority_manual_evidence_json": string(evidenceJSON),
+			"priority_downgrade_candidate": "", "priority_downgrade_since": nil, "last_changed_at": now,
+		}
+		if expires == nil {
+			fields["priority_manual_until"] = nil
+		}
+		if err := u.repo.UpdateCase(txCtx, c.ID, c.RowVersion, fields); err != nil {
 			return err
 		}
-		if err := u.appendEvent(txCtx, c.Scope, c.ID, model.CaseEventPriority, userID, map[string]any{
+		payload := map[string]any{
 			"from": c.Priority, "to": priority, "reason": reason, "manual": true,
-		}, now); err != nil {
+			"evidence_refs": refs, "expires_at": expires, "conflict_reviewed": opts.ConflictReviewed,
+		}
+		if err := u.appendEvent(txCtx, c.Scope, c.ID, model.CaseEventPriority, userID, payload, now); err != nil {
+			return err
+		}
+		manual := priority
+		assessment := &model.CasePriorityAssessment{
+			Scope: c.Scope, CaseID: c.ID, CaseVersion: c.RowVersion + 1,
+			PolicyVersion: "manual", InputsJSON: string(evidenceJSON), EvidenceRefsJSON: mustJSON(refs),
+			EvidenceState: "manual", MatchedRule: "manual_override",
+			SuggestedPriority: c.Priority, AppliedPriority: priority, PendingReview: false,
+			ManualOverride: true, ManualPriority: manual, ActorType: model.ActorTypeUser, ActorID: &uid,
+			Reason: reason, OccurredAt: now,
+		}
+		if err := u.repo.CreateCasePriorityAssessment(txCtx, assessment); err != nil {
 			return err
 		}
 		out, err = u.repo.GetCaseByID(txCtx, c.ID)
