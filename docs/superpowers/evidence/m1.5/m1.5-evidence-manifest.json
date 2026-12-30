@@ -1,6 +1,6 @@
 {
   "schema": "aiops-m1.5-evidence-manifest/v1",
-  "updated_at_utc": "2026-12-30T06:00:00Z",
+  "updated_at_utc": "2026-12-30T08:57:42Z",
   "status": "blocked",
   "gates_closed": false,
   "live_actions_authorized": false,
@@ -209,7 +209,7 @@
       "sha256": "e949d9742a2cad9c924fe257068aa8433f3baadec106ac743f3c4e78a333bc21"
     }
   ],
-  "notes": "Preparation only. All status fields stay pending/blocked until named owners attach sanitized evidence and sign m1.5-gate-signoff.md.",
+  "notes": "Shadow-only gate decisions recorded; G-04/G-20/ENG remain pending; preview mapping synthetic aggregate 5/5 matched, no writes; active/AI/case gates remain disabled.",
   "live_readonly_evidence": [
     {
       "name": "readonly-k8s-snapshot",
@@ -370,6 +370,13 @@
       "data_class": "live-readonly-sanitized-alertmanager-route-diff",
       "sha256": "eebbaf0d023bdfba9d8f38e1c9f95c4622f50be6501f973354ffb25c09ddbcc4",
       "collected_at_utc": "2026-12-30T05:50:00Z"
+    },
+    {
+      "name": "g20-preview-mapping-readonly",
+      "path": "docs/superpowers/evidence/m1.5/g-20-preview-mapping-readonly.json",
+      "data_class": "live-readonly-sanitized-preview-aggregate",
+      "sha256": "2d8449342e0c4e4e85f87217e92f321e6cf3215eac45a2abf0d676ccf571ad7b",
+      "collected_at_utc": "2026-12-30T08:57:42Z"
     }
   ],
   "local_evidence": [
@@ -390,6 +397,27 @@
       "path": "docs/superpowers/evidence/m1.5/g-22-engineering-checks.json",
       "data_class": "local-readonly-code-metadata",
       "sha256": "99f8517c060b0394d69840b0655284c72c82b4f7c842e3d8b025aae76aa8ee02"
+    },
+    {
+      "name": "g16-local-backup-restore-script-test",
+      "path": "docs/superpowers/evidence/m1.5/g-16-local-backup-restore-script-test.json",
+      "data_class": "local-isolation-test",
+      "sha256": "3a3e474898a4b6d6330719299d988c20962c7227115c8c8f0d8119cfd6a47b7a",
+      "collected_at_utc": "2026-12-30T08:45:00Z"
+    },
+    {
+      "name": "g17-image-manifest-20261230-r1",
+      "path": "docs/superpowers/evidence/m1.5/g-17-image-manifest-20261230-r1.json",
+      "data_class": "live-deploy-sanitized-image-metadata",
+      "sha256": "34c4ebe7406e018a2868fcd7dd36d361889a3a08e1abb52a4323ea98efb86f48",
+      "collected_at_utc": "2026-12-30T08:45:00Z"
+    },
+    {
+      "name": "gate-decisions-admin-shadow-only",
+      "path": "docs/superpowers/evidence/m1.5/gate-decisions-2026-12-30.md",
+      "data_class": "signed-shadow-only-decision",
+      "sha256": "b67062dda81e13a06c9ba2cd30d82c6047c32a0c9557595392f08b700ba35c7b",
+      "collected_at_utc": "2026-12-30"
     }
   ]
 }

@@ -1,0 +1,56 @@
+{
+  "ok": true,
+  "schema": "aiops-m0-morse-preview-mapping-readonly/v1",
+  "captured_at_utc": "2026-12-30T08:57:42Z",
+  "data_classification": "live-readonly-sanitized-preview-aggregate",
+  "method": "in-pod pure preview function using existing LKG binding definition and synthetic Alertmanager-like sample; no writes, no Yida calls, no raw definitions/IDs/values stored",
+  "binding_key": "default",
+  "binding_version": 6,
+  "definition_validation_error_count": 0,
+  "sample_count": 5,
+  "matched_count": 5,
+  "mapping_error_total": 0,
+  "form_field_total": 149,
+  "results": [
+    {
+      "sample_index": 0,
+      "event_type": "fired",
+      "matched": true,
+      "mapping_error_count": 0,
+      "form_field_count": 29
+    },
+    {
+      "sample_index": 1,
+      "event_type": "fired",
+      "matched": true,
+      "mapping_error_count": 0,
+      "form_field_count": 29
+    },
+    {
+      "sample_index": 2,
+      "event_type": "resolved",
+      "matched": true,
+      "mapping_error_count": 0,
+      "form_field_count": 31
+    },
+    {
+      "sample_index": 3,
+      "event_type": "fired",
+      "matched": true,
+      "mapping_error_count": 0,
+      "form_field_count": 29
+    },
+    {
+      "sample_index": 4,
+      "event_type": "resolved",
+      "matched": true,
+      "mapping_error_count": 0,
+      "form_field_count": 31
+    }
+  ],
+  "limitations": [
+    "Uses synthetic payload; does not replace QA/business UI acceptance",
+    "No production test-send or Yida write executed"
+  ],
+  "gate_closed": false
+}
