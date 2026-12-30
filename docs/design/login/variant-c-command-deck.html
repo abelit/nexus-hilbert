@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nexus Hilbert · 方案 C · 镜像指挥台</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root[data-theme="dark"] {
+    --bg: #0b0b11; --column: rgba(17, 17, 26, 0.86); --panel: rgba(23, 23, 32, 0.72);
+    --border: rgba(63, 63, 78, 0.6); --border-soft: rgba(63, 63, 78, 0.35);
+    --text: #f4f4f5; --muted: #a1a1aa; --faint: #71717a;
+    --accent: #8c6df0; --accent2: #a78bfa; --cyan: #30a6d0; --magenta: #f15bc7;
+    --ok: #10b981;
+    --grid: rgba(130, 160, 220, 0.05);
+    --glow1: rgba(140, 109, 240, 0.2); --glow2: rgba(241, 91, 199, 0.12); --glow3: rgba(48, 166, 208, 0.15);
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f5f8; --column: rgba(255, 255, 255, 0.86); --panel: rgba(255, 255, 255, 0.74);
+    --border: rgba(209, 213, 219, 0.9); --border-soft: rgba(209, 213, 219, 0.55);
+    --text: #111827; --muted: #475569; --faint: #64748b;
+    --accent: #6d57d9; --accent2: #8b5cf6; --cyan: #0e7490; --magenta: #c026d3;
+    --ok: #059669;
+    --grid: rgba(70, 100, 150, 0.065);
+    --glow1: rgba(109, 87, 217, 0.14); --glow2: rgba(192, 38, 211, 0.07); --glow3: rgba(14, 116, 144, 0.09);
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100svh; overflow-x: hidden;
+    transition: background .35s ease, color .35s ease;
+  }
+  #brain-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    background-size: 48px 48px;
+    -webkit-mask-image: radial-gradient(ellipse at 70% 50%, black 0%, transparent 72%);
+    mask-image: radial-gradient(ellipse at 70% 50%, black 0%, transparent 72%);
+  }
+  .glow { position: fixed; border-radius: 999px; filter: blur(100px); opacity: .5; pointer-events: none; z-index: 0; }
+  .glow-1 { width: 320px; height: 320px; left: 12%; top: 16%; background: var(--glow1); }
+  .glow-2 { width: 340px; height: 340px; right: -90px; bottom: 4%; background: var(--glow2); }
+  .glow-3 { width: 220px; height: 220px; right: 26%; top: -80px; background: var(--glow3); }
+
+  .shell { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(380px, 440px) 1fr; min-height: 100svh; }
+  .column {
+    display: flex; flex-direction: column; gap: 32px; padding: 40px 40px 30px;
+    border-right: 1px solid var(--border-soft);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--column) 94%, transparent), color-mix(in srgb, var(--column) 76%, transparent));
+    backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand .login-logo { width: 46px; height: 46px; display: grid; place-items: center; }
+  .brand-name { font-size: 19px; font-weight: 700; letter-spacing: -0.3px; }
+  .brand-cap { margin-top: 2px; font-size: 11px; letter-spacing: .13em; color: var(--muted); text-transform: uppercase; }
+
+  .column-body { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .column-body h2 { font-size: 26px; font-weight: 600; letter-spacing: -0.4px; }
+  .column-body .sub { margin-top: 8px; font-size: 13px; color: var(--muted); }
+  form { margin-top: 26px; display: grid; gap: 15px; }
+  label { display: block; margin-bottom: 7px; font-size: 12px; color: var(--muted); }
+  .field-wrap { position: relative; }
+  input {
+    width: 100%; height: 46px; padding: 0 14px; border-radius: 11px;
+    border: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 55%, transparent);
+    color: var(--text); font-size: 14px; outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  input::placeholder { color: var(--faint); }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .eye { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--faint); cursor: pointer; padding: 6px; display: grid; place-items: center; }
+  .eye:hover { color: var(--text); }
+  .row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+  .check { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); cursor: pointer; }
+  .check input { width: 14px; height: 14px; accent-color: var(--accent); }
+  .link { color: var(--accent2); text-decoration: none; }
+  .link:hover { text-decoration: underline; }
+  .submit {
+    position: relative; margin-top: 2px; width: 100%; height: 50px; border: 0; border-radius: 12px;
+    cursor: pointer; overflow: hidden; color: #fff; font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    background: linear-gradient(105deg, var(--accent), var(--accent2) 55%, var(--cyan));
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 28%, transparent);
+    transition: transform .2s, box-shadow .2s;
+  }
+  .submit::before { content: ""; position: absolute; top: 0; left: -100%; width: 60%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent);
+    transform: skewX(-20deg); transition: left .65s ease; }
+  .submit:hover { transform: translateY(-1px); box-shadow: 0 14px 30px color-mix(in srgb, var(--accent) 36%, transparent); }
+  .submit:hover::before { left: 130%; }
+  .submit:disabled { opacity: .65; cursor: not-allowed; }
+  .column-foot { font-size: 11px; line-height: 1.7; color: var(--faint); }
+
+  .scene { position: relative; min-width: 0; padding: 30px 34px; display: flex; flex-direction: column; }
+  .scene-top { display: flex; justify-content: flex-end; gap: 10px; }
+  .sw {
+    height: 38px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border); border-radius: 11px; cursor: pointer;
+    background: color-mix(in srgb, var(--bg) 72%, transparent);
+    color: var(--muted); font-size: 12px; font-weight: 600;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    transition: border-color .2s, color .2s, transform .2s;
+  }
+  .sw:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--text); transform: translateY(-1px); }
+  .sw svg { width: 14px; height: 14px; }
+  .scene-copy { margin-top: 8vh; max-width: 420px; align-self: flex-end; text-align: right; }
+  .scene-copy .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px;
+    border: 1px solid var(--border); border-radius: 999px;
+    background: color-mix(in srgb, var(--bg) 52%, transparent);
+    color: var(--muted); font-size: 11.5px; font-weight: 600; backdrop-filter: blur(12px);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok);
+    box-shadow: 0 0 0 4px rgba(16,185,129,.12), 0 0 14px rgba(16,185,129,.6);
+    animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.55; transform:scale(.82); } }
+  .scene-copy h1 { margin-top: 18px; font-size: clamp(30px, 3.2vw, 44px); line-height: 1.12; letter-spacing: -0.04em; font-weight: 800; }
+  .grad {
+    background: linear-gradient(110deg, var(--accent), var(--magenta) 52%, var(--cyan));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .scene-copy p { margin-top: 14px; font-size: 13.5px; line-height: 1.8; color: var(--muted); }
+
+  .metrics {
+    margin-top: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+    padding: 16px 18px; border: 1px solid var(--border-soft); border-radius: 16px;
+    background: color-mix(in srgb, var(--panel) 60%, transparent);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  }
+  .metric { min-width: 0; }
+  .metric .k { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+  .metric .v { margin-top: 5px; font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+  .metric .v span { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+  .metric .v.ok { color: var(--ok); }
+
+  @media (max-width: 980px) {
+    .shell { grid-template-columns: 1fr; }
+    .column { border-right: 0; border-bottom: 1px solid var(--border-soft); padding: 30px 24px; min-height: auto; }
+    .scene { min-height: 56svh; padding: 20px 20px 24px; }
+    .scene-copy { margin-top: 24px; align-self: flex-start; text-align: left; }
+    .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .column { padding: 24px 18px; }
+    .scene { padding: 16px 14px 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } .submit::before { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="brain-canvas" data-anchor="center" data-anchor-x="0.72" data-anchor-y="0.48" aria-hidden="true"></canvas>
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="glow glow-1" aria-hidden="true"></div>
+<div class="glow glow-2" aria-hidden="true"></div>
+<div class="glow glow-3" aria-hidden="true"></div>
+
+<div class="shell">
+  <aside class="column">
+    <div class="brand">
+      <div class="login-logo">
+        <svg viewBox="0 0 256 256" width="46" height="46" aria-hidden="true">
+          <defs>
+            <linearGradient id="vC-tl" x1="36" y1="36" x2="102" y2="102" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F27BDA"/><stop offset="1" stop-color="#AE90FF"/></linearGradient>
+            <linearGradient id="vC-bl" x1="36" y1="220" x2="102" y2="154" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F27BDA"/><stop offset="1" stop-color="#AE90FF"/></linearGradient>
+            <linearGradient id="vC-tr" x1="220" y1="36" x2="154" y2="102" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4E96E8"/><stop offset="1" stop-color="#6FE0F0"/></linearGradient>
+            <linearGradient id="vC-br" x1="220" y1="220" x2="154" y2="154" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4E96E8"/><stop offset="1" stop-color="#6FE0F0"/></linearGradient>
+            <radialGradient id="vC-core" cx="121" cy="117" r="52" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".56"/><stop offset=".5" stop-color="#F4F7FF" stop-opacity=".24"/><stop offset="1" stop-color="#F4F7FF" stop-opacity="0"/></radialGradient>
+          </defs>
+          <path fill="url(#vC-tl)" d="M36 102V48A12 12 0 0 1 48 36H102V66H66V102Z"/>
+          <path fill="url(#vC-tr)" d="M154 36H208A12 12 0 0 1 220 48V102H190V66H154Z"/>
+          <path fill="url(#vC-br)" d="M220 154V208A12 12 0 0 1 208 220H154V190H190V154Z"/>
+          <path fill="url(#vC-bl)" d="M102 220H48A12 12 0 0 1 36 208V154H66V190H102Z"/>
+          <path fill="#F4F7FF" d="M128 86L170 128L128 170L86 128Z"/>
+          <path fill="url(#vC-core)" d="M128 86L170 128L128 170L86 128Z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">Nexus Hilbert</div>
+        <div class="brand-cap" data-zh="AIOps 工作台" data-en="AIOps Workbench">AIOps 工作台</div>
+      </div>
+    </div>
+
+    <div class="column-body">
+      <h2 data-zh="欢迎回来" data-en="Welcome back">欢迎回来</h2>
+      <p class="sub" data-zh="登录以继续使用 Nexus Hilbert" data-en="Sign in to continue to Nexus Hilbert">登录以继续使用 Nexus Hilbert</p>
+      <form id="login-form" novalidate>
+        <div>
+          <label for="email" data-zh="邮箱" data-en="Email">邮箱</label>
+          <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+        </div>
+        <div>
+          <label for="password" data-zh="密码" data-en="Password">密码</label>
+          <div class="field-wrap">
+            <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" required />
+            <button class="eye" id="eye-btn" type="button" aria-label="显示密码">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" /><span data-zh="记住登录状态" data-en="Remember me">记住登录状态</span></label>
+          <a class="link" href="#" data-zh="忘记密码？" data-en="Forgot password?">忘记密码？</a>
+        </div>
+        <button class="submit" id="submit-btn" type="submit"><span id="submit-label" data-zh="登录" data-en="Sign in">登录</span></button>
+      </form>
+    </div>
+
+    <div class="column-foot" data-zh="继续即表示你同意平台使用条款与隐私政策" data-en="By continuing you agree to the terms of service and privacy policy">继续即表示你同意平台使用条款与隐私政策</div>
+  </aside>
+
+  <section class="scene" aria-label="AI 运维态势">
+    <div class="scene-top">
+      <button class="sw" id="lang-btn" type="button" aria-label="Switch language">中 / EN</button>
+      <button class="sw" id="theme-btn" type="button" aria-label="Switch theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg>
+        <span data-zh="深色" data-en="Dark">深色</span>
+      </button>
+    </div>
+
+    <div class="scene-copy">
+      <div class="eyebrow"><span class="dot" aria-hidden="true"></span><span data-zh="AI 大脑在线 · 自动自愈中" data-en="AI brain online · auto-healing">AI 大脑在线 · 自动自愈中</span></div>
+      <h1>
+        <span data-zh="让 AI 接管" data-en="Let AI own">让 AI 接管</span><br />
+        <span class="grad" data-zh="复杂运维" data-en="complex ops">复杂运维</span>
+      </h1>
+      <p data-zh="拓扑节点在流动，异常被感知、决策光束从大脑射向故障点并完成自愈。" data-en="Topology nodes flow; anomalies are sensed, decision beams fire from the brain, and healing completes.">拓扑节点在流动，异常被感知、决策光束从大脑射向故障点并完成自愈。</p>
+    </div>
+
+    <div class="metrics" aria-hidden="true">
+      <div class="metric"><div class="k" data-zh="在线节点" data-en="Nodes">在线节点</div><div class="v">128</div></div>
+      <div class="metric"><div class="k" data-zh="服务可用性" data-en="Availability">服务可用性</div><div class="v ok">99.98<span>%</span></div></div>
+      <div class="metric"><div class="k" data-zh="今日自愈" data-en="Healed today">今日自愈</div><div class="v">36<span data-zh="次" data-en="times">次</span></div></div>
+      <div class="metric"><div class="k" data-zh="平均响应" data-en="Avg response">平均响应</div><div class="v">42<span>ms</span></div></div>
+    </div>
+  </section>
+</div>
+
+<script src="brain-scene.js"></script>
+<script>
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var savedTheme = localStorage.getItem('nh-login-demo-theme');
+  if (savedTheme === 'light' || savedTheme === 'dark') root.dataset.theme = savedTheme;
+  var themeBtn = document.getElementById('theme-btn');
+  var themeLabel = themeBtn.querySelector('[data-zh]');
+  function syncThemeLabel() {
+    var isLight = root.dataset.theme === 'light';
+    themeLabel.dataset.zh = isLight ? '浅色' : '深色';
+    themeLabel.dataset.en = isLight ? 'Light' : 'Dark';
+    themeLabel.textContent = root.lang === 'en' ? themeLabel.dataset.en : themeLabel.dataset.zh;
+  }
+  themeBtn.addEventListener('click', function () {
+    root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+    localStorage.setItem('nh-login-demo-theme', root.dataset.theme);
+    syncThemeLabel();
+  });
+  syncThemeLabel();
+
+  var isEn = false;
+  document.getElementById('lang-btn').addEventListener('click', function () {
+    isEn = !isEn;
+    root.lang = isEn ? 'en' : 'zh-CN';
+    document.querySelectorAll('[data-zh]').forEach(function (el) {
+      el.textContent = isEn ? el.dataset.en : el.dataset.zh;
+    });
+  });
+
+  var eyeBtn = document.getElementById('eye-btn');
+  var pwd = document.getElementById('password');
+  eyeBtn.addEventListener('click', function () {
+    var show = pwd.type === 'password';
+    pwd.type = show ? 'text' : 'password';
+    eyeBtn.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+  });
+
+  var form = document.getElementById('login-form');
+  var submitBtn = document.getElementById('submit-btn');
+  var submitLabel = document.getElementById('submit-label');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!document.getElementById('email').value.trim()) { document.getElementById('email').focus(); return; }
+    submitBtn.disabled = true;
+    var old = submitLabel.textContent;
+    submitLabel.textContent = isEn ? 'Signing in…' : '登录中…';
+    setTimeout(function () { submitBtn.disabled = false; submitLabel.textContent = old; }, 900);
+  });
+})();
+</script>
+</body>
+</html>

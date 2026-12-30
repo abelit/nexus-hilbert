@@ -119,6 +119,17 @@ func (u *Usecase) Login(ctx context.Context, email, password string) (*TokenPair
 
 // LoginWithTenant verifies credentials and issues a pair bound to tenantID.
 func (u *Usecase) LoginWithTenant(ctx context.Context, email, password, tenantID string, validate TenantValidator) (*TokenPair, error) {
+	user, err := u.Authenticate(ctx, email, password)
+	if err != nil {
+		return nil, err
+	}
+	return u.issueValidatedPair(ctx, user, tenantID, validate)
+}
+
+// Authenticate verifies email/password and returns the active user without
+// issuing tokens. Used by the login-flow orchestration that may still owe a
+// second factor before tokens are minted.
+func (u *Usecase) Authenticate(ctx context.Context, email, password string) (*model.User, error) {
 	email = strings.TrimSpace(strings.ToLower(email))
 	if email == "" || password == "" {
 		return nil, fmt.Errorf("%w: email and password required", errs.ErrInvalid)
@@ -134,6 +145,23 @@ func (u *Usecase) LoginWithTenant(ctx context.Context, email, password, tenantID
 		return nil, errs.ErrUnauthorized
 	}
 	if !verifyPassword(password, user.PassHash) {
+		return nil, errs.ErrUnauthorized
+	}
+	return user, nil
+}
+
+// IssuePairForUser loads an active user and mints a token pair bound to
+// tenantID. Used after a second factor (TOTP / recovery / forced enrolment)
+// completed and the password step already passed.
+func (u *Usecase) IssuePairForUser(ctx context.Context, userID uint64, tenantID string, validate TenantValidator) (*TokenPair, error) {
+	user, err := u.repo.GetByID(ctx, userID)
+	if err != nil {
+		if errors.Is(err, errs.ErrNotFound) {
+			return nil, errs.ErrUnauthorized
+		}
+		return nil, err
+	}
+	if user.Status != model.StatusActive {
 		return nil, errs.ErrUnauthorized
 	}
 	return u.issueValidatedPair(ctx, user, tenantID, validate)
@@ -219,6 +247,12 @@ func (u *Usecase) BootstrapAdmin(ctx context.Context, email, password string) er
 		u.log.Info("bootstrap admin created", "email", email, "id", user.ID)
 	}
 	return nil
+}
+
+// GetByIDForAuth returns the user with PassHash intact for password
+// re-verification in self-service security flows. Never expose it to clients.
+func (u *Usecase) GetByIDForAuth(ctx context.Context, id uint64) (*model.User, error) {
+	return u.repo.GetByID(ctx, id)
 }
 
 // GetByID returns a user by id with PassHash cleared.

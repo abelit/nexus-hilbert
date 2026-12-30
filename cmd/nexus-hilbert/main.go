@@ -70,7 +70,8 @@ func run() (runErr error) {
 	if err != nil {
 		return err
 	}
-	iam, err := bootstrapIAM(rootCtx, cfg, log, storage)
+	settings := bootstrapSettings(rootCtx, cfg, log, storage)
+	iam, err := bootstrapIAM(rootCtx, cfg, log, storage, loginPolicyFromSettings(settings.settingSvc))
 	if err != nil {
 		return err
 	}
@@ -83,7 +84,6 @@ func run() (runErr error) {
 	prom.RegisterManagerMetrics(reg, log.With(slog.String("comp", "prom-manager-metrics")))
 	notifyRouter := notify.NewFromConfig(cfg.Notification, log.With(slog.String("comp", "notify")))
 
-	settings := bootstrapSettings(rootCtx, cfg, log, storage)
 	models := bootstrapModels(rootCtx, cfg, log, reg, settings)
 	// Read-only CMDB tools must be registered before bootstrapRuntime and the
 	// inventory bridge call BuildBaseTools. An unconfigured URL leaves the

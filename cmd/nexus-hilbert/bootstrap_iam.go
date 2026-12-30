@@ -4,20 +4,26 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"time"
 
 	iambizauthz "github.com/abelit/nexus-hilbert/internal/iam/biz/authz"
+	iambizcaptcha "github.com/abelit/nexus-hilbert/internal/iam/biz/captcha"
 	iambizmembership "github.com/abelit/nexus-hilbert/internal/iam/biz/membership"
 	iambizorg "github.com/abelit/nexus-hilbert/internal/iam/biz/org"
+	iambiztotp "github.com/abelit/nexus-hilbert/internal/iam/biz/totp"
 	iambizuser "github.com/abelit/nexus-hilbert/internal/iam/biz/user"
+	iamdataauthstore "github.com/abelit/nexus-hilbert/internal/iam/data/authstore"
 	iamdatamembership "github.com/abelit/nexus-hilbert/internal/iam/data/membership/store"
 	iamdataorg "github.com/abelit/nexus-hilbert/internal/iam/data/org/store"
 	iamdatauser "github.com/abelit/nexus-hilbert/internal/iam/data/user/sqlite"
 	iammodel "github.com/abelit/nexus-hilbert/internal/iam/model"
 	iamserver "github.com/abelit/nexus-hilbert/internal/iam/server"
 	iamservice "github.com/abelit/nexus-hilbert/internal/iam/service"
+	managerbizsetting "github.com/abelit/nexus-hilbert/internal/manager/biz/setting"
 	"github.com/abelit/nexus-hilbert/internal/pkg/auth"
 	"github.com/abelit/nexus-hilbert/internal/pkg/authzmw"
 	"github.com/abelit/nexus-hilbert/internal/pkg/config"
+	"github.com/abelit/nexus-hilbert/internal/pkg/loginpolicy"
 )
 
 type iamModule struct {
@@ -27,7 +33,7 @@ type iamModule struct {
 	authzMW    *authzmw.Middleware
 }
 
-func bootstrapIAM(rootCtx context.Context, cfg *config.Config, log *slog.Logger, storage *storageModule) (*iamModule, error) {
+func bootstrapIAM(rootCtx context.Context, cfg *config.Config, log *slog.Logger, storage *storageModule, policy func(context.Context) loginpolicy.Config) (*iamModule, error) {
 	// iam wiring.
 	const insecureJWTSecret = "dev-insecure-secret-change-me"
 	if cfg.JWT.Secret == insecureJWTSecret {
@@ -49,6 +55,14 @@ func bootstrapIAM(rootCtx context.Context, cfg *config.Config, log *slog.Logger,
 	}
 
 	iamSvc := iamservice.New(userUC, log)
+	// Login security: captcha/TOTP state lives in the iam-owned auth_* tables.
+	authRepo := iamdataauthstore.NewRepo(storage.db)
+	captchaUC := iambizcaptcha.NewUsecase(authRepo, log)
+	totpUC := iambiztotp.NewUsecase(authRepo, userRepo, captchaUC, iambiztotp.DeriveKey(cfg.JWT.Secret), log)
+	iamSvc.SetLoginSecurity(policy, captchaUC, totpUC)
+	go iamdataauthstore.Cleanup(rootCtx, storage.db, 10*time.Minute, func(err error) {
+		log.Warn("auth security cleanup failed", slog.Any("err", err))
+	})
 	iamHandler := iamserver.NewHandler(iamSvc, log)
 
 	// iam Phase-1 enterprise scaffolding: orgs / memberships / casbin.
@@ -144,4 +158,19 @@ func bootstrapIAM(rootCtx context.Context, cfg *config.Config, log *slog.Logger,
 		iamHandler: iamHandler,
 		authzMW:    authzMW,
 	}, nil
+}
+
+// loginPolicyFromSettings adapts the manager's system_settings store to the
+// iam login-policy reader. Reads bypass the process cache so an admin edit
+// applies on every manager instance immediately.
+func loginPolicyFromSettings(svc *managerbizsetting.Service) func(context.Context) loginpolicy.Config {
+	return func(ctx context.Context) loginpolicy.Config {
+		return loginpolicy.Resolve(func(key string) (string, bool) {
+			v, found, err := svc.GetUncached(ctx, loginpolicy.Category, key)
+			if err != nil || !found {
+				return "", false
+			}
+			return v, true
+		})
+	}
 }

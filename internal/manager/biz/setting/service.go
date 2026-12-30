@@ -27,6 +27,7 @@ import (
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/setting"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 	"github.com/abelit/nexus-hilbert/internal/pkg/infrasyncspec"
+	"github.com/abelit/nexus-hilbert/internal/pkg/loginpolicy"
 )
 
 // Repo is the persistence surface the service depends on. The concrete
@@ -246,6 +247,8 @@ func validateSetting(category, key, value string) error {
 		return validateUpgradeSetting(key, value)
 	case model.CategoryInfraSync:
 		return validateInfraSyncSetting(key, value)
+	case model.CategoryAuth:
+		return loginpolicy.Validate(key, value)
 	default:
 		return nil
 	}
