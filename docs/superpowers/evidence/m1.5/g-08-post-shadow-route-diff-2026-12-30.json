@@ -1,0 +1,64 @@
+{
+  "ok": true,
+  "schema": "aiops-m08-post-shadow-route-diff/v1",
+  "data_classification": "live-readonly-sanitized-alertmanager-route-diff",
+  "collected_at_utc": "2026-12-30T05:57:40Z",
+  "method": "read-only Alertmanager /api/v2/status route/receiver/inhibit sanitized shape compared with pre-change g-08-route-current-sanitized.yaml; no URLs/credentials/PII stored",
+  "pre_change_route_shape_sha256": "2c36f928a2174db1b038fbc08528a4ab534285583d2c9633bad879ddf6d304d8",
+  "post_shadow_route_shape_sha256": "4cffb178d954dc8d55f5395cd53735822c0715d6c3ebb240c85237fea450ed3b",
+  "counts": {
+    "pre_routes": 7,
+    "post_routes": 9,
+    "pre_receivers": 7,
+    "post_receivers": 9
+  },
+  "shadow_routes": [
+    {
+      "receiver": "hilbert-shadow-business",
+      "matchers": [
+        "severity=~\"disaster|critical|important|warning|info\""
+      ],
+      "continue": true
+    },
+    {
+      "receiver": "hilbert-shadow-control",
+      "matchers": [
+        "severity=\"none\""
+      ],
+      "continue": true
+    }
+  ],
+  "shadow_receivers": [
+    {
+      "name": "hilbert-shadow-business",
+      "webhook_configs": [
+        {
+          "send_resolved": true
+        }
+      ]
+    },
+    {
+      "name": "hilbert-shadow-control",
+      "webhook_configs": [
+        {
+          "send_resolved": true
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "root_receiver_preserved": true,
+    "original_route_count_preserved": true,
+    "original_routes_exact_match": true,
+    "original_receivers_exact_match": true,
+    "inhibit_rules_exact_match": true,
+    "global_resolve_timeout_exact_match": true,
+    "shadow_routes_continue_true": true,
+    "shadow_receivers_send_resolved_true": true,
+    "shadow_receiver_count": 2,
+    "shadow_route_count": 2
+  },
+  "limitations": [
+    "Sanitized route shape proves configuration-level preservation only; real-label delivery reconciliation and named sign-off remain required."
+  ]
+}
