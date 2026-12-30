@@ -112,7 +112,7 @@ type TOTPSession struct {
 	Flow               string    `gorm:"size:16;not null"`
 	Tries              int       `gorm:"not null;default:0"`
 	ExpiresAt          time.Time `gorm:"index;not null"`
-	CandidateSecretEnc string    `gorm:"type:text;not null;default:''"`
+	CandidateSecretEnc string    `gorm:"type:text;not null"`
 	CreatedAt          time.Time
 }
 

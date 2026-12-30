@@ -3,6 +3,8 @@ package authstore
 import (
 	"context"
 	"path/filepath"
+	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -180,4 +182,24 @@ func TestCleanupOnceRemovesExpiredRows(t *testing.T) {
 	require.Zero(t, n)
 	require.NoError(t, db.Model(&model.TOTPSession{}).Count(&n).Error)
 	require.Zero(t, n)
+}
+
+// MySQL rejects DDL that attaches a DEFAULT to TEXT/BLOB columns. Keep the
+// login-security models free of that combination so AutoMigrate works on
+// both backends.
+func TestModelsHaveNoTextColumnDefaults(t *testing.T) {
+	models := []any{
+		&model.CaptchaChallenge{}, &model.CaptchaTicket{}, &model.LoginFailure{},
+		&model.LoginLockout{}, &model.ChallengeRate{}, &model.UserTOTP{},
+		&model.TOTPRecoveryCode{}, &model.TOTPSession{},
+	}
+	for _, m := range models {
+		v := reflect.TypeOf(m).Elem()
+		for i := 0; i < v.NumField(); i++ {
+			tag := v.Field(i).Tag.Get("gorm")
+			if strings.Contains(tag, "type:text") && strings.Contains(tag, "default:") {
+				t.Errorf("%s.%s has a default on a TEXT column: %s", v.Name(), v.Field(i).Name, tag)
+			}
+		}
+	}
 }
