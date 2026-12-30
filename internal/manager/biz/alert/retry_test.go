@@ -194,3 +194,47 @@ func TestRetryWorkerSkipsResolvedIncident(t *testing.T) {
 		t.Errorf("delivery should be marked success when incident resolved, got %q", repo.deliveries[0].Status)
 	}
 }
+
+func TestRetryWorkerSkipsMirrorIncident(t *testing.T) {
+	repo := newFakeRepo()
+	now := time.Date(2026, 5, 2, 12, 0, 0, 0, time.UTC)
+	incident := &model.Incident{
+		Title: "mirror", ScopeType: model.RuleScopeGlobal, Rule: "prometheus:MySQLInstanceDown",
+		Severity: "disaster", Status: model.IncidentStatusOpen, DedupeKey: "prometheus:v1:x",
+		SourceType: model.RuleSourcePrometheus,
+		FirstFiredAt: now.Add(-10 * time.Minute), LastFiredAt: now.Add(-time.Minute),
+	}
+	if err := repo.CreateIncident(context.Background(), incident); err != nil {
+		t.Fatalf("seed incident: %v", err)
+	}
+	repo.channels["log"] = &model.Channel{ID: 7, Name: "log", ChannelType: model.ChannelTypeWebhook, Enabled: true}
+	finished := now.Add(-5 * time.Minute)
+	failedAt := now.Add(-5 * time.Minute)
+	repo.deliveries = append(repo.deliveries, &model.Delivery{
+		ID: 2, IncidentID: &incident.ID, ChannelID: 7,
+		Status: model.DeliveryStatusFailed, AttemptCount: 1,
+		SentAt: &failedAt, FinishedAt: &finished,
+	})
+	notifier := &fakeNotifier{}
+	worker := NewRetryWorker(RetryWorkerOpts{
+		Repo: repo, Notifier: notifier, Usecase: NewUsecase(repo, nil),
+		MaxAttempts: 5, BackoffPerAttempt: time.Minute, Tick: time.Hour,
+		Now: func() time.Time { return now },
+	})
+	worker.RunOnce(context.Background())
+	if len(notifier.msgs) != 0 {
+		t.Fatalf("mirror retry sent %d messages, want 0", len(notifier.msgs))
+	}
+	if len(repo.events) != 0 {
+		t.Fatalf("mirror retry wrote %d events, want 0", len(repo.events))
+	}
+	if _, ok := repo.notifiedCalls[incident.ID]; ok {
+		t.Fatal("mirror retry marked incident notified")
+	}
+	if repo.deliveries[0].Status == model.DeliveryStatusSuccess {
+		t.Fatal("mirror retry marked delivery success")
+	}
+	if repo.deliveries[0].AttemptCount != 5 {
+		t.Fatalf("mirror retry attempt_count = %d, want budget exhausted 5", repo.deliveries[0].AttemptCount)
+	}
+}

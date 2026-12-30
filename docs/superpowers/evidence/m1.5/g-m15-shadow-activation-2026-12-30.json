@@ -1,0 +1,95 @@
+{
+  "ok": true,
+  "schema": "aiops-m15-shadow-activation/v1",
+  "data_classification": "live-readonly-sanitized-activation-record",
+  "collected_at_utc": "2026-12-30T05:12:32Z",
+  "authorization": "User explicitly authorized writing webhook token, creating hilbert-shadow-webhook-auth Secret, and modifying Alertmanager shadow routes on 2026-12-30; M0 hard gates remain pending and this record does not close them.",
+  "deployment": {
+    "manager_image": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:aiops-m1-20261230-r4",
+    "manager_image_id": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert@sha256:8aaba0ba985ac034bf4e15fbe707228fa4adbd5fb34cd9d458e9a9524cb2b75b",
+    "manager_pod": "nexus-hilbert-manager-bb6795649-7c775",
+    "helm_release": "kps",
+    "helm_revision": 26,
+    "webhook_endpoint": "/api/v1/alerts/webhook/alertmanager",
+    "webhook_mode": "shadow",
+    "token_secret_ref": "cgzair-aiops/nexus-hilbert-secrets",
+    "alertmanager_route_secret_mount": "cgzair-aiops/hilbert-shadow-webhook-auth"
+  },
+  "alertmanager": {
+    "root_receiver": "nxmorse_send_to_blackhole",
+    "route_count": 9,
+    "shadow_routes": [
+      {
+        "receiver": "hilbert-shadow-business",
+        "continue": true,
+        "matchers": [
+          "severity=~\"disaster|critical|important|warning|info\""
+        ]
+      },
+      {
+        "receiver": "hilbert-shadow-control",
+        "continue": true,
+        "matchers": [
+          "severity=\"none\""
+        ]
+      }
+    ],
+    "shadow_receivers": [
+      {
+        "name": "hilbert-shadow-business",
+        "send_resolved": true,
+        "auth_type": "Bearer",
+        "credentials_file": "/etc/alertmanager/secrets/hilbert-shadow-webhook-auth/hilbert-shadow-webhook-token",
+        "tls_ca_file": "/etc/alertmanager/secrets/aiops-wildcard-tls/tls.crt"
+      },
+      {
+        "name": "hilbert-shadow-control",
+        "send_resolved": true,
+        "auth_type": "Bearer",
+        "credentials_file": "/etc/alertmanager/secrets/hilbert-shadow-webhook-auth/hilbert-shadow-webhook-token",
+        "tls_ca_file": "/etc/alertmanager/secrets/aiops-wildcard-tls/tls.crt"
+      }
+    ],
+    "existing_receiver_names_preserved": [
+      "dingtalk_webhook",
+      "dingtalk_webhook_mention_all",
+      "dingtalk_webhook_mention_users",
+      "email",
+      "nxmorse_send_to_blackhole",
+      "nxmorse_send_to_database",
+      "nxmorse_send_to_yidaflow"
+    ]
+  },
+  "shadow_metrics": {
+    "nexus_hilbert_alertmanager_webhook_alerts_total{outcome=\"control\"}": 1.0,
+    "nexus_hilbert_alertmanager_webhook_alerts_total{outcome=\"created\"}": 1.0,
+    "nexus_hilbert_alertmanager_webhook_alerts_total{outcome=\"duplicate\"}": 4.0,
+    "nexus_hilbert_alertmanager_webhook_alerts_total{outcome=\"resolved\"}": 1.0,
+    "nexus_hilbert_alertmanager_webhook_auth_failures_total": 0.0,
+    "nexus_hilbert_alertmanager_webhook_requests_total{outcome=\"accepted\"}": 3.0
+  },
+  "table_counts": {
+    "alert_signal_heads": 48,
+    "alert_episodes": 49,
+    "alert_control_signals": 1,
+    "alert_processing_state": 0,
+    "alert_tasks": 47,
+    "alert_incidents": 79,
+    "notification_deliveries": 0,
+    "alert_rules": 10
+  },
+  "verification": {
+    "formal_alert_incidents_unchanged_from_prior_79": true,
+    "notification_deliveries_zero": true,
+    "shadow_business_and_control_rows_present": true
+  },
+  "fixes_applied_for_live_reception": [
+    "webhook envelope now accepts Alertmanager 0.35 notification_reason and routeLabels fields (ignored for scope/identity)",
+    "control signal seed sets FirstObservedAt/LastObservedAt so MySQL strict NO_ZERO_DATE accepts first Watchdog/InfoInhibitor ingest",
+    "MySQL ingest tests use production sql_mode and cover control signal inserts"
+  ],
+  "limitations": [
+    "Shadow receiving is active under explicit user authorization despite pending M0 gate signoff; gate status remains pending/blocked.",
+    "Token/Secret values, Alertmanager receiver URLs, credentials, TLS files, raw payloads, labels and PII are not recorded."
+  ]
+}

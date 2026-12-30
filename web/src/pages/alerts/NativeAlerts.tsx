@@ -2,8 +2,8 @@ import { useAssistantPage } from '@/lib/assistantPage';
 import { Button, Label, Textarea, PageHeader, EmptyStateCard } from '@/components/ui';
 import { Hint } from '@/components/ui/Tooltip';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, ListTodo, RefreshCw, Siren, X } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { CheckCircle2, ListTodo, RefreshCw, X } from 'lucide-react';
 import { Modal } from '@/components/Modal';
 import { cn } from '@/lib/cn';
 import { relativeTime } from '@/lib/format';
@@ -14,7 +14,6 @@ import {
   localizedRuleName,
   resolveIncident,
   type Incident,
-  type IncidentSeverity,
   type IncidentStatus,
 } from '@/api/alerts';
 import { listEdges } from '@/api/edges';
@@ -23,6 +22,8 @@ import { useIncidentBadge } from '@/store/incidentBadge';
 import { usePermissions } from '@/store/me';
 import { useI18n } from '@/i18n/locale';
 import { PaginationFooter } from '@/components/ui';
+import { SeverityBadge } from '@/components/alerts/SeverityBadge';
+import { normalizeSeverity, severityAtLeast, severityOptions } from '@/lib/alertSeverity';
 
 const STATUS_FILTERS: { key: string; labelZh: string; labelEn: string }[] = [
   { key: '', labelZh: '全部', labelEn: 'All' },
@@ -30,13 +31,6 @@ const STATUS_FILTERS: { key: string; labelZh: string; labelEn: string }[] = [
   { key: 'acknowledged', labelZh: '已确认', labelEn: 'Acknowledged' },
   { key: 'silenced', labelZh: '静默中', labelEn: 'Silenced' },
   { key: 'resolved', labelZh: '已解决', labelEn: 'Resolved' },
-];
-
-const SEVERITY_FILTERS: { key: string; labelZh: string; labelEn: string }[] = [
-  { key: '', labelZh: '全部', labelEn: 'All' },
-  { key: 'critical', labelZh: 'Critical', labelEn: 'Critical' },
-  { key: 'warning', labelZh: 'Warning', labelEn: 'Warning' },
-  { key: 'info', labelZh: 'Info', labelEn: 'Info' },
 ];
 
 const POLL_INTERVAL_MS = 30_000;
@@ -51,7 +45,37 @@ export default function NativeAlertsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('open');
-  const [severityFilter, setSeverityFilter] = useState<string>('');
+  const [sourceFilter, setSourceFilter] = useState<string>('native');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const severityParam = normalizeSeverity(searchParams.get('severity')) ?? '';
+  const [severityFilter, setSeverityFilter] = useState<string>(severityParam);
+  const severityFilters = useMemo(
+    () => [
+      { key: '', label: tr('全部', 'All') },
+      ...severityOptions(tr).map((o) => ({ key: o.value, label: o.label })),
+    ],
+    [tr],
+  );
+  useEffect(() => {
+    setSeverityFilter((cur) => (cur === severityParam ? cur : severityParam));
+    setPage(0);
+  }, [severityParam]);
+  const updateSeverityFilter = (next: string) => {
+    setPage(0);
+    setSeverityFilter(next);
+    const updated = new URLSearchParams(searchParams);
+    if (next) updated.set('severity', next);
+    else updated.delete('severity');
+    setSearchParams(updated, { replace: true });
+  };
+  const clearFilters = () => {
+    setStatusFilter('');
+    setSeverityFilter('');
+    setPage(0);
+    const updated = new URLSearchParams(searchParams);
+    updated.delete('severity');
+    setSearchParams(updated, { replace: true });
+  };
   const [page, setPage] = useState(0);
   const [resolving, setResolving] = useState<{ incident: Incident } | null>(null);
   const [ackBusyId, setAckBusyId] = useState<number | null>(null);
@@ -83,6 +107,7 @@ export default function NativeAlertsPage() {
         const r = await listIncidents({
           status: statusFilter || undefined,
           severity: severityFilter || undefined,
+          sourceType: sourceFilter === 'native' ? undefined : sourceFilter,
           page: page + 1,
           pageSize: PAGE_SIZE,
         });
@@ -103,7 +128,7 @@ export default function NativeAlertsPage() {
         setRefreshing(false);
       }
     },
-    [statusFilter, severityFilter, page, refreshBadge]
+    [statusFilter, severityFilter, sourceFilter, page, refreshBadge]
   );
 
   // Load the edge inventory once for Target-column name resolution.
@@ -136,12 +161,12 @@ export default function NativeAlertsPage() {
   const counts = useMemo(() => {
     const pageTotal = items.length;
     let open = 0;
-    let critical = 0;
+    let criticalOrAbove = 0;
     for (const i of items) {
       if (i.status === 'open') open++;
-      if (i.severity === 'critical') critical++;
+      if (severityAtLeast(i.severity, 'critical')) criticalOrAbove++;
     }
-    return { total: pageTotal, open, critical };
+    return { total: pageTotal, open, criticalOrAbove };
   }, [items]);
 
   useAssistantPage('告警列表', 'Alerts', {
@@ -169,8 +194,8 @@ export default function NativeAlertsPage() {
                 )}
               </span>}
           subtitle={tr(
-                  `全局 ${globalOpen} 未确认 · 当前筛选 ${total} 条 · 本页 Critical ${counts.critical}`,
-                  `${globalOpen} open globally · ${total} in current filter · ${counts.critical} critical on this page`,
+                  `全局 ${globalOpen} 未确认 · 当前筛选 ${total} 条 · 本页严重及以上 ${counts.criticalOrAbove}`,
+                  `${globalOpen} open globally · ${total} in current filter · ${counts.criticalOrAbove} critical or above on this page`,
                 )}
           actions={<div className="flex gap-2">
               <Link
@@ -191,6 +216,18 @@ export default function NativeAlertsPage() {
             </div>}
           extra={<div className="flex flex-wrap items-center gap-3 text-xs text-zinc-400">
           <FilterGroup
+            label={tr('来源', 'Source')}
+            options={[
+              { key: 'native', label: tr('原生', 'Native') },
+              { key: 'prometheus_external', label: 'Prometheus' },
+            ]}
+            value={sourceFilter}
+            onChange={(next) => {
+              setPage(0);
+              setSourceFilter(next);
+            }}
+          />
+          <FilterGroup
             label={tr('状态', 'Status')}
             options={STATUS_FILTERS.map((o) => ({ key: o.key, label: tr(o.labelZh, o.labelEn) }))}
             value={statusFilter}
@@ -201,12 +238,9 @@ export default function NativeAlertsPage() {
           />
           <FilterGroup
             label={tr('级别', 'Severity')}
-            options={SEVERITY_FILTERS.map((o) => ({ key: o.key, label: tr(o.labelZh, o.labelEn) }))}
+            options={severityFilters}
             value={severityFilter}
-            onChange={(next) => {
-              setPage(0);
-              setSeverityFilter(next);
-            }}
+            onChange={updateSeverityFilter}
           />
         </div>}
         />
@@ -224,11 +258,11 @@ export default function NativeAlertsPage() {
               icon={CheckCircle2}
               title={tr('当前没有匹配的告警', 'No matching alerts right now')}
               hint={tr('所有规则未触发，或当前筛选下没有告警', 'No rules have fired, or no alerts match the current filter')}
-              action={(statusFilter || severityFilter || page > 0) && <Button onClick={() => { setStatusFilter(''); setSeverityFilter(''); setPage(0); }}>{tr('清除筛选', 'Clear filters')}</Button>}
+              action={(statusFilter || severityFilter || page > 0) && <Button onClick={clearFilters}>{tr('清除筛选', 'Clear filters')}</Button>}
             />
           ) : (
             <table className="w-full text-xs">
-              <thead className="sticky top-0 bg-zinc-950 text-left text-[11px] uppercase tracking-wider text-zinc-500">
+              <thead className="sticky top-0 whitespace-nowrap bg-zinc-950 text-left text-[11px] uppercase tracking-wider text-zinc-500">
                 <tr className="border-b border-zinc-800">
                   <th className="px-4 py-2 font-medium">{tr('级别', 'Severity')}</th>
                   <th className="px-4 py-2 font-medium">{tr('规则', 'Rule')}</th>
@@ -252,7 +286,7 @@ export default function NativeAlertsPage() {
                     onAck={async () => {
                       setAckBusyId(inc.id);
                       try {
-                        await ackIncident(inc.id, '');
+                        await ackIncident(inc.id, '', inc.current_episode_id);
                         await Promise.all([
                           fetchIncidents({ silent: true }),
                           refreshBadge(),
@@ -315,8 +349,9 @@ function IncidentRow({
   const { tr } = useI18n();
   const navigate = useNavigate();
   const viewerTip = canMutate ? undefined : tr('只读账号不能操作告警', 'Viewer accounts cannot act on alerts');
-  const canAck = canMutate && incident.status === 'open' && !ackBusy;
-  const canResolve = canMutate && incident.status !== 'resolved';
+  const mirrorReady = incident.source_type !== 'prometheus_external' || Boolean(incident.current_episode_id);
+  const canAck = canMutate && incident.status === 'open' && !ackBusy && mirrorReady;
+  const canResolve = canMutate && incident.status !== 'resolved' && mirrorReady;
   const detailHref = `/alerts/incidents/${incident.id}`;
   // Row-level click → detail page. Skip when the click target is inside
   // an interactive element (buttons / nested Link) so action buttons
@@ -349,8 +384,13 @@ function IncidentRow({
           className="block hover:underline"
         >
           <div className="font-medium text-zinc-100">{localizedRuleName(incident.rule_key, incident.rule_name || incident.rule_key)}</div>
-          <div className="text-[11px] text-zinc-500">
-            #{incident.id} · {incident.rule_key}
+          <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
+            <span>#{incident.id} · {incident.rule_key}</span>
+            {incident.source_type === 'prometheus_external' && (
+              <span className="rounded border border-sky-500/40 bg-sky-500/10 px-1 py-0.5 text-[10px] text-sky-300">
+                {tr('镜像·仅 Hilbert', 'Mirror · Hilbert only')}
+              </span>
+            )}
           </div>
         </Link>
       </td>
@@ -419,7 +459,7 @@ function ResolveDialog({
     setSubmitting(true);
     setErr(null);
     try {
-      await resolveIncident(incident.id, note.trim());
+      await resolveIncident(incident.id, note.trim(), incident.current_episode_id);
       onDone();
     } catch (e) {
       setErr(e instanceof ApiError ? e.message : (e as Error).message);
@@ -487,7 +527,7 @@ function FilterGroup({
 }) {
   return (
     <div className="inline-flex items-center gap-1.5">
-      <span className="text-zinc-500">{label}</span>
+      <span className="whitespace-nowrap text-zinc-500">{label}</span>
       <div className="flex gap-1">
         {options.map((opt) => (
           <Button variant="outline" size="sm"
@@ -506,21 +546,6 @@ function FilterGroup({
         ))}
       </div>
     </div>
-  );
-}
-
-function SeverityBadge({ severity }: { severity: IncidentSeverity }) {
-  const styles =
-    severity === 'critical'
-      ? 'bg-red-500/15 text-red-300 ring-red-500/40'
-      : severity === 'warning'
-      ? 'bg-amber-500/10 text-amber-300 ring-amber-500/30'
-      : 'bg-zinc-800 text-zinc-300 ring-zinc-700';
-  return (
-    <span className={cn('inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset', styles)}>
-      {severity === 'critical' ? <Siren size={11} /> : <AlertTriangle size={11} />}
-      {severity}
-    </span>
   );
 }
 

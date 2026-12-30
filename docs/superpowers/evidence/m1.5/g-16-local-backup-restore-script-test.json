@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "schema": "aiops-m0-g16-local-backup-restore-script-test/v1",
+  "data_classification": "local-isolation-test",
+  "collected_at_utc": "2026-12-30T08:45:00Z",
+  "method": "bash scripts/test-backup-restore.sh using temporary fixture, fake docker shim, no production cluster or database access",
+  "result": "passed",
+  "coverage": [
+    "backup.sh --help",
+    "restore.sh --help",
+    "fixture backup/restore workflow",
+    "no production data",
+    "temporary files cleaned by trap"
+  ],
+  "limitations": [
+    "Does not replace production MySQL/Mongo/Prometheus/Alertmanager restore drill",
+    "G-16 remains pending"
+  ],
+  "gate_closed": false
+}

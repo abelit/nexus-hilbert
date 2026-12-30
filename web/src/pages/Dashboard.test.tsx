@@ -1,7 +1,8 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import DashboardPage from './Dashboard';
 import { server } from '@/test/msw-server';
@@ -104,4 +105,80 @@ describe('DashboardPage', () => {
     });
     expect(screen.getByText('1 台 →')).toBeInTheDocument();
   });
+});
+
+
+describe('DashboardPage five-level severity', () => {
+  beforeEach(() => {
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+    server.use(
+      http.get('/api/v1/devices', () => HttpResponse.json({ items: [], total: 0 })),
+      http.get('/api/v1/edges', () => HttpResponse.json({ items: [], total: 0 })),
+      http.get('/api/v1/k8s/edge-attachments', () => HttpResponse.json({ items: [], total: 0 })),
+      http.get('/api/v1/metrics/query_range', () => HttpResponse.json({ resolution: '1h', from: '2026-06-28T10:00:00Z', to: '2026-06-29T10:00:00Z', matrix: [] })),
+      http.get('/api/v1/chat/sessions', () => HttpResponse.json({ items: [], total: 0 })),
+      http.get('/api/v1/usage/today', () => HttpResponse.json({ total_tokens: 0 })),
+      http.get('/api/v1/alerts/incidents', () => HttpResponse.json({ items: [], total: 0 })),
+    );
+  });
+
+function LocationDisplay() {
+  const loc = useLocation();
+  return <div data-testid="location">{loc.pathname + loc.search}</div>;
+}
+
+const dashIncident = (id: number, severity: string, ruleKey = `rule_${id}`) => ({
+  id,
+  rule_key: ruleKey,
+  rule_name: `Rule ${id}`,
+  severity,
+  status: 'open',
+  summary: `summary ${id}`,
+  event_count: 1,
+  fired_at: new Date().toISOString(),
+  last_fired_at: new Date().toISOString(),
+  updated_at: new Date().toISOString(),
+});
+
+it('renders five severity rows and navigates to the real alerts page', async () => {
+  server.use(
+    http.get('/api/v1/alerts/incidents', () =>
+      HttpResponse.json({
+        items: [
+          dashIncident(1, 'info'),
+          dashIncident(2, 'warning'),
+          dashIncident(3, 'important'),
+          dashIncident(4, 'critical'),
+          dashIncident(5, 'disaster'),
+        ],
+        total: 5,
+      }),
+    ),
+  );
+  render(
+    <MemoryRouter>
+      <DashboardPage />
+      <LocationDisplay />
+    </MemoryRouter>,
+  );
+  const card = (await screen.findByText('告警分级')).closest('section') as HTMLElement;
+  for (const label of ['灾难', '严重', '重要', '一般', '信息']) {
+    expect(within(card).getByRole('button', { name: new RegExp(label) })).toBeInTheDocument();
+  }
+  await userEvent.click(within(card).getByRole('button', { name: /灾难/ }));
+  expect(screen.getByTestId('location')).toHaveTextContent('/alerts?severity=disaster');
+});
+
+it('keeps unknown severities out of info and shows them as unknown', async () => {
+  server.use(
+    http.get('/api/v1/alerts/incidents', () =>
+      HttpResponse.json({ items: [dashIncident(1, 'mystery')], total: 1 }),
+    ),
+  );
+  render(<MemoryRouter><DashboardPage /></MemoryRouter>);
+  const card = (await screen.findByText('告警分级')).closest('section') as HTMLElement;
+  expect(within(card).getByRole('button', { name: /未知/ })).toBeInTheDocument();
+  expect(within(card).getByRole('button', { name: /未知/ })).toBeDisabled();
+});
 });

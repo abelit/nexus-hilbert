@@ -178,15 +178,19 @@ HTTP Handler
 | `silenced` | 静默中 |
 | `resolved` | 已解决 |
 
-**级别**定义在 `internal/pkg/notify/notify.go`：
+**业务级别定义**见 `internal/pkg/notify/notify.go` 与 `internal/pkg/notify/severity.go`：
 
 ```go
-SeverityInfo     = "info"
-SeverityWarning  = "warning"
-SeverityCritical = "critical"
+SeverityInfo      = "info"
+SeverityWarning   = "warning"
+SeverityImportant = "important"
+SeverityCritical  = "critical"
+SeverityDisaster  = "disaster"
 ```
 
-规则级别存储在 `alert_rules.severity`，Matching 后复制到 `alert_incidents.severity` 和 `alert_events.severity`；通知路由用 `info < warning < critical` 做渠道最低级别过滤。正常 UI 只提供这三个级别，后端 `validateFiring` 只强制非空。
+共享顺序为 `info < warning < important < critical < disaster`；旧别名只接受 `error` / `high → important`，未知值不降级。`none` 是控制信号（`Watchdog`、`InfoInhibitor` 等），由隔离影子入口单独处理，不进入业务等级。规则级别存储在 `alert_rules.severity`（写入时规范为五级），Matching 后复制到 `alert_incidents.severity` 和 `alert_events.severity`；渠道门槛、工作流 `min_severity`、调查门槛与聊天查询工具共用同一等级比较。
+
+[AIOps 告警中心设计](HLD-004-aiops-alert-center.md)的目标业务等级为 `disaster / critical / important / warning / info`，故障优先级别按业务影响另定 P0～P4。M1 已实现五级读写兼容、来源策略隔离和默认关闭的影子接收（`POST /api/v1/alerts/webhook/alertmanager`，仅 `shadow` 模式；配置与轮换见 [Alertmanager 影子接收入口](../install/alertmanager-shadow-webhook.md)）；M0 阻塞项未关闭前不启用 M1.5 真实影子流量或线上路由变更。接入与回放契约见 [Prometheus 接入设计](../superpowers/specs/2026-12-29-prometheus-alertmanager-ingest-design.md)。
 
 ### 3.7 告警详情页数据来源
 
@@ -266,6 +270,8 @@ KPS Prometheus TSDB
 **保留两套的必要性**：外部告警不属于 Hilbert，按 ADR-038 不做写回、不做定时同步；强行合并存储会引入所有权冲突、同步延迟和回写冲突。页面可以统一在一个“告警中心”下，通过标签区分系统告警（可操作）和外部告警（只读）。
 
 ## 6. 与 KPS PrometheusRule 的关系
+
+[AIOps 告警中心改造方案](HLD-004-aiops-alert-center.md)保留 Morse 存储与发送，计划通过 Alertmanager 副本接入故障分析，无需同步规则。下文描述当前实现和独立的规则同步设想。
 
 当前**没有同步**：
 

@@ -331,6 +331,7 @@
   {"method":"PUT","path":"/v1/cmdb/topology-views/groups/{id}","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
   {"method":"PUT","path":"/v1/cmdb/topology-views/order","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
   {"method":"PUT","path":"/v1/cmdb/topology-views/{id}","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
+<<<<<<< HEAD
   {"method":"GET","path":"/v1/auth/login-config","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
   {"method":"GET","path":"/v1/auth/captcha/mode","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
   {"method":"GET","path":"/v1/auth/captcha/challenge","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
@@ -345,4 +346,34 @@
   {"method":"POST","path":"/v1/auth/totp/recovery-codes","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
   {"method":"DELETE","path":"/v1/auth/lockouts","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
   {"method":"POST","path":"/v1/users/{id}/totp/reset","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."}
+=======
+  {"method":"POST","path":"/v1/alerts/webhook/alertmanager","reason":"Machine-authenticated Alertmanager webhook receiver; not exposed through the external API catalog or MCP proxy."},
+  {"method":"GET","path":"/v1/alerts/control-signals","reason":"Admin-only control-link health and ingest-gap read surface; not exposed through the external API catalog or MCP proxy."},
+  {"method":"GET","path":"/v1/alerts/episodes/{id}/external-records","reason":"Read-only external record lookup retains interactive caller permissions; not exposed through the external API catalog or MCP proxy."},
+  {"method":"GET","path":"/v1/alert-cases","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
+  {"method":"GET","path":"/v1/alert-cases/{id}","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
+  {"method":"POST","path":"/v1/alert-cases/{id}/claim","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
+  {"method":"POST","path":"/v1/alert-cases/{id}/priority","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
+  {"method":"POST","path":"/v1/alert-cases/{id}/priority/evaluate","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
+  {"method":"POST","path":"/v1/alert-cases/{id}/close","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
+  {"method":"POST","path":"/v1/alert-cases/{id}/merge-preview","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
+  {"method":"POST","path":"/v1/alert-cases/{id}/merge","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
+  {"method":"POST","path":"/v1/alert-cases/{id}/split-preview","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
+  {"method":"POST","path":"/v1/alert-cases/{id}/split","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
+  {"method":"POST","path":"/v1/alert-cases/{id}/observe","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
+  {"method":"POST","path":"/v1/alert-cases/{id}/pending-close","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
+  {"method":"GET","path":"/v1/alert-cases/{id}/postmortem","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
+  {"method":"POST","path":"/v1/alert-cases/{id}/postmortem","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
+  {"method":"GET","path":"/v1/alert-cases/{id}/reports","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
+  {"method":"GET","path":"/v1/alert-cases/{id}/reports/{reportID}/evidence/{sourceID}","reason":"Interactive case report evidence retains report permission, role, tenant and session ownership checks; not exposed through the external API catalog or MCP proxy."},
+  {"method":"POST","path":"/v1/alert-cases/{id}/reports","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
+  {"method":"POST","path":"/v1/alert-cases/{id}/ai-reports","reason":"Interactive case center endpoints retain console caller, role and idempotency rules; not exposed through the external API catalog or MCP proxy."},
+  {"method":"PUT","path":"/v1/cmdb/ci-types/{ref}/attribute-groups/order","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
+  {"method":"DELETE","path":"/v1/cmdb/ci-type-layers/{code}","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
+  {"method":"GET","path":"/v1/cmdb/ci-type-layers","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
+  {"method":"POST","path":"/v1/cmdb/ci-type-layers","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
+  {"method":"POST","path":"/v1/cmdb/topology-views/{id}/expand","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
+  {"method":"PUT","path":"/v1/cmdb/ci-type-layers/order","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
+  {"method":"PUT","path":"/v1/cmdb/ci-type-layers/{code}","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."}
+>>>>>>> feat/aiops-m1-compat-shadow
 ]

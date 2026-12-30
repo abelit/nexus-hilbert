@@ -32,7 +32,15 @@ func TestLoadDefaults(t *testing.T) {
 		"NEXUS_HILBERT_NOTIFY_FEISHU_ENABLED", "NEXUS_HILBERT_NOTIFY_FEISHU_NAME", "NEXUS_HILBERT_NOTIFY_FEISHU_WEBHOOK_URL", "NEXUS_HILBERT_NOTIFY_FEISHU_SECRET",
 		"NEXUS_HILBERT_NOTIFY_DINGTALK_ENABLED", "NEXUS_HILBERT_NOTIFY_DINGTALK_NAME", "NEXUS_HILBERT_NOTIFY_DINGTALK_WEBHOOK_URL", "NEXUS_HILBERT_NOTIFY_DINGTALK_SECRET",
 		"NEXUS_HILBERT_ALERT_ENABLED", "NEXUS_HILBERT_ALERT_COOLDOWN", "NEXUS_HILBERT_ALERT_CPU_PERCENT", "NEXUS_HILBERT_ALERT_MEM_PERCENT",
-		"NEXUS_HILBERT_ALERT_DISK_USED_PERCENT", "NEXUS_HILBERT_ALERT_LOAD1",
+		"NEXUS_HILBERT_ALERT_DISK_USED_PERCENT", "NEXUS_HILBERT_ALERT_LOAD1", "NEXUS_HILBERT_ALERT_NATIVE_EPISODES_ENABLED", "NEXUS_HILBERT_ALERT_RESOURCE_RESOLVE_ENABLED", "NEXUS_HILBERT_ALERT_CASES_ENABLED", "NEXUS_HILBERT_ALERT_CASE_AI_ENABLED", "NEXUS_HILBERT_ALERT_CASE_AI_DAILY_LIMIT", "NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_STRATEGY", "NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_FAMILY_STRATEGIES", "NEXUS_HILBERT_ALERT_INVESTIGATION_MAX_CONCURRENT",
+		"NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN", "NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS",
+		"NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_DOMAIN_ID", "NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ORIGIN_ID",
+		"NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_MODE", "NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ACTIVE_WRITES", "NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_UID",
+		"NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_LABEL", "NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_MAP",
+		"NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ALLOWED_ENVIRONMENTS", "NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_EXPECTED_CONTROLS",
+		"NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_WATCHDOG_REPEAT", "NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_WATCHDOG_GRACE",
+		"NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_REQUEST_TIMEOUT", "NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_MAX_INFLIGHT",
+		"NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_RATE_PER_SECOND", "NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_RATE_BURST",
 	}
 	for _, k := range vars {
 		t.Setenv(k, "")
@@ -237,6 +245,71 @@ func TestLoadAlertmanagerOverrides(t *testing.T) {
 	}
 	if !cfg.Alertmanager.TLSInsecure || cfg.Alertmanager.TLSCAPath != "/etc/ssl/am-ca.pem" {
 		t.Errorf("Alertmanager TLS = insecure:%v ca:%q", cfg.Alertmanager.TLSInsecure, cfg.Alertmanager.TLSCAPath)
+	}
+}
+
+func TestLoadAlertNativeEpisodesGate(t *testing.T) {
+	t.Setenv("NEXUS_HILBERT_ALERT_NATIVE_EPISODES_ENABLED", "true")
+	t.Setenv("NEXUS_HILBERT_ALERT_RESOURCE_RESOLVE_ENABLED", "true")
+	t.Setenv("NEXUS_HILBERT_ALERT_CASES_ENABLED", "true")
+	t.Setenv("NEXUS_HILBERT_ALERT_CASE_AI_ENABLED", "true")
+	t.Setenv("NEXUS_HILBERT_ALERT_CASE_AI_DAILY_LIMIT", "20")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if !cfg.Alert.NativeEpisodesEnabled || !cfg.Alert.ResourceResolveEnabled || !cfg.Alert.CasesEnabled || !cfg.Alert.CaseAIEnabled {
+		t.Fatalf("native episodes/resource resolve/cases/ai = %v/%v/%v/%v, want all true", cfg.Alert.NativeEpisodesEnabled, cfg.Alert.ResourceResolveEnabled, cfg.Alert.CasesEnabled, cfg.Alert.CaseAIEnabled)
+	}
+}
+
+func TestLoadAlertIngestOverrides(t *testing.T) {
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN", " current-token ")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS", "old-1, old-2")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_DOMAIN_ID", "prod")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ORIGIN_ID", "am-a")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_MODE", "SHADOW")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ACTIVE_WRITES", "true")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_UID", "cluster-uid-1")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_LABEL", "k8s_cluster")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_MAP", "prod=cluster-uid-1")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ALLOWED_ENVIRONMENTS", "prod,staging")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_EXPECTED_CONTROLS", "Watchdog,InfoInhibitor")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_WATCHDOG_REPEAT", "6h")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_WATCHDOG_GRACE", "20m")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_REQUEST_TIMEOUT", "3s")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_MAX_INFLIGHT", "7")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_RATE_PER_SECOND", "12.5")
+	t.Setenv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_RATE_BURST", "25")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	got := cfg.AlertIngest
+	if got.Token != "current-token" || len(got.PreviousTokens) != 2 || got.PreviousTokens[0] != "old-1" || got.PreviousTokens[1] != "old-2" {
+		t.Errorf("tokens = %q / %v", got.Token, got.PreviousTokens)
+	}
+	if got.DomainID != "prod" || got.OriginID != "am-a" || got.Mode != "shadow" {
+		t.Errorf("ids/mode = %q/%q/%q", got.DomainID, got.OriginID, got.Mode)
+	}
+	if !got.ActiveWritesEnabled {
+		t.Error("ActiveWritesEnabled = false, want true")
+	}
+	if got.ClusterUID != "cluster-uid-1" || got.ClusterLabel != "k8s_cluster" || got.ClusterMap != "prod=cluster-uid-1" {
+		t.Errorf("cluster = %q/%q/%q", got.ClusterUID, got.ClusterLabel, got.ClusterMap)
+	}
+	if len(got.AllowedEnvironments) != 2 || got.AllowedEnvironments[0] != "prod" || got.AllowedEnvironments[1] != "staging" {
+		t.Errorf("allowed envs = %v", got.AllowedEnvironments)
+	}
+	if len(got.ExpectedControls) != 2 || got.ExpectedControls[0] != "Watchdog" || got.ExpectedControls[1] != "InfoInhibitor" {
+		t.Errorf("expected controls = %v", got.ExpectedControls)
+	}
+	if got.WatchdogRepeat != 6*time.Hour || got.WatchdogGrace != 20*time.Minute || got.RequestTimeout != 3*time.Second || got.MaxInflight != 7 {
+		t.Errorf("durations/inflight = %v/%v/%v/%d", got.WatchdogRepeat, got.WatchdogGrace, got.RequestTimeout, got.MaxInflight)
+	}
+	if got.RatePerSecond != 12.5 || got.RateBurst != 25 {
+		t.Errorf("rate limit = %v/%d", got.RatePerSecond, got.RateBurst)
 	}
 }
 
@@ -599,5 +672,61 @@ func TestEnvHelpersReadNewPrefix(t *testing.T) {
 	t.Setenv("NEXUS_HILBERT_CONFIG_LEGACY", "legacy")
 	if got := getEnv("NEXUS_HILBERT_CONFIG_LEGACY", "def"); got != "legacy" {
 		t.Fatalf("getEnv legacy fallback = %q, want legacy", got)
+	}
+}
+
+func TestLoadAlertCaseInvestigationStrategy(t *testing.T) {
+	t.Setenv("NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_STRATEGY", "CASE")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Alert.CaseInvestigationStrategy != "case" {
+		t.Fatalf("strategy = %q, want case", cfg.Alert.CaseInvestigationStrategy)
+	}
+	t.Setenv("NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_STRATEGY", "invalid")
+	if _, err := Load(); err == nil {
+		t.Fatal("invalid case investigation strategy must be rejected")
+	}
+}
+
+func TestLoadAlertCaseInvestigationFamilyStrategies(t *testing.T) {
+	t.Setenv("NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_STRATEGY", "observe")
+	t.Setenv("NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_FAMILY_STRATEGIES", "Disk=CASE, network=legacy")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Alert.InvestigationStrategyForFamily("disk") != "case" ||
+		cfg.Alert.InvestigationStrategyForFamily("network") != "legacy" ||
+		cfg.Alert.InvestigationStrategyForFamily("pod") != "observe" {
+		t.Fatalf("family strategies = %#v global=%q", cfg.Alert.CaseInvestigationFamilyStrategies, cfg.Alert.CaseInvestigationStrategy)
+	}
+	t.Setenv("NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_FAMILY_STRATEGIES", "disk=bogus")
+	if _, err := Load(); err == nil {
+		t.Fatal("invalid family strategy must be rejected")
+	}
+	t.Setenv("NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_FAMILY_STRATEGIES", "=case")
+	if _, err := Load(); err == nil {
+		t.Fatal("empty family must be rejected")
+	}
+}
+
+func TestLoadAlertInvestigationMaxConcurrent(t *testing.T) {
+	t.Setenv("NEXUS_HILBERT_ALERT_INVESTIGATION_MAX_CONCURRENT", "7")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Alert.InvestigationMaxConcurrent != 7 {
+		t.Fatalf("max concurrent = %d, want 7", cfg.Alert.InvestigationMaxConcurrent)
+	}
+	t.Setenv("NEXUS_HILBERT_ALERT_INVESTIGATION_MAX_CONCURRENT", "0")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Alert.InvestigationMaxConcurrent != 5 {
+		t.Fatalf("invalid floor should default to 5, got %d", cfg.Alert.InvestigationMaxConcurrent)
 	}
 }

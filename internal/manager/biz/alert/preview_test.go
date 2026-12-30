@@ -512,3 +512,27 @@ func TestPreviewTraceErrorRate_WhenServiceMissingReturnsSkipped(t *testing.T) {
 		t.Fatalf("queries = %#v, want only calls spanmetrics lookup", prom.queries)
 	}
 }
+
+func TestPreviewRuleDefaultsMissingSeverityToInfo(t *testing.T) {
+	now := time.Unix(1714003600, 0).UTC()
+	prom := &fakePromRange{res: matrix(t, []struct {
+		Ts    int64
+		Value string
+		Label map[string]string
+	}{{Ts: 1714000000, Value: "1", Label: map[string]string{"device_id": "1"}}})}
+	in := PreviewInput{
+		Input: RuleInput{
+			Kind:      "metric_raw",
+			Name:      "preview only",
+			Enabled:   true,
+			ScopeType: "global",
+			Spec:      map[string]any{"expr": "up > 0"},
+		},
+	}
+	if _, err := PreviewRule(context.Background(), in, PreviewDeps{
+		Prom: prom,
+		Now:  func() time.Time { return now },
+	}); err != nil {
+		t.Fatalf("PreviewRule with empty severity should default to info: %v", err)
+	}
+}

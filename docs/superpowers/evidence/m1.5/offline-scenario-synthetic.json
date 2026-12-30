@@ -1,0 +1,67 @@
+{
+  "name": "m0-synthetic-silence-inhibition-recovery",
+  "steps": [
+    {
+      "name": "source-firing-target-inhibited",
+      "at": "2026-12-30T00:00:00Z",
+      "alerts": [
+        {
+          "id": "source",
+          "labels": {"alertname": "SyntheticLevelZero", "severity": "critical", "level": "0", "instance": "node-a1"},
+          "status": "firing"
+        },
+        {
+          "id": "target",
+          "labels": {"alertname": "SyntheticLevelZero", "severity": "warning", "level": "1", "instance": "node-a1"},
+          "status": "firing"
+        }
+      ]
+    },
+    {
+      "name": "source-resolved-target-resumes",
+      "at": "2026-12-30T00:05:00Z",
+      "alerts": [
+        {
+          "id": "source",
+          "labels": {"alertname": "SyntheticLevelZero", "severity": "critical", "level": "0", "instance": "node-a1"},
+          "status": "resolved"
+        },
+        {
+          "id": "target",
+          "labels": {"alertname": "SyntheticLevelZero", "severity": "warning", "level": "1", "instance": "node-a1"},
+          "status": "firing"
+        }
+      ]
+    },
+    {
+      "name": "target-resolved",
+      "at": "2026-12-30T00:10:00Z",
+      "alerts": [
+        {
+          "id": "target",
+          "labels": {"alertname": "SyntheticLevelZero", "severity": "warning", "level": "1", "instance": "node-a1"},
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "name": "target-silenced",
+      "at": "2026-12-30T00:20:00Z",
+      "alerts": [
+        {
+          "id": "target",
+          "labels": {"alertname": "SyntheticLevelZero", "severity": "warning", "level": "1", "instance": "node-a1"},
+          "status": "firing"
+        }
+      ],
+      "silences": [
+        {
+          "id": "maint-synthetic",
+          "matchers": ["alertname=\"SyntheticLevelZero\""],
+          "starts_at": "2026-12-30T00:15:00Z",
+          "ends_at": "2026-12-30T00:30:00Z"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,786 @@
+{
+  "ok": true,
+  "schema": "aiops-m0-prometheus-readonly-facts/v1",
+  "data_classification": "live-readonly-sanitized-prometheus",
+  "collected_at_utc": "2026-12-30T03:26:57Z",
+  "method": "read-only Prometheus HTTP API via kubectl service proxy; sanitized rule health/allowlisted label-presence/PromQL aggregates only; no raw series labels/instances/URLs/Secret values stored",
+  "limitations": [
+    "Rule lastError text is not stored; only presence/length/keyword flags are recorded.",
+    "Job-level label presence is measured on the up metric; per-metric label coverage may differ.",
+    "Prometheus retention/remote write topology and owner confirmation are still required to close G-05/G-06."
+  ],
+  "rules": {
+    "alert": {
+      "group_count": 36,
+      "rule_count": 219,
+      "health_counts": {
+        "err": 1,
+        "ok": 218
+      },
+      "unhealthy_rules": [
+        {
+          "group": "linux-server-resources",
+          "name": "SystemLoadHigh",
+          "type": "alerting",
+          "health": "err",
+          "last_eval_time": "2026-12-30T03:26:43.589047857Z",
+          "last_error_present": true,
+          "last_error_length": 248,
+          "last_error_contains_duplicate_series": true,
+          "last_error_contains_many_to_many": true
+        }
+      ],
+      "groups": [
+        {
+          "name": "account-lifecycle-alerts",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 2,
+          "limit": 0
+        },
+        {
+          "name": "alertmanager.rules",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 9,
+          "limit": 0
+        },
+        {
+          "name": "apple-profile-lifecycle-alerts",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 2,
+          "limit": 0
+        },
+        {
+          "name": "certificate-lifecycle-alerts",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 2,
+          "limit": 0
+        },
+        {
+          "name": "clickhouse-database-alerts",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 1,
+          "limit": 0
+        },
+        {
+          "name": "config-reloaders",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 1,
+          "limit": 0
+        },
+        {
+          "name": "etcd",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 15,
+          "limit": 0
+        },
+        {
+          "name": "general.rules",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 3,
+          "limit": 0
+        },
+        {
+          "name": "idc-environment-monitoring",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 2,
+          "limit": 0
+        },
+        {
+          "name": "idc-power-monitoring",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 10,
+          "limit": 0
+        },
+        {
+          "name": "kube-apiserver-slos",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 4,
+          "limit": 0
+        },
+        {
+          "name": "kube-state-metrics",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 4,
+          "limit": 0
+        },
+        {
+          "name": "kubernetes-apps",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 17,
+          "limit": 0
+        },
+        {
+          "name": "kubernetes-resources",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 8,
+          "limit": 0
+        },
+        {
+          "name": "kubernetes-storage",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 5,
+          "limit": 0
+        },
+        {
+          "name": "kubernetes-system",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 2,
+          "limit": 0
+        },
+        {
+          "name": "kubernetes-system-apiserver",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 7,
+          "limit": 0
+        },
+        {
+          "name": "kubernetes-system-controller-manager",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 2,
+          "limit": 0
+        },
+        {
+          "name": "kubernetes-system-kube-proxy",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 2,
+          "limit": 0
+        },
+        {
+          "name": "kubernetes-system-kubelet",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 16,
+          "limit": 0
+        },
+        {
+          "name": "kubernetes-system-scheduler",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 2,
+          "limit": 0
+        },
+        {
+          "name": "linux-server-resources",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 14,
+          "limit": 0
+        },
+        {
+          "name": "mysql-database-alerts",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 1,
+          "limit": 0
+        },
+        {
+          "name": "network-device-alerts",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 5,
+          "limit": 0
+        },
+        {
+          "name": "node-exporter",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 26,
+          "limit": 0
+        },
+        {
+          "name": "node-network",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 1,
+          "limit": 0
+        },
+        {
+          "name": "oracle-database-alerts",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 3,
+          "limit": 0
+        },
+        {
+          "name": "other-service-monitoring",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 1,
+          "limit": 0
+        },
+        {
+          "name": "postgresql-database-alerts",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 1,
+          "limit": 0
+        },
+        {
+          "name": "prometheus",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 23,
+          "limit": 0
+        },
+        {
+          "name": "prometheus-operator",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 12,
+          "limit": 0
+        },
+        {
+          "name": "redis-database-alerts",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 1,
+          "limit": 0
+        },
+        {
+          "name": "ssl-blackbox-expiry-alerts",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 3,
+          "limit": 0
+        },
+        {
+          "name": "vmware-resource-monitoring",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 3,
+          "limit": 0
+        },
+        {
+          "name": "windows-server-monitoring",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 8,
+          "limit": 0
+        },
+        {
+          "name": "windows-server-resources",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 1,
+          "limit": 0
+        }
+      ]
+    },
+    "record": {
+      "group_count": 17,
+      "rule_count": 97,
+      "health_counts": {
+        "ok": 97
+      },
+      "unhealthy_rules": [],
+      "groups": [
+        {
+          "name": "k8s.rules.container_cpu_usage_seconds_total",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 2,
+          "limit": 0
+        },
+        {
+          "name": "k8s.rules.container_memory_cache",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 1,
+          "limit": 0
+        },
+        {
+          "name": "k8s.rules.container_memory_rss",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 1,
+          "limit": 0
+        },
+        {
+          "name": "k8s.rules.container_memory_swap",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 1,
+          "limit": 0
+        },
+        {
+          "name": "k8s.rules.container_memory_working_set_bytes",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 1,
+          "limit": 0
+        },
+        {
+          "name": "k8s.rules.container_resource",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 8,
+          "limit": 0
+        },
+        {
+          "name": "k8s.rules.pod_owner",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 8,
+          "limit": 0
+        },
+        {
+          "name": "kube-apiserver-availability.rules",
+          "file": "<other>",
+          "interval": 180,
+          "rule_count": 16,
+          "limit": 0
+        },
+        {
+          "name": "kube-apiserver-burnrate.rules",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 15,
+          "limit": 0
+        },
+        {
+          "name": "kube-apiserver-histogram.rules",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 2,
+          "limit": 0
+        },
+        {
+          "name": "kube-prometheus-general.rules",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 2,
+          "limit": 0
+        },
+        {
+          "name": "kube-prometheus-node-recording.rules",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 6,
+          "limit": 0
+        },
+        {
+          "name": "kube-scheduler.rules",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 9,
+          "limit": 0
+        },
+        {
+          "name": "kubelet.rules",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 3,
+          "limit": 0
+        },
+        {
+          "name": "node-exporter.rules",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 15,
+          "limit": 0
+        },
+        {
+          "name": "node.rules",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 5,
+          "limit": 0
+        },
+        {
+          "name": "windows-disk-recording-rules",
+          "file": "<other>",
+          "interval": 15,
+          "rule_count": 2,
+          "limit": 0
+        }
+      ]
+    },
+    "combined_rule_count": 316
+  },
+  "system_load_duplicate_evidence": {
+    "node_load1_series_total": 187.0,
+    "node_load1_series_by_job": [
+      {
+        "job": "<missing>",
+        "value": 12.0
+      },
+      {
+        "job": "node-exporter",
+        "value": 10.0
+      },
+      {
+        "job": "node-linux",
+        "value": 165.0
+      }
+    ],
+    "node_load1_distinct_device_ids_by_job": [
+      {
+        "job": "<missing>",
+        "value": 12.0
+      },
+      {
+        "job": "node-exporter",
+        "value": 1.0
+      },
+      {
+        "job": "node-linux",
+        "value": 1.0
+      }
+    ],
+    "node_load1_jobless_series": 12.0,
+    "node_load1_with_job_series": 175.0,
+    "node_load1_with_device_id_series": 12.0,
+    "node_load1_without_device_id_series": 175.0,
+    "node_uname_info_by_job_series": [
+      {
+        "job": "<missing>",
+        "value": 12.0
+      },
+      {
+        "job": "node-exporter",
+        "value": 10.0
+      },
+      {
+        "job": "node-linux",
+        "value": 165.0
+      }
+    ]
+  },
+  "target_label_coverage": {
+    "targets_by_job": [
+      {
+        "job": "<missing>",
+        "value": 1.0
+      },
+      {
+        "job": "accounts",
+        "value": 1.0
+      },
+      {
+        "job": "apiserver",
+        "value": 3.0
+      },
+      {
+        "job": "apple_profiles",
+        "value": 10.0
+      },
+      {
+        "job": "certificate",
+        "value": 6.0
+      },
+      {
+        "job": "coredns",
+        "value": 2.0
+      },
+      {
+        "job": "database",
+        "value": 88.0
+      },
+      {
+        "job": "env_monitor_air_conditioning",
+        "value": 1.0
+      },
+      {
+        "job": "env_monitor_smoke_water",
+        "value": 1.0
+      },
+      {
+        "job": "env_monitor_temperature_humidity",
+        "value": 1.0
+      },
+      {
+        "job": "env_monitor_ups",
+        "value": 1.0
+      },
+      {
+        "job": "icmp_detect",
+        "value": 327.0
+      },
+      {
+        "job": "kps-grafana",
+        "value": 1.0
+      },
+      {
+        "job": "kps-kube-prometheus-stack-alertmanager",
+        "value": 2.0
+      },
+      {
+        "job": "kps-kube-prometheus-stack-operator",
+        "value": 1.0
+      },
+      {
+        "job": "kps-kube-prometheus-stack-prometheus",
+        "value": 2.0
+      },
+      {
+        "job": "kube-controller-manager",
+        "value": 3.0
+      },
+      {
+        "job": "kube-etcd",
+        "value": 3.0
+      },
+      {
+        "job": "kube-proxy",
+        "value": 10.0
+      },
+      {
+        "job": "kube-scheduler",
+        "value": 3.0
+      },
+      {
+        "job": "kube-state-metrics",
+        "value": 1.0
+      },
+      {
+        "job": "kubelet",
+        "value": 30.0
+      },
+      {
+        "job": "librenms",
+        "value": 1.0
+      },
+      {
+        "job": "node-exporter",
+        "value": 10.0
+      },
+      {
+        "job": "node-linux",
+        "value": 168.0
+      },
+      {
+        "job": "node-windows",
+        "value": 50.0
+      },
+      {
+        "job": "snmp_exporter",
+        "value": 1.0
+      },
+      {
+        "job": "tcp_detect",
+        "value": 327.0
+      }
+    ],
+    "label_presence": {
+      "cluster": {
+        "total_targets_with_label": 0.0,
+        "by_job": []
+      },
+      "cluster_uid": {
+        "total_targets_with_label": 0.0,
+        "by_job": []
+      },
+      "cluster_id": {
+        "total_targets_with_label": 1.0,
+        "by_job": [
+          {
+            "job": "<missing>",
+            "value": 1.0
+          }
+        ]
+      },
+      "environment": {
+        "total_targets_with_label": 982.0,
+        "by_job": [
+          {
+            "job": "accounts",
+            "value": 1.0
+          },
+          {
+            "job": "apple_profiles",
+            "value": 10.0
+          },
+          {
+            "job": "certificate",
+            "value": 6.0
+          },
+          {
+            "job": "database",
+            "value": 88.0
+          },
+          {
+            "job": "env_monitor_air_conditioning",
+            "value": 1.0
+          },
+          {
+            "job": "env_monitor_smoke_water",
+            "value": 1.0
+          },
+          {
+            "job": "env_monitor_temperature_humidity",
+            "value": 1.0
+          },
+          {
+            "job": "env_monitor_ups",
+            "value": 1.0
+          },
+          {
+            "job": "icmp_detect",
+            "value": 327.0
+          },
+          {
+            "job": "librenms",
+            "value": 1.0
+          },
+          {
+            "job": "node-linux",
+            "value": 168.0
+          },
+          {
+            "job": "node-windows",
+            "value": 50.0
+          },
+          {
+            "job": "tcp_detect",
+            "value": 327.0
+          }
+        ]
+      },
+      "source": {
+        "total_targets_with_label": 0.0,
+        "by_job": []
+      },
+      "prometheus": {
+        "total_targets_with_label": 0.0,
+        "by_job": []
+      },
+      "ci_mon_alert_enabled": {
+        "total_targets_with_label": 981.0,
+        "by_job": [
+          {
+            "job": "accounts",
+            "value": 1.0
+          },
+          {
+            "job": "apple_profiles",
+            "value": 10.0
+          },
+          {
+            "job": "certificate",
+            "value": 6.0
+          },
+          {
+            "job": "database",
+            "value": 88.0
+          },
+          {
+            "job": "env_monitor_air_conditioning",
+            "value": 1.0
+          },
+          {
+            "job": "env_monitor_smoke_water",
+            "value": 1.0
+          },
+          {
+            "job": "env_monitor_temperature_humidity",
+            "value": 1.0
+          },
+          {
+            "job": "env_monitor_ups",
+            "value": 1.0
+          },
+          {
+            "job": "icmp_detect",
+            "value": 327.0
+          },
+          {
+            "job": "node-linux",
+            "value": 168.0
+          },
+          {
+            "job": "node-windows",
+            "value": 50.0
+          },
+          {
+            "job": "tcp_detect",
+            "value": 327.0
+          }
+        ]
+      },
+      "ci_mon_enabled": {
+        "total_targets_with_label": 981.0,
+        "by_job": [
+          {
+            "job": "accounts",
+            "value": 1.0
+          },
+          {
+            "job": "apple_profiles",
+            "value": 10.0
+          },
+          {
+            "job": "certificate",
+            "value": 6.0
+          },
+          {
+            "job": "database",
+            "value": 88.0
+          },
+          {
+            "job": "env_monitor_air_conditioning",
+            "value": 1.0
+          },
+          {
+            "job": "env_monitor_smoke_water",
+            "value": 1.0
+          },
+          {
+            "job": "env_monitor_temperature_humidity",
+            "value": 1.0
+          },
+          {
+            "job": "env_monitor_ups",
+            "value": 1.0
+          },
+          {
+            "job": "icmp_detect",
+            "value": 327.0
+          },
+          {
+            "job": "node-linux",
+            "value": 168.0
+          },
+          {
+            "job": "node-windows",
+            "value": 50.0
+          },
+          {
+            "job": "tcp_detect",
+            "value": 327.0
+          }
+        ]
+      }
+    },
+    "note": "Presence queries use the up metric series; absence of a label on up means no target in that job carried it at scrape time."
+  },
+  "rule_evaluation_failures_24h": {
+    "window": "24h",
+    "nonzero_rows": [
+      {
+        "rule_group": "<other>",
+        "rule": "<missing>",
+        "value": 5760.0
+      }
+    ],
+    "nonzero_count": 1
+  }
+}

@@ -1,0 +1,808 @@
+{
+  "ok": true,
+  "schema": "aiops-m0-mongo-readonly-audit/v1",
+  "collected_at_utc": "2026-12-30T03:33:45Z",
+  "data_classification": "live-readonly-sanitized-mongo",
+  "method": "authorized read-only MongoDB queries inside Morse runtime using existing MONGO_URI env; no writes; aggregate/projection only; no raw documents stored",
+  "server_version": "8.0.3",
+  "database": "alertmanagerdb",
+  "db_stats": {
+    "collections": 8,
+    "objects": 2799,
+    "dataSize": 58203652.0,
+    "storageSize": 15265792.0,
+    "indexes": 36,
+    "indexSize": 1531904.0
+  },
+  "collection_count": 8,
+  "target_collections_present": {
+    "alert_instances": true,
+    "alert_form_bindings_cache": true
+  },
+  "alert_instances": {
+    "document_count": 1894,
+    "valid_alert_id_count": 1894,
+    "missing_or_empty_alert_id_count": 0,
+    "distinct_alert_ids": 1894,
+    "duplicate_alert_id_groups": 0,
+    "extra_rows_above_one_per_alert_id": 0,
+    "max_rows_per_alert_id": 1,
+    "status_counts": {
+      "resolved": 1792,
+      "firing": 102
+    },
+    "source_counts_or_null": {
+      "yidaflow": 1617,
+      "dbonly": 278
+    },
+    "created_at_min": "2025-09-08T20:22:54.203000Z",
+    "created_at_max": "2026-12-30T02:45:53.651000Z",
+    "array_stats": {
+      "events": {
+        "docs_with_field": 1894,
+        "total_items": 7687,
+        "max_items": 50
+      },
+      "notifications": {
+        "docs_with_field": 1078,
+        "total_items": 2033,
+        "max_items": 3
+      }
+    },
+    "indexes": [
+      {
+        "name": "_id_",
+        "key": [
+          [
+            "_id",
+            "1"
+          ]
+        ],
+        "unique": false,
+        "partial": false,
+        "partial_filter": null,
+        "expire_after_seconds": null
+      },
+      {
+        "name": "idx_alert_severity_starts_at",
+        "key": [
+          [
+            "alert.labels.severity",
+            "1"
+          ],
+          [
+            "created_at",
+            "-1"
+          ]
+        ],
+        "unique": false,
+        "partial": false,
+        "partial_filter": null,
+        "expire_after_seconds": null
+      },
+      {
+        "name": "idx_alert_environment_starts_at",
+        "key": [
+          [
+            "alert.labels.environment",
+            "1"
+          ],
+          [
+            "created_at",
+            "-1"
+          ]
+        ],
+        "unique": false,
+        "partial": false,
+        "partial_filter": null,
+        "expire_after_seconds": null
+      },
+      {
+        "name": "idx_yida_instance_id",
+        "key": [
+          [
+            "notify_data.yida_flow.process_instance_id",
+            "1"
+          ]
+        ],
+        "unique": false,
+        "partial": false,
+        "partial_filter": null,
+        "expire_after_seconds": null
+      },
+      {
+        "name": "idx_notification_external_id",
+        "key": [
+          [
+            "notifications.external_id",
+            "1"
+          ]
+        ],
+        "unique": false,
+        "partial": false,
+        "partial_filter": null,
+        "expire_after_seconds": null
+      },
+      {
+        "name": "idx_created_at",
+        "key": [
+          [
+            "created_at",
+            "1"
+          ]
+        ],
+        "unique": false,
+        "partial": false,
+        "partial_filter": null,
+        "expire_after_seconds": null
+      },
+      {
+        "name": "idx_current_alerts",
+        "key": [
+          [
+            "starts_at",
+            "-1"
+          ]
+        ],
+        "unique": false,
+        "partial": true,
+        "partial_filter": {
+          "keys": [
+            "status"
+          ],
+          "field_names": [
+            "firing"
+          ]
+        },
+        "expire_after_seconds": null
+      },
+      {
+        "name": "idx_starts_at",
+        "key": [
+          [
+            "starts_at",
+            "-1"
+          ]
+        ],
+        "unique": false,
+        "partial": false,
+        "partial_filter": null,
+        "expire_after_seconds": null
+      },
+      {
+        "name": "idx_alert_id",
+        "key": [
+          [
+            "alert_id",
+            "1"
+          ]
+        ],
+        "unique": true,
+        "partial": true,
+        "partial_filter": {
+          "keys": [
+            "alert_id"
+          ],
+          "field_names": []
+        },
+        "expire_after_seconds": null
+      },
+      {
+        "name": "idx_alertname_starts_at",
+        "key": [
+          [
+            "alertname",
+            "1"
+          ],
+          [
+            "starts_at",
+            "-1"
+          ]
+        ],
+        "unique": false,
+        "partial": false,
+        "partial_filter": null,
+        "expire_after_seconds": null
+      }
+    ],
+    "idx_alert_id": {
+      "present": true,
+      "unique": true,
+      "partial": true,
+      "partial_filter": {
+        "keys": [
+          "alert_id"
+        ],
+        "field_names": []
+      }
+    },
+    "coll_stats": {
+      "count": 1894,
+      "size": 47140674,
+      "storageSize": 12861440,
+      "totalIndexSize": 946176,
+      "nindexes": 10,
+      "avgObjSize": 24889
+    },
+    "structure": {
+      "envelope": {
+        "docs_with_group_key_nonempty": 1035,
+        "docs_with_receiver": 1078,
+        "docs_with_notification_reason": 183,
+        "docs_with_events": 1894,
+        "docs_with_notifications": 1078,
+        "docs_with_delivery_claims_nonempty": 1894,
+        "docs_with_notify_data_nonempty": 1869,
+        "resolved_docs_with_fired_and_resolved_events": 1769,
+        "firing_docs_with_fired_event": 102,
+        "docs_with_incidents": 0,
+        "distinct_group_keys_count": 33,
+        "receiver_counts": {
+          "<missing>": 816,
+          "alertmanager": 36,
+          "nexus-morse_send_to_database": 271,
+          "nexus-morse_send_to_yidaflow": 581,
+          "nxmorse_send_to_database": 7,
+          "nxmorse_send_to_yidaflow": 176,
+          "prometheus": 6,
+          "yida-cgzair": 1
+        },
+        "event_type_counts": {
+          "fired": 5748,
+          "resolved": 1939
+        },
+        "notification_status_counts": {
+          "dbonly|fired|success": 278,
+          "dbonly|resolved|success": 265,
+          "yida_flow|fired|failed": 2,
+          "yida_flow|fired|success": 776,
+          "yida_flow|resolved|failed": 50,
+          "yida_flow|resolved|skipped": 25,
+          "yida_flow|resolved|success": 635,
+          "yida_flow|resolved|unknown": 2
+        },
+        "notify_summary_channel_counts": {
+          "dbonly": 278,
+          "yida_flow": 1594
+        },
+        "delivery_claim_top_key_counts": {
+          "dbonly": 278,
+          "yida_flow": 1617
+        },
+        "notify_data_top_key_counts": {
+          "dbonly": 278,
+          "yida_flow": 1592,
+          "yida_flow_bindings": 183
+        },
+        "alert_id_recompute_sample": {
+          "checked": 200,
+          "matched": 200,
+          "mismatched": 0,
+          "missing_inputs": 0,
+          "max_checked": 200
+        },
+        "allowlisted_label_coverage": {
+          "presence_counts": {
+            "cluster": 0,
+            "cluster_uid": 0,
+            "cluster_id": 0,
+            "ci_uuid": 1793,
+            "source": 0,
+            "prometheus": 219,
+            "ci_mon_alert_enabled": 1892,
+            "ci_mon_enabled": 1892
+          },
+          "value_distributions": {
+            "alert.labels.severity": {
+              "docs_with_nonempty_value": 1894,
+              "value_counts": {
+                "critical": 517,
+                "disaster": 351,
+                "high": 27,
+                "none": 1,
+                "warning": 281,
+                "严重": 2,
+                "严重告警": 550,
+                "灾难": 1,
+                "灾难告警": 144,
+                "重要告警": 20
+              }
+            },
+            "alert.labels.level": {
+              "docs_with_nonempty_value": 1892,
+              "value_counts": {
+                "0": 388,
+                "1": 26,
+                "2": 1044,
+                "3": 155,
+                "4": 279,
+                "<missing>": 2
+              }
+            },
+            "alert.labels.environment": {
+              "docs_with_nonempty_value": 1892,
+              "value_counts": {
+                "<missing>": 2,
+                "dev": 1,
+                "prod": 1832,
+                "test": 59
+              }
+            },
+            "alert.labels.alertname": {
+              "docs_with_nonempty_value": 1894,
+              "top_values": {
+                "时钟同步差异较大": 289,
+                "磁盘容量趋紧": 271,
+                "<other>": 230,
+                "服务器宕机": 186,
+                "内存使用率过高": 181,
+                "系统负载严重过高": 138,
+                "DeviceUnavailable": 76,
+                "磁盘容量严重不足": 58,
+                "TCP连接数": 57,
+                "数据库实例状态异常": 50,
+                "OracleInstanceDown": 44,
+                "DiskCapacityCritical": 34,
+                "磁盘容量紧张": 26,
+                "RedisInstanceDown": 25
+              }
+            }
+          },
+          "note": "Only allowlisted alert.labels keys are counted; owner/contact/annotation fields are never selected or output."
+        }
+      },
+      "samples": {
+        "firing": {
+          "alert_id_present": true,
+          "alert_id_sha256": "52bc2c18aeeb52f3ff1b49f28aa127b45e4f043cf3621073a13450db35aa5dc1",
+          "fingerprint_present": true,
+          "fingerprint_sha256": "4cdaadd2fc95b0e7bbb7659b89acbf3105f58caedca6a20354b0b332467d4c60",
+          "status": "firing",
+          "alert_status": "firing",
+          "sources": [
+            "yidaflow"
+          ],
+          "alertname": "AppleProfileExpiringDisaster",
+          "mon_type": null,
+          "severity": "disaster",
+          "level": "0",
+          "environment": "prod",
+          "starts_at": "2026-12-22T09:12:48.724000Z",
+          "ends_at": null,
+          "duration_seconds": null,
+          "created_at": "2026-12-22T09:12:59.872000Z",
+          "updated_at": "2026-12-30T02:45:56.408000Z",
+          "group_key_sha256": "4e1545b1ef1686d65755576c2feb1250c7068bc075f0a9507948546f41e345b8",
+          "receiver": "nxmorse_send_to_yidaflow",
+          "alertmanager_status": "firing",
+          "alertmanager_version": "4",
+          "notification_reason": "<other>",
+          "truncated_alerts": 0,
+          "events": [
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-22T09:12:59.872000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-22T15:13:59.041000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-22T21:13:59.322000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-23T03:14:59.477000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-23T09:14:59.726000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-23T15:14:59.929000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-23T21:15:00.156000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-24T03:15:00.438000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-24T09:15:00.646000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-24T15:15:00.870000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-24T21:15:01.127000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-25T03:15:01.339000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-25T09:15:01.568000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-25T15:15:01.827000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-25T21:15:02.053000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-26T03:15:02.321000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-26T09:15:02.502000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-26T15:15:02.728000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-26T21:15:02.957000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-27T03:15:03.174000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-27T09:15:03.423000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-27T15:15:03.645000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-27T21:15:03.927000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-28T03:15:04.123000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-28T09:15:04.358000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-28T15:15:04.587000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-28T21:15:04.827000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-29T03:15:05.057000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-22T09:12:48.724000Z",
+              "received_at": "2026-12-30T02:45:56.408000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            }
+          ],
+          "notifications": [
+            {
+              "channel": "yida_flow",
+              "target_present": true,
+              "event_type": "fired",
+              "attempt": 1,
+              "status": "success",
+              "error_code_present": false,
+              "error_message_present": false,
+              "external_id_present": true,
+              "latency_ms": 1065,
+              "request_snapshot_present": true,
+              "response_snapshot_present": true,
+              "at": "2026-12-22T09:12:59.872000Z",
+              "binding_key": "default",
+              "binding_version": 6
+            }
+          ],
+          "delivery_claims_top_keys": [
+            "yida_flow"
+          ],
+          "notify_summary": {
+            "channels": [
+              "yida_flow"
+            ],
+            "last_status": "success",
+            "last_at": "2026-12-22T09:12:59.872000Z",
+            "success_count": 1,
+            "failed_count": 0
+          },
+          "notify_data_top_keys": [
+            "yida_flow",
+            "yida_flow_bindings"
+          ],
+          "incidents_count": 0,
+          "values_omitted": true
+        },
+        "resolved": {
+          "alert_id_present": true,
+          "alert_id_sha256": "e224129cf739e578a2c0cd75788fe0fc961706825f053736f600615729c54dec",
+          "fingerprint_present": true,
+          "fingerprint_sha256": "7b48f3f95b642d5977a56553ee5413c9325180421ab1cbedcf99fb3fd2372cb1",
+          "status": "resolved",
+          "alert_status": "firing",
+          "sources": [
+            "dbonly"
+          ],
+          "alertname": "DiskCapacityWarning",
+          "mon_type": null,
+          "severity": "warning",
+          "level": "4",
+          "environment": "prod",
+          "starts_at": "2026-12-29T02:38:25.338000Z",
+          "ends_at": "2026-12-29T08:53:55.338000Z",
+          "duration_seconds": 22530,
+          "created_at": "2026-12-29T02:38:28.857000Z",
+          "updated_at": "2026-12-30T02:45:47.480000Z",
+          "group_key_sha256": "dc8b26070d7a46967e75303683a718945fa874ab429edd1578f82bea1a180998",
+          "receiver": "nxmorse_send_to_database",
+          "alertmanager_status": "firing",
+          "alertmanager_version": "4",
+          "notification_reason": "<other>",
+          "truncated_alerts": 0,
+          "events": [
+            {
+              "type": "fired",
+              "source": "alertmanager",
+              "at": "2026-12-29T02:38:25.338000Z",
+              "received_at": "2026-12-29T02:38:28.857000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            },
+            {
+              "type": "resolved",
+              "source": "alertmanager",
+              "at": "2026-12-29T08:53:55.338000Z",
+              "received_at": "2026-12-30T02:45:47.480000Z",
+              "push_id_present": true,
+              "group_key_present": true,
+              "note_present": false
+            }
+          ],
+          "notifications": [
+            {
+              "channel": "dbonly",
+              "target_present": false,
+              "event_type": "fired",
+              "attempt": 1,
+              "status": "success",
+              "error_code_present": false,
+              "error_message_present": false,
+              "external_id_present": false,
+              "latency_ms": null,
+              "request_snapshot_present": true,
+              "response_snapshot_present": true,
+              "at": "2026-12-29T02:38:28.857000Z",
+              "binding_key": null,
+              "binding_version": null
+            },
+            {
+              "channel": "dbonly",
+              "target_present": false,
+              "event_type": "resolved",
+              "attempt": 1,
+              "status": "success",
+              "error_code_present": false,
+              "error_message_present": false,
+              "external_id_present": false,
+              "latency_ms": null,
+              "request_snapshot_present": true,
+              "response_snapshot_present": true,
+              "at": "2026-12-30T02:45:47.480000Z",
+              "binding_key": null,
+              "binding_version": null
+            }
+          ],
+          "delivery_claims_top_keys": [
+            "dbonly"
+          ],
+          "notify_summary": {
+            "channels": [
+              "dbonly"
+            ],
+            "last_status": "success",
+            "last_at": "2026-12-30T02:45:47.480000Z",
+            "success_count": 2,
+            "failed_count": 0
+          },
+          "notify_data_top_keys": [
+            "dbonly"
+          ],
+          "incidents_count": 0,
+          "values_omitted": true
+        },
+        "limitations": [
+          "Only allowlisted metadata fields are projected; alert labels/annotations values, notification targets/error text/snapshots, notify_data values, and raw group_key are omitted.",
+          "Sample selection is deterministic (latest updated_at) for structure evidence; it is not a billing/audit export."
+        ]
+      }
+    }
+  },
+  "binding_cache": {
+    "document_count": 1,
+    "snapshot_present": true,
+    "revision": 11,
+    "initialized": true,
+    "fetched_at": "2026-12-30T02:47:37.194000Z",
+    "binding_count": 1,
+    "bindings": [
+      {
+        "key": "default",
+        "enabled": true,
+        "version": 6,
+        "priority": 0
+      }
+    ],
+    "indexes": [
+      {
+        "name": "_id_",
+        "unique": false
+      }
+    ]
+  }
+}

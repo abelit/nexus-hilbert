@@ -1,0 +1,95 @@
+{
+  "ok": true,
+  "schema": "aiops-m15-shadow-reconciliation/v1",
+  "data_classification": "live-readonly-sanitized-shadow-reconciliation",
+  "collected_at_utc": "2026-12-30T05:44:12Z",
+  "window_start_utc": "2026-12-30T05:10:25Z",
+  "method": "read-only manager metrics, Alertmanager groups/status config/log keyword counts, and authorized read-only MySQL shadow/formal table aggregates; no token/URL/PII/raw payload stored",
+  "shadow_routes": [
+    {
+      "receiver": "hilbert-shadow-business",
+      "continue": true,
+      "matchers": [
+        "severity=~\"disaster|critical|important|warning|info\""
+      ]
+    },
+    {
+      "receiver": "hilbert-shadow-control",
+      "continue": true,
+      "matchers": [
+        "severity=\"none\""
+      ]
+    }
+  ],
+  "alertmanager_groups_by_receiver": {
+    "hilbert-shadow-business": 16,
+    "hilbert-shadow-control": 1,
+    "nxmorse_send_to_blackhole": 14,
+    "nxmorse_send_to_database": 1,
+    "nxmorse_send_to_yidaflow": 8
+  },
+  "alertmanager_delivery_after_r4": {
+    "notify_success_by_receiver": {
+      "hilbert-shadow-business": 1
+    },
+    "notify_failed_by_receiver": {
+      "hilbert-shadow-control": 1
+    },
+    "status_code_counts": {
+      "hilbert-shadow-business:502": 1,
+      "hilbert-shadow-control:503": 2
+    },
+    "last_non_200_status": [
+      "2026-12-30T05:10:38.137Z",
+      "hilbert-shadow-control:503"
+    ]
+  },
+  "shadow_metrics": {
+    "nexus_hilbert_alertmanager_webhook_alerts_total{outcome=\"control\"}": 1.0,
+    "nexus_hilbert_alertmanager_webhook_alerts_total{outcome=\"created\"}": 1.0,
+    "nexus_hilbert_alertmanager_webhook_alerts_total{outcome=\"duplicate\"}": 8.0,
+    "nexus_hilbert_alertmanager_webhook_alerts_total{outcome=\"resolved\"}": 5.0,
+    "nexus_hilbert_alertmanager_webhook_auth_failures_total": 0.0,
+    "nexus_hilbert_alertmanager_webhook_requests_total{outcome=\"accepted\"}": 7.0
+  },
+  "shadow_tables": {
+    "alert_signal_heads": 48,
+    "alert_episodes": 49,
+    "alert_control_signals": 1,
+    "alert_processing_state": 0,
+    "alert_tasks": 47,
+    "alert_incidents": 79,
+    "notification_deliveries": 0,
+    "alert_rules": 10
+  },
+  "shadow_tasks_by_state": {
+    "done": 47
+  },
+  "shadow_control_signals": [
+    {
+      "rule_name": "Watchdog",
+      "control_type": "watchdog",
+      "state": "firing",
+      "observed_count": 1,
+      "duplicate_count": 0,
+      "late_count": 0,
+      "current_start_sec": 1797930584,
+      "current_end_sec": null,
+      "last_observed_at": "2026-12-30 05:10:38.141"
+    }
+  ],
+  "shadow_head_window": {
+    "shadow_heads_min_created": "2026-12-30 05:01:32.364",
+    "shadow_heads_max_created": "2026-12-30 05:10:34.212",
+    "shadow_heads_count": 48
+  },
+  "verification": {
+    "formal_alert_incidents_unchanged_79": true,
+    "notification_deliveries_zero": true,
+    "shadow_business_and_control_rows_present": true
+  },
+  "limitations": [
+    "Shadow ingestion remains under explicit user authorization ahead of M0 gate signoff; gates remain pending.",
+    "Transient 502/503 during manager r2-r4 rollouts may appear in Alertmanager logs; refer to timestamped status window."
+  ]
+}

@@ -157,6 +157,22 @@ func (u *Usecase) CountIncidents(ctx context.Context, f IncidentFilter) (int64, 
 }
 
 func (u *Usecase) GetIncident(ctx context.Context, id uint64) (*model.Incident, error) {
+	incident, err := u.GetIncidentAnySource(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if !incident.IsNativeSource() {
+		// Legacy/native reads must not reveal mirrored incidents.
+		return nil, errs.ErrNotFound
+	}
+	return incident, nil
+}
+
+// GetIncidentAnySource loads an incident without the native-source filter.
+// It is reserved for server-side policy checks (manual actions rejecting
+// mirror rows with 403, M2 episode-aware handlers); user-facing reads must
+// keep using GetIncident so mirror rows stay hidden by default.
+func (u *Usecase) GetIncidentAnySource(ctx context.Context, id uint64) (*model.Incident, error) {
 	if u.repo == nil {
 		return nil, errs.ErrNotWiredYet
 	}
@@ -174,13 +190,28 @@ func (u *Usecase) ResolveIncident(ctx context.Context, id, operatorUserID uint64
 	return u.transition(ctx, id, model.EventTypeResolved, model.IncidentStatusResolved, operatorUserID, note)
 }
 
+// AckIncidentWithEpisode is the M2.4 mirror-aware ack entry point. For
+// mirrored incidents the caller must present the current episode ID; a
+// stale episode (for example a browser holding an old round) returns 409.
+func (u *Usecase) AckIncidentWithEpisode(ctx context.Context, id, operatorUserID uint64, note string, expectedEpisodeID uint64) error {
+	return u.transitionMirrorOrNative(ctx, id, model.EventTypeAcknowledged, model.IncidentStatusAcknowledged, operatorUserID, note, expectedEpisodeID)
+}
+
+// ResolveIncidentWithEpisode is the M2.4 mirror-aware resolve entry point.
+func (u *Usecase) ResolveIncidentWithEpisode(ctx context.Context, id, operatorUserID uint64, note string, expectedEpisodeID uint64) error {
+	return u.transitionMirrorOrNative(ctx, id, model.EventTypeResolved, model.IncidentStatusResolved, operatorUserID, note, expectedEpisodeID)
+}
+
 func (u *Usecase) SilenceIncident(ctx context.Context, id, operatorUserID uint64, until, reason string) error {
 	if u.repo == nil {
 		return errs.ErrNotWiredYet
 	}
-	incident, err := u.GetIncident(ctx, id)
+	incident, err := u.GetIncidentAnySource(ctx, id)
 	if err != nil {
 		return err
+	}
+	if !sourcePolicyForIncident(incident).AllowManualSilence {
+		return fmt.Errorf("%w: source %q does not allow legacy silence", errs.ErrForbidden, incident.SourceType)
 	}
 	reason = strings.TrimSpace(reason)
 	if reason == "" {
@@ -260,6 +291,9 @@ func (u *Usecase) ListEvents(ctx context.Context, incidentID uint64, limit int) 
 	if incidentID == 0 {
 		return nil, fmt.Errorf("%w: incident id must be positive", errs.ErrInvalid)
 	}
+	if _, err := u.GetIncidentAnySource(ctx, incidentID); err != nil {
+		return nil, err
+	}
 	return u.repo.ListEventsByIncident(ctx, incidentID, limit)
 }
 
@@ -267,9 +301,12 @@ func (u *Usecase) transition(ctx context.Context, id uint64, eventType string, s
 	if u.repo == nil {
 		return errs.ErrNotWiredYet
 	}
-	incident, err := u.GetIncident(ctx, id)
+	incident, err := u.GetIncidentAnySource(ctx, id)
 	if err != nil {
 		return err
+	}
+	if !incident.IsNativeSource() {
+		return fmt.Errorf("%w: source %q does not allow legacy incident mutations", errs.ErrForbidden, incident.SourceType)
 	}
 	note = strings.TrimSpace(note)
 	now := u.clock.Now()
@@ -291,6 +328,67 @@ func (u *Usecase) transition(ctx context.Context, id uint64, eventType string, s
 		evt.Message = &noteCopy
 	}
 	return u.createEvent(ctx, evt, incident.Rule)
+}
+
+func (u *Usecase) transitionMirrorOrNative(ctx context.Context, id uint64, eventType string, status string, operatorUserID uint64, note string, expectedEpisodeID uint64) error {
+	if u.repo == nil {
+		return errs.ErrNotWiredYet
+	}
+	incident, err := u.GetIncidentAnySource(ctx, id)
+	if err != nil {
+		return err
+	}
+	if incident.IsNativeSource() {
+		return u.transition(ctx, id, eventType, status, operatorUserID, note)
+	}
+	if incident.SourceType != model.IncidentSourceMirror {
+		return fmt.Errorf("%w: source %q does not allow incident mutations", errs.ErrForbidden, incident.SourceType)
+	}
+	if expectedEpisodeID == 0 {
+		return fmt.Errorf("%w: expected_episode_id is required for mirrored incidents", errs.ErrInvalid)
+	}
+	current, err := u.repo.ListCurrentEpisodeIDs(ctx, []uint64{id})
+	if err != nil {
+		return fmt.Errorf("load current episode: %w", err)
+	}
+	episodeID, ok := current[id]
+	if !ok || episodeID == 0 {
+		return fmt.Errorf("%w: incident has no current episode", errs.ErrConflict)
+	}
+	if episodeID != expectedEpisodeID {
+		return fmt.Errorf("%w: episode is no longer current", errs.ErrConflict)
+	}
+	note = strings.TrimSpace(note)
+	now := u.clock.Now()
+	if err := u.repo.UpdateIncidentStatus(ctx, id, status, &operatorUserID, now); err != nil {
+		return err
+	}
+	epID := episodeID
+	evt := &model.Event{
+		IncidentID:  id,
+		EpisodeID:   &epID,
+		EventType:   eventType,
+		StatusAfter: status,
+		Severity:    incident.Severity,
+		Title:       incident.Title,
+		ActorType:   model.ActorTypeUser,
+		ActorID:     &operatorUserID,
+		OccurredAt:  now,
+	}
+	if note != "" {
+		noteCopy := note
+		evt.Message = &noteCopy
+	}
+	return u.createEvent(ctx, evt, incident.Rule)
+}
+
+// ListCurrentEpisodeIDs proxies the current-episode pointer lookup to the
+// repository so the service layer can attach it to incident DTOs.
+func (u *Usecase) ListCurrentEpisodeIDs(ctx context.Context, incidentIDs []uint64) (map[uint64]uint64, error) {
+	if u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	return u.repo.ListCurrentEpisodeIDs(ctx, incidentIDs)
 }
 
 // FiringInput is the parameter object for RecordFiring. Fields below the
@@ -375,10 +473,8 @@ func (u *Usecase) RecordFiring(ctx context.Context, in FiringInput) (*FiringResu
 	if sourceType == "" {
 		sourceType = model.RuleSourceBuiltin
 	}
-
-	existing, err := u.repo.GetIncidentByDedupeKey(ctx, dedupeKey)
-	if err != nil && !errors.Is(err, errs.ErrNotFound) {
-		return nil, fmt.Errorf("get incident by dedupe: %w", err)
+	if policy := DefaultSourcePolicy(sourceType); !policy.WriteFormalInstances {
+		return nil, fmt.Errorf("%w: source %q is not allowed to write formal incidents", errs.ErrForbidden, sourceType)
 	}
 
 	var (
@@ -386,70 +482,86 @@ func (u *Usecase) RecordFiring(ctx context.Context, in FiringInput) (*FiringResu
 		isNew    bool
 		isReopen bool
 	)
-	if existing == nil {
-		// Create.
-		labelsJSON := encodeLabels(in.Labels)
-		annJSON := encodeLabels(in.Annotations)
-		title := in.Title
-		if title == "" {
-			title = defaultTitle(in)
+	if err := u.repo.Transaction(ctx, func(txCtx context.Context) error {
+		existing, err := u.repo.GetIncidentByDedupeKey(txCtx, dedupeKey)
+		if err != nil && !errors.Is(err, errs.ErrNotFound) {
+			return fmt.Errorf("get incident by dedupe: %w", err)
 		}
-		newInc := &model.Incident{
-			DeviceID:        in.DeviceID,
-			Title:           title,
-			Scope:           in.Scope,
-			ScopeType:       in.ScopeType,
-			Rule:            in.Rule,
-			RuleName:        firstNonEmpty(in.RuleName, in.Rule),
-			Severity:        in.Severity,
-			Status:          model.IncidentStatusOpen,
-			Summary:         in.Summary,
-			Description:     in.Description,
-			DedupeKey:       dedupeKey,
-			Value:           in.Value,
-			Threshold:       in.Threshold,
-			LabelsJSON:      labelsJSON,
-			AnnotationsJSON: annJSON,
-			RunbookURL:      in.RunbookURL,
-			EventCount:      1,
-			FirstFiredAt:    occurredAt,
-			LastFiredAt:     occurredAt,
-			SourceType:      sourceType,
+		if existing != nil && !model.IsNativeIncidentSource(existing.SourceType) && model.IsNativeIncidentSource(sourceType) {
+			return fmt.Errorf("%w: native firing cannot modify non-native incident %d (source %q)", errs.ErrForbidden, existing.ID, existing.SourceType)
 		}
-		if err := u.repo.CreateIncident(ctx, newInc); err != nil {
-			// If a concurrent goroutine won the race, fall through to bump.
-			if again, getErr := u.repo.GetIncidentByDedupeKey(ctx, dedupeKey); getErr == nil {
-				existing = again
+		if existing == nil {
+			// Create.
+			labelsJSON := encodeLabels(in.Labels)
+			annJSON := encodeLabels(in.Annotations)
+			title := in.Title
+			if title == "" {
+				title = defaultTitle(in)
+			}
+			newInc := &model.Incident{
+				DeviceID:        in.DeviceID,
+				Title:           title,
+				Scope:           in.Scope,
+				ScopeType:       in.ScopeType,
+				Rule:            in.Rule,
+				RuleName:        firstNonEmpty(in.RuleName, in.Rule),
+				Severity:        in.Severity,
+				Status:          model.IncidentStatusOpen,
+				Summary:         in.Summary,
+				Description:     in.Description,
+				DedupeKey:       dedupeKey,
+				Value:           in.Value,
+				Threshold:       in.Threshold,
+				LabelsJSON:      labelsJSON,
+				AnnotationsJSON: annJSON,
+				RunbookURL:      in.RunbookURL,
+				EventCount:      1,
+				FirstFiredAt:    occurredAt,
+				LastFiredAt:     occurredAt,
+				SourceType:      sourceType,
+			}
+			if err := u.repo.CreateIncident(txCtx, newInc); err != nil {
+				// If a concurrent goroutine won the race, fall through to bump
+				// only when the persisted source policy allows it.
+				if again, getErr := u.repo.GetIncidentByDedupeKey(txCtx, dedupeKey); getErr == nil {
+					if !model.IsNativeIncidentSource(again.SourceType) && model.IsNativeIncidentSource(sourceType) {
+						return fmt.Errorf("%w: native firing cannot modify non-native incident %d (source %q)", errs.ErrForbidden, again.ID, again.SourceType)
+					}
+					existing = again
+				} else {
+					return fmt.Errorf("create incident: %w", err)
+				}
 			} else {
-				return nil, fmt.Errorf("create incident: %w", err)
-			}
-		} else {
-			incident = newInc
-			isNew = true
-		}
-	}
-	if incident == nil {
-		// Existing incident path (cold or race-recovery).
-		switch existing.Status {
-		case model.IncidentStatusResolved:
-			if err := u.repo.ReopenIncident(ctx, existing.ID, occurredAt, in.Summary, in.Value, in.Threshold); err != nil {
-				return nil, fmt.Errorf("reopen incident: %w", err)
-			}
-			existing.Status = model.IncidentStatusOpen
-			existing.SilencedUntil = nil
-			existing.ResolvedAt = nil
-			existing.ResolvedBy = nil
-			existing.Summary = in.Summary
-			existing.Value = in.Value
-			existing.Threshold = in.Threshold
-			isReopen = true
-		default:
-			if err := u.repo.BumpIncidentFiring(ctx, existing.ID, occurredAt, in.Summary, in.Value, in.Threshold); err != nil {
-				return nil, fmt.Errorf("bump incident: %w", err)
+				incident = newInc
+				isNew = true
 			}
 		}
-		// Repo update authoritative — do not predict in-memory counters.
-		incident = existing
+		if incident == nil {
+			// Existing incident path (cold or race-recovery).
+			switch existing.Status {
+			case model.IncidentStatusResolved:
+				if err := u.repo.ReopenIncident(txCtx, existing.ID, occurredAt, in.Summary, in.Value, in.Threshold); err != nil {
+					return fmt.Errorf("reopen incident: %w", err)
+				}
+				existing.Status = model.IncidentStatusOpen
+				existing.SilencedUntil = nil
+				existing.ResolvedAt = nil
+				existing.ResolvedBy = nil
+				existing.Summary = in.Summary
+				existing.Value = in.Value
+				existing.Threshold = in.Threshold
+				isReopen = true
+			default:
+				if err := u.repo.BumpIncidentFiring(txCtx, existing.ID, occurredAt, in.Summary, in.Value, in.Threshold); err != nil {
+					return fmt.Errorf("bump incident: %w", err)
+				}
+			}
+			// Repo update authoritative — do not predict in-memory counters.
+			incident = existing
+		}
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 
 	// Always write a firing event so the timeline reflects every sample that
@@ -488,7 +600,8 @@ func (u *Usecase) RecordFiring(ctx context.Context, in FiringInput) (*FiringResu
 	// the LLM bill on what is usually a flap. The investigator
 	// dispatches to a worker pool and returns immediately, so this
 	// stays off the firing-path critical timing.
-	if isNew && u.investigator != nil {
+	firingPolicy := sourcePolicyForIncident(incident)
+	if isNew && firingPolicy.AllowAutoInvestigation && u.investigator != nil {
 		u.investigator.InvestigateAsync(incident)
 	}
 
@@ -499,7 +612,7 @@ func (u *Usecase) RecordFiring(ctx context.Context, in FiringInput) (*FiringResu
 	// reopen requires the condition to have cleared first, so this is keyed to
 	// real recurrences, not the per-tick re-firings of a still-open incident
 	// (those take the bump path and never reach here).
-	if (isNew || isReopen) && u.workflowDispatcher != nil {
+	if (isNew || isReopen) && firingPolicy.AllowAutoWorkflow && u.workflowDispatcher != nil {
 		var devID uint64
 		if incident.DeviceID != nil {
 			devID = *incident.DeviceID
@@ -702,7 +815,7 @@ func (u *Usecase) UpdateRule(ctx context.Context, id uint64, in RuleInput) (*mod
 	}
 	// The editor locks the scope of built-ins. If a client omits it,
 	// applying the kind default could silently reroute notifications.
-	if existing.SourceType == model.RuleSourceBuiltin && in.ScopeType == "" {
+	if model.IsBuiltinRuleSource(existing.SourceType) && in.ScopeType == "" {
 		in.ScopeType = existing.ScopeType
 	}
 	row, err := buildRuleRow(in, false)
@@ -745,7 +858,7 @@ func (u *Usecase) DeleteRule(ctx context.Context, id uint64) error {
 	if err != nil {
 		return err
 	}
-	if existing.SourceType == model.RuleSourceBuiltin {
+	if model.IsBuiltinRuleSource(existing.SourceType) {
 		return fmt.Errorf("%w: built-in rules cannot be deleted", errs.ErrForbidden)
 	}
 	return u.repo.DeleteRule(ctx, id)
@@ -784,8 +897,12 @@ func buildRuleRow(in RuleInput, requireKey bool) (*model.Rule, error) {
 	if join != model.RuleJoinModeAll && join != model.RuleJoinModeAny {
 		return nil, fmt.Errorf("%w: join_mode %q unsupported", errs.ErrInvalid, join)
 	}
-	if in.Severity == "" {
-		return nil, fmt.Errorf("%w: severity required", errs.ErrInvalid)
+	canonicalSeverity, ok := notify.NormalizeSeverity(in.Severity)
+	if !ok {
+		if strings.TrimSpace(in.Severity) == "" {
+			return nil, fmt.Errorf("%w: severity required", errs.ErrInvalid)
+		}
+		return nil, fmt.Errorf("%w: severity %q must be one of info, warning, important, critical, disaster", errs.ErrInvalid, in.Severity)
 	}
 	condJSON, err := buildConditionsJSON(kind, in)
 	if err != nil {
@@ -849,7 +966,7 @@ func buildRuleRow(in RuleInput, requireKey bool) (*model.Rule, error) {
 		Name:                strings.TrimSpace(in.Name),
 		ScopeType:           scope,
 		JoinMode:            join,
-		Severity:            in.Severity,
+		Severity:            string(canonicalSeverity),
 		Enabled:             in.Enabled,
 		ConditionsJSON:      condJSON,
 		NotifyWindowSeconds: in.NotifyWindowSeconds,
@@ -1318,7 +1435,34 @@ func (u *Usecase) SystemResolveIncident(ctx context.Context, dedupeKey, reason s
 	if err != nil {
 		return false, err
 	}
+	if !incident.IsNativeSource() {
+		return false, nil
+	}
 	if incident.Status == model.IncidentStatusResolved {
+		// Manual resolution changes only local disposition; it is not proof
+		// that the source condition cleared. Record one system clear
+		// observation so downstream native episode scanning can resolve the
+		// matching round without spamming on every evaluator tick.
+		events, err := u.repo.ListEventsByIncident(ctx, incident.ID, 1)
+		if err != nil {
+			return false, fmt.Errorf("list latest incident event: %w", err)
+		}
+		if len(events) > 0 && events[0].EventType == model.EventTypeResolved && events[0].ActorType == model.ActorTypeSystem {
+			return false, nil
+		}
+		reasonCopy := reason
+		if err := u.createEvent(ctx, &model.Event{
+			IncidentID:  incident.ID,
+			EventType:   model.EventTypeResolved,
+			StatusAfter: model.IncidentStatusResolved,
+			Severity:    incident.Severity,
+			Title:       incident.Title,
+			ActorType:   model.ActorTypeSystem,
+			Reason:      reasonCopy,
+			OccurredAt:  occurredAt,
+		}, incident.Rule); err != nil {
+			return false, err
+		}
 		return false, nil
 	}
 	if err := u.repo.UpdateIncidentStatus(ctx, incident.ID, model.IncidentStatusResolved, nil, occurredAt); err != nil {
@@ -1364,6 +1508,9 @@ func (u *Usecase) MaybeNotify(ctx context.Context, res *FiringResult, msg notify
 		return
 	}
 	if opts.Notifier == nil {
+		return
+	}
+	if !sourcePolicyForIncident(res.Incident).AllowAutoNotify {
 		return
 	}
 	if res.Silenced {
@@ -1671,6 +1818,9 @@ func validateFiring(in FiringInput) error {
 	}
 	if strings.TrimSpace(in.Severity) == "" {
 		return fmt.Errorf("%w: severity required", errs.ErrInvalid)
+	}
+	if !notify.IsBusinessSeverity(in.Severity) {
+		return fmt.Errorf("%w: severity %q must be one of info, warning, important, critical, disaster", errs.ErrInvalid, in.Severity)
 	}
 	if in.ScopeType == model.RuleScopeHost && (in.DeviceID == nil || *in.DeviceID == 0) {
 		return fmt.Errorf("%w: device_id required for host scope", errs.ErrInvalid)

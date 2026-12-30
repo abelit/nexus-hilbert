@@ -1,7 +1,8 @@
 import { request } from './client';
+import type { AlertSeverityValue } from '@/lib/alertSeverity';
 
 export type IncidentStatus = 'open' | 'acknowledged' | 'silenced' | 'resolved';
-export type IncidentSeverity = 'info' | 'warning' | 'critical' | string;
+export type IncidentSeverity = AlertSeverityValue;
 
 export type Incident = {
   id: number;
@@ -9,6 +10,8 @@ export type Incident = {
   rule_name: string;
   severity: IncidentSeverity;
   status: IncidentStatus;
+  source_type?: string;
+  current_episode_id?: number | null;
   summary: string;
   target_type?: string;
   target_id?: string;
@@ -28,10 +31,11 @@ export type Incident = {
 
 export type IncidentListResp = { items: Incident[]; total: number };
 
-export function listIncidents(params: { status?: string; severity?: string; page?: number; pageSize?: number }) {
+export function listIncidents(params: { status?: string; severity?: string; sourceType?: string; page?: number; pageSize?: number }) {
   const qs = new URLSearchParams();
   if (params.status) qs.set('status', params.status);
   if (params.severity) qs.set('severity', params.severity);
+  if (params.sourceType) qs.set('source_type', params.sourceType);
   if (params.page) qs.set('page', String(params.page));
   if (params.pageSize) qs.set('page_size', String(params.pageSize));
   const suffix = qs.toString() ? `?${qs.toString()}` : '';
@@ -42,12 +46,40 @@ export function getIncident(id: number) {
   return request<Incident>('GET', `/alerts/incidents/${id}`);
 }
 
-export function ackIncident(id: number, note: string) {
-  return request<Incident>('POST', `/alerts/incidents/${id}/ack`, { note });
+export type ExternalRecord = {
+  id?: string;
+  alert_name?: string;
+  status?: string;
+  starts_at?: string;
+  ends_at?: string;
+  fingerprint?: string;
+  match: 'exact' | 'candidate';
+  match_reason?: string;
+  label_digest?: string;
+};
+
+export type ExternalRecordsResult = {
+  episode_id: number;
+  status: 'exact' | 'ambiguous' | 'external_only' | 'partial' | 'unmatched' | 'not_configured' | string;
+  coverage?: string;
+  reason?: string;
+  records: ExternalRecord[];
+};
+
+export function listEpisodeExternalRecords(episodeId: number) {
+  return request<ExternalRecordsResult>('GET', `/alerts/episodes/${episodeId}/external-records`);
 }
 
-export function resolveIncident(id: number, note: string) {
-  return request<Incident>('POST', `/alerts/incidents/${id}/resolve`, { note });
+export function ackIncident(id: number, note: string, expectedEpisodeId?: number | null) {
+  const body: Record<string, unknown> = { note };
+  if (expectedEpisodeId) body.expected_episode_id = expectedEpisodeId;
+  return request<Incident>('POST', `/alerts/incidents/${id}/ack`, body);
+}
+
+export function resolveIncident(id: number, note: string, expectedEpisodeId?: number | null) {
+  const body: Record<string, unknown> = { note };
+  if (expectedEpisodeId) body.expected_episode_id = expectedEpisodeId;
+  return request<Incident>('POST', `/alerts/incidents/${id}/resolve`, body);
 }
 
 export function silenceIncident(id: number, until: string, reason: string) {
@@ -59,6 +91,7 @@ export type IncidentEventActor = 'system' | 'user';
 export type IncidentEvent = {
   id: number;
   incident_id: number;
+  episode_id?: number | null;
   event_type: string;
   status_after?: string;
   severity?: string;

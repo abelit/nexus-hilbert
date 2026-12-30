@@ -1,0 +1,40 @@
+{
+  "ok": true,
+  "schema": "aiops-m0-engineering-readonly-checks/v1",
+  "data_classification": "local-readonly-code-metadata",
+  "collected_at_utc": "2026-12-30T09:06:55Z",
+  "method": "local git/tool/workflow metadata inspection only; no commit/push/network/Secret/docs payload values",
+  "limitations": [
+    "Local workspace state is not a PR/CI result.",
+    "Workflow keyword scan is presence-only and does not prove CI execution or pass status.",
+    "Tool presence reflects this workstation only; missing tools are not marked as passing checks."
+  ],
+  "git": {
+    "branch": "feat/aiops-m1-compat-shadow",
+    "head": "8125bf5c85c080ce6260a0483e6a008be5ea9e9d",
+    "origin_main": "52c6967dc014f5b991820748cdbecec9d22df52b",
+    "head_equals_origin_main": false,
+    "modified_count": 2,
+    "untracked_count": 0,
+    "diff_check_passed": true
+  },
+  "tools": {
+    "buf": true,
+    "protoc-gen-go": true,
+    "golangci-lint": true,
+    "go-arch-lint": true,
+    "govulncheck": true,
+    "trivy": false,
+    "syft": false,
+    "gh": true,
+    "helm": true,
+    "kubectl": true
+  },
+  "ci_workflow_keyword_hits": {},
+  "g22_gaps": [
+    "PR not created; no remote CI result for this branch",
+    "govulncheck/dependency/image vulnerability scan/SBOM execution evidence not present in local workspace",
+    "make proto not run in this environment; manager/alert/v1/alert.proto requires buf --path lint",
+    "go-arch-lint/golangci-lint/buf tools may be missing locally; record actual availability above"
+  ]
+}

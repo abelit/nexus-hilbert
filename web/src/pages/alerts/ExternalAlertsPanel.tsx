@@ -1,4 +1,6 @@
 import { getAlertStats, listExternalAlerts, listMyAlerts } from '@/api/federation';
+import { useI18n } from '@/i18n/locale';
+import { severityOptions } from '@/lib/alertSeverity';
 import {
   FederatedListPanel,
   type FederatedApi,
@@ -29,13 +31,6 @@ const ALERT_STATUS_OPTIONS = [
   { value: 'resolved', label: 'Resolved' },
 ];
 
-const ALERT_SEVERITY_OPTIONS = [
-  { value: '', label: '全部' },
-  { value: 'critical', label: 'Critical' },
-  { value: 'warning', label: 'Warning' },
-  { value: 'info', label: 'Info' },
-];
-
 const ALERT_API: FederatedApi = {
   list: listExternalAlerts,
   mine: listMyAlerts,
@@ -43,6 +38,11 @@ const ALERT_API: FederatedApi = {
 };
 
 export function ExternalAlertsPanel() {
+  const { tr } = useI18n();
+  const alertSeverityOptions = [
+    { value: '', label: tr('全部', 'All') },
+    ...severityOptions(tr),
+  ];
   return (
     <FederatedListPanel
       kind="external_alert"
@@ -55,7 +55,7 @@ export function ExternalAlertsPanel() {
       defaultFields={ALERT_FIELDS}
       builtinPaths={ALERT_BUILTIN}
       statusOptions={ALERT_STATUS_OPTIONS}
-      severityOptions={ALERT_SEVERITY_OPTIONS}
+      severityOptions={alertSeverityOptions}
       settingsPath="/settings/federation"
       api={ALERT_API}
     />

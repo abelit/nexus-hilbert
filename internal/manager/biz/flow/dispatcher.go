@@ -15,6 +15,8 @@ import (
 	"log/slog"
 	"strings"
 	"time"
+
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
 )
 
 // Dispatcher drives trigger.alert_fired. Constructed in main.go over the
@@ -86,11 +88,8 @@ func (d *Dispatcher) dispatch(incidentID uint64, ruleKey, ruleName, severity str
 // alertTriggerConfig is the trigger.alert_fired node's config.
 type alertTriggerConfig struct {
 	Rule        string `json:"rule"`         // optional: case-insensitive substring on rule key or display name
-	MinSeverity string `json:"min_severity"` // optional: warning / error / critical
+	MinSeverity string `json:"min_severity"` // optional five-level business severity; legacy error/high map to important
 }
-
-// severityRank orders severities for the min_severity gate.
-var severityRank = map[string]int{"info": 0, "warning": 1, "error": 2, "critical": 3}
 
 func alertMatches(cfgRaw json.RawMessage, ruleKey, ruleName, severity string) bool {
 	var cfg alertTriggerConfig
@@ -103,8 +102,8 @@ func alertMatches(cfgRaw json.RawMessage, ruleKey, ruleName, severity string) bo
 			return false
 		}
 	}
-	if ms := strings.ToLower(strings.TrimSpace(cfg.MinSeverity)); ms != "" {
-		if severityRank[strings.ToLower(severity)] < severityRank[ms] {
+	if ms := strings.TrimSpace(cfg.MinSeverity); ms != "" {
+		if !notify.SeverityAtLeast(severity, ms) {
 			return false
 		}
 	}

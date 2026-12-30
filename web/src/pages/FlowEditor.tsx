@@ -239,7 +239,7 @@ const CONFIG_FIELDS: Record<FlowNodeType, FieldSpec[]> = {
   'trigger.manual': [],
   'trigger.alert_fired': [
     { key: 'rule', zh: '规则名包含（留空=所有告警）', en: 'Rule name contains (blank = all alerts)', kind: 'text', placeholder: '如 disk / cpu' },
-    { key: 'min_severity', zh: '最低严重度（warning/error/critical，留空=不限）', en: 'Min severity (warning/error/critical; blank = any)', kind: 'text', placeholder: 'critical' },
+    { key: 'min_severity', zh: '最低严重度（info/warning/important/critical/disaster，留空=不限）', en: 'Min severity (info/warning/important/critical/disaster; blank = any)', kind: 'text', placeholder: 'critical' },
   ],
   'trigger.cron': [
     { key: 'cron', zh: '定时表达式（标准 5 段 cron，UTC）', en: 'Cron schedule (standard 5-field, UTC)', kind: 'text', placeholder: '0 8 * * *  (每天 UTC 08:00)' },

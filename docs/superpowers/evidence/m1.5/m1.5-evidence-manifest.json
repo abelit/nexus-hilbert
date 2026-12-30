@@ -1,0 +1,430 @@
+{
+  "schema": "aiops-m1.5-evidence-manifest/v1",
+  "updated_at_utc": "2026-12-30T15:10:00Z",
+  "status": "blocked",
+  "gates_closed": false,
+  "live_actions_authorized": false,
+  "m0_checkboxes": {
+    "0.1": false,
+    "0.2": false,
+    "0.3": false
+  },
+  "m1_checkboxes": {
+    "1.1": false,
+    "1.2": false,
+    "1.3": false,
+    "1.4": false,
+    "1.5": false
+  },
+  "gates": [
+    {
+      "id": "A",
+      "gap_ids": [
+        "G-01",
+        "G-02",
+        "G-03",
+        "G-04",
+        "G-10"
+      ],
+      "title": "原链路真实基线",
+      "status": "pending",
+      "requires_live": true,
+      "owner": "",
+      "backup_owner": "",
+      "evidence": [],
+      "partial_evidence": [
+        "g-readonly-k8s-snapshot.json",
+        "g-mysql-readonly-snapshot.json",
+        "g-morse-readonly-snapshot.json",
+        "g-mongo-readonly-snapshot.json",
+        "g-04-normal-state-baseline-24-72h.json",
+        "g-02-morse-bindings-status.json",
+        "g-mongo-readonly-snapshot-2026-12-30T024707Z.json",
+        "g-19-alertmanager-groups-status.json",
+        "g-m15-shadow-activation-2026-12-30.json"
+      ]
+    },
+    {
+      "id": "B",
+      "gap_ids": [
+        "G-09",
+        "G-14"
+      ],
+      "title": "共享可见域与具名责任人",
+      "status": "pending",
+      "requires_live": true,
+      "requires_signed": true,
+      "owner": "",
+      "backup_owner": "",
+      "evidence": [],
+      "partial_evidence": [
+        "g-mysql-readonly-snapshot.json",
+        "g-morse-readonly-snapshot.json",
+        "g-mongo-readonly-snapshot.json",
+        "g-m15-shadow-activation-2026-12-30.json"
+      ]
+    },
+    {
+      "id": "C",
+      "gap_ids": [
+        "G-11",
+        "G-12",
+        "G-18"
+      ],
+      "title": "权限/安全/审计",
+      "status": "pending",
+      "requires_live": true,
+      "requires_signed": true,
+      "owner": "",
+      "backup_owner": "",
+      "evidence": [],
+      "partial_evidence": [
+        "g-morse-readonly-snapshot.json",
+        "g-16-g-18-cluster-metadata.json",
+        "g-21-manager-http-routes.json",
+        "g-m15-shadow-activation-2026-12-30.json"
+      ]
+    },
+    {
+      "id": "D",
+      "gap_ids": [
+        "G-06",
+        "G-07",
+        "G-08",
+        "G-19"
+      ],
+      "title": "标签/来源/路由语义",
+      "status": "pending",
+      "requires_live": true,
+      "requires_signed": true,
+      "owner": "",
+      "backup_owner": "",
+      "evidence": [],
+      "partial_evidence": [
+        "g-readonly-k8s-snapshot.json",
+        "g-08-route-current-sanitized.yaml",
+        "g-08-route-current-compare.json",
+        "g-08-current-active-route-labels.jsonl",
+        "g-08-current-active-compare.json",
+        "g-19-alertmanager-groups-status.json",
+        "g-05-g-06-prometheus-facts.json",
+        "g-mongo-readonly-snapshot.json",
+        "g-m15-shadow-activation-2026-12-30.json"
+      ]
+    },
+    {
+      "id": "G-05",
+      "gap_ids": [
+        "G-05"
+      ],
+      "title": "规则健康条件门禁",
+      "status": "pending",
+      "requires_live": true,
+      "owner": "",
+      "backup_owner": "",
+      "evidence": [],
+      "partial_evidence": [
+        "g-readonly-k8s-snapshot.json",
+        "g-05-g-06-prometheus-facts.json",
+        "g-m15-shadow-activation-2026-12-30.json"
+      ]
+    },
+    {
+      "id": "E",
+      "gap_ids": [
+        "G-17",
+        "G-16",
+        "G-20"
+      ],
+      "title": "可部署版本/容量/真实样本",
+      "status": "pending",
+      "requires_live": true,
+      "requires_signed": true,
+      "owner": "",
+      "backup_owner": "",
+      "evidence": [],
+      "partial_evidence": [
+        "g-readonly-k8s-snapshot.json",
+        "g-mysql-readonly-snapshot.json",
+        "g-16-g-18-cluster-metadata.json",
+        "g-mongo-readonly-snapshot.json",
+        "g-17-image-manifest.json",
+        "g-m15-shadow-activation-2026-12-30.json"
+      ]
+    },
+    {
+      "id": "M1-isolation",
+      "gap_ids": [],
+      "title": "M1 1.1–1.4 隔离验收",
+      "status": "pending",
+      "requires_live": false,
+      "owner": "",
+      "backup_owner": "",
+      "evidence": [],
+      "partial_evidence": [
+        "m15-isolation-acceptance-report.md",
+        "g-m15-shadow-activation-2026-12-30.json"
+      ]
+    },
+    {
+      "id": "ENG",
+      "gap_ids": [
+        "G-22"
+      ],
+      "title": "工程检查与 PR/CI",
+      "status": "pending",
+      "requires_live": false,
+      "owner": "",
+      "backup_owner": "",
+      "evidence": [],
+      "partial_evidence": [
+        "g-22-engineering-checks.json",
+        "g-m15-shadow-activation-2026-12-30.json"
+      ]
+    }
+  ],
+  "offline_prep": [
+    {
+      "name": "route-compare-replay",
+      "path": "docs/superpowers/evidence/m1.5/offline-route-compare-replay.json",
+      "data_class": "synthetic-offline",
+      "sha256": "646356a5ba0c7c904bf2511f863a1ecf3fd3935ecf4a7ace291b63a1aec4f6ad"
+    },
+    {
+      "name": "route-compare-grid",
+      "path": "docs/superpowers/evidence/m1.5/offline-route-compare-grid.json",
+      "data_class": "synthetic-offline",
+      "sha256": "9d91b0d0d71f3d6cae0ff8c4082485c56e3fff363902fd0664c447a4d68b8c57"
+    },
+    {
+      "name": "route-scenario-m0",
+      "path": "docs/superpowers/evidence/m1.5/offline-route-scenario-m0.json",
+      "data_class": "synthetic-offline",
+      "sha256": "25b09ec4bb25da0c163419b680557475741783c0e19852c0b137409a1bb68b21"
+    },
+    {
+      "name": "scenario-synthetic-input",
+      "path": "docs/superpowers/evidence/m1.5/offline-scenario-synthetic.json",
+      "data_class": "synthetic-offline",
+      "sha256": "e949d9742a2cad9c924fe257068aa8433f3baadec106ac743f3c4e78a333bc21"
+    }
+  ],
+  "notes": "Shadow-only gate decisions recorded; only G-04 remains pending for 24-72h baseline observation; Go vulnerability upgrades complete and full/race tests pass; PR/CI and trivy/syft/SBOM remain pre-merge/release obligations; active/AI/case gates remain disabled.",
+  "live_readonly_evidence": [
+    {
+      "name": "readonly-k8s-snapshot",
+      "path": "docs/superpowers/evidence/m1.5/g-readonly-k8s-snapshot.json",
+      "data_class": "live-readonly-sanitized",
+      "sha256": "551bf19253a7cd441364ce9b050e1a3d8ad7f58cdd369402daca63c7ba2ead0a",
+      "collected_at_utc": "2026-12-30T01:54:57Z"
+    },
+    {
+      "name": "route-current-sanitized",
+      "path": "docs/superpowers/evidence/m1.5/g-08-route-current-sanitized.yaml",
+      "data_class": "live-readonly-sanitized",
+      "sha256": "ec5111544323c0a9cd29bead72a0c297ea77a2afc59bb1791b465e108c95dd0f",
+      "collected_at_utc": "2026-12-30T01:54:57Z"
+    },
+    {
+      "name": "route-current-compare",
+      "path": "docs/superpowers/evidence/m1.5/g-08-route-current-compare.json",
+      "data_class": "synthetic-offline-on-live-route-shape",
+      "sha256": "1a53e1fd29b1e26881ab854e767349530c3b2cafd57a53c8bf7a82145eeb800e",
+      "collected_at_utc": "2026-12-30T01:54:57Z"
+    },
+    {
+      "name": "active-route-labels",
+      "path": "docs/superpowers/evidence/m1.5/g-08-current-active-route-labels.jsonl",
+      "data_class": "live-readonly-sanitized-labels-allowlist",
+      "sha256": "b14a822699495aed7f95eb4b45c7412689640b3a23d65e767484007b0ecf518e",
+      "collected_at_utc": "2026-12-30T01:54:57Z"
+    },
+    {
+      "name": "active-route-compare",
+      "path": "docs/superpowers/evidence/m1.5/g-08-current-active-compare.json",
+      "data_class": "synthetic-offline-on-live-route-labels",
+      "sha256": "9401c20517b2e2cdf8bcbe22a5cc5517e140fafb221b66b6ec6031f584a9d2b3",
+      "collected_at_utc": "2026-12-30T01:54:57Z"
+    },
+    {
+      "name": "mysql-readonly-snapshot",
+      "path": "docs/superpowers/evidence/m1.5/g-mysql-readonly-snapshot.json",
+      "data_class": "live-readonly-sanitized-mysql",
+      "sha256": "2bc67d563d752bae2019dc393641c9216be73d0cff9f5e5d69f485d42b710f03",
+      "collected_at_utc": "2026-12-30T03:41:00Z"
+    },
+    {
+      "name": "morse-readonly-snapshot",
+      "path": "docs/superpowers/evidence/m1.5/g-morse-readonly-snapshot.json",
+      "data_class": "live-readonly-sanitized-morse",
+      "sha256": "6e1b287d962eb634c526d8d89c208448c751d656f25382b4b3d4478919f926ed",
+      "collected_at_utc": "2026-12-30T02:30:27Z"
+    },
+    {
+      "name": "mongo-readonly-unreachable",
+      "path": "docs/superpowers/evidence/m1.5/g-mongo-readonly-unreachable-2026-12-30T023420Z.json",
+      "data_class": "live-readonly-mongo-unreachable",
+      "sha256": "104b4e11369c3bd7c8346b80f969e83713fa64d90e69fbdb3dbc0003b85f38f6",
+      "collected_at_utc": "2026-12-30T02:34:20Z"
+    },
+    {
+      "name": "mongo-readonly-snapshot",
+      "path": "docs/superpowers/evidence/m1.5/g-mongo-readonly-snapshot.json",
+      "data_class": "live-readonly-sanitized-mongo",
+      "sha256": "566f82201382c1f952db8e643e61a9c3fc8b66507596449d8c05501a1cf174da",
+      "collected_at_utc": "2026-12-30T03:33:45Z"
+    },
+    {
+      "name": "mongo-readonly-snapshot-024707",
+      "path": "docs/superpowers/evidence/m1.5/g-mongo-readonly-snapshot-2026-12-30T024707Z.json",
+      "data_class": "live-readonly-sanitized-mongo",
+      "sha256": "6f12089a2359b809560a1513c0fcb10cf9c4aa7b8d2f166bb18b67dd3b843923",
+      "collected_at_utc": "2026-12-30T02:47:07Z"
+    },
+    {
+      "name": "g04-baseline-collecting",
+      "path": "docs/superpowers/evidence/m1.5/g-04-normal-state-baseline-24-72h.json",
+      "data_class": "live-readonly-sanitized-baseline-in-progress",
+      "sha256": "489c8b22862d1d95e14a964d8343a3e162e917d68aad3fc6d25058ceb6384e1e",
+      "collected_at_utc": "2026-12-30T05:44:12Z",
+      "status": "collecting",
+      "window_min_hours_met": false,
+      "note": "Historical baseline contaminated by shadow rollout transient failures (16 failure buckets, 159.1 failed increase); gate_closed=false.",
+      "sample_count": 8,
+      "elapsed_hours": 2.9514
+    },
+    {
+      "name": "morse-bindings-status",
+      "path": "docs/superpowers/evidence/m1.5/g-02-morse-bindings-status.json",
+      "data_class": "live-readonly-sanitized-morse-status",
+      "sha256": "2f1047f956d2fbb63f7c813c94f92bf994d8f37de53a220d9836e8315c2ff546",
+      "collected_at_utc": "2026-12-30T03:15:08Z",
+      "source_synced": true,
+      "metadata_parity_ok": true
+    },
+    {
+      "name": "alertmanager-groups-status",
+      "sha256": "1f877282868de249288d4a0f4175e955fa83c1f029b8d51b853bd136c0ce5ed7",
+      "path": "docs/superpowers/evidence/m1.5/g-19-alertmanager-groups-status.json",
+      "data_class": "live-readonly-sanitized-alertmanager",
+      "collected_at_utc": "2026-12-30T03:26:01Z"
+    },
+    {
+      "name": "prometheus-facts",
+      "sha256": "e7c306a2645d74106219492594c8235fbf7eae6cc331d3811566117436bd44e7",
+      "path": "docs/superpowers/evidence/m1.5/g-05-g-06-prometheus-facts.json",
+      "data_class": "live-readonly-sanitized-prometheus",
+      "collected_at_utc": "2026-12-30T03:26:57Z"
+    },
+    {
+      "name": "manager-http-routes",
+      "sha256": "e2d195b3932152746ef781294eda0196c6e89e4f9a0088647bdc61453d1c4fd1",
+      "path": "docs/superpowers/evidence/m1.5/g-21-manager-http-routes.json",
+      "data_class": "live-readonly-sanitized-manager-metrics",
+      "collected_at_utc": "2026-12-30T03:27:30Z"
+    },
+    {
+      "name": "cluster-metadata",
+      "sha256": "bc78203fd8b4a4a63eb3c66032b2b1fadf31482091b126892b7799f4a0854f63",
+      "path": "docs/superpowers/evidence/m1.5/g-16-g-18-cluster-metadata.json",
+      "data_class": "live-readonly-sanitized-kubernetes-metadata",
+      "collected_at_utc": "2026-12-30T03:27:59Z"
+    },
+    {
+      "name": "image-manifest",
+      "sha256": "aef929afacae1eeefbd1f21f5b5e4c68c7d7004a93ca5fefa6db16568bc69fdd",
+      "path": "docs/superpowers/evidence/m1.5/g-17-image-manifest.json",
+      "data_class": "live-readonly-sanitized-kubernetes-metadata",
+      "collected_at_utc": "2026-12-30T03:44:14Z"
+    },
+    {
+      "name": "m15-shadow-activation",
+      "path": "docs/superpowers/evidence/m1.5/g-m15-shadow-activation-2026-12-30.json",
+      "data_class": "live-readonly-sanitized-activation-record",
+      "sha256": "d563db3379868768aae0d9b3635dde05b92107990672036c6cea201ff8e5fb88",
+      "collected_at_utc": "2026-12-30T05:12:32Z"
+    },
+    {
+      "name": "g04-post-shadow-baseline-collecting",
+      "path": "docs/superpowers/evidence/m1.5/g-04-normal-state-baseline-post-shadow-24-72h.json",
+      "data_class": "live-readonly-sanitized-baseline-in-progress",
+      "sha256": "e113074b18fff29b8230bc8606f2ab3fbe0d3160221506c15117540560e24c21",
+      "collected_at_utc": "2026-12-30T08:28:12Z",
+      "status": "collecting",
+      "gate_closed": false,
+      "sample_count": 3,
+      "elapsed_hours": 3.27
+    },
+    {
+      "name": "m15-shadow-reconciliation",
+      "path": "docs/superpowers/evidence/m1.5/g-m15-shadow-reconciliation-2026-12-30.json",
+      "data_class": "live-readonly-sanitized-shadow-reconciliation",
+      "sha256": "36837d07693173591c5d94032f91a503aa0a9ef492f4619c3ece7776322726ac",
+      "collected_at_utc": "2026-12-30T05:44:12Z",
+      "status": "collecting",
+      "gate_closed": false
+    },
+    {
+      "name": "g08-post-shadow-route-diff",
+      "path": "docs/superpowers/evidence/m1.5/g-08-post-shadow-route-diff-2026-12-30.json",
+      "data_class": "live-readonly-sanitized-alertmanager-route-diff",
+      "sha256": "eebbaf0d023bdfba9d8f38e1c9f95c4622f50be6501f973354ffb25c09ddbcc4",
+      "collected_at_utc": "2026-12-30T05:50:00Z"
+    },
+    {
+      "name": "g20-preview-mapping-readonly",
+      "path": "docs/superpowers/evidence/m1.5/g-20-preview-mapping-readonly.json",
+      "data_class": "live-readonly-sanitized-preview-aggregate",
+      "sha256": "2d8449342e0c4e4e85f87217e92f321e6cf3215eac45a2abf0d676ccf571ad7b",
+      "collected_at_utc": "2026-12-30T08:57:42Z"
+    }
+  ],
+  "local_evidence": [
+    {
+      "name": "m15-isolation-acceptance-report",
+      "path": "docs/superpowers/evidence/m1.5/m15-isolation-acceptance-report.md",
+      "data_class": "code/isolation-simulation",
+      "sha256": "71a4c94e2462591a1629426e4c152b54801e59664ed936eb412885c4ba742f8b"
+    },
+    {
+      "name": "m0-gate-evidence-status",
+      "path": "docs/superpowers/evidence/m1.5/m0-gate-evidence-status-2026-12-30.md",
+      "data_class": "documentation/aggregate",
+      "sha256": "a727f092b71a4d806e145f4fe53aacdc20f4418643240fd59193eaf42c885618"
+    },
+    {
+      "name": "engineering-checks",
+      "path": "docs/superpowers/evidence/m1.5/g-22-engineering-checks.json",
+      "data_class": "local-readonly-code-metadata",
+      "sha256": "44971a945bc032364eb92cc4b5ba16fe915d9d4b6a39044ee6918d2b10fe4c86"
+    },
+    {
+      "name": "g16-local-backup-restore-script-test",
+      "path": "docs/superpowers/evidence/m1.5/g-16-local-backup-restore-script-test.json",
+      "data_class": "local-isolation-test",
+      "sha256": "3a3e474898a4b6d6330719299d988c20962c7227115c8c8f0d8119cfd6a47b7a",
+      "collected_at_utc": "2026-12-30T08:45:00Z"
+    },
+    {
+      "name": "g17-image-manifest-20261230-r1",
+      "path": "docs/superpowers/evidence/m1.5/g-17-image-manifest-20261230-r1.json",
+      "data_class": "live-deploy-sanitized-image-metadata",
+      "sha256": "34c4ebe7406e018a2868fcd7dd36d361889a3a08e1abb52a4323ea98efb86f48",
+      "collected_at_utc": "2026-12-30T08:45:00Z"
+    },
+    {
+      "name": "gate-decisions-admin-shadow-only",
+      "path": "docs/superpowers/evidence/m1.5/gate-decisions-2026-12-30.md",
+      "data_class": "signed-shadow-only-decision",
+      "sha256": "df6f3e4e3b601e7749814903b61081e15198a368990e02242f63a8bb1048d7ae",
+      "collected_at_utc": "2026-12-30"
+    },
+    {
+      "name": "engineering-checks-r2",
+      "path": "docs/superpowers/evidence/m1.5/g-22-engineering-checks-20261230-r2.json",
+      "data_class": "local-readonly-code-metadata-and-test-results",
+      "sha256": "8b6d707c70b7fc45b5f0e2a53fbb1d8e5c249af5a1e1aa36117ed095533378d6",
+      "collected_at_utc": "2026-12-30T15:10:00Z"
+    }
+  ]
+}

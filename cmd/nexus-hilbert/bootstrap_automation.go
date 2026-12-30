@@ -6,10 +6,12 @@ import (
 	"log/slog"
 
 	"strconv"
+	"strings"
 	"time"
 
 	aiopsinvestigator "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/investigator"
 	managerbizalert "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	managercases "github.com/abelit/nexus-hilbert/internal/manager/biz/alert/cases"
 	"github.com/abelit/nexus-hilbert/internal/manager/biz/alert/investigator"
 	managerbizflow "github.com/abelit/nexus-hilbert/internal/manager/biz/flow"
 	managerbizreport "github.com/abelit/nexus-hilbert/internal/manager/biz/report"
@@ -17,6 +19,7 @@ import (
 	managerflowdata "github.com/abelit/nexus-hilbert/internal/manager/data/flow/store"
 	managerreportdelivery "github.com/abelit/nexus-hilbert/internal/manager/data/report"
 	managerreportdata "github.com/abelit/nexus-hilbert/internal/manager/data/report/store"
+	modelalert "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
 	managerserverflow "github.com/abelit/nexus-hilbert/internal/manager/server/flow"
 	managerserverreport "github.com/abelit/nexus-hilbert/internal/manager/server/report"
 	managersvcalert "github.com/abelit/nexus-hilbert/internal/manager/service/alert"
@@ -71,6 +74,10 @@ func bootstrapAutomation(rootCtx context.Context, cfg *config.Config, log *slog.
 		log.Info("alert: AI investigator disabled (no LLM provider)")
 	}
 
+	sharedMaxConcurrent := cfg.Alert.InvestigationMaxConcurrent
+	if sharedMaxConcurrent <= 0 {
+		sharedMaxConcurrent = 5
+	}
 	var (
 		rcaInv managerbizalert.Investigator
 		// rcaInvConcrete keeps the *investigator.Usecase handle so the
@@ -86,10 +93,11 @@ func bootstrapAutomation(rootCtx context.Context, cfg *config.Config, log *slog.
 			log.Warn("structured RCA investigator skipped: chatruntime runtime not available")
 		} else {
 			invRepo := manageralertdata.NewInvestigationRepo(storage.db)
-			maxCC := 5
+			maxCC := sharedMaxConcurrent
 			if v := envcompat.Get("INVESTIGATOR_MAX_CONCURRENT"); v != "" {
 				if n, err := strconv.Atoi(v); err == nil && n > 0 {
 					maxCC = n
+					sharedMaxConcurrent = n
 				}
 			}
 			// Empty provider/model means the extractor follows the live
@@ -135,8 +143,47 @@ func bootstrapAutomation(rootCtx context.Context, cfg *config.Config, log *slog.
 		}
 	}
 
-	if chained := managerbizalert.ChainInvestigators(initialInv, rcaInv); chained != nil {
-		alerts.alertUC.SetInvestigator(chained)
+	budgetGate := manageralertdata.NewInvestigationBudget(storage.db)
+	if rcaInvConcrete != nil {
+		rcaInvConcrete.WithInvestigationBudget(budgetGate, sharedMaxConcurrent)
+	}
+	if alerts != nil && alerts.caseUC != nil {
+		alerts.caseUC.SetInvestigationBudget(budgetGate, sharedMaxConcurrent)
+	}
+	strategyForIncident := func(inc *modelalert.Incident) string {
+		if inc == nil {
+			return cfg.Alert.InvestigationStrategyForFamily("")
+		}
+		rule := inc.RuleName
+		if strings.TrimSpace(rule) == "" {
+			rule = inc.Rule
+		}
+		return cfg.Alert.InvestigationStrategyForFamily(managercases.FaultFamilyForRule(rule))
+	}
+	hasLegacyFamily := cfg.Alert.InvestigationStrategyForFamily("") == "legacy"
+	for _, fam := range cfg.Alert.CaseInvestigationFamilyStrategies {
+		if strings.EqualFold(strings.TrimSpace(fam), "legacy") {
+			hasLegacyFamily = true
+			break
+		}
+	}
+	if hasLegacyFamily {
+		if initialInv != nil {
+			initialInv = strategyGatedInvestigator{next: initialInv, allow: func(inc *modelalert.Incident) bool {
+				return strategyForIncident(inc) == "legacy"
+			}}
+		}
+		if rcaInvConcrete != nil {
+			rcaInvConcrete.SetAutoInvestigationFilter(func(inc *modelalert.Incident) bool {
+				return strategyForIncident(inc) == "legacy"
+			})
+		}
+		if chained := managerbizalert.ChainInvestigators(initialInv, rcaInv); chained != nil {
+			alerts.alertUC.SetInvestigator(chained)
+		}
+	} else {
+		log.Info("alert: automatic per-incident investigations disabled by case investigation strategy",
+			slog.String("strategy", cfg.Alert.CaseInvestigationStrategy))
 	}
 
 	// Report scheduler + API (HLD-014): scheduled operational reports.
@@ -222,7 +269,7 @@ func bootstrapAutomation(rootCtx context.Context, cfg *config.Config, log *slog.
 	// gates. Bounded by limit=100 to cap the LLM burst (the global
 	// concurrency cap further damps it). Goroutine + brief detached ctx so
 	// boot doesn't block on the DB scan.
-	if rcaInvConcrete != nil {
+	if rcaInvConcrete != nil && hasLegacyFamily {
 		go managersvcalert.BackfillInvestigations(rcaInvConcrete, alerts.alertUC, log)
 	}
 
@@ -233,4 +280,19 @@ func bootstrapAutomation(rootCtx context.Context, cfg *config.Config, log *slog.
 		flowUC:         flowUC,
 		flowHandler:    flowHandler,
 	}
+}
+
+type strategyGatedInvestigator struct {
+	next  managerbizalert.Investigator
+	allow func(*modelalert.Incident) bool
+}
+
+func (g strategyGatedInvestigator) InvestigateAsync(inc *modelalert.Incident) {
+	if g.next == nil || inc == nil {
+		return
+	}
+	if g.allow != nil && !g.allow(inc) {
+		return
+	}
+	g.next.InvestigateAsync(inc)
 }

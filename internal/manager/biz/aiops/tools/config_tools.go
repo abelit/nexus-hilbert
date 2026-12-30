@@ -527,7 +527,7 @@ var draftConfigChangeSchema = json.RawMessage(`{
         "join_mode": {"type": "string", "enum": ["all", "any"]},
         "window": {"type": "string", "description": "Compatibility alias. Prefer kind-specific spec.window or condition.window; backend normalizes this field into the correct place."},
         "for": {"type": "string", "description": "Compatibility alias for sustained duration. Prefer spec.for for metric_raw or condition.for for metric_threshold; backend normalizes this field into the correct place."},
-        "severity": {"type": "string", "enum": ["info", "warning", "critical"]},
+        "severity": {"type": "string", "enum": ["info", "warning", "important", "critical", "disaster"]},
         "enabled": {"type": "boolean"},
         "conditions": {
           "type": "array",

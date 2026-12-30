@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
 )
 
 // ChannelResolver picks the notification channels for an incident. The
@@ -128,7 +129,7 @@ func (r *DBChannelResolver) pinnedIDs(ctx context.Context, incident *model.Incid
 }
 
 func channelMatches(ch *model.Channel, inc *model.Incident) bool {
-	if ch.MatchSeverityMin != "" && !severityAtLeast(inc.Severity, ch.MatchSeverityMin) {
+	if ch.MatchSeverityMin != "" && !notify.SeverityAtLeast(inc.Severity, ch.MatchSeverityMin) {
 		return false
 	}
 	if ch.MatchScopeTypes != "" {
@@ -138,26 +139,6 @@ func channelMatches(ch *model.Channel, inc *model.Incident) bool {
 		}
 	}
 	return true
-}
-
-// severityAtLeast returns true when actual >= floor in the strictly-ordered
-// severity ladder info < warning < critical. Unknown severities count as
-// "info" (lowest).
-func severityAtLeast(actual, floor string) bool {
-	return severityRank(actual) >= severityRank(floor)
-}
-
-func severityRank(s string) int {
-	switch strings.ToLower(s) {
-	case "critical":
-		return 3
-	case "warning":
-		return 2
-	case "info":
-		return 1
-	default:
-		return 0
-	}
 }
 
 func splitCSV(s string) []string {

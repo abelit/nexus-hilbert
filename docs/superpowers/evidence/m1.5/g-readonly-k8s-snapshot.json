@@ -1,0 +1,2430 @@
+{
+  "schema": "aiops-m0-readonly-k8s-snapshot/v1",
+  "data_classification": "live-readonly-sanitized",
+  "collected_at_utc": "2026-12-30T01:54:57Z",
+  "namespace": "cgzair-aiops",
+  "method": "read-only kubectl metadata and service-proxy HTTP; no Secret/DB/Mongo/credential access; no mutations; sanitized aggregate output",
+  "limitations": [
+    "No Kubernetes Secret contents, database rows, Mongo documents, real final labels, or raw alert payloads were read.",
+    "Alertmanager receiver URLs/credentials remain masked or omitted; email addresses and other PII are not recorded.",
+    "This snapshot does not replace named-owner signoff or real traffic/recovery evidence."
+  ],
+  "workloads": {
+    "pods": [
+      {
+        "name": "alertmanager-kps-kube-prometheus-stack-alertmanager-0",
+        "node": "aiops-node-172030006231",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/alertmanager:v0.35.1-distroless",
+          "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus-config-reloader:v0.95.2"
+        ],
+        "image_ids": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/alertmanager@sha256:c41f5f1a7dda9f9e9c6e01116ea90de4138dcb2eafc794f1a1b0f2c5d5e96f44",
+          "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus-config-reloader@sha256:2f8a40d66b5e9f334e1faaab23736ef57c0d58c7a36a81eef3f3e58ae2a708eb"
+        ],
+        "started_at": "2026-12-21T07:30:50Z"
+      },
+      {
+        "name": "consul-0",
+        "node": "aiops-node-172030006214",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.it.cgzair.com/library/consul:1.15.4"
+        ],
+        "image_ids": [
+          "harbor.it.cgzair.com/library/consul@sha256:a9ea68f555f30bc89d31529bd87d03865a32f8281d19873e194c24e5f31ec074"
+        ],
+        "started_at": "2026-12-01T01:06:03Z"
+      },
+      {
+        "name": "consul-1",
+        "node": "aiops-node-172030006215",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.it.cgzair.com/library/consul:1.15.4"
+        ],
+        "image_ids": [
+          "harbor.it.cgzair.com/library/consul@sha256:a9ea68f555f30bc89d31529bd87d03865a32f8281d19873e194c24e5f31ec074"
+        ],
+        "started_at": "2026-12-01T01:06:03Z"
+      },
+      {
+        "name": "consul-2",
+        "node": "aiops-node-172030006216",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.it.cgzair.com/library/consul:1.15.4"
+        ],
+        "image_ids": [
+          "harbor.it.cgzair.com/library/consul@sha256:a9ea68f555f30bc89d31529bd87d03865a32f8281d19873e194c24e5f31ec074"
+        ],
+        "started_at": "2026-12-01T01:06:02Z"
+      },
+      {
+        "name": "kps-grafana-6bc9784cd9-qmp5j",
+        "node": "aiops-node-172030006099",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/k8s-sidecar:2.14.3",
+          "harbor.aiops.cgzair.com/aiopsnexusnova/k8s-sidecar:2.14.3",
+          "harbor.aiops.cgzair.com/aiopsnexusnova/grafana:13.4.0-distroless"
+        ],
+        "image_ids": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/grafana@sha256:4d3c49c46d1f805023a6af9cd2667411fb93df3de811d272169c81ed058bc30c",
+          "harbor.aiops.cgzair.com/aiopsnexusnova/k8s-sidecar@sha256:82b9b52bb52aee06b47c8375c996f3031a6c783908e73759d1ca48554ec06581",
+          "harbor.aiops.cgzair.com/aiopsnexusnova/k8s-sidecar@sha256:82b9b52bb52aee06b47c8375c996f3031a6c783908e73759d1ca48554ec06581"
+        ],
+        "started_at": "2026-12-21T18:04:31Z"
+      },
+      {
+        "name": "kps-kube-prometheus-stack-operator-679c67db56-c6fvv",
+        "node": "aiops-node-172030006231",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus-operator:v0.95.2"
+        ],
+        "image_ids": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus-operator@sha256:9cf2d3566b639ae40a6b2bee7a3034ec11eb192d0301ffdac0d1980a0da9f708"
+        ],
+        "started_at": "2026-12-21T03:05:19Z"
+      },
+      {
+        "name": "nexus-hilbert-cmdb-b59495697-m9swf",
+        "node": "aiops-node-172030006099",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:cache-model-r9-20261229"
+        ],
+        "image_ids": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb@sha256:4f2cf0bab20b531d82a021ccc4d97d9e9f5599dfc1395522ee25c268eea513b1"
+        ],
+        "started_at": "2026-12-29T04:37:49Z"
+      },
+      {
+        "name": "nexus-hilbert-frontier-678fdd475d-l72nq",
+        "node": "aiops-node-172030006099",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/frontier:1.2.6"
+        ],
+        "image_ids": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/frontier@sha256:cca12d35e5f36267684ad58811157c03fd5c2b3e0b3d857c78485b10dca24305"
+        ],
+        "started_at": "2026-12-21T03:16:29Z"
+      },
+      {
+        "name": "nexus-hilbert-infra-connector-69d586cb89-xsj76",
+        "node": "aiops-node-172030006231",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-infra-connector:host-kind-20261227"
+        ],
+        "image_ids": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-infra-connector@sha256:4a0d18860ea4b7e1eb4a91bb7a89eb15b062384b61d0f46cf2c40e44bc1423bd"
+        ],
+        "started_at": "2026-12-27T04:41:58Z"
+      },
+      {
+        "name": "nexus-hilbert-kkfileview-6577b6f9d7-f82nr",
+        "node": "aiops-node-172030006099",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/kkfileview:5.1.0"
+        ],
+        "image_ids": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/kkfileview@sha256:f0aa694f161bf0c10db9235637fc369c0a9d7464f0545728ada2c0f13a32f311"
+        ],
+        "started_at": "2026-12-24T12:34:56Z"
+      },
+      {
+        "name": "nexus-hilbert-manager-68c88db4f6-ssm59",
+        "node": "aiops-node-172030006099",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:cache-model-20261229"
+        ],
+        "image_ids": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert@sha256:a00810d5fd02eb6125cd60c1d9e899019e07fc96e4c93f003439962545c5e382"
+        ],
+        "started_at": "2026-12-29T03:00:36Z"
+      },
+      {
+        "name": "nexus-hilbert-mysql-888fd9db-b266w",
+        "node": "aiops-node-172030006099",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/mysql:8.0"
+        ],
+        "image_ids": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/mysql@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b"
+        ],
+        "started_at": "2026-12-21T03:07:50Z"
+      },
+      {
+        "name": "nexus-hilbert-prometheus-75c4d9bc65-jh78l",
+        "node": "aiops-node-172030006099",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus:v2.54.0"
+        ],
+        "image_ids": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus@sha256:497fe921f22fea8535fa2bcb1c193dacc6ce98c08274257b3d18a4eaae0f9647"
+        ],
+        "started_at": "2026-12-21T03:07:50Z"
+      },
+      {
+        "name": "nexus-hilbert-qdrant-7ddf5f9fc8-7zxwf",
+        "node": "aiops-node-172030006099",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/qdrant:v1.11.3"
+        ],
+        "image_ids": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/qdrant@sha256:da426bb8aa0ba0a3032b3110e71d0d1516d51a686aa17b39bde4e090ce3b8e7c"
+        ],
+        "started_at": "2026-12-21T03:07:50Z"
+      },
+      {
+        "name": "nexus-hilbert-web-5d79fd47db-7mgpx",
+        "node": "aiops-node-172030006099",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:cache-model-20261229"
+        ],
+        "image_ids": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web@sha256:94aa0d0269888c8e2ce7ceff8e54ad1f04e2ea85dd5f2b7fc796da34e606ed13"
+        ],
+        "started_at": "2026-12-29T03:07:01Z"
+      },
+      {
+        "name": "nexus-laplace-apiexporter-fc5bd4f4f-g5wbr",
+        "node": "aiops-node-172030006231",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-laplace-apiexporter:1.0.0"
+        ],
+        "image_ids": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-laplace-apiexporter@sha256:b85115d3d8dacc0f4df15f02d9d701ecf936436a435953e2cbab60d3b985207e"
+        ],
+        "started_at": "2026-12-21T03:05:18Z"
+      },
+      {
+        "name": "nexus-laplace-consul-8455686d57-7mmv8",
+        "node": "aiops-node-172030006231",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-laplace-consul:1.7.5"
+        ],
+        "image_ids": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-laplace-consul@sha256:837dedd6f026d1dffde6789929848ab54ca4e8a4a2a271ce37116ed079d2d211"
+        ],
+        "started_at": "2026-12-21T05:46:30Z"
+      },
+      {
+        "name": "nexus-laplace-dingtalk-5c8bd89cff-sv5kh",
+        "node": "aiops-node-172030006231",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-laplace-dingtalk:1.2.3"
+        ],
+        "image_ids": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-laplace-dingtalk@sha256:b20ed7a0a7026318d60e22acf604e7eb37105fa8f7f7f5403be5497ce5f8017a"
+        ],
+        "started_at": "2026-12-21T15:00:25Z"
+      },
+      {
+        "name": "nexus-morse-975777589-wq4b6",
+        "node": "aiops-node-172030006231",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-morse:v2.1.3"
+        ],
+        "image_ids": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-morse@sha256:528eca67c0c077b6fca709f79c3e581e0aa6fa57b405ad624fe5668469d0bf4f"
+        ],
+        "started_at": "2026-12-29T15:20:22Z"
+      },
+      {
+        "name": "prometheus-kps-kube-prometheus-stack-prometheus-0",
+        "node": "aiops-node-172030006231",
+        "phase": "Running",
+        "ready": true,
+        "restarts": 0,
+        "images": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus:v3.17.0-distroless",
+          "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus-config-reloader:v0.95.2"
+        ],
+        "image_ids": [
+          "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus-config-reloader@sha256:2f8a40d66b5e9f334e1faaab23736ef57c0d58c7a36a81eef3f3e58ae2a708eb",
+          "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus@sha256:a9aa1af6bb0413a674f45adc6fcd0055991517330a821b1117eee17aed9c81a5"
+        ],
+        "started_at": "2026-12-22T09:09:28Z"
+      },
+      {
+        "name": "vaultwarden-6f8746c58f-j85cd",
+        "node": "aiops-node-172030006215",
+        "phase": "Running",
+        "ready": false,
+        "restarts": 363,
+        "images": [
+          "harbor.aiops.cgzair.com/vaultwarden/server:1.37.4"
+        ],
+        "image_ids": [
+          "harbor.aiops.cgzair.com/vaultwarden/server@sha256:b64ca6b2413e8ae155548fca8472ba753ccb0b35aa637358e169540b1d3be7d8"
+        ],
+        "started_at": "2026-12-07T08:53:11Z"
+      }
+    ]
+  },
+  "workload_specs": {
+    "Deployment": [
+      {
+        "name": "kps-grafana",
+        "managed_by": "Helm",
+        "replicas": 1,
+        "ready_replicas": 1,
+        "strategy": "RollingUpdate",
+        "service_account": "kps-grafana",
+        "pod_security_context": {
+          "runAsNonRoot": true,
+          "runAsUser": 472,
+          "runAsGroup": 472,
+          "fsGroup": 472
+        },
+        "containers": [
+          {
+            "name": "grafana-sc-dashboard",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/k8s-sidecar:2.14.3",
+            "resources": {},
+            "security_context": {
+              "allowPrivilegeEscalation": false,
+              "readOnlyRootFilesystem": true
+            },
+            "volume_mounts": [
+              "sc-reload-script",
+              "sc-dashboard-volume"
+            ]
+          },
+          {
+            "name": "grafana-sc-datasources",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/k8s-sidecar:2.14.3",
+            "resources": {},
+            "security_context": {
+              "allowPrivilegeEscalation": false,
+              "readOnlyRootFilesystem": true
+            },
+            "volume_mounts": [
+              "sc-reload-script",
+              "sc-datasources-volume"
+            ]
+          },
+          {
+            "name": "grafana",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/grafana:13.4.0-distroless",
+            "resources": {},
+            "security_context": {
+              "allowPrivilegeEscalation": false,
+              "privileged": false,
+              "readOnlyRootFilesystem": true
+            },
+            "volume_mounts": [
+              "tmp",
+              "config",
+              "storage",
+              "search",
+              "sc-dashboard-volume",
+              "sc-dashboard-provider",
+              "sc-datasources-volume"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "tmp",
+            "type": "emptyDir"
+          },
+          {
+            "name": "config",
+            "type": "configMap"
+          },
+          {
+            "name": "storage",
+            "type": "persistentVolumeClaim"
+          },
+          {
+            "name": "search",
+            "type": "emptyDir"
+          },
+          {
+            "name": "sc-dashboard-volume",
+            "type": "emptyDir"
+          },
+          {
+            "name": "sc-dashboard-provider",
+            "type": "configMap"
+          },
+          {
+            "name": "sc-datasources-volume",
+            "type": "emptyDir"
+          },
+          {
+            "name": "sc-reload-script",
+            "type": "configMap"
+          }
+        ]
+      },
+      {
+        "name": "kps-kube-prometheus-stack-operator",
+        "managed_by": "Helm",
+        "replicas": 1,
+        "ready_replicas": 1,
+        "strategy": "RollingUpdate",
+        "service_account": "kps-kube-prometheus-stack-operator",
+        "pod_security_context": {
+          "runAsNonRoot": true,
+          "runAsUser": 65534,
+          "runAsGroup": 65534,
+          "fsGroup": 65534
+        },
+        "containers": [
+          {
+            "name": "kube-prometheus-stack",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus-operator:v0.95.2",
+            "resources": {},
+            "security_context": {
+              "allowPrivilegeEscalation": false,
+              "readOnlyRootFilesystem": true
+            },
+            "volume_mounts": [
+              "tls-secret"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "tls-secret",
+            "type": "secret"
+          }
+        ]
+      },
+      {
+        "name": "nexus-hilbert-cmdb",
+        "managed_by": "kubectl",
+        "replicas": 1,
+        "ready_replicas": 1,
+        "strategy": "Recreate",
+        "service_account": "",
+        "pod_security_context": {
+          "runAsNonRoot": true,
+          "runAsUser": 65532,
+          "runAsGroup": 65532,
+          "fsGroup": 65532
+        },
+        "containers": [
+          {
+            "name": "cmdb",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:cache-model-r9-20261229",
+            "resources": {
+              "limits": {
+                "cpu": "2",
+                "memory": "2Gi"
+              },
+              "requests": {
+                "cpu": "100m",
+                "memory": "256Mi"
+              }
+            },
+            "security_context": {
+              "allowPrivilegeEscalation": false
+            },
+            "volume_mounts": [
+              "cmdb-files",
+              "nxlaplacesd-ca"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "cmdb-files",
+            "type": "persistentVolumeClaim"
+          },
+          {
+            "name": "nxlaplacesd-ca",
+            "type": "configMap"
+          }
+        ]
+      },
+      {
+        "name": "nexus-hilbert-frontier",
+        "managed_by": "kubectl",
+        "replicas": 1,
+        "ready_replicas": 1,
+        "strategy": "Recreate",
+        "service_account": "",
+        "pod_security_context": {},
+        "containers": [
+          {
+            "name": "frontier",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/frontier:1.2.6",
+            "resources": {
+              "limits": {
+                "cpu": "1",
+                "memory": "512Mi"
+              },
+              "requests": {
+                "cpu": "50m",
+                "memory": "64Mi"
+              }
+            },
+            "security_context": {},
+            "volume_mounts": [
+              "frontier-config"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "frontier-config",
+            "type": "configMap"
+          }
+        ]
+      },
+      {
+        "name": "nexus-hilbert-infra-connector",
+        "managed_by": "kubectl",
+        "replicas": 1,
+        "ready_replicas": 1,
+        "strategy": "Recreate",
+        "service_account": "",
+        "pod_security_context": {
+          "runAsNonRoot": true,
+          "runAsUser": 65532,
+          "runAsGroup": 65532,
+          "fsGroup": 65532
+        },
+        "containers": [
+          {
+            "name": "connector",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-infra-connector:host-kind-20261227",
+            "resources": {
+              "limits": {
+                "cpu": "200m",
+                "memory": "256Mi"
+              },
+              "requests": {
+                "cpu": "50m",
+                "memory": "64Mi"
+              }
+            },
+            "security_context": {
+              "allowPrivilegeEscalation": false
+            },
+            "volume_mounts": []
+          }
+        ],
+        "volumes": []
+      },
+      {
+        "name": "nexus-hilbert-kkfileview",
+        "managed_by": "kubectl",
+        "replicas": 1,
+        "ready_replicas": 1,
+        "strategy": "Recreate",
+        "service_account": "",
+        "pod_security_context": {},
+        "containers": [
+          {
+            "name": "kkfileview",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/kkfileview:5.1.0",
+            "resources": {
+              "limits": {
+                "cpu": "2",
+                "memory": "2Gi"
+              },
+              "requests": {
+                "cpu": "100m",
+                "memory": "512Mi"
+              }
+            },
+            "security_context": {
+              "allowPrivilegeEscalation": false
+            },
+            "volume_mounts": []
+          }
+        ],
+        "volumes": []
+      },
+      {
+        "name": "nexus-hilbert-manager",
+        "managed_by": "kubectl",
+        "replicas": 1,
+        "ready_replicas": 1,
+        "strategy": "Recreate",
+        "service_account": "",
+        "pod_security_context": {
+          "runAsNonRoot": true,
+          "runAsUser": 65532,
+          "runAsGroup": 65532,
+          "fsGroup": 65532
+        },
+        "containers": [
+          {
+            "name": "manager",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:cache-model-20261229",
+            "resources": {
+              "limits": {
+                "cpu": "2",
+                "memory": "4Gi"
+              },
+              "requests": {
+                "cpu": "200m",
+                "memory": "512Mi"
+              }
+            },
+            "security_context": {
+              "allowPrivilegeEscalation": false
+            },
+            "volume_mounts": [
+              "data",
+              "logs",
+              "edge-bundles"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "data",
+            "type": "persistentVolumeClaim"
+          },
+          {
+            "name": "logs",
+            "type": "emptyDir"
+          },
+          {
+            "name": "edge-bundles",
+            "type": "persistentVolumeClaim"
+          }
+        ]
+      },
+      {
+        "name": "nexus-hilbert-mysql",
+        "managed_by": "kubectl",
+        "replicas": 1,
+        "ready_replicas": 1,
+        "strategy": "Recreate",
+        "service_account": "",
+        "pod_security_context": {
+          "runAsNonRoot": true,
+          "runAsUser": 999,
+          "runAsGroup": 999,
+          "fsGroup": 999
+        },
+        "containers": [
+          {
+            "name": "mysql",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/mysql:8.0",
+            "resources": {
+              "limits": {
+                "cpu": "2",
+                "memory": "4Gi"
+              },
+              "requests": {
+                "cpu": "250m",
+                "memory": "512Mi"
+              }
+            },
+            "security_context": {
+              "allowPrivilegeEscalation": false
+            },
+            "volume_mounts": [
+              "mysql-data",
+              "mysql-run"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "mysql-data",
+            "type": "persistentVolumeClaim"
+          },
+          {
+            "name": "mysql-run",
+            "type": "emptyDir"
+          }
+        ]
+      },
+      {
+        "name": "nexus-hilbert-prometheus",
+        "managed_by": "kubectl",
+        "replicas": 1,
+        "ready_replicas": 1,
+        "strategy": "Recreate",
+        "service_account": "",
+        "pod_security_context": {
+          "runAsNonRoot": true,
+          "runAsUser": 65534,
+          "runAsGroup": 65534,
+          "fsGroup": 65534
+        },
+        "containers": [
+          {
+            "name": "prometheus",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus:v2.54.0",
+            "resources": {
+              "limits": {
+                "cpu": "2",
+                "memory": "2Gi"
+              },
+              "requests": {
+                "cpu": "100m",
+                "memory": "256Mi"
+              }
+            },
+            "security_context": {
+              "allowPrivilegeEscalation": false
+            },
+            "volume_mounts": [
+              "config",
+              "data"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "config",
+            "type": "configMap"
+          },
+          {
+            "name": "data",
+            "type": "persistentVolumeClaim"
+          }
+        ]
+      },
+      {
+        "name": "nexus-hilbert-qdrant",
+        "managed_by": "kubectl",
+        "replicas": 1,
+        "ready_replicas": 1,
+        "strategy": "Recreate",
+        "service_account": "",
+        "pod_security_context": {},
+        "containers": [
+          {
+            "name": "qdrant",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/qdrant:v1.11.3",
+            "resources": {
+              "limits": {
+                "cpu": "2",
+                "memory": "4Gi"
+              },
+              "requests": {
+                "cpu": "100m",
+                "memory": "256Mi"
+              }
+            },
+            "security_context": {},
+            "volume_mounts": [
+              "data"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "data",
+            "type": "persistentVolumeClaim"
+          }
+        ]
+      },
+      {
+        "name": "nexus-hilbert-web",
+        "managed_by": "kubectl",
+        "replicas": 1,
+        "ready_replicas": 1,
+        "strategy": "RollingUpdate",
+        "service_account": "",
+        "pod_security_context": {},
+        "containers": [
+          {
+            "name": "web",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:cache-model-20261229",
+            "resources": {
+              "limits": {
+                "cpu": "1",
+                "memory": "512Mi"
+              },
+              "requests": {
+                "cpu": "50m",
+                "memory": "64Mi"
+              }
+            },
+            "security_context": {},
+            "volume_mounts": [
+              "nginx-config",
+              "edge-artifacts"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "nginx-config",
+            "type": "configMap"
+          },
+          {
+            "name": "edge-artifacts",
+            "type": "persistentVolumeClaim"
+          }
+        ]
+      },
+      {
+        "name": "nexus-laplace-apiexporter",
+        "managed_by": "",
+        "replicas": 1,
+        "ready_replicas": 1,
+        "strategy": "RollingUpdate",
+        "service_account": "",
+        "pod_security_context": {
+          "runAsNonRoot": true,
+          "runAsUser": 1000,
+          "runAsGroup": 1000,
+          "fsGroup": 1000
+        },
+        "containers": [
+          {
+            "name": "app",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-laplace-apiexporter:1.0.0",
+            "resources": {
+              "limits": {
+                "cpu": "200m",
+                "memory": "256Mi"
+              },
+              "requests": {
+                "cpu": "50m",
+                "memory": "128Mi"
+              }
+            },
+            "security_context": {
+              "allowPrivilegeEscalation": false,
+              "readOnlyRootFilesystem": true
+            },
+            "volume_mounts": [
+              "config",
+              "tmp"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "config",
+            "type": "configMap"
+          },
+          {
+            "name": "tmp",
+            "type": "emptyDir"
+          }
+        ]
+      },
+      {
+        "name": "nexus-laplace-consul",
+        "managed_by": "",
+        "replicas": 1,
+        "ready_replicas": 1,
+        "strategy": "RollingUpdate",
+        "service_account": "",
+        "pod_security_context": {
+          "runAsNonRoot": true,
+          "runAsUser": 1000,
+          "runAsGroup": 1000,
+          "fsGroup": 1000
+        },
+        "containers": [
+          {
+            "name": "app",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-laplace-consul:1.7.5",
+            "resources": {
+              "limits": {
+                "cpu": "500m",
+                "memory": "1Gi"
+              },
+              "requests": {
+                "cpu": "100m",
+                "memory": "512Mi"
+              }
+            },
+            "security_context": {
+              "allowPrivilegeEscalation": false,
+              "readOnlyRootFilesystem": true
+            },
+            "volume_mounts": [
+              "config",
+              "nxhilbert-ca",
+              "tmp"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "config",
+            "type": "secret"
+          },
+          {
+            "name": "nxhilbert-ca",
+            "type": "configMap"
+          },
+          {
+            "name": "tmp",
+            "type": "emptyDir"
+          }
+        ]
+      },
+      {
+        "name": "nexus-laplace-dingtalk",
+        "managed_by": "",
+        "replicas": 1,
+        "ready_replicas": 1,
+        "strategy": "RollingUpdate",
+        "service_account": "",
+        "pod_security_context": {
+          "runAsNonRoot": true,
+          "runAsUser": 1000,
+          "runAsGroup": 1000,
+          "fsGroup": 1000
+        },
+        "containers": [
+          {
+            "name": "app",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-laplace-dingtalk:1.2.3",
+            "resources": {
+              "limits": {
+                "cpu": "500m",
+                "memory": "1Gi"
+              },
+              "requests": {
+                "cpu": "100m",
+                "memory": "512Mi"
+              }
+            },
+            "security_context": {
+              "allowPrivilegeEscalation": false,
+              "readOnlyRootFilesystem": true
+            },
+            "volume_mounts": [
+              "config",
+              "logs",
+              "tmp"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "config",
+            "type": "secret"
+          },
+          {
+            "name": "logs",
+            "type": "emptyDir"
+          },
+          {
+            "name": "tmp",
+            "type": "emptyDir"
+          }
+        ]
+      },
+      {
+        "name": "nexus-morse",
+        "managed_by": "",
+        "replicas": 1,
+        "ready_replicas": 1,
+        "strategy": "RollingUpdate",
+        "service_account": "",
+        "pod_security_context": {},
+        "containers": [
+          {
+            "name": "app",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-morse:v2.1.3",
+            "resources": {
+              "limits": {
+                "cpu": "500m",
+                "memory": "512Mi"
+              },
+              "requests": {
+                "cpu": "100m",
+                "memory": "256Mi"
+              }
+            },
+            "security_context": {
+              "allowPrivilegeEscalation": false
+            },
+            "volume_mounts": [
+              "logs",
+              "tmp"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "logs",
+            "type": "emptyDir"
+          },
+          {
+            "name": "tmp",
+            "type": "emptyDir"
+          }
+        ]
+      },
+      {
+        "name": "vaultwarden",
+        "managed_by": "",
+        "replicas": 1,
+        "ready_replicas": null,
+        "strategy": "Recreate",
+        "service_account": "",
+        "pod_security_context": {
+          "fsGroup": 1000
+        },
+        "containers": [
+          {
+            "name": "vaultwarden",
+            "image": "harbor.aiops.cgzair.com/vaultwarden/server:1.37.4",
+            "resources": {
+              "limits": {
+                "cpu": "500m",
+                "memory": "512Mi"
+              },
+              "requests": {
+                "cpu": "100m",
+                "memory": "256Mi"
+              }
+            },
+            "security_context": {
+              "allowPrivilegeEscalation": false
+            },
+            "volume_mounts": [
+              "data"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "data",
+            "type": "persistentVolumeClaim"
+          }
+        ]
+      }
+    ],
+    "StatefulSet": [
+      {
+        "name": "alertmanager-kps-kube-prometheus-stack-alertmanager",
+        "managed_by": "prometheus-operator",
+        "replicas": 1,
+        "ready_replicas": 1,
+        "strategy": "",
+        "service_account": "kps-kube-prometheus-stack-alertmanager",
+        "pod_security_context": {
+          "runAsNonRoot": true,
+          "runAsUser": 1000,
+          "runAsGroup": 2000,
+          "fsGroup": 2000
+        },
+        "containers": [
+          {
+            "name": "alertmanager",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/alertmanager:v0.35.1-distroless",
+            "resources": {
+              "requests": {
+                "memory": "200Mi"
+              }
+            },
+            "security_context": {
+              "allowPrivilegeEscalation": false,
+              "readOnlyRootFilesystem": true
+            },
+            "volume_mounts": [
+              "config-volume",
+              "config-out",
+              "tls-assets",
+              "alertmanager-kps-kube-prometheus-stack-alertmanager-db",
+              "secret-aiops-wildcard-tls",
+              "web-config",
+              "cluster-tls-config"
+            ]
+          },
+          {
+            "name": "config-reloader",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus-config-reloader:v0.95.2",
+            "resources": {},
+            "security_context": {
+              "allowPrivilegeEscalation": false,
+              "readOnlyRootFilesystem": true
+            },
+            "volume_mounts": [
+              "config-volume",
+              "config-out",
+              "secret-aiops-wildcard-tls",
+              "web-config"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "config-volume",
+            "type": "secret"
+          },
+          {
+            "name": "tls-assets",
+            "type": "other"
+          },
+          {
+            "name": "config-out",
+            "type": "emptyDir"
+          },
+          {
+            "name": "secret-aiops-wildcard-tls",
+            "type": "secret"
+          },
+          {
+            "name": "web-config",
+            "type": "secret"
+          },
+          {
+            "name": "cluster-tls-config",
+            "type": "secret"
+          },
+          {
+            "name": "alertmanager-kps-kube-prometheus-stack-alertmanager-db",
+            "type": "emptyDir"
+          }
+        ]
+      },
+      {
+        "name": "consul",
+        "managed_by": "",
+        "replicas": 3,
+        "ready_replicas": 3,
+        "strategy": "",
+        "service_account": "",
+        "pod_security_context": {
+          "runAsUser": 100,
+          "runAsGroup": 1000,
+          "fsGroup": 1000
+        },
+        "containers": [
+          {
+            "name": "consul",
+            "image": "harbor.it.cgzair.com/library/consul:1.15.4",
+            "resources": {
+              "limits": {
+                "cpu": "1",
+                "memory": "1Gi"
+              },
+              "requests": {
+                "cpu": "250m",
+                "memory": "256Mi"
+              }
+            },
+            "security_context": {
+              "allowPrivilegeEscalation": false
+            },
+            "volume_mounts": [
+              "config",
+              "acl",
+              "data"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "config",
+            "type": "other"
+          },
+          {
+            "name": "acl",
+            "type": "secret"
+          }
+        ]
+      },
+      {
+        "name": "prometheus-kps-kube-prometheus-stack-prometheus",
+        "managed_by": "prometheus-operator",
+        "replicas": 1,
+        "ready_replicas": 1,
+        "strategy": "",
+        "service_account": "kps-kube-prometheus-stack-prometheus",
+        "pod_security_context": {
+          "runAsNonRoot": true,
+          "runAsUser": 1000,
+          "runAsGroup": 2000,
+          "fsGroup": 2000
+        },
+        "containers": [
+          {
+            "name": "prometheus",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus:v3.17.0-distroless",
+            "resources": {},
+            "security_context": {
+              "allowPrivilegeEscalation": false,
+              "readOnlyRootFilesystem": true
+            },
+            "volume_mounts": [
+              "config-out",
+              "tls-assets",
+              "prometheus-kps-kube-prometheus-stack-prometheus-db",
+              "prometheus-kps-kube-prometheus-stack-prometheus-rulefiles-0",
+              "prometheus-kps-kube-prometheus-stack-prometheus-rulefiles-1",
+              "prometheus-kps-kube-prometheus-stack-prometheus-rulefiles-2",
+              "web-config"
+            ]
+          },
+          {
+            "name": "config-reloader",
+            "image": "harbor.aiops.cgzair.com/aiopsnexusnova/prometheus-config-reloader:v0.95.2",
+            "resources": {},
+            "security_context": {
+              "allowPrivilegeEscalation": false,
+              "readOnlyRootFilesystem": true
+            },
+            "volume_mounts": [
+              "config",
+              "config-out",
+              "prometheus-kps-kube-prometheus-stack-prometheus-rulefiles-0",
+              "prometheus-kps-kube-prometheus-stack-prometheus-rulefiles-1",
+              "prometheus-kps-kube-prometheus-stack-prometheus-rulefiles-2"
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "config",
+            "type": "secret"
+          },
+          {
+            "name": "tls-assets",
+            "type": "other"
+          },
+          {
+            "name": "config-out",
+            "type": "emptyDir"
+          },
+          {
+            "name": "prometheus-kps-kube-prometheus-stack-prometheus-rulefiles-0",
+            "type": "configMap"
+          },
+          {
+            "name": "prometheus-kps-kube-prometheus-stack-prometheus-rulefiles-1",
+            "type": "configMap"
+          },
+          {
+            "name": "prometheus-kps-kube-prometheus-stack-prometheus-rulefiles-2",
+            "type": "configMap"
+          },
+          {
+            "name": "web-config",
+            "type": "secret"
+          },
+          {
+            "name": "prometheus-kps-kube-prometheus-stack-prometheus-db",
+            "type": "emptyDir"
+          }
+        ]
+      }
+    ],
+    "DaemonSet": []
+  },
+  "security_boundary": {
+    "namespace": {
+      "labels": {
+        "app.kubernetes.io/part-of": "nexus-hilbert",
+        "kubernetes.io/metadata.name": "cgzair-aiops"
+      },
+      "annotation_keys": [
+        "kubectl.kubernetes.io/last-applied-configuration"
+      ]
+    },
+    "network_policies": {
+      "count": 0,
+      "names": []
+    },
+    "ingresses": [
+      {
+        "name": "consul",
+        "ingress_class": "nginx",
+        "hosts": [
+          "consul.aiops.cgzair.com"
+        ],
+        "paths": [
+          {
+            "host": "consul.aiops.cgzair.com",
+            "path": "/"
+          }
+        ],
+        "tls": [
+          {
+            "hosts": [
+              "consul.aiops.cgzair.com"
+            ],
+            "secretName": "aiops-wildcard-tls"
+          }
+        ],
+        "annotation_keys": [
+          "kubectl.kubernetes.io/last-applied-configuration",
+          "nginx.ingress.kubernetes.io/proxy-read-timeout",
+          "nginx.ingress.kubernetes.io/proxy-send-timeout",
+          "nginx.ingress.kubernetes.io/whitelist-source-range"
+        ]
+      },
+      {
+        "name": "harbor",
+        "ingress_class": "nginx",
+        "hosts": [
+          "harbor.aiops.cgzair.com"
+        ],
+        "paths": [
+          {
+            "host": "harbor.aiops.cgzair.com",
+            "path": "/api/"
+          },
+          {
+            "host": "harbor.aiops.cgzair.com",
+            "path": "/service/"
+          },
+          {
+            "host": "harbor.aiops.cgzair.com",
+            "path": "/v2/"
+          },
+          {
+            "host": "harbor.aiops.cgzair.com",
+            "path": "/c/"
+          },
+          {
+            "host": "harbor.aiops.cgzair.com",
+            "path": "/"
+          }
+        ],
+        "tls": [
+          {
+            "hosts": [
+              "harbor.aiops.cgzair.com"
+            ],
+            "secretName": "aiops-wildcard-tls"
+          }
+        ],
+        "annotation_keys": [
+          "kubectl.kubernetes.io/last-applied-configuration",
+          "nginx.org/client-max-body-size",
+          "nginx.org/proxy-connect-timeout",
+          "nginx.org/proxy-read-timeout",
+          "nginx.org/proxy-send-timeout",
+          "nginx.org/ssl-redirect"
+        ]
+      },
+      {
+        "name": "kps-grafana",
+        "ingress_class": "nginx",
+        "hosts": [
+          "grafana.aiops.cgzair.com"
+        ],
+        "paths": [
+          {
+            "host": "grafana.aiops.cgzair.com",
+            "path": "/"
+          }
+        ],
+        "tls": [
+          {
+            "hosts": [
+              "grafana.aiops.cgzair.com"
+            ],
+            "secretName": "aiops-wildcard-tls"
+          }
+        ],
+        "annotation_keys": [
+          "meta.helm.sh/release-name",
+          "meta.helm.sh/release-namespace",
+          "nginx.org/proxy-read-timeout",
+          "nginx.org/proxy-send-timeout",
+          "nginx.org/ssl-redirect"
+        ]
+      },
+      {
+        "name": "kps-kube-prometheus-stack-alertmanager",
+        "ingress_class": "nginx",
+        "hosts": [
+          "altermanager.aiops.cgzair.com"
+        ],
+        "paths": [
+          {
+            "host": "altermanager.aiops.cgzair.com",
+            "path": "/"
+          }
+        ],
+        "tls": [
+          {
+            "hosts": [
+              "altermanager.aiops.cgzair.com"
+            ],
+            "secretName": "aiops-wildcard-tls"
+          }
+        ],
+        "annotation_keys": [
+          "meta.helm.sh/release-name",
+          "meta.helm.sh/release-namespace",
+          "nginx.org/proxy-read-timeout",
+          "nginx.org/proxy-send-timeout",
+          "nginx.org/ssl-redirect"
+        ]
+      },
+      {
+        "name": "kps-kube-prometheus-stack-prometheus",
+        "ingress_class": "nginx",
+        "hosts": [
+          "prom.aiops.cgzair.com"
+        ],
+        "paths": [
+          {
+            "host": "prom.aiops.cgzair.com",
+            "path": "/"
+          }
+        ],
+        "tls": [
+          {
+            "hosts": [
+              "prom.aiops.cgzair.com"
+            ],
+            "secretName": "aiops-wildcard-tls"
+          }
+        ],
+        "annotation_keys": [
+          "meta.helm.sh/release-name",
+          "meta.helm.sh/release-namespace",
+          "nginx.org/proxy-read-timeout",
+          "nginx.org/proxy-send-timeout",
+          "nginx.org/ssl-redirect"
+        ]
+      },
+      {
+        "name": "kps-pushgateway",
+        "ingress_class": "nginx",
+        "hosts": [
+          "pushgateway.aiops.cgzair.com"
+        ],
+        "paths": [
+          {
+            "host": "pushgateway.aiops.cgzair.com",
+            "path": "/"
+          }
+        ],
+        "tls": [
+          {
+            "hosts": [
+              "pushgateway.aiops.cgzair.com"
+            ],
+            "secretName": "aiops-wildcard-tls"
+          }
+        ],
+        "annotation_keys": [
+          "meta.helm.sh/release-name",
+          "meta.helm.sh/release-namespace",
+          "nginx.org/proxy-read-timeout",
+          "nginx.org/proxy-send-timeout",
+          "nginx.org/ssl-redirect"
+        ]
+      },
+      {
+        "name": "nexus-hilbert-kkfileview",
+        "ingress_class": "nginx",
+        "hosts": [
+          "nxpreview.aiops.cgzair.com"
+        ],
+        "paths": [
+          {
+            "host": "nxpreview.aiops.cgzair.com",
+            "path": "/file-preview"
+          }
+        ],
+        "tls": [
+          {
+            "hosts": [
+              "nxpreview.aiops.cgzair.com"
+            ],
+            "secretName": "aiops-wildcard-tls"
+          }
+        ],
+        "annotation_keys": [
+          "kubectl.kubernetes.io/last-applied-configuration",
+          "nginx.org/client-max-body-size",
+          "nginx.org/proxy-connect-timeout",
+          "nginx.org/proxy-read-timeout",
+          "nginx.org/proxy-send-timeout"
+        ]
+      },
+      {
+        "name": "nexus-hilbert-web",
+        "ingress_class": "nginx",
+        "hosts": [
+          "nxhilbert.aiops.cgzair.com"
+        ],
+        "paths": [
+          {
+            "host": "nxhilbert.aiops.cgzair.com",
+            "path": "/"
+          }
+        ],
+        "tls": [
+          {
+            "hosts": [
+              "nxhilbert.aiops.cgzair.com"
+            ],
+            "secretName": "aiops-wildcard-tls"
+          }
+        ],
+        "annotation_keys": [
+          "kubectl.kubernetes.io/last-applied-configuration",
+          "nginx.org/client-max-body-size",
+          "nginx.org/proxy-connect-timeout",
+          "nginx.org/proxy-read-timeout",
+          "nginx.org/proxy-send-timeout"
+        ]
+      },
+      {
+        "name": "nexus-laplace-apiexporter",
+        "ingress_class": "nginx",
+        "hosts": [
+          "apiexporter.aiops.cgzair.com"
+        ],
+        "paths": [
+          {
+            "host": "apiexporter.aiops.cgzair.com",
+            "path": "/"
+          }
+        ],
+        "tls": [
+          {
+            "hosts": [
+              "apiexporter.aiops.cgzair.com"
+            ],
+            "secretName": "aiops-wildcard-tls"
+          }
+        ],
+        "annotation_keys": [
+          "kubectl.kubernetes.io/last-applied-configuration",
+          "nginx.org/proxy-connect-timeout",
+          "nginx.org/proxy-read-timeout",
+          "nginx.org/proxy-send-timeout",
+          "nginx.org/ssl-redirect"
+        ]
+      },
+      {
+        "name": "nexus-laplace-consul",
+        "ingress_class": "nginx",
+        "hosts": [
+          "nxlaplacesd.aiops.cgzair.com"
+        ],
+        "paths": [
+          {
+            "host": "nxlaplacesd.aiops.cgzair.com",
+            "path": "/"
+          }
+        ],
+        "tls": [
+          {
+            "hosts": [
+              "nxlaplacesd.aiops.cgzair.com"
+            ],
+            "secretName": "aiops-wildcard-tls"
+          }
+        ],
+        "annotation_keys": [
+          "kubectl.kubernetes.io/last-applied-configuration",
+          "nginx.org/proxy-connect-timeout",
+          "nginx.org/proxy-read-timeout",
+          "nginx.org/proxy-send-timeout",
+          "nginx.org/ssl-redirect"
+        ]
+      },
+      {
+        "name": "nexus-laplace-dingtalk",
+        "ingress_class": "nginx",
+        "hosts": [
+          "nxlaplacedt.aiops.cgzair.com"
+        ],
+        "paths": [
+          {
+            "host": "nxlaplacedt.aiops.cgzair.com",
+            "path": "/"
+          }
+        ],
+        "tls": [
+          {
+            "hosts": [
+              "nxlaplacedt.aiops.cgzair.com"
+            ],
+            "secretName": "aiops-wildcard-tls"
+          }
+        ],
+        "annotation_keys": [
+          "kubectl.kubernetes.io/last-applied-configuration",
+          "nginx.org/proxy-connect-timeout",
+          "nginx.org/proxy-read-timeout",
+          "nginx.org/proxy-send-timeout",
+          "nginx.org/ssl-redirect"
+        ]
+      },
+      {
+        "name": "nexus-morse",
+        "ingress_class": "nginx",
+        "hosts": [
+          "nxmorse.aiops.cgzair.com"
+        ],
+        "paths": [
+          {
+            "host": "nxmorse.aiops.cgzair.com",
+            "path": "/"
+          }
+        ],
+        "tls": [
+          {
+            "hosts": [
+              "nxmorse.aiops.cgzair.com"
+            ],
+            "secretName": "aiops-wildcard-tls"
+          }
+        ],
+        "annotation_keys": [
+          "kubectl.kubernetes.io/last-applied-configuration",
+          "nginx.org/proxy-connect-timeout",
+          "nginx.org/proxy-read-timeout",
+          "nginx.org/proxy-send-timeout",
+          "nginx.org/ssl-redirect"
+        ]
+      },
+      {
+        "name": "vaultwarden",
+        "ingress_class": "nginx",
+        "hosts": [
+          "vault.aiops.cgzair.com"
+        ],
+        "paths": [
+          {
+            "host": "vault.aiops.cgzair.com",
+            "path": "/"
+          }
+        ],
+        "tls": [
+          {
+            "hosts": [
+              "vault.aiops.cgzair.com"
+            ],
+            "secretName": "aiops-wildcard-tls"
+          }
+        ],
+        "annotation_keys": [
+          "kubectl.kubernetes.io/last-applied-configuration",
+          "nginx.ingress.kubernetes.io/proxy-body-size",
+          "nginx.ingress.kubernetes.io/proxy-read-timeout",
+          "nginx.ingress.kubernetes.io/proxy-send-timeout"
+        ]
+      }
+    ],
+    "service_accounts": {
+      "count": 7,
+      "names": [
+        "default",
+        "kps-grafana",
+        "kps-kube-prometheus-stack-alertmanager",
+        "kps-kube-prometheus-stack-operator",
+        "kps-kube-prometheus-stack-prometheus",
+        "kps-kube-state-metrics",
+        "kps-prometheus-node-exporter"
+      ]
+    },
+    "services": [
+      {
+        "name": "alertmanager-operated",
+        "type": "ClusterIP",
+        "ports": [
+          "9093",
+          "9094"
+        ]
+      },
+      {
+        "name": "blackbox-exporter",
+        "type": "ClusterIP",
+        "ports": [
+          "9115"
+        ]
+      },
+      {
+        "name": "consul",
+        "type": "ClusterIP",
+        "ports": [
+          "8500",
+          "8600"
+        ]
+      },
+      {
+        "name": "consul-headless",
+        "type": "ClusterIP",
+        "ports": [
+          "8300",
+          "8301",
+          "8302",
+          "8500",
+          "8600"
+        ]
+      },
+      {
+        "name": "coredns",
+        "type": "LoadBalancer",
+        "ports": [
+          "53"
+        ]
+      },
+      {
+        "name": "harbor-core",
+        "type": "ClusterIP",
+        "ports": [
+          "80"
+        ]
+      },
+      {
+        "name": "harbor-database",
+        "type": "ClusterIP",
+        "ports": [
+          "5432"
+        ]
+      },
+      {
+        "name": "harbor-jobservice",
+        "type": "ClusterIP",
+        "ports": [
+          "80"
+        ]
+      },
+      {
+        "name": "harbor-portal",
+        "type": "ClusterIP",
+        "ports": [
+          "80"
+        ]
+      },
+      {
+        "name": "harbor-redis",
+        "type": "ClusterIP",
+        "ports": [
+          "6379"
+        ]
+      },
+      {
+        "name": "harbor-registry",
+        "type": "ClusterIP",
+        "ports": [
+          "5000",
+          "8080"
+        ]
+      },
+      {
+        "name": "harbor-trivy",
+        "type": "ClusterIP",
+        "ports": [
+          "8080"
+        ]
+      },
+      {
+        "name": "kps-grafana",
+        "type": "ClusterIP",
+        "ports": [
+          "80"
+        ]
+      },
+      {
+        "name": "kps-kube-prometheus-stack-alertmanager",
+        "type": "ClusterIP",
+        "ports": [
+          "8080",
+          "9093"
+        ]
+      },
+      {
+        "name": "kps-kube-prometheus-stack-operator",
+        "type": "ClusterIP",
+        "ports": [
+          "443"
+        ]
+      },
+      {
+        "name": "kps-kube-prometheus-stack-prometheus",
+        "type": "ClusterIP",
+        "ports": [
+          "8080",
+          "9090"
+        ]
+      },
+      {
+        "name": "kps-kube-state-metrics",
+        "type": "ClusterIP",
+        "ports": [
+          "8080"
+        ]
+      },
+      {
+        "name": "kps-prometheus-node-exporter",
+        "type": "ClusterIP",
+        "ports": [
+          "9100"
+        ]
+      },
+      {
+        "name": "nexus-hilbert-cmdb",
+        "type": "ClusterIP",
+        "ports": [
+          "8082",
+          "9102"
+        ]
+      },
+      {
+        "name": "nexus-hilbert-frontier",
+        "type": "ClusterIP",
+        "ports": [
+          "40011",
+          "40012"
+        ]
+      },
+      {
+        "name": "nexus-hilbert-kkfileview",
+        "type": "ClusterIP",
+        "ports": [
+          "8012"
+        ]
+      },
+      {
+        "name": "nexus-hilbert-manager",
+        "type": "ClusterIP",
+        "ports": [
+          "8080",
+          "9100"
+        ]
+      },
+      {
+        "name": "nexus-hilbert-mysql",
+        "type": "ClusterIP",
+        "ports": [
+          "3306"
+        ]
+      },
+      {
+        "name": "nexus-hilbert-prometheus",
+        "type": "ClusterIP",
+        "ports": [
+          "9090"
+        ]
+      },
+      {
+        "name": "nexus-hilbert-qdrant",
+        "type": "ClusterIP",
+        "ports": [
+          "6333"
+        ]
+      },
+      {
+        "name": "nexus-hilbert-web",
+        "type": "ClusterIP",
+        "ports": [
+          "80"
+        ]
+      },
+      {
+        "name": "nexus-laplace-apiexporter",
+        "type": "ClusterIP",
+        "ports": [
+          "8063"
+        ]
+      },
+      {
+        "name": "nexus-laplace-consul",
+        "type": "ClusterIP",
+        "ports": [
+          "8000"
+        ]
+      },
+      {
+        "name": "nexus-laplace-dingtalk",
+        "type": "ClusterIP",
+        "ports": [
+          "8000"
+        ]
+      },
+      {
+        "name": "nexus-morse",
+        "type": "ClusterIP",
+        "ports": [
+          "8062"
+        ]
+      },
+      {
+        "name": "prometheus-operated",
+        "type": "ClusterIP",
+        "ports": [
+          "9090"
+        ]
+      },
+      {
+        "name": "pushgateway",
+        "type": "ClusterIP",
+        "ports": [
+          "9091"
+        ]
+      },
+      {
+        "name": "vaultwarden",
+        "type": "ClusterIP",
+        "ports": [
+          "80"
+        ]
+      }
+    ],
+    "role_bindings_service_accounts": [],
+    "cluster_role_bindings_service_accounts": [
+      {
+        "name": "kps-grafana-clusterrolebinding",
+        "role": "kps-grafana-clusterrole",
+        "subjects": [
+          "kps-grafana"
+        ]
+      },
+      {
+        "name": "kps-kube-prometheus-stack-operator",
+        "role": "kps-kube-prometheus-stack-operator",
+        "subjects": [
+          "kps-kube-prometheus-stack-operator"
+        ]
+      },
+      {
+        "name": "kps-kube-prometheus-stack-prometheus",
+        "role": "kps-kube-prometheus-stack-prometheus",
+        "subjects": [
+          "kps-kube-prometheus-stack-prometheus"
+        ]
+      },
+      {
+        "name": "kps-kube-state-metrics",
+        "role": "kps-kube-state-metrics",
+        "subjects": [
+          "kps-kube-state-metrics"
+        ]
+      }
+    ]
+  },
+  "prometheus": {
+    "flags": {
+      "config.file": "/etc/prometheus/config_out/prometheus.env.yaml",
+      "enable-feature": "",
+      "query.max-concurrency": "20",
+      "query.max-samples": "50000000",
+      "storage.agent.retention.max-time": "4h",
+      "storage.agent.retention.min-time": "5m",
+      "storage.tsdb.path": "/prometheus",
+      "storage.tsdb.retention.size": "0B",
+      "storage.tsdb.retention.time": "90d",
+      "web.enable-admin-api": "true",
+      "web.enable-lifecycle": "true",
+      "web.enable-otlp-receiver": "false",
+      "web.enable-remote-write-receiver": "true",
+      "web.listen-address": "0.0.0.0:9090"
+    },
+    "rules": {
+      "group_count": 53,
+      "rule_count": 316,
+      "health_counts": {
+        "err": 1,
+        "ok": 315
+      },
+      "unhealthy_rules": [
+        {
+          "group": "linux-server-resources",
+          "name": "SystemLoadHigh",
+          "health": "err",
+          "last_error": "found duplicate series for the match group {} on the left hand-side of the operation: [{__name__=\"node_load1\", device_id=\"254\"}, {__name__=\"node_load1\", device_id=\"267\"}];many-to-many matching not allowed: matching labels must be unique on "
+        }
+      ]
+    },
+    "alertmanager_notification_health": {
+      "notifications_total": 8402.0,
+      "notifications_failed_total": 7512.0,
+      "notifications_1h_total": 540.251,
+      "notifications_1h_failed": 539.247,
+      "notifications_24h_total": 7264.261,
+      "notifications_24h_failed": 7197.25,
+      "config_reload_successful": 1.0,
+      "alerts_invalid_total": 0.0,
+      "notifications_1h_failure_ratio": 0.9981,
+      "notifications_24h_failure_ratio": 0.9908
+    },
+    "storage": {
+      "head_series": 808734.0,
+      "storage_blocks_bytes": 41014121691.0,
+      "wal_storage_size_bytes": 2405889067.0
+    }
+  },
+  "alertmanager": {
+    "status": {
+      "version": "0.35.1",
+      "cluster": {
+        "peers": [],
+        "status": "disabled"
+      },
+      "uptime": "2026-12-21T07:30:52.935Z"
+    },
+    "route_shape": {
+      "route": {
+        "receiver": "nxmorse_send_to_blackhole",
+        "continue": false,
+        "group_by": [
+          "alertname"
+        ],
+        "group_wait": "10s",
+        "group_interval": "1m",
+        "repeat_interval": "12h",
+        "routes": [
+          {
+            "receiver": "nxmorse_send_to_blackhole",
+            "matchers": [
+              "ci_mon_alert_enabled=\"0\"",
+              "level=~\"0|1|2|3|4|5\""
+            ],
+            "continue": false
+          },
+          {
+            "receiver": "nxmorse_send_to_blackhole",
+            "matchers": [
+              "ci_mon_enabled=\"0\"",
+              "level=~\"0|1|2|3|4|5\""
+            ],
+            "continue": false
+          },
+          {
+            "receiver": "nxmorse_send_to_database",
+            "matchers": [
+              "level=~\"4|5\""
+            ],
+            "continue": false
+          },
+          {
+            "receiver": "nxmorse_send_to_yidaflow",
+            "matchers": [
+              "ci_mon_alert_enabled=\"1\"",
+              "ci_mon_enabled=\"1\"",
+              "environment=\"prod\"",
+              "level=~\"0|1|2|3\""
+            ],
+            "continue": false,
+            "repeat_interval": "6h"
+          },
+          {
+            "receiver": "nxmorse_send_to_database",
+            "matchers": [
+              "environment=~\"dev|test|pre|uat\"",
+              "level=\"4\""
+            ],
+            "continue": false,
+            "repeat_interval": "1d"
+          },
+          {
+            "receiver": "nxmorse_send_to_blackhole",
+            "matchers": [
+              "level=~\"0|1|2|3|4|5\""
+            ],
+            "continue": false
+          },
+          {
+            "receiver": "nxmorse_send_to_blackhole",
+            "continue": false
+          }
+        ]
+      },
+      "receivers": [
+        {
+          "name": "nxmorse_send_to_blackhole",
+          "webhook_configs": [
+            {
+              "send_resolved": true
+            }
+          ]
+        },
+        {
+          "name": "nxmorse_send_to_database",
+          "webhook_configs": [
+            {
+              "send_resolved": true
+            }
+          ]
+        },
+        {
+          "name": "nxmorse_send_to_yidaflow",
+          "webhook_configs": [
+            {
+              "send_resolved": true
+            }
+          ]
+        },
+        {
+          "name": "dingtalk_webhook",
+          "webhook_configs": [
+            {
+              "send_resolved": true
+            }
+          ]
+        },
+        {
+          "name": "dingtalk_webhook_mention_all",
+          "webhook_configs": [
+            {
+              "send_resolved": true
+            }
+          ]
+        },
+        {
+          "name": "dingtalk_webhook_mention_users",
+          "webhook_configs": [
+            {
+              "send_resolved": true
+            }
+          ]
+        },
+        {
+          "name": "email",
+          "email_configs": [
+            {
+              "send_resolved": true
+            }
+          ]
+        }
+      ],
+      "inhibit_rules": [
+        {
+          "source_matchers": [
+            "level=\"0\""
+          ],
+          "target_matchers": [
+            "level=\"1\""
+          ],
+          "equal": [
+            "instance",
+            "alertname"
+          ]
+        },
+        {
+          "source_matchers": [
+            "level=\"0\""
+          ],
+          "target_matchers": [
+            "level=\"2\""
+          ],
+          "equal": [
+            "instance",
+            "alertname"
+          ]
+        },
+        {
+          "source_matchers": [
+            "level=\"0\""
+          ],
+          "target_matchers": [
+            "level=\"3\""
+          ],
+          "equal": [
+            "instance",
+            "alertname"
+          ]
+        },
+        {
+          "source_matchers": [
+            "level=\"0\""
+          ],
+          "target_matchers": [
+            "level=\"4\""
+          ],
+          "equal": [
+            "instance",
+            "alertname"
+          ]
+        },
+        {
+          "source_matchers": [
+            "level=\"0\""
+          ],
+          "target_matchers": [
+            "level=\"5\""
+          ],
+          "equal": [
+            "instance",
+            "alertname"
+          ]
+        },
+        {
+          "source_matchers": [
+            "level=\"1\""
+          ],
+          "target_matchers": [
+            "level=\"2\""
+          ],
+          "equal": [
+            "instance",
+            "alertname"
+          ]
+        },
+        {
+          "source_matchers": [
+            "level=\"1\""
+          ],
+          "target_matchers": [
+            "level=\"3\""
+          ],
+          "equal": [
+            "instance",
+            "alertname"
+          ]
+        },
+        {
+          "source_matchers": [
+            "level=\"1\""
+          ],
+          "target_matchers": [
+            "level=\"4\""
+          ],
+          "equal": [
+            "instance",
+            "alertname"
+          ]
+        },
+        {
+          "source_matchers": [
+            "level=\"1\""
+          ],
+          "target_matchers": [
+            "level=\"5\""
+          ],
+          "equal": [
+            "instance",
+            "alertname"
+          ]
+        },
+        {
+          "source_matchers": [
+            "level=\"2\""
+          ],
+          "target_matchers": [
+            "level=\"3\""
+          ],
+          "equal": [
+            "instance",
+            "alertname"
+          ]
+        },
+        {
+          "source_matchers": [
+            "level=\"2\""
+          ],
+          "target_matchers": [
+            "level=\"4\""
+          ],
+          "equal": [
+            "instance",
+            "alertname"
+          ]
+        },
+        {
+          "source_matchers": [
+            "level=\"2\""
+          ],
+          "target_matchers": [
+            "level=\"5\""
+          ],
+          "equal": [
+            "instance",
+            "alertname"
+          ]
+        }
+      ],
+      "global": {
+        "resolve_timeout": "1m"
+      }
+    },
+    "route_shape_sha256": "2c36f928a2174db1b038fbc08528a4ab534285583d2c9633bad879ddf6d304d8",
+    "alerts": {
+      "total": 48,
+      "by_severity": {
+        "critical": 9,
+        "disaster": 24,
+        "none": 1,
+        "warning": 14
+      },
+      "by_state": {
+        "active": 48
+      },
+      "distinct_alertnames": 19,
+      "top_alertnames": [
+        [
+          "ServerNodeDown",
+          7
+        ],
+        [
+          "RedisInstanceDown",
+          7
+        ],
+        [
+          "DiskCapacityCritical",
+          6
+        ],
+        [
+          "GenericServiceDown",
+          4
+        ],
+        [
+          "KubePodNotReady",
+          4
+        ],
+        [
+          "KubeDeploymentReplicasMismatch",
+          3
+        ],
+        [
+          "AppleProfileExpiringDisaster",
+          2
+        ],
+        [
+          "DiskCapacityDisaster",
+          2
+        ],
+        [
+          "KubeDeploymentRolloutStuck",
+          2
+        ],
+        [
+          "CertificateExpiringDisaster",
+          2
+        ],
+        [
+          "CertificateExpiringCritical",
+          1
+        ],
+        [
+          "PrometheusRuleFailures",
+          1
+        ],
+        [
+          "AlertmanagerFailedToSendAlerts",
+          1
+        ],
+        [
+          "TargetDown",
+          1
+        ],
+        [
+          "DiskCapacityWarning",
+          1
+        ]
+      ],
+      "route_label_sets_count": 48,
+      "route_label_allowlist": [
+        "alertname",
+        "severity",
+        "level",
+        "ci_mon_alert_enabled",
+        "ci_mon_enabled",
+        "environment"
+      ]
+    },
+    "silences": {
+      "total": 0,
+      "by_state": {}
+    },
+    "groups": {
+      "total": 26,
+      "max_group_size": 6,
+      "size_histogram": {
+        "1": 17,
+        "2": 3,
+        "3": 2,
+        "4": 2,
+        "5": 1,
+        "6": 1
+      }
+    }
+  },
+  "manager_metrics": {
+    "gauges": {
+      "nexus_hilbert_db_pool_idle": "4",
+      "nexus_hilbert_db_pool_in_use": "0",
+      "nexus_hilbert_db_pool_open_connections": "4",
+      "nexus_hilbert_db_pool_wait_count_total": "0",
+      "nexus_hilbert_investigator_inflight": "0"
+    },
+    "http_requests_alert_incidents_by_status": {
+      "2xx": 2818.0,
+      "4xx": 120.0
+    },
+    "alertmanager_webhook_metrics_sum": {}
+  },
+  "manager_health": {
+    "healthz": {
+      "http_status": 200,
+      "body": "ok"
+    },
+    "readyz": {
+      "http_status": 200,
+      "body": "ready"
+    }
+  },
+  "morse": {
+    "healthy": {
+      "http_status": 200,
+      "status": "ok"
+    },
+    "version": {
+      "http_status": 200,
+      "version": "2.0.5"
+    },
+    "binding_status": {
+      "collected": false,
+      "reason": "requires Morse read-scope credential; no credential or Secret contents were accessed"
+    }
+  }
+}

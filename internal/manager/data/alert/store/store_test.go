@@ -569,3 +569,99 @@ func TestPurgeLegacyLogChannels(t *testing.T) {
 func ptrUint64(v uint64) *uint64 { return &v }
 
 func ptrString(v string) *string { return &v }
+
+func TestIncidentSeverityFilterExpandsReviewedAliases(t *testing.T) {
+	ctx := t.Context()
+	repo := newTestRepo(t)
+	now := time.Now().UTC()
+	for i, sev := range []string{"error", "high", "important", "disaster", "warning"} {
+		inc := &model.Incident{
+			Title:           sev,
+			Scope:           "global",
+			ScopeType:       model.RuleScopeGlobal,
+			Rule:            "r",
+			RuleName:        "R",
+			Severity:        sev,
+			Status:          model.IncidentStatusOpen,
+			Summary:         "s",
+			Description:     "d",
+			DedupeKey:       "dedupe-" + sev,
+			LabelsJSON:      "{}",
+			AnnotationsJSON: "{}",
+			EventCount:      1,
+			FirstFiredAt:    now.Add(time.Duration(i) * time.Second),
+			LastFiredAt:     now.Add(time.Duration(i) * time.Second),
+		}
+		require.NoError(t, repo.CreateIncident(ctx, inc))
+	}
+	rows, err := repo.ListIncidents(ctx, biz.IncidentFilter{Severity: "important"})
+	require.NoError(t, err)
+	require.Len(t, rows, 3, "important filter should include error/high aliases")
+	n, err := repo.CountIncidents(ctx, biz.IncidentFilter{Severity: "important"})
+	require.NoError(t, err)
+	require.EqualValues(t, 3, n)
+	rows, err = repo.ListIncidents(ctx, biz.IncidentFilter{Severity: "critical"})
+	require.NoError(t, err)
+	require.Empty(t, rows)
+}
+
+func TestIncidentQueriesDefaultToNativeSource(t *testing.T) {
+	ctx := t.Context()
+	repo := newTestRepo(t)
+	now := time.Now().UTC()
+	mk := func(sev, dedupe, source string) {
+		inc := &model.Incident{
+			Title: sev, Scope: "global", ScopeType: model.RuleScopeGlobal, Rule: "r", RuleName: "R",
+			Severity: sev, Status: model.IncidentStatusOpen, Summary: "s", Description: "d",
+			DedupeKey: dedupe, LabelsJSON: "{}", AnnotationsJSON: "{}", EventCount: 1,
+			FirstFiredAt: now, LastFiredAt: now, SourceType: source,
+		}
+		require.NoError(t, repo.CreateIncident(ctx, inc))
+	}
+	mk("warning", "legacy-empty", "")
+	mk("warning", "native-builtin", model.RuleSourceBuiltin)
+	mk("warning", "legacy-builtin", model.RuleSourceLegacyBuiltin)
+	mk("warning", "mirror", model.RuleSourcePrometheus)
+
+	rows, err := repo.ListIncidents(ctx, biz.IncidentFilter{})
+	require.NoError(t, err)
+	require.Len(t, rows, 3, "list must hide mirror rows but include native/legacy builtin")
+	n, err := repo.CountIncidents(ctx, biz.IncidentFilter{})
+	require.NoError(t, err)
+	require.EqualValues(t, 3, n, "count must hide mirror rows but include native/legacy builtin")
+	rows, err = repo.ListIncidentRows(ctx, IncidentFilter{})
+	require.NoError(t, err)
+	require.Len(t, rows, 3, "row list must hide mirror rows but include native/legacy builtin")
+}
+
+func TestListRetriableDeliveriesExcludesMirrorIncidents(t *testing.T) {
+	ctx := t.Context()
+	repo := newTestRepo(t)
+	now := time.Now().UTC()
+	inc := func(dedupe, source string) *model.Incident {
+		i := &model.Incident{
+			Title: dedupe, Scope: "global", ScopeType: model.RuleScopeGlobal, Rule: "r", RuleName: "R",
+			Severity: "warning", Status: model.IncidentStatusOpen, Summary: "s", Description: "d",
+			DedupeKey: dedupe, LabelsJSON: "{}", AnnotationsJSON: "{}", EventCount: 1,
+			FirstFiredAt: now, LastFiredAt: now, SourceType: source,
+		}
+		require.NoError(t, repo.CreateIncident(ctx, i))
+		return i
+	}
+	native := inc("native", model.RuleSourceBuiltin)
+	mirror := inc("mirror", model.RuleSourcePrometheus)
+	finished := now.Add(-5 * time.Minute)
+	for _, pair := range []struct {
+		inc *model.Incident
+		ch  uint64
+	}{{native, 1}, {mirror, 2}} {
+		require.NoError(t, repo.CreateDelivery(ctx, &model.Delivery{
+			IncidentID: &pair.inc.ID, ChannelID: pair.ch, Status: model.DeliveryStatusFailed,
+			AttemptCount: 1, FinishedAt: &finished,
+		}))
+	}
+	rows, err := repo.ListRetriableDeliveries(ctx, 5, now, 10)
+	require.NoError(t, err)
+	require.Len(t, rows, 1)
+	require.Equal(t, native.ID, *rows[0].IncidentID)
+}

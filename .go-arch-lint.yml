@@ -169,7 +169,9 @@ excludeFiles:
 exclude:
   - web/node_modules
   - api/gen
+  - local
   - tools/envcodemod
+  - tools/aiops-route-compare
   - tools/legacy-spike
   - tools/windows-installer
   - third_party/geminio

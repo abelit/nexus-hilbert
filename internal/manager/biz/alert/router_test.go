@@ -76,3 +76,38 @@ func channelNames(chs []*model.Channel) []string {
 	}
 	return out
 }
+
+func TestDBChannelResolverFiveLevelSeverityGate(t *testing.T) {
+	src := &fakeChannelLister{rows: []*model.Channel{
+		{ID: 1, Name: "important-plus", Enabled: true, MatchSeverityMin: "important"},
+		{ID: 2, Name: "critical-plus", Enabled: true, MatchSeverityMin: "critical"},
+		{ID: 3, Name: "disaster-only", Enabled: true, MatchSeverityMin: "disaster"},
+	}}
+	r := NewDBChannelResolver(src, []string{"fallback"})
+
+	cases := []struct {
+		severity string
+		want     []string
+	}{
+		{"disaster", []string{"important-plus", "critical-plus", "disaster-only"}},
+		{"critical", []string{"important-plus", "critical-plus"}},
+		{"important", []string{"important-plus"}},
+		{"warning", []string{"fallback"}},
+		{"info", []string{"fallback"}},
+		{"error", []string{"important-plus"}}, // reviewed legacy alias -> important
+		{"bogus", []string{"fallback"}},
+	}
+	for _, tc := range cases {
+		got := channelNames(r.ChannelsFor(context.Background(), &model.Incident{Severity: tc.severity}))
+		if len(got) != len(tc.want) {
+			t.Errorf("severity %q: channels = %v, want %v", tc.severity, got, tc.want)
+			continue
+		}
+		for i := range tc.want {
+			if got[i] != tc.want[i] {
+				t.Errorf("severity %q: channels = %v, want %v", tc.severity, got, tc.want)
+				break
+			}
+		}
+	}
+}

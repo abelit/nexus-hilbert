@@ -167,6 +167,10 @@ test-edge-metrics-env: ## Edge 诊断端口安装配置保留检查
 	bash -n deploy/install/edge/install.sh deploy/install/edge/install-edge.sh
 	python3 scripts/test-edge-metrics-env.py
 
+.PHONY: test-m15-shadow-prep
+test-m15-shadow-prep: ## M1.5 影子接收离线准备检查（不接触运行中集群）
+	bash scripts/test-m15-shadow-prep.sh
+
 .PHONY: test-edge-root-install
 test-edge-root-install: ## Edge root 安装、重装和升级回归检查（隔离容器）
 	docker run --rm --network none --mount "type=bind,source=$(CURDIR),target=/src,readonly" \

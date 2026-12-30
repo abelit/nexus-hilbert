@@ -1,0 +1,68 @@
+{
+  "format": "itsm.design-example.v1",
+  "description": "申请服务可用性报表。仅供离线评审与测试，不是生产配置。",
+  "template": {
+    "key": "availability_report",
+    "version": 1,
+    "kind": "service_request",
+    "fields": [
+      {"key": "service_id", "type": "service_ref", "required": true},
+      {"key": "period", "type": "enum", "values": ["past_week", "past_month"], "required": true},
+      {"key": "purpose", "type": "text", "max_length": 200, "required": true},
+      {"key": "audience", "type": "enum", "values": ["team", "service_owners"], "required": true},
+      {"key": "content", "type": "enum", "values": ["summary", "restricted"], "required": true}
+    ],
+    "calendar": {"timezone": "Asia/Shanghai", "weekdays": [1, 2, 3, 4, 5], "intervals": [["09:00", "17:00"]], "holidays": []},
+    "sla": [
+      {"goal": "first_response", "business_minutes": 240, "pause_on": []},
+      {"goal": "fulfillment", "business_minutes": 960, "pause_on": ["supplement"], "max_pause_business_minutes": 480}
+    ],
+    "nodes": [
+      {"id": "submit", "type": "start", "next": "classify"},
+      {"id": "classify", "type": "condition", "rules": [{"field": "content", "op": "eq", "value": "summary", "next": "deliver"}], "default": "review"},
+      {
+        "id": "review", "type": "approval", "mode": "single", "role": "data_owner",
+        "exclude": ["requester", "beneficiary"], "on_missing": "exception",
+        "timeout_business_minutes": 240, "on_timeout": "exception",
+        "on": {"approve": "deliver", "reject": "denied", "return": "supplement"}
+      },
+      {
+        "id": "supplement", "type": "human", "role": "requester", "editable": ["purpose"],
+        "on": {"resubmit": "classify", "cancel": "cancelled"},
+        "return_limit": {"action": "resubmit", "max": 2, "on_exhausted": "exception"},
+        "timeout_business_minutes": 480, "on_timeout": "exception"
+      },
+      {
+        "id": "deliver", "type": "human", "role": "report_team", "required_evidence": {"deliver": ["report_ref"]},
+        "on": {"deliver": "accept"}, "timeout_business_minutes": 480, "on_timeout": "exception"
+      },
+      {
+        "id": "accept", "type": "human", "role": "requester", "on": {"accept": "done", "dispute": "deliver"},
+        "return_limit": {"action": "dispute", "max": 1, "on_exhausted": "exception"},
+        "timeout_business_minutes": 960, "on_timeout": "exception"
+      },
+      {
+        "id": "exception", "type": "human", "role": "service_desk", "on": {"cancel_with_reason": "cancelled"},
+        "required_evidence": {"cancel_with_reason": ["reason"]}, "escalate_after_business_minutes": 60, "escalate_to": "service_owner"
+      },
+      {"id": "done", "type": "end", "outcome": "fulfilled"},
+      {"id": "denied", "type": "end", "outcome": "rejected"},
+      {"id": "cancelled", "type": "end", "outcome": "cancelled"}
+    ]
+  },
+  "fixture": {
+    "requester": 11, "beneficiary": 11, "roles": {"data_owner": [22], "report_team": [33], "service_desk": [44], "service_owner": [55]},
+    "fields": {"service_id": 12, "period": "past_week", "purpose": "周报核对", "audience": "team", "content": "restricted"}
+  },
+  "cases": [
+    {"id": "W01", "override": {"content": "summary"}, "steps": [["deliver", 33, "deliver", {"report_ref": "sample-1"}], ["accept", 11, "accept"]], "expect_path": ["submit", "classify", "deliver", "accept", "done"]},
+    {"id": "W02", "steps": [["review", 22, "approve"], ["deliver", 33, "deliver", {"report_ref": "sample-2"}], ["accept", 11, "accept"]], "expect_path": ["submit", "classify", "review", "deliver", "accept", "done"]},
+    {"id": "W03", "steps": [["review", 22, "reject"]], "expect_path": ["submit", "classify", "review", "denied"]},
+    {"id": "W04", "steps": [["review", 11, "approve"]], "expect_error": "forbidden", "expect_active": "review"},
+    {"id": "W05", "steps": [["review", 22, "return"], ["supplement", 11, "resubmit", {"purpose": "服务质量复盘"}], ["review", 22, "approve", {"round": 1}]], "expect_error": "stale_task", "expect_active": "review", "expect_round": 2},
+    {"id": "W06", "override": {"content": "summary"}, "steps": [["deliver", 33, "deliver"]], "expect_error": "missing_evidence", "expect_active": "deliver"},
+    {"id": "W07", "override": {"content": "unknown"}, "steps": [], "expect_error": "invalid_field", "expect_created": false},
+    {"id": "W08", "roles_override": {"data_owner": [11]}, "steps": [], "expect_active": "exception"},
+    {"id": "W09", "steps": [["review", 22, "return"], ["supplement", 11, "resubmit"], ["review", 22, "return"], ["supplement", 11, "resubmit"], ["review", 22, "return"], ["supplement", 11, "resubmit"]], "expect_active": "exception"}
+  ]
+}

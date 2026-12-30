@@ -20,6 +20,7 @@ import {
 import { Modal } from '@/components/Modal';
 import { useDialogs } from '@/components/ui/useDialogs';
 import { cn } from '@/lib/cn';
+import { severityTone as sharedSeverityTone } from '@/lib/alertSeverity';
 import { relativeTime } from '@/lib/format';
 import { useI18n } from '@/i18n/locale';
 import { usePermissions } from '@/store/me';
@@ -114,17 +115,7 @@ function text(value: unknown): string {
 }
 
 function severityTone(value: string): 'danger' | 'warning' | 'info' | undefined {
-  switch (value.toLowerCase()) {
-    case 'critical':
-    case 'disaster':
-      return 'danger';
-    case 'warning':
-      return 'warning';
-    case 'info':
-      return 'info';
-    default:
-      return undefined;
-  }
+  return sharedSeverityTone(value);
 }
 
 function statusTone(value: string): 'success' | 'danger' | 'warning' | undefined {

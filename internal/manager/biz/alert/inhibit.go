@@ -65,6 +65,9 @@ func (i *BuiltinInhibitor) activeIncident(ctx context.Context, dedupeKey string)
 	if err != nil || incident == nil {
 		return nil, false
 	}
+	if !incident.IsNativeSource() {
+		return nil, false
+	}
 	if incident.Status == model.IncidentStatusResolved {
 		return nil, false
 	}

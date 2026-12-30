@@ -5,6 +5,7 @@ import { useI18n } from '@/i18n/locale';
 
 import { ExternalAlertsPanel } from './alerts/ExternalAlertsPanel';
 import NativeAlertsPage from './alerts/NativeAlerts';
+import AlertCasesPage from './alerts/AlertCases';
 
 // The Alerts page is a shell over two independent data models:
 //
@@ -17,7 +18,8 @@ import NativeAlertsPage from './alerts/NativeAlerts';
 export default function AlertsPage() {
   const { tr } = useI18n();
   const [params, setParams] = useSearchParams();
-  const source = params.get('source') === 'external' ? 'external' : 'native';
+  const rawSource = params.get('source');
+  const source = rawSource === 'external' ? 'external' : rawSource === 'cases' ? 'cases' : 'native';
 
   function setSource(next: string) {
     const updated = new URLSearchParams(params);
@@ -31,12 +33,19 @@ export default function AlertsPage() {
       <div className="border-b border-zinc-800/70 px-4 py-2">
         <Tabs value={source} onValueChange={setSource}>
           <TabsList aria-label={tr('告警数据源', 'Alert source')}>
+            <TabsTrigger value="cases">{tr('故障事件', 'Fault cases')}</TabsTrigger>
             <TabsTrigger value="native">{tr('系统告警', 'System alerts')}</TabsTrigger>
             <TabsTrigger value="external">{tr('外部告警', 'External alerts')}</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
-      {source === 'native' ? <NativeAlertsPage /> : <ExternalAlertsPanel />}
+      {source === 'native' ? (
+        <NativeAlertsPage />
+      ) : source === 'cases' ? (
+        <AlertCasesPage />
+      ) : (
+        <ExternalAlertsPanel />
+      )}
     </div>
   );
 }

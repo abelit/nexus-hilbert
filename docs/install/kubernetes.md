@@ -116,9 +116,11 @@ LLM 密钥、通知渠道等运行时配置可通过 `manager.env`（写入 Conf
 
 清单镜像 tag 默认为 `dev`（与当前 Harbor 可用镜像一致）。
 
-清单不包含 Secret，部署前需要在 `cgzair-aiops` 命名空间创建 `nexus-hilbert-secrets`，其中必须包含以下 10 个键：
+清单不包含 Secret，部署前需要在 `cgzair-aiops` 命名空间创建 `nexus-hilbert-secrets`，其中必须包含以下 10 个核心键：
 
 `NEXUS_HILBERT_JWT_SECRET`、`NEXUS_HILBERT_SECRET_KEY`、`NEXUS_HILBERT_ADMIN_EMAIL`、`NEXUS_HILBERT_ADMIN_PASSWORD`、`NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET`、`NEXUS_HILBERT_DB_DSN`、`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`MYSQL_DATABASE`、`MYSQL_USER`。
+
+另有两个可选键用于 Alertmanager 影子接收（M1.5，默认关闭，详见 [Alertmanager 影子接收入口](alertmanager-shadow-webhook.md)）：`NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN` 与 `NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS`。它们不在清单中保存，由可选 `secretKeyRef` 引用；`TOKEN` 为空或仅设置 `PREVIOUS` 时入口保持 `404`。现有 Secret 的补发/轮换使用 `deploy/kubernetes/nexus-hilbert/manifests/shadow-webhook-secret.sh`（只更新这两个键，不重写其他 Secret 字段），不要用 `create-secrets.sh --force` 轮换 webhook token。
 
 先在节点 `aiops-node-172030006099` 上准备本地 PV 目录（节点名或路径不同时同步修改 `pv-local.yaml` 和 `storage.localPV`）：
 
@@ -165,10 +167,12 @@ kubectl -n cgzair-aiops get secret nexus-hilbert-secrets \
 | `MYSQL_DATABASE` | `MYSQL_DATABASE`，缺省 `nexus_hilbert` |
 | `MYSQL_USER` | `MYSQL_USER`，缺省 `nexus_hilbert` |
 | `MYSQL_PASSWORD` | `MYSQL_PASSWORD`，缺省随机生成 |
+| `NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN` | 可选；`NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN`，仅显式提供时写入，不自动生成；为空保持影子入口关闭 |
+| `NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS` | 可选；轮换期旧 token，仅在同时提供当前 token 时写入 |
 
 `deploy/.env` 中的 `MYSQL_USER`、`MYSQL_PASSWORD`、`MYSQL_DATABASE`、`MYSQL_ROOT_PASSWORD`、`NEXUS_HILBERT_ADMIN_EMAIL` 会同步写入 Secret，并由 MySQL Deployment 与 manager 读取；`deploy/.env.example` 已补充本地开发默认的 `MYSQL_*` 配置，`deploy/docker-compose.yml` 也改为从同一组 `.env` 变量读取。未在 `.env` 中给出的 `NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET`、`NEXUS_HILBERT_DB_DSN` 或数据库密码会自动生成/拼接。
 
-脚本支持 `--skip-tls` 跳过 TLS Secret，使用 `--force` 重建已存在的应用 Secret（注意 MySQL 已初始化后轮换数据库密码需要同步更新数据库用户）。脚本在 `manifests/create-secrets.sh`，不会把任何密钥或证书提交到仓库；Secret 的具体键同样适用于下方「密钥」章节。如需手工创建或自定义证书，命令见下文「Web 入口与 TLS」。
+脚本支持 `--skip-tls` 跳过 TLS Secret，使用 `--force` 重建已存在的应用 Secret（注意 MySQL 已初始化后轮换数据库密码需要同步更新数据库用户；也不要用它轮换 webhook token）。脚本在 `manifests/create-secrets.sh`，不会把任何密钥或证书提交到仓库；Secret 的具体键同样适用于下方「密钥」章节。如需手工创建或自定义证书，命令见下文「Web 入口与 TLS」。
 
 原生清单中的 `manager.yaml` 已包含默认 `NEXUS_HILBERT_PUBLIC_URL=https://nxhilbert.aiops.cgzair.com`、`NEXUS_HILBERT_PROM_QUERY_URL=https://prom.aiops.cgzair.com`、`NEXUS_HILBERT_GRAFANA_INTERNAL_URL=https://grafana.aiops.cgzair.com` 及对应自签证书的 `*_TLS_INSECURE=true`，`web.yaml` 已包含 host 为 `nxhilbert.aiops.cgzair.com`、IngressClass 为 `nginx` 的 Ingress、共享通配符 TLS Secret `aiops-wildcard-tls` 以及 `/file-preview/` 的 kkFileView 代理路由；`cmdb.yaml` 已包含内置 kkFileView 的预览地址和内部探测地址。修改域名或观测地址时同步修改这些位置（以及 TLS Secret/hosts）；如果同时存在多种配置需求，建议改用 Helm Chart 管理。清单升级时重新应用新版本清单即可；升级前先备份数据和 Secret 定义。
 
@@ -497,8 +501,11 @@ Helm 默认创建 `<fullname>-secrets` Secret（默认 release 名 `nexus-hilber
 | `MYSQL_PASSWORD` | 应用库密码 | 随机生成，升级时复用 |
 | `MYSQL_DATABASE` | 内置 MySQL 数据库名 | 取 `database.name` |
 | `MYSQL_USER` | 内置 MySQL 应用账号 | 取 `database.username` |
+| `NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN`（可选） | M1.5 影子 webhook Bearer token | 不创建/不生成；缺省入口 `404` |
+| `NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS`（可选） | 轮换期旧 token | 不创建；仅当前 token 存在时有效 |
+| `NEXUS_HILBERT_YIDA_FORMS_TOKEN`（可选） | 宜搭表单字段选择器 Bearer key | 不创建；缺省字段选择器不可用 |
 
-Helm 也可以通过 `secrets.existingSecret` 指定已有 Secret。此时 Chart 不再创建 Secret，且上述 10 个键都必须存在于该 Secret 中。原生清单部署始终使用预先创建的 `nexus-hilbert-secrets`。修改密钥后需要重启相关 Pod（`kubectl rollout restart`）；轮换 JWT 密钥时 manager 和 CMDB 要同时更新。
+Helm 也可以通过 `secrets.existingSecret` 指定已有 Secret。此时 Chart 不再创建 Secret，上述 10 个核心键必须存在于该 Secret 中；可选 webhook/YIDA 键以 `optional: true` 引用，缺键保持对应功能关闭。`secrets.alertmanagerWebhookToken*` values 仅在 chart-managed Secret 生效，`existingSecret` 下会被忽略。原生清单部署始终使用预先创建的 `nexus-hilbert-secrets`。修改密钥后需要重启相关 Pod（`kubectl rollout restart`）；轮换 JWT 密钥时 manager 和 CMDB 要同时更新。M1.5 影子 token 的补发、轮换、禁用和重启顺序见 [Alertmanager 影子接收入口](alertmanager-shadow-webhook.md)。
 
 ## 数据库
 

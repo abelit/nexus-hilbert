@@ -179,6 +179,9 @@ func (i *Investigator) InvestigateAsync(incident *model.Incident) {
 	if i == nil || incident == nil {
 		return
 	}
+	if !incident.IsNativeSource() {
+		return
+	}
 	if i.llmClient == nil || i.tools == nil || i.events == nil {
 		return
 	}

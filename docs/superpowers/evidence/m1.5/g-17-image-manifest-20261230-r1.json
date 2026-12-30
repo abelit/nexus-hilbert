@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "schema": "aiops-m0-image-manifest/v2",
+  "data_classification": "live-deploy-sanitized-image-metadata",
+  "collected_at_utc": "2026-12-30T08:45:00Z",
+  "method": "local docker image inspect + kubectl rollout metadata; no Secret/env/credentials; build performed from clean commit aeb20ac79290d643b68ffd67b65c50a50bbb0324 before manifest tag update",
+  "current": {
+    "git_commit": "aeb20ac79290d643b68ffd67b65c50a50bbb0324",
+    "manager": {
+      "image": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:aiops-m2m5-20261230-r1",
+      "digest": "sha256:a0918ad64a2616bc033b69d41741e09838785a2912c9d658acbc54d02718d9e1",
+      "local_image_id": "sha256:0c8755d9a20c50c3716807d73cae4530c1c5749108fcc3309cd43209781dcb6d"
+    },
+    "web": {
+      "image": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:aiops-m2m5-20261230-r1",
+      "digest": "sha256:9e31276210e19869e6b7f969c38704467726868f38b3d50d5a9950bf98b89ccc",
+      "local_image_id": "sha256:7a759388c7e1011c393f8b91535f7fdc82975b550a9c6d9eedbf0cb6c100a91a"
+    }
+  },
+  "rollback": {
+    "manager": {
+      "image": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:aiops-m1-20261230-r4",
+      "digest": "sha256:8aaba0ba985ac034bf4e15fbe707228fa4adbd5fb34cd9d458e9a9524cb2b75b",
+      "local_image_id": "sha256:beefa6c8da6b4c7d02e1b901cb59178a2ee8cbe1fa2d24aab14396b2b1e4e297",
+      "previously_deployed": true
+    },
+    "web": {
+      "image": "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:aiops-m1-20261230",
+      "previously_deployed": true
+    }
+  },
+  "morse": {
+    "version": "2.0.5",
+    "observed_via": "public /api/v1/version"
+  },
+  "limitations": [
+    "Digest-to-commit mapping is based on the local build record and clean commit at build time; remote CI provenance is not available",
+    "Rollback image pullability should be confirmed by rollout when needed"
+  ],
+  "gate_closed": true,
+  "signed_by": "admin",
+  "decision": "accept for shadow-only pilot; retain rollback digest record"
+}

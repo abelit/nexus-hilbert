@@ -62,6 +62,7 @@ type fakeRepo struct {
 	rules         map[string]*model.Rule
 	deliveries    []*model.Delivery
 	events        []*model.Event
+	episodes      map[uint64]uint64 // incident_id -> current episode_id
 	createIncErr  error
 	bumpCalls     int
 	reopenCalls   int
@@ -74,8 +75,13 @@ func newFakeRepo() *fakeRepo {
 		byDedupe:      map[string]*model.Incident{},
 		channels:      map[string]*model.Channel{},
 		rules:         map[string]*model.Rule{},
+		episodes:      map[uint64]uint64{},
 		notifiedCalls: map[uint64]time.Time{},
 	}
+}
+
+func (r *fakeRepo) Transaction(ctx context.Context, fn func(context.Context) error) error {
+	return fn(ctx)
 }
 
 func (r *fakeRepo) ListEnabledRulesByScope(_ context.Context, scopeType string) ([]*model.Rule, error) {
@@ -261,8 +267,27 @@ func (r *fakeRepo) CreateEvent(_ context.Context, ev *model.Event) error {
 	return nil
 }
 
-func (r *fakeRepo) ListEventsByIncident(_ context.Context, _ uint64, _ int) ([]*model.Event, error) {
-	return nil, nil
+func (r *fakeRepo) ListCurrentEpisodeIDs(_ context.Context, incidentIDs []uint64) (map[uint64]uint64, error) {
+	out := map[uint64]uint64{}
+	for _, id := range incidentIDs {
+		if ep, ok := r.episodes[id]; ok {
+			out[id] = ep
+		}
+	}
+	return out, nil
+}
+
+func (r *fakeRepo) ListEventsByIncident(_ context.Context, incidentID uint64, limit int) ([]*model.Event, error) {
+	var matched []*model.Event
+	for i := len(r.events) - 1; i >= 0; i-- {
+		if r.events[i].IncidentID == incidentID {
+			matched = append(matched, r.events[i])
+		}
+	}
+	if limit > 0 && len(matched) > limit {
+		matched = matched[:limit]
+	}
+	return matched, nil
 }
 
 func (r *fakeRepo) CountEventsByType(_ context.Context, eventType string, since time.Time, filterRule, filterSeverity string, limit int) (int64, error) {

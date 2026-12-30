@@ -33,6 +33,7 @@ import {
   type K8sEdgeAttachmentMap,
 } from '@/pages/kubernetes/edgeAttachments';
 import { useI18n } from '@/i18n/locale';
+import { normalizeSeverity, severityColor, severityOptions, severityRank } from '@/lib/alertSeverity';
 
 type UsageToday = {
   prompt_tokens?: number;
@@ -460,7 +461,7 @@ export default function DashboardPage() {
               incidents={activeIncidents}
               total={activeIncidentsTotal}
               error={incidentsError}
-              onNavigateSev={(sev) => navigate(`/alerts/incidents?severity=${sev}`)}
+              onNavigateSev={(sev) => navigate(`/alerts?severity=${sev}`)}
             />
             <NoisyRulesCard
               incidents={activeIncidents}
@@ -484,22 +485,6 @@ function MetricBadge({ label, value }: { label: string; value: number | null }) 
       </span>
       <span className="text-xs text-zinc-200">{display}</span>
     </span>
-  );
-}
-
-function SeverityDot({ severity }: { severity: string }) {
-  const tone =
-    severity === 'critical'
-      ? 'bg-red-500'
-      : severity === 'warning'
-        ? 'bg-amber-400'
-        : 'bg-sky-400';
-  return (
-    <Hint content={severity}><span
-      aria-label={`severity ${severity}`}
-
-      className={cn('mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full', tone)}
-    /></Hint>
   );
 }
 
@@ -848,16 +833,10 @@ function KpiCard({
   );
 }
 
-// AlertSeverityCard renders a donut breakdown of active incidents
-// (critical / warning / info). Slices are clickable and route to the
-// alerts page filtered by severity. Replaces the previous flat
-// "recent alerts" list with a denser, more scannable view.
-const SEVERITY_ORDER = ['critical', 'warning', 'info'] as const;
-const SEVERITY_COLOR: Record<string, string> = {
-  critical: '#ef4444',
-  warning: '#f59e0b',
-  info: '#38bdf8',
-};
+// AlertSeverityCard renders a donut breakdown of active incidents on the
+// shared five-level ladder. Slices are clickable and route to the alerts
+// page filtered by severity. Unknown values get their own neutral row and
+// are never folded into info.
 
 function AlertSeverityCard({
   incidents,
@@ -872,20 +851,34 @@ function AlertSeverityCard({
 }) {
   const { tr } = useI18n();
   const data = useMemo(() => {
-    const counts: Record<string, number> = { critical: 0, warning: 0, info: 0 };
+    const counts: Record<string, number> = {};
+    let unknown = 0;
     for (const it of incidents) {
-      const sev = it.severity in counts ? it.severity : 'info';
-      counts[sev] = (counts[sev] ?? 0) + 1;
+      const canonical = normalizeSeverity(it.severity);
+      if (!canonical) {
+        unknown += 1;
+        continue;
+      }
+      counts[canonical] = (counts[canonical] ?? 0) + 1;
     }
-    return SEVERITY_ORDER.map((sev) => ({
-      name: sev,
-      label: tr(
-        sev === 'critical' ? '严重' : sev === 'warning' ? '警告' : '通知',
-        sev.charAt(0).toUpperCase() + sev.slice(1),
-      ),
-      value: counts[sev] ?? 0,
-      color: SEVERITY_COLOR[sev],
-    }));
+    const rows: { name: string; label: string; value: number; color: string; navigable: boolean }[] =
+      severityOptions(tr).map((opt) => ({
+        name: opt.value,
+        label: opt.label,
+        value: counts[opt.value] ?? 0,
+        color: severityColor(opt.value),
+        navigable: true,
+      }));
+    if (unknown > 0) {
+      rows.push({
+        name: 'unknown',
+        label: tr('未知', 'Unknown'),
+        value: unknown,
+        color: severityColor('unknown'),
+        navigable: false,
+      });
+    }
+    return rows;
   }, [incidents, tr]);
 
   const sum = data.reduce((acc, d) => acc + d.value, 0);
@@ -936,11 +929,11 @@ function AlertSeverityCard({
               <li key={d.name}>
                 <button
                   type="button"
-                  onClick={() => d.value > 0 && onNavigateSev(d.name)}
-                  disabled={d.value === 0}
+                  onClick={() => d.navigable && d.value > 0 && onNavigateSev(d.name)}
+                  disabled={!d.navigable || d.value === 0}
                   className={cn(
                     'flex w-full items-center gap-2 rounded-md px-2 py-1 text-left transition-colors',
-                    d.value > 0
+                    d.navigable && d.value > 0
                       ? 'hover:bg-zinc-800/60'
                       : 'cursor-default opacity-50',
                   )}
@@ -980,7 +973,7 @@ function NoisyRulesCard({
       if (cur) {
         cur.count += 1;
         // keep highest severity seen
-        if (severityRank(it.severity) > severityRank(cur.severity)) {
+        if ((severityRank(it.severity) ?? -1) > (severityRank(cur.severity) ?? -1)) {
           cur.severity = it.severity;
         }
       } else {
@@ -1039,7 +1032,7 @@ function NoisyRulesCard({
               />
               <Bar dataKey="count" radius={[0, 4, 4, 0]} isAnimationActive={false} cursor="pointer">
                 {rows.map((r) => (
-                  <Cell key={r.key} fill={SEVERITY_COLOR[r.severity] ?? '#8c6df0'} />
+                  <Cell key={r.key} fill={severityColor(r.severity)} />
                 ))}
               </Bar>
             </BarChart>
@@ -1048,15 +1041,6 @@ function NoisyRulesCard({
       )}
     </section>
   );
-}
-
-function severityRank(s: string): number {
-  switch (s) {
-    case 'critical': return 3;
-    case 'warning':  return 2;
-    case 'info':     return 1;
-    default:         return 0;
-  }
 }
 
 function formatRefreshedAgo(deltaMs: number): string {

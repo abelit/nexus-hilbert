@@ -120,8 +120,12 @@ func formatSlack(msg Message) map[string]any {
 // Unknown severities get a neutral slate so the rail still renders.
 func slackColor(sev Severity) string {
 	switch sev {
+	case SeverityDisaster:
+		return "#7f1d1d"
 	case SeverityCritical:
 		return "#d92f2f"
+	case SeverityImportant:
+		return "#e67e22"
 	case SeverityWarning:
 		return "#f2c037"
 	case SeverityInfo:

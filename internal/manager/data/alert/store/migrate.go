@@ -23,7 +23,49 @@ func Migrate(db *gorm.DB) error {
 		&model.Channel{},
 		&model.Delivery{},
 		&model.InvestigationReport{},
+		&model.SignalHead{},
+		&model.Episode{},
+		&model.ControlSignal{},
+		&model.ProcessingState{},
+		&model.Task{},
+		&model.ResourceMatch{},
+		&model.Case{},
+		&model.CaseEvent{},
+		&model.CasePriorityAssessment{},
+		&model.CaseReport{},
+		&model.CasePostmortem{},
+		&model.CaseExclusion{},
+		&model.CaseAIQuota{},
+		&model.CaseIdempotencyKey{},
+		&model.InvestigationBudgetLock{},
+		&model.InvestigationSlot{},
 	); err != nil {
+		return err
+	}
+	// M3 priority override columns are nullable for rolling SQLite/MySQL
+	// upgrades; normalize old rows once so Go string scans stay non-NULL.
+	if err := db.Model(&model.Case{}).Where("priority_manual_reason IS NULL").
+		Update("priority_manual_reason", "").Error; err != nil {
+		return err
+	}
+	if err := db.Model(&model.Case{}).Where("priority_manual_evidence_json IS NULL").
+		Update("priority_manual_evidence_json", "").Error; err != nil {
+		return err
+	}
+	if err := db.Model(&model.Case{}).Where("analysis_version IS NULL OR analysis_version < 1").
+		Update("analysis_version", 1).Error; err != nil {
+		return err
+	}
+	if err := db.Model(&model.CaseReport{}).Where("frozen_context_json IS NULL").
+		Update("frozen_context_json", "").Error; err != nil {
+		return err
+	}
+	if err := db.Model(&model.CaseReport{}).Where("frozen_permissions_json IS NULL").
+		Update("frozen_permissions_json", "").Error; err != nil {
+		return err
+	}
+	if err := db.Model(&model.CaseReport{}).Where("trigger_kind IS NULL OR trigger_kind = ''").
+		Update("trigger_kind", model.CaseReportTriggerManual).Error; err != nil {
 		return err
 	}
 

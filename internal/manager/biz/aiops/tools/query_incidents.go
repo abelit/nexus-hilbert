@@ -10,6 +10,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 	alertbiz "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
 	alertmodel "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	"github.com/abelit/nexus-hilbert/internal/pkg/notify"
 )
 
 // ToolNameQueryIncidents is the stable wire name the LLM sees.
@@ -31,7 +32,9 @@ var QueryIncidentsSchema = json.RawMessage(`{
       "enum": [
         "info",
         "warning",
-        "critical"
+        "important",
+        "critical",
+        "disaster"
       ],
       "description": "Filter by severity. Optional."
     },
@@ -158,9 +161,8 @@ func (t *QueryIncidentsTool) InvokableRun(ctx context.Context, argsJSON string, 
 	cutoff := time.Now().UTC().Add(-time.Duration(in.SinceMinutes) * time.Minute)
 
 	if in.Severity != "" {
-		switch in.Severity {
-		case "info", "warning", "critical":
-		default:
+		canonical, ok := notify.NormalizeSeverity(in.Severity)
+		if !ok || string(canonical) != in.Severity {
 			return "", fmt.Errorf("query_incidents: invalid severity %q", in.Severity)
 		}
 	}

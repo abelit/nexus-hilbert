@@ -63,6 +63,7 @@ type Config struct {
 	FrontierClient FrontierClientConfig
 	Prom           PromConfig
 	Alertmanager   AlertmanagerConfig
+	AlertIngest    AlertIngestConfig
 	Grafana        GrafanaConfig
 	Notification   NotificationConfig
 	Alert          AlertConfig
@@ -376,6 +377,51 @@ type AlertConfig struct {
 	// or above which the prom_ingest_fail rule fires.
 	// env: NEXUS_HILBERT_ALERT_PROM_INGEST_FAIL_LIMIT; default 5.
 	PromIngestFailLimit int
+	// NativeEpisodesEnabled gates the M2.2 asynchronous native-event to
+	// alert_episodes scanner. Default false until M0/M1 gates are closed.
+	// env: NEXUS_HILBERT_ALERT_NATIVE_EPISODES_ENABLED; default false.
+	NativeEpisodesEnabled bool
+	// ResourceResolveEnabled gates the M2.3 asynchronous episode resource
+	// identity resolver. Default false until CMDB/ACL gates are closed.
+	// env: NEXUS_HILBERT_ALERT_RESOURCE_RESOLVE_ENABLED; default false.
+	ResourceResolveEnabled bool
+	// CasesEnabled gates the M3 fault case builder. Default false until M2
+	// gates are closed.
+	// env: NEXUS_HILBERT_ALERT_CASES_ENABLED; default false.
+	CasesEnabled bool
+	// CaseAIEnabled gates the M4 case-level AI report worker. Default false.
+	// env: NEXUS_HILBERT_ALERT_CASE_AI_ENABLED; default false.
+	CaseAIEnabled bool
+	// CaseAIDailyLimit caps case-level AI report jobs per scope per UTC day.
+	// env: NEXUS_HILBERT_ALERT_CASE_AI_DAILY_LIMIT; default 20.
+	CaseAIDailyLimit int
+	// CaseInvestigationStrategy selects the M4 single-investigation entry:
+	// legacy keeps native per-incident auto investigations, observe disables
+	// both automatic paths, and case routes automatic investigations only
+	// through queued case reports. Default legacy until M3 gates close.
+	// env: NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_STRATEGY; default legacy.
+	CaseInvestigationStrategy string
+	// CaseInvestigationFamilyStrategies optionally overrides the investigation
+	// strategy per canonical fault family (for example disk=case, network=observe).
+	// env: NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_FAMILY_STRATEGIES; default empty.
+	CaseInvestigationFamilyStrategies map[string]string
+	// InvestigationMaxConcurrent is the deployment-wide concurrent AI
+	// investigation limit shared by native and case reports across replicas.
+	// env: NEXUS_HILBERT_ALERT_INVESTIGATION_MAX_CONCURRENT; default 5.
+	InvestigationMaxConcurrent int
+}
+
+// InvestigationStrategyForFamily resolves the configured M4 strategy for one
+// fault family, falling back to the deployment default.
+func (a AlertConfig) InvestigationStrategyForFamily(family string) string {
+	family = strings.ToLower(strings.TrimSpace(family))
+	if s := strings.ToLower(strings.TrimSpace(a.CaseInvestigationFamilyStrategies[family])); s != "" {
+		return s
+	}
+	if s := strings.ToLower(strings.TrimSpace(a.CaseInvestigationStrategy)); s != "" {
+		return s
+	}
+	return "legacy"
 }
 
 // PromConfig points the manager at a cloud-side Prometheus instance for
@@ -432,6 +478,30 @@ type AlertmanagerConfig struct {
 	// NEXUS_HILBERT_ALERTMANAGER_TLS_CA_FILE.
 	TLSInsecure bool
 	TLSCAPath   string
+}
+
+// AlertIngestConfig configures the inbound Alertmanager webhook / ingest
+// path. It is separate from AlertmanagerConfig (outbound sample client
+// credentials). An empty Token keeps the webhook disabled (404). Shadow is
+// the default; active formal writes additionally require ActiveWritesEnabled.
+type AlertIngestConfig struct {
+	Token               string        // env: NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN
+	PreviousTokens      []string      // env: ..._TOKEN_PREVIOUS (CSV, rotation)
+	DomainID            string        // env: ..._DOMAIN_ID; default default
+	OriginID            string        // env: ..._ORIGIN_ID; default alertmanager-default
+	Mode                string        // env: ..._MODE; default shadow
+	ActiveWritesEnabled bool          // env: ..._ACTIVE_WRITES; explicit M2 formal-write gate, default false
+	ClusterUID          string        // env: ..._CLUSTER_UID; default default
+	ClusterLabel        string        // env: ..._CLUSTER_LABEL; default cluster
+	ClusterMap          string        // env: ..._CLUSTER_MAP; CSV labelValue=clusterUID
+	AllowedEnvironments []string      // env: ..._ALLOWED_ENVIRONMENTS (CSV)
+	ExpectedControls    []string      // env: ..._EXPECTED_CONTROLS (CSV); default Watchdog
+	WatchdogRepeat      time.Duration // env: ..._WATCHDOG_REPEAT; default 12h
+	WatchdogGrace       time.Duration // env: ..._WATCHDOG_GRACE; default 15m
+	RequestTimeout      time.Duration // env: ..._REQUEST_TIMEOUT; default 5s
+	MaxInflight         int           // env: ..._MAX_INFLIGHT; default 4
+	RatePerSecond       float64       // env: ..._RATE_PER_SECOND; default 50 (per source)
+	RateBurst           int           // env: ..._RATE_BURST; default 100
 }
 
 // FrontierClientConfig drives the manager-side service-end SDK that dials
@@ -770,6 +840,25 @@ func Load() (*Config, error) {
 	c.Alertmanager.BasicPassword = getEnv("NEXUS_HILBERT_ALERTMANAGER_BASIC_PASSWORD", "")
 	c.Alertmanager.TLSInsecure = getEnvBool("NEXUS_HILBERT_ALERTMANAGER_TLS_INSECURE", false)
 	c.Alertmanager.TLSCAPath = strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_TLS_CA_FILE", ""))
+	c.AlertIngest = AlertIngestConfig{
+		Token:               strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN", "")),
+		PreviousTokens:      getEnvCSV("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS", nil),
+		DomainID:            strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_DOMAIN_ID", "default")),
+		OriginID:            strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ORIGIN_ID", "alertmanager-default")),
+		Mode:                strings.ToLower(strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_MODE", "shadow"))),
+		ActiveWritesEnabled: getEnvBool("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ACTIVE_WRITES", false),
+		ClusterUID:          strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_UID", "default")),
+		ClusterLabel:        strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_LABEL", "cluster")),
+		ClusterMap:          strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_CLUSTER_MAP", "")),
+		AllowedEnvironments: getEnvCSV("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_ALLOWED_ENVIRONMENTS", nil),
+		ExpectedControls:    getEnvCSV("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_EXPECTED_CONTROLS", []string{"Watchdog"}),
+		WatchdogRepeat:      getEnvDuration("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_WATCHDOG_REPEAT", 12*time.Hour),
+		WatchdogGrace:       getEnvDuration("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_WATCHDOG_GRACE", 15*time.Minute),
+		RequestTimeout:      getEnvDuration("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_REQUEST_TIMEOUT", 5*time.Second),
+		MaxInflight:         getEnvInt("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_MAX_INFLIGHT", 4),
+		RatePerSecond:       getEnvFloat("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_RATE_PER_SECOND", 50),
+		RateBurst:           getEnvInt("NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_RATE_BURST", 100),
+	}
 	c.Grafana.InternalRootURL = getEnv("NEXUS_HILBERT_GRAFANA_INTERNAL_URL", "http://grafana:3000/grafana")
 	c.Grafana.BootstrapUser = getEnv("NEXUS_HILBERT_GRAFANA_BOOTSTRAP_USER", "admin")
 	c.Grafana.BootstrapPassword = getEnv("NEXUS_HILBERT_GRAFANA_BOOTSTRAP_PASSWORD", "")
@@ -811,6 +900,41 @@ func Load() (*Config, error) {
 	c.Alert.EvaluatorInterval = getEnvDuration("NEXUS_HILBERT_ALERT_EVAL_INTERVAL", 5*time.Minute)
 	c.Alert.EdgeOfflineThreshold = getEnvDuration("NEXUS_HILBERT_ALERT_EDGE_OFFLINE_THRESHOLD", 90*time.Second)
 	c.Alert.PromIngestFailLimit = getEnvInt("NEXUS_HILBERT_ALERT_PROM_INGEST_FAIL_LIMIT", 5)
+	c.Alert.NativeEpisodesEnabled = getEnvBool("NEXUS_HILBERT_ALERT_NATIVE_EPISODES_ENABLED", false)
+	c.Alert.ResourceResolveEnabled = getEnvBool("NEXUS_HILBERT_ALERT_RESOURCE_RESOLVE_ENABLED", false)
+	c.Alert.CasesEnabled = getEnvBool("NEXUS_HILBERT_ALERT_CASES_ENABLED", false)
+	c.Alert.CaseAIEnabled = getEnvBool("NEXUS_HILBERT_ALERT_CASE_AI_ENABLED", false)
+	c.Alert.CaseAIDailyLimit = getEnvInt("NEXUS_HILBERT_ALERT_CASE_AI_DAILY_LIMIT", 20)
+	strategy := strings.ToLower(strings.TrimSpace(getEnv("NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_STRATEGY", "legacy")))
+	if strategy == "" {
+		strategy = "legacy"
+	}
+	switch strategy {
+	case "legacy", "observe", "case":
+		c.Alert.CaseInvestigationStrategy = strategy
+	default:
+		return nil, fmt.Errorf("invalid NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_STRATEGY %q: expected legacy, observe or case", strategy)
+	}
+	familyStrategies := map[string]string{}
+	for _, entry := range getEnvCSV("NEXUS_HILBERT_ALERT_CASE_INVESTIGATION_FAMILY_STRATEGIES", nil) {
+		family, rawStrategy, ok := strings.Cut(entry, "=")
+		family = strings.ToLower(strings.TrimSpace(family))
+		rawStrategy = strings.ToLower(strings.TrimSpace(rawStrategy))
+		if !ok || family == "" || rawStrategy == "" {
+			return nil, fmt.Errorf("invalid case investigation family strategy %q: expected family=strategy", entry)
+		}
+		switch rawStrategy {
+		case "legacy", "observe", "case":
+			familyStrategies[family] = rawStrategy
+		default:
+			return nil, fmt.Errorf("invalid case investigation family strategy %q: expected legacy, observe or case", entry)
+		}
+	}
+	c.Alert.CaseInvestigationFamilyStrategies = familyStrategies
+	c.Alert.InvestigationMaxConcurrent = getEnvInt("NEXUS_HILBERT_ALERT_INVESTIGATION_MAX_CONCURRENT", 5)
+	if c.Alert.InvestigationMaxConcurrent <= 0 {
+		c.Alert.InvestigationMaxConcurrent = 5
+	}
 
 	c.ExternalMCP.Enabled = getEnvBool("NEXUS_HILBERT_EXTERNAL_MCP_ENABLED", false)
 	c.ExternalMCP.WritesEnabled = getEnvBool("NEXUS_HILBERT_EXTERNAL_MCP_WRITES_ENABLED", false)

@@ -13,9 +13,11 @@ import (
 func BackfillInvestigations(investigator *investigator.Usecase, alerts *managerbizalert.Usecase, log *slog.Logger) {
 	bfCtx, bfCancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer bfCancel()
+	now := time.Now().UTC()
 	n, err := investigator.BackfillUnstartedIncidents(
 		bfCtx,
-		time.Now().Add(-24*time.Hour),
+		now.Add(-24*time.Hour),
+		now,
 		100,
 		alerts.GetIncident,
 	)

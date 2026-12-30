@@ -20,43 +20,49 @@ import (
 )
 
 type Caller struct {
-	UserID uint64
-	Role   string
+	UserID      uint64
+	Role        string
+	TenantID    string
+	IsSuperuser bool
 }
 
 type IncidentFilter struct {
-	Status   string
-	Severity string
-	Query    string
-	Page     int
-	PageSize int
+	Status     string
+	Severity   string
+	SourceType string
+	Query      string
+	Page       int
+	PageSize   int
 }
 
 type Incident struct {
-	ID             uint64            `json:"id"`
-	RuleKey        string            `json:"rule_key"`
-	RuleName       string            `json:"rule_name"`
-	Severity       string            `json:"severity"`
-	Status         string            `json:"status"`
-	Summary        string            `json:"summary"`
-	TargetType     string            `json:"target_type"`
-	TargetID       string            `json:"target_id,omitempty"`
-	TargetName     string            `json:"target_name,omitempty"`
-	RunbookURL     string            `json:"runbook_url,omitempty"`
-	DedupeKey      string            `json:"dedupe_key,omitempty"`
-	Labels         map[string]string `json:"labels,omitempty"`
-	EventCount     uint64            `json:"event_count"`
-	Value          *float64          `json:"value,omitempty"`
-	Threshold      *float64          `json:"threshold,omitempty"`
-	FiredAt        time.Time         `json:"fired_at"`
-	LastFiredAt    time.Time         `json:"last_fired_at"`
-	UpdatedAt      time.Time         `json:"updated_at"`
-	AcknowledgedAt *time.Time        `json:"acknowledged_at,omitempty"`
-	ResolvedAt     *time.Time        `json:"resolved_at,omitempty"`
+	ID               uint64            `json:"id"`
+	RuleKey          string            `json:"rule_key"`
+	RuleName         string            `json:"rule_name"`
+	Severity         string            `json:"severity"`
+	Status           string            `json:"status"`
+	SourceType       string            `json:"source_type,omitempty"`
+	CurrentEpisodeID *uint64           `json:"current_episode_id,omitempty"`
+	Summary          string            `json:"summary"`
+	TargetType       string            `json:"target_type"`
+	TargetID         string            `json:"target_id,omitempty"`
+	TargetName       string            `json:"target_name,omitempty"`
+	RunbookURL       string            `json:"runbook_url,omitempty"`
+	DedupeKey        string            `json:"dedupe_key,omitempty"`
+	Labels           map[string]string `json:"labels,omitempty"`
+	EventCount       uint64            `json:"event_count"`
+	Value            *float64          `json:"value,omitempty"`
+	Threshold        *float64          `json:"threshold,omitempty"`
+	FiredAt          time.Time         `json:"fired_at"`
+	LastFiredAt      time.Time         `json:"last_fired_at"`
+	UpdatedAt        time.Time         `json:"updated_at"`
+	AcknowledgedAt   *time.Time        `json:"acknowledged_at,omitempty"`
+	ResolvedAt       *time.Time        `json:"resolved_at,omitempty"`
 }
 
 type IncidentMutationInput struct {
-	Note string
+	Note              string
+	ExpectedEpisodeID uint64
 }
 
 // IncidentSilenceInput carries operator-supplied silence parameters from the
@@ -73,6 +79,7 @@ type IncidentSilenceInput struct {
 type Event struct {
 	ID             uint64    `json:"id"`
 	IncidentID     uint64    `json:"incident_id"`
+	EpisodeID      *uint64   `json:"episode_id,omitempty"`
 	EventType      string    `json:"event_type"`
 	StatusAfter    string    `json:"status_after,omitempty"`
 	Severity       string    `json:"severity,omitempty"`
@@ -244,17 +251,28 @@ func (s *Service) ListIncidents(ctx context.Context, _ Caller, in IncidentFilter
 	}
 	limit, offset := pageBounds(in.Page, in.PageSize)
 	rows, err := s.uc.ListIncidents(ctx, bizalert.IncidentFilter{
-		Status:   in.Status,
-		Severity: in.Severity,
-		Limit:    limit,
-		Offset:   offset,
+		Status:     in.Status,
+		Severity:   in.Severity,
+		SourceType: in.SourceType,
+		Limit:      limit,
+		Offset:     offset,
 	})
 	if err != nil {
 		return nil, err
 	}
+	ids := make([]uint64, 0, len(rows))
+	for _, r := range rows {
+		ids = append(ids, r.ID)
+	}
+	episodes, _ := s.uc.ListCurrentEpisodeIDs(ctx, ids)
 	out := make([]*Incident, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, toServiceIncident(r))
+		item := toServiceIncident(r)
+		if epID, ok := episodes[r.ID]; ok && epID > 0 {
+			id := epID
+			item.CurrentEpisodeID = &id
+		}
+		out = append(out, item)
 	}
 	return out, nil
 }
@@ -267,8 +285,9 @@ func (s *Service) CountIncidents(ctx context.Context, _ Caller, in IncidentFilte
 		return 0, errs.ErrNotWiredYet
 	}
 	return s.uc.CountIncidents(ctx, bizalert.IncidentFilter{
-		Status:   in.Status,
-		Severity: in.Severity,
+		Status:     in.Status,
+		Severity:   in.Severity,
+		SourceType: in.SourceType,
 	})
 }
 
@@ -280,11 +299,18 @@ func (s *Service) GetIncident(ctx context.Context, _ Caller, id uint64) (*Incide
 	if s.uc == nil {
 		return nil, errs.ErrNotWiredYet
 	}
-	row, err := s.uc.GetIncident(ctx, id)
+	row, err := s.uc.GetIncidentAnySource(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	return toServiceIncident(row), nil
+	item := toServiceIncident(row)
+	if episodes, err := s.uc.ListCurrentEpisodeIDs(ctx, []uint64{id}); err == nil {
+		if epID, ok := episodes[id]; ok && epID > 0 {
+			eid := epID
+			item.CurrentEpisodeID = &eid
+		}
+	}
+	return item, nil
 }
 
 // GetIncidentModel returns the raw storage row for an incident — used
@@ -299,7 +325,9 @@ func (s *Service) GetIncidentModel(ctx context.Context, _ Caller, id uint64) (*m
 	if s.uc == nil {
 		return nil, errs.ErrNotWiredYet
 	}
-	return s.uc.GetIncident(ctx, id)
+	// Raw load so the manual investigation path can reject a mirrored row
+	// with 403 (source policy) instead of a misleading 404.
+	return s.uc.GetIncidentAnySource(ctx, id)
 }
 
 // AcknowledgeIncident transitions an incident to acknowledged. Note is
@@ -313,14 +341,21 @@ func (s *Service) AcknowledgeIncident(ctx context.Context, caller Caller, id uin
 	if s.uc == nil {
 		return nil, errs.ErrNotWiredYet
 	}
-	if err := s.uc.AckIncident(ctx, id, caller.UserID, in.Note); err != nil {
+	if err := s.uc.AckIncidentWithEpisode(ctx, id, caller.UserID, in.Note, in.ExpectedEpisodeID); err != nil {
 		return nil, err
 	}
-	row, err := s.uc.GetIncident(ctx, id)
+	row, err := s.uc.GetIncidentAnySource(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	return toServiceIncident(row), nil
+	item := toServiceIncident(row)
+	if episodes, err := s.uc.ListCurrentEpisodeIDs(ctx, []uint64{id}); err == nil {
+		if epID, ok := episodes[id]; ok && epID > 0 {
+			eid := epID
+			item.CurrentEpisodeID = &eid
+		}
+	}
+	return item, nil
 }
 
 // ResolveIncident transitions an incident to resolved. Note is optional and,
@@ -332,14 +367,21 @@ func (s *Service) ResolveIncident(ctx context.Context, caller Caller, id uint64,
 	if s.uc == nil {
 		return nil, errs.ErrNotWiredYet
 	}
-	if err := s.uc.ResolveIncident(ctx, id, caller.UserID, in.Note); err != nil {
+	if err := s.uc.ResolveIncidentWithEpisode(ctx, id, caller.UserID, in.Note, in.ExpectedEpisodeID); err != nil {
 		return nil, err
 	}
-	row, err := s.uc.GetIncident(ctx, id)
+	row, err := s.uc.GetIncidentAnySource(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	return toServiceIncident(row), nil
+	item := toServiceIncident(row)
+	if episodes, err := s.uc.ListCurrentEpisodeIDs(ctx, []uint64{id}); err == nil {
+		if epID, ok := episodes[id]; ok && epID > 0 {
+			eid := epID
+			item.CurrentEpisodeID = &eid
+		}
+	}
+	return item, nil
 }
 
 // ListIncidentEvents returns the timeline (most-recent-first via repo) for an
@@ -750,6 +792,9 @@ func validateRuleInput(in RuleInput, requireKey bool) error {
 	if strings.TrimSpace(in.Severity) == "" {
 		return fmt.Errorf("%w: severity required", errs.ErrInvalid)
 	}
+	if !notify.IsBusinessSeverity(in.Severity) {
+		return fmt.Errorf("%w: severity %q must be one of info, warning, important, critical, disaster", errs.ErrInvalid, in.Severity)
+	}
 	// metric_threshold (UI-only friendly form) needs at least one
 	// condition; other kinds rely on the biz-layer kind-specific
 	// validator that runs after this.
@@ -782,6 +827,7 @@ func toServiceIncident(r *model.Incident) *Incident {
 		RuleName:       r.RuleName,
 		Severity:       r.Severity,
 		Status:         r.Status,
+		SourceType:     r.SourceType,
 		Summary:        r.Summary,
 		RunbookURL:     r.RunbookURL,
 		DedupeKey:      r.DedupeKey,
@@ -924,6 +970,7 @@ func toServiceEvent(r *model.Event) *Event {
 	out := &Event{
 		ID:             r.ID,
 		IncidentID:     r.IncidentID,
+		EpisodeID:      r.EpisodeID,
 		EventType:      r.EventType,
 		StatusAfter:    r.StatusAfter,
 		Severity:       r.Severity,

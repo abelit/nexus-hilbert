@@ -134,6 +134,14 @@ func (w *RetryWorker) retryOne(ctx context.Context, d *model.Delivery, now time.
 		)
 		return
 	}
+	if !incident.IsNativeSource() {
+		// Mirror incidents never send or retry notifications. Mark the row
+		// terminal so even a stray delivery cannot loop on future ticks.
+		finished := now
+		errMsg := fmt.Sprintf("source policy forbids retry for source %q", incident.SourceType)
+		_ = w.repo.UpdateDeliveryStatus(ctx, d.ID, model.DeliveryStatusFailed, w.maxAttempts, nil, nil, &errMsg, d.SentAt, &finished)
+		return
+	}
 	if incident.Status == model.IncidentStatusResolved {
 		// No point retrying — operator's question is moot.
 		finished := now

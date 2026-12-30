@@ -118,6 +118,12 @@ type Handler struct {
 	// which the SPA treats as "unknown / not surfaced".
 	evaluatorInterval time.Duration
 	notifyCooldown    time.Duration
+	webhook           WebhookService
+	ingestControl     IngestControlReader
+	webhookAuthLog    webhookAuthLog
+	externalRecords   ExternalRecordsReader
+	cases             CaseService
+	caseIdem          CaseIdempotencyStore
 }
 
 // NewHandler accepts the three services (or one combined Service satisfying
@@ -158,6 +164,25 @@ func (h *Handler) Register(r chi.Router) {
 	r.Get("/v1/alerts/incidents", h.listIncidents)
 	r.Get("/v1/alerts/incidents/{id}", h.getIncident)
 	r.Get("/v1/alerts/incidents/{id}/events", h.listIncidentEvents)
+	r.Get("/v1/alerts/episodes/{id}/external-records", h.listEpisodeExternalRecords)
+	r.Get("/v1/alert-cases", h.listCases)
+	r.Get("/v1/alert-cases/{id}", h.getCase)
+	r.Post("/v1/alert-cases/{id}/claim", h.withCaseIdempotency(h.claimCase))
+	r.Post("/v1/alert-cases/{id}/priority", h.withCaseIdempotency(h.priorityCase))
+	r.Post("/v1/alert-cases/{id}/priority/evaluate", h.withCaseIdempotency(h.evaluateCasePriority))
+	r.Post("/v1/alert-cases/{id}/close", h.withCaseIdempotency(h.closeCase))
+	r.Post("/v1/alert-cases/{id}/merge-preview", h.mergeCasePreview)
+	r.Post("/v1/alert-cases/{id}/merge", h.withCaseIdempotency(h.mergeCase))
+	r.Post("/v1/alert-cases/{id}/split-preview", h.splitCasePreview)
+	r.Post("/v1/alert-cases/{id}/split", h.withCaseIdempotency(h.splitCase))
+	r.Post("/v1/alert-cases/{id}/observe", h.withCaseIdempotency(h.observeCase))
+	r.Post("/v1/alert-cases/{id}/pending-close", h.withCaseIdempotency(h.pendingCloseCase))
+	r.Get("/v1/alert-cases/{id}/postmortem", h.getCasePostmortem)
+	r.Post("/v1/alert-cases/{id}/postmortem", h.withCaseIdempotency(h.upsertCasePostmortem))
+	r.Get("/v1/alert-cases/{id}/reports", h.listCaseReports)
+	r.Get("/v1/alert-cases/{id}/reports/{reportID}/evidence/{sourceID}", h.getCaseReportEvidence)
+	r.Post("/v1/alert-cases/{id}/reports", h.withCaseIdempotency(h.generateCaseReport))
+	r.Post("/v1/alert-cases/{id}/ai-reports", h.withCaseIdempotency(h.generateCaseAIReport))
 	r.Get("/v1/alerts/incidents/{id}/investigation", h.getIncidentInvestigation)
 	r.Get("/v1/alerts/incidents/{id}/investigation/{reportID}/evidence/{sourceID}", h.getInvestigationEvidence)
 	r.Post("/v1/alerts/incidents/{id}/investigation", h.triggerIncidentInvestigation)
@@ -165,6 +190,9 @@ func (h *Handler) Register(r chi.Router) {
 	r.Post("/v1/alerts/incidents/{id}/resolve", h.resolveIncident)
 	r.Post("/v1/alerts/incidents/{id}/silence", h.silenceIncident)
 	r.Get("/v1/alerts/runtime-info", h.getRuntimeInfo)
+	if h.ingestControl != nil {
+		r.Get("/v1/alerts/control-signals", h.listControlSignals)
+	}
 
 	r.Get("/v1/notification-channels", h.listChannels)
 	r.Get("/v1/notification-channels/{id}", h.getChannel)
@@ -281,7 +309,8 @@ type rulePreviewReq struct {
 }
 
 type mutationReq struct {
-	Note string `json:"note"`
+	Note              string `json:"note"`
+	ExpectedEpisodeID uint64 `json:"expected_episode_id,omitempty"`
 }
 
 type channelReq struct {
@@ -303,12 +332,17 @@ func (h *Handler) listIncidents(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, errs.ErrUnauthorized)
 		return
 	}
+	sourceType := strings.TrimSpace(r.URL.Query().Get("source_type"))
+	if sourceType == "" {
+		sourceType = strings.TrimSpace(r.URL.Query().Get("source"))
+	}
 	filter := svc.IncidentFilter{
-		Status:   r.URL.Query().Get("status"),
-		Severity: r.URL.Query().Get("severity"),
-		Query:    r.URL.Query().Get("query"),
-		Page:     intQuery(r, "page", 1),
-		PageSize: intQuery(r, "page_size", 20),
+		Status:     r.URL.Query().Get("status"),
+		Severity:   r.URL.Query().Get("severity"),
+		SourceType: sourceType,
+		Query:      r.URL.Query().Get("query"),
+		Page:       intQuery(r, "page", 1),
+		PageSize:   intQuery(r, "page_size", 20),
 	}
 	items, err := h.incidents.ListIncidents(r.Context(), caller, filter)
 	if err != nil {
@@ -439,6 +473,10 @@ func (h *Handler) triggerIncidentInvestigation(w http.ResponseWriter, r *http.Re
 	// see [[feedback_ai_output_locale]]: AI 输出语言跟随用户 UI locale.
 	opts := investigator.EnqueueOpts{Locale: localeFromRequest(r)}
 	if err := h.investigationsTrigger.ForceEnqueueWith(r.Context(), incident, opts); err != nil {
+		if errors.Is(err, errs.ErrForbidden) || errors.Is(err, errs.ErrNotFound) {
+			writeErr(w, err)
+			return
+		}
 		writeErr(w, fmt.Errorf("%w: %s", errs.ErrInvalid, err))
 		return
 	}
@@ -592,7 +630,7 @@ func (h *Handler) mutateIncident(w http.ResponseWriter, r *http.Request, action 
 		writeErr(w, errors.Join(errs.ErrInvalid, err))
 		return
 	}
-	item, err := fn(r.Context(), caller, id, svc.IncidentMutationInput{Note: req.Note})
+	item, err := fn(r.Context(), caller, id, svc.IncidentMutationInput{Note: req.Note, ExpectedEpisodeID: req.ExpectedEpisodeID})
 	if err != nil {
 		writeErr(w, err)
 		return
@@ -942,7 +980,7 @@ func callerFromRequest(r *http.Request) (svc.Caller, bool) {
 	if !ok {
 		return svc.Caller{}, false
 	}
-	return svc.Caller{UserID: tenant.UserID, Role: tenant.Role}, true
+	return svc.Caller{UserID: tenant.UserID, Role: tenant.Role, TenantID: tenant.TenantID, IsSuperuser: tenant.IsSuperuser}, true
 }
 
 func requireAdmin(w http.ResponseWriter, r *http.Request) (svc.Caller, bool) {
@@ -1009,6 +1047,8 @@ func errCode(err error) int {
 		return http.StatusNotImplemented
 	case errors.Is(err, errs.ErrInvalid):
 		return http.StatusBadRequest
+	case errors.Is(err, errs.ErrConflict):
+		return http.StatusConflict
 	default:
 		return http.StatusInternalServerError
 	}
@@ -1070,6 +1110,8 @@ func errSlug(err error) string {
 		return "not-wired-yet"
 	case errors.Is(err, errs.ErrInvalid):
 		return "invalid-argument"
+	case errors.Is(err, errs.ErrConflict):
+		return "conflict"
 	default:
 		return "internal"
 	}

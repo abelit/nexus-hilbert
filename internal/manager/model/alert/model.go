@@ -49,7 +49,11 @@ const (
 )
 
 const (
-	RuleSourceBuiltin           = "nexus_hilbert_builtin"
+	RuleSourceBuiltin = "nexus_hilbert_builtin"
+	// RuleSourceLegacyBuiltin is the pre-rebrand source value still present
+	// in production alert_rules/alert_incidents rows. It is a native alias
+	// preserved for backward-compatible reads, policy and built-in protection.
+	RuleSourceLegacyBuiltin     = "ongrid_builtin"
 	RuleSourcePrometheus        = "prometheus_external"
 	RuleJoinModeAll             = "all"
 	RuleJoinModeAny             = "any"
@@ -253,8 +257,11 @@ type Incident struct {
 func (Incident) TableName() string { return "alert_incidents" }
 
 type Event struct {
-	ID             uint64         `gorm:"column:id;primaryKey;autoIncrement"`
-	IncidentID     uint64         `gorm:"column:incident_id;not null;index:idx_alert_events_incident_created,priority:1;index:idx_alert_events_type_created,priority:4"`
+	ID         uint64 `gorm:"column:id;primaryKey;autoIncrement"`
+	IncidentID uint64 `gorm:"column:incident_id;not null;index:idx_alert_events_incident_created,priority:1;index:idx_alert_events_type_created,priority:4"`
+	// EpisodeID links a mirrored Alertmanager timeline row to its source
+	// episode. Native and legacy rows keep NULL for backward compatibility.
+	EpisodeID      *uint64        `gorm:"column:episode_id;index:idx_alert_events_episode_id"`
 	EventType      string         `gorm:"column:event_type;size:24;not null;default:'';index:idx_alert_events_type_created,priority:1"`
 	StatusAfter    string         `gorm:"column:status_after;size:16;not null;default:''"`
 	Severity       string         `gorm:"column:severity;size:16;not null;default:''"`
@@ -274,10 +281,10 @@ type Event struct {
 func (Event) TableName() string { return "alert_events" }
 
 type Silence struct {
-	ID           uint64         `gorm:"column:id;primaryKey;autoIncrement"`
-	Name         string         `gorm:"column:name;size:256;not null;default:''"`
-	Scope        string         `gorm:"column:scope;size:32;not null;default:''"`
-	ScopeType    string         `gorm:"column:scope_type;size:32;not null;default:''"`
+	ID        uint64 `gorm:"column:id;primaryKey;autoIncrement"`
+	Name      string `gorm:"column:name;size:256;not null;default:''"`
+	Scope     string `gorm:"column:scope;size:32;not null;default:''"`
+	ScopeType string `gorm:"column:scope_type;size:32;not null;default:''"`
 	// DeviceID renamed from EdgeID in May 2026 (entity split).
 	DeviceID     *uint64        `gorm:"column:device_id;index:idx_alert_silences_device_rule,priority:1"`
 	Rule         string         `gorm:"column:rule;size:128;not null;default:'';index:idx_alert_silences_device_rule,priority:2"`
@@ -350,9 +357,10 @@ type Channel struct {
 	ChannelType string `gorm:"column:channel_type;size:32;not null;default:'';index:idx_alert_channels_type_enabled,priority:1"`
 	Enabled     bool   `gorm:"column:enabled;not null;default:true;index:idx_alert_channels_type_enabled,priority:2"`
 	ConfigJSON  string `gorm:"column:config_json;type:text;not null"`
-	// MatchSeverityMin gates this channel by severity floor. Empty matches
-	// any severity; "warning" matches warning + critical; "critical" only
-	// critical. Used by the Notification Router.
+	// MatchSeverityMin gates this channel by the shared five-level ladder
+	// info < warning < important < critical < disaster. Empty matches any
+	// severity; "important" matches important/critical/disaster; "critical"
+	// matches critical/disaster. Used by the Notification Router.
 	MatchSeverityMin string `gorm:"column:match_severity_min;size:16;not null;default:''"`
 	// MatchScopeTypes is a comma-separated allowlist of scope_type values
 	// (e.g. "host" or "host,monitoring_pipeline"). Empty matches any.

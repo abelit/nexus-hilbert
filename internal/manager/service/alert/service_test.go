@@ -444,3 +444,21 @@ func TestServiceTestChannelReportsFailure(t *testing.T) {
 		t.Fatalf("TestChannel().Message = %q, want 503 detail", got.Message)
 	}
 }
+
+func TestValidateRuleInputSeverityContract(t *testing.T) {
+	base := RuleInput{RuleKey: "probe", Name: "Probe", Kind: model.RuleKindMetricRaw, ScopeType: model.RuleScopeGlobal, JoinMode: model.RuleJoinModeAll}
+	for _, sev := range []string{"info", "warning", "important", "critical", "disaster", "error", "high"} {
+		in := base
+		in.Severity = sev
+		if err := validateRuleInput(in, true); err != nil {
+			t.Errorf("validateRuleInput(severity=%q) = %v, want nil", sev, err)
+		}
+	}
+	for _, bad := range []string{"", "none", "bogus", "warn"} {
+		in := base
+		in.Severity = bad
+		if err := validateRuleInput(in, true); err == nil {
+			t.Errorf("validateRuleInput(severity=%q) should be rejected", bad)
+		}
+	}
+}

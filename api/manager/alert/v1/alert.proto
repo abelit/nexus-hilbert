@@ -18,6 +18,10 @@ enum AlertSeverity {
     ALERT_SEVERITY_INFO = 1;
     ALERT_SEVERITY_WARNING = 2;
     ALERT_SEVERITY_CRITICAL = 3;
+    // Appended for the five-level business contract; keep 0-3 stable for
+    // existing readers. "none" is a control signal and never a business enum.
+    ALERT_SEVERITY_IMPORTANT = 4;
+    ALERT_SEVERITY_DISASTER = 5;
 }
 
 enum AlertIncidentStatus {

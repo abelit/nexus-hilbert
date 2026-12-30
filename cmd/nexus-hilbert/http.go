@@ -160,6 +160,9 @@ func buildHTTPServers(cfg *config.Config, log *slog.Logger, reg *prometheus.Regi
 		// can't carry our manager JWT. Auth comes from the platform
 		// signature scheme inside the handler.
 		imbridge.imbridgeHandler.RegisterPublic(api)
+		// Alertmanager webhook is a machine-authenticated public route; the
+		// handler enforces its own bearer token and default-off (404) policy.
+		system.alertHandler.RegisterWebhook(api)
 		aiops.packetCaptureHandler.RegisterInternal(api)
 		// Public share route: a minted, TTL-bounded token grants login-free
 		// read. Pages themselves are NOT public — in-app viewing is authed

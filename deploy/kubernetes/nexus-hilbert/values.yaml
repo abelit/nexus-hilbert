@@ -92,6 +92,13 @@ secrets:
   # Optional full MySQL DSN. When set it overrides the DSN assembled from
   # `database` and `secrets.mysqlPassword`.
   databaseDSN: ""
+  # Optional Alertmanager shadow webhook bearer token (M1.4). Empty keeps the
+  # webhook route disabled; a previous token alone never enables it. These two
+  # values populate the chart-managed Secret. When existingSecret is set they
+  # are ignored; add NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN (and optionally
+  # NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS) to that Secret instead.
+  alertmanagerWebhookToken: ""
+  alertmanagerWebhookTokenPrevious: ""
 
 database:
   dialect: mysql

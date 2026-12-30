@@ -28,7 +28,7 @@ func newFactsDB(t *testing.T) *gorm.DB {
 		`CREATE TABLE alert_incidents (
 			id INTEGER PRIMARY KEY, rule_name TEXT, severity TEXT, status TEXT,
 			device_id INTEGER, first_fired_at DATETIME, resolved_at DATETIME,
-			deleted_at DATETIME)`,
+			deleted_at DATETIME, source_type TEXT)`,
 		`CREATE TABLE chat_mutating_proposals (
 			id TEXT PRIMARY KEY, tool_name TEXT, decision TEXT, created_at DATETIME)`,
 		`CREATE TABLE audit_logs (
@@ -70,10 +70,10 @@ func TestFactsCollector_Collect(t *testing.T) {
 	// 3 incidents in period, 2 resolved (durations 30 + 90 → MTTR 60),
 	// 1 still open. 1 incident in prev period (for delta).
 	db.Exec(`INSERT INTO alert_incidents VALUES
-		(1,'CPU High','warning','resolved',7,'2026-06-02T10:00:00Z','2026-06-02T10:30:00Z',NULL),
-		(2,'Disk Full','critical','resolved',9,'2026-06-04T08:00:00Z','2026-06-04T09:30:00Z',NULL),
-		(3,'OOM','warning','open',7,'2026-06-06T12:00:00Z',NULL,NULL),
-		(4,'Old','warning','resolved',7,'2026-05-28T00:00:00Z','2026-05-28T00:10:00Z',NULL)`)
+		(1,'CPU High','warning','resolved',7,'2026-06-02T10:00:00Z','2026-06-02T10:30:00Z',NULL,NULL),
+		(2,'Disk Full','critical','resolved',9,'2026-06-04T08:00:00Z','2026-06-04T09:30:00Z',NULL,NULL),
+		(3,'OOM','warning','open',7,'2026-06-06T12:00:00Z',NULL,NULL,NULL),
+		(4,'Old','warning','resolved',7,'2026-05-28T00:00:00Z','2026-05-28T00:10:00Z',NULL,NULL)`)
 
 	// proposals: 2 approved restart_service + 1 rejected disk_cleanup in period.
 	db.Exec(`INSERT INTO chat_mutating_proposals VALUES
@@ -164,8 +164,8 @@ func TestFactsCollector_EdgeScopeFilter(t *testing.T) {
 		End:   mustParse(t, "2026-06-08T00:00:00Z"),
 	}
 	db.Exec(`INSERT INTO alert_incidents VALUES
-		(1,'A','warning','resolved',7,'2026-06-02T10:00:00Z','2026-06-02T10:30:00Z',NULL),
-		(2,'B','warning','resolved',9,'2026-06-03T10:00:00Z','2026-06-03T10:30:00Z',NULL)`)
+		(1,'A','warning','resolved',7,'2026-06-02T10:00:00Z','2026-06-02T10:30:00Z',NULL,NULL),
+		(2,'B','warning','resolved',9,'2026-06-03T10:00:00Z','2026-06-03T10:30:00Z',NULL,NULL)`)
 
 	fc := NewFactsCollector(db, nil)
 	// Scope to device 7 only.
@@ -186,9 +186,9 @@ func TestFactsCollector_SeverityScopeFilter(t *testing.T) {
 		End:   mustParse(t, "2026-06-08T00:00:00Z"),
 	}
 	db.Exec(`INSERT INTO alert_incidents VALUES
-		(1,'A','info','resolved',7,'2026-06-02T10:00:00Z','2026-06-02T10:30:00Z',NULL),
-		(2,'B','warning','resolved',7,'2026-06-03T10:00:00Z','2026-06-03T10:30:00Z',NULL),
-		(3,'C','critical','resolved',7,'2026-06-04T10:00:00Z','2026-06-04T10:30:00Z',NULL)`)
+		(1,'A','info','resolved',7,'2026-06-02T10:00:00Z','2026-06-02T10:30:00Z',NULL,NULL),
+		(2,'B','warning','resolved',7,'2026-06-03T10:00:00Z','2026-06-03T10:30:00Z',NULL,NULL),
+		(3,'C','critical','resolved',7,'2026-06-04T10:00:00Z','2026-06-04T10:30:00Z',NULL,NULL)`)
 
 	fc := NewFactsCollector(db, nil)
 	// severity_min=warning → drop the info incident.
@@ -217,5 +217,67 @@ func TestFactsCollector_EmptyPeriodNoError(t *testing.T) {
 	// Hero still present (all zeros), so the calm report renders cards.
 	if len(facts.Hero) != 4 {
 		t.Errorf("hero cards = %d, want 4 even when empty", len(facts.Hero))
+	}
+}
+
+func TestFactsCollector_SeverityScopeFiveLevels(t *testing.T) {
+	db := newFactsDB(t)
+	ctx := context.Background()
+	period := bizreport.Period{
+		Start: mustParse(t, "2026-06-01T00:00:00Z"),
+		End:   mustParse(t, "2026-06-08T00:00:00Z"),
+	}
+	db.Exec(`INSERT INTO alert_incidents VALUES
+		(1,'info','info','resolved',7,'2026-06-02T10:00:00Z','2026-06-02T10:30:00Z',NULL,NULL),
+		(2,'warning','warning','resolved',7,'2026-06-03T10:00:00Z','2026-06-03T10:30:00Z',NULL,NULL),
+		(3,'important','important','resolved',7,'2026-06-04T10:00:00Z','2026-06-04T10:30:00Z',NULL,NULL),
+		(4,'critical','critical','resolved',7,'2026-06-05T10:00:00Z','2026-06-05T10:30:00Z',NULL,NULL),
+		(5,'disaster','disaster','resolved',7,'2026-06-06T10:00:00Z','2026-06-06T10:30:00Z',NULL,NULL),
+		(6,'legacy error','error','resolved',7,'2026-06-07T10:00:00Z','2026-06-07T10:30:00Z',NULL,NULL)`)
+
+	fc := NewFactsCollector(db, nil)
+	facts, err := fc.Collect(ctx, period, period, bizreport.Scope{SeverityMin: "important"})
+	if err != nil {
+		t.Fatalf("Collect: %v", err)
+	}
+	if len(facts.Incidents) != 4 {
+		t.Errorf("severity_min=important: got %d incidents, want 4 (important/critical/disaster/error)", len(facts.Incidents))
+	}
+	facts, err = fc.Collect(ctx, period, period, bizreport.Scope{SeverityMin: "critical"})
+	if err != nil {
+		t.Fatalf("Collect: %v", err)
+	}
+	if len(facts.Incidents) != 2 {
+		t.Errorf("severity_min=critical: got %d incidents, want 2 (critical/disaster)", len(facts.Incidents))
+	}
+}
+
+func TestFactsCollector_ExcludesMirrorIncidents(t *testing.T) {
+	db := newFactsDB(t)
+	ctx := context.Background()
+	period := bizreport.Period{
+		Start: mustParse(t, "2026-06-01T00:00:00Z"),
+		End:   mustParse(t, "2026-06-08T00:00:00Z"),
+	}
+	db.Exec(`INSERT INTO alert_incidents (id,rule_name,severity,status,device_id,first_fired_at,resolved_at,deleted_at,source_type) VALUES
+		(1,'native legacy','warning','resolved',7,'2026-06-02T10:00:00Z','2026-06-02T10:30:00Z',NULL,''),
+		(2,'native builtin','warning','resolved',7,'2026-06-03T10:00:00Z','2026-06-03T10:30:00Z',NULL,'nexus_hilbert_builtin'),
+		(3,'native legacy builtin','warning','resolved',7,'2026-06-03T11:00:00Z','2026-06-03T11:30:00Z',NULL,'ongrid_builtin'),
+		(4,'mirror','disaster','open',7,'2026-06-04T10:00:00Z',NULL,NULL,'prometheus_external')`)
+	fc := NewFactsCollector(db, nil)
+	facts, err := fc.Collect(ctx, period, period, bizreport.Scope{})
+	if err != nil {
+		t.Fatalf("Collect: %v", err)
+	}
+	if len(facts.Incidents) != 3 {
+		t.Fatalf("incidents = %d, want 3 native rows", len(facts.Incidents))
+	}
+	if facts.AlertCounts["warning"] != 3 || facts.AlertCounts["disaster"] != 0 {
+		t.Fatalf("alert counts = %v, want only native rows", facts.AlertCounts)
+	}
+	for _, h := range facts.Hero {
+		if h.Key == "incidents" && h.Value != 3 {
+			t.Fatalf("hero incidents = %v, want 3", h.Value)
+		}
 	}
 }

@@ -1,0 +1,1088 @@
+{
+  "ok": true,
+  "schema": "aiops-m0-cluster-metadata-readonly/v1",
+  "data_classification": "live-readonly-sanitized-kubernetes-metadata",
+  "collected_at_utc": "2026-12-30T03:27:59Z",
+  "method": "read-only kubectl get JSON metadata; only counts, names/roles, security-context booleans, storage classes/capacities and volume types stored; no Secret contents/env values/host paths/node names/raw specs",
+  "limitations": [
+    "Metadata inventory supports G-16/G-18 review only; it is not a backup/restore drill, RBAC review sign-off, or security exception.",
+    "PV/PVC inventory excludes paths and node names by design."
+  ],
+  "workloads": {
+    "deployments": {
+      "count": 24,
+      "items": [
+        {
+          "name": "coredns",
+          "replicas_desired": 2,
+          "security": {
+            "pod_run_as_non_root": null,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": 1,
+            "containers_read_only_root_fs": 1,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": false,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "harbor-core",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": null,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": false,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "harbor-jobservice",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": null,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": false,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "harbor-portal",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": null,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": false,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "harbor-registry",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": null,
+            "pod_seccomp_profile_type": null,
+            "container_count": 2,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": 2,
+            "containers_privileged_true": false,
+            "automount_service_account_token": false,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "kps-blackbox-exporter",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": null,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": 1,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": null,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "kps-grafana",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": true,
+            "pod_seccomp_profile_type": null,
+            "container_count": 3,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": 3,
+            "containers_allow_privilege_escalation_false": 3,
+            "containers_privileged_true": false,
+            "automount_service_account_token": true,
+            "service_account_name": "kps-grafana"
+          }
+        },
+        {
+          "name": "kps-kube-prometheus-stack-operator",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": true,
+            "pod_seccomp_profile_type": "RuntimeDefault",
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": 1,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": true,
+            "service_account_name": "kps-kube-prometheus-stack-operator"
+          }
+        },
+        {
+          "name": "kps-kube-state-metrics",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": true,
+            "pod_seccomp_profile_type": "RuntimeDefault",
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": 1,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": true,
+            "service_account_name": "kps-kube-state-metrics"
+          }
+        },
+        {
+          "name": "kps-pushgateway",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": null,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": 1,
+            "containers_read_only_root_fs": 1,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": null,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "nexus-hilbert-cmdb",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": true,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": null,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "nexus-hilbert-frontier",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": null,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": false,
+            "containers_privileged_true": false,
+            "automount_service_account_token": null,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "nexus-hilbert-infra-connector",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": true,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": null,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "nexus-hilbert-kkfileview",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": null,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": null,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "nexus-hilbert-manager",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": true,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": null,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "nexus-hilbert-mysql",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": true,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": null,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "nexus-hilbert-prometheus",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": true,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": null,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "nexus-hilbert-qdrant",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": null,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": false,
+            "containers_privileged_true": false,
+            "automount_service_account_token": null,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "nexus-hilbert-web",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": null,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": false,
+            "containers_privileged_true": false,
+            "automount_service_account_token": null,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "nexus-laplace-apiexporter",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": true,
+            "pod_seccomp_profile_type": "RuntimeDefault",
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": 1,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": false,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "nexus-laplace-consul",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": true,
+            "pod_seccomp_profile_type": "RuntimeDefault",
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": 1,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": false,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "nexus-laplace-dingtalk",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": true,
+            "pod_seccomp_profile_type": "RuntimeDefault",
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": 1,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": false,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "nexus-morse",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": null,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": false,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "vaultwarden",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": null,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": null,
+            "service_account_name": null
+          }
+        }
+      ]
+    },
+    "statefulsets": {
+      "count": 6,
+      "items": [
+        {
+          "name": "alertmanager-kps-kube-prometheus-stack-alertmanager",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": true,
+            "pod_seccomp_profile_type": "RuntimeDefault",
+            "container_count": 3,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": 3,
+            "containers_allow_privilege_escalation_false": 3,
+            "containers_privileged_true": false,
+            "automount_service_account_token": false,
+            "service_account_name": "kps-kube-prometheus-stack-alertmanager"
+          }
+        },
+        {
+          "name": "consul",
+          "replicas_desired": 3,
+          "security": {
+            "pod_run_as_non_root": null,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": false,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "harbor-database",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": null,
+            "pod_seccomp_profile_type": null,
+            "container_count": 2,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": 2,
+            "containers_privileged_true": false,
+            "automount_service_account_token": false,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "harbor-redis",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": null,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": false,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "harbor-trivy",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": null,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": false,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": false,
+            "service_account_name": null
+          }
+        },
+        {
+          "name": "prometheus-kps-kube-prometheus-stack-prometheus",
+          "replicas_desired": 1,
+          "security": {
+            "pod_run_as_non_root": true,
+            "pod_seccomp_profile_type": "RuntimeDefault",
+            "container_count": 3,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": 3,
+            "containers_allow_privilege_escalation_false": 3,
+            "containers_privileged_true": false,
+            "automount_service_account_token": true,
+            "service_account_name": "kps-kube-prometheus-stack-prometheus"
+          }
+        }
+      ]
+    },
+    "daemonsets": {
+      "count": 1,
+      "items": [
+        {
+          "name": "kps-prometheus-node-exporter",
+          "replicas_desired": null,
+          "security": {
+            "pod_run_as_non_root": true,
+            "pod_seccomp_profile_type": null,
+            "container_count": 1,
+            "containers_run_as_non_root": false,
+            "containers_read_only_root_fs": 1,
+            "containers_allow_privilege_escalation_false": 1,
+            "containers_privileged_true": false,
+            "automount_service_account_token": false,
+            "service_account_name": "kps-prometheus-node-exporter"
+          }
+        }
+      ]
+    }
+  },
+  "rbac": {
+    "clusterrolebindings_for_namespace_sa": [
+      {
+        "binding": "kps-grafana-clusterrolebinding",
+        "role_ref_kind": "ClusterRole",
+        "role_ref_name": "kps-grafana-clusterrole",
+        "subject_service_accounts": [
+          "kps-grafana"
+        ],
+        "rules": {
+          "rule_count": 1,
+          "verbs": [
+            "get",
+            "list",
+            "watch"
+          ],
+          "resources": [
+            "configmaps",
+            "secrets"
+          ],
+          "api_group_count": 1,
+          "has_secret_resource": true,
+          "has_secret_get_list_watch": true,
+          "has_wildcard": false
+        }
+      },
+      {
+        "binding": "kps-kube-prometheus-stack-operator",
+        "role_ref_kind": "ClusterRole",
+        "role_ref_name": "kps-kube-prometheus-stack-operator",
+        "subject_service_accounts": [
+          "kps-kube-prometheus-stack-operator"
+        ],
+        "rules": {
+          "rule_count": 14,
+          "verbs": [
+            "create",
+            "delete",
+            "get",
+            "list",
+            "patch",
+            "update",
+            "watch"
+          ],
+          "resources": [
+            "alertmanagerconfigs",
+            "alertmanagerconfigs/status",
+            "alertmanagers",
+            "alertmanagers/finalizers",
+            "alertmanagers/status",
+            "configmaps",
+            "endpoints",
+            "endpointslices",
+            "events",
+            "ingresses",
+            "namespaces",
+            "nodes",
+            "podmonitors",
+            "podmonitors/status",
+            "pods",
+            "probes",
+            "probes/status",
+            "prometheusagents",
+            "prometheusagents/finalizers",
+            "prometheusagents/status",
+            "prometheuses",
+            "prometheuses/finalizers",
+            "prometheuses/status",
+            "prometheusrules",
+            "prometheusrules/status",
+            "scrapeconfigs",
+            "scrapeconfigs/status",
+            "secrets",
+            "servicemonitors",
+            "servicemonitors/status",
+            "services",
+            "services/finalizers",
+            "statefulsets",
+            "storageclasses",
+            "thanosrulers",
+            "thanosrulers/finalizers",
+            "thanosrulers/status"
+          ],
+          "api_group_count": 7,
+          "has_secret_resource": true,
+          "has_secret_get_list_watch": true,
+          "has_wildcard": false
+        }
+      },
+      {
+        "binding": "kps-kube-prometheus-stack-prometheus",
+        "role_ref_kind": "ClusterRole",
+        "role_ref_name": "kps-kube-prometheus-stack-prometheus",
+        "subject_service_accounts": [
+          "kps-kube-prometheus-stack-prometheus"
+        ],
+        "rules": {
+          "rule_count": 4,
+          "verbs": [
+            "get",
+            "list",
+            "watch"
+          ],
+          "resources": [
+            "endpoints",
+            "endpointslices",
+            "ingresses",
+            "nodes",
+            "nodes/metrics",
+            "pods",
+            "services"
+          ],
+          "api_group_count": 3,
+          "has_secret_resource": false,
+          "has_secret_get_list_watch": false,
+          "has_wildcard": false
+        }
+      },
+      {
+        "binding": "kps-kube-state-metrics",
+        "role_ref_kind": "ClusterRole",
+        "role_ref_name": "kps-kube-state-metrics",
+        "subject_service_accounts": [
+          "kps-kube-state-metrics"
+        ],
+        "rules": {
+          "rule_count": 28,
+          "verbs": [
+            "list",
+            "watch"
+          ],
+          "resources": [
+            "certificatesigningrequests",
+            "configmaps",
+            "cronjobs",
+            "daemonsets",
+            "deployments",
+            "endpointslices",
+            "horizontalpodautoscalers",
+            "ingresses",
+            "jobs",
+            "leases",
+            "limitranges",
+            "mutatingwebhookconfigurations",
+            "namespaces",
+            "networkpolicies",
+            "nodes",
+            "persistentvolumeclaims",
+            "persistentvolumes",
+            "poddisruptionbudgets",
+            "pods",
+            "replicasets",
+            "replicationcontrollers",
+            "resourcequotas",
+            "secrets",
+            "services",
+            "statefulsets",
+            "storageclasses",
+            "validatingwebhookconfigurations",
+            "volumeattachments"
+          ],
+          "api_group_count": 11,
+          "has_secret_resource": true,
+          "has_secret_get_list_watch": true,
+          "has_wildcard": false
+        }
+      }
+    ],
+    "rolebindings": {
+      "count": 0,
+      "items": []
+    },
+    "service_accounts": [
+      "default",
+      "kps-grafana",
+      "kps-kube-prometheus-stack-alertmanager",
+      "kps-kube-prometheus-stack-operator",
+      "kps-kube-prometheus-stack-prometheus",
+      "kps-kube-state-metrics",
+      "kps-prometheus-node-exporter"
+    ]
+  },
+  "storage_and_scheduling": {
+    "networkpolicies": {
+      "count": 0,
+      "items": []
+    },
+    "poddisruptionbudgets": {
+      "count": 1,
+      "items": [
+        {
+          "name": "consul",
+          "schedule": null,
+          "suspend": null,
+          "min_replicas": null,
+          "max_replicas": null
+        }
+      ]
+    },
+    "horizontalpodautoscalers": {
+      "count": 0,
+      "items": []
+    },
+    "cronjobs": {
+      "count": 0,
+      "items": []
+    },
+    "jobs": {
+      "count": 0,
+      "items": []
+    },
+    "object_errors": {
+      "volumesnapshots.snapshot.storage.k8s.io": "error: the server doesn't have a resource type \"volumesnapshots\""
+    },
+    "pvc": {
+      "count": 15,
+      "items": [
+        {
+          "name": "data-consul-0",
+          "phase": "Bound",
+          "storage_class": null,
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "volume_mode": "Filesystem",
+          "capacity_storage": "5Gi",
+          "has_bound_volume": true
+        },
+        {
+          "name": "data-consul-1",
+          "phase": "Bound",
+          "storage_class": null,
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "volume_mode": "Filesystem",
+          "capacity_storage": "5Gi",
+          "has_bound_volume": true
+        },
+        {
+          "name": "data-consul-2",
+          "phase": "Bound",
+          "storage_class": null,
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "volume_mode": "Filesystem",
+          "capacity_storage": "5Gi",
+          "has_bound_volume": true
+        },
+        {
+          "name": "data-harbor-database-0",
+          "phase": "Bound",
+          "storage_class": null,
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "volume_mode": "Filesystem",
+          "capacity_storage": "5Gi",
+          "has_bound_volume": true
+        },
+        {
+          "name": "data-harbor-redis-0",
+          "phase": "Bound",
+          "storage_class": null,
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "volume_mode": "Filesystem",
+          "capacity_storage": "1Gi",
+          "has_bound_volume": true
+        },
+        {
+          "name": "data-harbor-trivy-0",
+          "phase": "Bound",
+          "storage_class": null,
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "volume_mode": "Filesystem",
+          "capacity_storage": "5Gi",
+          "has_bound_volume": true
+        },
+        {
+          "name": "harbor-jobservice",
+          "phase": "Bound",
+          "storage_class": null,
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "volume_mode": "Filesystem",
+          "capacity_storage": "1Gi",
+          "has_bound_volume": true
+        },
+        {
+          "name": "kps-grafana-data",
+          "phase": "Bound",
+          "storage_class": "<other>",
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "volume_mode": "Filesystem",
+          "capacity_storage": "10Gi",
+          "has_bound_volume": true
+        },
+        {
+          "name": "nexus-hilbert-cmdb-files",
+          "phase": "Bound",
+          "storage_class": null,
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "volume_mode": "Filesystem",
+          "capacity_storage": "10Gi",
+          "has_bound_volume": true
+        },
+        {
+          "name": "nexus-hilbert-edge-artifacts",
+          "phase": "Bound",
+          "storage_class": null,
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "volume_mode": "Filesystem",
+          "capacity_storage": "5Gi",
+          "has_bound_volume": true
+        },
+        {
+          "name": "nexus-hilbert-manager-data",
+          "phase": "Bound",
+          "storage_class": null,
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "volume_mode": "Filesystem",
+          "capacity_storage": "20Gi",
+          "has_bound_volume": true
+        },
+        {
+          "name": "nexus-hilbert-mysql-data",
+          "phase": "Bound",
+          "storage_class": null,
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "volume_mode": "Filesystem",
+          "capacity_storage": "20Gi",
+          "has_bound_volume": true
+        },
+        {
+          "name": "nexus-hilbert-prometheus-data",
+          "phase": "Bound",
+          "storage_class": null,
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "volume_mode": "Filesystem",
+          "capacity_storage": "20Gi",
+          "has_bound_volume": true
+        },
+        {
+          "name": "nexus-hilbert-qdrant-data",
+          "phase": "Bound",
+          "storage_class": null,
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "volume_mode": "Filesystem",
+          "capacity_storage": "10Gi",
+          "has_bound_volume": true
+        },
+        {
+          "name": "vaultwarden-data",
+          "phase": "Bound",
+          "storage_class": null,
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "volume_mode": "Filesystem",
+          "capacity_storage": "5Gi",
+          "has_bound_volume": true
+        }
+      ]
+    },
+    "pv": {
+      "count": 15,
+      "items": [
+        {
+          "name": "consul-data-0",
+          "phase": "Bound",
+          "storage_class": null,
+          "reclaim_policy": "Retain",
+          "volume_mode": "Filesystem",
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "capacity_storage": "5Gi",
+          "has_local_or_host_path": true
+        },
+        {
+          "name": "consul-data-1",
+          "phase": "Bound",
+          "storage_class": null,
+          "reclaim_policy": "Retain",
+          "volume_mode": "Filesystem",
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "capacity_storage": "5Gi",
+          "has_local_or_host_path": true
+        },
+        {
+          "name": "consul-data-2",
+          "phase": "Bound",
+          "storage_class": null,
+          "reclaim_policy": "Retain",
+          "volume_mode": "Filesystem",
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "capacity_storage": "5Gi",
+          "has_local_or_host_path": true
+        },
+        {
+          "name": "harbor-db-pv",
+          "phase": "Bound",
+          "storage_class": null,
+          "reclaim_policy": "Retain",
+          "volume_mode": "Filesystem",
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "capacity_storage": "5Gi",
+          "has_local_or_host_path": true
+        },
+        {
+          "name": "harbor-jobservice-pv",
+          "phase": "Bound",
+          "storage_class": null,
+          "reclaim_policy": "Retain",
+          "volume_mode": "Filesystem",
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "capacity_storage": "1Gi",
+          "has_local_or_host_path": true
+        },
+        {
+          "name": "harbor-redis-pv",
+          "phase": "Bound",
+          "storage_class": null,
+          "reclaim_policy": "Retain",
+          "volume_mode": "Filesystem",
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "capacity_storage": "1Gi",
+          "has_local_or_host_path": true
+        },
+        {
+          "name": "harbor-trivy-pv",
+          "phase": "Bound",
+          "storage_class": null,
+          "reclaim_policy": "Retain",
+          "volume_mode": "Filesystem",
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "capacity_storage": "5Gi",
+          "has_local_or_host_path": true
+        },
+        {
+          "name": "kps-grafana-data-pv",
+          "phase": "Bound",
+          "storage_class": null,
+          "reclaim_policy": "Retain",
+          "volume_mode": "Filesystem",
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "capacity_storage": "10Gi",
+          "has_local_or_host_path": true
+        },
+        {
+          "name": "nexus-hilbert-cmdb-files-pv",
+          "phase": "Bound",
+          "storage_class": null,
+          "reclaim_policy": "Retain",
+          "volume_mode": "Filesystem",
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "capacity_storage": "10Gi",
+          "has_local_or_host_path": true
+        },
+        {
+          "name": "nexus-hilbert-edge-artifacts-pv",
+          "phase": "Bound",
+          "storage_class": null,
+          "reclaim_policy": "Retain",
+          "volume_mode": "Filesystem",
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "capacity_storage": "5Gi",
+          "has_local_or_host_path": true
+        },
+        {
+          "name": "nexus-hilbert-manager-data-pv",
+          "phase": "Bound",
+          "storage_class": null,
+          "reclaim_policy": "Retain",
+          "volume_mode": "Filesystem",
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "capacity_storage": "20Gi",
+          "has_local_or_host_path": true
+        },
+        {
+          "name": "nexus-hilbert-mysql-data-pv",
+          "phase": "Bound",
+          "storage_class": null,
+          "reclaim_policy": "Retain",
+          "volume_mode": "Filesystem",
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "capacity_storage": "20Gi",
+          "has_local_or_host_path": true
+        },
+        {
+          "name": "nexus-hilbert-prometheus-data-pv",
+          "phase": "Bound",
+          "storage_class": null,
+          "reclaim_policy": "Retain",
+          "volume_mode": "Filesystem",
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "capacity_storage": "20Gi",
+          "has_local_or_host_path": true
+        },
+        {
+          "name": "nexus-hilbert-qdrant-data-pv",
+          "phase": "Bound",
+          "storage_class": null,
+          "reclaim_policy": "Retain",
+          "volume_mode": "Filesystem",
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "capacity_storage": "10Gi",
+          "has_local_or_host_path": true
+        },
+        {
+          "name": "vaultwarden-data-pv",
+          "phase": "Bound",
+          "storage_class": null,
+          "reclaim_policy": "Retain",
+          "volume_mode": "Filesystem",
+          "access_modes": [
+            "ReadWriteOnce"
+          ],
+          "capacity_storage": "5Gi",
+          "has_local_or_host_path": true
+        }
+      ]
+    },
+    "storageclasses": {
+      "count": 0,
+      "items": []
+    }
+  },
+  "kps_volume_types": {
+    "pods": [
+      {
+        "name": "alertmanager-kps-kube-prometheus-stack-alertmanager-0",
+        "volume_types": [
+          "emptyDir",
+          "projected",
+          "secret"
+        ]
+      },
+      {
+        "name": "prometheus-kps-kube-prometheus-stack-prometheus-0",
+        "volume_types": [
+          "configMap",
+          "emptyDir",
+          "projected",
+          "secret"
+        ]
+      }
+    ]
+  }
+}

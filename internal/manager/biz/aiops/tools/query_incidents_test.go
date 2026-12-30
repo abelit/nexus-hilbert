@@ -74,3 +74,34 @@ func TestQueryIncidentsTool_DispatchError(t *testing.T) {
 		t.Errorf("expected wrapped dispatch error, got %v", err)
 	}
 }
+
+func TestQueryIncidentsTool_FiveLevelSeverityFilter(t *testing.T) {
+	now := time.Now().UTC()
+	uc := &fakeAlertUC{
+		listIncidents: []*alertmodel.Incident{
+			{ID: 1, Title: "db down", Severity: "disaster", Status: "open", LastFiredAt: now, FirstFiredAt: now},
+			{ID: 2, Title: "iface err", Severity: "important", Status: "open", LastFiredAt: now, FirstFiredAt: now},
+		},
+	}
+	tool := NewQueryIncidentsTool(uc, nil)
+	for _, sev := range []string{"disaster", "critical", "important", "warning", "info"} {
+		if _, err := tool.InvokableRun(context.Background(), `{"severity":"`+sev+`"}`); err != nil {
+			t.Errorf("severity %q rejected: %v", sev, err)
+		}
+	}
+	for _, sev := range []string{"none", "bogus", "error"} {
+		if _, err := tool.InvokableRun(context.Background(), `{"severity":"`+sev+`"}`); err == nil {
+			t.Errorf("severity %q should be rejected", sev)
+		}
+	}
+	if uc.lastIncidentFilter.Severity != "info" {
+		// last call was info; confirms the filter is passed through unchanged
+		t.Errorf("last severity filter = %q, want info", uc.lastIncidentFilter.Severity)
+	}
+	schema := string(QueryIncidentsSchema)
+	for _, sev := range []string{"important", "disaster"} {
+		if !strings.Contains(schema, `"`+sev+`"`) {
+			t.Errorf("QueryIncidentsSchema missing severity %q", sev)
+		}
+	}
+}

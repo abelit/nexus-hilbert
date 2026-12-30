@@ -1,0 +1,38 @@
+{
+  "schema": "aiops-m0-morse-readonly-snapshot/v1",
+  "data_classification": "live-readonly-sanitized-morse",
+  "collected_at_utc": "2026-12-30T02:30:27Z",
+  "method": "public Morse HTTP endpoints through short-lived kubectl port-forward plus in-memory aggregate of kubectl logs; no Secret env file credential access; no raw logs or PII stored",
+  "limitations": [
+    "Bindings status endpoint requires a Morse read-scope API key; unauthenticated probe records only HTTP status.",
+    "Mongo index/row/TTL evidence is not collected here; requires approved read-only Mongo access.",
+    "Log output is retained by the current pod/log backend window and is aggregated to counts only."
+  ],
+  "http": {
+    "healthy": {
+      "http_status": 200,
+      "status": "ok"
+    },
+    "version": {
+      "http_status": 200,
+      "version": "2.0.5"
+    },
+    "bindings_status_unauthenticated": {
+      "http_status": 401,
+      "body_recorded": false,
+      "note": "read-scope API key is required; no credential was read or used"
+    }
+  },
+  "log_aggregate": {
+    "window": "24h",
+    "total_log_lines": 33275,
+    "counts": {
+      "binding_sync_save_lkg_failed": 22,
+      "save_to_db_failed": 922,
+      "timeout_mentions": 8341,
+      "yida_create_failed": 7374
+    },
+    "binding_sync_save_lkg_failed_timeout": 22,
+    "raw_logs_stored": false
+  }
+}

@@ -14,9 +14,14 @@ import (
 type Severity string
 
 const (
-	SeverityInfo     Severity = "info"
-	SeverityWarning  Severity = "warning"
-	SeverityCritical Severity = "critical"
+	SeverityInfo      Severity = "info"
+	SeverityWarning   Severity = "warning"
+	SeverityImportant Severity = "important"
+	SeverityCritical  Severity = "critical"
+	SeverityDisaster  Severity = "disaster"
+	// SeverityNone marks control signals. It is deliberately not part of the
+	// business severity ladder used for alert routing, workflows or reports.
+	SeverityNone Severity = "none"
 )
 
 // Message is the normalized payload all notification channels receive.

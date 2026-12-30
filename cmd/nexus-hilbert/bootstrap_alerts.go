@@ -3,25 +3,43 @@ package main
 import (
 	"context"
 	"log/slog"
+	"strings"
+	"time"
 
+	cmdbclient "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/cmdb"
 	managerbizalert "github.com/abelit/nexus-hilbert/internal/manager/biz/alert"
+	managercases "github.com/abelit/nexus-hilbert/internal/manager/biz/alert/cases"
+	managerbizingest "github.com/abelit/nexus-hilbert/internal/manager/biz/alert/ingest"
+	"github.com/abelit/nexus-hilbert/internal/manager/biz/alert/resourcematch"
+	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
 	managerbizmetric "github.com/abelit/nexus-hilbert/internal/manager/biz/metric"
 	manageralertdata "github.com/abelit/nexus-hilbert/internal/manager/data/alert/store"
 	managermetricdata "github.com/abelit/nexus-hilbert/internal/manager/data/metric/store"
+	modelalert "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
+	managersvcalert "github.com/abelit/nexus-hilbert/internal/manager/service/alert"
 	managersvcmetric "github.com/abelit/nexus-hilbert/internal/manager/service/metric"
 	"github.com/abelit/nexus-hilbert/internal/pkg/config"
 )
 
 type alertsModule struct {
-	alertRepo       *manageralertdata.Repo
-	alertUC         *managerbizalert.Usecase
-	alertRules      *managerbizalert.CachedRulesProvider
-	alertResolver   *managerbizalert.DBChannelResolver
-	alertInhibitor  *managerbizalert.BuiltinInhibitor
-	metricIngestSvc *managerbizalert.NoopHostMetricIngester
+	alertRepo            *manageralertdata.Repo
+	alertUC              *managerbizalert.Usecase
+	alertRules           *managerbizalert.CachedRulesProvider
+	alertResolver        *managerbizalert.DBChannelResolver
+	alertInhibitor       *managerbizalert.BuiltinInhibitor
+	metricIngestSvc      *managerbizalert.NoopHostMetricIngester
+	ingestSvc            managersvcalert.IngestWebhookService
+	ingestControl        managersvcalert.IngestControlService
+	ingestWorker         *managerbizingest.TaskWorker
+	nativeEpisodeScanner *managerbizingest.NativeScanner
+	resourceScanner      *resourcematch.Scanner
+	caseBuilder          *managercases.Builder
+	caseUC               *managercases.Usecase
+	caseAIRecovery       *managercases.RecoveryWorker
+	caseAIScheduler      *managercases.AutoScheduler
 }
 
-func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logger, storage *storageModule) *alertsModule {
+func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logger, storage *storageModule, cmdbClient *cmdbclient.Client, deviceUC *devicebiz.Usecase) *alertsModule {
 	// PR-F: MySQL fast path commented out — single source of truth is now
 	// cloud Prometheus. Edges still emit push_host_metrics for backward
 	// compat (NoopHostMetricIngester drops the batch); host-metric alerts
@@ -74,6 +92,101 @@ func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logg
 	// ingester just accepts the batch so edges back off cleanly.
 	// New edges write directly to Prom via push_prom_samples.
 	metricIngestSvc := managerbizalert.NewNoopHostMetricIngester()
+
+	// Alertmanager ingest: server-bound source policy and isolated tables.
+	// Shadow is the default. Active formal mirror writes additionally require
+	// the explicit ActiveWritesEnabled gate; otherwise the route stays 404.
+	ingestBinding := buildAlertIngestBinding(cfg.AlertIngest, log)
+	ingestRepo := manageralertdata.NewIngestRepo(storage.db)
+	var nativeEpisodeScanner *managerbizingest.NativeScanner
+	if cfg.Alert.NativeEpisodesEnabled {
+		nativeEpisodeScanner = managerbizingest.NewNativeScanner(ingestRepo, managerbizingest.NativeScannerOptions{
+			Log: log.With(slog.String("comp", "alert-native-episodes")),
+		})
+	}
+	var resourceScanner *resourcematch.Scanner
+	if cfg.Alert.ResourceResolveEnabled {
+		var resolver resourcematch.Resolver
+		if cmdbClient != nil && cfg.CMDB.ServiceReadEnabled {
+			resolver = cmdbResourceResolver{client: cmdbClient}
+		}
+		var fingerprint resourcematch.DeviceFingerprint
+		if deviceUC != nil {
+			fingerprint = func(ctx context.Context, deviceID uint64) (string, error) {
+				d, err := deviceUC.Get(ctx, deviceID)
+				if err != nil {
+					return "", err
+				}
+				return d.Fingerprint, nil
+			}
+		}
+		resourceScanner = resourcematch.NewScanner(ingestRepo, resolver, fingerprint, resourcematch.ScannerOptions{
+			Log: log.With(slog.String("comp", "alert-resource-match")),
+		})
+	}
+	caseRepo := manageralertdata.NewCaseRepo(storage.db)
+	caseUC := managercases.NewUsecase(caseRepo)
+	var caseAIRecovery *managercases.RecoveryWorker
+	var caseAIScheduler *managercases.AutoScheduler
+	hasCaseStrategy := cfg.Alert.InvestigationStrategyForFamily("") == "case"
+	for _, fam := range cfg.Alert.CaseInvestigationFamilyStrategies {
+		if strings.EqualFold(strings.TrimSpace(fam), "case") {
+			hasCaseStrategy = true
+			break
+		}
+	}
+	if cfg.Alert.CaseAIEnabled {
+		caseAIRecovery = managercases.NewRecoveryWorker(caseUC, 30*time.Second, 20, log.With(slog.String("comp", "alert-case-ai-recovery")))
+		if hasCaseStrategy {
+			caseUC.SetAutoInvestigationEnabled(true)
+			caseUC.SetAutoInvestigationStrategyResolver(func(c *modelalert.Case) string {
+				if c == nil {
+					return cfg.Alert.InvestigationStrategyForFamily("")
+				}
+				if strings.TrimSpace(c.InvestigationStrategy) != "" {
+					return c.InvestigationStrategy
+				}
+				return cfg.Alert.InvestigationStrategyForFamily(c.FaultFamily)
+			})
+			caseAIScheduler = managercases.NewAutoScheduler(caseUC, 30*time.Second, 20, log.With(slog.String("comp", "alert-case-ai-scheduler")))
+		}
+	}
+	var caseBuilder *managercases.Builder
+	if cfg.Alert.CasesEnabled {
+		caseBuilder = managercases.NewBuilder(caseRepo, managercases.BuilderOptions{
+			Log:              log.With(slog.String("comp", "alert-cases")),
+			StrategyResolver: cfg.Alert.InvestigationStrategyForFamily,
+		})
+	}
+	ingestUC := managerbizingest.NewUsecase(ingestRepo, ingestBinding, log.With(slog.String("comp", "alert-ingest")))
+	ingestSvc := managersvcalert.NewIngestWebhookService(ingestUC, managersvcalert.IngestWebhookOptions{
+		Timeout:       cfg.AlertIngest.RequestTimeout,
+		MaxInflight:   cfg.AlertIngest.MaxInflight,
+		RatePerSecond: cfg.AlertIngest.RatePerSecond,
+		RateBurst:     cfg.AlertIngest.RateBurst,
+	})
+	ingestControl := managersvcalert.NewIngestControlService(ingestUC)
+	var ingestWorker *managerbizingest.TaskWorker
+	if ingestSvc.Enabled() {
+		wake := make(chan struct{}, 1)
+		ingestUC.SetWaker(func(scope string) {
+			if scope != ingestBinding.Scope() {
+				return
+			}
+			select {
+			case wake <- struct{}{}:
+			default:
+			}
+		})
+		ingestWorker = managerbizingest.NewTaskWorker(ingestUC, managerbizingest.TaskWorkerOptions{
+			Wake: wake,
+			Log:  log.With(slog.String("comp", "alert-ingest-worker")),
+		})
+	}
+	if cfg.AlertIngest.Token != "" && cfg.AlertIngest.Mode != "shadow" && !ingestBinding.ActiveWritesEnabled {
+		log.Warn("alertmanager webhook disabled: active mode requires the explicit active-writes gate",
+			slog.String("mode", cfg.AlertIngest.Mode))
+	}
 	// PR-F: legacy MySQL-backed metric service + handler removed from the
 	// router. Replacement registered after promQueryClient is constructed.
 	// metricQuery := managerbizmetric.NewQueryUsecase(metricReader, log)
@@ -82,11 +195,88 @@ func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logg
 	_ = managersvcmetric.New
 
 	return &alertsModule{
-		alertRepo:       alertRepo,
-		alertUC:         alertUC,
-		alertRules:      alertRules,
-		alertResolver:   alertResolver,
-		alertInhibitor:  alertInhibitor,
-		metricIngestSvc: metricIngestSvc,
+		alertRepo:            alertRepo,
+		alertUC:              alertUC,
+		alertRules:           alertRules,
+		alertResolver:        alertResolver,
+		alertInhibitor:       alertInhibitor,
+		metricIngestSvc:      metricIngestSvc,
+		ingestSvc:            ingestSvc,
+		ingestControl:        ingestControl,
+		ingestWorker:         ingestWorker,
+		nativeEpisodeScanner: nativeEpisodeScanner,
+		resourceScanner:      resourceScanner,
+		caseBuilder:          caseBuilder,
+		caseUC:               caseUC,
+		caseAIRecovery:       caseAIRecovery,
+		caseAIScheduler:      caseAIScheduler,
 	}
+}
+
+func buildAlertIngestBinding(cfg config.AlertIngestConfig, log *slog.Logger) managerbizingest.SourceBinding {
+	mode := strings.ToLower(strings.TrimSpace(cfg.Mode))
+	if mode == "" {
+		mode = "shadow"
+	}
+	policyVersion := "m1-shadow-v1"
+	if mode == "active" && cfg.ActiveWritesEnabled {
+		policyVersion = "m2-active-v1"
+	}
+	b := managerbizingest.SourceBinding{
+		DomainID:            strings.TrimSpace(cfg.DomainID),
+		OriginID:            strings.TrimSpace(cfg.OriginID),
+		Mode:                mode,
+		ActiveWritesEnabled: cfg.ActiveWritesEnabled,
+		ClusterUID:          strings.TrimSpace(cfg.ClusterUID),
+		ClusterLabel:        strings.TrimSpace(cfg.ClusterLabel),
+		PolicyVersion:       policyVersion,
+		MappingVersion:      managerbizingest.MappingVersionAMv1,
+		ExpectedControls:    cfg.ExpectedControls,
+		WatchdogRepeat:      cfg.WatchdogRepeat,
+		WatchdogGrace:       cfg.WatchdogGrace,
+	}
+	currentToken := strings.TrimSpace(cfg.Token)
+	if currentToken != "" {
+		b.CurrentTokenConfigured = true
+		b.TokenDigests = append(b.TokenDigests, managerbizingest.TokenDigest(currentToken))
+	}
+	seenTokens := map[[32]byte]struct{}{}
+	if currentToken != "" {
+		seenTokens[managerbizingest.TokenDigest(currentToken)] = struct{}{}
+	}
+	for _, token := range cfg.PreviousTokens {
+		token = strings.TrimSpace(token)
+		if token == "" {
+			continue
+		}
+		d := managerbizingest.TokenDigest(token)
+		if _, dup := seenTokens[d]; dup {
+			continue
+		}
+		seenTokens[d] = struct{}{}
+		b.TokenDigests = append(b.TokenDigests, d)
+	}
+	if currentToken == "" && len(b.TokenDigests) > 0 {
+		log.Warn("alertmanager webhook disabled: previous token is configured without a current token")
+	}
+	if strings.TrimSpace(cfg.ClusterMap) != "" {
+		b.ClusterMap = map[string]string{}
+		for _, pair := range strings.Split(cfg.ClusterMap, ",") {
+			parts := strings.SplitN(strings.TrimSpace(pair), "=", 2)
+			if len(parts) != 2 || strings.TrimSpace(parts[0]) == "" || strings.TrimSpace(parts[1]) == "" {
+				log.Warn("ignoring malformed alertmanager webhook cluster map entry", slog.String("entry", pair))
+				continue
+			}
+			b.ClusterMap[strings.TrimSpace(parts[0])] = strings.TrimSpace(parts[1])
+		}
+	}
+	if len(cfg.AllowedEnvironments) > 0 {
+		b.AllowedEnvironments = make(map[string]struct{}, len(cfg.AllowedEnvironments))
+		for _, env := range cfg.AllowedEnvironments {
+			if env = strings.ToLower(strings.TrimSpace(env)); env != "" {
+				b.AllowedEnvironments[env] = struct{}{}
+			}
+		}
+	}
+	return b
 }

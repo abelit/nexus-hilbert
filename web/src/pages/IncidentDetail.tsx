@@ -7,7 +7,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
-  AlertTriangle,
   Bell,
   BellOff,
   Bot,
@@ -25,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { Modal } from '@/components/Modal';
+import { SeverityBadge } from '@/components/alerts/SeverityBadge';
 import { cn } from '@/lib/cn';
 import { openObservabilityUrl, buildExploreUrl } from '@/lib/drilldown';
 import { relativeTime } from '@/lib/format';
@@ -41,7 +41,6 @@ import {
   silenceIncident,
   type Incident,
   type IncidentEvent,
-  type IncidentSeverity,
   type IncidentStatus,
   type InvestigationReport,
   type InvestigationStatus,
@@ -666,14 +665,7 @@ function InvestigationReportPanel({ incidentId }: { incidentId: number }) {
                     #{ra.incident_id}
                   </Link>
                   <span className="text-zinc-200">{ra.rule_name || ra.rule}</span>
-                  <span className={cn(
-                    'rounded px-1.5 py-0.5 text-[10px]',
-                    ra.severity === 'critical' ? 'bg-red-500/15 text-red-300'
-                      : ra.severity === 'warning' ? 'bg-amber-500/15 text-amber-300'
-                      : 'bg-zinc-500/15 text-zinc-300',
-                  )}>
-                    {ra.severity}
-                  </span>
+                  <SeverityBadge severity={ra.severity} />
                   <span className="text-[11px] text-zinc-500">
                     {tr('最近触发', 'last fired')} {relativeTime(ra.last_fired_at)}
                   </span>
@@ -1082,8 +1074,8 @@ function ActionDialog({
     setSubmitting(true);
     setErr(null);
     try {
-      if (kind === 'ack') await ackIncident(incident.id, note.trim());
-      else if (kind === 'resolve') await resolveIncident(incident.id, note.trim());
+      if (kind === 'ack') await ackIncident(incident.id, note.trim(), incident.current_episode_id);
+      else if (kind === 'resolve') await resolveIncident(incident.id, note.trim(), incident.current_episode_id);
       else await silenceIncident(incident.id, until.trim(), note.trim());
       onDone();
     } catch (e) {
@@ -1298,21 +1290,6 @@ function isTraceIncident(incident: Incident): boolean {
   const k = (incident.labels?.kind ?? '').toLowerCase();
   if (k === 'trace_latency' || k === 'trace_error_rate') return true;
   return /^trace_(latency|error_rate)/.test(incident.rule_key ?? '');
-}
-
-function SeverityBadge({ severity }: { severity: IncidentSeverity }) {
-  const styles =
-    severity === 'critical'
-      ? 'bg-red-500/15 text-red-300 ring-red-500/40'
-      : severity === 'warning'
-      ? 'bg-amber-500/10 text-amber-300 ring-amber-500/30'
-      : 'bg-zinc-800 text-zinc-300 ring-zinc-700';
-  return (
-    <span className={cn('inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset', styles)}>
-      {severity === 'critical' ? <Siren size={11} /> : <AlertTriangle size={11} />}
-      {severity}
-    </span>
-  );
 }
 
 function StatusBadge({ status }: { status: IncidentStatus }) {

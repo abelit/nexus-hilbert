@@ -7,6 +7,7 @@ import (
 	managerserverknowledge "github.com/abelit/nexus-hilbert/internal/manager/server/knowledge"
 	managerserversystemhealth "github.com/abelit/nexus-hilbert/internal/manager/server/systemhealth"
 	managerserversystemupgrade "github.com/abelit/nexus-hilbert/internal/manager/server/systemupgrade"
+	managersvcalert "github.com/abelit/nexus-hilbert/internal/manager/service/alert"
 	managersvcsystemhealth "github.com/abelit/nexus-hilbert/internal/manager/service/systemhealth"
 	managersvcsystemupgrade "github.com/abelit/nexus-hilbert/internal/manager/service/systemupgrade"
 	"github.com/abelit/nexus-hilbert/internal/pkg/config"
@@ -19,13 +20,29 @@ type systemModule struct {
 	knowledgeHandler     *managerserverknowledge.Handler
 }
 
-func bootstrapSystem(cfg *config.Config, storage *storageModule, iam *iamModule, settings *settingsModule, models *modelsModule, telemetry *telemetryModule, aiops *aiopsModule, knowledge *knowledgeModule, automation *automationModule) *systemModule {
+func bootstrapSystem(cfg *config.Config, storage *storageModule, iam *iamModule, settings *settingsModule, models *modelsModule, telemetry *telemetryModule, aiops *aiopsModule, knowledge *knowledgeModule, automation *automationModule, alerts *alertsModule, federation *federationModule) *systemModule {
 	alertHandler := managerserveralert.NewHandler(aiops.alertSvc, aiops.alertSvc, aiops.alertSvc).
 		WithInvestigations(manageralertdata.NewInvestigationRepo(storage.db)).
 		WithEvidenceReader(aiops.aiopsRepo).
 		WithRuntime(cfg.Alert.EvaluatorInterval, cfg.Alert.Cooldown)
+	if alerts != nil && alerts.ingestSvc != nil {
+		alertHandler.WithWebhook(alerts.ingestSvc)
+	}
+	if alerts != nil && alerts.ingestControl != nil {
+		alertHandler.WithIngestControl(alerts.ingestControl)
+	}
 	if automation.rcaInvConcrete != nil {
 		alertHandler.WithInvestigationTrigger(automation.rcaInvConcrete)
+	}
+	if federation != nil && federation.uc != nil {
+		alertHandler.WithExternalRecords(newEpisodeExternalRecords(
+			manageralertdata.NewIngestRepo(storage.db), federation.uc, nil,
+		))
+	}
+	if alerts != nil && alerts.caseUC != nil {
+		alerts.caseUC.SetEvidenceReader(aiops.aiopsRepo)
+		alertHandler.WithCases(managersvcalert.NewCaseService(alerts.caseUC)).
+			WithCaseIdempotency(manageralertdata.NewCaseRepo(storage.db))
 	}
 	var healthDB managersvcsystemhealth.DBPinger
 	if storage.errDB == nil {

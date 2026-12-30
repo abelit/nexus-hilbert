@@ -47,8 +47,15 @@ Environment overrides:
   NEXUS_HILBERT_ADMIN_EMAIL, NEXUS_HILBERT_JWT_SECRET,
   NEXUS_HILBERT_SECRET_KEY, NEXUS_HILBERT_ADMIN_PASSWORD,
   NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET,
-  NEXUS_HILBERT_DB_DSN, NEXUS_HILBERT_YIDA_FORMS_TOKEN, MYSQL_ROOT_PASSWORD, MYSQL_PASSWORD,
+  NEXUS_HILBERT_DB_DSN, NEXUS_HILBERT_YIDA_FORMS_TOKEN,
+  NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN,
+  NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS, MYSQL_ROOT_PASSWORD, MYSQL_PASSWORD,
   TLS_CERT, TLS_KEY (use existing PEM files instead of generating a self-signed cert)
+
+The Alertmanager shadow webhook token is optional and never generated
+automatically; set it only when intentionally enabling M1.5 shadow receive.
+Use shadow-webhook-secret.sh to add or rotate it on an existing Secret without
+rewriting the other keys.
 EOF
 }
 
@@ -157,6 +164,36 @@ else
     database_dsn="${mysql_user}:${mysql_password}@tcp(${mysql_host}:${mysql_port})/${mysql_db}?parseTime=true&charset=utf8mb4&loc=Local"
   fi
   yida_forms_token=$(resolve_value NEXUS_HILBERT_YIDA_FORMS_TOKEN || true)
+  alertmanager_webhook_token=$(resolve_value NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN || true)
+  alertmanager_webhook_token_previous=$(resolve_value NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS || true)
+  if [[ -n "$alertmanager_webhook_token_previous" && -z "$alertmanager_webhook_token" ]]; then
+    echo "NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS requires NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN" >&2
+    exit 1
+  fi
+  for value_name in alertmanager_webhook_token alertmanager_webhook_token_previous; do
+    value=${!value_name}
+    if [[ -n "$value" && "$value" =~ [[:space:]] ]]; then
+      echo "$value_name must not contain whitespace" >&2
+      exit 1
+    fi
+  done
+  webhook_secret_args=()
+  if [[ -n "$alertmanager_webhook_token" || -n "$alertmanager_webhook_token_previous" ]]; then
+    if [[ -z "$tmp_dir" ]]; then
+      tmp_dir=$(mktemp -d)
+      chmod 700 "$tmp_dir"
+    fi
+    if [[ -n "$alertmanager_webhook_token" ]]; then
+      printf '%s' "$alertmanager_webhook_token" >"$tmp_dir/NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN"
+      chmod 600 "$tmp_dir/NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN"
+      webhook_secret_args+=(--from-file="NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN=$tmp_dir/NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN")
+    fi
+    if [[ -n "$alertmanager_webhook_token_previous" ]]; then
+      printf '%s' "$alertmanager_webhook_token_previous" >"$tmp_dir/NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS"
+      chmod 600 "$tmp_dir/NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS"
+      webhook_secret_args+=(--from-file="NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS=$tmp_dir/NEXUS_HILBERT_ALERTMANAGER_WEBHOOK_TOKEN_PREVIOUS")
+    fi
+  fi
 
   if [[ "$force" == true ]]; then
     echo "WARNING: overwriting $namespace/$secret_name; if MySQL has already initialized, update its users to match the new passwords." >&2
@@ -170,6 +207,7 @@ else
     --from-literal=NEXUS_HILBERT_PACKET_PARSER_TOKEN_SECRET="$packet_parser_secret" \
     --from-literal=NEXUS_HILBERT_DB_DSN="$database_dsn" \
     ${yida_forms_token:+--from-literal=NEXUS_HILBERT_YIDA_FORMS_TOKEN="$yida_forms_token"} \
+    "${webhook_secret_args[@]}" \
     --from-literal=MYSQL_ROOT_PASSWORD="$mysql_root_password" \
     --from-literal=MYSQL_PASSWORD="$mysql_password" \
     --from-literal=MYSQL_DATABASE="$mysql_db" \
@@ -192,7 +230,10 @@ if [[ "$skip_tls" != true ]]; then
     cert_file=${TLS_CERT:-}
     key_file=${TLS_KEY:-}
     if [[ -z "$cert_file" || -z "$key_file" ]]; then
-      tmp_dir=$(mktemp -d)
+      if [[ -z "$tmp_dir" ]]; then
+        tmp_dir=$(mktemp -d)
+        chmod 700 "$tmp_dir"
+      fi
       cert_file="$tmp_dir/tls.crt"
       key_file="$tmp_dir/tls.key"
       openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
