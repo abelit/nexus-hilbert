@@ -332,6 +332,9 @@
   {"method":"PUT","path":"/v1/cmdb/topology-views/order","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
   {"method":"PUT","path":"/v1/cmdb/topology-views/{id}","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> feat/login-ai-brain-captcha-2fa
   {"method":"GET","path":"/v1/auth/login-config","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
   {"method":"GET","path":"/v1/auth/captcha/mode","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
   {"method":"GET","path":"/v1/auth/captcha/challenge","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
@@ -346,6 +349,7 @@
   {"method":"POST","path":"/v1/auth/totp/recovery-codes","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
   {"method":"DELETE","path":"/v1/auth/lockouts","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."},
   {"method":"POST","path":"/v1/users/{id}/totp/reset","reason":"Authentication, credential disclosure, and approval decisions stay in the trusted console."}
+<<<<<<< HEAD
 =======
   {"method":"POST","path":"/v1/alerts/webhook/alertmanager","reason":"Machine-authenticated Alertmanager webhook receiver; not exposed through the external API catalog or MCP proxy."},
   {"method":"GET","path":"/v1/alerts/control-signals","reason":"Admin-only control-link health and ingest-gap read surface; not exposed through the external API catalog or MCP proxy."},
@@ -376,4 +380,6 @@
   {"method":"PUT","path":"/v1/cmdb/ci-type-layers/order","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."},
   {"method":"PUT","path":"/v1/cmdb/ci-type-layers/{code}","reason":"CMDB machine surface is limited to CI/relation reads and instance/relation writes."}
 >>>>>>> feat/aiops-m1-compat-shadow
+=======
+>>>>>>> feat/login-ai-brain-captcha-2fa
 ]
