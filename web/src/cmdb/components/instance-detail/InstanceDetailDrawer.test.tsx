@@ -234,6 +234,39 @@ describe('switching resources from the topology', () => {
     expect(instanceReads).toEqual([5, 6]);
   });
 
+  it('labels the topology root with the model display attribute rather than its identifier', async () => {
+    mocks();
+    const uuid = '896fcdc1-c02b-5681-96af-5f4640';
+    instanceValues[5] = { uuid, name: '零售产品线' };
+    const productLine: CIType = {
+      ...host,
+      name: 'product_line',
+      alias: '产品线',
+      unique_key: 'uuid',
+      show_name: 'name',
+    };
+    render(
+      <ToastProvider>
+        <InstanceDetailDrawer
+          model={productLine}
+          models={[productLine]}
+          attributes={[attribute(30, 'uuid', 'UUID'), attribute(31, 'name', '名称')]}
+          groups={[]}
+          instanceID={5}
+          initialTab="topology"
+          onClose={() => undefined}
+          onEdit={() => undefined}
+          onInstanceSaved={() => undefined}
+        />
+      </ToastProvider>,
+    );
+
+    const drawer = await screen.findByRole('dialog');
+    const topology = await within(drawer).findByTestId('instance-topology');
+    await waitFor(() => expect(topology).toHaveTextContent('零售产品线'));
+    expect(topology).not.toHaveTextContent(uuid);
+  });
+
   it('resolves a cross-model node with its own model metadata', async () => {
     const user = userEvent.setup();
     mocks();

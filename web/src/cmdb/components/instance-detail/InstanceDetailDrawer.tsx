@@ -592,7 +592,7 @@ export function InstanceDetailDrawer({
                 attributes={subject.attributes}
                 instance={instance}
                 instanceID={subject.id}
-                instanceLabel={uniqueValue}
+                instanceLabel={displayName}
                 onNavigate={(target) => void openNode(target)}
               />
             </>
