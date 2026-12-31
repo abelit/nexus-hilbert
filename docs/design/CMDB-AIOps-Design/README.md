@@ -53,7 +53,7 @@ nexus-hilbert-cmdb --import-examples docs/design/aiops-model-altas-best-practice
 
 ## 控制台实例链路与清理评审
 
-在 CMDB 的资源管理中打开“实例链路”，按业务域、应用服务或实例查询当前可见的上下游。实例详情的拓扑页也提供入口。控制台直接读取 CMDB，下面的离线图只用于查看历史快照。
+在 CMDB 的资源管理中打开“实例链路”，按模型（选项来自模型配置）或实例查询当前可见的上下游。实例详情的拓扑页也提供入口。控制台直接读取 CMDB，下面的离线图只用于查看历史快照。
 
 [依赖粒度、主备灾备、K8s 归属与清理条件](lineage-review.md)基于 2026-12-25 13:11（UTC+8）的只读核验。[全量审查表](lineage-inventory.md)和 [JSON 明细](lineage-inventory.json)覆盖 115 个模型、159 条模型规则、20 个关系词汇、继承及设计投影。清理候选需逐项核实，未执行删除。
 
