@@ -26,16 +26,29 @@ const Name = "logs"
 // registered with the Supervisor by nexus-hilbert-edge main.
 func New(binDir, workDir string, log *slog.Logger) plugins.Plugin {
 	binary := plugins.BinaryPath(binDir, "otelcol-contrib")
+	profile := plugins.ActiveProfile()
+	pluginWorkDir := filepath.Join(workDir, Name)
 	return plugins.NewSubprocess(plugins.SubprocessOpts{
-		Name:            Name,
-		Binary:          binary,
-		WorkDir:         filepath.Join(workDir, Name),
-		ConfigFile:      filepath.Join(workDir, Name, "otelcol.yaml"),
-		ConfigRender:    render,
-		ConfigValidator: plugins.OTelConfigValidator(binary, "--feature-gates=transform.flatten.logs"),
+		Name:       Name,
+		Binary:     binary,
+		WorkDir:    pluginWorkDir,
+		ConfigFile: filepath.Join(pluginWorkDir, "otelcol.yaml"),
+		ConfigRender: func(cfg plugins.PluginConfig) ([]byte, error) {
+			return renderWithProfile(cfg, profile, pluginWorkDir)
+		},
+		ConfigValidator: plugins.OTelConfigValidator(binary, collectorExtraArgs(profile)...),
 		Args: func(_ plugins.PluginConfig, configFile string) []string {
-			return []string{"--config=" + configFile, "--feature-gates=transform.flatten.logs"}
+			return append([]string{"--config=" + configFile}, collectorExtraArgs(profile)...)
 		},
 		Log: log,
 	})
+}
+
+// collectorExtraArgs returns the otelcol feature-gate flags for profile.
+// Collector v0.94 (legacy) has no transform.flatten.logs gate.
+func collectorExtraArgs(profile plugins.Profile) []string {
+	if profile.Legacy {
+		return nil
+	}
+	return []string{"--feature-gates=transform.flatten.logs"}
 }

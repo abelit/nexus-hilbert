@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -54,10 +55,20 @@ type fileSource struct {
 	ExcludeOlderThan string
 }
 
-// render builds a standalone otelcol-contrib logs process. The collector is
-// still the data-plane client: it reads local journal/files and writes either
-// Manager's native Loki OTLP endpoint or external Elasticsearch directly.
+// render builds a standalone otelcol-contrib logs process using the active
+// plugin profile.
 func render(cfg plugins.PluginConfig) ([]byte, error) {
+	return renderWithProfile(cfg, plugins.ActiveProfile(), "")
+}
+
+// renderWithProfile builds a standalone otelcol-contrib logs process. The
+// collector is still the data-plane client: it reads local journal/files and
+// writes either Manager's native Loki OTLP endpoint or external Elasticsearch
+// directly. workDir is the logs plugin work directory (used by the legacy
+// profile for absolute file_storage paths because collector v0.94 validates
+// that those directories exist before start).
+func renderWithProfile(cfg plugins.PluginConfig, profile plugins.Profile, workDir string) ([]byte, error) {
+	windows := profile.GOOS == "windows"
 	if cfg.EdgeID == 0 {
 		return nil, errors.New("logs plugin: device_id required")
 	}
@@ -93,7 +104,7 @@ func render(cfg plugins.PluginConfig) ([]byte, error) {
 
 	receivers := make(map[string]interface{})
 	receiverIDs := make([]string, 0, 4)
-	enableJournald := boolSpecDefault(spec, "enable_journald", true)
+	enableJournald := !windows && boolSpecDefault(spec, "enable_journald", true)
 	if enableJournald {
 		receiverID := "journald/system"
 		receivers[receiverID] = journaldReceiver(spec, cfg.EdgeID, startAt)
@@ -116,7 +127,7 @@ func render(cfg plugins.PluginConfig) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		if len(sources) == 0 && !enableJournald {
+		if len(sources) == 0 && !enableJournald && !windows {
 			sources = []fileSource{{
 				ID: "system", ServiceName: "system", Include: []string{"/var/log/syslog", "/var/log/messages"}, Parser: "plain", StartAt: startAt,
 			}}
@@ -157,6 +168,9 @@ func render(cfg plugins.PluginConfig) ([]byte, error) {
 			}
 			sources = append(sources, selected...)
 		}
+		if windows && len(sources) == 0 {
+			return nil, errors.New("logs plugin: at least one log file source is required on Windows")
+		}
 		for _, source := range sources {
 			receiverID := "filelog/" + source.ID
 			receivers[receiverID] = fileReceiver(cfg.EdgeID, source)
@@ -193,12 +207,22 @@ func render(cfg plugins.PluginConfig) ([]byte, error) {
 	// Promote only the canonical structured correlation fields. File/CRI bodies
 	// may be JSON; unrelated fields and platform-owned device/cluster IDs are
 	// never copied from application payloads into resource identity.
-	correlationStatements := []string{
-		`merge_maps(log.cache, ParseJSON(log.body), "upsert") where IsString(log.body) and IsMatch(log.body, "^\\s*\\{")`,
-		`set(log.trace_id, TraceID(log.attributes["trace_id"])) where IsString(log.attributes["trace_id"]) and IsMatch(log.attributes["trace_id"], "^[a-fA-F0-9]{32}$") and IsEmpty(log.trace_id)`,
-		`set(log.span_id, SpanID(log.attributes["span_id"])) where IsString(log.attributes["span_id"]) and IsMatch(log.attributes["span_id"], "^[a-fA-F0-9]{16}$") and IsEmpty(log.span_id)`,
-		`set(log.trace_id, TraceID(log.cache["trace_id"])) where IsString(log.cache["trace_id"]) and IsMatch(log.cache["trace_id"], "^[a-fA-F0-9]{32}$") and IsEmpty(log.trace_id)`,
-		`set(log.span_id, SpanID(log.cache["span_id"])) where IsString(log.cache["span_id"]) and IsMatch(log.cache["span_id"], "^[a-fA-F0-9]{16}$") and IsEmpty(log.span_id)`,
+	mergeBodyStatement := `merge_maps(log.cache, ParseJSON(log.body), "upsert") where IsString(log.body) and IsMatch(log.body, "^\\s*\\{")`
+	traceAttrStatement := `set(log.trace_id, TraceID(log.attributes["trace_id"])) where IsString(log.attributes["trace_id"]) and IsMatch(log.attributes["trace_id"], "^[a-fA-F0-9]{32}$")`
+	spanAttrStatement := `set(log.span_id, SpanID(log.attributes["span_id"])) where IsString(log.attributes["span_id"]) and IsMatch(log.attributes["span_id"], "^[a-fA-F0-9]{16}$")`
+	traceCacheStatement := `set(log.trace_id, TraceID(log.cache["trace_id"])) where IsString(log.cache["trace_id"]) and IsMatch(log.cache["trace_id"], "^[a-fA-F0-9]{32}$")`
+	spanCacheStatement := `set(log.span_id, SpanID(log.cache["span_id"])) where IsString(log.cache["span_id"]) and IsMatch(log.cache["span_id"], "^[a-fA-F0-9]{16}$")`
+	correlationStatements := []string{mergeBodyStatement}
+	if profile.Legacy {
+		// Collector v0.94 OTTL has no IsEmpty; set from the parsed body first
+		// and let explicit attributes win afterwards, preserving precedence.
+		correlationStatements = append(correlationStatements, traceCacheStatement, spanCacheStatement, traceAttrStatement, spanAttrStatement)
+	} else {
+		correlationStatements = append(correlationStatements,
+			traceAttrStatement+` and IsEmpty(log.trace_id)`,
+			spanAttrStatement+` and IsEmpty(log.span_id)`,
+			traceCacheStatement+` and IsEmpty(log.trace_id)`,
+			spanCacheStatement+` and IsEmpty(log.span_id)`)
 	}
 	for _, attribute := range []string{"service.name", "service.namespace", "service.version", "service.instance.id", "deployment.environment.name", "deployment.environment"} {
 		correlationStatements = append(correlationStatements,
@@ -230,13 +254,17 @@ func render(cfg plugins.PluginConfig) ([]byte, error) {
 		`set(resource.attributes["workload"], resource.attributes["k8s.job.name"]) where resource.attributes["k8s.job.name"] != nil`,
 		`set(resource.attributes["workload"], resource.attributes["k8s.cronjob.name"]) where resource.attributes["k8s.cronjob.name"] != nil`,
 	)
+	guardProcessor := map[string]interface{}{
+		"error_mode": "silent", "log_statements": guardStatements,
+	}
+	if !profile.Legacy {
+		// Each application log gets its own resource before promotion, so
+		// mixed service/environment records in a file cannot contaminate one another.
+		guardProcessor["flatten_data"] = true
+	}
 	processors := map[string]interface{}{
 		"resource/common": map[string]interface{}{"attributes": resourceActions},
-		"transform/guard": map[string]interface{}{
-			// Each application log gets its own resource before promotion, so
-			// mixed service/environment records in a file cannot contaminate one another.
-			"flatten_data": true, "error_mode": "silent", "log_statements": guardStatements,
-		},
+		"transform/guard": guardProcessor,
 	}
 	// Collector subprocesses share the enclosing Edge resource budget.
 	var baseProcessorIDs []string
@@ -252,7 +280,7 @@ func render(cfg plugins.PluginConfig) ([]byte, error) {
 	if actionErr != nil {
 		return nil, actionErr
 	}
-	exporterID, exporter, exporterErr := logsExporter(cfg, spec, backend)
+	exporterID, exporter, exporterErr := logsExporter(cfg, spec, backend, profile)
 	if exporterErr != nil {
 		return nil, exporterErr
 	}
@@ -264,18 +292,38 @@ func render(cfg plugins.PluginConfig) ([]byte, error) {
 		"processors": append(append([]string{}, baseProcessorIDs...), "resource/backend", "batch/logs"),
 		"exporters":  []string{exporterID},
 	}
+	storageExtension := map[string]interface{}{
+		"directory": "storage", "timeout": "10s", "max_size": int64(2 << 30),
+		"create_directory": true, "fsync": true, "recreate": true,
+		"compaction": map[string]interface{}{
+			"on_start": true, "on_rebound": true, "cleanup_on_start": true,
+			"directory": "storage/compaction", "max_transaction_size": 65536,
+			"rebound_needed_threshold_mib": 512, "rebound_trigger_threshold_mib": 128,
+		},
+	}
+	if profile.Legacy {
+		base := workDir
+		if base == "" {
+			base = "."
+		}
+		storageDir := filepath.Join(base, "storage")
+		compactionDir := filepath.Join(storageDir, "compaction")
+		if err := os.MkdirAll(compactionDir, 0o755); err != nil {
+			return nil, fmt.Errorf("logs plugin: create legacy storage directory: %w", err)
+		}
+		storageExtension = map[string]interface{}{
+			"directory": storageDir, "timeout": "10s", "fsync": true,
+			"compaction": map[string]interface{}{
+				"on_start": true, "on_rebound": true,
+				"directory": compactionDir, "max_transaction_size": 65536,
+				"rebound_needed_threshold_mib": 512, "rebound_trigger_threshold_mib": 128,
+			},
+		}
+	}
 	config := map[string]interface{}{
 		"extensions": map[string]interface{}{
-			logsStorageExtension: map[string]interface{}{
-				"directory": "storage", "timeout": "10s", "max_size": int64(2 << 30),
-				"create_directory": true, "fsync": true, "recreate": true,
-				"compaction": map[string]interface{}{
-					"on_start": true, "on_rebound": true, "cleanup_on_start": true,
-					"directory": "storage/compaction", "max_transaction_size": 65536,
-					"rebound_needed_threshold_mib": 512, "rebound_trigger_threshold_mib": 128,
-				},
-			},
-			"health_check/logs": map[string]interface{}{"endpoint": "127.0.0.1:13134"},
+			logsStorageExtension: storageExtension,
+			"health_check/logs":  map[string]interface{}{"endpoint": "127.0.0.1:13134"},
 		},
 		"receivers":  receivers,
 		"processors": processors,
@@ -613,10 +661,15 @@ func k8sAttributesProcessor() map[string]interface{} {
 	}
 }
 
-func logsExporter(cfg plugins.PluginConfig, spec map[string]interface{}, backend string) (string, map[string]interface{}, error) {
+func logsExporter(cfg plugins.PluginConfig, spec map[string]interface{}, backend string, profile plugins.Profile) (string, map[string]interface{}, error) {
 	queue := map[string]interface{}{
 		"enabled": true, "storage": logsStorageExtension, "num_consumers": 4,
 		"sizer": "requests", "queue_size": 5000, "block_on_overflow": true,
+	}
+	if profile.Legacy {
+		queue = map[string]interface{}{
+			"enabled": true, "storage": logsStorageExtension, "num_consumers": 4, "queue_size": 5000,
+		}
 	}
 	if backend == backendBuiltinLoki {
 		endpoint, err := lokiOTLPLogsEndpoint(cfg.Endpoint)
@@ -698,22 +751,38 @@ func logsExporter(cfg plugins.PluginConfig, spec map[string]interface{}, backend
 		}
 		tlsConfig["ca_file"] = caFile
 	}
-	queue["batch"] = map[string]interface{}{
-		"flush_timeout": "1s", "min_size": 1_000_000, "max_size": 5_000_000, "sizer": "bytes",
-	}
-	exporter := map[string]interface{}{
-		"endpoints": endpoints,
-		// Pin the only accepted mapping mode. New exporter releases ignore the
-		// deprecated mapping.mode knob and otherwise allow metadata to select a
-		// different document schema, which would invalidate the query adapter.
-		"mapping":     map[string]interface{}{"allowed_modes": []string{"otel"}},
-		"compression": "gzip", "timeout": "30s", "tls": tlsConfig,
-		"sending_queue": queue,
-		"retry": map[string]interface{}{
-			"enabled": true, "max_retries": 10, "initial_interval": "100ms", "max_interval": "30s", "retry_on_status": []int{429, 502, 503, 504},
-		},
-	}
 	generation := strings.TrimSpace(stringSpec(spec, "backend_generation"))
+	var exporter map[string]interface{}
+	if profile.Legacy {
+		// Collector v0.94 elasticsearch exporter schema: mapping.mode,
+		// retry.max_requests, and flush instead of the newer queue batch/retry.
+		exporter = map[string]interface{}{
+			"endpoints": endpoints,
+			"mapping":   map[string]interface{}{"mode": "ecs"},
+			"timeout":   "30s", "tls": tlsConfig,
+			"sending_queue": queue,
+			"retry": map[string]interface{}{
+				"enabled": true, "max_requests": 10, "initial_interval": "100ms", "max_interval": "30s",
+			},
+			"flush": map[string]interface{}{"bytes": 5_000_000, "interval": "1s"},
+		}
+	} else {
+		queue["batch"] = map[string]interface{}{
+			"flush_timeout": "1s", "min_size": 1_000_000, "max_size": 5_000_000, "sizer": "bytes",
+		}
+		exporter = map[string]interface{}{
+			"endpoints": endpoints,
+			// Pin the only accepted mapping mode. New exporter releases ignore the
+			// deprecated mapping.mode knob and otherwise allow metadata to select a
+			// different document schema, which would invalidate the query adapter.
+			"mapping":     map[string]interface{}{"allowed_modes": []string{"otel"}},
+			"compression": "gzip", "timeout": "30s", "tls": tlsConfig,
+			"sending_queue": queue,
+			"retry": map[string]interface{}{
+				"enabled": true, "max_retries": 10, "initial_interval": "100ms", "max_interval": "30s", "retry_on_status": []int{429, 502, 503, 504},
+			},
+		}
+	}
 	if authFile != "" {
 		exporter["headers"] = map[string]interface{}{"Authorization": "${file:" + authFile + "}"}
 	} else {
