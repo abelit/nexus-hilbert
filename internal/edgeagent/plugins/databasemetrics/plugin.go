@@ -39,6 +39,7 @@ type Plugin struct {
 	edgeID  EdgeIDProvider
 	binDir  string
 	workDir string
+	profile plugins.Profile
 	log     *slog.Logger
 
 	mu          sync.Mutex
@@ -62,6 +63,7 @@ func New(binDir, workDir string, pusher Pusher, edgeID EdgeIDProvider, log *slog
 		edgeID:  edgeID,
 		binDir:  binDir,
 		workDir: filepath.Join(workDir, Name),
+		profile: plugins.ActiveProfile(),
 		log:     log.With(slog.String("plugin", Name)),
 		sources: map[string]plugins.TargetHealth{},
 		health: plugins.PluginHealth{
@@ -75,7 +77,7 @@ func New(binDir, workDir string, pusher Pusher, edgeID EdgeIDProvider, log *slog
 func (p *Plugin) Name() string { return Name }
 
 func (p *Plugin) Configure(cfg plugins.PluginConfig) error {
-	sources, err := parseSpec(cfg.Spec)
+	sources, err := parseSpecWithProfile(cfg.Spec, p.profile)
 	if err != nil {
 		return err
 	}
@@ -150,7 +152,7 @@ func (p *Plugin) run(ctx context.Context, cfg plugins.PluginConfig, stopped chan
 			p.setPluginState(plugins.StateCrashed, fmt.Errorf("panic: %v", r))
 		}
 	}()
-	sources, err := parseSpec(cfg.Spec)
+	sources, err := parseSpecWithProfile(cfg.Spec, p.profile)
 	if err != nil {
 		p.setPluginState(plugins.StateCrashed, err)
 		return

@@ -108,3 +108,28 @@ func containsArg(args []string, want string) bool {
 	}
 	return false
 }
+
+func TestWindowsExporterArgsCompatibleWithLegacy024(t *testing.T) {
+	cfg := plugins.PluginConfig{Spec: map[string]interface{}{
+		"listen_address":     "127.0.0.1:19102",
+		"collectors_enabled": []interface{}{"cpu", "textfile"},
+	}}
+	args := buildArgsFor("windows", cfg, testTextfileDir)
+	for _, want := range []string{
+		"--web.listen-address=127.0.0.1:19102",
+		"--collectors.enabled=cpu,textfile",
+		"--collector.textfile.directories=" + testTextfileDir,
+	} {
+		if !containsArg(args, want) {
+			t.Fatalf("argv = %v, want %q (windows_exporter v0.24.0 supports only these collector flags)", args, want)
+		}
+	}
+	for _, arg := range args {
+		if strings.HasPrefix(arg, "--collectors.disabled") || strings.HasPrefix(arg, "--collector.") || strings.HasPrefix(arg, "--no-collector.") {
+			if strings.HasPrefix(arg, "--collector.textfile.directories=") {
+				continue
+			}
+			t.Fatalf("argv = %v, contains flag unsupported by windows_exporter v0.24.0: %q", args, arg)
+		}
+	}
+}

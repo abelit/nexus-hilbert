@@ -37,6 +37,7 @@ type exporterSpec struct {
 
 type sourceSpec struct {
 	ID            string
+	Profile       plugins.Profile
 	Enabled       bool
 	DBType        string
 	Name          string
@@ -53,6 +54,10 @@ type sourceSpec struct {
 }
 
 func parseSpec(spec map[string]interface{}) ([]sourceSpec, error) {
+	return parseSpecWithProfile(spec, plugins.ActiveProfile())
+}
+
+func parseSpecWithProfile(spec map[string]interface{}, profile plugins.Profile) ([]sourceSpec, error) {
 	rawSources, ok := spec["sources"]
 	if !ok {
 		return nil, nil
@@ -69,7 +74,7 @@ func parseSpec(spec map[string]interface{}) ([]sourceSpec, error) {
 		if !ok {
 			return nil, fmt.Errorf("sources[%d] must be an object", i)
 		}
-		source, err := parseSource(i, m)
+		source, err := parseSourceWithProfile(i, m, profile)
 		if err != nil {
 			return nil, err
 		}
@@ -94,6 +99,10 @@ func parseSpec(spec map[string]interface{}) ([]sourceSpec, error) {
 }
 
 func parseSource(i int, m map[string]interface{}) (sourceSpec, error) {
+	return parseSourceWithProfile(i, m, plugins.ActiveProfile())
+}
+
+func parseSourceWithProfile(i int, m map[string]interface{}, profile plugins.Profile) (sourceSpec, error) {
 	id := stringFrom(m, "id")
 	if id == "" {
 		return sourceSpec{}, fmt.Errorf("sources[%d].id required", i)
@@ -149,12 +158,13 @@ func parseSource(i int, m map[string]interface{}) (sourceSpec, error) {
 	if _, ok := m["label_drop"]; !ok {
 		labelDrop = defaultLabelDrop(dbType)
 	}
-	exporter, err := exporterFrom(i, dbType, m)
+	exporter, err := exporterFrom(i, dbType, m, profile)
 	if err != nil {
 		return sourceSpec{}, err
 	}
 	return sourceSpec{
 		ID:            id,
+		Profile:       profile,
 		Enabled:       boolFrom(m, "enabled", true),
 		DBType:        dbType,
 		Name:          firstNonEmpty(stringFrom(m, "name"), id),
@@ -179,10 +189,10 @@ func (s sourceSpec) command(binDir, secretPath, secret string) (binary string, a
 		if s.TLS.SkipVerify {
 			args = append(args, "--tls.insecure-skip-verify")
 		}
-		args = append(args, mysqlExporterArgs(s.Exporter)...)
+		args = append(args, mysqlExporterArgs(s.Exporter, s.Profile)...)
 		return plugins.BinaryPath(binDir, "mysqld_exporter"), args, nil, nil
 	case "postgresql":
-		args := append([]string{listenArg}, postgresExporterArgs(s.Exporter)...)
+		args := append([]string{listenArg}, postgresExporterArgs(s.Exporter, s.Profile)...)
 		return plugins.BinaryPath(binDir, "postgres_exporter"), args, []string{"DATA_SOURCE_NAME=" + secret}, nil
 	case "redis":
 		args := []string{listenArg}
@@ -198,7 +208,7 @@ func (s sourceSpec) command(binDir, secretPath, secret string) (binary string, a
 		if s.TLS.KeyFile != "" {
 			args = append(args, "-tls-client-key-file="+s.TLS.KeyFile)
 		}
-		args = append(args, redisExporterArgs(s.Exporter)...)
+		args = append(args, redisExporterArgs(s.Exporter, s.Profile)...)
 		return plugins.BinaryPath(binDir, "redis_exporter"), args, []string{"REDIS_ADDR=" + secret}, nil
 	case "mongodb":
 		args := append([]string{listenArg}, mongodbExporterArgs(s.Exporter)...)
@@ -208,34 +218,46 @@ func (s sourceSpec) command(binDir, secretPath, secret string) (binary string, a
 	}
 }
 
-func mysqlExporterArgs(exporter exporterSpec) []string {
+func mysqlExporterArgs(exporter exporterSpec, profile plugins.Profile) []string {
+	collectors, bools, stringsMap, ints, lists := mysqlCollectorFlags, mysqlBoolExporterFlags, mysqlStringExporterFlags, mysqlIntExporterFlags, mysqlRepeatListExporterFlags
+	if profile.Legacy {
+		collectors, bools, stringsMap, ints, lists = mysqlLegacyCollectorFlags, mysqlLegacyBoolExporterFlags, mysqlStringExporterFlags, mysqlIntExporterFlags, mysqlLegacyRepeatListExporterFlags
+	}
 	args := make([]string, 0, len(exporter.Collectors)+len(exporter.Bools)+len(exporter.Strings)+len(exporter.Ints)+len(exporter.Lists))
 	for _, collector := range exporter.Collectors {
-		if _, ok := mysqlCollectorFlags[collector]; ok {
+		if _, ok := collectors[collector]; ok {
 			args = append(args, "--collect."+collector)
 		}
 	}
-	args = appendNoableBoolFlags(args, exporter.Bools, mysqlBoolExporterFlags)
-	args = appendStringFlags(args, exporter.Strings, mysqlStringExporterFlags)
-	args = appendIntFlags(args, exporter.Ints, mysqlIntExporterFlags)
-	args = appendRepeatListFlags(args, exporter.Lists, mysqlRepeatListExporterFlags)
+	args = appendNoableBoolFlags(args, exporter.Bools, bools)
+	args = appendStringFlags(args, exporter.Strings, stringsMap)
+	args = appendIntFlags(args, exporter.Ints, ints)
+	args = appendRepeatListFlags(args, exporter.Lists, lists)
 	return args
 }
 
-func postgresExporterArgs(exporter exporterSpec) []string {
+func postgresExporterArgs(exporter exporterSpec, profile plugins.Profile) []string {
+	bools, stringsMap, ints, lists := postgresBoolExporterFlags, postgresStringExporterFlags, postgresIntExporterFlags, postgresListExporterFlags
+	if profile.Legacy {
+		bools, stringsMap, ints, lists = postgresLegacyBoolExporterFlags, postgresLegacyStringExporterFlags, postgresLegacyIntExporterFlags, postgresLegacyListExporterFlags
+	}
 	args := make([]string, 0, len(exporter.Bools)+len(exporter.Strings)+len(exporter.Ints)+len(exporter.Lists))
-	args = appendNoableBoolFlags(args, exporter.Bools, postgresBoolExporterFlags)
-	args = appendStringFlags(args, exporter.Strings, postgresStringExporterFlags)
-	args = appendIntFlags(args, exporter.Ints, postgresIntExporterFlags)
-	args = appendListFlags(args, exporter.Lists, postgresListExporterFlags)
+	args = appendNoableBoolFlags(args, exporter.Bools, bools)
+	args = appendStringFlags(args, exporter.Strings, stringsMap)
+	args = appendIntFlags(args, exporter.Ints, ints)
+	args = appendListFlags(args, exporter.Lists, lists)
 	return args
 }
 
-func redisExporterArgs(exporter exporterSpec) []string {
+func redisExporterArgs(exporter exporterSpec, profile plugins.Profile) []string {
+	bools, stringsMap, ints := redisBoolExporterFlags, redisStringExporterFlags, redisIntExporterFlags
+	if profile.Legacy {
+		bools, stringsMap = redisLegacyBoolExporterFlags, redisLegacyStringExporterFlags
+	}
 	args := make([]string, 0, len(exporter.Bools)+len(exporter.Strings)+len(exporter.Ints))
-	args = appendStdBoolFlags(args, exporter.Bools, redisBoolExporterFlags)
-	args = appendStringFlags(args, exporter.Strings, redisStringExporterFlags)
-	args = appendIntFlags(args, exporter.Ints, redisIntExporterFlags)
+	args = appendStdBoolFlags(args, exporter.Bools, bools)
+	args = appendStringFlags(args, exporter.Strings, stringsMap)
+	args = appendIntFlags(args, exporter.Ints, ints)
 	return args
 }
 
@@ -438,7 +460,7 @@ func defaultLabelDrop(dbType string) []string {
 	}
 }
 
-func exporterFrom(i int, dbType string, m map[string]interface{}) (exporterSpec, error) {
+func exporterFrom(i int, dbType string, m map[string]interface{}, profile plugins.Profile) (exporterSpec, error) {
 	raw, ok := m["exporter"]
 	if !ok {
 		return exporterSpec{}, nil
@@ -455,7 +477,7 @@ func exporterFrom(i int, dbType string, m map[string]interface{}) (exporterSpec,
 		Lists:   map[string][]string{},
 	}
 	if collectorsSet {
-		validCollectors := databaseCollectorFlags(dbType)
+		validCollectors := databaseCollectorFlags(dbType, profile)
 		for _, collector := range collectors {
 			if _, ok := validCollectors[collector]; !ok {
 				return exporterSpec{}, fmt.Errorf("sources[%d].exporter.collectors unsupported %q for %s", i, collector, dbType)
@@ -464,7 +486,7 @@ func exporterFrom(i int, dbType string, m map[string]interface{}) (exporterSpec,
 		spec.Collectors = collectors
 		spec.CollectorsSet = true
 	}
-	allowed := allowedExporterFields(dbType)
+	allowed := allowedExporterFields(dbType, profile)
 	seen := map[string]struct{}{"collectors": {}}
 	for key, raw := range exporter {
 		key = strings.TrimSpace(key)
@@ -527,26 +549,38 @@ type exporterFieldMaps struct {
 	lists   map[string]string
 }
 
-func allowedExporterFields(dbType string) exporterFieldMaps {
+func allowedExporterFields(dbType string, profile plugins.Profile) exporterFieldMaps {
 	switch dbType {
 	case "mysql":
+		bools, lists := mysqlBoolExporterFlags, mysqlRepeatListExporterFlags
+		if profile.Legacy {
+			bools, lists = mysqlLegacyBoolExporterFlags, mysqlLegacyRepeatListExporterFlags
+		}
 		return exporterFieldMaps{
-			bools:   mysqlBoolExporterFlags,
+			bools:   bools,
 			strings: mysqlStringExporterFlags,
 			ints:    mysqlIntExporterFlags,
-			lists:   mysqlRepeatListExporterFlags,
+			lists:   lists,
 		}
 	case "postgresql":
+		bools, stringsMap, ints, lists := postgresBoolExporterFlags, postgresStringExporterFlags, postgresIntExporterFlags, postgresListExporterFlags
+		if profile.Legacy {
+			bools, stringsMap, ints, lists = postgresLegacyBoolExporterFlags, postgresLegacyStringExporterFlags, postgresLegacyIntExporterFlags, postgresLegacyListExporterFlags
+		}
 		return exporterFieldMaps{
-			bools:   postgresBoolExporterFlags,
-			strings: postgresStringExporterFlags,
-			ints:    postgresIntExporterFlags,
-			lists:   postgresListExporterFlags,
+			bools:   bools,
+			strings: stringsMap,
+			ints:    ints,
+			lists:   lists,
 		}
 	case "redis":
+		bools, stringsMap := redisBoolExporterFlags, redisStringExporterFlags
+		if profile.Legacy {
+			bools, stringsMap = redisLegacyBoolExporterFlags, redisLegacyStringExporterFlags
+		}
 		return exporterFieldMaps{
-			bools:   redisBoolExporterFlags,
-			strings: redisStringExporterFlags,
+			bools:   bools,
+			strings: stringsMap,
 			ints:    redisIntExporterFlags,
 		}
 	case "mongodb":
@@ -562,9 +596,12 @@ func allowedExporterFields(dbType string) exporterFieldMaps {
 	}
 }
 
-func databaseCollectorFlags(dbType string) map[string]struct{} {
+func databaseCollectorFlags(dbType string, profile plugins.Profile) map[string]struct{} {
 	switch dbType {
 	case "mysql":
+		if profile.Legacy {
+			return mysqlLegacyCollectorFlags
+		}
 		return mysqlCollectorFlags
 	case "mongodb":
 		return mongoDBCollectorFlags
@@ -644,6 +681,55 @@ var mysqlIntExporterFlags = map[string]string{
 var mysqlRepeatListExporterFlags = map[string]string{
 	"perf_schema_eventsstatements_exclude_schemas": "collect.perf_schema.eventsstatements.exclude_schemas",
 }
+
+var mysqlLegacyBoolExporterFlags = mapWithoutStringKeys(mysqlBoolExporterFlags, "exporter_enable_lock_wait_timeout")
+
+var mysqlLegacyRepeatListExporterFlags = mapWithoutStringKeys(mysqlRepeatListExporterFlags, "perf_schema_eventsstatements_exclude_schemas")
+
+var mysqlLegacyCollectorFlags = setWithoutKeys(mysqlCollectorFlags, "info_schema.rocksdb_perf_context")
+
+func mapWithoutStringKeys(src map[string]string, drop ...string) map[string]string {
+	out := make(map[string]string, len(src))
+	for key, value := range src {
+		out[key] = value
+	}
+	for _, key := range drop {
+		delete(out, key)
+	}
+	return out
+}
+
+func setWithoutKeys(src map[string]struct{}, drop ...string) map[string]struct{} {
+	out := make(map[string]struct{}, len(src))
+	for key := range src {
+		out[key] = struct{}{}
+	}
+	for _, key := range drop {
+		delete(out, key)
+	}
+	return out
+}
+
+var postgresLegacyBoolExporterFlags = mapWithoutStringKeys(postgresBoolExporterFlags,
+	"collector_buffercache_summary", "collector_roles", "collector_stat_checkpointer",
+	"collector_stat_progress_vacuum", "collector_stat_statements_include_query")
+
+var postgresLegacyStringExporterFlags = mapWithoutStringKeys(postgresStringExporterFlags, "collection_timeout")
+
+var postgresLegacyIntExporterFlags = mapWithoutStringKeys(postgresIntExporterFlags,
+	"stat_statements_limit", "stat_statements_query_length")
+
+var postgresLegacyListExporterFlags = mapWithoutStringKeys(postgresListExporterFlags,
+	"stat_statements_exclude_databases", "stat_statements_exclude_users")
+
+var redisLegacyBoolExporterFlags = mapWithoutStringKeys(redisBoolExporterFlags,
+	"append_instance_role_label", "cluster_discover_hostnames", "include_go_runtime_metrics",
+	"include_metrics_for_empty_databases", "include_rdb_file_size_metric",
+	"include_search_indexes_metrics", "include_sentinel_peer_info", "lua_script_read_only",
+	"skip_checkkeys_for_role_master")
+
+var redisLegacyStringExporterFlags = mapWithoutStringKeys(redisStringExporterFlags,
+	"check_search_indexes", "log_level")
 
 var postgresBoolExporterFlags = map[string]string{
 	"auto_discover_databases":                 "auto-discover-databases",
