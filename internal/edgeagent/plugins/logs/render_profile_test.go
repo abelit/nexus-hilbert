@@ -92,7 +92,19 @@ func TestRenderProfileLegacyWindowsConfig(t *testing.T) {
 	if _, exists := guard["flatten_data"]; exists {
 		t.Fatal("legacy transform processor must not include flatten_data")
 	}
-	statements := list(t, guard["log_statements"])
+	logStatements := list(t, guard["log_statements"])
+	// Collector v0.94 requires ContextStatements maps; unwrap statements.
+	if len(logStatements) == 1 {
+		if entry, ok := logStatements[0].(map[string]interface{}); ok {
+			if nested, ok := entry["statements"]; ok {
+				if entry["context"] != "log" {
+					t.Fatalf("legacy statement context = %v, want log", entry["context"])
+				}
+				logStatements = list(t, nested)
+			}
+		}
+	}
+	statements := logStatements
 	cacheIdx, attrIdx := -1, -1
 	for i, raw := range statements {
 		statement, ok := raw.(string)
@@ -102,10 +114,10 @@ func TestRenderProfileLegacyWindowsConfig(t *testing.T) {
 		if strings.Contains(statement, "IsEmpty(") {
 			t.Fatalf("legacy statement uses unsupported IsEmpty: %q", statement)
 		}
-		if strings.Contains(statement, `log.cache["trace_id"]`) && strings.HasPrefix(statement, "set(log.trace_id") && cacheIdx < 0 {
+		if strings.Contains(statement, `cache["trace_id"]`) && strings.HasPrefix(statement, "set(trace_id") && cacheIdx < 0 {
 			cacheIdx = i
 		}
-		if strings.Contains(statement, `log.attributes["trace_id"]`) && strings.HasPrefix(statement, "set(log.trace_id") && attrIdx < 0 {
+		if strings.Contains(statement, `attributes["trace_id"]`) && strings.HasPrefix(statement, "set(trace_id") && attrIdx < 0 {
 			attrIdx = i
 		}
 	}

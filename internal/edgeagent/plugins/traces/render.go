@@ -125,6 +125,13 @@ processors:
     error_mode: ignore
     metric_statements:
       - context: datapoint
+        {{- if .Legacy }}
+        statements:
+          - set(attributes["rpc.system.name"], "grpc") where metric.name == "grpc.server.call.duration"
+          - set(attributes["rpc.method"], attributes["grpc.method"]) where metric.name == "grpc.server.call.duration"
+          - replace_pattern(attributes["rpc.method"], "^/", "") where metric.name == "grpc.server.call.duration"
+          - set(attributes["rpc.response.status_code"], attributes["grpc.status"]) where metric.name == "grpc.server.call.duration"
+        {{- else }}
         conditions:
           - metric.name == "grpc.server.call.duration"
         statements:
@@ -132,6 +139,7 @@ processors:
           - set(attributes["rpc.method"], attributes["grpc.method"])
           - replace_pattern(attributes["rpc.method"], "^/", "")
           - set(attributes["rpc.response.status_code"], attributes["grpc.status"])
+        {{- end }}
       - context: metric
         statements:
           - set(name, "rpc.server.call.duration") where name == "grpc.server.call.duration"

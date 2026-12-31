@@ -31,6 +31,9 @@ const (
 )
 
 var (
+	legacyLogPathPrefix   = regexp.MustCompile(`\blog\.(cache|body|attributes|severity_text|severity_number|trace_id|span_id)\b`)
+	legacyTraceIDSetter   = regexp.MustCompile(`set\(log\.trace_id, TraceID\((log\.[^()]*)\)\)`)
+	legacySpanIDSetter    = regexp.MustCompile(`set\(log\.span_id, SpanID\((log\.[^()]*)\)\)`)
 	selectedPodLogPattern = regexp.MustCompile(`^/var/log/pods/[a-z0-9][a-z0-9-]*_(\*|[a-zA-Z0-9][a-zA-Z0-9.-]*)_(\*|[a-zA-Z0-9][a-zA-Z0-9.-]*)/(\*|[a-z0-9][a-z0-9-]*)/\*\.log$`)
 	sourceIDPattern       = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$`)
 	resourceKeyRegex      = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9._-]{0,127}$`)
@@ -254,8 +257,22 @@ func renderWithProfile(cfg plugins.PluginConfig, profile plugins.Profile, workDi
 		`set(resource.attributes["workload"], resource.attributes["k8s.job.name"]) where resource.attributes["k8s.job.name"] != nil`,
 		`set(resource.attributes["workload"], resource.attributes["k8s.cronjob.name"]) where resource.attributes["k8s.cronjob.name"] != nil`,
 	)
+	var logStatements interface{} = guardStatements
+	if profile.Legacy {
+		// Collector v0.94 requires explicit ContextStatements maps and OTTL
+		// paths without the "log." context prefix.
+		legacyStatements := make([]string, 0, len(guardStatements))
+		for _, statement := range guardStatements {
+			statement = legacyTraceIDSetter.ReplaceAllString(statement, "set(trace_id.string, $1)")
+			statement = legacySpanIDSetter.ReplaceAllString(statement, "set(span_id.string, $1)")
+			statement = legacyLogPathPrefix.ReplaceAllString(statement, "$1")
+			statement = strings.ReplaceAll(statement, "ToLowerCase(severity_text)", `ConvertCase(severity_text, "lower")`)
+			legacyStatements = append(legacyStatements, statement)
+		}
+		logStatements = []interface{}{map[string]interface{}{"context": "log", "statements": legacyStatements}}
+	}
 	guardProcessor := map[string]interface{}{
-		"error_mode": "silent", "log_statements": guardStatements,
+		"error_mode": "silent", "log_statements": logStatements,
 	}
 	if !profile.Legacy {
 		// Each application log gets its own resource before promotion, so
