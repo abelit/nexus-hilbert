@@ -112,6 +112,11 @@
   color: var(--la-text);
   transform: translateY(-1px);
 }
+.la-sw-icon {
+  width: 40px;
+  padding: 0;
+  justify-content: center;
+}
 
 .la-layout {
   position: relative;
