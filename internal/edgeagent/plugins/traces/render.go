@@ -187,10 +187,12 @@ exporters:
       # fails the OTLP/HTTPS push. Skip verification by default; operators
       # who plug in a real cert can set spec.tls_insecure_skip_verify=false.
       insecure_skip_verify: {{ .TLSInsecureSkipVerify }}
+      {{- if not .Legacy }}
       # Collector 0.157 advertises X25519MLKEM768 by default. Some deployed
       # TLS terminators black-hole that ClientHello instead of negotiating a
       # supported curve, so keep the manager trace path on interoperable X25519.
       curve_preferences: [X25519]
+      {{- end }}
     compression: gzip
     timeout: 30s
     sending_queue:
@@ -328,6 +330,10 @@ service:
 // https://manager.example.com/v1/traces). Auth: when AuthUser is set we
 // emit HTTP Basic; otherwise AuthPass is used as a bearer token.
 func render(cfg plugins.PluginConfig) ([]byte, error) {
+	return renderWithProfile(cfg, plugins.ActiveProfile())
+}
+
+func renderWithProfile(cfg plugins.PluginConfig, profile plugins.Profile) ([]byte, error) {
 	if cfg.Endpoint == "" {
 		return nil, fmt.Errorf("traces plugin: endpoint required")
 	}
@@ -456,6 +462,7 @@ func render(cfg plugins.PluginConfig) ([]byte, error) {
 	}
 	data := map[string]any{
 		"ServiceEnvironments":        environments,
+		"Legacy":                     profile.Legacy,
 		"HealthEndpoint":             stringOr(cfg.Spec, "health_endpoint", "127.0.0.1:13133"),
 		"EdgeID":                     cfg.EdgeID,
 		"EmitDeviceID":               !omitDeviceID,
