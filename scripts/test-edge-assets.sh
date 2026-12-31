@@ -47,6 +47,7 @@ printf 'legacy worker payload\n' > "$bin_root/legacy-windows-amd64/nexus-hilbert
 windows_plugins=(windows_exporter otelcol-contrib mysqld_exporter postgres_exporter redis_exporter)
 for plugin in "${windows_plugins[@]}"; do
     printf '%s payload\n' "$plugin" > "$bin_root/windows-amd64/$plugin.exe"
+    printf '%s legacy payload\n' "$plugin" > "$bin_root/legacy-windows-amd64/$plugin.exe"
 done
 EDGE_BIN_ROOT="$bin_root" \
     bash "$build_script" edge vtest "$attachments" windows-amd64 legacy-windows-amd64
@@ -249,6 +250,17 @@ for plugin in "${windows_plugins[@]}"; do
     [[ -f "$staged" ]] || fail "windows ${plugin} was not staged with the flat windows-amd64 name"
     cmp -s "$bin_root/windows-amd64/$plugin.exe" "$staged" \
         || fail "staged windows $plugin does not match the verified attachment"
+
+    grep -Fqx "https://cnb.test/repo/-/releases/download/vtest/nexus-hilbert-edge-legacy-windows-amd64-vtest-${plugin}.exe" \
+        "$tmp_dir/windows-curl.log" \
+        || fail "legacy windows ${plugin} attachment was not downloaded directly"
+    grep -Fqx "https://cnb.test/repo/-/releases/download/vtest/nexus-hilbert-edge-legacy-windows-amd64-vtest-${plugin}.exe.sha256" \
+        "$tmp_dir/windows-curl.log" \
+        || fail "legacy windows ${plugin} checksum sidecar was not downloaded"
+    legacy_staged="$windows_dest/windows/${plugin}-legacy-windows-amd64.exe"
+    [[ -f "$legacy_staged" ]] || fail "legacy windows ${plugin} was not staged with the flat legacy-windows-amd64 name"
+    cmp -s "$bin_root/legacy-windows-amd64/$plugin.exe" "$legacy_staged" \
+        || fail "staged legacy windows $plugin does not match the verified attachment"
 done
 [[ ! -e "$windows_dest/windows/mongodb_exporter-windows-amd64.exe" ]] \
     || fail "mongodb_exporter was staged without a Windows upstream asset"

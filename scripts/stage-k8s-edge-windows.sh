@@ -109,7 +109,7 @@ if (( ! skip_build )); then
     log "building Windows Edge artifacts for $version"
     make -C "$repo_root" --no-print-directory \
         BIN_DIR="$bin_dir" \
-        build-edge-windows-amd64 build-edge-windows-legacy-amd64 build-edge-windows-installer
+        build-edge-windows-amd64 build-edge-windows-legacy-amd64 build-edge-windows-legacy-plugins build-edge-windows-installer
 fi
 
 required=(
@@ -121,9 +121,10 @@ required=(
 )
 for plugin in "${windows_plugins[@]}"; do
     required+=("$bin_dir/windows-amd64/$plugin.exe")
+    required+=("$bin_dir/legacy-windows-amd64/$plugin.exe")
 done
 for file in "${required[@]}"; do
-    [[ -s "$file" ]] || die "missing artifact $file; run make fetch-edge-plugins-windows and retry"
+    [[ -s "$file" ]] || die "missing artifact $file; run make fetch-edge-plugins-windows and build-edge-windows-legacy-plugins and retry"
 done
 
 stage=$(mktemp -d "${TMPDIR:-/tmp}/nexus-hilbert-k8s-windows.XXXXXX")
@@ -152,6 +153,8 @@ install -m 0755 "$bin_dir/legacy-windows-amd64/nexus-hilbert-edge-worker.exe" \
 for plugin in "${windows_plugins[@]}"; do
     install -m 0755 "$bin_dir/windows-amd64/$plugin.exe" \
         "$windows_dir/$plugin-windows-amd64.exe"
+    install -m 0755 "$bin_dir/legacy-windows-amd64/$plugin.exe" \
+        "$windows_dir/$plugin-legacy-windows-amd64.exe"
 done
 bash "$repo_root/dist/build-windows-manifest.sh" "$windows_dir" "$version"
 chmod 0644 "$windows_dir/manifest.json"

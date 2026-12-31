@@ -142,6 +142,11 @@ windows_files=(
     mysqld_exporter-windows-amd64.exe
     postgres_exporter-windows-amd64.exe
     redis_exporter-windows-amd64.exe
+    windows_exporter-legacy-windows-amd64.exe
+    otelcol-contrib-legacy-windows-amd64.exe
+    mysqld_exporter-legacy-windows-amd64.exe
+    postgres_exporter-legacy-windows-amd64.exe
+    redis_exporter-legacy-windows-amd64.exe
 )
 for name in "${windows_files[@]}"; do
     printf '%s\n' "$name" > "$embedded/windows/$name"

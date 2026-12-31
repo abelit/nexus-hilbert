@@ -23,6 +23,7 @@ printf 'legacy worker payload\n' > "$bin_root/legacy-windows-amd64/nexus-hilbert
 windows_plugins=(windows_exporter otelcol-contrib mysqld_exporter postgres_exporter redis_exporter)
 for plugin in "${windows_plugins[@]}"; do
     printf '%s payload\n' "$plugin" > "$bin_root/windows-amd64/$plugin.exe"
+    printf '%s legacy payload\n' "$plugin" > "$bin_root/legacy-windows-amd64/$plugin.exe"
 done
 
 out="$tmp_dir/out"
@@ -58,6 +59,12 @@ for plugin in "${windows_plugins[@]}"; do
     [[ -f "$plugin_file.sha256" ]] || fail "missing $(basename "$plugin_file").sha256"
     cmp -s "$bin_root/windows-amd64/$plugin.exe" "$plugin_file" \
         || fail "$plugin attachment does not match its input"
+
+    legacy_plugin_file="$out/nexus-hilbert-edge-legacy-windows-amd64-$version-$plugin.exe"
+    [[ -f "$legacy_plugin_file" ]] || fail "missing $(basename "$legacy_plugin_file")"
+    [[ -f "$legacy_plugin_file.sha256" ]] || fail "missing $(basename "$legacy_plugin_file").sha256"
+    cmp -s "$bin_root/legacy-windows-amd64/$plugin.exe" "$legacy_plugin_file" \
+        || fail "legacy $plugin attachment does not match its input"
 done
 [[ ! -e "$out/nexus-hilbert-edge-windows-amd64-$version-mongodb_exporter.exe" ]] \
     || fail "mongodb_exporter must not be packaged without a Windows upstream asset"
@@ -68,7 +75,8 @@ done
     "$(basename "$modern_supervisor").sha256" "$(basename "$modern_worker").sha256" \
     "$(basename "$installer").sha256" \
     "$(basename "$legacy_supervisor").sha256" "$(basename "$legacy_worker").sha256" \
-    nexus-hilbert-edge-windows-amd64-"$version"-*.exe.sha256) >/dev/null \
+    nexus-hilbert-edge-windows-amd64-"$version"-*.exe.sha256 \
+    nexus-hilbert-edge-legacy-windows-amd64-"$version"-*.exe.sha256) >/dev/null \
     || fail "attachment sidecars did not verify"
 
 # The publish and verify lists are the release contract. Neither may drift
@@ -132,7 +140,12 @@ for required in \
     "nexus-hilbert-edge-windows-amd64-$version-worker.exe" \
     "nexus-hilbert-edge-windows-amd64-$version-installer.exe" \
     "nexus-hilbert-edge-legacy-windows-amd64-$version-supervisor.exe" \
-    "nexus-hilbert-edge-legacy-windows-amd64-$version-worker.exe"; do
+    "nexus-hilbert-edge-legacy-windows-amd64-$version-worker.exe" \
+    "nexus-hilbert-edge-legacy-windows-amd64-$version-windows_exporter.exe" \
+    "nexus-hilbert-edge-legacy-windows-amd64-$version-otelcol-contrib.exe" \
+    "nexus-hilbert-edge-legacy-windows-amd64-$version-mysqld_exporter.exe" \
+    "nexus-hilbert-edge-legacy-windows-amd64-$version-postgres_exporter.exe" \
+    "nexus-hilbert-edge-legacy-windows-amd64-$version-redis_exporter.exe"; do
     grep -Fxq "$required" < <(printf '%s\n' "${default_names[@]}") \
         || fail "production default does not include $required"
 done
@@ -171,5 +184,13 @@ if EDGE_BIN_ROOT="$bin_root" \
     bash "$build_script" edge "$version" "$tmp_dir/missing-legacy" legacy-windows-amd64 >/dev/null 2>&1; then
     fail "missing legacy supervisor input was accepted"
 fi
+printf 'legacy supervisor payload\n' > "$bin_root/legacy-windows-amd64/nexus-hilbert-edge-supervisor.exe"
+rm "$bin_root/legacy-windows-amd64/redis_exporter.exe"
+if output=$(EDGE_BIN_ROOT="$bin_root" \
+    bash "$build_script" edge "$version" "$tmp_dir/missing-legacy-plugin" legacy-windows-amd64 2>&1); then
+    fail "missing legacy plugin input was accepted"
+fi
+grep -Fq 'redis_exporter.exe' <<<"$output" \
+    || fail "missing legacy plugin error did not name the absent binary: $output"
 
 printf 'windows attachment tests passed\n'

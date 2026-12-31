@@ -51,13 +51,13 @@ K8S_EDGE_IMAGE_REF ?= $(K8S_EDGE_IMAGE_REPO):$(K8S_EDGE_IMAGE_TAG)
 EDGE_ATTACHMENT_TARGETS ?= linux-amd64 linux-arm64
 # Versioned Edge binaries cover Windows too, but the immutable dependency
 # archives stay Linux-only, so keep the two target sets separate. The modern
-# Windows variant carries the supervisor, worker, installer bootstrap, and the
-# bundled plugins; the legacy 2008 R2 variant shares the plugin payload and
-# only replaces the supervisor/worker.
+# Windows modern variant carries the supervisor, worker, installer bootstrap,
+# and the bundled plugins; the legacy variant carries its own Go 1.20
+# supervisor/worker and legacy plugin payloads (Server 2008 R2 / 2012 / 2012 R2).
 EDGE_VERSION_ATTACHMENT_TARGETS ?= $(EDGE_ATTACHMENT_TARGETS) windows-amd64 legacy-windows-amd64
 WINDOWS_PLUGIN_PAYLOADS ?= windows_exporter otelcol-contrib mysqld_exporter postgres_exporter redis_exporter
 WINDOWS_MODERN_PAYLOAD_SUFFIXES := supervisor.exe worker.exe installer.exe $(addsuffix .exe,$(WINDOWS_PLUGIN_PAYLOADS))
-WINDOWS_LEGACY_PAYLOAD_SUFFIXES := supervisor.exe worker.exe
+WINDOWS_LEGACY_PAYLOAD_SUFFIXES := supervisor.exe worker.exe $(addsuffix .exe,$(WINDOWS_PLUGIN_PAYLOADS))
 # Single source of truth for the versioned release file set. verify- and
 # publish-edge-version-attachments both expand this list, so the immutable
 # release contract cannot drift from the attachment builder.

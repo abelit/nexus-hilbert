@@ -28,6 +28,7 @@ make_layout() {
     printf 'legacy worker\n' > "$windows_dir/nexus-hilbert-edge-worker-legacy-windows-amd64.exe"
     for plugin in windows_exporter otelcol-contrib mysqld_exporter postgres_exporter redis_exporter; do
         printf '%s plugin\n' "$plugin" > "$windows_dir/${plugin}-windows-amd64.exe"
+        printf '%s legacy plugin\n' "$plugin" > "$windows_dir/${plugin}-legacy-windows-amd64.exe"
     done
     # The installer bootstrap sits at the Windows root and is deliberately not
     # a manifest file; the installer never downloads itself.
@@ -105,7 +106,8 @@ for variant in variants:
     if not isinstance(files, list):
         fail(f"{variant_id} files is not a list")
     supervisor, worker = variant_roots[variant_id]
-    expected_paths = [supervisor, worker, *[f"{p}-windows-amd64.exe" for p in plugins]]
+    suffix = "legacy-windows-amd64" if variant_id == "legacy-windows-amd64" else "windows-amd64"
+    expected_paths = [supervisor, worker, *[f"{p}-{suffix}.exe" for p in plugins]]
     paths = [entry["path"] for entry in files]
     if paths != expected_paths:
         fail(f"{variant_id} paths = {paths!r}, want {expected_paths!r}")
@@ -116,8 +118,9 @@ for variant in variants:
     }
     plugin_paths = set()
     for name in plugins:
-        plugin_paths.add(f"{name}-windows-amd64.exe")
-        expected_install[f"{name}-windows-amd64.exe"] = plugin_names[name]
+        plugin_path = f"{name}-{suffix}.exe"
+        plugin_paths.add(plugin_path)
+        expected_install[plugin_path] = plugin_names[name]
 
     for entry in files:
         path = entry["path"]
@@ -152,5 +155,16 @@ fi
 grep -Fq 'redis_exporter-windows-amd64.exe' <<<"$output" \
     || fail "missing-file error did not name the absent artifact: $output"
 [[ ! -e "$broken/manifest.json" ]] || fail "a failed run still wrote manifest.json"
+
+# A missing legacy plugin must also fail and name the absent legacy artifact.
+broken_legacy="$tmp_dir/broken-legacy"
+cp -a "$windows_dir" "$broken_legacy"
+rm "$broken_legacy/redis_exporter-legacy-windows-amd64.exe"
+rm -f "$broken_legacy/manifest.json"
+if output=$(bash "$generator" "$broken_legacy" vtest 2>&1); then
+    fail "a missing legacy plugin was accepted"
+fi
+grep -Fq 'redis_exporter-legacy-windows-amd64.exe' <<<"$output" \
+    || fail "missing legacy plugin error did not name the absent artifact: $output"
 
 printf 'windows manifest tests passed\n'

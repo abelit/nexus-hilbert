@@ -15,6 +15,11 @@
 #   redis_exporter-windows-amd64.exe
 #   nexus-hilbert-edge-supervisor-legacy-windows-amd64.exe
 #   nexus-hilbert-edge-worker-legacy-windows-amd64.exe
+#   windows_exporter-legacy-windows-amd64.exe
+#   otelcol-contrib-legacy-windows-amd64.exe
+#   mysqld_exporter-legacy-windows-amd64.exe
+#   postgres_exporter-legacy-windows-amd64.exe
+#   redis_exporter-legacy-windows-amd64.exe
 #
 # manifest.json (schema 1) lists each file once per variant. `install_as` is
 # the canonical filename the installer writes into `bin/` or `plugins/`; the
@@ -50,9 +55,9 @@ variants=(windows-amd64 legacy-windows-amd64)
 modern_major=10 modern_minor=0 modern_build=14393
 legacy_major=6 legacy_minor=1 legacy_build=7601
 
-# Plugins are shared by both variants: the legacy build only replaces the
-# supervisor and worker. mongodb_exporter is absent because upstream
-# publishes no Windows amd64 asset.
+# Each variant has its own plugin binaries: legacy plugins are built with Go
+# 1.20 for Windows Server 2008 R2 / 2012 / 2012 R2. mongodb_exporter is absent
+# because upstream publishes no Windows amd64 asset.
 plugin_files=(
     windows_exporter otelcol-contrib mysqld_exporter postgres_exporter redis_exporter
 )
@@ -74,11 +79,11 @@ modern_files=(
 legacy_files=(
     "nexus-hilbert-edge-supervisor-legacy-windows-amd64.exe:bin:nexus-hilbert-edge-supervisor.exe"
     "nexus-hilbert-edge-worker-legacy-windows-amd64.exe:bin:nexus-hilbert-edge-worker.exe"
-    "windows_exporter-windows-amd64.exe:plugins:windows_exporter.exe"
-    "otelcol-contrib-windows-amd64.exe:plugins:otelcol-contrib.exe"
-    "mysqld_exporter-windows-amd64.exe:plugins:mysqld_exporter.exe"
-    "postgres_exporter-windows-amd64.exe:plugins:postgres_exporter.exe"
-    "redis_exporter-windows-amd64.exe:plugins:redis_exporter.exe"
+    "windows_exporter-legacy-windows-amd64.exe:plugins:windows_exporter.exe"
+    "otelcol-contrib-legacy-windows-amd64.exe:plugins:otelcol-contrib.exe"
+    "mysqld_exporter-legacy-windows-amd64.exe:plugins:mysqld_exporter.exe"
+    "postgres_exporter-legacy-windows-amd64.exe:plugins:postgres_exporter.exe"
+    "redis_exporter-legacy-windows-amd64.exe:plugins:redis_exporter.exe"
 )
 
 for name in "${plugin_files[@]}"; do

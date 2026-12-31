@@ -130,10 +130,9 @@ EOF
                     output="${outputs[*]}"
                     ;;
                 legacy-windows-amd64)
-                    # Legacy 2008 R2 builds are produced by
-                    # tools/build-legacy-windows.sh with Go 1.20. The plugin
-                    # payload is shared with the modern variant, so only the
-                    # supervisor/worker differ.
+                    # Legacy 2008 R2 / 2012 / 2012 R2 builds and their plugins
+                    # are produced by tools/build-legacy-windows.sh and
+                    # tools/build-legacy-windows-plugins.sh with Go 1.20.
                     supervisor_src="$BIN_ROOT/$target/nexus-hilbert-edge-supervisor.exe"
                     worker_src="$BIN_ROOT/$target/nexus-hilbert-edge-worker.exe"
                     [[ -s "$supervisor_src" ]] || { echo "build-edge-attachments: missing $supervisor_src" >&2; exit 1; }
@@ -144,7 +143,17 @@ EOF
                     install -m 0755 "$worker_src" "$worker_output"
                     write_sidecar "$supervisor_output"
                     write_sidecar "$worker_output"
-                    output="$supervisor_output $worker_output"
+                    outputs=("$supervisor_output" "$worker_output")
+                    for plugin in "${windows_plugins[@]}"; do
+                        plugin_src="$BIN_ROOT/$target/$plugin.exe"
+                        [[ -s "$plugin_src" ]] \
+                            || { echo "build-edge-attachments: missing $plugin_src" >&2; exit 1; }
+                        plugin_output="$OUT_DIR/nexus-hilbert-edge-${target}-${IDENTIFIER}-${plugin}.exe"
+                        install -m 0755 "$plugin_src" "$plugin_output"
+                        write_sidecar "$plugin_output"
+                        outputs+=("$plugin_output")
+                    done
+                    output="${outputs[*]}"
                     ;;
                 *)
                     src="$BIN_ROOT/$target/nexus-hilbert-edge"

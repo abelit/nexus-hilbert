@@ -187,12 +187,16 @@ for target in "${TARGETS[@]}"; do
             installer_name="nexus-hilbert-edge-windows-amd64-${VERSION}-installer.exe"
             installer_binary=$(download_verified "$VERSION" "$installer_name")
             install -m 0755 "$installer_binary" "$windows_dir/nexus-hilbert-edge-installer.exe"
-            # Plugin payloads are shared by both variants; the manifest lists
-            # the same file in windows-amd64 and legacy-windows-amd64.
+            # Modern and legacy variants have separate plugin payloads; the
+            # manifest lists window-amd64 and legacy-windows-amd64 files.
             for plugin in "${windows_plugins[@]}"; do
                 windows_name="nexus-hilbert-edge-windows-amd64-${VERSION}-${plugin}.exe"
                 windows_binary=$(download_verified "$VERSION" "$windows_name")
                 install -m 0755 "$windows_binary" "$windows_dir/${plugin}-windows-amd64.exe"
+
+                legacy_plugin_name="nexus-hilbert-edge-legacy-windows-amd64-${VERSION}-${plugin}.exe"
+                legacy_plugin_binary=$(download_verified "$VERSION" "$legacy_plugin_name")
+                install -m 0755 "$legacy_plugin_binary" "$windows_dir/${plugin}-legacy-windows-amd64.exe"
             done
 
             manifest_generator=${NEXUS_HILBERT_WINDOWS_MANIFEST_GENERATOR:-}

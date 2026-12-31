@@ -29,6 +29,13 @@ require_file_text "$makefile" 'MYSQLD_EXPORTER_VERSION ?= 0.19.0' "mysqld_export
 require_file_text "$makefile" 'POSTGRES_EXPORTER_VERSION ?= 0.19.1' "postgres_exporter pin"
 require_file_text "$makefile" 'REDIS_EXPORTER_VERSION ?= 1.86.0' "redis_exporter pin"
 require_file_text "$makefile" 'OTELCOL_VERSION ?= 0.157.0' "otelcol pin"
+require_file_text "$makefile" 'WINDOWS_EXPORTER_LEGACY_VERSION ?= 0.24.0' "legacy windows_exporter pin"
+require_file_text "$makefile" 'OTELCOL_LEGACY_VERSION ?= 0.94.0' "legacy otelcol pin"
+require_file_text "$makefile" 'MYSQLD_EXPORTER_LEGACY_VERSION ?= 0.15.1' "legacy mysqld_exporter pin"
+require_file_text "$makefile" 'POSTGRES_EXPORTER_LEGACY_VERSION ?= 0.15.0' "legacy postgres_exporter pin"
+require_file_text "$makefile" 'REDIS_EXPORTER_LEGACY_VERSION ?= 1.66.0' "legacy redis_exporter pin"
+grep -Eq '^build-edge-windows-legacy-plugins:' "$makefile" \
+    || fail "Makefile target build-edge-windows-legacy-plugins is missing"
 for target in fetch-windows-exporter fetch-otelcol-windows fetch-db-exporters-windows \
     fetch-mysqld-exporter-windows fetch-postgres-exporter-windows fetch-redis-exporter-windows; do
     grep -Eq "^${target}:" "$makefile" || fail "Makefile target $target is missing"
@@ -48,13 +55,16 @@ require_file_text "$design_doc" 'legacy-windows-amd64' "design doc legacy tag"
 # 3. Real builder with fake fixture binaries.
 version=vtest
 bin_root="$tmp_dir/bin"
-mkdir -p "$bin_root/windows-amd64"
+mkdir -p "$bin_root/windows-amd64" "$bin_root/legacy-windows-amd64"
 plugins=(windows_exporter otelcol-contrib mysqld_exporter postgres_exporter redis_exporter)
 printf 'supervisor payload\n' > "$bin_root/windows-amd64/nexus-hilbert-edge-supervisor.exe"
 printf 'worker payload\n' > "$bin_root/windows-amd64/nexus-hilbert-edge-worker.exe"
 printf 'installer payload\n' > "$bin_root/windows-amd64/nexus-hilbert-edge-installer.exe"
+printf 'legacy supervisor payload\n' > "$bin_root/legacy-windows-amd64/nexus-hilbert-edge-supervisor.exe"
+printf 'legacy worker payload\n' > "$bin_root/legacy-windows-amd64/nexus-hilbert-edge-worker.exe"
 for plugin in "${plugins[@]}"; do
     printf '%s fixture\n' "$plugin" > "$bin_root/windows-amd64/$plugin.exe"
+    printf '%s legacy fixture\n' "$plugin" > "$bin_root/legacy-windows-amd64/$plugin.exe"
 done
 
 out="$tmp_dir/out"
@@ -76,6 +86,20 @@ done
 [[ ! -e "$out/nexus-hilbert-edge-windows-amd64-$version-mongodb_exporter.exe" ]] \
     || fail "mongodb_exporter must not be packaged for Windows"
 
+# 3b. Legacy variant packages the Go 1.20 legacy plugin fixtures, not modern.
+legacy_out="$tmp_dir/legacy-out"
+EDGE_BIN_ROOT="$bin_root" \
+    bash "$build_script" edge "$version" "$legacy_out" legacy-windows-amd64 >/dev/null
+for plugin in "${plugins[@]}"; do
+    legacy_file="$legacy_out/nexus-hilbert-edge-legacy-windows-amd64-$version-$plugin.exe"
+    [[ -s "$legacy_file" ]] || fail "missing legacy attachment $(basename "$legacy_file")"
+    [[ -s "$legacy_file.sha256" ]] || fail "missing sidecar $(basename "$legacy_file").sha256"
+    (cd "$legacy_out" && sha256sum -c "$(basename "$legacy_file").sha256" >/dev/null) \
+        || fail "sidecar did not verify for $(basename "$legacy_file")"
+    cmp -s "$bin_root/legacy-windows-amd64/$plugin.exe" "$legacy_file" \
+        || fail "legacy $plugin attachment does not match its legacy fixture"
+done
+
 # 4. A missing plugin binary must fail loudly.
 rm "$bin_root/windows-amd64/windows_exporter.exe"
 if output=$(EDGE_BIN_ROOT="$bin_root" \
@@ -86,5 +110,14 @@ grep -Fq 'missing' <<<"$output" \
     || fail "missing plugin did not produce an actionable error: $output"
 grep -Fq 'windows_exporter.exe' <<<"$output" \
     || fail "missing-plugin error did not name the absent binary: $output"
+
+# 5. A missing legacy plugin must fail loudly too.
+rm "$bin_root/legacy-windows-amd64/mysqld_exporter.exe"
+if output=$(EDGE_BIN_ROOT="$bin_root" \
+    bash "$build_script" edge "$version" "$tmp_dir/missing-legacy" legacy-windows-amd64 2>&1); then
+    fail "missing legacy mysqld_exporter input was accepted"
+fi
+grep -Fq 'mysqld_exporter.exe' <<<"$output" \
+    || fail "missing legacy plugin error did not name the absent binary: $output"
 
 printf 'windows plugin asset tests passed\n'

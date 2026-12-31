@@ -168,6 +168,11 @@ nexus_hilbert_validate_embedded_edge_assets() {
         mysqld_exporter-windows-amd64.exe
         postgres_exporter-windows-amd64.exe
         redis_exporter-windows-amd64.exe
+        windows_exporter-legacy-windows-amd64.exe
+        otelcol-contrib-legacy-windows-amd64.exe
+        mysqld_exporter-legacy-windows-amd64.exe
+        postgres_exporter-legacy-windows-amd64.exe
+        redis_exporter-legacy-windows-amd64.exe
     )
     if [[ -n "$raw_targets" ]]; then
         read -r -a targets <<<"$raw_targets"

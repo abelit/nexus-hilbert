@@ -36,7 +36,8 @@ case "$VARIANT" in
 esac
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-PLUGIN_SRC="$ROOT/bin/windows-amd64"
+# Each variant bundles its own plugin binaries (legacy plugins are Go 1.20).
+PLUGIN_SRC="$ROOT/$SRC_DIR"
 SRC="$ROOT/$SRC_DIR"
 INSTALL_ROOT='C:\Program Files\nexus-hilbert-edge'
 PLUGINS=(windows_exporter otelcol-contrib mysqld_exporter postgres_exporter redis_exporter)

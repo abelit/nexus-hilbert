@@ -29,6 +29,7 @@ printf 'legacy supervisor\n' > "$bin_dir/legacy-windows-amd64/nexus-hilbert-edge
 printf 'legacy worker\n' > "$bin_dir/legacy-windows-amd64/nexus-hilbert-edge-worker.exe"
 for plugin in windows_exporter otelcol-contrib mysqld_exporter postgres_exporter redis_exporter; do
     printf '%s\n' "$plugin" > "$bin_dir/windows-amd64/$plugin.exe"
+    printf '%s legacy\n' "$plugin" > "$bin_dir/legacy-windows-amd64/$plugin.exe"
 done
 
 export KUBECTL_LOG="$tmp_dir/kubectl.log"
@@ -128,7 +129,12 @@ for expected in \
     windows/otelcol-contrib-windows-amd64.exe \
     windows/mysqld_exporter-windows-amd64.exe \
     windows/postgres_exporter-windows-amd64.exe \
-    windows/redis_exporter-windows-amd64.exe; do
+    windows/redis_exporter-windows-amd64.exe \
+    windows/windows_exporter-legacy-windows-amd64.exe \
+    windows/otelcol-contrib-legacy-windows-amd64.exe \
+    windows/mysqld_exporter-legacy-windows-amd64.exe \
+    windows/postgres_exporter-legacy-windows-amd64.exe \
+    windows/redis_exporter-legacy-windows-amd64.exe; do
     grep -Fxq "$expected" "$tmp_dir/tar.list" || fail "tar stream is missing $expected"
 done
 
