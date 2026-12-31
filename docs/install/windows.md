@@ -11,10 +11,10 @@
 | 变体 | 系统 | 架构 | 工具链 | 能力 |
 | --- | --- | --- | --- | --- |
 | Modern | Server 2016 / 2019 / 2022 / 2025 | amd64 | Go 1.25 | tunnel、注册/心跳、主机指标、host_files、restart_service、Windows 插件 |
-| Legacy | Server 2008 R2 SP1 | amd64 | Go 1.20 | 同上，使用 Go 1.20 兼容构建 |
-| 不承诺 | Server 2008 非 R2、x86、2012/2012 R2 | - | - | 除非在目标机单独验证 |
+| Legacy | Server 2008 R2 SP1 / Server 2012 / Server 2012 R2 | amd64 | Go 1.20 | 同上，使用 Go 1.20 兼容构建与 legacy 插件 |
+| 不支持 | Server 2008 非 R2（NT 6.0）、x86 | - | - | Go 1.20 产物最低 PE 子系统 6.1，无法在 6.0 加载 |
 
-`--variant auto` 按系统版本选择：`10.0 build >= 14393` 使用 `windows-amd64`，`6.1 build >= 7601` 使用 `legacy-windows-amd64`。显式传入 `--variant legacy` 可在受控环境中跳过版本检查。
+`--variant auto` 按系统版本选择：`10.0 build >= 14393` 使用 `windows-amd64`；`6.1 build >= 7601`、`6.2 build >= 9200`、`6.3 build >= 9600` 使用 `legacy-windows-amd64`。显式传入 `--variant legacy` 可在受控环境中跳过版本检查。
 
 ## 2. 前置条件
 
@@ -47,6 +47,10 @@
 
 3. **PowerShell 2.0 可用。** 2008 R2 自带 PowerShell 2.0；下文命令不使用 PowerShell 3.0+ 语法（例如用 `certutil` 代替 `Get-FileHash`，用 `Select-Object -Last` 代替 `-Tail`）。
 4. **分发包来源可信。** 安装器文件从 Manager 主机或受控文件共享获取，并通过发布附件 `.sha256` 核对。
+
+### 2.3 Windows Server 2012 / 2012 R2
+
+2012 与 2012 R2 同样已结束支持，使用 `legacy-windows-amd64` 变体与 legacy 插件，只应在隔离网络中部署。它们自带 PowerShell 3.0，兼容 §2.2 的 PowerShell 2.0 命令；TLS 1.2 与 SHA-2 通常默认可用，若环境加固关闭了 TLS 1.2，按 §2.2 的注册表/GPO 方式启用即可。无需 2008 R2 的 KB3033929/KB4474419 补丁；安装命令、分发方式与服务验证与后续章节相同。
 
 ## 3. 获取安装器（GPO / SCCM / 文件共享）
 
@@ -189,18 +193,20 @@ Restart-Service nexus-hilbert-edge
 
 Windows 注册以下插件，二进制位于 `C:\Program Files\nexus-hilbert-edge\plugins\`：
 
-| 插件 | 二进制 | 版本 |
-| --- | --- | --- |
-| `metrics` | 进程内 | - |
-| `custommetrics` | 进程内 | - |
-| `hostmetrics` | `windows_exporter.exe` | 0.29.2 |
-| `logs` / `traces` | `otelcol-contrib.exe` | 0.157.0 |
-| `databasemetrics`（mysql） | `mysqld_exporter.exe` | 0.19.0 |
-| `databasemetrics`（postgresql） | `postgres_exporter.exe` | 0.19.1 |
-| `databasemetrics`（redis） | `redis_exporter.exe` | 1.86.0 |
+| 插件 | 二进制 | Modern 版本 | Legacy 版本（Go 1.20 构建） |
+| --- | --- | --- | --- |
+| `metrics` | 进程内 | - | - |
+| `custommetrics` | 进程内 | - | - |
+| `hostmetrics` | `windows_exporter.exe` | 0.29.2 | 0.24.0 |
+| `logs` / `traces` | `otelcol-contrib.exe` | 0.157.0 | 0.94.0（最小发行版） |
+| `databasemetrics`（mysql） | `mysqld_exporter.exe` | 0.19.0 | 0.15.1 |
+| `databasemetrics`（postgresql） | `postgres_exporter.exe` | 0.19.1 | 0.15.0 |
+| `databasemetrics`（redis） | `redis_exporter.exe` | 1.86.0 | 1.66.0 |
 
-限制：
+限制与已知差异：
 
+- Windows 上 `logs` 不渲染 journald receiver（systemd 仅 Linux），必须在 spec 中显式提供日志文件源，否则配置校验会报“at least one log file source is required on Windows”。
+- Legacy 插件用 Go 1.20.14 从固定源码版本构建：先做 Go 1.20 兼容配置渲染与 flag 白名单收敛。旧版 exporter 缺少部分新选项（如 redis 搜索索引/Go runtime 指标、postgres 新 collector、mysql rocksdb collector 等），legacy 上设置这些选项会返回配置错误；外部 Elasticsearch 在 legacy collector 中固定使用旧版 `mapping.mode: ecs`，与新版本 `otel` mapping 存在 schema 差异，需在目标环境验证查询适配。
 - `autoapm`、`profiles`、`obi`、`procmetrics` 不在 Windows 注册；
 - `databasemetrics` 不包含 **mongodb**：上游 `mongodb_exporter` 不发布 Windows amd64 资产。Manager 不应向 Windows Edge 下发 mongodb source；
 - `windows_exporter` 固定 0.29.2，以保留 `--collectors.enabled` 约定；它不支持 `--collectors.disabled`，Windows `hostmetrics` 会拒绝 `collectors_disabled` 配置。升级到 0.30+ 前必须重新验证参数契约。
@@ -248,7 +254,7 @@ sc.exe query nexus-hilbert-edge
 
 ## 10. 安全声明
 
-- **Windows Server 2008 R2 已 EOL。** 仅用于无法升级的隔离环境；限制入站访问、限制管理面来源，并尽快迁移。
+- **Windows Server 2008 R2、2012、2012 R2 均已 EOL。** 仅用于无法升级的隔离环境；限制入站访问、限制管理面来源，并尽快迁移。Legacy 插件停留在仍兼容 Go 1.20 的旧版本，存在已知 CVE 风险，应避免暴露到公网并尽快升级主机。
 - 所有制品下载都校验 SHA-256。安装器不做 Authenticode 签名校验；生产发布应使用 Authenticode 签名，并在 2008 R2 上先安装 SHA-2 补丁，否则 Windows 加载器可能拒绝运行已签名的二进制。
 - 安装目录 ACL 为 SYSTEM + Administrators，禁止继承；`secrets.enc` 使用 DPAPI `CRYPTPROTECT_LOCAL_MACHINE`。
 - 安装器不把 token/secret 写入日志；临时配置文件在 supervisor 返回后删除。批量部署仍应控制 enrollment token 的分发范围，并定期轮换。

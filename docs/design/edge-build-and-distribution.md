@@ -27,7 +27,8 @@
 | linux/amd64 | `make build-edge-linux-amd64` | `go 1.25.0`（go.mod），`CGO_ENABLED=0` | `bin/linux-amd64/nexus-hilbert-edge` |
 | linux/arm64 | `make build-edge-linux-arm64` | 同上 | `bin/linux-arm64/nexus-hilbert-edge` |
 | windows modern | `make build-edge-windows-amd64` | 同上 | `bin/windows-amd64/nexus-hilbert-edge-supervisor.exe`、`nexus-hilbert-edge-worker.exe` |
-| windows legacy（2008 R2） | `make build-edge-windows-legacy-amd64` | `GOTOOLCHAIN=go1.20.14` + 兼容层 | `bin/legacy-windows-amd64/*.exe`（PE 子系统 6.01） |
+| windows legacy（2008 R2 SP1 / 2012 / 2012 R2） | `make build-edge-windows-legacy-amd64` | `GOTOOLCHAIN=go1.20.14` + 兼容层 + `-tags edge_legacy` | `bin/legacy-windows-amd64/*.exe`（PE 子系统 6.01） |
+| windows legacy 插件 | `make build-edge-windows-legacy-plugins` | `GOTOOLCHAIN=go1.20.14`（含 OCB v0.94.0 最小发行版） | `bin/legacy-windows-amd64/<plugin>.exe`（PE 子系统 6.01） |
 | windows 安装器 | `make build-edge-windows-installer` | 独立模块 `tools/windows-installer`（`go 1.20`） | `bin/windows-amd64/nexus-hilbert-edge-installer.exe` |
 | darwin | `make build-edge-darwin-*` | 同上 | 不进入发布附件 |
 
@@ -38,7 +39,7 @@
 
 ## 3. 插件组件：版本与获取
 
-插件全部是上游预编译二进制，本项目只下载、不改源码。版本在 `Makefile` 顶部钉死。
+Modern Windows 插件与 Linux 插件仍由上游预编译二进制提供并下载；legacy Windows 插件（Server 2008 R2 SP1 / 2012 / 2012 R2）必须由 Go 1.20 构建，因此在仓库内从固定源码版本用 `tools/build-legacy-windows-plugins.sh` 构建。版本在 `Makefile` 顶部钉死。
 
 | 组件 | 版本变量 | Linux | Windows |
 | --- | --- | --- | --- |
@@ -53,7 +54,8 @@
 | obi / obi.NOTICES | `OBI_VERSION=0.14.0-ongrid.5` | `fetch-obi` | — |
 
 - Linux 默认 `EDGE_PLUGIN_ARCHES ?= linux-amd64`；出 arm64 插件必须显式覆盖。
-- Windows 聚合入口：`make fetch-edge-plugins-windows`。
+- Windows modern 聚合入口：`make fetch-edge-plugins-windows`（下载到 `bin/windows-amd64/`）。
+- Legacy Windows 插件固定版本：`WINDOWS_EXPORTER_LEGACY_VERSION=0.24.0`、`OTELCOL_LEGACY_VERSION=0.94.0`、`MYSQLD_EXPORTER_LEGACY_VERSION=0.15.1`、`POSTGRES_EXPORTER_LEGACY_VERSION=0.15.0`、`REDIS_EXPORTER_LEGACY_VERSION=1.66.0`；`make build-edge-windows-legacy-plugins` 构建到 `bin/legacy-windows-amd64/`。产物由 CI 断言 `go1.20.14` + PE 6.01，legacy 配置由同版本 Linux collector 运行 `validate` 校验。
 
 ## 4. 发布附件
 
@@ -70,7 +72,7 @@
 | --- | --- |
 | Linux 主程序 | `nexus-hilbert-edge-linux-amd64-<VERSION>`、`nexus-hilbert-edge-linux-arm64-<VERSION>` |
 | Windows modern | `nexus-hilbert-edge-windows-amd64-<VERSION>-{supervisor,worker,installer}.exe` 及同前缀的 `windows_exporter.exe`、`otelcol-contrib.exe`、`mysqld_exporter.exe`、`postgres_exporter.exe`、`redis_exporter.exe` |
-| Windows legacy | `nexus-hilbert-edge-legacy-windows-amd64-<VERSION>-{supervisor,worker}.exe` |
+| Windows legacy | `nexus-hilbert-edge-legacy-windows-amd64-<VERSION>-{supervisor,worker}.exe` 及同前缀的 `windows_exporter.exe`、`otelcol-contrib.exe`、`mysqld_exporter.exe`、`postgres_exporter.exe`、`redis_exporter.exe` |
 
 每个附件生成 `.sha256` sidecar。
 
@@ -108,10 +110,15 @@ edge/
     ├── otelcol-contrib-windows-amd64.exe
     ├── mysqld_exporter-windows-amd64.exe
     ├── postgres_exporter-windows-amd64.exe
-    └── redis_exporter-windows-amd64.exe
+    ├── redis_exporter-windows-amd64.exe
+    ├── windows_exporter-legacy-windows-amd64.exe
+    ├── otelcol-contrib-legacy-windows-amd64.exe
+    ├── mysqld_exporter-legacy-windows-amd64.exe
+    ├── postgres_exporter-legacy-windows-amd64.exe
+    └── redis_exporter-legacy-windows-amd64.exe
 ```
 
-manifest 的每个条目用 `path`（扁平文件名）下载、用 `install_as`（如 `nexus-hilbert-edge-supervisor.exe`）落盘；插件文件由两个变体共用。
+manifest 的每个条目用 `path`（扁平文件名）下载、用 `install_as`（如 `nexus-hilbert-edge-supervisor.exe`）落盘；modern 与 legacy 各自使用自己的插件文件。
 
 nginx 路由（`deploy/install/nginx.conf`）：
 
@@ -232,14 +239,14 @@ server {
 
 | ID | 能力 | 状态 | 依据 / 备注 |
 | --- | --- | --- | --- |
-| E-01 | legacy（2008 R2）插件二进制兼容 | ❌ 未完成 | 评审 Critical 1：legacy 变体复用 modern 插件，windows_exporter 0.29.2 / otelcol 0.157.0 / DB exporter 均不支持 2008 R2。需构建兼容版本或收窄 Legacy 插件能力 |
+| E-01 | legacy（2008 R2 / 2012 / 2012 R2）插件二进制兼容 | ⚠️ 部分 | 已提供 Go 1.20.14 源码构建的 legacy 插件（windows_exporter 0.24.0、otelcol 0.94.0 最小发行版、mysqld 0.15.1、postgres 0.15.0、redis 1.66.0），CI 校验 Go/PE 与 v0.94 collector `validate`、flag 交叉断言；真实 6.x VM 验收仍待 E-07 |
 | E-02 | Windows 安装器清理预置显式 ACE | ⚠️ 部分 | 评审 Critical 2；`EnsureSecureDir` 会归档重建，但 `ApplyDirACL` 的 `/inheritance:r` 不清除显式 ACE，需补充验证/清理 |
 | E-03 | Windows Authenticode 签名 | ❌ 未完成 | 安装器只校验 SHA-256 |
 | E-04 | Windows 离线安装包 / MSI | ❌ 未完成 | 当前只有在线安装器 |
 | E-05 | Linux 在线安装逐文件哈希校验 | ❌ 未完成 | `install.sh` 仅 `curl -k`，无清单校验 |
 | E-06 | arm64 插件默认构建 | ⚠️ 需显式 | `EDGE_PLUGIN_ARCHES` 默认仅 linux-amd64 |
-| E-07 | 2008 R2 实机验收 | ❌ 未完成 | 目前只有 Server 2016 虚拟机验证 |
-| E-08 | Windows CI（legacy 构建 / Windows 单测） | ⚠️ 部分 | 已有 `ci-windows-legacy.yml`，覆盖范围待补 |
+| E-07 | 2008 R2 / 2012 / 2012 R2 实机验收 | ❌ 未完成 | 目前只有 Server 2016 虚拟机验证；6.1–6.3 安装、上线与插件验收均待 VM |
+| E-08 | Windows CI（legacy 构建 / Windows 单测） | ⚠️ 部分 | `ci-windows-legacy.yml` 已覆盖 Go 1.20 edge+插件构建、PE/Go 校验、legacy collector validate、exporter flag 交叉断言与安装器 Go 1.20 单测；Windows 原生单测仍缺 |
 | E-09 | Windows 安装器提权预检 | ❌ 未完成 | 评审 Important |
 | E-10 | 自签名证书下的 UI 引导 / sidecar | ❌ 未完成 | 评审 Important |
 | E-11 | Windows 指标 target 与指标名对齐 | ⚠️ 部分 | 目标已按平台修正（Windows 仅 9102，Manager 默认 spec 改为 `{}`）；监控面板的 `node_*` 命名映射仍未处理 |
@@ -247,7 +254,15 @@ server {
 | E-13 | 部署验证覆盖插件链路 | ⚠️ 部分 | 2026-11-13 的 VM 安装使用最小清单，只验证了 supervisor/worker 与注册上线 |
 | E-14 | legacy 产物随源码修复重建 | ✅ 已完成 | 2026-11-13 用 Go 1.20.14 重建 `bin/legacy-windows-amd64`（PE 6.01），含 ACL/DPAPI 修复 |
 
-## 10. 验证状态（2026-11-13）
+## 10. 验证状态
+
+### 10.1 Legacy 插件/配置（本地与 CI，无 6.x VM）
+
+- `scripts/test-legacy-build.sh`：edge supervisor/worker 与 5 个 legacy 插件均由 `go1.20.14` 构建，PE 子系统 6.1；legacy v0.94 Linux collector 对 logs/traces legacy profile 渲染配置 `validate` 通过。
+- `scripts/check-legacy-plugin-flags.sh`：legacy databasemetrics 白名单中的每个 flag 都存在于固定版本 exporter 的 `--help` 输出。
+- 未执行：Server 2008 R2 SP1 / 2012 / 2012 R2 实机安装、服务加载、插件运行与查询适配验收，标记 PENDING。
+
+### 10.2 Modern 部署验证（2026-11-13）
 
 在 GNOME Boxes `win2k25`（实际为 Windows Server 2016，10.0.14393）用 modern 变体验证：
 
@@ -256,9 +271,16 @@ server {
 - Frontier `edge online, edgeID 8`，Manager `edges` 表 `status=online`、`agent_version=v0.20.0`；
 - 安装过程发现并修复两个代码缺陷：ACL 校验误读 `DACL()` 返回值、DPAPI 机器作用域 flag 写成 `0x1`（应为 `0x4`）。
 
+## 10.3 风险与回滚
+
+- **EOL 系统与旧插件 CVE**：2008 R2 / 2012 / 2012 R2 已 EOL，legacy 插件停留在 Go 1.20 可编译的旧版本；文档要求隔离网络部署并限制管理面来源。源码固定 + Go 1.20.14 构建避免使用更旧的工具链。
+- **配置 schema 差异**：legacy collector 为 v0.94，缺少 `flatten_data`、`tls.curve_preferences`、新式 queue/retry/mapping 字段；外部 Elasticsearch 旧版固定 `mapping.mode: ecs`，查询适配需在目标环境验证。字段无法等价映射时以明确校验错误或文档限制呈现。
+- **回滚**：modern 与 legacy 插件附件、manifest 变体条目相互独立，manifest schema 保持 1；出现问题时可单独回退 legacy 插件构建/附件与 legacy 变体，不影响 modern（Server 2016+）产物与 Linux 发布。
+- **Windows API 审计**：见 `docs/design/windows-edge-installation.md` 7.4；无 Win8/10 专属 API 调用。
+
 ## 11. 相关文件
 
-- 构建与依赖：`Makefile`（`build-edge-*`、`fetch-*`、`EDGE_*` 变量）、`tools/build-legacy-windows.sh`、`tools/windows-installer/`
+- 构建与依赖：`Makefile`（`build-edge-*`、`fetch-*`、`EDGE_*` 变量）、`tools/build-legacy-windows.sh`、`tools/build-legacy-windows-plugins.sh`、`tools/build-legacy-otelcol.sh`、`tools/legacy-otelcol/`、`tools/windows-installer/`
 - 打包：`dist/build-edge-attachments.sh`、`dist/build-windows-manifest.sh`
 - 分发：`deploy/install/edge/{fetch-edge-assets.sh,install.sh,install-edge.sh,build-edge-bundle.sh,uninstall.sh}`、`deploy/install/nginx.conf`
 - 运行期布局：`internal/edgeagent/edgedirs/edgedirs_{linux,windows}.go`

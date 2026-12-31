@@ -62,10 +62,14 @@ make build-edge-windows-amd64
 #   bin/windows-amd64/nexus-hilbert-edge-supervisor.exe
 #   bin/windows-amd64/nexus-hilbert-edge-worker.exe
 
-# legacy（Server 2008 R2 SP1，PE 6.01）
+# legacy（Server 2008 R2 SP1 / Server 2012 / Server 2012 R2，PE 6.01）
 make build-edge-windows-legacy-amd64
 #   bin/legacy-windows-amd64/nexus-hilbert-edge-supervisor.exe
 #   bin/legacy-windows-amd64/nexus-hilbert-edge-worker.exe
+
+# legacy 插件（Go 1.20.14 从固定源码构建；含 otelcol v0.94 最小发行版）
+make build-edge-windows-legacy-plugins
+#   bin/legacy-windows-amd64/{windows_exporter,otelcol-contrib,mysqld_exporter,postgres_exporter,redis_exporter}.exe
 
 # 安装器（独立 Go 1.20 模块）
 make build-edge-windows-installer
@@ -160,7 +164,7 @@ curl -sSI https://cnb.cool/ongridio/ongrid-edge/-/releases/download/v0.20.0/nexu
 
 - Linux 主程序：`nexus-hilbert-edge-linux-amd64-<VERSION>`
 - Windows modern：`nexus-hilbert-edge-windows-amd64-<VERSION>-{supervisor,worker,installer}.exe` 及 `-<plugin>.exe`
-- Windows legacy：`nexus-hilbert-edge-legacy-windows-amd64-<VERSION>-{supervisor,worker}.exe`
+- Windows legacy：`nexus-hilbert-edge-legacy-windows-amd64-<VERSION>-{supervisor,worker}.exe` 及 `-<plugin>.exe`
 - Linux 依赖：`edge-deps-linux-<arch>.tar.xz`，挂在不可变 `EDGE_DEPS_TAG` 下（由各上游版本拼成）
 
 #### 改用本地 / 自建发布源
@@ -286,6 +290,8 @@ install -m0755 bin/legacy-windows-amd64/nexus-hilbert-edge-worker.exe     "$STAG
 for p in windows_exporter otelcol-contrib mysqld_exporter postgres_exporter redis_exporter; do
   [[ -f "bin/windows-amd64/$p.exe" ]] || continue
   install -m0755 "bin/windows-amd64/$p.exe" "$STAGE/windows/$p-windows-amd64.exe"
+  [[ -f "bin/legacy-windows-amd64/$p.exe" ]] || continue
+  install -m0755 "bin/legacy-windows-amd64/$p.exe" "$STAGE/windows/$p-legacy-windows-amd64.exe"
 done
 bash dist/build-windows-manifest.sh "$STAGE/windows" "$VERSION"
 
@@ -367,7 +373,7 @@ Windows：
 
 ```bash
 # 1) 构建
-make build-edge-windows-amd64 build-edge-windows-legacy-amd64 build-edge-windows-installer
+make build-edge-windows-amd64 build-edge-windows-legacy-amd64 build-edge-windows-legacy-plugins build-edge-windows-installer
 make fetch-edge-plugins-windows    # 插件不可得时跳过，先补齐 bin/windows-amd64/*.exe
 
 # 2) 扁平命名
@@ -381,13 +387,16 @@ for p in windows_exporter otelcol-contrib mysqld_exporter postgres_exporter redi
   if [[ -f "bin/windows-amd64/$p.exe" ]]; then
     cp -f "bin/windows-amd64/$p.exe" "bin/windows/$p-windows-amd64.exe"
   fi
+  if [[ -f "bin/legacy-windows-amd64/$p.exe" ]]; then
+    cp -f "bin/legacy-windows-amd64/$p.exe" "bin/windows/$p-legacy-windows-amd64.exe"
+  fi
 done
 
 # 3) manifest
 bash dist/build-windows-manifest.sh bin/windows "$VERSION"
 ```
 
-`build-windows-manifest.sh` 要求 5 个插件齐全；插件未就绪时它会失败，需先补齐文件，或临时使用仅含 supervisor/worker 的最小 manifest。
+`build-windows-manifest.sh` 要求 modern 与 legacy 各 5 个插件齐全（各自 `<plugin>-windows-amd64.exe` / `<plugin>-legacy-windows-amd64.exe`）；插件未就绪时它会失败，需先补齐文件。
 
 #### 方式 C：混合（当前分支状态）
 
@@ -510,7 +519,7 @@ $a=@('--manager-url','https://<manager>','--access-key','<ACCESS_KEY>','--secret
 | `--manager-url https://<manager>` | 安装器用它拉 `manifest.json`、各制品，以及 token 模式下的 enrollment |
 | `--access-key/--secret-key` | 单设备凭据；必须成对，不能与 `--enrollment-token` 混用 |
 | `--server-edge-addr <host>:40012` | Frontier 隧道地址，写入服务的 `NEXUS_HILBERT_EDGE_CLOUD_ADDR` |
-| 未传 `--variant` | 默认 `auto`：`10.0 build >= 14393` → `windows-amd64`，`6.1 build >= 7601` → `legacy-windows-amd64` |
+| 未传 `--variant` | 默认 `auto`：`10.0 build >= 14393` → `windows-amd64`；`6.1 build >= 7601`、`6.2 build >= 9200`、`6.3 build >= 9600` → `legacy-windows-amd64` |
 
 #### 安装器执行步骤
 
@@ -666,7 +675,7 @@ curl -k  https://<manager>/edge/windows/manifest.json
 
 1. **GitHub 不可达时**：`make fetch-*` 会失败。可在能联网的机器上预取后拷贝 `bin/`，或使用 `NEXUS_HILBERT_EDGE_ARTIFACT_BASE_URL` 指向内网镜像（镜像布局见 [Edge 构建、组件分发与安装布局](../design/edge-build-and-distribution.md)）。
 2. **Windows 附件发布**：本分支的 Windows 版本化附件尚未发布（CNB 404），`fetch-edge-assets.sh ... windows-amd64` 会失败；需先 `make build-edge-version-attachments && make publish-edge-version-attachments`，或手工组装。
-3. **legacy 插件共享**：legacy 变体复用 modern 插件二进制，2008 R2 兼容性仍未闭环（能力清单 E-01）。
+3. **legacy 插件独立构建**：legacy 变体使用 Go 1.20.14 从固定源码版本构建的独立插件（`make build-edge-windows-legacy-plugins`），配置差异经 legacy profile 收敛；旧版本选项差异与外部 Elasticsearch `mapping.mode: ecs` 限制见 Windows 安装指南 §7。
 4. **Windows 无 process_exporter / mongodb_exporter**：属于设计选择，不是缺包。
 5. **权限**：`/var/cache/nexus-hilbert/edge-artifacts` 默认 root 所有；普通用户运行 fetch 时设置 `NEXUS_HILBERT_EDGE_ARTIFACT_CACHE_DIR`。
 6. **脚本执行位**：`*.sh` 必须 0755；`dist/build-windows-manifest.sh` 写出的 `manifest.json` 为 0644。

@@ -100,7 +100,7 @@ sudo ./upgrade.sh
 
 完全离线的自定义安装包可在构建时执行 `NEXUS_HILBERT_BUNDLE_EDGE_ASSETS=1 make package ...`，恢复旧版内嵌二进制方式；该命令会先构建自研 Edge、获取所选架构的全部公共组件，任何文件缺失都会终止打包，避免生成不可安装的离线包。标准 Release 不启用该选项。
 
-Windows Edge 制品暂存到 `/opt/nexus-hilbert/edge/windows/`，文件采用与 Linux 一致的扁平 `<component>-windows-amd64[-legacy]` 命名：安装器位于 `nexus-hilbert-edge-installer.exe`，`nexus-hilbert-edge-supervisor-windows-amd64.exe` 与 `...-legacy-windows-amd64.exe` 分别对应现代与 2008 R2 变体，插件（`windows_exporter-windows-amd64.exe` 等）由两个变体共用，`manifest.json` 通过 `install_as` 指定落盘规范名；nginx 以 `/edge/windows/` 只读路由提供下载。Windows 的支持矩阵、2008 R2 前置条件（TLS 1.2、SHA-2/KB3033929）、GPO/SCCM/共享分发、安装命令、服务验证、`restart_service` 策略、插件可用性以及升级/回滚/卸载步骤见 [Windows Edge 安装指南](../../docs/install/windows.md)。
+Windows Edge 制品暂存到 `/opt/nexus-hilbert/edge/windows/`，文件采用与 Linux 一致的扁平 `<component>-windows-amd64[-legacy]` 命名：安装器位于 `nexus-hilbert-edge-installer.exe`，`nexus-hilbert-edge-supervisor-windows-amd64.exe` 与 `...-legacy-windows-amd64.exe` 分别对应现代与 legacy（Server 2008 R2 / 2012 / 2012 R2）变体，插件也按变体分文件（`windows_exporter-windows-amd64.exe` 与 `windows_exporter-legacy-windows-amd64.exe` 等，legacy 插件由 Go 1.20.14 构建），`manifest.json` 通过 `install_as` 指定落盘规范名；nginx 以 `/edge/windows/` 只读路由提供下载。Windows 的支持矩阵、2008 R2 前置条件（TLS 1.2、SHA-2/KB3033929）、2012/2012 R2 说明、GPO/SCCM/共享分发、安装命令、服务验证、`restart_service` 策略、插件可用性以及升级/回滚/卸载步骤见 [Windows Edge 安装指南](../../docs/install/windows.md)。
 
 仅当数据目录被人工改乱、从不保留属主的备份恢复，或升级说明明确指出容器 UID 发生变化时，才执行显式权限修复。该操作会遍历历史数据，大目录可能耗时较长：
 

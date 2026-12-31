@@ -7,12 +7,12 @@ Linux 已具备从 UI 生成命令、Manager 托管制品、enrollment、systemd
 目标是为 Windows 提供同等的安装体验，并覆盖：
 
 - **Modern**：Windows Server 2016 及以上，使用当前 Go 1.25 构建；
-- **Legacy**：Windows Server 2008 R2 SP1 x64，使用 Go 1.20 兼容构建；
+- **Legacy**：Windows Server 2008 R2 SP1 / Server 2012 / Server 2012 R2 x64，使用 Go 1.20 兼容构建与 Go 1.20 legacy 插件；
 - Legacy Agent 保留 `restart_service` 和插件运行时，不只是一个只读探针。
 
 非目标：
 
-- Windows Server 2008 非 R2、x86；
+- Windows Server 2008 非 R2（NT 6.0，Go 1.20 产物无法加载）、x86；
 - Legacy 上的 bash、WebSSH、抓包、K8s、OBI/autoapm/profiles 完整能力；
 - 修改 Manager 与 Edge 之间的隧道协议。
 
@@ -21,10 +21,10 @@ Linux 已具备从 UI 生成命令、Manager 托管制品、enrollment、systemd
 | 变体 | 系统 | 架构 | 工具链 | 能力 |
 | --- | --- | --- | --- | --- |
 | Modern | Server 2016 / 2019 / 2022 / 2025 | amd64 | Go 1.25 | 当前 Windows 能力 + restart_service + 插件 |
-| Legacy | Server 2008 R2 SP1 | amd64 | Go 1.20 | tunnel、注册/心跳、主机指标、host_files、restart_service、插件（见 7.2） |
-| 不承诺 | Server 2008 非 R2、x86、2012/2012 R2 | - | - | 除非额外验证 |
+| Legacy | Server 2008 R2 SP1 / Server 2012 / Server 2012 R2 | amd64 | Go 1.20 | tunnel、注册/心跳、主机指标、host_files、restart_service、legacy 插件（见 7.2/7.4） |
+| 不支持 | Server 2008 非 R2（NT 6.0）、x86 | - | - | Go 1.20 产物最低 PE 子系统 6.1 |
 
-> 2012/2012 R2 可以复用 Legacy 构建，但必须在目标机实测后再写入支持矩阵。
+> 2012/2012 R2 与 2008 R2 共用 `legacy-windows-amd64` 变体；版本判定分别为 6.1 build >= 7601、6.2 build >= 9200、6.3 build >= 9600。真实 VM 验收仍待执行（见 10）。
 
 ## 3. 关键决策
 
@@ -251,7 +251,7 @@ CI 增加 `GOOS=windows GOARCH=amd64 GOTOOLCHAIN=go1.20.x` 的构建 job，失�
 - `get_host_load`、`get_process_list`；
 - `host_files.stat_file`、只读文件诊断；
 - `restart_service.restart`（Windows 实现，见 7.3）；
-- 插件：`metrics`、`custommetrics`、`hostmetrics`、`logs`、`traces`、`databasemetrics`；
+- 插件：`metrics`、`custommetrics`、`hostmetrics`、`logs`、`traces`、`databasemetrics`（legacy 专用二进制由 Go 1.20.14 从固定源码构建，见 7.4.2）；
 - 升级：复用 supervisor/upgrademachine。
 
 不保留：
@@ -287,6 +287,14 @@ Windows 插件二进制命名：
 | `metrics` / `custommetrics` | 进程内，无二进制 |
 | `procmetrics` / `profiles` | Windows 不注册（无打包二进制） |
 
+Legacy profile 与平台约束：
+
+- 插件行为差异由显式 `plugins.Profile{Legacy, GOOS}` 传递；`tools/build-legacy-windows.sh` 以 `-tags edge_legacy` 构建 legacy supervisor/worker，单测可在 Linux 上用显式 profile 覆盖两种行为。
+- logs/traces 在 legacy profile 下渲染 collector v0.94 可接受的 schema：OTTL 不带 `log.` 前缀并使用 `trace_id.string`/`span_id.string`/`ConvertCase`，`log_statements` 使用 `ContextStatements` map，去掉 `flatten_data`、`tls.curve_preferences`、新式 `sending_queue`/`retry`/`mapping.allowed_modes`，Elasticsearch 使用旧版 `retry.max_requests` 与 `flush`、`mapping.mode: ecs`。
+- Windows（modern 与 legacy）logs 不渲染 journald receiver，必须显式提供文件源；legacy 的 `file_storage` 使用绝对 `storage`/`storage/compaction` 路径并在渲染时创建目录，以满足 v0.94 启动校验。
+- databasemetrics 在 legacy profile 下使用收敛后的 flag 白名单（mysql 去掉 `exporter_enable_lock_wait_timeout`、`perf_schema_eventsstatements_exclude_schemas`、`info_schema.rocksdb_perf_context`；postgres/redis 去掉旧版不存在的 collector/flag）；CI 通过 `scripts/check-legacy-plugin-flags.sh` 对照旧版二进制 `--help` 交叉断言。
+- Windows API 审计：edge/installer legacy 闭包未使用 `ProcessPrng`、`WaitOnAddress`、`NtCreateWaitCompletionPacket` 等 Win8/10 专属 API；`x/sys/windows` 仅用于 DPAPI、注册表、ACL、SCM 与文件根目录（Vista/7+）。
+
 需要改动：
 
 - `bootstrap_plugins.go` 增加 Windows 分支，只注册支持的插件；
@@ -321,6 +329,16 @@ Windows 插件二进制随 `VERSION` 作为版本化 Release 附件发布，不�
 | `databasemetrics`（postgresql） | `postgres_exporter.exe` | `POSTGRES_EXPORTER_VERSION` | `0.19.1` | `postgres_exporter-0.19.1.windows-amd64.tar.gz` |
 | `databasemetrics`（redis） | `redis_exporter.exe` | `REDIS_EXPORTER_VERSION` | `1.86.0` | `redis_exporter-v1.86.0.windows-amd64.zip` |
 
+Legacy Windows 插件固定为仍声明 Go ≤ 1.20 的最后源码版本，由 `tools/build-legacy-windows-plugins.sh` 用 `GOTOOLCHAIN=go1.20.14` 构建并断言 `go1.20.14` + PE 6.01：
+
+| 插件 | 版本变量 | 固定版本 | 构建方式 |
+| --- | --- | --- | --- |
+| `hostmetrics` | `WINDOWS_EXPORTER_LEGACY_VERSION` | 0.24.0 | 源码 `go build` |
+| `logs` / `traces` | `OTELCOL_LEGACY_VERSION` | 0.94.0 | OCB v0.94.0 最小发行版（`tools/legacy-otelcol/builder-config.yaml`） |
+| `databasemetrics`（mysql） | `MYSQLD_EXPORTER_LEGACY_VERSION` | 0.15.1 | 源码 `go build` |
+| `databasemetrics`（postgresql） | `POSTGRES_EXPORTER_LEGACY_VERSION` | 0.15.0 | 源码 `go build` |
+| `databasemetrics`（redis） | `REDIS_EXPORTER_LEGACY_VERSION` | 1.66.0 | 源码 `go build` |
+
 `WINDOWS_EXPORTER_VERSION=0.29.2` 是 0.30 配置重写前 0.29 分支的最后一个 patch release，保留 pre-0.30 参数：
 
 - `--web.listen-address`;
@@ -336,9 +354,10 @@ Windows 插件二进制随 `VERSION` 作为版本化 Release 附件发布，不�
 
 获取与发布：
 
-- `make fetch-edge-plugins-windows`（`fetch-windows-exporter` + `fetch-otelcol-windows` + `fetch-db-exporters-windows`）把插件下载并校验到 `bin/windows-amd64/<plugin>.exe`；目标已存在时跳过。校验来源分别为 windows_exporter 的 `sha256sums.txt`、otelcol 的 `opentelemetry-collector-releases_otelcol-contrib_windows_checksums.txt`、各 DB exporter 的 `sha256sums.txt`。
-- `dist/build-edge-attachments.sh edge <version> <out> windows-amd64` 为每个插件生成 `nexus-hilbert-edge-windows-amd64-<version>-<plugin>.exe` 及 `.sha256` sidecar；任一必需插件缺失即构建失败。
-- `fetch-edge-assets.sh` 下载这些版本化附件，并按扁平分发名暂存为 `windows/<plugin>-windows-amd64.exe`（两个变体共用一份），供 manifest 生成器引用。
+- `make fetch-edge-plugins-windows`（`fetch-windows-exporter` + `fetch-otelcol-windows` + `fetch-db-exporters-windows`）把 modern 插件下载并校验到 `bin/windows-amd64/<plugin>.exe`；目标已存在时跳过。校验来源分别为 windows_exporter 的 `sha256sums.txt`、otelcol 的 `opentelemetry-collector-releases_otelcol-contrib_windows_checksums.txt`、各 DB exporter 的 `sha256sums.txt`。
+- `make build-edge-windows-legacy-plugins` 调用 `tools/build-legacy-windows-plugins.sh`，把 legacy 插件构建到 `bin/legacy-windows-amd64/<plugin>.exe`。
+- `dist/build-edge-attachments.sh edge <version> <out> windows-amd64` / `legacy-windows-amd64` 为各自变体生成 `nexus-hilbert-edge-windows-amd64-<version>-<plugin>.exe` 与 `nexus-hilbert-edge-legacy-windows-amd64-<version>-<plugin>.exe` 及 `.sha256` sidecar；任一必需插件缺失即构建失败。
+- `fetch-edge-assets.sh` 下载这些版本化附件，按扁平分发名暂存为 `windows/<plugin>-windows-amd64.exe` 与 `windows/<plugin>-legacy-windows-amd64.exe`，供 manifest 生成器引用。
 - `scripts/test-windows-plugin-assets.sh` 用 fixture 二进制校验附件、sidecar、缺失插件失败路径和版本固定。
 
 ## 8. Manager 与 UI
@@ -346,7 +365,7 @@ Windows 插件二进制随 `VERSION` 作为版本化 Release 附件发布，不�
 ### 8.1 制品发布
 
 - `dist/build-edge-attachments.sh` 增加 `windows` 模式；
-- `Makefile` 增加 `build-edge-windows-amd64`、`build-edge-windows-legacy-amd64`；
+- `Makefile` 增加 `build-edge-windows-amd64`、`build-edge-windows-legacy-amd64`、`build-edge-windows-legacy-plugins`；
 - `fetch-edge-assets.sh` 支持 windows target；
 - `edge-artifacts.env` 增加 `NEXUS_HILBERT_WINDOWS_EDGE_TARGETS`；
 - Manager staging 到 `/opt/nexus-hilbert/edge/windows/`；
@@ -401,7 +420,8 @@ Windows 插件二进制随 `VERSION` 作为版本化 Release 附件发布，不�
 | 系统 | 变体 | 验证 |
 | --- | --- | --- |
 | Server 2008 R2 SP1 x64 | Legacy | 安装、注册、心跳、restart_service、插件、升级、卸载 |
-| Server 2012 R2 x64 | Legacy（best-effort） | 同上 |
+| Server 2012 x64 | Legacy | 同上 |
+| Server 2012 R2 x64 | Legacy | 同上 |
 | Server 2016 x64 | Modern | 同上 |
 | Server 2019 / 2022 x64 | Modern | 同上 |
 
@@ -429,12 +449,17 @@ Windows 插件二进制随 `VERSION` 作为版本化 Release 附件发布，不�
 | geminio 旧版本 API 不兼容 | vendor 当前版本并降低 go.mod；必要时 fork |
 | 2008 R2 TLS 1.2 缺失 | 安装器用 Go TLS；首次分发走 GPO/共享 |
 | SHA-2 签名补丁缺失 | 安装 KB3033929 或提供未签名应急包 |
-| 插件 Windows 兼容性 | 只注册验证过的插件；其余显示不可用 |
+| 插件 Windows 兼容性 | modern 用预编译上游版本；legacy 在 CI 用 Go 1.20.14 从固定源码构建并校验 PE 6.01；旧版差异经 legacy profile 收敛 |
 | restart_service 服务名差异 | 可配置 allowlist；默认保守 |
 | 双构建线维护 | CI 强制 legacy 构建；限制新特性使用 |
 
 ## 13. Decision Log
 
+- **Legacy 支持范围扩展到 Server 2012 / 2012 R2。** 安装器 `autoVariantID` 与 Manager `bundleArchForDevice` 同步接受 6.1/6.2/6.3 → `legacy-windows-amd64`，拒绝 6.0；两端各有同一版本矩阵测试。
+- **Legacy 插件策略：源码自建（Go 1.20.14）。** 选用仍兼容 Go 1.20 的最后源码版本（windows_exporter 0.24.0、otelcol 0.94.0 OCB 最小发行版、mysqld_exporter 0.15.1、postgres_exporter 0.15.0、redis_exporter 1.66.0），由 `tools/build-legacy-windows-plugins.sh` 构建；CI 断言 `go1.20.14` + PE 6.01，并用同一 v0.94 collector 校验 legacy 渲染配置、用旧版二进制 `--help` 交叉断言 flag 白名单。
+- **Legacy profile 采用显式 `plugins.Profile` + `edge_legacy` 构建标签。** 单测可在 Linux 上覆盖 modern/legacy 两种渲染；legacy Windows 日志不用 journald、必须显式文件源；外部 Elasticsearch 旧版 `mapping.mode: ecs` 与新版本 `otel` mapping 存在差异，为已知限制。
+- **Windows API 审计结论。** edge/installer legacy 代码未使用 Win8/10 专属 API；`x/sys/windows` 仅用于 DPAPI、注册表、ACL、SCM 与文件根目录（Vista/7+）。真实 6.x 主机加载仍需 VM 验收。
+- **Windows 发布附件集合更新。** 每个 `VERSION` Release 同时包含 modern `supervisor`/`worker`/`installer`/5 个插件、legacy `supervisor`/`worker`/5 个 legacy 插件，以及每个文件的 `.sha256`。
 - **Phase 0 result: PENDING VM。** 本地已完成 Go 1.20.14 交叉编译、兼容包测试、`go vet`、`go test -race` 和 geminio 依赖闭包构建；Windows Server 2008 R2 SP1 x64 上的真实运行（TLS 1.2、geminio dial、服务加载）仍需在目标 VM 验证，未完成前不得宣称 Legacy 已验收。
 - **最终变体策略：compat build。** 继续用 Go 1.20 兼容构建复用主 Agent 源码，而不是独立最小 Agent；回退方案仅在 Phase 0 VM 验证失败时启用。
 - **Legacy 独有依赖差异。** `tools/build-legacy-windows.sh` 只在临时 module 中覆盖版本，主模块依赖不变：
@@ -446,6 +471,7 @@ Windows 插件二进制随 `VERSION` 作为版本化 Release 附件发布，不�
 - **windows_exporter 固定 0.29.2。** 这是 0.30 配置重写前 0.29 分支的最后一个 patch release，保留 `--collectors.enabled` 与复数 `--collector.textfile.directories`；0.29.x 不提供 `--collectors.disabled`，Windows `hostmetrics` 在配置阶段直接拒绝该选项。
 - **mongodb 不进入 Windows 插件集。** 上游 `percona/mongodb_exporter` 0.51.0 只发布 darwin/linux 资产；Windows 的 `databasemetrics` 仅包含 mysql/postgresql/redis，Manager 不得向 Windows Edge 下发 mongodb source。
 - **Windows 安装器引导位置。** 安装器作为版本化附件 `nexus-hilbert-edge-windows-amd64-<version>-installer.exe`（配 `.sha256`）发布，并固定暂存为 Manager 的 `windows/nexus-hilbert-edge-installer.exe`，UI 从 `https://<host>/edge/windows/nexus-hilbert-edge-installer.exe` 下载；manifest 不引用安装器自身。
-- **Windows 发布附件集合。** 每个 `VERSION` Release 同时包含 modern `supervisor`/`worker`/`installer`/5 个插件、legacy `supervisor`/`worker`，以及每个文件的 `.sha256`；`Makefile` 的发布与校验共用 `EDGE_VERSION_ATTACHMENT_NAMES`，避免不可变 Release 的部分发布。
+- **Windows 发布附件集合。** 每个 `VERSION` Release 同时包含 modern `supervisor`/`worker`/`installer`/5 个插件、legacy `supervisor`/`worker`/5 个 legacy 插件，以及每个文件的 `.sha256`；`Makefile` 的发布与校验共用 `EDGE_VERSION_ATTACHMENT_NAMES`，避免不可变 Release 的部分发布。
+- **Manifest 变体插件分离。** `dist/build-windows-manifest.sh` 的 legacy 变体引用 `<plugin>-legacy-windows-amd64.exe`，modern 变体引用 `<plugin>-windows-amd64.exe`；安装器按 manifest 落盘为相同规范名。
 - **不可变 Release 的发布顺序。** `scripts/publish-cnb-release-attachments.sh` 拒绝向已部分填充的 Release 追加文件；如果某个 tag 在 Windows 制品加入前已经发布且缺少这些文件，不能原地补齐，必须重新切一个版本/tag 再发布。
 - **Windows manifest 生成。** `dist/build-windows-manifest.sh` 在制品暂存后校验扁平 `<component>-windows-amd64[-legacy].exe` 文件集，为每个文件写入 SHA-256、`bin`/`plugins` 目标和 `install_as` 规范名；变体顺序和文件顺序固定，缺任一必需文件即失败。

@@ -34,13 +34,14 @@
 
 | 系统 | 变体 | 优先级 | 说明 |
 | --- | --- | --- | --- |
-| Windows Server 2008 R2 SP1 x64 | legacy | 必测 | Phase 0 与 Legacy 运行的唯一承诺目标。 |
-| Windows Server 2012 R2 x64 | legacy | best-effort | 复用 Legacy 构建，只有在目标机实测通过后才可记录为支持。 |
+| Windows Server 2008 R2 SP1 x64 | legacy | 必测 | Phase 0 与 Legacy 运行的承诺目标。 |
+| Windows Server 2012 x64 | legacy | 必测 | 与 2008 R2 共用 legacy 构建与 legacy 插件，需在目标机单独验收。 |
+| Windows Server 2012 R2 x64 | legacy | 必测 | 与 2008 R2 共用 legacy 构建与 legacy 插件，需在目标机单独验收。 |
 | Windows Server 2016 x64 | modern | 必测 | Go 1.25 构建。 |
 | Windows Server 2019 x64 | modern | 必测 | Go 1.25 构建。 |
 | Windows Server 2022 x64 | modern | 必测 | Go 1.25 构建。 |
 
-不在本轮矩阵内：Windows Server 2008 非 R2、x86、Windows 10/11 客户端、Server 2025。需要扩展支持时先补实测，不沿用本清单的结论。
+明确不支持：Windows Server 2008 非 R2（NT 6.0，安装器会拒绝）、x86。不在本轮矩阵内：Windows 7/8/8.1 与 Windows 10/11 客户端、Server 2025；需要扩展支持时先补实测，不沿用本清单的结论。
 
 ### 2.2 已知实现限制
 
@@ -53,9 +54,9 @@
 
    因此 `POST /api/v1/edge-upgrade-jobs`、`POST /api/v1/edges/{id}/upgrade-package` 对 Windows Edge 会返回不支持，而不是执行 Windows bundle。W-15 的 Manager 路径必须如实记录这个结果；W-15b/W-15c 和 W-16 用安装器或 supervisor 本地升级机制验证 Windows 侧的实际能力。
 
-2. **Phase 0 尚未在真实 2008 R2 上执行。** 本地已完成 Go 1.20.14 交叉编译、`go test`、`go vet`、`go test -race` 和 geminio 依赖构建，但这不能替代 VM 上的 TLS 1.2、geminio handshake 和 PE 加载验证。W-00 未通过前，2008 R2 的其他 `PASS` 不得用于宣称 Legacy 已验收。
+2. **Phase 0 尚未在真实 2008 R2 / 2012 / 2012 R2 上执行。** 本地/CI 已完成 Go 1.20.14 交叉编译、兼容包测试、5 个 legacy 插件构建（PE 6.01）、v0.94 collector `validate` 与 exporter flag 交叉断言，但这不能替代 VM 上的 TLS 1.2、geminio handshake、PE 加载与插件运行验证。W-00 未通过前，6.x 的其他 `PASS` 不得用于宣称 Legacy 已验收。
 
-3. **2012 R2 是 best-effort。** 即使复用 `legacy-windows-amd64` 构建，也必须在该系统上单独执行本清单；不得用 2008 R2 或 2016 的结果替代。
+3. **2012 / 2012 R2 与 2008 R2 共用 `legacy-windows-amd64`，但必须分别在目标机执行本清单；不得用 2008 R2 或 2016 的结果替代。三套 6.x 系统的实机验收当前均为 PENDING。**
 
 4. **单设备安装命令会把 key 放在安装器命令行。** 这是安装指南 §4.2 记录的已知暴露面；W-04 的 secret 检查应使用批量 enrollment token 模式，并单独记录服务常驻进程的命令行和日志。
 
