@@ -590,23 +590,23 @@ func DCIMBuiltinModels() []BuiltinModelSpec {
 	}
 	return []BuiltinModelSpec{
 		{
-			Name: string(ModelDCIMRegion), Alias: "region", UniqueKey: "region_name",
-			LegacyUniqueKeys: []string{"name"},
+			Name: string(ModelDCIMRegion), Alias: "region", UniqueKey: "uuid", ShowKey: "name",
+			LegacyUniqueKeys: []string{"region_name", "name"},
 			Attributes:       []BuiltinAttributeSpec{name("region_name")},
 		},
 		{
-			Name: string(ModelDCIMIDC), Alias: "idc", UniqueKey: "idc_name",
-			LegacyUniqueKeys: []string{"name"},
+			Name: string(ModelDCIMIDC), Alias: "idc", UniqueKey: "uuid", ShowKey: "name",
+			LegacyUniqueKeys: []string{"idc_name", "name"},
 			Attributes:       []BuiltinAttributeSpec{name("idc_name")},
 		},
 		{
-			Name: string(ModelDCIMServerRoom), Alias: "server_room", UniqueKey: "room_name",
-			LegacyUniqueKeys: []string{"name"},
+			Name: string(ModelDCIMServerRoom), Alias: "server_room", UniqueKey: "uuid", ShowKey: "name",
+			LegacyUniqueKeys: []string{"room_name", "name"},
 			Attributes:       []BuiltinAttributeSpec{name("room_name")},
 		},
 		{
-			Name: string(ModelDCIMRack), Alias: "rack", UniqueKey: "rack_name",
-			LegacyUniqueKeys: []string{"name"},
+			Name: string(ModelDCIMRack), Alias: "rack", UniqueKey: "uuid", ShowKey: "name",
+			LegacyUniqueKeys: []string{"rack_name", "name"},
 			Attributes: []BuiltinAttributeSpec{
 				name("rack_name"),
 				{Name: AttrUnitCount, ValueType: builtinIntType, IsIndex: true},
@@ -655,11 +655,13 @@ func IPAMBuiltinModels() []BuiltinModelSpec {
 	name := BuiltinAttributeSpec{Name: "name", ValueType: builtinTextType, IsIndex: true}
 	return []BuiltinModelSpec{
 		{
-			Name: string(ModelIPAMScope), Alias: "scope", UniqueKey: "name",
-			Attributes: []BuiltinAttributeSpec{name},
+			Name: string(ModelIPAMScope), Alias: "scope", UniqueKey: "uuid", ShowKey: "name",
+			LegacyUniqueKeys: []string{"name"},
+			Attributes:       []BuiltinAttributeSpec{name},
 		},
 		{
-			Name: string(ModelIPAMSubnet), Alias: "subnet", UniqueKey: "name",
+			Name: string(ModelIPAMSubnet), Alias: "subnet", UniqueKey: "uuid", ShowKey: "name",
+			LegacyUniqueKeys: []string{"name"},
 			Attributes: []BuiltinAttributeSpec{
 				name,
 				{Name: AttrCIDR, ValueType: builtinTextType, IsIndex: true},
@@ -683,8 +685,8 @@ func IPAMBuiltinModels() []BuiltinModelSpec {
 			},
 		},
 		{
-			Name: string(ModelIPAMAddress), Alias: "address", UniqueKey: AttrIP,
-			LegacyUniqueKeys: []string{"ipam_address_id"},
+			Name: string(ModelIPAMAddress), Alias: "address", UniqueKey: "uuid", ShowKey: "name",
+			LegacyUniqueKeys: []string{"ip", "ipam_address_id"},
 			Attributes: []BuiltinAttributeSpec{
 				{Name: AttrIP, ValueType: builtinTextType, IsIndex: true, IsUnique: true, LegacyNonUnique: true},
 				name,
@@ -738,7 +740,7 @@ func ServiceBuiltinModels() []BuiltinModelSpec {
 	return []BuiltinModelSpec{
 		{
 			Name: string(ModelBusinessService), Alias: "业务服务",
-			UniqueKey: "business_service_code", ShowKey: "name",
+			UniqueKey: "uuid", ShowKey: "name", LegacyUniqueKeys: []string{"business_service_code"},
 			Attributes: []BuiltinAttributeSpec{
 				identity("business_service_code"),
 				text("name"),
@@ -749,7 +751,7 @@ func ServiceBuiltinModels() []BuiltinModelSpec {
 		},
 		{
 			Name: string(ModelApplicationService), Alias: "应用服务",
-			UniqueKey: "application_service_code", ShowKey: "name",
+			UniqueKey: "uuid", ShowKey: "name", LegacyUniqueKeys: []string{"application_service_code"},
 			Attributes: []BuiltinAttributeSpec{
 				identity("application_service_code"),
 				text("name"),
@@ -763,7 +765,7 @@ func ServiceBuiltinModels() []BuiltinModelSpec {
 		},
 		{
 			Name: string(ModelServiceInstance), Alias: "服务实例",
-			UniqueKey: "service_instance_code", ShowKey: "name",
+			UniqueKey: "uuid", ShowKey: "name", LegacyUniqueKeys: []string{"service_instance_code"},
 			Attributes: []BuiltinAttributeSpec{
 				identity("service_instance_code"),
 				text("name"),
@@ -838,7 +840,7 @@ func HostPlatformBuiltinModels() []BuiltinModelSpec {
 		}
 	}
 	hostAttrs := []BuiltinAttributeSpec{
-		{Name: AttrHostUUID, ValueType: builtinTextType, IsIndex: true, IsUnique: true, Ownership: "system"},
+		{Name: AttrHostUUID, ValueType: builtinTextType, IsIndex: true, IsUnique: true, Required: true, Ownership: "system"},
 		text("name", true),
 		{Name: "hostname", ValueType: builtinTextType, IsIndex: true, Ownership: "source_owned"},
 		{Name: AttrHostKind, ValueType: builtinTextType, IsIndex: true, Required: true, Ownership: "source_owned", Choices: []BuiltinChoice{
@@ -937,9 +939,9 @@ func HostPlatformBuiltinModels() []BuiltinModelSpec {
 	clusterAttrs = append(clusterAttrs, standardModelFields()...)
 
 	return []BuiltinModelSpec{
-		{Name: string(ModelHost), Alias: "主机", UniqueKey: AttrHostUUID, ShowKey: "name", LegacyUniqueKeys: []string{"uuid", "external_id"}, LegacyShowKeys: []string{"hostname"}, Attributes: hostAttrs},
-		{Name: string(ModelPlatform), Alias: "平台", UniqueKey: AttrPlatformCode, ShowKey: "name", Attributes: platformAttrs},
-		{Name: string(ModelCluster), Alias: "集群", UniqueKey: AttrClusterCode, ShowKey: "name", Attributes: clusterAttrs},
+		{Name: string(ModelHost), Alias: "主机", UniqueKey: "uuid", ShowKey: "name", LegacyUniqueKeys: []string{"host_uuid", "external_id", "uuid"}, LegacyShowKeys: []string{"hostname"}, Attributes: hostAttrs},
+		{Name: string(ModelPlatform), Alias: "平台", UniqueKey: "uuid", ShowKey: "name", LegacyUniqueKeys: []string{"platform_code"}, Attributes: platformAttrs},
+		{Name: string(ModelCluster), Alias: "集群", UniqueKey: "uuid", ShowKey: "name", LegacyUniqueKeys: []string{"cluster_code"}, Attributes: clusterAttrs},
 	}
 }
 
@@ -1051,8 +1053,8 @@ func K8sBuiltinModels() []BuiltinModelSpec {
 
 	return []BuiltinModelSpec{
 		{Name: string(ModelK8sCluster), Alias: "K8s 集群", UniqueKey: "uuid", ShowKey: "name", LegacyUniqueKeys: []string{"external_id"}, Attributes: clusterAttrs},
-		{Name: string(ModelK8sNode), Alias: "K8s 节点", UniqueKey: AttrNodeUID, ShowKey: "name", LegacyUniqueKeys: []string{"uuid"}, LegacyShowKeys: []string{"node_name"}, Attributes: nodeAttrs},
-		{Name: string(ModelK8sWorkload), Alias: "K8s 工作负载", UniqueKey: AttrWorkloadUID, ShowKey: "name", Attributes: workloadAttrs},
+		{Name: string(ModelK8sNode), Alias: "K8s 节点", UniqueKey: "uuid", ShowKey: "name", LegacyUniqueKeys: []string{"node_uid"}, LegacyShowKeys: []string{"node_name"}, Attributes: nodeAttrs},
+		{Name: string(ModelK8sWorkload), Alias: "K8s 工作负载", UniqueKey: "uuid", ShowKey: "name", LegacyUniqueKeys: []string{"workload_uid"}, Attributes: workloadAttrs},
 	}
 }
 
@@ -1093,9 +1095,9 @@ func DependencyBuiltinModels() []BuiltinModelSpec {
 		return attrs
 	}
 	return []BuiltinModelSpec{
-		{Name: string(ModelDatabase), Alias: "数据库", UniqueKey: AttrDatabaseCode, ShowKey: "name", LegacyUniqueKeys: []string{"uuid"}, Attributes: base(AttrDatabaseCode, "database_code")},
-		{Name: string(ModelCache), Alias: "缓存", UniqueKey: AttrCacheCode, ShowKey: "name", Attributes: base(AttrCacheCode, "cache_code")},
-		{Name: string(ModelMessageQueue), Alias: "消息队列", UniqueKey: AttrMQCode, ShowKey: "name", Attributes: base(AttrMQCode, "mq_code")},
+		{Name: string(ModelDatabase), Alias: "数据库", UniqueKey: "uuid", ShowKey: "name", LegacyUniqueKeys: []string{"database_code"}, Attributes: base(AttrDatabaseCode, "database_code")},
+		{Name: string(ModelCache), Alias: "缓存", UniqueKey: "uuid", ShowKey: "name", LegacyUniqueKeys: []string{"cache_code"}, Attributes: base(AttrCacheCode, "cache_code")},
+		{Name: string(ModelMessageQueue), Alias: "消息队列", UniqueKey: "uuid", ShowKey: "name", LegacyUniqueKeys: []string{"mq_code"}, Attributes: base(AttrMQCode, "mq_code")},
 	}
 }
 

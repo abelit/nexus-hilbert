@@ -127,7 +127,7 @@ docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --apply-host-mapping \
 
 ## 新模型标准字段（uuid/name/alias）
 
-`host`、`platform`、`cluster`、`k8s_node`、`k8s_workload`、`database`、`cache`、`message_queue` 均包含 `uuid`、`name`、`alias` 标准属性；`business_service`、`application_service`、`service_instance` 同样包含 `name`、`alias`。`uuid` 沿用 vserver 的 ID 字段约定：text、唯一、必填、system 所有权；CI 响应顶层 `id` 仍为数据库主键（`id` 是搜索 DSL 保留字段，不能作为属性名）。模型专属唯一键继续保留用于领域查找。
+`host`、`platform`、`cluster`、`k8s_node`、`k8s_workload`、`database`、`cache`、`message_queue` 均包含 `uuid`、`name`、`alias` 标准属性；`business_service`、`application_service`、`service_instance` 同样包含 `name`、`alias`。`uuid` 沿用 vserver 的 ID 字段约定：text、唯一、必填、system 所有权；CI 响应顶层 `id` 仍为数据库主键（`id` 是搜索 DSL 保留字段，不能作为属性名）。模型专属业务编码继续作为领域属性保留用于查找。新建和引导的内置模型统一以 `uuid` 为标识属性、`name` 为显示属性。
 
 升级后先执行 bootstrap 补齐 `uuid`/`alias` 属性和绑定，再回填已有 CI：
 
@@ -143,6 +143,20 @@ docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --backfill-model-aliases
 ```
 
 `--skip-migrations` 仅允许与对应 `--dry-run` 组合。
+
+## 模型标识与显示属性归一（uuid/name）
+
+`--normalize-model-identity` 将全部未删除模型的标识属性切换为 `uuid`、显示属性切换为 `name`。切换前会为缺少 `uuid` 的已有 CI 按原标识值生成确定性 UUIDv5（原值已是 UUID 则沿用），并为缺少 `name` 的 CI 从原显示属性或原标识值回填名称；已有非空值不覆盖，重复执行无变更。命令在单个事务内执行，建议先备份：
+
+```bash
+# 预览变更、回填数量和跳过项
+docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --normalize-model-identity --dry-run
+
+# 应用模型标识/显示属性和 CI 值回填
+docker exec nexus-hilbert-cmdb /nexus-hilbert-cmdb --normalize-model-identity
+```
+
+`--skip-migrations` 仅允许与 `--normalize-model-identity --dry-run` 组合。
 
 ## 健康检查
 

@@ -472,6 +472,10 @@ type AddressAttrs struct {
 	AssignStatus model.ID
 	IsUsed       model.ID
 
+	// Unique is the address model's identifying attribute when it identifies
+	// by uuid rather than the IP value; new rows derive it from the IP.
+	Unique model.ID
+
 	// Label is the attribute the address's display name is written to, if the
 	// model has one. cantor wrote the address into `name` as well as `ip`,
 	// because a real deployment's address model usually displays the address.

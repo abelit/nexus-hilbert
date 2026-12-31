@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/google/uuid"
 	"gorm.io/gorm"
 
 	cibiz "github.com/abelit/nexus-hilbert/internal/cmdb/biz/ci"
@@ -219,8 +218,5 @@ func BackfillModelUUIDs(ctx context.Context, db *gorm.DB, dryRun bool) (*ModelUU
 }
 
 func deterministicModelUUID(modelName, uniqueValue string) string {
-	if parsed, err := uuid.Parse(uniqueValue); err == nil {
-		return parsed.String()
-	}
-	return uuid.NewSHA1(uuid.NameSpaceURL, []byte("cmdb:"+modelName+":"+uniqueValue)).String()
+	return cibiz.DeterministicUUID(modelName, uniqueValue)
 }
