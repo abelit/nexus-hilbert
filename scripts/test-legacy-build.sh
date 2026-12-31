@@ -2,9 +2,10 @@
 #
 # Hermetic test for the Go 1.20 legacy Windows build harness.
 #
-# Builds both Windows executables into a temporary directory, verifies they are
-# non-empty, and verifies the Go build metadata records the Go 1.20 toolchain.
-# Nothing is written inside the repository.
+# Builds the Windows edge executables and all five legacy plugins into a
+# temporary directory, verifies they are non-empty, built by Go 1.20.14, and
+# carry PE subsystem 6.01, then validates the legacy collector configs with a
+# Linux Go 1.20 minimal collector. Nothing is written inside the repository.
 set -euo pipefail
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -35,14 +36,38 @@ cleanup() {
 trap cleanup EXIT
 
 bash "$repo_root/tools/build-legacy-windows.sh" "$out_dir"
+bash "$repo_root/tools/build-legacy-windows-plugins.sh" "$out_dir"
 
-for artifact in nexus-hilbert-edge-supervisor.exe nexus-hilbert-edge-worker.exe; do
+pe_subsystem_version() {
+	python3 - "$1" <<'PY'
+import struct, sys
+data = open(sys.argv[1], "rb").read()
+pe = struct.unpack_from("<I", data, 0x3C)[0]
+if data[pe:pe+4] != b"PE\0\0":
+    raise SystemExit("missing PE signature")
+major, minor = struct.unpack_from("<HH", data, pe + 24 + 48)
+print(f"{major}.{minor}")
+PY
+}
+
+for artifact in nexus-hilbert-edge-supervisor.exe nexus-hilbert-edge-worker.exe \
+	windows_exporter.exe otelcol-contrib.exe mysqld_exporter.exe postgres_exporter.exe redis_exporter.exe; do
 	path="$out_dir/$artifact"
 	[[ -s "$path" ]] || fail "$artifact is missing or empty"
 	version_output=$(GOTOOLCHAIN=$legacy_go go version -m "$path")
 	first_line=${version_output%%$'\n'*}
 	[[ "$first_line" == *"$legacy_go"* ]] || fail "$artifact was not built with $legacy_go: $first_line"
-	echo "ok: $artifact ($(wc -c <"$path") bytes) built with $legacy_go"
+	pe_version=$(pe_subsystem_version "$path")
+	[[ "$pe_version" == "6.1" ]] || fail "$artifact PE subsystem version $pe_version, want 6.1"
+	echo "ok: $artifact ($(wc -c <"$path") bytes) built with $legacy_go, PE $pe_version"
 done
 
-echo "PASS: legacy Windows binaries built with $legacy_go"
+cd "$repo_root"
+go test -tags edge_legacy ./internal/edgeagent/plugins -run TestActiveProfileLegacyTag -v
+
+bash "$repo_root/tools/build-legacy-otelcol.sh" linux-amd64 "$out_dir/otelcol-legacy-linux"
+NEXUS_HILBERT_TEST_LEGACY_OTELCOL_BINARY="$out_dir/otelcol-legacy-linux" \
+	go test ./internal/edgeagent/plugins/logs ./internal/edgeagent/plugins/traces \
+	-run 'TestLegacyRenderedConfigsAcceptedByCollector' -v
+
+echo "PASS: legacy Windows binaries and plugins built with $legacy_go, configs validated"

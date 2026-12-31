@@ -148,16 +148,18 @@ fi
 	GOTOOLCHAIN=$legacy_go go mod tidy
 )
 
-# 5. Build only the two command entry points. `go build ./...` would try to
+# 5. Build only the two command entry points with -tags edge_legacy
+#    (legacy plugin profile: v0.94 collector config schema and legacy
+#    exporter flag allowlists). `go build ./...` would try to
 #    compile packages that are not part of the Windows variant (for example
 #    edgeagent/plugins/autoapm, which uses slices.Chunk from Go 1.23).
 (
 	cd "$work"
 	GOTOOLCHAIN=$legacy_go GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
-		go build -trimpath -ldflags "-s -w -X main.version=$version" \
+		go build -tags edge_legacy -trimpath -ldflags "-s -w -X main.version=$version" \
 		-o "$out_dir/nexus-hilbert-edge-supervisor.exe" ./cmd/nexus-hilbert-edge-supervisor
 	GOTOOLCHAIN=$legacy_go GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
-		go build -trimpath -ldflags "-s -w -X main.version=$version" \
+		go build -tags edge_legacy -trimpath -ldflags "-s -w -X main.version=$version" \
 		-o "$out_dir/nexus-hilbert-edge-worker.exe" ./cmd/nexus-hilbert-edge
 )
 

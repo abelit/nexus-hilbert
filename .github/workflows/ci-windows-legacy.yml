@@ -12,7 +12,11 @@ on:
   pull_request:
     paths:
       - 'tools/build-legacy-windows.sh'
+      - 'tools/build-legacy-windows-plugins.sh'
+      - 'tools/build-legacy-otelcol.sh'
+      - 'tools/legacy-otelcol/**'
       - 'scripts/test-legacy-build.sh'
+      - 'scripts/check-legacy-plugin-flags.sh'
       - 'third_party/geminio/**'
       - 'internal/compat/**'
       - 'internal/edgeagent/**'
@@ -51,3 +55,9 @@ jobs:
 
       - name: Build and verify legacy Windows binaries
         run: bash scripts/test-legacy-build.sh
+
+      - name: Verify legacy plugin flag allowlists
+        run: bash scripts/check-legacy-plugin-flags.sh "$RUNNER_TEMP/legacy-flags"
+
+      - name: Test Windows installer (Go 1.20)
+        run: cd tools/windows-installer && GOTOOLCHAIN=go1.20.14 go test ./...
