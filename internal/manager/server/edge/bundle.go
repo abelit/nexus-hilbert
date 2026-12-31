@@ -172,7 +172,8 @@ func readBundleSHA(path string) (string, error) {
 
 // supportedBundleArches is the full upgrade-bundle matrix. Windows uses the
 // same naming as the install artifacts: windows-amd64 for Windows 10 / Server
-// 2016+, legacy-windows-amd64 for Server 2008 R2 SP1.
+// 2016+, legacy-windows-amd64 for Server 2008 R2 SP1 / Server 2012 / Server
+// 2012 R2.
 var supportedBundleArches = []string{
 	"linux-amd64", "linux-arm64", "windows-amd64", "legacy-windows-amd64",
 }

@@ -764,8 +764,8 @@ func (h *Handler) packageArchForEdge(ctx context.Context, edgeID uint64) (string
 
 // bundleArchForDevice maps a host device to the upgrade-bundle architecture.
 // Linux keeps the historical amd64/arm64 names; Windows selects modern vs
-// legacy (2008 R2) from the kernel build so the Manager resolves the right
-// bundle without operator input.
+// legacy (Server 2008 R2 SP1 / Server 2012 / Server 2012 R2) from the kernel
+// build so the Manager resolves the right bundle without operator input.
 func bundleArchForDevice(device *devicemodel.Device) (string, error) {
 	switch strings.ToLower(strings.TrimSpace(device.OS)) {
 	case "", "linux":
@@ -794,6 +794,10 @@ func bundleArchForDevice(device *devicemodel.Device) (string, error) {
 		case major >= 10 && build >= 14393:
 			return "windows-amd64", nil
 		case major == 6 && minor == 1 && build >= 7601:
+			return "legacy-windows-amd64", nil
+		case major == 6 && minor == 2 && build >= 9200:
+			return "legacy-windows-amd64", nil
+		case major == 6 && minor == 3 && build >= 9600:
 			return "legacy-windows-amd64", nil
 		default:
 			return "", fmt.Errorf("%w: unsupported Windows version %d.%d build %d", errs.ErrInvalid, major, minor, build)

@@ -336,8 +336,38 @@ func TestSelectVariant(t *testing.T) {
 			wantErr:   true,
 		},
 		{
-			name:      "unsupported 2012 r2",
+			name:      "auto legacy 2012",
+			version:   OSVersion{Major: 6, Minor: 2, Build: 9200},
+			requested: "auto",
+			wantID:    "legacy-windows-amd64",
+		},
+		{
+			name:      "auto legacy 2012 r2",
 			version:   OSVersion{Major: 6, Minor: 3, Build: 9600},
+			requested: "auto",
+			wantID:    "legacy-windows-amd64",
+		},
+		{
+			name:      "auto legacy 2012 r2 later build",
+			version:   OSVersion{Major: 6, Minor: 3, Build: 9601},
+			requested: "auto",
+			wantID:    "legacy-windows-amd64",
+		},
+		{
+			name:      "unsupported 2008 non-r2",
+			version:   OSVersion{Major: 6, Minor: 0, Build: 6002},
+			requested: "auto",
+			wantErr:   true,
+		},
+		{
+			name:      "unsupported 2012 pre-rtm",
+			version:   OSVersion{Major: 6, Minor: 2, Build: 9199},
+			requested: "auto",
+			wantErr:   true,
+		},
+		{
+			name:      "unsupported 2012 r2 pre-rtm",
+			version:   OSVersion{Major: 6, Minor: 3, Build: 9599},
 			requested: "auto",
 			wantErr:   true,
 		},
@@ -389,14 +419,18 @@ func TestSelectVariant(t *testing.T) {
 func TestSelectVariantUnsupportedOSListsMatrix(t *testing.T) {
 	m := manifestFixture(t)
 
-	_, err := m.SelectVariant(OSVersion{Major: 6, Minor: 3, Build: 9600}, "auto")
+	_, err := m.SelectVariant(OSVersion{Major: 6, Minor: 0, Build: 6002}, "auto")
 	if err == nil {
 		t.Fatal("SelectVariant() succeeded, want error")
 	}
 	msg := err.Error()
-	for _, want := range []string{"windows-amd64", "legacy-windows-amd64"} {
+	for _, want := range []string{
+		"windows-amd64", "legacy-windows-amd64",
+		"10.0.14393", "6.1.7601", "6.2.9200", "6.3.9600",
+		"2008 (non-R2, 6.0) is not supported",
+	} {
 		if !strings.Contains(msg, want) {
-			t.Fatalf("error %q does not mention supported variant %q", msg, want)
+			t.Fatalf("error %q does not mention %q", msg, want)
 		}
 	}
 }

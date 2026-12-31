@@ -223,13 +223,15 @@ func autoVariantID(version OSVersion) (string, error) {
 	switch {
 	case version.Major >= 10 && version.Build >= 14393:
 		return variantWindowsAMD64, nil
-	case version.Major == 6 && version.Minor == 1 && version.Build >= 7601:
+	case version.Major == 6 && version.Minor == 1 && version.Build >= 7601,
+		version.Major == 6 && version.Minor == 2 && version.Build >= 9200,
+		version.Major == 6 && version.Minor == 3 && version.Build >= 9600:
 		return variantLegacyWindowsAMD64, nil
 	default:
 		return "", fmt.Errorf(
-			"unsupported Windows version %d.%d build %d: supported variants are "+
-				"%s (Windows 10 / Server 2016 or newer, build >= 14393) and "+
-				"%s (Windows Server 2008 R2 SP1, 6.1 build >= 7601)",
+			"unsupported Windows version %d.%d build %d: Windows Server 2008 (non-R2, 6.0) is not supported; "+
+				"supported variants are %s (Windows 10 / Server 2016 or newer, build >= 10.0.14393) and "+
+				"%s (Windows Server 2008 R2 SP1 / Server 2012 / Server 2012 R2, 6.1.7601 / 6.2.9200 / 6.3.9600 or newer builds)",
 			version.Major, version.Minor, version.Build,
 			variantWindowsAMD64, variantLegacyWindowsAMD64,
 		)
