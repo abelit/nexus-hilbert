@@ -284,6 +284,9 @@ service:
     logs:
       level: info
     metrics:
+      {{- if .Legacy }}
+      address: ""
+      {{- end }}
       level: normal
       readers:
         - pull:

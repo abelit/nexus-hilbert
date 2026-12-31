@@ -17,6 +17,7 @@ on:
       - 'tools/legacy-otelcol/**'
       - 'scripts/test-legacy-build.sh'
       - 'scripts/check-legacy-plugin-flags.sh'
+      - 'tools/windows-installer/**'
       - 'third_party/geminio/**'
       - 'internal/compat/**'
       - 'internal/edgeagent/**'

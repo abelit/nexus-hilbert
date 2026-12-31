@@ -94,6 +94,9 @@ func renderWithProfile(cfg plugins.PluginConfig, profile plugins.Profile, workDi
 	if mode != "host" && mode != "kubernetes" {
 		return nil, errors.New("logs plugin: mode must be host or kubernetes")
 	}
+	if profile.Legacy && mode == "kubernetes" {
+		return nil, errors.New("logs plugin: kubernetes mode is not supported by the legacy collector")
+	}
 	clusterID := strings.TrimSpace(stringSpec(spec, "cluster_id"))
 	if mode == "kubernetes" && clusterID == "" {
 		return nil, errors.New("logs plugin: cluster_id required when mode=kubernetes")
@@ -170,6 +173,13 @@ func renderWithProfile(cfg plugins.PluginConfig, profile plugins.Profile, workDi
 				sources[i].Exclude = append(sources[i].Exclude, paths...)
 			}
 			sources = append(sources, selected...)
+		}
+		if profile.Legacy {
+			for _, source := range sources {
+				if source.ExcludeOlderThan != "" {
+					return nil, fmt.Errorf("logs plugin: source %q exclude_older_than is not supported by the legacy collector", source.ID)
+				}
+			}
 		}
 		if windows && len(sources) == 0 {
 			return nil, errors.New("logs plugin: at least one log file source is required on Windows")
@@ -337,6 +347,22 @@ func renderWithProfile(cfg plugins.PluginConfig, profile plugins.Profile, workDi
 			},
 		}
 	}
+	telemetryMetrics := map[string]interface{}{
+		"level": "normal",
+		"readers": []interface{}{map[string]interface{}{
+			"pull": map[string]interface{}{"exporter": map[string]interface{}{
+				"prometheus": map[string]interface{}{
+					"host": "127.0.0.1", "port": 8889,
+					"without_type_suffix": true, "without_units": true,
+				},
+			}},
+		}},
+	}
+	if profile.Legacy {
+		// Collector v0.94 still appends its default :8888 listener unless the
+		// legacy address field is explicitly cleared.
+		telemetryMetrics["address"] = ""
+	}
 	config := map[string]interface{}{
 		"extensions": map[string]interface{}{
 			logsStorageExtension: storageExtension,
@@ -352,18 +378,8 @@ func renderWithProfile(cfg plugins.PluginConfig, profile plugins.Profile, workDi
 				"resource": map[string]interface{}{
 					"nexus_hilbert.plugin": "logs", "nexus_hilbert.backend": backend,
 				},
-				"logs": map[string]interface{}{"level": "info", "encoding": "json"},
-				"metrics": map[string]interface{}{
-					"level": "normal",
-					"readers": []interface{}{map[string]interface{}{
-						"pull": map[string]interface{}{"exporter": map[string]interface{}{
-							"prometheus": map[string]interface{}{
-								"host": "127.0.0.1", "port": 8889,
-								"without_type_suffix": true, "without_units": true,
-							},
-						}},
-					}},
-				},
+				"logs":    map[string]interface{}{"level": "info", "encoding": "json"},
+				"metrics": telemetryMetrics,
 			},
 		},
 	}

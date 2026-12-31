@@ -66,8 +66,19 @@ cd "$repo_root"
 go test -tags edge_legacy ./internal/edgeagent/plugins -run TestActiveProfileLegacyTag -v
 
 bash "$repo_root/tools/build-legacy-otelcol.sh" linux-amd64 "$out_dir/otelcol-legacy-linux"
-NEXUS_HILBERT_TEST_LEGACY_OTELCOL_BINARY="$out_dir/otelcol-legacy-linux" \
+legacy_test_output=$(NEXUS_HILBERT_TEST_LEGACY_OTELCOL_BINARY="$out_dir/otelcol-legacy-linux" \
 	go test ./internal/edgeagent/plugins/logs ./internal/edgeagent/plugins/traces \
-	-run 'TestLegacyRenderedConfigsAcceptedByCollector' -v
+	-run 'TestLegacy(RenderedConfigsAcceptedByCollector|CollectorStarts)$' -count=1 -v 2>&1) || {
+	printf '%s\n' "$legacy_test_output" >&2
+	fail "legacy collector config/startup tests failed"
+}
+printf '%s\n' "$legacy_test_output"
+grep -q -- '--- PASS: TestLegacyRenderedConfigsAcceptedByCollector' <<<"$legacy_test_output" \
+	|| fail "legacy collector validate test did not run/pass"
+grep -q -- '--- PASS: TestLegacyCollectorStarts' <<<"$legacy_test_output" \
+	|| fail "legacy collector startup smoke test did not run/pass"
+if grep -q -- '--- SKIP: TestLegacy' <<<"$legacy_test_output"; then
+	fail "legacy collector tests were skipped"
+fi
 
 echo "PASS: legacy Windows binaries and plugins built with $legacy_go, configs validated"

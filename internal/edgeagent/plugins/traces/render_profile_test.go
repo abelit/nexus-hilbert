@@ -2,6 +2,8 @@ package traces
 
 import (
 	"context"
+	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +13,7 @@ import (
 
 	"github.com/abelit/nexus-hilbert/internal/edgeagent/plugins"
 	"github.com/abelit/nexus-hilbert/internal/pkg/envcompat"
+	"gopkg.in/yaml.v3"
 )
 
 func tracesProfileConfig() plugins.PluginConfig {
@@ -46,6 +49,16 @@ func TestRenderProfileTracesModernVsLegacy(t *testing.T) {
 	legacyText := string(legacy)
 	if strings.Contains(legacyText, "curve_preferences") {
 		t.Fatalf("legacy traces config must not include curve_preferences:\n%s", legacyText)
+	}
+	var parsed map[string]interface{}
+	if err := yaml.Unmarshal(legacy, &parsed); err != nil {
+		t.Fatalf("legacy traces config is invalid YAML: %v", err)
+	}
+	service, _ := parsed["service"].(map[string]interface{})
+	telemetry, _ := service["telemetry"].(map[string]interface{})
+	metrics, _ := telemetry["metrics"].(map[string]interface{})
+	if address, ok := metrics["address"].(string); !ok || address != "" {
+		t.Fatalf("legacy telemetry.metrics.address = %#v, want empty string to disable default :8888 listener", metrics["address"])
 	}
 	for _, want := range []string{
 		"otlphttp/manager:", "otlphttp/loki_manager:", "logs_endpoint:",
@@ -83,4 +96,60 @@ func TestLegacyRenderedConfigsAcceptedByCollector(t *testing.T) {
 	if err != nil {
 		t.Fatalf("legacy collector rejected traces config: %v\n%s\n%s", err, output, raw)
 	}
+}
+
+func TestLegacyCollectorStarts(t *testing.T) {
+	binary := strings.TrimSpace(envcompat.Get("TEST_LEGACY_OTELCOL_BINARY"))
+	if binary == "" {
+		t.Skip("TEST_LEGACY_OTELCOL_BINARY is not set")
+	}
+	cfg := tracesProfileConfig()
+	cfg.Spec = map[string]interface{}{
+		"enable_logs":                   true,
+		"enable_metrics":                true,
+		"logs_endpoint":                 "https://manager.example.com/loki/api/v1/push",
+		"metrics_remote_write_endpoint": "https://manager.example.com/prometheus/api/v1/write",
+		"grpc_endpoint":                 fmt.Sprintf("127.0.0.1:%d", freeLocalPort(t)),
+		"http_endpoint":                 fmt.Sprintf("127.0.0.1:%d", freeLocalPort(t)),
+		"health_endpoint":               fmt.Sprintf("127.0.0.1:%d", freeLocalPort(t)),
+		"collector_metrics_endpoint":    fmt.Sprintf("127.0.0.1:%d", freeLocalPort(t)),
+	}
+	raw, err := renderWithProfile(cfg, plugins.Profile{Legacy: true, GOOS: "windows"})
+	if err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	configPath := filepath.Join(t.TempDir(), "otelcol.yaml")
+	if err := os.WriteFile(configPath, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(binary, "--config="+configPath)
+	var out strings.Builder
+	cmd.Stdout = &out
+	cmd.Stderr = &out
+	if err := cmd.Start(); err != nil {
+		t.Fatalf("start legacy collector: %v", err)
+	}
+	time.Sleep(3 * time.Second)
+	alive := cmd.ProcessState == nil
+	if alive {
+		_ = cmd.Process.Kill()
+	}
+	_ = cmd.Wait()
+	output := out.String()
+	if strings.Contains(output, "address already in use") || strings.Contains(output, ":8888") {
+		t.Fatalf("legacy collector hit a port conflict or default :8888 listener:\n%s", output)
+	}
+	if !alive {
+		t.Fatalf("legacy collector exited during startup:\n%s", output)
+	}
+}
+
+func freeLocalPort(t *testing.T) int {
+	t.Helper()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("pick free port: %v", err)
+	}
+	defer listener.Close()
+	return listener.Addr().(*net.TCPAddr).Port
 }
