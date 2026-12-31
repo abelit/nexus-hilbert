@@ -152,7 +152,9 @@ export function IPAMProvider({ children }: { children: ReactNode }) {
       .then((type) => {
         if (!live) return;
         setSubnetTypeID(type.id);
-        setSubnetUniqueKey(type.unique_key || 'name');
+        // The subnet form writes its display name, not the model's identifying
+        // uuid: prefer show_name, then the legacy identifying name attribute.
+        setSubnetUniqueKey(type.show_name || type.unique_key || 'name');
         setSubnetNameKey(type.show_name || type.unique_key || 'name');
       })
       .catch(() => live && setSubnetTypeID(null));

@@ -273,12 +273,22 @@ func (u *Usecase) CreateIPScope(ctx context.Context, in IPScopeInput) (*WriteRes
 	}
 	scope, _ := builtins.Get(ModelIPAMScope)
 
-	// THE MODEL'S OWN IDENTIFYING ATTRIBUTE, not a name this package guessed.
-	// cantor deployments call it `name`; the built-in fixture used to call it
-	// `scope_name`, and a hardcoded key silently made one of the two fail.
+	// THE MODEL'S OWN DISPLAY NAME, not a name this package guessed. cantor
+	// deployments call it `name`; an older built-in fixture called it
+	// `scope_name`. When the model identifies by uuid, derive that uuid from
+	// the name so duplicate names still collide on the identifying attribute.
+	nameKey := ipamNameKey(scope)
+	scopeValues := map[string]any{nameKey: in.Name}
+	if scope.UniqueAttr.Name != nameKey {
+		if scope.UniqueAttr.Name == "uuid" {
+			scopeValues[scope.UniqueAttr.Name] = DeterministicUUID(scope.Type.Name, in.Name)
+		} else {
+			scopeValues[scope.UniqueAttr.Name] = in.Name
+		}
+	}
 	write := WriteRequest{
 		TypeRef:     string(ModelIPAMScope),
-		Values:      map[string]any{scope.UniqueAttr.Name: in.Name},
+		Values:      scopeValues,
 		ExistPolicy: ExistReject,
 		Audit:       in.Audit,
 	}
@@ -367,17 +377,18 @@ func (u *Usecase) UpdateIPScope(ctx context.Context, id model.ID, in IPScopeInpu
 	if instance.TypeID != scope.Type.ID {
 		return nil, fmt.Errorf("%w: %d", ErrScopeNotFound, id)
 	}
-	before, err := u.Get(ctx, id, []string{scope.UniqueAttr.Name}, RetKeyName)
+	nameKey := ipamNameKey(scope)
+	before, err := u.Get(ctx, id, []string{nameKey}, RetKeyName)
 	if err != nil {
 		return nil, err
 	}
 	old := ""
-	if raw, ok := before.Values[scope.UniqueAttr.Name]; ok && raw != nil {
+	if raw, ok := before.Values[nameKey]; ok && raw != nil {
 		old = fmt.Sprint(raw)
 	}
 
 	got, err := u.Update(ctx, id, WriteRequest{
-		Values: map[string]any{scope.UniqueAttr.Name: name},
+		Values: map[string]any{nameKey: name},
 		Audit:  in.Audit,
 	})
 	if err != nil {
@@ -415,12 +426,13 @@ func (u *Usecase) DeleteIPScope(ctx context.Context, id model.ID, audit AuditInf
 	if len(children) > 0 {
 		return fmt.Errorf("%w: %d instances", ErrSubnetHasChildren, len(children))
 	}
-	before, err := u.Get(ctx, id, []string{scope.UniqueAttr.Name}, RetKeyName)
+	nameKey := ipamNameKey(scope)
+	before, err := u.Get(ctx, id, []string{nameKey}, RetKeyName)
 	if err != nil {
 		return err
 	}
 	name := ""
-	if raw, ok := before.Values[scope.UniqueAttr.Name]; ok && raw != nil {
+	if raw, ok := before.Values[nameKey]; ok && raw != nil {
 		name = fmt.Sprint(raw)
 	}
 	if err := u.Delete(ctx, id); err != nil {
@@ -818,12 +830,28 @@ func (u *Usecase) CreateSubnet(ctx context.Context, in SubnetInput) (*WriteResul
 	for k, v := range in.Values {
 		values[k] = v
 	}
-	// A SUBNET IS IDENTIFIED BY ITS NAME, which is what a real deployment's
-	// model declares — cantor's own create aborts without one. The check is
-	// here so the message names the field rather than reporting a missing
-	// identity in the value layer's terms.
-	if name := subnetNameOf(subnet, values); name == "" {
-		return nil, fmt.Errorf("%w: a subnet needs a name; it is what identifies it", errs.ErrInvalid)
+	// A SUBNET IS NAMED, which is what a real deployment's model declares —
+	// cantor's own create aborts without one. The model's identifying attribute
+	// may be uuid; derive it from the name so a repeated name still collides.
+	nameKey := ipamNameKey(subnet)
+	name := subnetNameOf(subnet, values)
+	if name == "" && subnet.UniqueAttr.Name == "uuid" {
+		if raw, ok := rawAttrValue(subnet, values, subnet.UniqueAttrID); ok {
+			if text, ok := raw.(string); ok {
+				name = strings.TrimSpace(text)
+			}
+		}
+	}
+	if name == "" {
+		return nil, fmt.Errorf("%w: a subnet needs a name", errs.ErrInvalid)
+	}
+	values[nameKey] = name
+	if subnet.UniqueAttr.Name != nameKey {
+		if subnet.UniqueAttr.Name == "uuid" {
+			values[subnet.UniqueAttr.Name] = DeterministicUUID(subnet.Type.Name, name)
+		} else if _, supplied := rawAttrValue(subnet, values, subnet.UniqueAttrID); !supplied {
+			values[subnet.UniqueAttr.Name] = name
+		}
 	}
 	values[AttrCIDR] = normalized
 	values[AttrHostsCount] = hosts
@@ -917,18 +945,57 @@ func (u *Usecase) subnetParentLink(ctx context.Context, builtins *BuiltinTypes, 
 	}
 }
 
-// subnetNameOf reads the identifying name out of a subnet's values, whichever
-// of the model's spellings the caller used.
+// subnetNameOf reads the display-name value out of a subnet's values, whichever
+// of the model's spellings the caller used. A uuid identifying attribute is not
+// a name and is only used as a last compatibility fallback by the caller.
 func subnetNameOf(set *AttributeSet, values map[string]any) string {
-	for key, raw := range values {
-		if key == set.UniqueAttr.Name || key == set.UniqueAttr.Alias ||
-			(set.UniqueAttr.ID != 0 && key == fmt.Sprint(set.UniqueAttr.ID)) {
-			if s, ok := raw.(string); ok {
-				return s
+	if set == nil {
+		return ""
+	}
+	candidates := []string{"name", set.ShowAttr.Name}
+	if set.UniqueAttr.Name != "uuid" {
+		candidates = append(candidates, set.UniqueAttr.Name)
+	}
+	for _, name := range candidates {
+		if name == "" || name == "uuid" {
+			continue
+		}
+		id := set.SpecsAttrID(name)
+		if id == 0 {
+			continue
+		}
+		if raw, ok := rawAttrValue(set, values, id); ok {
+			if text, ok := raw.(string); ok && strings.TrimSpace(text) != "" {
+				return strings.TrimSpace(text)
 			}
 		}
 	}
 	return ""
+}
+
+// addressUniqueAttrID is the address model's identifying attribute when it is
+// a separate uuid column rather than the IP value itself.
+func addressUniqueAttrID(set *AttributeSet) model.ID {
+	if set == nil || set.UniqueAttrID == 0 {
+		return 0
+	}
+	if set.UniqueAttr.Name == "uuid" && set.UniqueAttrID != set.SpecsAttrID(AttrIP) && set.UniqueAttrID != set.ShowAttr.ID {
+		return set.UniqueAttrID
+	}
+	return 0
+}
+
+// ipamNameKey is the attribute the IPAM write path uses for a node's display
+// name. The built-in models carry `name`; legacy deployments may still identify
+// by another attribute.
+func ipamNameKey(set *AttributeSet) string {
+	if set != nil && set.SpecsAttrID("name") != 0 {
+		return "name"
+	}
+	if set != nil && set.UniqueAttr.Name != "" {
+		return set.UniqueAttr.Name
+	}
+	return "name"
 }
 
 // attrIDOf resolves an attribute by name, or zero when the model lacks it.
@@ -1146,6 +1213,7 @@ func (u *Usecase) AssignAddresses(ctx context.Context, in AddressAssignInput) (*
 			AssignStatus: addressSet.SpecsAttrID(AttrAssignStatus),
 			IsUsed:       addressSet.SpecsAttrID(AttrIsUsed),
 			Label:        addressSet.ShowAttr.ID,
+			Unique:       addressUniqueAttrID(addressSet),
 			HostsCount:   subnetSet.SpecsAttrID(AttrHostsCount),
 			AssignCount:  subnetSet.SpecsAttrID(AttrAssignCount),
 			UsedCount:    subnetSet.SpecsAttrID(AttrUsedCount),
@@ -1304,17 +1372,45 @@ func (u *Usecase) UpdateSubnet(ctx context.Context, id model.ID, in SubnetInput)
 	for k, v := range in.Values {
 		values[k] = v
 	}
-	// A PARTIAL UPDATE DOES NOT HAVE TO REPEAT THE NAME. The model's unique
-	// attribute identifies the row, and the write path resolves it before it
-	// writes; omitting it from a CIDR-only or scan-only update would otherwise
-	// be read as "no identifier" and refused.
-	if _, supplied := values[set.UniqueAttr.Name]; !supplied {
-		current, err := u.Get(ctx, id, []string{set.UniqueAttr.Name}, RetKeyName)
+	nameKey := ipamNameKey(set)
+	// Older console builds send the model's identifying attribute as the name
+	// field. When that attribute is uuid, treat a non-uuid string under it as
+	// the display name and restore the stored uuid below.
+	if _, supplied := rawAttrValue(set, values, set.SpecsAttrID(nameKey)); !supplied &&
+		set.UniqueAttrID != 0 && set.UniqueAttr.Name != nameKey {
+		if raw, ok := rawAttrValue(set, values, set.UniqueAttrID); ok {
+			if text, ok := raw.(string); ok && strings.TrimSpace(text) != "" {
+				values[nameKey] = strings.TrimSpace(text)
+				for key := range values {
+					if attrID, ok := set.ResolveAttrID(key); ok && attrID == set.UniqueAttrID {
+						delete(values, key)
+					}
+				}
+			}
+		}
+	}
+	// A PARTIAL UPDATE DOES NOT HAVE TO REPEAT THE NAME OR ID. The write path
+	// resolves the identifying attribute before writing; omitting either from
+	// a CIDR-only or scan-only update would otherwise be read as "no identifier"
+	// and refused.
+	needCurrent := []string{nameKey}
+	if set.UniqueAttr.Name != nameKey {
+		needCurrent = append(needCurrent, set.UniqueAttr.Name)
+	}
+	for _, attrName := range needCurrent {
+		attrID := set.SpecsAttrID(attrName)
+		if attrID == 0 {
+			continue
+		}
+		if _, supplied := rawAttrValue(set, values, attrID); supplied {
+			continue
+		}
+		current, err := u.Get(ctx, id, []string{attrName}, RetKeyName)
 		if err != nil {
 			return nil, err
 		}
-		if raw, ok := current.Values[set.UniqueAttr.Name]; ok {
-			values[set.UniqueAttr.Name] = raw
+		if raw, ok := current.Values[attrName]; ok {
+			values[attrName] = raw
 		}
 	}
 	values[AttrCIDR] = normalized

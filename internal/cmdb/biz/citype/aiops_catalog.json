@@ -1,5 +1,6 @@
 {
   "shared": [
+    "uuid",
     "name",
     "alias",
     "source_system",
@@ -123,6 +124,7 @@
     {"name": "service_catalog_ref", "alias": "服务目录引用", "kind": "text"},
     {"name": "account", "kind": "text", "shared": true},
     {"name": "alias", "kind": "text", "shared": true},
+    {"name": "uuid", "kind": "key", "shared": true},
     {"name": "cloud_provider", "kind": "text", "shared": true},
     {"name": "cluster_uid", "kind": "text", "shared": true},
     {"name": "environment", "kind": "text", "shared": true},
@@ -140,20 +142,20 @@
     {"name": "zone", "kind": "text", "shared": true}
   ],
   "models": [
-    {"name": "deployment_group", "alias": "部署组", "layer": "L4", "group": "服务层-服务配置", "key": "deployment_group_code", "definition": "同一服务在特定环境和站点内共同承载流量的一组运行副本。", "description": "按稳定发布单元标识，蓝绿并存或多站点分别建组。版本滚动不改变组身份。", "fields": ["service_ref", "site_ref", "runtime_kind", "rollout_slot", "region", "release_ref", "traffic_pool", "min_ready", "scaling_policy_ref", "ha_role"]},
-    {"name": "service_endpoint", "alias": "访问端点", "layer": "L3", "group": "服务层-服务配置", "key": "service_endpoint_code", "definition": "一个可单独寻址、路由、切换或探测的逻辑访问入口。", "description": "用来源范围、监听器、端口和路由规则区分入口。记录实际后端与权重，避免按每个请求建档。", "fields": ["endpoint_kind", "endpoint_protocol", "listen_port", "port_name", "route_id", "route_template", "access_role", "site_ref", "tls_sni", "cert_ref", "health_check_ref"]},
-    {"name": "monitor_target", "alias": "监控目标", "layer": "O", "group": "可观测性-目标与监控", "key": "monitor_target_ref", "definition": "监控系统中一个可在指定时刻解析到主对象的检查目标引用。", "description": "区分采集器、探测位置和被测资源。失联时先判断采集状态再评价资源健康。", "fields": ["tenant", "subject_type", "subject_ref", "probe_location", "collector_ref", "scrape_job", "labels", "refresh_seconds"]},
-    {"name": "slo", "alias": "服务等级目标", "layer": "O", "group": "可观测性-目标与监控", "key": "slo_ref", "definition": "一个业务操作、服务或入口在规定窗口内的量化质量目标。", "description": "保留 SLI 查询引用、目标阈值、版本和适用时段。使用独立观测核实实际影响。", "fields": ["subject_type", "subject_ref", "objective_version", "sli_query_ref", "slo_threshold", "threshold_unit", "window_seconds", "error_budget", "objective_owner"]},
-    {"name": "storage_volume", "alias": "存储卷", "layer": "L7", "group": "资源层-存储资源", "key": "storage_volume_code", "definition": "可被主机、数据库或工作负载独立挂载的逻辑存储卷。", "description": "用存储系统和原生卷 ID 确认实际挂载，区分卷、PVC 与底层池。多路径访问同一卷只计一次。", "fields": ["volume_kind", "mount_kind", "access_mode", "pvc_uid", "zone", "encryption_policy_ref"]},
-    {"name": "storage_pool", "alias": "存储池", "layer": "L7", "group": "资源层-存储资源", "key": "storage_pool_code", "definition": "由存储系统独立分配容量和执行冗余策略的一组存储资源。", "description": "记录卷后端、贡献节点与故障域。HCI 节点故障后结合仲裁、重建及卷 I/O 判定影响。", "fields": ["pool_kind", "failure_domain", "redundancy_policy", "quorum_policy", "health_source_ref", "capacity_metric_ref"]},
-    {"name": "business_journey", "alias": "关键业务旅程", "layer": "L1", "group": "业务层-业务资源", "key": "business_journey_code", "definition": "一个对用户有明确结果、可独立衡量的业务操作或流程。", "description": "将操作步骤、入口和可降级依赖对应到技术服务，适合区分同一业务内不同功能的影响。", "fields": ["service_ref", "operation_code", "journey_steps", "entry_ref", "active_schedule", "latency_limit_ms", "fallback_ref"]},
-    {"name": "k8s_namespace", "alias": "命名空间", "layer": "L4", "group": "平台层-平台与集群", "key": "k8s_namespace_code", "definition": "某个 Kubernetes 集群中的一个命名空间。", "description": "用集群和命名空间 UID 区分同名重建。存在独立配额、隔离或责任范围时建档。", "fields": ["cluster_uid", "namespace_uid", "namespace", "quota_ref", "policy_ref"]},
-    {"name": "logical_database", "alias": "逻辑库", "layer": "L5", "group": "软件层-数据库", "key": "logical_database_code", "definition": "数据库实例或集群内独立寻址的一个逻辑库。", "description": "按原生库 ID 和所属范围辨识。适用于区分同一数据库实例上不同业务的影响。", "fields": ["db_scope_ref", "logical_db_name", "object_generation", "tenant", "access_role", "config_revision"]},
-    {"name": "message_topic", "alias": "消息主题或队列", "layer": "L5", "group": "软件层-中间件", "key": "message_topic_code", "definition": "消息系统内可独立发布、消费或监测积压的主题或队列。", "description": "用集群、命名空间和原生 ID 识别。消费组及处理时限附于订阅关系。", "fields": ["mq_scope_ref", "namespace", "topic_kind", "partition_count", "service_tier", "retention_policy"]},
-    {"name": "availability_zone", "alias": "可用区", "layer": "L6", "group": "资源层-云资源", "key": "availability_zone_code", "definition": "云或私有云管理域内可独立标识的资源可用区。", "description": "核实区域、账号和可用区原生 ID，跨账号同名区需要供应方映射。", "fields": ["cloud_provider", "account", "region", "standard_zone_id", "failure_domain"]},
-    {"name": "vpc", "alias": "云网络", "layer": "L7", "group": "资源层-网络资源", "key": "vpc_code", "definition": "云管理域内一个独立的虚拟网络。", "description": "核实原生网络 ID、子网和项目授权。跨网络访问还需路由与策略证据。", "fields": ["region", "address_space", "interconnect_ref", "routing_policy_ref"]},
-    {"name": "cloud_project", "alias": "云项目", "layer": "L6", "group": "资源层-云资源", "key": "cloud_project_code", "definition": "云平台中拥有独立资源配额、责任或权限边界的项目。", "description": "核对管理域和项目原生 ID。项目配额关联资源分配，不能代替 CMDB 访问授权。", "fields": ["account", "tenant", "quota_ref", "permission_scope"]},
-    {"name": "resource_pool", "alias": "计算资源池", "layer": "L6", "group": "平台层-平台与集群", "key": "resource_pool_code", "definition": "由调度系统独立管理预留、限制或可用算力的计算资源集合。", "description": "按管理域与原生池 ID 识别。可用范围与实际放置分开，独立存储容量由存储池表示。", "fields": ["scheduling_domain", "allocation_policy", "reservation_ref", "resource_limit_ref", "resource_scope"]}
+    {"name": "deployment_group", "alias": "部署组", "layer": "L4", "group": "服务层-服务配置", "key": "uuid", "definition": "同一服务在特定环境和站点内共同承载流量的一组运行副本。", "description": "按稳定发布单元标识，蓝绿并存或多站点分别建组。版本滚动不改变组身份。", "fields": ["service_ref", "site_ref", "runtime_kind", "rollout_slot", "region", "release_ref", "traffic_pool", "min_ready", "scaling_policy_ref", "ha_role"]},
+    {"name": "service_endpoint", "alias": "访问端点", "layer": "L3", "group": "服务层-服务配置", "key": "uuid", "definition": "一个可单独寻址、路由、切换或探测的逻辑访问入口。", "description": "用来源范围、监听器、端口和路由规则区分入口。记录实际后端与权重，避免按每个请求建档。", "fields": ["endpoint_kind", "endpoint_protocol", "listen_port", "port_name", "route_id", "route_template", "access_role", "site_ref", "tls_sni", "cert_ref", "health_check_ref"]},
+    {"name": "monitor_target", "alias": "监控目标", "layer": "O", "group": "可观测性-目标与监控", "key": "uuid", "definition": "监控系统中一个可在指定时刻解析到主对象的检查目标引用。", "description": "区分采集器、探测位置和被测资源。失联时先判断采集状态再评价资源健康。", "fields": ["tenant", "subject_type", "subject_ref", "probe_location", "collector_ref", "scrape_job", "labels", "refresh_seconds"]},
+    {"name": "slo", "alias": "服务等级目标", "layer": "O", "group": "可观测性-目标与监控", "key": "uuid", "definition": "一个业务操作、服务或入口在规定窗口内的量化质量目标。", "description": "保留 SLI 查询引用、目标阈值、版本和适用时段。使用独立观测核实实际影响。", "fields": ["subject_type", "subject_ref", "objective_version", "sli_query_ref", "slo_threshold", "threshold_unit", "window_seconds", "error_budget", "objective_owner"]},
+    {"name": "storage_volume", "alias": "存储卷", "layer": "L7", "group": "资源层-存储资源", "key": "uuid", "definition": "可被主机、数据库或工作负载独立挂载的逻辑存储卷。", "description": "用存储系统和原生卷 ID 确认实际挂载，区分卷、PVC 与底层池。多路径访问同一卷只计一次。", "fields": ["volume_kind", "mount_kind", "access_mode", "pvc_uid", "zone", "encryption_policy_ref"]},
+    {"name": "storage_pool", "alias": "存储池", "layer": "L7", "group": "资源层-存储资源", "key": "uuid", "definition": "由存储系统独立分配容量和执行冗余策略的一组存储资源。", "description": "记录卷后端、贡献节点与故障域。HCI 节点故障后结合仲裁、重建及卷 I/O 判定影响。", "fields": ["pool_kind", "failure_domain", "redundancy_policy", "quorum_policy", "health_source_ref", "capacity_metric_ref"]},
+    {"name": "business_journey", "alias": "关键业务旅程", "layer": "L1", "group": "业务层-业务资源", "key": "uuid", "definition": "一个对用户有明确结果、可独立衡量的业务操作或流程。", "description": "将操作步骤、入口和可降级依赖对应到技术服务，适合区分同一业务内不同功能的影响。", "fields": ["service_ref", "operation_code", "journey_steps", "entry_ref", "active_schedule", "latency_limit_ms", "fallback_ref"]},
+    {"name": "k8s_namespace", "alias": "命名空间", "layer": "L4", "group": "平台层-平台与集群", "key": "uuid", "definition": "某个 Kubernetes 集群中的一个命名空间。", "description": "用集群和命名空间 UID 区分同名重建。存在独立配额、隔离或责任范围时建档。", "fields": ["cluster_uid", "namespace_uid", "namespace", "quota_ref", "policy_ref"]},
+    {"name": "logical_database", "alias": "逻辑库", "layer": "L5", "group": "软件层-数据库", "key": "uuid", "definition": "数据库实例或集群内独立寻址的一个逻辑库。", "description": "按原生库 ID 和所属范围辨识。适用于区分同一数据库实例上不同业务的影响。", "fields": ["db_scope_ref", "logical_db_name", "object_generation", "tenant", "access_role", "config_revision"]},
+    {"name": "message_topic", "alias": "消息主题或队列", "layer": "L5", "group": "软件层-中间件", "key": "uuid", "definition": "消息系统内可独立发布、消费或监测积压的主题或队列。", "description": "用集群、命名空间和原生 ID 识别。消费组及处理时限附于订阅关系。", "fields": ["mq_scope_ref", "namespace", "topic_kind", "partition_count", "service_tier", "retention_policy"]},
+    {"name": "availability_zone", "alias": "可用区", "layer": "L6", "group": "资源层-云资源", "key": "uuid", "definition": "云或私有云管理域内可独立标识的资源可用区。", "description": "核实区域、账号和可用区原生 ID，跨账号同名区需要供应方映射。", "fields": ["cloud_provider", "account", "region", "standard_zone_id", "failure_domain"]},
+    {"name": "vpc", "alias": "云网络", "layer": "L7", "group": "资源层-网络资源", "key": "uuid", "definition": "云管理域内一个独立的虚拟网络。", "description": "核实原生网络 ID、子网和项目授权。跨网络访问还需路由与策略证据。", "fields": ["region", "address_space", "interconnect_ref", "routing_policy_ref"]},
+    {"name": "cloud_project", "alias": "云项目", "layer": "L6", "group": "资源层-云资源", "key": "uuid", "definition": "云平台中拥有独立资源配额、责任或权限边界的项目。", "description": "核对管理域和项目原生 ID。项目配额关联资源分配，不能代替 CMDB 访问授权。", "fields": ["account", "tenant", "quota_ref", "permission_scope"]},
+    {"name": "resource_pool", "alias": "计算资源池", "layer": "L6", "group": "平台层-平台与集群", "key": "uuid", "definition": "由调度系统独立管理预留、限制或可用算力的计算资源集合。", "description": "按管理域与原生池 ID 识别。可用范围与实际放置分开，独立存储容量由存储池表示。", "fields": ["scheduling_domain", "allocation_policy", "reservation_ref", "resource_limit_ref", "resource_scope"]}
   ],
   "extensions": [
     {"name": "platform", "fields": ["scope_ref", "native_id", "platform_arch", "mgmt_plane_ref", "failure_domain"]},

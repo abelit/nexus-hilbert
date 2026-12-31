@@ -14,8 +14,11 @@ func TestHostPlatformBuiltinModelsExposeKindsAndChoices(t *testing.T) {
 	}
 
 	host := models[string(ModelHost)]
-	if host.UniqueKey != AttrHostUUID || host.ShowKey != "name" {
+	if host.UniqueKey != "uuid" || host.ShowKey != "name" {
 		t.Fatalf("host identity = %q/%q", host.UniqueKey, host.ShowKey)
+	}
+	if !containsString(host.LegacyUniqueKeys, AttrHostUUID) {
+		t.Fatalf("host legacy unique keys = %v, want %s", host.LegacyUniqueKeys, AttrHostUUID)
 	}
 	attrs := map[string]BuiltinAttributeSpec{}
 	for _, attr := range host.Attributes {
@@ -81,18 +84,23 @@ func TestK8sAndDependencyBuiltinSpecs(t *testing.T) {
 	for _, spec := range append(K8sBuiltinModels(), DependencyBuiltinModels()...) {
 		models[spec.Name] = spec
 	}
-	for name, unique := range map[string]string{
-		string(ModelK8sCluster): "uuid",
-		string(ModelK8sNode):    AttrNodeUID, string(ModelK8sWorkload): AttrWorkloadUID,
-		string(ModelDatabase): AttrDatabaseCode, string(ModelCache): AttrCacheCode,
+	for name, legacy := range map[string]string{
+		string(ModelK8sCluster):   "external_id",
+		string(ModelK8sNode):      AttrNodeUID,
+		string(ModelK8sWorkload):  AttrWorkloadUID,
+		string(ModelDatabase):     AttrDatabaseCode,
+		string(ModelCache):        AttrCacheCode,
 		string(ModelMessageQueue): AttrMQCode,
 	} {
 		spec, ok := models[name]
 		if !ok {
 			t.Fatalf("model %s missing", name)
 		}
-		if spec.UniqueKey != unique || spec.ShowKey != "name" {
+		if spec.UniqueKey != "uuid" || spec.ShowKey != "name" {
 			t.Fatalf("%s identity = %q/%q", name, spec.UniqueKey, spec.ShowKey)
+		}
+		if !containsString(spec.LegacyUniqueKeys, legacy) {
+			t.Fatalf("%s legacy unique keys = %v, want %s", name, spec.LegacyUniqueKeys, legacy)
 		}
 		for _, attr := range spec.Attributes {
 			if attr.Name == "source_system" && attr.Ownership != "source_owned" {

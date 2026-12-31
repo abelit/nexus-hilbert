@@ -129,6 +129,26 @@ func (u *Usecase) CreateDCIMNode(ctx context.Context, in DCIMNodeInput) (*WriteR
 		return nil, err
 	}
 	child, _ := builtins.Get(name)
+	set, err := u.resolveSet(ctx, string(name))
+	if err != nil {
+		return nil, err
+	}
+	rawValues := make(map[string]any, len(in.Values)+2)
+	for key, value := range in.Values {
+		rawValues[key] = value
+	}
+	// A model that identifies by uuid used to identify by its display/name
+	// field. Derive the uuid from that value so repeated names still collide,
+	// and keep the display name populated for the show=name contract.
+	seed := rawSeed(set, rawValues)
+	if seed != "" {
+		if nameID := set.SpecsAttrID("name"); nameID != 0 {
+			if value, supplied := rawAttrValue(set, rawValues, nameID); !supplied || isEmptyValue(value) {
+				rawValues["name"] = seed
+			}
+		}
+		ensureUUIDInRaw(set, rawValues, seed)
+	}
 
 	// The outermost level takes no parent, and every other level requires one.
 	// cantor required `parent_id` on all four of its create routes, including
@@ -139,7 +159,7 @@ func (u *Usecase) CreateDCIMNode(ctx context.Context, in DCIMNodeInput) (*WriteR
 			return nil, fmt.Errorf("%w: a %s is a root and has no container", errs.ErrInvalid, in.Type)
 		}
 		return u.Create(ctx, WriteRequest{
-			TypeRef: string(name), Values: in.Values,
+			TypeRef: string(name), Values: rawValues,
 			ExistPolicy: ExistReject, Audit: in.Audit,
 		})
 	}
@@ -168,14 +188,14 @@ func (u *Usecase) CreateDCIMNode(ctx context.Context, in DCIMNodeInput) (*WriteR
 		return nil, fmt.Errorf("%w: models %d and %d", ErrRelationTypeUndeclared, parent.Type.ID, child.Type.ID)
 	}
 
-	set, err := u.resolveSet(ctx, string(name))
+	values, err := u.normalizeValues(set, rawValues, "")
 	if err != nil {
 		return nil, err
 	}
-	values, err := u.normalizeValues(set, in.Values, "")
-	if err != nil {
-		return nil, err
+	if seed == "" {
+		seed = normalizedSeed(set, values)
 	}
+	ensureUUIDInValues(set, values, seed)
 	uniqueRaw, err := u.uniqueValue(set, values)
 	if err != nil {
 		return nil, err

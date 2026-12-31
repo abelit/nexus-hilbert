@@ -36,6 +36,10 @@ func aiopsFixture(t *testing.T) (*Repo, *gorm.DB) {
 			continue
 		}
 		row := ct.Attribute{Name: a.Name, Alias: a.Name, ValueType: map[string]string{"text": "2", "int": "0", "datetime": "3"}[a.Kind]}
+		if a.Name == "uuid" {
+			row.IsUnique = true
+			row.IsIndex = true
+		}
 		if err := db.Create(&row).Error; err != nil {
 			t.Fatal(err)
 		}

@@ -17,8 +17,11 @@ func TestIPAMBuiltinModelsUseTheConsoleContract(t *testing.T) {
 		if !ok {
 			t.Fatalf("model %s is missing", name)
 		}
-		if spec.UniqueKey != "name" {
-			t.Fatalf("%s unique key = %q, want name", name, spec.UniqueKey)
+		if spec.UniqueKey != "uuid" || spec.ShowKey != "name" {
+			t.Fatalf("%s identity = %q/%q, want uuid/name", name, spec.UniqueKey, spec.ShowKey)
+		}
+		if !containsString(spec.LegacyUniqueKeys, "name") {
+			t.Fatalf("%s legacy unique keys = %v, want name", name, spec.LegacyUniqueKeys)
 		}
 	}
 

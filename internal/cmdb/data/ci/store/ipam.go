@@ -329,6 +329,11 @@ func applyAddressChangeTx(ctx context.Context, tx *gorm.DB, change cibiz.Address
 		if change.Attrs.Label != 0 {
 			values[change.Attrs.Label] = ip
 		}
+		if change.Attrs.Unique != 0 {
+			if _, set := values[change.Attrs.Unique]; !set {
+				values[change.Attrs.Unique] = cibiz.DeterministicUUID("ipam_address", ip)
+			}
+		}
 		if change.SetStatus && change.Attrs.AssignStatus != 0 {
 			values[change.Attrs.AssignStatus] = int32(change.Status)
 		}
