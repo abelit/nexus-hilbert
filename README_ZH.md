@@ -46,6 +46,7 @@
 - 🛠️ **只读主机巡检工具** — bash 沙箱 + 26+ 工具, 每次调用全审计
 - ☸️ **Kubernetes 生命周期管理** — 注册集群、查看工作负载与事件、管理升级，并将 Kubernetes 资源映射到拓扑
 - 🌐 **网络设备管理** — 从 Edge 主机发现邻居，经 SNMP 校验和轮询接口状态，并建立主机到网络设备的拓扑关系
+- 🗂️ **CMDB 与影响面分析** — 可配置的 CI 模型、属性、关系和资源台账，支持自动发现、批量导入、数据质量、操作审计与拓扑影响分析
 
 ## 安装
 
@@ -141,6 +142,14 @@ sudo ./install.sh
 
 高风险动作先进入审批和策略边界，避免 Agent 直接修改生产系统。
 
+### CMDB 管理
+
+<p align="center">
+  <img src="docs/assets/readme-tour/user-20261231-cmdb-models.png" alt="CMDB 模型管理" width="100%" />
+</p>
+
+将业务服务、应用服务、服务实例、主机、平台、集群、Kubernetes 工作负载、数据库、缓存和消息队列建模为可配置的 CI，统一管理模型配置、资源数据、批量导入、搜索、自动发现、数据质量和操作审计，并与影响面分析和拓扑共用同一套模型图谱。
+
 ## 文档
 
 完整产品文档见 [ongrid.cloud](https://ongrid.cloud/docs/get-started/introduction)。
@@ -150,6 +159,7 @@ sudo ./install.sh
 | **快速开始** | [介绍](https://ongrid.cloud/docs/get-started/introduction) · [Quickstart](https://ongrid.cloud/docs/get-started/quickstart) · [架构](https://ongrid.cloud/docs/get-started/architecture) · [概念](https://ongrid.cloud/docs/get-started/concepts) |
 | **安装与运维** | [服务端安装](https://ongrid.cloud/docs/install/server) · [边缘安装](https://ongrid.cloud/docs/install/edge) · [首次启动](https://ongrid.cloud/docs/install/first-boot) · [升级](https://ongrid.cloud/docs/install/upgrade) |
 | **能力** | [告警](https://ongrid.cloud/docs/capabilities/alerts) · [RCA](https://ongrid.cloud/docs/capabilities/rca) · [监控](https://ongrid.cloud/docs/capabilities/monitoring) · [日志](https://ongrid.cloud/docs/capabilities/logs) · [链路](https://ongrid.cloud/docs/capabilities/traces) · [知识库](https://ongrid.cloud/docs/capabilities/knowledge) · [技能](https://ongrid.cloud/docs/capabilities/skills) |
+| **CMDB** | [CMDB 服务](docs/install/cmdb-service.md) · [主机与平台模型](docs/design/cmdb-host-platform-model.md) |
 | **Agent** | [概览](https://ongrid.cloud/docs/agents/overview) · [Coordinator](https://ongrid.cloud/docs/agents/coordinator) · [Incident investigator](https://ongrid.cloud/docs/agents/incident-investigator) · [Specialists](https://ongrid.cloud/docs/agents/specialists) · [Reviewer](https://ongrid.cloud/docs/agents/reviewer) |
 | **参考** | [API](https://ongrid.cloud/docs/reference/api) · [CLI](https://ongrid.cloud/docs/reference/cli) · [告警规则](https://ongrid.cloud/docs/reference/alert-rules) · [Skill manifest](https://ongrid.cloud/docs/reference/skill-manifest) · [Data plane](https://ongrid.cloud/docs/reference/data-plane) |
 

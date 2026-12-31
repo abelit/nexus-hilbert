@@ -46,6 +46,7 @@ English | [简体中文](./README_ZH.md) | [日本語](./README_JA.md) | [한국
 - 🛠️ **Read-only host tools** — bash sandbox + 26+ inspection tools; every call audited
 - ☸️ **Kubernetes lifecycle** — enroll clusters, inspect workloads and events, manage upgrades, and mirror Kubernetes resources into topology
 - 🌐 **Network device management** — discover neighbors from Edge hosts, verify with SNMP, poll interfaces, and map host-to-network-device links
+- 🗂️ **CMDB & impact analysis** — configurable CI models, attributes, relations and resource inventory, with discovery, import, data quality, audit, and topology-aware impact analysis
 
 ## Install
 
@@ -141,6 +142,14 @@ Visualize dependencies and blast radius so incidents can be traced through the a
 
 Keep risky actions behind approvals, with a visible policy boundary before anything changes production systems.
 
+### CMDB Management
+
+<p align="center">
+  <img src="docs/assets/readme-tour/user-20261231-cmdb-models.png" alt="CMDB model management" width="100%" />
+</p>
+
+Model business services, applications, instances, hosts, platforms, clusters, Kubernetes workloads, databases, caches, and message queues as configurable CIs. Manage resources with batch import, search, discovery, data quality, and audit trails, and share the same model graph with impact analysis and topology.
+
 ## Documentation
 
 The full product documentation is available at [ongrid.cloud](https://ongrid.cloud/docs/get-started/introduction).
@@ -150,6 +159,7 @@ The full product documentation is available at [ongrid.cloud](https://ongrid.clo
 | **Get started** | [Introduction](https://ongrid.cloud/docs/get-started/introduction) · [Quickstart](https://ongrid.cloud/docs/get-started/quickstart) · [Architecture](https://ongrid.cloud/docs/get-started/architecture) · [Concepts](https://ongrid.cloud/docs/get-started/concepts) |
 | **Install & operate** | [Server install](https://ongrid.cloud/docs/install/server) · [Edge install](https://ongrid.cloud/docs/install/edge) · [First boot](https://ongrid.cloud/docs/install/first-boot) · [Upgrade](https://ongrid.cloud/docs/install/upgrade) |
 | **Capabilities** | [Alerts](https://ongrid.cloud/docs/capabilities/alerts) · [RCA](https://ongrid.cloud/docs/capabilities/rca) · [Monitoring](https://ongrid.cloud/docs/capabilities/monitoring) · [Logs](https://ongrid.cloud/docs/capabilities/logs) · [Traces](https://ongrid.cloud/docs/capabilities/traces) · [Knowledge](https://ongrid.cloud/docs/capabilities/knowledge) · [Skills](https://ongrid.cloud/docs/capabilities/skills) |
+| **CMDB** | [CMDB service](docs/install/cmdb-service.md) · [Host & platform model](docs/design/cmdb-host-platform-model.md) |
 | **Agents** | [Overview](https://ongrid.cloud/docs/agents/overview) · [Coordinator](https://ongrid.cloud/docs/agents/coordinator) · [Incident investigator](https://ongrid.cloud/docs/agents/incident-investigator) · [Specialists](https://ongrid.cloud/docs/agents/specialists) · [Reviewer](https://ongrid.cloud/docs/agents/reviewer) |
 | **Reference** | [API](https://ongrid.cloud/docs/reference/api) · [CLI](https://ongrid.cloud/docs/reference/cli) · [Alert rules](https://ongrid.cloud/docs/reference/alert-rules) · [Skill manifest](https://ongrid.cloud/docs/reference/skill-manifest) · [Data plane](https://ongrid.cloud/docs/reference/data-plane) |
 

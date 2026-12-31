@@ -46,6 +46,7 @@
 - 🛠️ **読み取り専用ホストツール** — bash サンドボックス + 26+ ツール、全コール監査
 - ☸️ **Kubernetes ライフサイクル管理** — クラスタ登録、ワークロードとイベントの確認、アップグレード管理、Kubernetes リソースのトポロジー反映
 - 🌐 **ネットワーク機器管理** — Edge ホストから隣接機器を検出し、SNMP で検証・インターフェースをポーリング、ホストと機器の接続を可視化
+- 🗂️ **CMDB と影響範囲分析** — 設定可能な CI モデル・属性・関係・リソース台帳、ディスカバリ、一括インポート、データ品質、監査、トポロジーに基づく影響範囲分析
 
 ## インストール
 
@@ -141,6 +142,14 @@ Runbook、インシデント履歴、設計メモ、リポジトリを検索可�
 
 リスクの高い操作は承認とポリシー境界の内側で扱います。
 
+### CMDB 管理
+
+<p align="center">
+  <img src="docs/assets/readme-tour/user-20261231-cmdb-models.png" alt="CMDB モデル管理" width="100%" />
+</p>
+
+ビジネスサービス、アプリケーション、インスタンス、ホスト、プラットフォーム、クラスター、Kubernetes ワークロード、データベース、キャッシュ、メッセージキューを設定可能な CI としてモデリングします。一括インポート、検索、ディスカバリ、データ品質、監査ログでリソースを管理し、影響範囲分析とトポロジーで同じモデルグラフを共有します。
+
 ## ドキュメント
 
 製品ドキュメントは [ongrid.cloud](https://ongrid.cloud/docs/get-started/introduction) で公開されています。
@@ -150,6 +159,7 @@ Runbook、インシデント履歴、設計メモ、リポジトリを検索可�
 | **はじめに** | [Introduction](https://ongrid.cloud/docs/get-started/introduction) · [Quickstart](https://ongrid.cloud/docs/get-started/quickstart) · [Architecture](https://ongrid.cloud/docs/get-started/architecture) · [Concepts](https://ongrid.cloud/docs/get-started/concepts) |
 | **インストールと運用** | [Server install](https://ongrid.cloud/docs/install/server) · [Edge install](https://ongrid.cloud/docs/install/edge) · [First boot](https://ongrid.cloud/docs/install/first-boot) · [Upgrade](https://ongrid.cloud/docs/install/upgrade) |
 | **機能** | [Alerts](https://ongrid.cloud/docs/capabilities/alerts) · [RCA](https://ongrid.cloud/docs/capabilities/rca) · [Monitoring](https://ongrid.cloud/docs/capabilities/monitoring) · [Logs](https://ongrid.cloud/docs/capabilities/logs) · [Traces](https://ongrid.cloud/docs/capabilities/traces) · [Knowledge](https://ongrid.cloud/docs/capabilities/knowledge) · [Skills](https://ongrid.cloud/docs/capabilities/skills) |
+| **CMDB** | [CMDB サービス](docs/install/cmdb-service.md) · [ホスト/プラットフォームモデル](docs/design/cmdb-host-platform-model.md) |
 | **Agent** | [Overview](https://ongrid.cloud/docs/agents/overview) · [Coordinator](https://ongrid.cloud/docs/agents/coordinator) · [Incident investigator](https://ongrid.cloud/docs/agents/incident-investigator) · [Specialists](https://ongrid.cloud/docs/agents/specialists) · [Reviewer](https://ongrid.cloud/docs/agents/reviewer) |
 | **リファレンス** | [API](https://ongrid.cloud/docs/reference/api) · [CLI](https://ongrid.cloud/docs/reference/cli) · [Alert rules](https://ongrid.cloud/docs/reference/alert-rules) · [Skill manifest](https://ongrid.cloud/docs/reference/skill-manifest) · [Data plane](https://ongrid.cloud/docs/reference/data-plane) |
 
