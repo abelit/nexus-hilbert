@@ -9,6 +9,7 @@ import { Select } from '@/components/ui/Select';
 import { useI18n } from '@/i18n/locale';
 import { cn } from '@/lib/cn';
 
+import { listCITypes, type CIType } from '../api/citype';
 import { describeError } from '../api/http';
 import { searchInstances, type SearchPage } from '../api/instance';
 import { getLineage, type Lineage, type LineageNode } from '../api/lineage';
@@ -17,6 +18,7 @@ import { LineageGraph } from '../components/LineageGraph';
 import { WorkspaceBar } from '../components/WorkspaceBar';
 import { useCMDBAssistantFacts } from '../lib/assistantFacts';
 import { instanceSearchQuery } from '../lib/instance-search';
+import { layerModels } from '../lib/model-layers';
 import { useCanvasFullscreen } from '../lib/useCanvasFullscreen';
 import {
   lineageReasons, lineageStatus, modelLabel, nodeLabel, traceLinks,
@@ -42,7 +44,8 @@ function Pager({ page, count, change }: { page: number; count: number; change(n:
 export default function InstanceLineagePage() {
   const { tr } = useI18n();
   const [params, setParams] = useSearchParams();
-  const [scope, setScope] = useState(params.has('id') ? 'any' : 'application_service');
+  const [scope, setScope] = useState('any');
+  const [models, setModels] = useState<CIType[]>([]);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [hits, setHits] = useState<SearchPage>();
@@ -67,6 +70,23 @@ export default function InstanceLineagePage() {
       else nextParams.delete('layout');
       return nextParams;
     }, { replace: true });
+
+  useEffect(() => {
+    let live = true;
+    void listCITypes()
+      .then((got) => { if (live) setModels(got); })
+      .catch(() => { if (live) setModels([]); });
+    return () => { live = false; };
+  }, [revision]);
+
+  const scopeOptions = useMemo(() => [
+    ...layerModels(models, tr).flatMap((section) => section.rows.map((model) => ({
+      value: model.name,
+      label: model.alias || model.name,
+      keywords: model.name,
+    }))),
+    { value: 'any', label: tr('实例（全部模型）', 'Instance (all models)') },
+  ], [models, tr]);
 
   useEffect(() => {
     setSearchError('');
@@ -113,11 +133,8 @@ export default function InstanceLineagePage() {
       <div className="grid min-h-0 min-w-0 flex-1 grid-cols-1 content-start gap-3 overflow-y-auto bg-bg p-3 lg:grid-cols-[246px_minmax(0,1fr)] lg:content-stretch lg:overflow-visible">
         <aside className="flex min-h-0 min-w-0 flex-col rounded-xl border border-border bg-card">
           <div className="space-y-2 border-b border-border p-3">
-            <Select className="w-full" aria-label={tr('查询维度', 'Search scope')} value={scope} onValueChange={(value) => { setScope(value); clear(); }}>
-              <option value="biz">{tr('业务域', 'Business domain')}</option>
-              <option value="application_service">{tr('应用服务', 'Application service')}</option>
-              <option value="any">{tr('实例（全部模型）', 'Instance (all models)')}</option>
-            </Select>
+            <Select className="w-full" aria-label={tr('查询维度', 'Search scope')} value={scope} options={scopeOptions}
+              onValueChange={(value) => { setScope(value); clear(); }} />
             <div className="relative">
               <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted" />
               <Input className="w-full pl-8" aria-label={tr('搜索实例', 'Search instances')} value={query}
@@ -154,7 +171,7 @@ export default function InstanceLineagePage() {
         <main className="min-h-0 min-w-0 lg:overflow-y-auto" data-testid="lineage-workspace">
           {!root ? <div className="rounded-xl border border-border bg-card px-4">
             <EmptyState icon={GitBranch} title={tr('选择实例，查看上下游链路', 'Select an instance to explore its lineage')}
-              hint={tr('按业务域、应用服务或任意实例查询，沿实际关系追溯到基础设施。', 'Trace a domain, application service or any CI to its infrastructure.')} />
+              hint={tr('选择模型或任意实例查询，沿实际关系追溯到基础设施。', 'Trace a model or any CI to its infrastructure.')} />
           </div> : error ? <p role="alert" className="break-words p-4 text-sm text-danger">{error}</p>
             : graph?.root_id === root ? (
               <Explorer key={root} graph={graph} select={select} layout={layout} onLayoutChange={changeLayout} />
