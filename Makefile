@@ -389,8 +389,12 @@ build-edge-windows-legacy-amd64: ## [release] edge windows/amd64 legacy supervis
 # The installer is a separate Go 1.20 module so it can run on 2008 R2. Release
 # it as nexus-hilbert-edge-windows-amd64-<version>-installer.exe and stage it at the
 # fixed UI URL windows/nexus-hilbert-edge-installer.exe.
+.PHONY: build-edge-windows-legacy-plugins
+build-edge-windows-legacy-plugins: ## [release] 构建 legacy Windows 插件（Go 1.20）
+	bash tools/build-legacy-windows-plugins.sh $(BIN_DIR)/legacy-windows-amd64
+
 .PHONY: build-edge-windows-bundles
-build-edge-windows-bundles: build-edge-windows-amd64 build-edge-windows-legacy-amd64 ## [release] 生成 Windows modern/legacy 整包升级 bundle 到 bin/
+build-edge-windows-bundles: build-edge-windows-amd64 build-edge-windows-legacy-amd64 build-edge-windows-legacy-plugins ## [release] 生成 Windows modern/legacy 整包升级 bundle 到 bin/
 	bash dist/build-edge-bundle-windows.sh bin $(VERSION) windows-amd64
 	bash dist/build-edge-bundle-windows.sh bin $(VERSION) legacy-windows-amd64
 
@@ -614,6 +618,16 @@ FETCH_CURL_FLAGS ?= -fL --retry 3 --retry-all-errors --retry-delay 3 --connect-t
 # swap in a custom OCB build (otel-collector-builder); we ship contrib so
 # default install works without forcing users to compile their own.
 OTELCOL_VERSION ?= 0.157.0
+
+# Legacy Windows plugins are built from source with Go 1.20.14 by
+# tools/build-legacy-windows-plugins.sh (Go 1.21+ binaries cannot run on
+# Windows Server 2008 R2 / 2012 / 2012 R2). These are the newest source
+# versions whose go directives still allow Go 1.20.
+WINDOWS_EXPORTER_LEGACY_VERSION ?= 0.24.0
+OTELCOL_LEGACY_VERSION ?= 0.94.0
+MYSQLD_EXPORTER_LEGACY_VERSION ?= 0.15.1
+POSTGRES_EXPORTER_LEGACY_VERSION ?= 0.15.0
+REDIS_EXPORTER_LEGACY_VERSION ?= 1.66.0
 
 # windows_exporter pinned for the Windows hostmetrics plugin. 0.29.2 is the
 # last 0.29 patch release before the 0.30 config-file rewrite and keeps the
@@ -998,7 +1012,7 @@ check-release-target:
 # Direct CNB Release attachments. Target-specific EDGE_PLUGIN_ARCHES makes the
 # existing fetch targets populate both Linux architectures. The dependency tag
 # is immutable; the publisher skips it once every expected file exists.
-.PHONY: edge-deps-tag verify-edge-deps-release verify-edge-version-release edge-version-attachment-names build-edge-deps-attachments build-edge-version-attachments build-edge-attachments publish-edge-deps-attachments publish-edge-version-attachments publish-edge-attachments test-edge-attachments test-release-workflow build-edge-windows-amd64 build-edge-windows-legacy-amd64 build-edge-windows-installer
+.PHONY: edge-deps-tag verify-edge-deps-release verify-edge-version-release edge-version-attachment-names build-edge-deps-attachments build-edge-version-attachments build-edge-attachments publish-edge-deps-attachments publish-edge-version-attachments publish-edge-attachments test-edge-attachments test-release-workflow build-edge-windows-amd64 build-edge-windows-legacy-amd64 build-edge-windows-legacy-plugins build-edge-windows-installer
 edge-deps-tag: ## [release] 打印当前不可变公共依赖 Release tag
 	@printf '%s\n' "$(EDGE_DEPS_TAG)"
 
@@ -1034,7 +1048,7 @@ build-edge-deps-attachments: fetch-obi fetch-otelcol fetch-node-exporter fetch-p
 	MONGODB_EXPORTER_VERSION="$(MONGODB_EXPORTER_VERSION)" \
 		bash dist/build-edge-attachments.sh deps "$(EDGE_DEPS_TAG)" "$(EDGE_ATTACHMENTS_OUT)" $(EDGE_ATTACHMENT_TARGETS)
 
-build-edge-version-attachments: build-edge-linux-amd64 build-edge-linux-arm64 build-edge-windows-amd64 build-edge-windows-legacy-amd64 build-edge-windows-installer fetch-edge-plugins-windows ## [release] 构建随 VERSION 变化的 nexus-hilbert-edge 附件
+build-edge-version-attachments: build-edge-linux-amd64 build-edge-linux-arm64 build-edge-windows-amd64 build-edge-windows-legacy-amd64 build-edge-windows-legacy-plugins build-edge-windows-installer fetch-edge-plugins-windows ## [release] 构建随 VERSION 变化的 nexus-hilbert-edge 附件
 	bash dist/build-edge-attachments.sh edge "$(VERSION)" "$(EDGE_ATTACHMENTS_OUT)" $(EDGE_VERSION_ATTACHMENT_TARGETS)
 
 build-edge-attachments: build-edge-deps-attachments build-edge-version-attachments ## [release] 构建全部 CNB Edge 直链附件
