@@ -1,11 +1,18 @@
-import { Activity, Brain, Database, Moon, Sun, Workflow } from 'lucide-react';
+import { Activity, Brain, Database, Monitor, Moon, Sun, Workflow } from 'lucide-react';
 import { NexusHilbertLogo } from '@/components/NexusHilbertLogo';
 import type { LoginConfig } from '@/api/auth';
 import { useI18n } from '@/i18n/locale';
-import { useThemeMode } from '@/store/mode';
+import { useThemeMode, type ThemePreference } from '@/store/mode';
 import { AiBrainScene } from './AiBrainScene';
+import { LocaleFlag } from './LocaleFlag';
 import { LoginFlow } from './LoginFlow';
 import './login.css';
+
+const THEME_OPTIONS: Record<ThemePreference, { icon: typeof Sun; zh: string; en: string }> = {
+  system: { icon: Monitor, zh: '跟随系统', en: 'System' },
+  light: { icon: Sun, zh: '浅色', en: 'Light' },
+  dark: { icon: Moon, zh: '深色', en: 'Dark' },
+};
 
 const CAPABILITIES = [
   { key: 'cmdb', icon: Database, zh: 'CMDB 资产', en: 'CMDB' },
@@ -17,8 +24,12 @@ const CAPABILITIES = [
 /** AI Brain login style (design variant A): brand narrative on the left, a
  *  glass sign-in panel on the right, backed by the animated brain scene. */
 export function LoginAiBrain({ config }: { config: LoginConfig }) {
-  const { tr, toggleLocale } = useI18n();
-  const { resolved, cycle } = useThemeMode();
+  const { tr, toggleLocale, locale } = useI18n();
+  const { preference, cycle } = useThemeMode();
+  const currentTheme = THEME_OPTIONS[preference];
+  const ThemeIcon = currentTheme.icon;
+  const themeLabel = tr(currentTheme.zh, currentTheme.en);
+  const langLabel = locale === 'zh-CN' ? tr('当前中文，切换到英文', 'Current: Chinese, switch to English') : tr('当前英文，切换到中文', 'Current: English, switch to Chinese');
 
   return (
     <div className="login-ai-page">
@@ -29,12 +40,23 @@ export function LoginAiBrain({ config }: { config: LoginConfig }) {
       <div className="la-glow la-glow-3" aria-hidden="true" />
 
       <div className="la-switches">
-        <button className="la-sw" type="button" onClick={toggleLocale} aria-label={tr('切换语言', 'Switch language')}>
-          {tr('中 / EN', 'EN / 中')}
+        <button
+          className="la-sw la-sw-icon"
+          type="button"
+          onClick={toggleLocale}
+          aria-label={tr(`切换语言（${langLabel}）`, `Switch language (${langLabel})`)}
+          title={tr(`切换语言（${langLabel}）`, `Switch language (${langLabel})`)}
+        >
+          <LocaleFlag locale={locale} />
         </button>
-        <button className="la-sw" type="button" onClick={cycle} aria-label={tr('切换主题', 'Switch theme')}>
-          {resolved === 'dark' ? <Moon size={15} /> : <Sun size={15} />}
-          <span>{resolved === 'dark' ? tr('深色', 'Dark') : tr('浅色', 'Light')}</span>
+        <button
+          className="la-sw la-sw-icon"
+          type="button"
+          onClick={cycle}
+          aria-label={tr(`切换主题（当前：${themeLabel}）`, `Switch theme (current: ${themeLabel})`)}
+          title={tr(`切换主题（当前：${themeLabel}）`, `Switch theme (current: ${themeLabel})`)}
+        >
+          <ThemeIcon size={16} aria-hidden="true" />
         </button>
       </div>
 

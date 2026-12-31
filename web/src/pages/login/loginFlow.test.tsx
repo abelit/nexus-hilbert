@@ -72,6 +72,48 @@ describe('LoginPage style selection', () => {
   });
 });
 
+describe('LoginPage icon-only switches', () => {
+  it('cycles theme preference through system, light and dark and persists it', async () => {
+    localStorage.removeItem('nexus-hilbert-theme-preference');
+    server.use(
+      http.get('/api/v1/auth/login-config', () => HttpResponse.json({ login_page: 'ai_brain', captcha_mode: 'off', totp_mode: 'off' })),
+    );
+    render(<MemoryRouter><LoginPage /></MemoryRouter>);
+    const user = userEvent.setup();
+    const trigger = await screen.findByRole('button', { name: /Switch theme \(current: System\)/ });
+    expect(trigger).toHaveTextContent('');
+
+    await user.click(trigger);
+    expect(localStorage.getItem('nexus-hilbert-theme-preference')).toBe('light');
+    expect(screen.getByRole('button', { name: /Switch theme \(current: Light\)/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Switch theme \(current: Light\)/ }));
+    expect(localStorage.getItem('nexus-hilbert-theme-preference')).toBe('dark');
+    expect(screen.getByRole('button', { name: /Switch theme \(current: Dark\)/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Switch theme \(current: Dark\)/ }));
+    expect(localStorage.getItem('nexus-hilbert-theme-preference')).toBe('system');
+    localStorage.removeItem('nexus-hilbert-theme-preference');
+  });
+
+  it('uses an icon-only language switch with an accessible current-language label', async () => {
+    localStorage.setItem('nexus-hilbert-locale', 'en-US');
+    server.use(
+      http.get('/api/v1/auth/login-config', () => HttpResponse.json({ login_page: 'ai_brain', captcha_mode: 'off', totp_mode: 'off' })),
+    );
+    render(<MemoryRouter><LoginPage /></MemoryRouter>);
+    const user = userEvent.setup();
+    const lang = await screen.findByRole('button', { name: /Switch language \(Current: English, switch to Chinese\)/ });
+    expect(lang).toHaveTextContent('');
+    expect(lang.querySelector('svg[data-flag="en-US"]')).not.toBeNull();
+    await user.click(lang);
+    expect(localStorage.getItem('nexus-hilbert-locale')).toBe('zh-CN');
+    const zhLang = screen.getByRole('button', { name: /切换语言（当前中文，切换到英文）/ });
+    expect(zhLang.querySelector('svg[data-flag="zh-CN"]')).not.toBeNull();
+    localStorage.setItem('nexus-hilbert-locale', 'en-US');
+  });
+});
+
 describe('LoginFlow password + captcha', () => {
   it('opens the captcha dialog first in always mode and auto-resubmits with the ticket', async () => {
     const bodies: unknown[] = [];
