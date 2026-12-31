@@ -120,9 +120,12 @@ type Handler struct {
 	notifyCooldown    time.Duration
 	webhook           WebhookService
 	ingestControl     IngestControlReader
+	ingestPromotion   IngestPromotionReader
 	webhookAuthLog    webhookAuthLog
 	externalRecords   ExternalRecordsReader
 	cases             CaseService
+	caseRecovery      CaseRecoveryService
+	caseFeedback      CaseFeedbackService
 	caseIdem          CaseIdempotencyStore
 }
 
@@ -166,6 +169,8 @@ func (h *Handler) Register(r chi.Router) {
 	r.Get("/v1/alerts/incidents/{id}/events", h.listIncidentEvents)
 	r.Get("/v1/alerts/episodes/{id}/external-records", h.listEpisodeExternalRecords)
 	r.Get("/v1/alert-cases", h.listCases)
+	r.Get("/v1/alert-cases/recovery-policies", h.listRecoveryPolicies)
+	r.Put("/v1/alert-cases/recovery-policies/{serviceKey}", h.upsertRecoveryPolicy)
 	r.Get("/v1/alert-cases/{id}", h.getCase)
 	r.Post("/v1/alert-cases/{id}/claim", h.withCaseIdempotency(h.claimCase))
 	r.Post("/v1/alert-cases/{id}/priority", h.withCaseIdempotency(h.priorityCase))
@@ -179,6 +184,10 @@ func (h *Handler) Register(r chi.Router) {
 	r.Post("/v1/alert-cases/{id}/pending-close", h.withCaseIdempotency(h.pendingCloseCase))
 	r.Get("/v1/alert-cases/{id}/postmortem", h.getCasePostmortem)
 	r.Post("/v1/alert-cases/{id}/postmortem", h.withCaseIdempotency(h.upsertCasePostmortem))
+	r.Get("/v1/alert-cases/{id}/recovery-checks", h.listRecoveryChecks)
+	r.Post("/v1/alert-cases/{id}/recovery-checks", h.withCaseIdempotency(h.createRecoveryCheck))
+	r.Get("/v1/alert-cases/{id}/feedback", h.listCaseFeedback)
+	r.Post("/v1/alert-cases/{id}/feedback", h.withCaseIdempotency(h.createCaseFeedback))
 	r.Get("/v1/alert-cases/{id}/reports", h.listCaseReports)
 	r.Get("/v1/alert-cases/{id}/reports/{reportID}/evidence/{sourceID}", h.getCaseReportEvidence)
 	r.Post("/v1/alert-cases/{id}/reports", h.withCaseIdempotency(h.generateCaseReport))
@@ -192,6 +201,9 @@ func (h *Handler) Register(r chi.Router) {
 	r.Get("/v1/alerts/runtime-info", h.getRuntimeInfo)
 	if h.ingestControl != nil {
 		r.Get("/v1/alerts/control-signals", h.listControlSignals)
+	}
+	if h.ingestPromotion != nil {
+		r.Post("/v1/alerts/ingest/promote-shadow", h.promoteShadowToActive)
 	}
 
 	r.Get("/v1/notification-channels", h.listChannels)

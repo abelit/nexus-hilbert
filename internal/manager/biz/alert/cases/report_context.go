@@ -65,10 +65,22 @@ type FrozenResourceMatch struct {
 }
 
 type FrozenPropagationEdge struct {
-	From      string `json:"from"`
-	To        string `json:"to"`
-	Direction string `json:"direction,omitempty"`
-	Source    string `json:"source,omitempty"`
+	From           string     `json:"from"`
+	To             string     `json:"to"`
+	Direction      string     `json:"direction,omitempty"`
+	Source         string     `json:"source,omitempty"`
+	RelationID     uint64     `json:"relation_id,omitempty"`
+	FromNodeID     uint64     `json:"from_node_id,omitempty"`
+	ToNodeID       uint64     `json:"to_node_id,omitempty"`
+	FromCIID       *uint64    `json:"from_ci_id,omitempty"`
+	ToCIID         *uint64    `json:"to_ci_id,omitempty"`
+	RelationType   string     `json:"relation_type,omitempty"`
+	SemanticsTag   string     `json:"semantics_tag,omitempty"`
+	Hop            int        `json:"hop,omitempty"`
+	EvidenceStatus string     `json:"evidence_status,omitempty"`
+	EvidenceSource string     `json:"evidence_source,omitempty"`
+	Confidence     *float64   `json:"confidence,omitempty"`
+	ObservedAt     *time.Time `json:"observed_at,omitempty"`
 }
 
 // FrozenCaseContext snapshots the case version, anchor, member episodes,
@@ -93,6 +105,7 @@ type FrozenCaseContext struct {
 	Resources              []FrozenResourceMatch   `json:"resources"`
 	PropagationEdges       []FrozenPropagationEdge `json:"propagation_edges"`
 	PropagationEdgesStatus string                  `json:"propagation_edges_status"`
+	PropagationIssues      []string                `json:"propagation_issues,omitempty"`
 	FrozenAt               time.Time               `json:"frozen_at"`
 }
 
@@ -208,8 +221,16 @@ func buildFrozenPermissions(c *model.Case, actor ReportActor, now time.Time) str
 	return string(b)
 }
 
-func buildFrozenContext(c *model.Case, members []model.Episode, resources []model.ResourceMatch, now time.Time) string {
+func buildFrozenContext(c *model.Case, members []model.Episode, resources []model.ResourceMatch, propagation PropagationSnapshot, now time.Time) string {
 	now = now.UTC()
+	edges := propagation.Edges
+	if edges == nil {
+		edges = make([]FrozenPropagationEdge, 0)
+	}
+	status := propagation.Status
+	if status == "" {
+		status = PropagationStatusNotIntegrated
+	}
 	ctx := FrozenCaseContext{
 		Version: 1, CaseID: c.ID, CaseVersion: c.RowVersion, AnalysisVersion: analysisVersionOf(c),
 		Scope: c.Scope, PartitionKey: c.PartitionKey, Anchor: c.Anchor, FaultFamily: c.FaultFamily,
@@ -219,8 +240,9 @@ func buildFrozenContext(c *model.Case, members []model.Episode, resources []mode
 		OccurrenceWindowEnd:    now,
 		Members:                make([]FrozenCaseMember, 0, len(members)),
 		Resources:              make([]FrozenResourceMatch, 0, len(resources)),
-		PropagationEdges:       make([]FrozenPropagationEdge, 0),
-		PropagationEdgesStatus: "not_integrated",
+		PropagationEdges:       edges,
+		PropagationEdgesStatus: status,
+		PropagationIssues:      propagation.Issues,
 		FrozenAt:               now,
 	}
 	if c.ClosedAt != nil {

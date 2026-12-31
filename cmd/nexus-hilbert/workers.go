@@ -80,6 +80,12 @@ func runWorkers(rootCtx context.Context, cfg *config.Config, log *slog.Logger, n
 	if alerts != nil && alerts.caseBuilder != nil {
 		eg.Go(func() error { return alerts.caseBuilder.Loop(egCtx) })
 	}
+	if alerts != nil && alerts.caseRecoveryVerifier != nil {
+		eg.Go(func() error { return alerts.caseRecoveryVerifier.Loop(egCtx) })
+	}
+	if alerts != nil && alerts.caseRecoveryCollector != nil {
+		eg.Go(func() error { return alerts.caseRecoveryCollector.Loop(egCtx) })
+	}
 	if alerts != nil && alerts.caseAIRecovery != nil {
 		eg.Go(func() error { return alerts.caseAIRecovery.Loop(egCtx) })
 	}

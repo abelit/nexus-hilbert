@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -136,6 +137,9 @@ func (r *IngestRepo) CreateMirrorIncident(ctx context.Context, inc *model.Incide
 	}
 	if inc.SourceType != model.IncidentSourceMirror {
 		return fmt.Errorf("%w: mirror incident source must be %q", errs.ErrInvalid, model.IncidentSourceMirror)
+	}
+	if strings.TrimSpace(inc.DomainID) == "" {
+		inc.DomainID = "default"
 	}
 	inc.Title = limitAlertTitle(inc.Title)
 	inc.DedupeKey = normalizeAlertDedupeKey(inc.DedupeKey)

@@ -174,6 +174,33 @@ export function getAlertCase(id: number) {
   return request<AlertCaseDetail>('GET', `/alert-cases/${id}`);
 }
 
+export type AlertCaseEvidenceSource = {
+  id: string;
+  tool_call_id?: string;
+  session_id?: string;
+  tool: string;
+  state: string;
+  reason?: string;
+  target?: string;
+  started_at?: string;
+  ended_at?: string;
+  data_start?: string;
+  data_end?: string;
+  result_index?: number;
+};
+
+export type AlertCaseEvidenceCheck = {
+  version?: number;
+  status?: string;
+  root_cause?: {
+    source_ids?: string[];
+    status?: string;
+    issues?: string[];
+  };
+  sources?: AlertCaseEvidenceSource[];
+  issues?: string[];
+};
+
 export type AlertCaseReport = {
   id: number;
   case_id: number;
@@ -192,8 +219,12 @@ export type AlertCaseReport = {
   root_cause?: string;
   affected_window?: string;
   findings_md?: string;
-  evidence?: unknown;
-  evidence_check?: unknown;
+  evidence?: Array<{
+    summary?: string;
+    source_ids?: string[];
+    issues?: string[];
+  }>;
+  evidence_check?: AlertCaseEvidenceCheck;
   tool_call_count: number;
   created_at: string;
   ready_at?: string;
@@ -390,4 +421,130 @@ export function upsertCasePostmortem(caseId: number, input: AlertCasePostmortemI
 
 export function generateAlertCaseAIReport(caseId: number) {
   return request<AlertCaseReport>('POST', `/alert-cases/${caseId}/ai-reports`, {}, caseWriteOptions());
+}
+
+export type AlertCaseRecoveryPolicy = {
+  id: number;
+  domain_id: string;
+  service_key: string;
+  policy_version: string;
+  require_availability_probe: boolean;
+  require_critical_transaction: boolean;
+  max_error_rate?: number | null;
+  max_latency_ms?: number | null;
+  availability_query?: string;
+  availability_min_value?: number | null;
+  error_rate_query?: string;
+  latency_query?: string;
+  window_seconds: number;
+  enabled: boolean;
+  updated_at: string;
+};
+
+export type AlertCaseRecoveryPolicyInput = {
+  domain_id?: string;
+  policy_version?: string;
+  require_availability_probe: boolean;
+  require_critical_transaction: boolean;
+  max_error_rate?: number | null;
+  max_latency_ms?: number | null;
+  availability_query?: string;
+  availability_min_value?: number | null;
+  error_rate_query?: string;
+  latency_query?: string;
+  window_seconds?: number;
+  enabled?: boolean;
+};
+
+export type AlertCaseRecoveryCheck = {
+  id: number;
+  case_id: number;
+  check_type: string;
+  target?: string;
+  status: string;
+  source: string;
+  policy_version: string;
+  summary?: string;
+  evidence_ref?: string;
+  error_rate?: number | null;
+  latency_ms?: number | null;
+  observed_at: string;
+  valid_until?: string | null;
+  created_by?: number | null;
+  created_at: string;
+};
+
+export type AlertCaseRecoveryCheckInput = {
+  check_type: string;
+  target?: string;
+  status: string;
+  source?: string;
+  policy_version?: string;
+  summary?: string;
+  evidence_ref?: string;
+  error_rate?: number | null;
+  latency_ms?: number | null;
+  observed_at?: string;
+  valid_until?: string | null;
+};
+
+export function listAlertCaseRecoveryChecks(caseId: number) {
+  return request<{ items: AlertCaseRecoveryCheck[]; total: number }>(
+    'GET',
+    `/alert-cases/${caseId}/recovery-checks`
+  );
+}
+
+export function createAlertCaseRecoveryCheck(caseId: number, input: AlertCaseRecoveryCheckInput) {
+  return request<AlertCaseRecoveryCheck>(
+    'POST',
+    `/alert-cases/${caseId}/recovery-checks`,
+    input,
+    caseWriteOptions()
+  );
+}
+
+export function listAlertCaseRecoveryPolicies() {
+  return request<{ items: AlertCaseRecoveryPolicy[]; total: number }>('GET', '/alert-cases/recovery-policies');
+}
+
+export function upsertAlertCaseRecoveryPolicy(serviceKey: string, input: AlertCaseRecoveryPolicyInput) {
+  return request<AlertCaseRecoveryPolicy>(
+    'PUT',
+    `/alert-cases/recovery-policies/${encodeURIComponent(serviceKey)}`,
+    input
+  );
+}
+
+export type AlertCaseReportFeedback = {
+  id: number;
+  case_id: number;
+  report_id: number;
+  feedback: string;
+  reason: string;
+  actor_id?: number | null;
+  created_at: string;
+};
+
+export type AlertCaseReportFeedbackInput = {
+  report_id: number;
+  feedback: 'accepted' | 'rejected' | 'partial' | 'unknown' | string;
+  reason: string;
+};
+
+export function listAlertCaseReportFeedbacks(caseId: number, reportId?: number) {
+  const qs = reportId ? `?report_id=${reportId}` : '';
+  return request<{ items: AlertCaseReportFeedback[]; total: number }>(
+    'GET',
+    `/alert-cases/${caseId}/feedback${qs}`
+  );
+}
+
+export function submitAlertCaseReportFeedback(caseId: number, input: AlertCaseReportFeedbackInput) {
+  return request<AlertCaseReportFeedback>(
+    'POST',
+    `/alert-cases/${caseId}/feedback`,
+    input,
+    caseWriteOptions()
+  );
 }

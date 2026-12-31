@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -226,6 +227,9 @@ func (u *Usecase) SilenceIncident(ctx context.Context, id, operatorUserID uint64
 		return fmt.Errorf("%w: silence_until must be in the future", errs.ErrInvalid)
 	}
 	if err := u.repo.UpdateIncidentStatus(ctx, id, model.IncidentStatusSilenced, &operatorUserID, now); err != nil {
+		return err
+	}
+	if err := u.repo.SetIncidentSilencedUntil(ctx, id, endsAt); err != nil {
 		return err
 	}
 	matchers := `[]`
@@ -1771,15 +1775,12 @@ func (u *Usecase) CooldownExceeded(incident *model.Incident, cooldown time.Durat
 //   - An active silence row matches the incident's scope/edge/rule (operator
 //     created a forward-looking silence before the incident existed).
 func (u *Usecase) matchSilence(ctx context.Context, incident *model.Incident, at time.Time) (bool, *uint64) {
-	if incident.Status == model.IncidentStatusSilenced {
-		if incident.SilencedUntil != nil && incident.SilencedUntil.After(at) {
-			return true, nil
-		}
-	}
+	directSilenced := incident.Status == model.IncidentStatusSilenced &&
+		incident.SilencedUntil != nil && incident.SilencedUntil.After(at)
 	silences, err := u.repo.ListActiveSilences(ctx, at)
 	if err != nil {
 		u.log.Warn("alert: list active silences failed", slog.Any("err", err))
-		return false, nil
+		return directSilenced, nil
 	}
 	for _, s := range silences {
 		if !silenceMatches(s, incident) {
@@ -1788,13 +1789,19 @@ func (u *Usecase) matchSilence(ctx context.Context, incident *model.Incident, at
 		id := s.ID
 		return true, &id
 	}
+	if directSilenced {
+		return true, nil
+	}
 	return false, nil
 }
 
-// silenceMatches applies the structured matcher set
-// (PR-A scope: scope_type / edge_id / rule). Empty fields on the silence row
-// act as wildcards.
+// silenceMatches applies the structured silence fields and the persisted
+// MatchersJSON set. Empty structured fields act as wildcards; malformed or
+// unknown matchers fail closed instead of muting unrelated alerts.
 func silenceMatches(s *model.Silence, inc *model.Incident) bool {
+	if s == nil || inc == nil {
+		return false
+	}
 	if s.ScopeType != "" && s.ScopeType != inc.ScopeType {
 		return false
 	}
@@ -1806,7 +1813,72 @@ func silenceMatches(s *model.Silence, inc *model.Incident) bool {
 	if s.Rule != "" && s.Rule != inc.Rule {
 		return false
 	}
+	matchers, err := s.Matchers()
+	if err != nil {
+		return false
+	}
+	if len(matchers) == 0 {
+		return true
+	}
+	labels, labelErr := inc.Labels()
+	if labelErr != nil {
+		return false
+	}
+	for _, matcher := range matchers {
+		if !silenceMatcherMatches(matcher, inc, labels) {
+			return false
+		}
+	}
 	return true
+}
+
+func silenceMatcherMatches(m model.SilenceMatcher, inc *model.Incident, labels model.Labels) bool {
+	field := strings.ToLower(strings.TrimSpace(m.Field))
+	op := strings.TrimSpace(m.Operator)
+	if op == "" {
+		op = "="
+	}
+	var actual string
+	switch {
+	case field == "device_id":
+		if inc.DeviceID != nil {
+			actual = strconv.FormatUint(*inc.DeviceID, 10)
+		}
+	case field == "rule":
+		actual = inc.Rule
+	case field == "scope_type":
+		actual = inc.ScopeType
+	case field == "severity":
+		actual = inc.Severity
+	case field == "rule_name":
+		actual = inc.RuleName
+	case field == "dedupe_key":
+		actual = inc.DedupeKey
+	case strings.HasPrefix(field, "labels."):
+		actual = labels[strings.TrimPrefix(m.Field, "labels.")]
+	case strings.HasPrefix(field, "label."):
+		actual = labels[strings.TrimPrefix(m.Field, "label.")]
+	default:
+		return false
+	}
+	switch op {
+	case "=":
+		return actual == m.Value
+	case "!=":
+		return actual != m.Value
+	case "=~", "!~":
+		re, err := regexp.Compile("^(?:" + m.Value + ")$")
+		if err != nil {
+			return false
+		}
+		matched := re.MatchString(actual)
+		if op == "!~" {
+			return !matched
+		}
+		return matched
+	default:
+		return false
+	}
 }
 
 func validateFiring(in FiringInput) error {

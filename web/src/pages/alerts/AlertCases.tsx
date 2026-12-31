@@ -5,6 +5,7 @@ import { Modal } from '@/components/Modal';
 import { ApiError } from '@/api/client';
 import { relativeTime } from '@/lib/format';
 import { useI18n } from '@/i18n/locale';
+import { usePermissions } from '@/store/me';
 import { cn } from '@/lib/cn';
 import {
   adjustAlertCasePriority,
@@ -12,9 +13,13 @@ import {
   claimAlertCase,
   getCasePostmortem,
   closeAlertCase,
+  createAlertCaseRecoveryCheck,
   generateAlertCaseAIReport,
   generateAlertCaseReport,
   getAlertCase,
+  listAlertCaseRecoveryChecks,
+  listAlertCaseRecoveryPolicies,
+  listAlertCaseReportFeedbacks,
   listAlertCaseReports,
   listAlertCases,
   markCasePendingClose,
@@ -22,16 +27,22 @@ import {
   previewMergeCase,
   previewSplitCase,
   splitAlertCase,
+  submitAlertCaseReportFeedback,
+  upsertAlertCaseRecoveryPolicy,
   upsertCasePostmortem,
   type AlertCase,
   type AlertCasePostmortem,
   type AlertCaseDetail,
+  type AlertCaseRecoveryCheck,
+  type AlertCaseRecoveryPolicy,
   type AlertCaseReport,
+  type AlertCaseReportFeedback,
   type CaseMergePreview,
   type CasePriority,
   type CaseSplitPreview,
 } from '@/api/alertCases';
 import { SeverityBadge } from '@/components/alerts/SeverityBadge';
+import { CaseReportEvidence } from '@/components/alerts/CaseReportEvidence';
 import { normalizeSeverity } from '@/lib/alertSeverity';
 
 const PAGE_SIZE = 30;
@@ -82,6 +93,7 @@ function priorityTone(priority: string) {
 
 export default function AlertCasesPage() {
   const { tr } = useI18n();
+  const { isAdmin } = usePermissions();
   const [items, setItems] = useState<AlertCase[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -93,6 +105,30 @@ export default function AlertCasesPage() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detail, setDetail] = useState<AlertCaseDetail | null>(null);
   const [reports, setReports] = useState<AlertCaseReport[]>([]);
+  const [feedbacks, setFeedbacks] = useState<AlertCaseReportFeedback[]>([]);
+  const [feedbackReportId, setFeedbackReportId] = useState<number | null>(null);
+  const [feedbackKind, setFeedbackKind] = useState('accepted');
+  const [feedbackReason, setFeedbackReason] = useState('');
+  const [feedbackBusy, setFeedbackBusy] = useState(false);
+  const [recoveryChecks, setRecoveryChecks] = useState<AlertCaseRecoveryCheck[]>([]);
+  const [recoveryType, setRecoveryType] = useState('availability_probe');
+  const [recoveryStatus, setRecoveryStatus] = useState('passed');
+  const [recoverySummary, setRecoverySummary] = useState('');
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
+  const [policyOpen, setPolicyOpen] = useState(false);
+  const [policies, setPolicies] = useState<AlertCaseRecoveryPolicy[]>([]);
+  const [policyBusy, setPolicyBusy] = useState(false);
+  const [policyErr, setPolicyErr] = useState('');
+  const [policyKey, setPolicyKey] = useState('*');
+  const [policyEnabled, setPolicyEnabled] = useState(true);
+  const [policyAvail, setPolicyAvail] = useState(false);
+  const [policyTxn, setPolicyTxn] = useState(false);
+  const [policyAvailQuery, setPolicyAvailQuery] = useState('');
+  const [policyErrorQuery, setPolicyErrorQuery] = useState('');
+  const [policyLatencyQuery, setPolicyLatencyQuery] = useState('');
+  const [policyMaxError, setPolicyMaxError] = useState('');
+  const [policyMaxLatency, setPolicyMaxLatency] = useState('');
+  const [policyWindow, setPolicyWindow] = useState('600');
   const [postmortem, setPostmortem] = useState<AlertCasePostmortem | null>(null);
   const [pmConclusion, setPmConclusion] = useState('');
   const [pmImpact, setPmImpact] = useState('');
@@ -153,13 +189,19 @@ export default function AlertCasesPage() {
     setSplitSelected([]);
     setSplitPreview(null);
     try {
-      const [d, reps, pm] = await Promise.all([
+      const [d, reps, pm, checks, fbs] = await Promise.all([
         getAlertCase(id),
         listAlertCaseReports(id).catch(() => ({ items: [], total: 0 })),
         getCasePostmortem(id).catch(() => null),
+        listAlertCaseRecoveryChecks(id).catch(() => ({ items: [], total: 0 })),
+        listAlertCaseReportFeedbacks(id).catch(() => ({ items: [], total: 0 })),
       ]);
       setDetail(d);
       setReports(reps.items ?? []);
+      setFeedbacks(fbs.items ?? []);
+      setFeedbackReportId(null);
+      setFeedbackReason('');
+      setRecoveryChecks(checks.items ?? []);
       setPostmortem(pm);
       setPmConclusion(pm?.conclusion ?? '');
       setPmImpact(pm?.actual_impact ?? '');
@@ -361,6 +403,100 @@ export default function AlertCasesPage() {
     );
   };
 
+  const applyPolicyDraft = (p: AlertCaseRecoveryPolicy | undefined, key: string) => {
+    setPolicyKey(p?.service_key || key);
+    setPolicyEnabled(p?.enabled ?? true);
+    setPolicyAvail(p?.require_availability_probe ?? false);
+    setPolicyTxn(p?.require_critical_transaction ?? false);
+    setPolicyAvailQuery(p?.availability_query ?? '');
+    setPolicyErrorQuery(p?.error_rate_query ?? '');
+    setPolicyLatencyQuery(p?.latency_query ?? '');
+    setPolicyMaxError(p?.max_error_rate != null ? String(p.max_error_rate) : '');
+    setPolicyMaxLatency(p?.max_latency_ms != null ? String(p.max_latency_ms) : '');
+    setPolicyWindow(String(p?.window_seconds ?? 600));
+  };
+
+  const openPolicyManager = async () => {
+    setPolicyOpen(true);
+    setPolicyErr('');
+    setPolicyBusy(true);
+    try {
+      const res = await listAlertCaseRecoveryPolicies();
+      const rows = res.items ?? [];
+      setPolicies(rows);
+      const key = detail?.case.anchor || '*';
+      applyPolicyDraft(rows.find((p) => p.service_key === key), key);
+    } catch (e) {
+      setPolicyErr(e instanceof ApiError ? e.message : (e as Error).message);
+    } finally {
+      setPolicyBusy(false);
+    }
+  };
+
+  const savePolicy = async () => {
+    if (!policyKey.trim()) {
+      setPolicyErr(tr('请填写服务键', 'Please enter a service key'));
+      return;
+    }
+    const optionalNumber = (raw: string, label: string): number | undefined | null => {
+      const text = raw.trim();
+      if (!text) return undefined;
+      const n = Number(text);
+      if (!Number.isFinite(n)) throw new Error(tr(`${label} 不是有效数字`, `${label} is not a valid number`));
+      return n;
+    };
+    try {
+      const maxError = optionalNumber(policyMaxError, tr('错误率阈值', 'Max error rate'));
+      const maxLatency = optionalNumber(policyMaxLatency, tr('时延阈值', 'Max latency'));
+      const windowSeconds = Number(policyWindow);
+      if (!Number.isFinite(windowSeconds) || windowSeconds <= 0) {
+        throw new Error(tr('窗口秒数必须为正数', 'Window seconds must be positive'));
+      }
+      setPolicyBusy(true);
+      setPolicyErr('');
+      const saved = await upsertAlertCaseRecoveryPolicy(policyKey.trim(), {
+        require_availability_probe: policyAvail,
+        require_critical_transaction: policyTxn,
+        availability_query: policyAvailQuery.trim() || undefined,
+        error_rate_query: policyErrorQuery.trim() || undefined,
+        latency_query: policyLatencyQuery.trim() || undefined,
+        max_error_rate: maxError,
+        max_latency_ms: maxLatency,
+        window_seconds: windowSeconds,
+        enabled: policyEnabled,
+      });
+      const res = await listAlertCaseRecoveryPolicies();
+      const rows = res.items ?? [];
+      setPolicies(rows);
+      applyPolicyDraft(rows.find((p) => p.service_key === saved.service_key) ?? saved, saved.service_key);
+    } catch (e) {
+      setPolicyErr(e instanceof ApiError ? e.message : (e as Error).message);
+    } finally {
+      setPolicyBusy(false);
+    }
+  };
+
+  const submitRecoveryCheck = async () => {
+    if (!detail) return;
+    setRecoveryBusy(true);
+    setActionErr(null);
+    try {
+      await createAlertCaseRecoveryCheck(detail.case.id, {
+        check_type: recoveryType,
+        status: recoveryStatus,
+        summary: recoverySummary.trim() || undefined,
+        observed_at: new Date().toISOString(),
+      });
+      setRecoverySummary('');
+      const checks = await listAlertCaseRecoveryChecks(detail.case.id);
+      setRecoveryChecks(checks.items ?? []);
+    } catch (e) {
+      setActionErr(e instanceof ApiError ? e.message : (e as Error).message);
+    } finally {
+      setRecoveryBusy(false);
+    }
+  };
+
   const savePostmortem = async () => {
     if (!detail) return;
     if (!pmConclusion.trim()) {
@@ -381,6 +517,31 @@ export default function AlertCasesPage() {
       setActionErr(e instanceof ApiError ? e.message : (e as Error).message);
     } finally {
       setPmBusy(false);
+    }
+  };
+
+  const submitReportFeedback = async (reportId: number) => {
+    if (!detail) return;
+    if (!feedbackReason.trim()) {
+      setActionErr(tr('请填写反馈理由', 'Please add feedback reasoning'));
+      return;
+    }
+    setFeedbackBusy(true);
+    setActionErr(null);
+    try {
+      await submitAlertCaseReportFeedback(detail.case.id, {
+        report_id: reportId,
+        feedback: feedbackKind,
+        reason: feedbackReason.trim(),
+      });
+      const res = await listAlertCaseReportFeedbacks(detail.case.id);
+      setFeedbacks(res.items ?? []);
+      setFeedbackReportId(null);
+      setFeedbackReason('');
+    } catch (e) {
+      setActionErr(e instanceof ApiError ? e.message : (e as Error).message);
+    } finally {
+      setFeedbackBusy(false);
     }
   };
 
@@ -418,17 +579,24 @@ export default function AlertCasesPage() {
             `${total} cases in current filter · ${summary.pending} pending priority review on this page`
           )}
           actions={
-            <Button
-              variant="outline"
-              size="sm"
-              type="button"
-              onClick={() => fetchCases()}
-              disabled={loading || refreshing}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5"
-            >
-              <RefreshCw size={12} className={cn(refreshing && 'animate-spin')} />
-              {tr('刷新', 'Refresh')}
-            </Button>
+            <div className="flex items-center gap-2">
+              {isAdmin && (
+                <Button variant="outline" size="sm" type="button" onClick={() => void openPolicyManager()}>
+                  {tr('恢复策略', 'Recovery policies')}
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onClick={() => fetchCases()}
+                disabled={loading || refreshing}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5"
+              >
+                <RefreshCw size={12} className={cn(refreshing && 'animate-spin')} />
+                {tr('刷新', 'Refresh')}
+              </Button>
+            </div>
           }
           extra={
             <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-400">
@@ -886,6 +1054,87 @@ export default function AlertCasesPage() {
                 </section>
               )}
 
+              {(detail.priority_assessments?.length ?? 0) > 0 && (
+                <section>
+                  <div className="mb-1.5 text-xs font-medium text-zinc-300">
+                    {tr('优先级判定记录', 'Priority assessments')} · {detail.priority_assessments?.length}
+                  </div>
+                  <div className="space-y-1">
+                    {(detail.priority_assessments ?? []).slice(0, 5).map((a) => (
+                      <div key={a.id} className="rounded border border-zinc-800 px-2.5 py-1.5 text-[11px]">
+                        <div className="flex flex-wrap items-center gap-2 text-zinc-300">
+                          <span className="font-medium">
+                            {a.suggested_priority} → {a.applied_priority}
+                          </span>
+                          <span className="text-zinc-500">{a.evidence_state}</span>
+                          <span className="text-zinc-500">{a.matched_rule}</span>
+                          {a.pending_review && <span className="text-amber-300">{tr('待核验', 'Needs review')}</span>}
+                          {a.manual_override && <span className="text-sky-300">{tr('人工覆盖', 'Manual override')}</span>}
+                          <span className="text-zinc-500">{relativeTime(a.occurred_at)}</span>
+                        </div>
+                        {a.reason && <div className="mt-1 text-zinc-400">{a.reason}</div>}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              <section>
+                <div className="mb-1.5 text-xs font-medium text-zinc-300">
+                  {tr('恢复验证', 'Recovery verification')} · {recoveryChecks.length}
+                </div>
+                {recoveryChecks.length === 0 ? (
+                  <div className="rounded border border-zinc-800 px-2.5 py-1.5 text-[11px] text-zinc-500">
+                    {tr('暂无恢复验证记录', 'No recovery checks yet')}
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    {recoveryChecks.slice(0, 10).map((c) => (
+                      <div key={c.id} className="flex flex-wrap items-center gap-2 rounded border border-zinc-800 px-2.5 py-1.5 text-[11px]">
+                        <span className="font-medium text-zinc-300">{c.check_type}</span>
+                        <span className={c.status === 'passed' ? 'text-emerald-300' : c.status === 'failed' ? 'text-red-300' : 'text-zinc-400'}>
+                          {c.status}
+                        </span>
+                        {c.target && <span className="text-zinc-500">{c.target}</span>}
+                        {c.summary && <span className="text-zinc-400">{c.summary}</span>}
+                        <span className="text-zinc-500">{relativeTime(c.observed_at)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {detail.case.status !== 'closed' && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 rounded border border-zinc-800 px-2.5 py-2">
+                    <select
+                      aria-label={tr('验证类型', 'Check type')}
+                      value={recoveryType}
+                      onChange={(e) => setRecoveryType(e.target.value)}
+                      className="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-300"
+                    >
+                      <option value="availability_probe">{tr('可用性探测', 'Availability probe')}</option>
+                      <option value="critical_transaction">{tr('关键交易', 'Critical transaction')}</option>
+                    </select>
+                    <select
+                      aria-label={tr('验证结果', 'Check result')}
+                      value={recoveryStatus}
+                      onChange={(e) => setRecoveryStatus(e.target.value)}
+                      className="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-300"
+                    >
+                      <option value="passed">{tr('通过', 'Passed')}</option>
+                      <option value="failed">{tr('失败', 'Failed')}</option>
+                      <option value="unknown">{tr('未知', 'Unknown')}</option>
+                    </select>
+                    <Input
+                      value={recoverySummary}
+                      onChange={(e) => setRecoverySummary(e.target.value)}
+                      placeholder={tr('验证说明或证据引用', 'Verification note or evidence reference')}
+                    />
+                    <Button size="sm" onClick={() => void submitRecoveryCheck()} disabled={recoveryBusy}>
+                      {recoveryBusy ? tr('提交中…', 'Submitting…') : tr('记录验证', 'Record check')}
+                    </Button>
+                  </div>
+                )}
+              </section>
+
               <section>
                 <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-zinc-300">
                   <span>
@@ -926,6 +1175,11 @@ export default function AlertCasesPage() {
                           <span className={r.status === 'ready' ? 'text-emerald-300' : 'text-amber-300'}>
                             {r.status}
                           </span>
+                          {r.superseded_at && (
+                            <span className="rounded border border-zinc-700 px-1.5 py-0.5 text-zinc-400">
+                              {tr('历史报告', 'Historical')}
+                            </span>
+                          )}
                           <span className="text-zinc-500">{relativeTime(r.created_at)}</span>
                         </div>
                         {r.summary && <div className="mt-1 text-zinc-300">{r.summary}</div>}
@@ -933,6 +1187,58 @@ export default function AlertCasesPage() {
                           <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words text-[10px] text-zinc-400">
                             {r.findings_md}
                           </pre>
+                        )}
+                        <CaseReportEvidence caseId={r.case_id} reportId={r.id} check={r.evidence_check} />
+                        {(feedbacks.filter((f) => f.report_id === r.id).length > 0) && (
+                          <div className="mt-2 space-y-1 border-t border-zinc-800 pt-1.5">
+                            {feedbacks.filter((f) => f.report_id === r.id).slice(0, 3).map((f) => (
+                              <div key={f.id} className="flex flex-wrap items-center gap-2 text-[11px]">
+                                <span className="text-sky-300">{f.feedback}</span>
+                                <span className="text-zinc-400">{f.reason}</span>
+                                <span className="text-zinc-500">{relativeTime(f.created_at)}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {feedbackReportId === r.id ? (
+                          <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-zinc-800 pt-2">
+                            <select
+                              aria-label={tr('反馈结论', 'Feedback verdict')}
+                              value={feedbackKind}
+                              onChange={(e) => setFeedbackKind(e.target.value)}
+                              className="rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-300"
+                            >
+                              <option value="accepted">{tr('认可', 'Accepted')}</option>
+                              <option value="rejected">{tr('否定', 'Rejected')}</option>
+                              <option value="partial">{tr('部分正确', 'Partially correct')}</option>
+                              <option value="unknown">{tr('未知', 'Unknown')}</option>
+                            </select>
+                            <Input
+                              value={feedbackReason}
+                              onChange={(e) => setFeedbackReason(e.target.value)}
+                              placeholder={tr('反馈理由', 'Feedback reason')}
+                            />
+                            <Button size="sm" onClick={() => void submitReportFeedback(r.id)} disabled={feedbackBusy}>
+                              {feedbackBusy ? tr('提交中…', 'Submitting…') : tr('提交反馈', 'Submit feedback')}
+                            </Button>
+                            <Button variant="outline" size="sm" onClick={() => setFeedbackReportId(null)} disabled={feedbackBusy}>
+                              {tr('取消', 'Cancel')}
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="mt-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setFeedbackReportId(r.id);
+                                setFeedbackKind('accepted');
+                                setFeedbackReason('');
+                              }}
+                            >
+                              {tr('反馈', 'Feedback')}
+                            </Button>
+                          </div>
                         )}
                       </div>
                     ))}
@@ -1017,6 +1323,109 @@ export default function AlertCasesPage() {
           ) : (
             <div className="py-8 text-center text-sm text-zinc-500">{tr('未找到故障事件', 'Fault case not found')}</div>
           )}
+        </Modal>
+      )}
+
+      {policyOpen && (
+        <Modal
+          open
+          layer="elevated"
+          size="lg"
+          onClose={() => setPolicyOpen(false)}
+          title={tr('恢复验证策略', 'Recovery verification policies')}
+          footer={
+            <div className="flex w-full items-center justify-end gap-2">
+              <Button variant="outline" size="sm" onClick={() => setPolicyOpen(false)}>
+                {tr('关闭', 'Close')}
+              </Button>
+              <Button size="sm" onClick={() => void savePolicy()} disabled={policyBusy}>
+                {policyBusy ? tr('保存中…', 'Saving…') : tr('保存策略', 'Save policy')}
+              </Button>
+            </div>
+          }
+        >
+          <div className="space-y-3 text-xs text-zinc-300">
+            {policyErr && (
+              <div role="alert" className="rounded border border-red-500/40 bg-red-500/5 px-3 py-2 text-red-300">
+                {policyErr}
+              </div>
+            )}
+            <div>
+              <div className="mb-1 font-medium text-zinc-400">{tr('已有策略', 'Existing policies')}</div>
+              {policyBusy && policies.length === 0 ? (
+                <div className="text-zinc-500">{tr('加载中…', 'Loading…')}</div>
+              ) : policies.length === 0 ? (
+                <div className="text-zinc-500">{tr('暂无策略', 'No policies yet')}</div>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {policies.map((p) => (
+                    <Button
+                      key={`${p.domain_id}/${p.service_key}`}
+                      variant="outline"
+                      size="sm"
+                      type="button"
+                      onClick={() => applyPolicyDraft(p, p.service_key)}
+                      className={cn('text-[11px]', policyKey === p.service_key && 'border-zinc-500 bg-zinc-800 text-zinc-100')}
+                    >
+                      {p.service_key}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="space-y-1">
+                <span className="text-zinc-500">{tr('服务键（锚点或 *）', 'Service key (anchor or *)')}</span>
+                <Input value={policyKey} onChange={(e) => setPolicyKey(e.target.value)} />
+              </label>
+              <label className="space-y-1">
+                <span className="text-zinc-500">{tr('证据窗口（秒）', 'Evidence window (seconds)')}</span>
+                <Input value={policyWindow} onChange={(e) => setPolicyWindow(e.target.value)} inputMode="numeric" />
+              </label>
+            </div>
+            <div className="flex flex-wrap gap-4">
+              <label className="inline-flex items-center gap-1.5">
+                <input type="checkbox" checked={policyAvail} onChange={(e) => setPolicyAvail(e.target.checked)} />
+                {tr('要求可用性探测', 'Require availability probe')}
+              </label>
+              <label className="inline-flex items-center gap-1.5">
+                <input type="checkbox" checked={policyTxn} onChange={(e) => setPolicyTxn(e.target.checked)} />
+                {tr('要求关键交易', 'Require critical transaction')}
+              </label>
+              <label className="inline-flex items-center gap-1.5">
+                <input type="checkbox" checked={policyEnabled} onChange={(e) => setPolicyEnabled(e.target.checked)} />
+                {tr('启用', 'Enabled')}
+              </label>
+            </div>
+            <label className="block space-y-1">
+              <span className="text-zinc-500">{tr('可用性 PromQL（单序列，健康值 >= 阈值，默认 1）', 'Availability PromQL (single series, healthy >= threshold, default 1)')}</span>
+              <Textarea rows={2} value={policyAvailQuery} onChange={(e) => setPolicyAvailQuery(e.target.value)} placeholder={'min(up{service="orders"})'} />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-zinc-500">{tr('错误率 PromQL（需填写最大错误率）', 'Error-rate PromQL (requires max error rate)')}</span>
+              <Textarea rows={2} value={policyErrorQuery} onChange={(e) => setPolicyErrorQuery(e.target.value)} />
+            </label>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="space-y-1">
+                <span className="text-zinc-500">{tr('最大错误率 (0-1)', 'Max error rate (0-1)')}</span>
+                <Input value={policyMaxError} onChange={(e) => setPolicyMaxError(e.target.value)} inputMode="decimal" />
+              </label>
+              <label className="space-y-1">
+                <span className="text-zinc-500">{tr('最大时延 (ms)', 'Max latency (ms)')}</span>
+                <Input value={policyMaxLatency} onChange={(e) => setPolicyMaxLatency(e.target.value)} inputMode="decimal" />
+              </label>
+            </div>
+            <label className="block space-y-1">
+              <span className="text-zinc-500">{tr('时延 PromQL（需填写最大时延）', 'Latency PromQL (requires max latency)')}</span>
+              <Textarea rows={2} value={policyLatencyQuery} onChange={(e) => setPolicyLatencyQuery(e.target.value)} />
+            </label>
+            <p className="text-zinc-500">
+              {tr(
+                'PromQL 查询结果为空、多序列或查询失败时记录为 unknown，不会自动通过恢复验证。',
+                'Empty, multi-series, or failed PromQL queries are recorded as unknown and never pass recovery automatically.',
+              )}
+            </p>
+          </div>
         </Modal>
       )}
     </>

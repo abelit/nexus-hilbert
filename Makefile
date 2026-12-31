@@ -108,8 +108,8 @@ help: ## 列出全部 target
 # build
 # ----------------------------------------------------------------------------
 
-.PHONY: build build-nexus-hilbert build-nexus-hilbert-cmdb build-nexus-hilbert-edge
-build: build-nexus-hilbert build-nexus-hilbert-cmdb build-nexus-hilbert-edge ## 构建 Nexus Hilbert、CMDB 与 Edge
+.PHONY: build build-nexus-hilbert build-nexus-hilbert-cmdb build-nexus-hilbert-edge build-nexus-hilbert-alert-collector
+build: build-nexus-hilbert build-nexus-hilbert-cmdb build-nexus-hilbert-edge build-nexus-hilbert-alert-collector ## 构建 Nexus Hilbert、CMDB、Edge 与告警恢复采集器
 
 build-nexus-hilbert: ## 构建云端 Nexus Hilbert
 	@mkdir -p $(BIN_DIR)
@@ -122,6 +122,10 @@ build-nexus-hilbert-cmdb: ## 构建 CMDB 独立服务
 build-nexus-hilbert-edge: ## 构建边端 Nexus Hilbert Edge
 	@mkdir -p $(BIN_DIR)
 	$(GO_BUILD) -o $(BIN_DIR)/nexus-hilbert-edge ./cmd/nexus-hilbert-edge
+
+build-nexus-hilbert-alert-collector: ## 构建告警恢复验证外部采集器
+	@mkdir -p $(BIN_DIR)
+	$(GO_BUILD) -o $(BIN_DIR)/nexus-hilbert-alert-collector ./cmd/nexus-hilbert-alert-collector
 
 # ----------------------------------------------------------------------------
 # test

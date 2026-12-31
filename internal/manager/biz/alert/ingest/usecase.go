@@ -491,10 +491,15 @@ func (u *Usecase) syncMirrorIncident(ctx context.Context, binding SourceBinding,
 		existing.EventCount++
 		return existing, nil
 	}
+	domainID := strings.TrimSpace(binding.DomainID)
+	if domainID == "" {
+		domainID = "default"
+	}
 	inc := &model.Incident{
 		Title:           cmd.Title,
 		Scope:           model.RuleScopeGlobal,
 		ScopeType:       model.RuleScopeGlobal,
+		DomainID:        domainID,
 		Rule:            mirrorRuleKey(cmd.RuleName),
 		RuleName:        mirrorRuleName(cmd.DisplayName, cmd.RuleName),
 		Severity:        cmd.Severity,

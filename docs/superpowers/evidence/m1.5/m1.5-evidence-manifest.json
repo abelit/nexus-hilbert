@@ -1,7 +1,7 @@
 {
   "schema": "aiops-m1.5-evidence-manifest/v1",
-  "updated_at_utc": "2026-12-30T15:10:00Z",
-  "status": "blocked",
+  "updated_at_utc": "2026-12-31T14:22:00Z",
+  "status": "shadow_only_closed_with_exceptions",
   "gates_closed": false,
   "live_actions_authorized": false,
   "m0_checkboxes": {
@@ -209,7 +209,7 @@
       "sha256": "e949d9742a2cad9c924fe257068aa8433f3baadec106ac743f3c4e78a333bc21"
     }
   ],
-  "notes": "Shadow-only gate decisions recorded; only G-04 remains pending for 24-72h baseline observation; Go vulnerability upgrades complete and full/race tests pass; PR/CI and trivy/syft/SBOM remain pre-merge/release obligations; active/AI/case gates remain disabled.",
+  "notes": "All shadow-only gates closed with explicit exceptions and pre-active obligations; active/AI/case/production expansion remain disabled and require separate gates and approval.",
   "live_readonly_evidence": [
     {
       "name": "readonly-k8s-snapshot",
@@ -416,15 +416,15 @@
       "name": "gate-decisions-admin-shadow-only",
       "path": "docs/superpowers/evidence/m1.5/gate-decisions-2026-12-30.md",
       "data_class": "signed-shadow-only-decision",
-      "sha256": "df6f3e4e3b601e7749814903b61081e15198a368990e02242f63a8bb1048d7ae",
+      "sha256": "80fccc76cd26e3b7196f4b634973055b9154e5daa525d90a83c10194a66e1a3b",
       "collected_at_utc": "2026-12-30"
     },
     {
       "name": "engineering-checks-r2",
       "path": "docs/superpowers/evidence/m1.5/g-22-engineering-checks-20261230-r2.json",
       "data_class": "local-readonly-code-metadata-and-test-results",
-      "sha256": "8b6d707c70b7fc45b5f0e2a53fbb1d8e5c249af5a1e1aa36117ed095533378d6",
-      "collected_at_utc": "2026-12-30T15:10:00Z"
+      "sha256": "8665803c9a80811b6c682a10c44b29e0df8b08529f9baab53a2249740405bc9f",
+      "collected_at_utc": "2026-12-31T14:22:00Z"
     }
   ]
 }

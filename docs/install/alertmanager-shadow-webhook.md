@@ -114,4 +114,4 @@ Chart 会把这些值写入 chart-managed Secret 并以 `secretKeyRef` 注入 ma
 - 未配置当前 token（包括仅设置 previous）时不启动影子任务 worker；已入队的任务会在重新启用后按租约恢复。
 - 写入新等级或影子状态后，不应直接回退到只识别三级等级的旧二进制；先停用入口并保留隔离数据，按门禁文档评估回退限制。
 - M1 不包含正式实例写入（M2）、归并算法（M3）和事件级 RCA（M4）。
-- 当前代码已实现 M2.1 正式镜像写入的默认关闭路径：`MODE=active` 且 `ACTIVE_WRITES=true` 时，在同事务内写入 `alert_incidents`、带 `episode_id` 的 `alert_events`、轮次/水位和 `mirror_resolve` 任务；仍不发送通知、不建单、不触发原生工作流，也不开放旧静默。M2.2–M2.5 尚未完成，M0/M1 门禁未关闭前不得开启该门禁。
+- 当前代码已实现 M2.1 正式镜像写入的默认关闭路径：`MODE=active` 且 `ACTIVE_WRITES=true` 时，在同事务内写入 `alert_incidents`、带 `episode_id` 的 `alert_events`、轮次/水位和 `mirror_resolve` 任务；仍不发送通知、不建单、不触发原生工作流，也不开放旧静默。M2.2–M2.4 默认关闭代码路径和 M2.5 提升逻辑已实现。`POST /api/v1/alerts/ingest/promote-shadow` 是管理员专用的受控提升入口，仅允许 `domain_id=default`，用于暂停来源写入并对账后复制已核实活动轮次与水位；它不发送通知、不建单、不触发工作流。未获单独授权的生产切换仍不得开启该门禁。

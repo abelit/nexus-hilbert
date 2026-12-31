@@ -244,8 +244,45 @@ func (s *Service) SetPreviewDeps(d bizalert.PreviewDeps) {
 // to stand up a biz usecase.
 func NewStub() *Service { return &Service{} }
 
+func callerDomain(caller Caller) string {
+	if caller.IsSuperuser {
+		return ""
+	}
+	domain := strings.TrimSpace(caller.TenantID)
+	if domain == "" {
+		return "default"
+	}
+	return domain
+}
+
+func incidentDomain(row *model.Incident) string {
+	if row == nil {
+		return "default"
+	}
+	domain := strings.TrimSpace(row.DomainID)
+	if domain == "" {
+		return "default"
+	}
+	return domain
+}
+
+func (s *Service) loadAccessibleIncident(ctx context.Context, caller Caller, id uint64) (*model.Incident, error) {
+	if s.uc == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	row, err := s.uc.GetIncidentAnySource(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	domain := callerDomain(caller)
+	if domain != "" && incidentDomain(row) != domain {
+		return nil, errs.ErrNotFound
+	}
+	return row, nil
+}
+
 // ListIncidents returns the paged incident view. status filter is exact-match.
-func (s *Service) ListIncidents(ctx context.Context, _ Caller, in IncidentFilter) ([]*Incident, error) {
+func (s *Service) ListIncidents(ctx context.Context, caller Caller, in IncidentFilter) ([]*Incident, error) {
 	if s.uc == nil {
 		return nil, errs.ErrNotWiredYet
 	}
@@ -254,6 +291,7 @@ func (s *Service) ListIncidents(ctx context.Context, _ Caller, in IncidentFilter
 		Status:     in.Status,
 		Severity:   in.Severity,
 		SourceType: in.SourceType,
+		DomainID:   callerDomain(caller),
 		Limit:      limit,
 		Offset:     offset,
 	})
@@ -280,7 +318,7 @@ func (s *Service) ListIncidents(ctx context.Context, _ Caller, in IncidentFilter
 // CountIncidents returns the unpaginated total matching the filter.
 // Used by the http handler so list responses can carry the real total
 // alongside the page items.
-func (s *Service) CountIncidents(ctx context.Context, _ Caller, in IncidentFilter) (int64, error) {
+func (s *Service) CountIncidents(ctx context.Context, caller Caller, in IncidentFilter) (int64, error) {
 	if s.uc == nil {
 		return 0, errs.ErrNotWiredYet
 	}
@@ -288,18 +326,19 @@ func (s *Service) CountIncidents(ctx context.Context, _ Caller, in IncidentFilte
 		Status:     in.Status,
 		Severity:   in.Severity,
 		SourceType: in.SourceType,
+		DomainID:   callerDomain(caller),
 	})
 }
 
 // GetIncident returns a single incident.
-func (s *Service) GetIncident(ctx context.Context, _ Caller, id uint64) (*Incident, error) {
+func (s *Service) GetIncident(ctx context.Context, caller Caller, id uint64) (*Incident, error) {
 	if id == 0 {
 		return nil, fmt.Errorf("%w: incident id required", errs.ErrInvalid)
 	}
 	if s.uc == nil {
 		return nil, errs.ErrNotWiredYet
 	}
-	row, err := s.uc.GetIncidentAnySource(ctx, id)
+	row, err := s.loadAccessibleIncident(ctx, caller, id)
 	if err != nil {
 		return nil, err
 	}
@@ -318,7 +357,7 @@ func (s *Service) GetIncident(ctx context.Context, _ Caller, id uint64) (*Incide
 // model.Incident (with DeviceID + Rule fields) into the Investigator.
 // The Caller parameter is kept for the symmetric signature with
 // GetIncident; future RBAC checks attach here.
-func (s *Service) GetIncidentModel(ctx context.Context, _ Caller, id uint64) (*model.Incident, error) {
+func (s *Service) GetIncidentModel(ctx context.Context, caller Caller, id uint64) (*model.Incident, error) {
 	if id == 0 {
 		return nil, fmt.Errorf("%w: incident id required", errs.ErrInvalid)
 	}
@@ -327,7 +366,7 @@ func (s *Service) GetIncidentModel(ctx context.Context, _ Caller, id uint64) (*m
 	}
 	// Raw load so the manual investigation path can reject a mirrored row
 	// with 403 (source policy) instead of a misleading 404.
-	return s.uc.GetIncidentAnySource(ctx, id)
+	return s.loadAccessibleIncident(ctx, caller, id)
 }
 
 // AcknowledgeIncident transitions an incident to acknowledged. Note is
@@ -340,6 +379,9 @@ func (s *Service) AcknowledgeIncident(ctx context.Context, caller Caller, id uin
 	}
 	if s.uc == nil {
 		return nil, errs.ErrNotWiredYet
+	}
+	if _, err := s.loadAccessibleIncident(ctx, caller, id); err != nil {
+		return nil, err
 	}
 	if err := s.uc.AckIncidentWithEpisode(ctx, id, caller.UserID, in.Note, in.ExpectedEpisodeID); err != nil {
 		return nil, err
@@ -367,6 +409,9 @@ func (s *Service) ResolveIncident(ctx context.Context, caller Caller, id uint64,
 	if s.uc == nil {
 		return nil, errs.ErrNotWiredYet
 	}
+	if _, err := s.loadAccessibleIncident(ctx, caller, id); err != nil {
+		return nil, err
+	}
 	if err := s.uc.ResolveIncidentWithEpisode(ctx, id, caller.UserID, in.Note, in.ExpectedEpisodeID); err != nil {
 		return nil, err
 	}
@@ -386,12 +431,15 @@ func (s *Service) ResolveIncident(ctx context.Context, caller Caller, id uint64,
 
 // ListIncidentEvents returns the timeline (most-recent-first via repo) for an
 // incident, capped at limit (defaults to 200, max 1000).
-func (s *Service) ListIncidentEvents(ctx context.Context, _ Caller, incidentID uint64, limit int) ([]*Event, error) {
+func (s *Service) ListIncidentEvents(ctx context.Context, caller Caller, incidentID uint64, limit int) ([]*Event, error) {
 	if incidentID == 0 {
 		return nil, fmt.Errorf("%w: incident id required", errs.ErrInvalid)
 	}
 	if s.uc == nil {
 		return nil, errs.ErrNotWiredYet
+	}
+	if _, err := s.loadAccessibleIncident(ctx, caller, incidentID); err != nil {
+		return nil, err
 	}
 	if limit <= 0 {
 		limit = 200
@@ -425,6 +473,9 @@ func (s *Service) SilenceIncident(ctx context.Context, caller Caller, id uint64,
 	}
 	if s.uc == nil {
 		return nil, errs.ErrNotWiredYet
+	}
+	if _, err := s.loadAccessibleIncident(ctx, caller, id); err != nil {
+		return nil, err
 	}
 	if err := s.uc.SilenceIncident(ctx, id, caller.UserID, in.Until, in.Reason); err != nil {
 		return nil, err

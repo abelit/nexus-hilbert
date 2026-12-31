@@ -13,6 +13,7 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/manager/biz/alert/resourcematch"
 	devicebiz "github.com/abelit/nexus-hilbert/internal/manager/biz/device"
 	managerbizmetric "github.com/abelit/nexus-hilbert/internal/manager/biz/metric"
+	topologybiz "github.com/abelit/nexus-hilbert/internal/manager/biz/topology"
 	manageralertdata "github.com/abelit/nexus-hilbert/internal/manager/data/alert/store"
 	managermetricdata "github.com/abelit/nexus-hilbert/internal/manager/data/metric/store"
 	modelalert "github.com/abelit/nexus-hilbert/internal/manager/model/alert"
@@ -22,24 +23,27 @@ import (
 )
 
 type alertsModule struct {
-	alertRepo            *manageralertdata.Repo
-	alertUC              *managerbizalert.Usecase
-	alertRules           *managerbizalert.CachedRulesProvider
-	alertResolver        *managerbizalert.DBChannelResolver
-	alertInhibitor       *managerbizalert.BuiltinInhibitor
-	metricIngestSvc      *managerbizalert.NoopHostMetricIngester
-	ingestSvc            managersvcalert.IngestWebhookService
-	ingestControl        managersvcalert.IngestControlService
-	ingestWorker         *managerbizingest.TaskWorker
-	nativeEpisodeScanner *managerbizingest.NativeScanner
-	resourceScanner      *resourcematch.Scanner
-	caseBuilder          *managercases.Builder
-	caseUC               *managercases.Usecase
-	caseAIRecovery       *managercases.RecoveryWorker
-	caseAIScheduler      *managercases.AutoScheduler
+	alertRepo             *manageralertdata.Repo
+	alertUC               *managerbizalert.Usecase
+	alertRules            *managerbizalert.CachedRulesProvider
+	alertResolver         *managerbizalert.DBChannelResolver
+	alertInhibitor        *managerbizalert.BuiltinInhibitor
+	metricIngestSvc       *managerbizalert.NoopHostMetricIngester
+	ingestSvc             managersvcalert.IngestWebhookService
+	ingestControl         managersvcalert.IngestControlService
+	ingestPromotion       managersvcalert.IngestPromotionService
+	ingestWorker          *managerbizingest.TaskWorker
+	nativeEpisodeScanner  *managerbizingest.NativeScanner
+	resourceScanner       *resourcematch.Scanner
+	caseBuilder           *managercases.Builder
+	caseRecoveryVerifier  *managercases.RecoveryVerifier
+	caseRecoveryCollector *managercases.RecoveryCollector
+	caseUC                *managercases.Usecase
+	caseAIRecovery        *managercases.RecoveryWorker
+	caseAIScheduler       *managercases.AutoScheduler
 }
 
-func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logger, storage *storageModule, cmdbClient *cmdbclient.Client, deviceUC *devicebiz.Usecase) *alertsModule {
+func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logger, storage *storageModule, cmdbClient *cmdbclient.Client, deviceUC *devicebiz.Usecase, topologyUC *topologybiz.Usecase) *alertsModule {
 	// PR-F: MySQL fast path commented out — single source of truth is now
 	// cloud Prometheus. Edges still emit push_host_metrics for backward
 	// compat (NoopHostMetricIngester drops the batch); host-metric alerts
@@ -126,6 +130,16 @@ func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logg
 	}
 	caseRepo := manageralertdata.NewCaseRepo(storage.db)
 	caseUC := managercases.NewUsecase(caseRepo)
+	if topologyUC != nil && cmdbClient != nil {
+		caseUC.SetPropagationProvider(
+			topologyPropagationReader{topology: topologyUC},
+			topologyNodeCIResolver{client: cmdbClient},
+		)
+	}
+	if cmdbClient != nil {
+		caseUC.SetCMDBPropagationProvider(cmdbPropagationProvider{client: cmdbClient})
+		caseUC.SetReportTargetAccessChecker(cmdbReportTargetChecker{client: cmdbClient})
+	}
 	var caseAIRecovery *managercases.RecoveryWorker
 	var caseAIScheduler *managercases.AutoScheduler
 	hasCaseStrategy := cfg.Alert.InvestigationStrategyForFamily("") == "case"
@@ -152,11 +166,15 @@ func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logg
 		}
 	}
 	var caseBuilder *managercases.Builder
+	var caseRecoveryVerifier *managercases.RecoveryVerifier
+	var caseRecoveryCollector *managercases.RecoveryCollector
 	if cfg.Alert.CasesEnabled {
 		caseBuilder = managercases.NewBuilder(caseRepo, managercases.BuilderOptions{
 			Log:              log.With(slog.String("comp", "alert-cases")),
 			StrategyResolver: cfg.Alert.InvestigationStrategyForFamily,
 		})
+		caseRecoveryVerifier = managercases.NewRecoveryVerifier(caseUC, 30*time.Second, 50, log.With(slog.String("comp", "alert-case-recovery")))
+		caseRecoveryCollector = managercases.NewRecoveryCollector(caseUC, 30*time.Second, 50, log.With(slog.String("comp", "alert-case-recovery-collector")))
 	}
 	ingestUC := managerbizingest.NewUsecase(ingestRepo, ingestBinding, log.With(slog.String("comp", "alert-ingest")))
 	ingestSvc := managersvcalert.NewIngestWebhookService(ingestUC, managersvcalert.IngestWebhookOptions{
@@ -166,6 +184,7 @@ func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logg
 		RateBurst:     cfg.AlertIngest.RateBurst,
 	})
 	ingestControl := managersvcalert.NewIngestControlService(ingestUC)
+	ingestPromotion := managersvcalert.NewIngestPromotionService(ingestRepo)
 	var ingestWorker *managerbizingest.TaskWorker
 	if ingestSvc.Enabled() {
 		wake := make(chan struct{}, 1)
@@ -195,21 +214,24 @@ func bootstrapAlerts(rootCtx context.Context, cfg *config.Config, log *slog.Logg
 	_ = managersvcmetric.New
 
 	return &alertsModule{
-		alertRepo:            alertRepo,
-		alertUC:              alertUC,
-		alertRules:           alertRules,
-		alertResolver:        alertResolver,
-		alertInhibitor:       alertInhibitor,
-		metricIngestSvc:      metricIngestSvc,
-		ingestSvc:            ingestSvc,
-		ingestControl:        ingestControl,
-		ingestWorker:         ingestWorker,
-		nativeEpisodeScanner: nativeEpisodeScanner,
-		resourceScanner:      resourceScanner,
-		caseBuilder:          caseBuilder,
-		caseUC:               caseUC,
-		caseAIRecovery:       caseAIRecovery,
-		caseAIScheduler:      caseAIScheduler,
+		alertRepo:             alertRepo,
+		alertUC:               alertUC,
+		alertRules:            alertRules,
+		alertResolver:         alertResolver,
+		alertInhibitor:        alertInhibitor,
+		metricIngestSvc:       metricIngestSvc,
+		ingestSvc:             ingestSvc,
+		ingestControl:         ingestControl,
+		ingestPromotion:       ingestPromotion,
+		ingestWorker:          ingestWorker,
+		nativeEpisodeScanner:  nativeEpisodeScanner,
+		resourceScanner:       resourceScanner,
+		caseBuilder:           caseBuilder,
+		caseRecoveryVerifier:  caseRecoveryVerifier,
+		caseRecoveryCollector: caseRecoveryCollector,
+		caseUC:                caseUC,
+		caseAIRecovery:        caseAIRecovery,
+		caseAIScheduler:       caseAIScheduler,
 	}
 }
 

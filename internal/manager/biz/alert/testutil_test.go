@@ -262,6 +262,16 @@ func (r *fakeRepo) UpdateIncidentStatus(_ context.Context, id uint64, status str
 	return nil
 }
 
+func (r *fakeRepo) SetIncidentSilencedUntil(_ context.Context, id uint64, until time.Time) error {
+	i, ok := r.incidents[id]
+	if !ok {
+		return errs.ErrNotFound
+	}
+	t := until
+	i.SilencedUntil = &t
+	return nil
+}
+
 func (r *fakeRepo) CreateEvent(_ context.Context, ev *model.Event) error {
 	r.events = append(r.events, ev)
 	return nil

@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-31",
+  "scope": "local isolated M2.5 promotion volume and idempotent rollback rehearsal",
+  "environment": {
+    "storage": "temporary in-memory SQLite",
+    "node": "local development workstation",
+    "production": false,
+    "production_changes": false
+  },
+  "test": "TestM2PromotionLocalRehearsalVolumeAndIdempotentRollback",
+  "package": "internal/manager/data/alert/store",
+  "command": "go test ./internal/manager/data/alert/store -run TestM2PromotionLocalRehearsalVolumeAndIdempotentRollback -count=1 -v",
+  "result": {
+    "status": "passed",
+    "heads_scanned": 180,
+    "active_rounds": 120,
+    "watermarks_only": 60,
+    "incidents": 120,
+    "skipped_first_pass": 0,
+    "duration_observed": "82.200467ms",
+    "second_pass_skipped": 180,
+    "second_pass_new_incidents": 0,
+    "active_episodes_after_second_pass": 120,
+    "shadow_episodes_after_second_pass": 180,
+    "deliveries": 0
+  },
+  "limitations": [
+    "Local SQLite rehearsal is not production MySQL load, HA, backup/restore or Alertmanager/Morse end-to-end validation.",
+    "No production promotion, active writes, stress test, notification, ticket or workflow was executed.",
+    "Production rehearsal requires explicit authorization and named rollback owner before execution."
+  ]
+}

@@ -79,6 +79,9 @@ func (r *Repo) ListIncidents(ctx context.Context, f biz.IncidentFilter) ([]*mode
 	if f.RuleKey != "" {
 		tx = tx.Where("rule = ?", f.RuleKey)
 	}
+	if f.DomainID != "" {
+		tx = tx.Where("domain_id = ?", f.DomainID)
+	}
 	if f.DeviceID != nil {
 		tx = tx.Where("device_id = ?", *f.DeviceID)
 	}
@@ -109,6 +112,9 @@ func (r *Repo) CountIncidents(ctx context.Context, f biz.IncidentFilter) (int64,
 	}
 	if f.RuleKey != "" {
 		tx = tx.Where("rule = ?", f.RuleKey)
+	}
+	if f.DomainID != "" {
+		tx = tx.Where("domain_id = ?", f.DomainID)
 	}
 	if f.DeviceID != nil {
 		tx = tx.Where("device_id = ?", *f.DeviceID)
@@ -178,6 +184,9 @@ func (r *Repo) CreateAlertIncident(ctx context.Context, in *model.Incident) erro
 	if in == nil {
 		return errs.ErrInvalid
 	}
+	if strings.TrimSpace(in.DomainID) == "" {
+		in.DomainID = "default"
+	}
 	in.Title = limitAlertTitle(in.Title)
 	in.DedupeKey = normalizeAlertDedupeKey(in.DedupeKey)
 	return dbx.WithContext(ctx, r.db).Create(in).Error
@@ -234,6 +243,21 @@ func (r *Repo) UpdateIncidentStatus(ctx context.Context, id uint64, status strin
 // intentionally left untouched: an Ack or Silence sticks across subsequent
 // firings (rules 3 and 4).
 // Use ReopenIncident for the resolved -> open transition.
+func (r *Repo) SetIncidentSilencedUntil(ctx context.Context, id uint64, until time.Time) error {
+	if id == 0 {
+		return errs.ErrInvalid
+	}
+	res := dbx.WithContext(ctx, r.db).Model(&model.Incident{}).
+		Where("id = ?", id).Updates(map[string]any{"silenced_until": until, "updated_at": time.Now().UTC()})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return errs.ErrNotFound
+	}
+	return nil
+}
+
 func (r *Repo) BumpIncidentFiring(ctx context.Context, id uint64, firedAt time.Time, summary string, value, threshold *float64) error {
 	if firedAt.IsZero() {
 		firedAt = time.Now().UTC()
@@ -304,6 +328,9 @@ func (r *Repo) MarkIncidentNotified(ctx context.Context, id uint64, at time.Time
 // under both names so the biz.Repo interface and the data-layer Store stay
 // readable to their respective callers.
 func (r *Repo) CreateIncident(ctx context.Context, in *model.Incident) error {
+	if strings.TrimSpace(in.DomainID) == "" {
+		in.DomainID = "default"
+	}
 	return r.CreateAlertIncident(ctx, in)
 }
 

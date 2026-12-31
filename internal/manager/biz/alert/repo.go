@@ -12,6 +12,7 @@ type IncidentFilter struct {
 	Severity   string
 	RuleKey    string
 	SourceType string
+	DomainID   string
 	DeviceID   *uint64
 	Limit      int
 	Offset     int
@@ -58,6 +59,7 @@ type Repo interface {
 	CountIncidents(ctx context.Context, filter IncidentFilter) (int64, error)
 	GetIncidentByID(ctx context.Context, id uint64) (*model.Incident, error)
 	UpdateIncidentStatus(ctx context.Context, id uint64, status string, actorID *uint64, occurredAt time.Time) error
+	SetIncidentSilencedUntil(ctx context.Context, id uint64, until time.Time) error
 	CreateEvent(ctx context.Context, ev *model.Event) error
 	ListEventsByIncident(ctx context.Context, incidentID uint64, limit int) ([]*model.Event, error)
 	// ListCurrentEpisodeIDs returns the current episode pointer for each

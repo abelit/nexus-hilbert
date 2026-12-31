@@ -34,6 +34,9 @@ func (u *Usecase) ReadCaseReportEvidence(ctx context.Context, caseID, reportID u
 	if !ReportEvidenceAccessAllowed(rep, actor.UserID, actor.Role, actor.TenantID, actor.Superuser) {
 		return nil, errs.ErrForbidden
 	}
+	if !u.ReportTargetsAccessible(ctx, rep, actor) {
+		return nil, errs.ErrForbidden
+	}
 	if u.evidenceReader == nil {
 		return nil, errs.ErrNotWiredYet
 	}

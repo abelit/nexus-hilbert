@@ -139,6 +139,48 @@ func (r *CaseRepo) ListCases(ctx context.Context, status, priority string, limit
 	return out, nil
 }
 
+func (r *CaseRepo) ListCasesByDomain(ctx context.Context, domain, status, priority string, limit, offset int) ([]model.Case, error) {
+	if limit <= 0 || limit > 200 {
+		limit = 50
+	}
+	tx := caseDomainScope(dbx.WithContext(ctx, r.db).Model(&model.Case{}), domain)
+	if status != "" {
+		tx = tx.Where("status = ?", status)
+	}
+	if priority != "" {
+		tx = tx.Where("priority = ?", priority)
+	}
+	var out []model.Case
+	if err := tx.Order("started_at DESC").Order("id DESC").Limit(limit).Offset(offset).Find(&out).Error; err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (r *CaseRepo) CountCasesByDomain(ctx context.Context, domain, status, priority string) (int64, error) {
+	tx := caseDomainScope(dbx.WithContext(ctx, r.db).Model(&model.Case{}), domain)
+	if status != "" {
+		tx = tx.Where("status = ?", status)
+	}
+	if priority != "" {
+		tx = tx.Where("priority = ?", priority)
+	}
+	var n int64
+	if err := tx.Count(&n).Error; err != nil {
+		return 0, err
+	}
+	return n, nil
+}
+
+func caseDomainScope(tx *gorm.DB, domain string) *gorm.DB {
+	domain = strings.TrimSpace(domain)
+	if domain == "" {
+		return tx
+	}
+	suffix := ":" + domain
+	return tx.Where("scope = ? OR SUBSTR(scope, -LENGTH(?)) = ?", domain, suffix, suffix)
+}
+
 func (r *CaseRepo) CountCases(ctx context.Context, status, priority string) (int64, error) {
 	tx := dbx.WithContext(ctx, r.db).Model(&model.Case{})
 	if status != "" {

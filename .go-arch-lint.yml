@@ -73,6 +73,7 @@ components:
   shared_pkg: { in: [internal/pkg/**, internal/compat/**] }
   api:        { in: api/** }
   cmd_manager: { in: cmd/nexus-hilbert/** }
+  cmd_alert_collector: { in: cmd/nexus-hilbert-alert-collector/** }
   cmd_edge: { in: [cmd/nexus-hilbert-edge/**, cmd/nexus-hilbert-edge-supervisor/**] }
   cmd_nexus_hilbert_cmdb: { in: cmd/nexus-hilbert-cmdb/** }
   cmd_infra_connector: { in: cmd/nexus-hilbert-infra-connector/** }
@@ -146,6 +147,8 @@ deps:
   # Manager 与 Edge 分别装配，禁止两个入口互相 import 对方业务域。
   cmd_manager:
     mayDependOn: [cmd_manager, iam_server, iam_service, iam_biz, iam_data, iam_model, manager_server, manager_service, manager_biz, manager_data, manager_model, shared_pkg, shared_skill, api]
+  cmd_alert_collector:
+    mayDependOn: [cmd_alert_collector]
   cmd_edge:
     mayDependOn: [cmd_edge, edgeagent_service, edgeagent_biz, edgeagent_model, edgeagent_runtime, shared_pkg, shared_skill, api]
   cmd_nexus_hilbert_cmdb:

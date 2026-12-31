@@ -19,6 +19,22 @@ import (
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
 )
 
+// CaseRecoveryService is the optional recovery-verification surface wired
+// alongside CaseService. It is kept separate so existing minimal fakes that
+// only implement CaseService remain valid.
+type CaseRecoveryService interface {
+	ListRecoveryPolicies(ctx context.Context, caller svc.Caller) ([]*svc.CaseRecoveryPolicy, error)
+	UpsertRecoveryPolicy(ctx context.Context, caller svc.Caller, serviceKey string, in svc.CaseRecoveryPolicyInput) (*svc.CaseRecoveryPolicy, error)
+	ListRecoveryChecks(ctx context.Context, caller svc.Caller, caseID uint64) ([]*svc.CaseRecoveryCheck, error)
+	CreateRecoveryCheck(ctx context.Context, caller svc.Caller, caseID uint64, in svc.CaseRecoveryCheckInput) (*svc.CaseRecoveryCheck, error)
+}
+
+// CaseFeedbackService records operator feedback on report versions.
+type CaseFeedbackService interface {
+	SubmitCaseFeedback(ctx context.Context, caller svc.Caller, caseID uint64, in svc.CaseReportFeedbackInput) (*svc.CaseReportFeedback, error)
+	ListCaseFeedbacks(ctx context.Context, caller svc.Caller, caseID, reportID uint64, limit int) ([]*svc.CaseReportFeedback, error)
+}
+
 type CaseService interface {
 	ListCases(ctx context.Context, caller svc.Caller, in svc.CaseFilter) (*svc.CaseListResult, error)
 	GetCase(ctx context.Context, caller svc.Caller, id uint64) (*svc.CaseDetail, error)
@@ -78,7 +94,155 @@ type caseVersionReq struct {
 
 func (h *Handler) WithCases(c CaseService) *Handler {
 	h.cases = c
+	if recovery, ok := c.(CaseRecoveryService); ok {
+		h.caseRecovery = recovery
+	}
+	if feedback, ok := c.(CaseFeedbackService); ok {
+		h.caseFeedback = feedback
+	}
 	return h
+}
+
+type caseRecoveryPolicyReq struct {
+	DomainID                   string   `json:"domain_id,omitempty"`
+	PolicyVersion              string   `json:"policy_version,omitempty"`
+	RequireAvailabilityProbe   bool     `json:"require_availability_probe"`
+	RequireCriticalTransaction bool     `json:"require_critical_transaction"`
+	MaxErrorRate               *float64 `json:"max_error_rate,omitempty"`
+	MaxLatencyMs               *float64 `json:"max_latency_ms,omitempty"`
+	AvailabilityQuery          string   `json:"availability_query,omitempty"`
+	AvailabilityMinValue       *float64 `json:"availability_min_value,omitempty"`
+	ErrorRateQuery             string   `json:"error_rate_query,omitempty"`
+	LatencyQuery               string   `json:"latency_query,omitempty"`
+	WindowSeconds              int      `json:"window_seconds,omitempty"`
+	Enabled                    *bool    `json:"enabled,omitempty"`
+}
+
+type caseRecoveryCheckReq struct {
+	CheckType     string     `json:"check_type"`
+	Target        string     `json:"target,omitempty"`
+	Status        string     `json:"status"`
+	Source        string     `json:"source,omitempty"`
+	PolicyVersion string     `json:"policy_version,omitempty"`
+	Summary       string     `json:"summary,omitempty"`
+	EvidenceRef   string     `json:"evidence_ref,omitempty"`
+	ErrorRate     *float64   `json:"error_rate,omitempty"`
+	LatencyMs     *float64   `json:"latency_ms,omitempty"`
+	ObservedAt    time.Time  `json:"observed_at"`
+	ValidUntil    *time.Time `json:"valid_until,omitempty"`
+}
+
+func (h *Handler) listRecoveryPolicies(w http.ResponseWriter, r *http.Request) {
+	caller, ok := callerFromRequest(r)
+	if !ok {
+		writeErr(w, errs.ErrUnauthorized)
+		return
+	}
+	if h.caseRecovery == nil {
+		writeErr(w, errs.ErrNotWiredYet)
+		return
+	}
+	items, err := h.caseRecovery.ListRecoveryPolicies(r.Context(), caller)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items, "total": len(items)})
+}
+
+func (h *Handler) upsertRecoveryPolicy(w http.ResponseWriter, r *http.Request) {
+	caller, ok := requireCaseAdmin(w, r)
+	if !ok {
+		return
+	}
+	if h.caseRecovery == nil {
+		writeErr(w, errs.ErrNotWiredYet)
+		return
+	}
+	serviceKey := strings.TrimSpace(chi.URLParam(r, "serviceKey"))
+	var req caseRecoveryPolicyReq
+	if err := decodeCaseBody(r, &req); err != nil {
+		writeErr(w, err)
+		return
+	}
+	item, err := h.caseRecovery.UpsertRecoveryPolicy(r.Context(), caller, serviceKey, svc.CaseRecoveryPolicyInput{
+		DomainID: req.DomainID, PolicyVersion: req.PolicyVersion,
+		RequireAvailabilityProbe:   req.RequireAvailabilityProbe,
+		RequireCriticalTransaction: req.RequireCriticalTransaction,
+		MaxErrorRate:               req.MaxErrorRate, MaxLatencyMs: req.MaxLatencyMs,
+		AvailabilityQuery: req.AvailabilityQuery, AvailabilityMinValue: req.AvailabilityMinValue,
+		ErrorRateQuery: req.ErrorRateQuery, LatencyQuery: req.LatencyQuery,
+		WindowSeconds: req.WindowSeconds, Enabled: req.Enabled,
+	})
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	auditmw.SetAuditEvent(r, bizaudit.Event{
+		Action: "alert_case_recovery_policy_upsert", ResourceType: "alert_case_recovery_policy",
+		ResourceID: item.DomainID + "/" + item.ServiceKey, ResourceName: item.ServiceKey,
+		Status: auditmodel.StatusSuccess,
+	})
+	writeJSON(w, http.StatusOK, item)
+}
+
+func (h *Handler) listRecoveryChecks(w http.ResponseWriter, r *http.Request) {
+	caller, ok := callerFromRequest(r)
+	if !ok {
+		writeErr(w, errs.ErrUnauthorized)
+		return
+	}
+	if h.caseRecovery == nil {
+		writeErr(w, errs.ErrNotWiredYet)
+		return
+	}
+	id, err := parseID(r)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	items, err := h.caseRecovery.ListRecoveryChecks(r.Context(), caller, id)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items, "total": len(items)})
+}
+
+func (h *Handler) createRecoveryCheck(w http.ResponseWriter, r *http.Request) {
+	caller, ok := requireCaseWriter(w, r)
+	if !ok {
+		return
+	}
+	if h.caseRecovery == nil {
+		writeErr(w, errs.ErrNotWiredYet)
+		return
+	}
+	id, err := parseID(r)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	var req caseRecoveryCheckReq
+	if err := decodeCaseBody(r, &req); err != nil {
+		writeErr(w, err)
+		return
+	}
+	item, err := h.caseRecovery.CreateRecoveryCheck(r.Context(), caller, id, svc.CaseRecoveryCheckInput{
+		CheckType: req.CheckType, Target: req.Target, Status: req.Status, Source: req.Source,
+		PolicyVersion: req.PolicyVersion, Summary: req.Summary, EvidenceRef: req.EvidenceRef,
+		ErrorRate: req.ErrorRate, LatencyMs: req.LatencyMs, ObservedAt: req.ObservedAt, ValidUntil: req.ValidUntil,
+	})
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	auditmw.SetAuditEvent(r, bizaudit.Event{
+		Action: "alert_case_recovery_check_create", ResourceType: "alert_case",
+		ResourceID: strconv.FormatUint(id, 10), ResourceName: item.Status,
+		Status: auditmodel.StatusSuccess,
+	})
+	writeJSON(w, http.StatusCreated, item)
 }
 
 type caseClaimReq struct {
@@ -580,4 +744,75 @@ func (h *Handler) getCaseReportEvidence(w http.ResponseWriter, r *http.Request) 
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, detail)
+}
+
+type caseFeedbackReq struct {
+	ReportID uint64 `json:"report_id"`
+	Feedback string `json:"feedback"`
+	Reason   string `json:"reason"`
+}
+
+func (h *Handler) listCaseFeedback(w http.ResponseWriter, r *http.Request) {
+	caller, ok := callerFromRequest(r)
+	if !ok {
+		writeErr(w, errs.ErrUnauthorized)
+		return
+	}
+	if h.caseFeedback == nil {
+		writeErr(w, errs.ErrNotWiredYet)
+		return
+	}
+	id, err := parseID(r)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	var reportID uint64
+	if raw := strings.TrimSpace(r.URL.Query().Get("report_id")); raw != "" {
+		reportID, err = strconv.ParseUint(raw, 10, 64)
+		if err != nil || reportID == 0 {
+			writeErr(w, errs.ErrInvalid)
+			return
+		}
+	}
+	items, err := h.caseFeedback.ListCaseFeedbacks(r.Context(), caller, id, reportID, 100)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items, "total": len(items)})
+}
+
+func (h *Handler) createCaseFeedback(w http.ResponseWriter, r *http.Request) {
+	caller, ok := requireCaseWriter(w, r)
+	if !ok {
+		return
+	}
+	if h.caseFeedback == nil {
+		writeErr(w, errs.ErrNotWiredYet)
+		return
+	}
+	id, err := parseID(r)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	var req caseFeedbackReq
+	if err := decodeCaseBody(r, &req); err != nil {
+		writeErr(w, err)
+		return
+	}
+	item, err := h.caseFeedback.SubmitCaseFeedback(r.Context(), caller, id, svc.CaseReportFeedbackInput{
+		ReportID: req.ReportID, Feedback: req.Feedback, Reason: req.Reason,
+	})
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	auditmw.SetAuditEvent(r, bizaudit.Event{
+		Action: "alert_case_feedback", ResourceType: "alert_case_report",
+		ResourceID: strconv.FormatUint(item.ReportID, 10), ResourceName: item.Feedback,
+		Status: auditmodel.StatusSuccess,
+	})
+	writeJSON(w, http.StatusCreated, item)
 }

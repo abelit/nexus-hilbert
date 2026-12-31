@@ -24,6 +24,8 @@ type ManagementRepo interface {
 	GetCaseByID(ctx context.Context, id uint64) (*model.Case, error)
 	ListCases(ctx context.Context, status, priority string, limit, offset int) ([]model.Case, error)
 	CountCases(ctx context.Context, status, priority string) (int64, error)
+	ListCasesByDomain(ctx context.Context, domain, status, priority string, limit, offset int) ([]model.Case, error)
+	CountCasesByDomain(ctx context.Context, domain, status, priority string) (int64, error)
 	ListCaseMembers(ctx context.Context, caseID uint64) ([]model.Episode, error)
 	ListCaseEvents(ctx context.Context, caseID uint64) ([]model.CaseEvent, error)
 	ListCaseResourceMatches(ctx context.Context, caseID uint64) ([]model.ResourceMatch, error)
@@ -33,6 +35,14 @@ type ManagementRepo interface {
 	CreateCaseEvent(ctx context.Context, ev *model.CaseEvent) error
 	CreateCasePriorityAssessment(ctx context.Context, a *model.CasePriorityAssessment) error
 	ListCasePriorityAssessments(ctx context.Context, caseID uint64, limit int) ([]model.CasePriorityAssessment, error)
+	ListObservingCases(ctx context.Context, limit int) ([]model.Case, error)
+	ListCaseRecoveryChecks(ctx context.Context, caseID uint64, limit int) ([]model.CaseRecoveryCheck, error)
+	CreateCaseRecoveryCheck(ctx context.Context, c *model.CaseRecoveryCheck) error
+	CreateCaseReportFeedback(ctx context.Context, f *model.CaseReportFeedback) error
+	ListCaseReportFeedbacks(ctx context.Context, caseID, reportID uint64, limit int) ([]model.CaseReportFeedback, error)
+	GetRecoveryPolicy(ctx context.Context, domainID, serviceKey string) (*model.CaseRecoveryPolicy, error)
+	ListRecoveryPolicies(ctx context.Context, domainID string) ([]model.CaseRecoveryPolicy, error)
+	UpsertRecoveryPolicy(ctx context.Context, p *model.CaseRecoveryPolicy) error
 	LatestCasePriorityAssessment(ctx context.Context, caseID uint64) (*model.CasePriorityAssessment, error)
 	NextCaseReportRunNo(ctx context.Context, caseID uint64, analysisVersion int) (int, error)
 	CreateCaseReport(ctx context.Context, rep *model.CaseReport) error
@@ -141,6 +151,11 @@ type Usecase struct {
 	autoStrategyResolver     func(*model.Case) string
 	budget                   budget.Gate
 	budgetLimit              int
+	propagationTopology      PropagationTopology
+	propagationResolver      TopologyNodeCIResolver
+	cmdbPropagation          CMDBPropagationProvider
+	reportTargetAccess       ReportTargetAccessChecker
+	recoveryQuery            RecoveryQueryRunner
 }
 
 func NewUsecase(repo ManagementRepo) *Usecase {
@@ -165,6 +180,44 @@ func (u *Usecase) CountCases(ctx context.Context, status, priority string) (int6
 		return 0, errs.ErrNotWiredYet
 	}
 	return u.repo.CountCases(ctx, strings.TrimSpace(status), strings.TrimSpace(priority))
+}
+
+// ListCasesForDomain lists cases in one tenant/domain. An empty domain keeps
+// the legacy unscoped behavior reserved for internal/system callers.
+func (u *Usecase) ListCasesForDomain(ctx context.Context, domain, status, priority string, limit, offset int) ([]model.Case, error) {
+	if u == nil || u.repo == nil {
+		return nil, errs.ErrNotWiredYet
+	}
+	domain = strings.TrimSpace(domain)
+	if domain == "" {
+		return u.ListCases(ctx, status, priority, limit, offset)
+	}
+	return u.repo.ListCasesByDomain(ctx, domain, strings.TrimSpace(status), strings.TrimSpace(priority), limit, offset)
+}
+
+func (u *Usecase) CountCasesForDomain(ctx context.Context, domain, status, priority string) (int64, error) {
+	if u == nil || u.repo == nil {
+		return 0, errs.ErrNotWiredYet
+	}
+	domain = strings.TrimSpace(domain)
+	if domain == "" {
+		return u.CountCases(ctx, status, priority)
+	}
+	return u.repo.CountCasesByDomain(ctx, domain, strings.TrimSpace(status), strings.TrimSpace(priority))
+}
+
+// CaseScopeAccessAllowed checks a case scope's domain suffix against the
+// caller's tenant. Superusers may cross domains. Callers must already be
+// authenticated.
+func CaseScopeAccessAllowed(scope, tenantID string, superuser bool) bool {
+	if superuser {
+		return true
+	}
+	tenant := strings.TrimSpace(tenantID)
+	if tenant == "" {
+		tenant = "default"
+	}
+	return tenant == normalizeTenantID(scopeDomain(scope))
 }
 
 func (u *Usecase) GetCase(ctx context.Context, id uint64) (*CaseDetail, error) {
@@ -229,6 +282,28 @@ func (u *Usecase) GenerateBaselineReportWithActor(ctx context.Context, caseID ui
 	if caseID == 0 {
 		return nil, fmt.Errorf("%w: case id required", errs.ErrInvalid)
 	}
+	// Resolve external topology before opening the write transaction. Provider
+	// failures degrade to an explicit unavailable snapshot and never block the
+	// deterministic report.
+	var prePropagation PropagationSnapshot
+	if preCase, preErr := u.repo.GetCaseByID(ctx, caseID); preErr == nil && actorCanAccessScope(actor, preCase.Scope) {
+		if preMembers, listErr := u.repo.ListCaseMembers(ctx, caseID); listErr == nil {
+			if preResources, resErr := u.repo.ListCaseResourceMatches(ctx, caseID); resErr == nil {
+				preNow := u.now().UTC()
+				preStart := time.Unix(membersStart(preMembers, preCase), 0).UTC()
+				preEnd := preNow
+				if preCase.ClosedAt != nil {
+					preEnd = preCase.ClosedAt.UTC()
+				}
+				snapshot, snapErr := u.propagationSnapshot(ctx, preResources, preStart, preEnd)
+				if snapErr != nil {
+					logPropagationFailure(snapErr)
+				} else {
+					prePropagation = snapshot
+				}
+			}
+		}
+	}
 	var out *model.CaseReport
 	err := u.repo.Transaction(ctx, func(txCtx context.Context) error {
 		c, err := u.repo.GetCaseByID(txCtx, caseID)
@@ -286,7 +361,7 @@ func (u *Usecase) GenerateBaselineReportWithActor(ctx context.Context, caseID ui
 		readyAt := now
 		rep := &model.CaseReport{
 			Scope: c.Scope, CaseID: c.ID, AnalysisVersion: av, RunNo: runNo, CaseVersion: c.RowVersion,
-			FrozenContextJSON:     buildFrozenContext(c, members, resources, now),
+			FrozenContextJSON:     buildFrozenContext(c, members, resources, prePropagation, now),
 			FrozenPermissionsJSON: buildFrozenPermissions(c, actor, now),
 			Kind:                  model.CaseReportKindDeterministic, Status: model.CaseReportStatusReady,
 			StatusReason: "", Summary: fmt.Sprintf("故障事件 #%d：%d 个成员，优先级 %s", c.ID, len(members), c.Priority),
@@ -889,6 +964,15 @@ func (u *Usecase) queueAIReport(ctx context.Context, c *model.Case, members []mo
 		trigger = model.CaseReportTriggerManual
 	}
 	nowCreate := u.now().UTC()
+	windowStart := time.Unix(membersStart(members, c), 0).UTC()
+	windowEnd := nowCreate
+	if c.ClosedAt != nil {
+		windowEnd = c.ClosedAt.UTC()
+	}
+	propagation, propErr := u.propagationSnapshot(ctx, resources, windowStart, windowEnd)
+	if propErr != nil {
+		logPropagationFailure(propErr)
+	}
 	var createdBy *uint64
 	if actor.UserID > 0 {
 		uid := actor.UserID
@@ -896,7 +980,7 @@ func (u *Usecase) queueAIReport(ctx context.Context, c *model.Case, members []mo
 	}
 	rep := &model.CaseReport{
 		Scope: c.Scope, CaseID: c.ID, AnalysisVersion: av, RunNo: runNo, CaseVersion: c.RowVersion,
-		FrozenContextJSON:     buildFrozenContext(c, members, resources, nowCreate),
+		FrozenContextJSON:     buildFrozenContext(c, members, resources, propagation, nowCreate),
 		FrozenPermissionsJSON: buildFrozenPermissions(c, actor, nowCreate),
 		Kind:                  model.CaseReportKindAI, Trigger: trigger, Status: model.CaseReportStatusPending,
 		Summary: "AI 案例调查排队中", RootCause: "", PinpointedTarget: "{}",

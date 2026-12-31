@@ -161,3 +161,49 @@ func TestIncidentMutationsAllowEmptyAndLongNotes(t *testing.T) {
 		}
 	}
 }
+
+func TestSilenceIncidentPersistsEndTime(t *testing.T) {
+	repo := newFakeRepo()
+	now := time.Date(2026, 8, 20, 12, 0, 0, 0, time.UTC)
+	repo.incidents[41] = &model.Incident{
+		ID: 41, Title: "CPU high", Rule: "cpu_high", ScopeType: model.RuleScopeGlobal,
+		Severity: "critical", Status: model.IncidentStatusOpen,
+	}
+	uc := NewUsecase(repo, nil)
+	uc.clock = silenceTestClock{now: now}
+	if err := uc.SilenceIncident(context.Background(), 41, 7, "30m", "maintenance"); err != nil {
+		t.Fatalf("SilenceIncident() error = %v", err)
+	}
+	until := repo.incidents[41].SilencedUntil
+	if until == nil || !until.Equal(now.Add(30*time.Minute)) {
+		t.Fatalf("incident SilencedUntil = %v, want %v", until, now.Add(30*time.Minute))
+	}
+}
+
+func TestSilenceMatchesStructuredMatchers(t *testing.T) {
+	inc := &model.Incident{
+		ID: 1, Rule: "cpu_high", ScopeType: model.RuleScopeGlobal, Severity: "critical",
+		LabelsJSON: `{"environment":"prod","team":"core"}`,
+	}
+	if !silenceMatches(&model.Silence{MatchersJSON: `[{"field":"labels.environment","operator":"=","value":"prod"}]`}, inc) {
+		t.Fatal("label equality matcher should match")
+	}
+	if silenceMatches(&model.Silence{MatchersJSON: `[{"field":"labels.environment","operator":"=","value":"test"}]`}, inc) {
+		t.Fatal("label equality matcher must not match different value")
+	}
+	if !silenceMatches(&model.Silence{MatchersJSON: `[{"field":"labels.team","operator":"=~","value":"co.*"}]`}, inc) {
+		t.Fatal("label regex matcher should match")
+	}
+	if !silenceMatches(&model.Silence{MatchersJSON: `[{"field":"severity","operator":"!=","value":"warning"}]`}, inc) {
+		t.Fatal("severity inequality matcher should match")
+	}
+	if silenceMatches(&model.Silence{MatchersJSON: `[{"field":"severity","operator":"=~","value":"["}]`}, inc) {
+		t.Fatal("invalid regex must fail closed")
+	}
+	if silenceMatches(&model.Silence{MatchersJSON: `[{"field":"unknown","operator":"=","value":"x"}]`}, inc) {
+		t.Fatal("unknown matcher field must fail closed")
+	}
+	if !silenceMatches(&model.Silence{MatchersJSON: `[]`, ScopeType: model.RuleScopeGlobal, Rule: "cpu_high"}, inc) {
+		t.Fatal("empty matchers fall back to structured silence fields")
+	}
+}

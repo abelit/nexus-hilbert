@@ -31,6 +31,9 @@ func bootstrapSystem(cfg *config.Config, storage *storageModule, iam *iamModule,
 	if alerts != nil && alerts.ingestControl != nil {
 		alertHandler.WithIngestControl(alerts.ingestControl)
 	}
+	if alerts != nil && alerts.ingestPromotion != nil {
+		alertHandler.WithIngestPromotion(alerts.ingestPromotion)
+	}
 	if automation.rcaInvConcrete != nil {
 		alertHandler.WithInvestigationTrigger(automation.rcaInvConcrete)
 	}

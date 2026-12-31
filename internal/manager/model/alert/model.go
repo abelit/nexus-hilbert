@@ -227,6 +227,7 @@ type Incident struct {
 	Title           string         `gorm:"column:title;size:256;not null;default:''"`
 	Scope           string         `gorm:"column:scope;size:32;not null;default:''"`
 	ScopeType       string         `gorm:"column:scope_type;size:32;not null;default:''"`
+	DomainID        string         `gorm:"column:domain_id;size:64;not null;default:'default';index:idx_alert_incidents_domain"`
 	Rule            string         `gorm:"column:rule;size:128;not null;default:'';index:idx_alert_incidents_rule"`
 	RuleName        string         `gorm:"column:rule_name;size:128;not null;default:''"`
 	Severity        string         `gorm:"column:severity;size:16;not null;default:''"`

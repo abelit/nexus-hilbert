@@ -2,7 +2,7 @@
   "ok": true,
   "schema": "aiops-m0-engineering-checks/v2",
   "data_classification": "local-readonly-code-metadata-and-test-results",
-  "collected_at_utc": "2026-12-30T15:10:00Z",
+  "collected_at_utc": "2026-12-31T14:22:00Z",
   "git": {
     "branch": "feat/aiops-m1-compat-shadow",
     "head": "8125bf5c85c080ce6260a0483e6a008be5ea9e9d",
@@ -71,6 +71,18 @@
         "go build ./...",
         "go vet ./..."
       ]
+    },
+    "syft_sbom": {
+      "ran": true,
+      "result": "passed",
+      "format": "cyclonedx-json",
+      "component_count": 14902,
+      "note": "SBOM generated to temporary workspace; not committed due size"
+    },
+    "trivy_fs": {
+      "ran": true,
+      "result": "blocked",
+      "detail": "vulnerability DB download from mirror.gcr.io timed out in this environment"
     }
   },
   "tools": {
@@ -79,8 +91,8 @@
     "golangci-lint": true,
     "go-arch-lint": true,
     "govulncheck": true,
-    "trivy": false,
-    "syft": false,
+    "trivy": true,
+    "syft": true,
     "gh": true,
     "helm": true,
     "kubectl": true
@@ -92,5 +104,5 @@
   },
   "gate_closed": true,
   "decision": "accept for shadow-only test deployment with explicit pre-merge/pre-release obligations; not a release/merge approval",
-  "notes": "Go module vulnerability upgrades completed (0 reachable govulncheck findings); full test suite and race checks pass; remaining pre-merge/release obligations are PR/CI execution, trivy/syft scans/SBOM, and repository lint CI compatibility."
+  "notes": "Go vulnerability upgrades completed (0 reachable govulncheck findings); full test suite and race checks pass; syft SBOM generated; trivy DB download blocked; PR/CI execution pending; golangci repository config compatibility pending."
 }

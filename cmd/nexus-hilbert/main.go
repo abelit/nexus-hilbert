@@ -90,10 +90,13 @@ func run() (runErr error) {
 	// tools out of the bag. See ADR-037.
 	cmdbClient := newCMDBClient(cfg, iam.signer, log)
 	devices := bootstrapDevices(rootCtx, cfg, log, storage, iam, settings, cmdbClient)
-	alerts := bootstrapAlerts(rootCtx, cfg, log, storage, cmdbClient, devices.deviceUC)
+	alerts := bootstrapAlerts(rootCtx, cfg, log, storage, cmdbClient, devices.deviceUC, devices.topologyUC)
 	telemetry, err := bootstrapTelemetry(rootCtx, cfg, log, storage, settings, models, devices, alerts)
 	if err != nil {
 		return err
+	}
+	if alerts != nil && alerts.caseUC != nil && telemetry != nil && telemetry.promQueryClient != nil {
+		alerts.caseUC.SetRecoveryQueryRunner(promRecoveryQueryRunner{client: telemetry.promQueryClient})
 	}
 	tunnel, err := bootstrapTunnel(rootCtx, cfg, log, &cleanup, storage, iam, devices, alerts, telemetry, settings)
 	if err != nil {

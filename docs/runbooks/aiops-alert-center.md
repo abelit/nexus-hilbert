@@ -64,9 +64,28 @@
 - 模型不可用、超时、预算耗尽或证据缺失时保留规则结果和人工处置，不伪造根因。
 - 检查证据权限、观测时间、空结果语义和会话引用；将“查询失败”与“没有数据”分开处理。
 - 案例报告保存生成时的上下文和权限快照，读取时按当前租户/角色重检；跨租户或无权查看的报告不返回明细。原始证据按需通过报告证据接口读取，要求有证据读取角色并校验会话归属（本人或管理员），响应禁止缓存；复发、合并或拆分后旧报告已标记为历史，不能当作当前结论。
+- 报告版本可通过 `GET/POST /api/v1/alert-cases/{id}/feedback` 记录人工复盘结论（`accepted`、`rejected`、`partial`、`unknown` 及理由），写操作需 `Idempotency-Key` 且重新校验案例、报告权限和目标 CI ACL；反馈仅作为人工复盘材料追加保存，不修改报告、案例或告警状态。控制台报告卡片支持查看和提交反馈。
 - 关闭自动调查，保留已生成报告；人工确认后再恢复。任何模型输出不得直接改级、建单或执行修复。
 
-## 8. 回滚与交接
+## 8. 拓扑传播与恢复验证
+
+- 案例报告冻结传播边来自两套图并分别标注来源：Manager 运行拓扑只使用 CMDB 中显式存在的 `manager/topology_node/<node_id>` 身份映射；不得按名称、IP 或“node_id 等于 ci_id”猜测。遍历只走声明 `propagates_failure=true` 的关系，按关系方向区分上游原因与下游影响，最多 2 跳、100 节点、200 边并去环；`ambiguous_ci_mapping`、`unmapped_neighbor`、`nodes_truncated`、`edges_truncated`、`relation_snapshot_after_window`、`node_ci_resolver_unavailable` 等状态会写入报告上下文，解析失败不阻塞报告。
+- CMDB 关系图通过 `POST /api/v1/cmdb/impact` 读取，使用调用者或显式启用的只读服务身份，按 `as_of` 截止到本次发生窗口末尾，只接受 `propagates=true`、有效期覆盖窗口且当前目标 ACL 允许的边；`cmdb_acl_filtered`、`cmdb_edges_truncated`、`cmdb_relation_graph_unavailable` 会显式标记，输出边带 `source=cmdb_relation_graph`、关系方向、置信度和证据时间。CMDB 当前快照没有可证明历史时间的边标为 `snapshot_only`，报告状态降为 `reference_only`。
+- 恢复验证策略仅由管理员通过 `GET/PUT /api/v1/alert-cases/recovery-policies` 或控制台“恢复策略”维护；服务键默认匹配案例锚点，也支持匹配已确认服务资源的 canonical key 或以 `*` 作为域内兜底。策略必须至少包含可用性探测、关键交易或关键指标阈值之一，阈值、窗口和策略版本随检查结果保存。非管理员读取策略时不返回 PromQL 查询文本。
+- 策略可选配置 Prometheus 查询：`availability_query`（配合 `require_availability_probe`，健康值默认 >= 1，可用 `availability_min_value` 调整）、`error_rate_query`（配合 `max_error_rate`）和 `latency_query`（配合 `max_latency_ms`）。后台采集 worker 仅对带启用的查询策略的 `observing` 案例进行即时查询并追加 `source=prometheus_probe` 检查；同一检查类型/策略版本 25 秒内去重，结果有效期最长 5 分钟。查询返回空结果、多序列或查询失败均记录为 `unknown`，不会当作健康；记录只保存通用原因码和数值，不保存原始查询错误正文或查询文本。
+- 外部探测/关键交易/指标采集器也可通过 `POST /api/v1/alert-cases/{id}/recovery-checks` 追加结果，写操作需 `Idempotency-Key`（控制台自动生成）；`GET` 同路径可查看历史，控制台案例详情也支持查看并记录人工验证。结果不会直接改变案例状态，必须由后台 worker 按策略评估。非 Prometheus 场景可使用标准采集器 [alert-recovery-collector.md](../install/alert-recovery-collector.md)（`cmd/nexus-hilbert-alert-collector`）从拨测/关键交易脚本读取 NDJSON，校验后以幂等键提交，支持 dry-run、有界重试和 token 文件。
+- 观察期间任一必需检查失败会立即把案例退回 `open`/`acknowledged`（保留责任人、递增分析版本、旧报告标历史）；观察窗口到期且全部必需检查为通过、证据未过期时自动转 `pending_close`。无策略、缺少必需检查、结果为 `unknown` 或证据过期时保持 `observing`，需人工补充验证或继续观察，不得手工伪造通过。
+- 案例报告列表和报告原始证据读取除报告权限、角色和租户外，还按当前调用者重新校验冻结上下文中的目标 CI 读取权限；目标 CI 任一不可读时列表隐藏该报告、原始证据返回 403，不依赖生成报告时的后台读取结果。
+
+## 9. M2.5 影子提升
+
+1. 确认已获得本批 shadow→active 的单独授权，所有 Manager 副本已升级；先暂停来源写入并记录切换点，允许短时返回 503。
+2. 管理员调用 `POST /api/v1/alerts/ingest/promote-shadow`，请求体使用 `{"domain_id":"default"}`。入口仅允许管理员和 `default` 域，重复执行对已提升水位幂等跳过。
+3. 核对提升结果（`heads_scanned`、`active_rounds`、`watermarks_only`、`incidents`、`skipped`），确认只带入了已核实活动轮次与水位；正式实例的时间线带 `episode_id`，并创建 `mirror_resolve` 任务。
+4. 再切换 `MODE=active` 和 `ACTIVE_WRITES=true` 并重启 Manager；观察窗口内核对无重复通知/建单/工作流。回滚时先降回 shadow/ACTIVE_WRITES=false，保留 active 隔离数据并记录差异。
+5. 生产扩量、压测、故障注入与回滚演练的授权、前置条件、步骤和签核表见 [M5 现场扩量、压测与回滚演练](aiops-alert-m5-rehearsal.md)；本地隔离预演证据见 `docs/superpowers/evidence/m5/local-rehearsal-2026-12-31.json`，不得替代生产签核。
+
+## 10. 回滚与交接
 
 1. 先停止新增来源/扩展范围，记录切换点和当前水位。
 2. Alertmanager：移除新增 receiver/route，复核原命中集。

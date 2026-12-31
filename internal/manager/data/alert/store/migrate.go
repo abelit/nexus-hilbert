@@ -37,6 +37,9 @@ func Migrate(db *gorm.DB) error {
 		&model.CaseExclusion{},
 		&model.CaseAIQuota{},
 		&model.CaseIdempotencyKey{},
+		&model.CaseReportFeedback{},
+		&model.CaseRecoveryPolicy{},
+		&model.CaseRecoveryCheck{},
 		&model.InvestigationBudgetLock{},
 		&model.InvestigationSlot{},
 	); err != nil {

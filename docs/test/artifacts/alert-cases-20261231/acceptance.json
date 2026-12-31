@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-31",
+  "scope": "alert cases recovery verification, feedback, evidence viewer and admin recovery policy UI",
+  "environment": {
+    "browser": "Google Chrome (Playwright channel=chrome)",
+    "target": "local production build via vite preview http://127.0.0.1:4173",
+    "data": "mocked /api/v1 responses (no production data, no PII)",
+    "locale_screenshot": "zh-CN",
+    "theme": [
+      "light",
+      "dark"
+    ],
+    "viewport_screenshot": "1280x900"
+  },
+  "playwright_spec": "web/e2e/alert-cases-recovery.spec.ts",
+  "playwright_config": "web/playwright.alert-cases.config.ts",
+  "results": {
+    "tests_passed": 17,
+    "tests_failed": 0,
+    "responsive_matrix": {
+      "widths": [
+        390,
+        768,
+        1280,
+        1920
+      ],
+      "locales": [
+        "zh-CN",
+        "en-US"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "assertions": [
+        "no document horizontal overflow",
+        "no dialog horizontal overflow",
+        "case detail/recovery/evidence/policy modal visible"
+      ]
+    },
+    "notes": [
+      "Screenshots reviewed visually in both light and dark themes.",
+      "Case modal uses existing small-density zinc styling; policy modal uses shared shadcn-derived inputs/textareas.",
+      "No production endpoints or credentials were used."
+    ]
+  },
+  "screenshots": [
+    {
+      "file": "case-evidence-1280-zh-dark.png",
+      "sha256": "5f7769357c91f2c145e40fee136b78c08914c47e8bfe344b0d7f182689fecc03",
+      "bytes": 104892
+    },
+    {
+      "file": "case-evidence-1280-zh-light.png",
+      "sha256": "2b99524185e97211f43908226e255c03e36d1c944eaa4d078dd40bb87881aa89",
+      "bytes": 111372
+    },
+    {
+      "file": "case-recovery-1280-zh-dark.png",
+      "sha256": "49ef4506ca3fd34d40c238b7a239787a314bc7a179d2687eb57a485e915f7563",
+      "bytes": 107583
+    },
+    {
+      "file": "case-recovery-1280-zh-light.png",
+      "sha256": "57bf69f3270e2634de763b1d2c7e7541565db72f0c2d545dd979f9c0ad9c8dd9",
+      "bytes": 114137
+    },
+    {
+      "file": "case-recovery-feedback-1280-zh-dark.png",
+      "sha256": "03b1b467d705e75fd7ebd5dc79bcae6eeae1967d7fd71482617817e4a4522684",
+      "bytes": 113610
+    },
+    {
+      "file": "case-recovery-feedback-1280-zh-light.png",
+      "sha256": "6a7e02341f5ea5120dd982a44d6b6398879084bb1f3f9f83d2956d266a6c1973",
+      "bytes": 120582
+    },
+    {
+      "file": "recovery-policy-1280-zh-dark.png",
+      "sha256": "614fa79a8199c64e37b7b6759335ab30f14aa0e84b673698048057db13cb4b21",
+      "bytes": 92679
+    },
+    {
+      "file": "recovery-policy-1280-zh-light.png",
+      "sha256": "87fffeb3a59651d6dd777dd6f39ecdd580b4812d81442512cf8d9a57c644e1ca",
+      "bytes": 97812
+    }
+  ]
+}
