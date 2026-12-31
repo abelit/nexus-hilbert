@@ -15,6 +15,23 @@
 - 主机工具统一为 `get_host_summary`、`rank_hosts`、`find_outlier_hosts`，区分 Agent runtime 与 Edge 二进制版本。
 - metrics 插件按采集目标分别跟踪 scrape/push 错误，恢复后清除对应 `last_error`。
 
+## v0.30.0 (2026-12-31)
+
+本版本新增 Windows legacy 系统支持，并完善登录认证、告警中心与上游同步修复。
+
+### 新增
+- Windows Edge legacy 支持扩展到 Windows Server 2008 R2 SP1 / Server 2012 / Server 2012 R2：安装器与 Manager 按 NT 版本自动选择 legacy 变体（明确拒绝 Server 2008 非 R2）；legacy 插件由 Go 1.20.14 从固定源码构建（windows_exporter 0.24.0、OTel Collector 0.94.0 最小发行版、mysqld_exporter 0.15.1、postgres_exporter 0.15.0、redis_exporter 1.66.0），发布附件、manifest 与分发脚本按变体携带 legacy 插件；Windows 安装提示文案同步更新。6.x 实机验收仍待补充。
+- 登录新增 AI Brain 风格登录页、滑块验证码与 TOTP 二次验证；支持系统主题循环切换与语言标记切换。
+- 告警中心补齐案例调查策略与自动调度、优先级裁决与幂等、报告证据与恢复隔离、反馈等能力。
+
+### 优化与修复
+- 同步上游修复：ToolSearch 授权范围、企业微信双向机器人、创建时保留显式 false 标记、托管页面打印/PDF、告警管线范围保存、Elasticsearch 数值时间戳解析、工具参数引号整数、技能审计与操作结果列宽、Kubernetes ServiceAccount token 轮换、设置缓存失效等。
+- 构建镜像对齐 Go 1.26，修复 MySQL TOTP schema。
+
+### 升级注意
+- Windows 安装器按系统版本自动选择 modern/legacy 变体；部署 2008 R2 SP1 / 2012 / 2012 R2 时需发布并重新暂存包含 legacy 插件的 Edge 附件，Server 2008 非 R2 不再支持。
+- 发布版本元数据已同步至 `VERSION` 与各语言 README 安装示例。
+
 ## v0.29.0 (2026-12-26)
 
 本版本围绕 CMDB 模型图谱、架构层级与模型配置体验。
