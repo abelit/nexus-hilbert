@@ -544,6 +544,9 @@ describe("EdgesPage", () => {
     expect(within(dialog).getByText(/'--secret-key','sk-windows'/)).toBeInTheDocument();
     expect(within(dialog).getByText(/'--server-edge-addr','[^']+:40012'/)).toBeInTheDocument();
     expect(within(dialog).getByText(/Windows Server 2008 R2/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/2012 R2/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/legacy/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/2008 non-R2|非 R2/)).toBeInTheDocument();
     expect(within(dialog).queryByText(/curl/)).not.toBeInTheDocument();
 
     await user.click(within(dialog).getByRole("button", { name: "复制安装命令" }));
@@ -554,6 +557,7 @@ describe("EdgesPage", () => {
     await user.click(within(dialog).getByRole("radio", { name: "Linux" }));
     expect(within(dialog).getByText(/curl -k -sSL/)).toBeInTheDocument();
     expect(within(dialog).queryByText(/Windows Server 2008 R2/)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/2012 R2/)).not.toBeInTheDocument();
     writeText.mockRestore();
   });
 
@@ -649,6 +653,9 @@ describe("EdgesPage", () => {
     expect(within(dialog).getByText(/'--enrollment-token','oen_windows_token'/)).toBeInTheDocument();
     expect(within(dialog).getByText(/--tls-insecure/)).toBeInTheDocument();
     expect(within(dialog).getByText(/Windows Server 2008 R2/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/2012 R2/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/legacy/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/2008 non-R2|非 R2/)).toBeInTheDocument();
     expect(within(dialog).queryByText(/curl/)).not.toBeInTheDocument();
 
     await user.click(within(dialog).getByRole("button", { name: "复制批量安装命令" }));
@@ -660,6 +667,7 @@ describe("EdgesPage", () => {
     await user.click(within(dialog).getByRole("radio", { name: "Linux" }));
     expect(within(dialog).getByText(/--enrollment-token=oen_windows_token/)).toBeInTheDocument();
     expect(within(dialog).queryByText(/Windows Server 2008 R2/)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/2012 R2/)).not.toBeInTheDocument();
     writeText.mockRestore();
   });
 

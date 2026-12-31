@@ -2744,8 +2744,8 @@ function InstallCommandRow({
       ) : (
         <p className="mt-1.5 text-[11px] text-zinc-500">
           {tr(
-            "Windows 上请以管理员身份运行 PowerShell。Windows Server 2008 R2 默认可能不支持 TLS 1.2；如果下载失败，先用 GPO / SCCM / 文件共享把安装器分发到目标主机，再在本机执行。",
-            "On Windows, run PowerShell as Administrator. Windows Server 2008 R2 may not support TLS 1.2 by default; if the download fails, distribute the installer via GPO / SCCM / a file share first, then run it on the host.",
+            "Windows 上请以管理员身份运行 PowerShell。安装器会按系统自动选择变体：Server 2016 及以上使用现代版，Server 2008 R2 SP1 / 2012 / 2012 R2 使用 legacy 版（Server 2008 非 R2 不支持）。Windows Server 2008 R2 默认可能不支持 TLS 1.2；如果下载失败，先用 GPO / SCCM / 文件共享把安装器分发到目标主机，再在本机执行。",
+            "On Windows, run PowerShell as Administrator. The installer selects the variant automatically: modern builds for Server 2016+, legacy builds for Server 2008 R2 SP1 / 2012 / 2012 R2 (Server 2008 non-R2 is unsupported). Windows Server 2008 R2 may not support TLS 1.2 by default; if the download fails, distribute the installer via GPO / SCCM / a file share first, then run it on the host.",
           )}
         </p>
       )}
@@ -3267,8 +3267,8 @@ function BatchInstallCommand({ token }: { token: string }) {
       ) : (
         <p className="mt-2 text-[11px] text-zinc-500">
           {tr(
-            "Windows 上请以管理员身份运行 PowerShell。Windows Server 2008 R2 默认可能不支持 TLS 1.2；如果下载失败，先用 GPO / SCCM / 文件共享把安装器分发到目标主机，再在本机执行。",
-            "On Windows, run PowerShell as Administrator. Windows Server 2008 R2 may not support TLS 1.2 by default; if the download fails, distribute the installer via GPO / SCCM / a file share first, then run it on the host.",
+            "Windows 上请以管理员身份运行 PowerShell。安装器会按系统自动选择变体：Server 2016 及以上使用现代版，Server 2008 R2 SP1 / 2012 / 2012 R2 使用 legacy 版（Server 2008 非 R2 不支持）。Windows Server 2008 R2 默认可能不支持 TLS 1.2；如果下载失败，先用 GPO / SCCM / 文件共享把安装器分发到目标主机，再在本机执行。",
+            "On Windows, run PowerShell as Administrator. The installer selects the variant automatically: modern builds for Server 2016+, legacy builds for Server 2008 R2 SP1 / 2012 / 2012 R2 (Server 2008 non-R2 is unsupported). Windows Server 2008 R2 may not support TLS 1.2 by default; if the download fails, distribute the installer via GPO / SCCM / a file share first, then run it on the host.",
           )}
         </p>
       )}
