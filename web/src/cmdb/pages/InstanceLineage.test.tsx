@@ -2,8 +2,9 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 
+import { setLocale } from '@/i18n/locale';
 import { server } from '@/test/msw-server';
 import { selectOption } from '@/test/select-option';
 import { traceLinks, placeLineage } from '../lib/lineage';
@@ -47,6 +48,10 @@ async function waitForModels(loaded: () => boolean) {
   await waitFor(() => expect(loaded()).toBe(true));
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
 }
+
+// The page labels follow the detected UI locale; pin zh-CN so the assertions
+// do not depend on the runner's timezone.
+beforeEach(() => { setLocale('zh-CN'); });
 
 const graph: Lineage = {
   root_id: 8, as_of: '2026-01-01T00:00:00Z', filtered: false, truncated: false,
