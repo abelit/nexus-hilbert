@@ -20,6 +20,7 @@ import { describeError } from '../../api/http';
 import { getInstance, updateInstance, type Instance } from '../../api/instance';
 import { getInstanceFileValues } from '../../api/files';
 import { choiceText } from '../../lib/choice-labels';
+import { instanceDisplayLabel } from '../../lib/instance-label';
 import { displayValue } from '../../lib/valuetype';
 import { CMDBIcon } from '../CMDBIcon';
 import { Drawer } from '../Drawer';
@@ -330,12 +331,12 @@ export function InstanceDetailDrawer({
 
   const values = instance?.values ?? {};
   const uniqueValue = displayValue(values[subject.model.unique_key ?? '']) || `#${subject.id}`;
-  const nameAttribute =
-    subject.attributes.find((attribute) => attribute.name === subject.model.show_name) ??
-    subject.attributes.find((attribute) => attribute.name === 'name') ??
-    subject.attributes.find((attribute) => attribute.name === subject.model.unique_key) ??
-    subject.attributes[0];
-  const displayName = displayValue(values[nameAttribute?.name ?? '']) || uniqueValue;
+  const displayName = instanceDisplayLabel(values, {
+    showName: subject.model.show_name,
+    uniqueKey: subject.model.unique_key,
+    attributes: subject.attributes,
+    id: subject.id,
+  });
   const uniqueAttribute = subject.attributes.find((attribute) => attribute.name === subject.model.unique_key);
   const uniqueLabel =
     subject.model.unique_key === 'uuid' ? 'UUID' : uniqueAttribute?.alias || subject.model.unique_key || 'UUID';
@@ -592,7 +593,7 @@ export function InstanceDetailDrawer({
                 attributes={subject.attributes}
                 instance={instance}
                 instanceID={subject.id}
-                instanceLabel={uniqueValue}
+                instanceLabel={displayName}
                 onNavigate={(target) => void openNode(target)}
               />
             </>

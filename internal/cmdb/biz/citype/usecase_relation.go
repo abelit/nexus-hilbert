@@ -570,7 +570,7 @@ func (u *Usecase) buildEndpoints(ctx context.Context, rows []citypemodel.CITypeR
 		attrsByType[id] = composeAttributes(id, chains[id], bindings, attrs, choices, aliases)
 	}
 
-	show, err := u.resolveShowKeys(ctx, typesByID, attrs)
+	show, showName, err := u.resolveShowKeys(ctx, typesByID, attrs)
 	if err != nil {
 		return nil, err
 	}
@@ -595,7 +595,7 @@ func (u *Usecase) buildEndpoints(ctx context.Context, rows []citypemodel.CITypeR
 			}
 			out[endpointKey{r.ID, parent}] = RelatedType{
 				CTRID:         r.ID,
-				Type:          View{Type: ct, UniqueKey: show[typeID]},
+				Type:          View{Type: ct, UniqueKey: show[typeID], ShowName: showName[typeID]},
 				ShowKey:       show[typeID],
 				Attributes:    attrsByType[typeID],
 				RelationType:  ref,
@@ -609,7 +609,13 @@ func (u *Usecase) buildEndpoints(ctx context.Context, rows []citypemodel.CITypeR
 }
 
 // resolveShowKeys returns, per model, the attribute NAME it labels its
-// instances with, falling back to its unique attribute.
+// instances with, falling back to its unique attribute, plus the configured
+// display attribute NAME on its own.
+//
+// showName stays empty when ShowID is unset so a caller can keep the configured
+// display attribute separate from the unique-key fallback and apply the same
+// label order as the instance detail, instead of letting an unconfigured model
+// jump straight to its identifier.
 //
 // The names are looked up BY ID and loaded here if the caller's batch did not
 // already hold them. Resolving them only from the loaded batch would couple the
@@ -619,7 +625,7 @@ func (u *Usecase) buildEndpoints(ctx context.Context, rows []citypemodel.CITypeR
 //
 // It costs at most one extra query, and only when a referenced attribute is not
 // already in hand.
-func (u *Usecase) resolveShowKeys(ctx context.Context, types map[model.ID]citypemodel.CIType, attrs map[model.ID]citypemodel.Attribute) (map[model.ID]string, error) {
+func (u *Usecase) resolveShowKeys(ctx context.Context, types map[model.ID]citypemodel.CIType, attrs map[model.ID]citypemodel.Attribute) (show, showName map[model.ID]string, err error) {
 	missing := map[model.ID]bool{}
 	for _, ct := range types {
 		if ct.ShowID != nil {
@@ -640,7 +646,7 @@ func (u *Usecase) resolveShowKeys(ctx context.Context, types map[model.ID]citype
 		}
 		extra, err := u.repo.AttributesByID(ctx, ids)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		merged := make(map[model.ID]citypemodel.Attribute, len(attrs)+len(extra))
 		for id, a := range attrs {
@@ -652,20 +658,22 @@ func (u *Usecase) resolveShowKeys(ctx context.Context, types map[model.ID]citype
 		attrs = merged
 	}
 
-	out := make(map[model.ID]string, len(types))
+	show = make(map[model.ID]string, len(types))
+	showName = make(map[model.ID]string, len(types))
 	for id, ct := range types {
 		if ct.ShowID != nil {
 			if a, ok := attrs[*ct.ShowID]; ok {
-				out[id] = a.Name
+				showName[id] = a.Name
+				show[id] = a.Name
 			}
 		}
-		if out[id] == "" && ct.UniqueID > 0 {
+		if show[id] == "" && ct.UniqueID > 0 {
 			if a, ok := attrs[ct.UniqueID]; ok {
-				out[id] = a.Name
+				show[id] = a.Name
 			}
 		}
 	}
-	return out, nil
+	return show, showName, nil
 }
 
 // normalizeConstraint validates a cardinality code, defaulting it.
