@@ -1,7 +1,7 @@
 name: CI Windows Legacy Build
 
 # Legacy Windows target is Windows Server 2008 R2 SP1 x64, which only runs Go
-# 1.20 binaries. The main module is Go 1.25, so tools/build-legacy-windows.sh
+# 1.20 binaries. The main module is Go 1.26, so tools/build-legacy-windows.sh
 # copies the edge closure into a temporary Go 1.20 module and builds the two
 # executables there. This job runs that harness and fails if either artifact is
 # missing, empty, or not built by Go 1.20.14.
@@ -51,7 +51,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v6
         with:
-          go-version: '1.25.x'
+          go-version: '1.26.x'
           cache: false
 
       - name: Build and verify legacy Windows binaries
