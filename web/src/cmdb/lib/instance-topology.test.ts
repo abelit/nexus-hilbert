@@ -71,8 +71,28 @@ describe('the instance topology tree', () => {
     ]);
     expect(rowLabel(row(10, 2, 'rack-01'), parentType)).toBe('rack-01');
     const ipRow: SearchRow = { ...row(20, 6, 'id-339'), unique: 'ipam_address_id', ipam_address_id: 339, ip: '172.30.16.6' };
-    const ipType = { ...related(6, 'ipam_address', 'IP地址'), show_key: 'ip', type: { ...model, id: 6, name: 'ipam_address', alias: 'IP地址', unique_key: 'ipam_address_id' } };
+    const ipType = {
+      ...related(6, 'ipam_address', 'IP地址'),
+      show_key: 'ip',
+      type: { ...model, id: 6, name: 'ipam_address', alias: 'IP地址', unique_key: 'ipam_address_id', show_name: 'ip' },
+    };
     expect(rowLabel(ipRow, ipType)).toBe('172.30.16.6');
+  });
+
+  it('labels related rows with the same fallback order as the topology root', () => {
+    // show_key has already fallen back to the unique attribute on the backend;
+    // without a configured display attribute the row still prefers name, the
+    // way the drawer labels the root.
+    const noShow = {
+      ...related(7, 'service', '业务服务'),
+      show_key: 'uuid',
+      type: { ...model, id: 7, name: 'service', alias: '业务服务', unique_key: 'uuid' },
+    };
+    const service: SearchRow = {
+      _id: 30, _type: 7, ci_id: 30, ci_type: 'service', unique: 'uuid',
+      uuid: '896fcdc1', name: '零售服务',
+    };
+    expect(rowLabel(service, noShow)).toBe('零售服务');
   });
 
   it('keeps a CI reached by two paths as one node with two edges', () => {

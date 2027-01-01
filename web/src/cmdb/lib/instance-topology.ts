@@ -1,6 +1,6 @@
 import type { RelatedType, TypeAttribute } from '../api/citype';
 import type { SearchRow } from '../api/instance';
-import { displayValue } from './valuetype';
+import { instanceDisplayLabel } from './instance-label';
 import { normalizeLayer, sortLayerKeys, type LayerKey } from './ci-layers';
 
 // The data half of the instance topology.
@@ -69,22 +69,18 @@ const H_GAP = 280;
 const V_GAP = 96;
 
 export function rowLabel(row: SearchRow, related?: RelatedType): string {
-  // THE MODEL'S DISPLAY KEY WINS over the backend's uniqueness key. An IP
+  // THE MODEL'S DISPLAY ATTRIBUTE WINS over the backend's uniqueness key. An IP
   // address is unique by ipam_address_id, but its card belongs to the `ip`
   // value; showing an internal id under every address makes the graph useless.
-  const candidates = [
-    related?.show_key,
-    related?.type.unique_key,
-    typeof row.unique === 'string' ? row.unique : '',
-    'name',
-  ].filter((key): key is string => Boolean(key));
-  for (const key of candidates) {
-    const value = row[key];
-    if (value !== undefined && value !== null && value !== '') {
-      return displayValue(value);
-    }
-  }
-  return displayValue(row.ci_type_alias) || `#${row._id}`;
+  // The fallback order matches the drawer's root label (see instance-label.ts):
+  // `show_key` is NOT used as the display key because it already collapses to
+  // the unique attribute when the model has no configured display attribute.
+  return instanceDisplayLabel(row, {
+    showName: related?.type.show_name,
+    uniqueKey: typeof row.unique === 'string' ? row.unique : related?.type.unique_key,
+    attributes: related?.attributes,
+    id: row._id,
+  });
 }
 
 function rowNode(row: SearchRow, related: RelatedType, side: TopoSide): TopoTreeNode {

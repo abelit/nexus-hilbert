@@ -399,6 +399,19 @@ func TestRelatedTypeShowKeyFallsBackToTheUniqueAttribute(t *testing.T) {
 	if got[0].ShowKey != "idc_name" {
 		t.Fatalf("idc show_key = %q, want the unique attribute's name", got[0].ShowKey)
 	}
+	// The configured display attribute stays separate from that fallback: idc
+	// has no ShowID, so callers must not mistake the unique attribute for one.
+	if got[0].Type.ShowName != "" {
+		t.Fatalf("idc show_name = %q, want empty without a configured display attribute", got[0].Type.ShowName)
+	}
+
+	parents, err := attrUsecase(repo).ListRelatedTypes(context.Background(), "20", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(parents) != 1 || parents[0].Type.ShowName != "display_name" {
+		t.Fatalf("host show_name = %+v, want display_name", parents)
+	}
 }
 
 func TestListTypeRelationsRendersBothEnds(t *testing.T) {
