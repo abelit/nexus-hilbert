@@ -198,7 +198,9 @@ func TestValidateDefinitionDecodeErrors(t *testing.T) {
 		checkInvalidRaw(t, []byte(`null`), full, "", "JSON object")
 		checkInvalidRaw(t, []byte(`{"bogus":true}`), full, "bogus", "unknown field")
 		checkInvalidRaw(t, []byte(`{"fields":"nope"}`), full, "fields", "cannot unmarshal")
-		checkInvalidRaw(t, []byte(`{"fields":[{"field":"f","type":"text","required":"yes"}]}`), full, "fields.0.required", "cannot unmarshal")
+		// encoding/json reports the nested field as "fields.required" on Go 1.26
+		// and "fields.0.required" on Go 1.27; assert the leaf the operator sees.
+		checkInvalidRaw(t, []byte(`{"fields":[{"field":"f","type":"text","required":"yes"}]}`), full, "required", "cannot unmarshal")
 	}
 }
 
