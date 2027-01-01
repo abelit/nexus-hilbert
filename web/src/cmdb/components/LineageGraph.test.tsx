@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@xyflow/react', () => ({
   ReactFlow: () => <div data-testid="react-flow" />,
@@ -33,6 +33,12 @@ function renderGraph(props: Partial<React.ComponentProps<typeof LineageGraph>> =
 }
 
 describe('LineageGraph fullscreen', () => {
+  beforeEach(() => {
+    // The exit control and its assertions use the Chinese label; pin the UI
+    // language so a CI runner outside a CN timezone does not flip to English.
+    localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+  });
+
   it('marks the canvas fullscreen and exposes the exit control', () => {
     const { onExitFullscreen } = renderGraph({ fullscreen: true });
 

@@ -20,13 +20,13 @@ func IsNativeIncidentSource(source string) bool {
 }
 
 // NativeIncidentSourceValues returns the SQL/server-side native source set:
-// historical empty source, current builtin value and the legacy ongrid value.
+// historical empty source, current builtin value and RuleSourceLegacyBuiltin.
 func NativeIncidentSourceValues() []string {
 	return []string{IncidentSourceLegacy, IncidentSourceNative, RuleSourceLegacyBuiltin}
 }
 
 // IsBuiltinRuleSource reports whether a rule is a seeded built-in rule, including
-// rows created before the ongrid -> nexus_hilbert rebrand.
+// rows created before the rebrand.
 func IsBuiltinRuleSource(source string) bool {
 	return source == RuleSourceBuiltin || source == RuleSourceLegacyBuiltin
 }
