@@ -10,7 +10,12 @@ metadata:
   labels:
     {{- include "nexus-hilbert.labels" . | nindent 4 }}
     app.kubernetes.io/component: web
-  {{- with .Values.web.ingress.annotations }}
+  {{- $annotations := deepCopy (.Values.web.ingress.annotations | default dict) }}
+  {{- if not (hasKey $annotations "nginx.org/websocket-services") }}
+  {{- /* WebSSH (and future WS paths) need the nginx.org controller to forward Upgrade/Connection headers. */}}
+  {{- $_ := set $annotations "nginx.org/websocket-services" (include "nexus-hilbert.componentName" (dict "root" . "component" "web")) }}
+  {{- end }}
+  {{- with $annotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
   {{- end }}

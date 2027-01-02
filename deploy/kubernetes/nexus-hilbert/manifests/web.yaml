@@ -437,6 +437,10 @@ metadata:
     nginx.org/proxy-connect-timeout: 30s
     nginx.org/proxy-read-timeout: 600s
     nginx.org/proxy-send-timeout: 600s
+    # Required by nginxinc/kubernetes-ingress to forward Upgrade/Connection for
+    # the WebSSH endpoint (/api/v1/devices/{id}/shell); without it the gorilla
+    # upgrade fails and the browser reports "连接异常断开".
+    nginx.org/websocket-services: nexus-hilbert-web
 spec:
   ingressClassName: nginx
   tls:
