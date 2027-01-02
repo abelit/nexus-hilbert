@@ -15,6 +15,7 @@ import (
 	aiopstools "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools"
 	"github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/tools/basetool"
 	managerbizapproval "github.com/abelit/nexus-hilbert/internal/manager/biz/approval"
+	managerbizmarketplace "github.com/abelit/nexus-hilbert/internal/manager/biz/marketplace"
 	managerbizmcp "github.com/abelit/nexus-hilbert/internal/manager/biz/mcp"
 	managerbizsecret "github.com/abelit/nexus-hilbert/internal/manager/biz/secret"
 	approvalmodel "github.com/abelit/nexus-hilbert/internal/manager/model/approval"
@@ -280,6 +281,76 @@ func (s InstallSkillProposer) ProposeInstall(ctx context.Context, url, sourceTyp
 		Source:         "agent",
 		SessionID:      sessionID,
 		ProposedBy:     userID,
+	})
+	if err != nil {
+		return "", err
+	}
+	return a.ID, nil
+}
+
+// createSkillPayload is the approval payload for a queued AI skill creation.
+type createSkillPayload struct {
+	Name               string   `json:"name"`
+	Description        string   `json:"description,omitempty"`
+	WhenToUse          string   `json:"when_to_use,omitempty"`
+	Body               string   `json:"body,omitempty"`
+	Content            string   `json:"content"`
+	ActivationMode     string   `json:"activation_mode,omitempty"`
+	ActivationKeywords []string `json:"activation_keywords,omitempty"`
+	Summary            string   `json:"summary,omitempty"`
+	Command            string   `json:"command,omitempty"`
+	UserID             uint64   `json:"user_id,omitempty"`
+}
+
+// SkillCreateProposer queues an AI-generated skill for human approval.
+type SkillCreateProposer struct{ Usecase *managerbizapproval.Usecase }
+
+func (s SkillCreateProposer) ProposeCreate(ctx context.Context, in aiopstools.CreateSkillProposal, sessionID string, userID uint64) (string, error) {
+	content := strings.TrimSpace(in.Content)
+	if content == "" {
+		var err error
+		content, err = managerbizmarketplace.RenderCustomSkillContent(managerbizmarketplace.CustomSkillInput{
+			Name:        in.Name,
+			Description: in.Description,
+			WhenToUse:   in.WhenToUse,
+			Activation: managerbizmarketplace.CustomSkillActivation{
+				Mode:     in.ActivationMode,
+				Keywords: in.ActivationKeywords,
+			},
+			Body: in.Body,
+		}, nil)
+		if err != nil {
+			return "", err
+		}
+	}
+	title := "create skill: " + in.Name
+	if len(title) > 120 {
+		title = title[:120] + "…"
+	}
+	summary := in.Name
+	if desc := strings.TrimSpace(in.Description); desc != "" {
+		summary = in.Name + " — " + desc
+	}
+	a, err := s.Usecase.Propose(ctx, managerbizapproval.ProposeInput{
+		RuntimeVersion: string(aiopschatruntime.VersionFromContext(ctx)),
+		Kind:           "create_skill",
+		Title:          title,
+		Summary:        summary,
+		Payload: createSkillPayload{
+			Name:               in.Name,
+			Description:        in.Description,
+			WhenToUse:          in.WhenToUse,
+			Body:               in.Body,
+			Content:            content,
+			ActivationMode:     in.ActivationMode,
+			ActivationKeywords: in.ActivationKeywords,
+			Summary:            summary,
+			Command:            content,
+			UserID:             userID,
+		},
+		Source:     "agent",
+		SessionID:  sessionID,
+		ProposedBy: userID,
 	})
 	if err != nil {
 		return "", err
