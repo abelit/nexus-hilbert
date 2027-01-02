@@ -11,9 +11,10 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
 // touch the SPA session.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AppWindow, Bot, Check, ChevronRight, Download, ExternalLink, Eye, FileBarChart, FileCode2, Loader2, Search, Share2, Trash2, Workflow } from 'lucide-react';
+import { AppWindow, Bot, Check, ChevronRight, Download, ExternalLink, Eye, FileBarChart, FileCode2, Loader2, Play, Presentation, Search, Share2, Trash2, Workflow } from 'lucide-react';
 
-import { deletePage, fetchPageHTML, listPages, sharePage, type HostedPage } from '@/api/pages';
+import { deletePage, fetchPageHTML, getPage, listPages, sharePage, type HostedPage } from '@/api/pages';
+import { artifactDownloadFilename, downloadHTML } from '@/lib/artifactDownload';
 import { downloadPacketCapture, listPacketCaptureSessions, packetCaptureArtifactID, type PacketCapture, type PacketCapturePacket, type PacketCaptureSession, type PacketProtocolNode } from '@/api/packetCaptures';
 import { cn } from '@/lib/cn';
 import { useI18n } from '@/i18n/locale';
@@ -21,11 +22,15 @@ import { useAuth } from '@/store/auth';
 import { PageHeader, Button, EmptyStateCard, PaginationFooter } from '@/components/ui';
 import { Modal } from '@/components/Modal';
 import { HostedPageViewer } from '@/components/HostedPageViewer';
+import { PresentationViewer } from '@/components/PresentationViewer';
 import { ReportCards } from '@/components/ReportCards';
 import { PcapFileIcon } from '@/components/PcapFileIcon';
 import { fullDateTime, relativeTime } from '@/lib/format';
 
 const THUMB_W = 1100;
+// Slide decks are 16:9 (1280×720 source proportions); the cover thumbnail
+// scales the same 1100px-wide frame against a 619px-tall viewport.
+const SLIDE_THUMB_H = 619;
 const PACKET_SESSION_PAGE_SIZE = 20;
 
 // SourceBadge renders the 生成来源 (origin) for a hosted page: chat-generated vs
@@ -50,11 +55,14 @@ function SourceBadge({ source, tr }: { source?: string; tr: (zh: string, en: str
 
 // PageThumb renders a page as a scaled-down thumbnail: it fetches the HTML (the
 // route is authed) and draws it into a sandboxed srcdoc iframe scaled to the
-// card width, pointer-events-none so it's a static picture.
-function PageThumb({ id }: { id: string }) {
+// card width, pointer-events-none so it's a static picture. Scripts stay
+// disabled (`sandbox=""`) for both pages and slides; slide decks show their
+// server-rendered first page as a static cover.
+function PageThumb({ id, variant = 'page' }: { id: string; variant?: 'page' | 'slides' }) {
   const ref = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.3);
   const [html, setHtml] = useState<string | null>(null);
+  const isSlides = variant === 'slides';
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -74,7 +82,7 @@ function PageThumb({ id }: { id: string }) {
     };
   }, [id]);
   return (
-    <div ref={ref} className="relative h-40 w-full overflow-hidden bg-white">
+    <div ref={ref} className={isSlides ? 'relative aspect-video w-full overflow-hidden bg-white' : 'relative h-40 w-full overflow-hidden bg-white'}>
       {html != null && (
         <iframe
           title="thumbnail"
@@ -83,9 +91,121 @@ function PageThumb({ id }: { id: string }) {
           tabIndex={-1}
           scrolling="no"
           className="pointer-events-none absolute left-0 top-0 origin-top-left border-0"
-          style={{ width: THUMB_W, height: 900, transform: `scale(${scale})` }}
+          style={{ width: THUMB_W, height: isSlides ? SLIDE_THUMB_H : 900, transform: `scale(${scale})` }}
         />
       )}
+    </div>
+  );
+}
+
+type SlideCardProps = {
+  p: HostedPage;
+  tr: (zh: string, en: string) => string;
+  relTime: (iso: string) => string;
+  shareHint: string;
+  sharingId: string | null;
+  copiedId: string | null;
+  downloadingId: string | null;
+  busyId: string | null;
+  canWrite: boolean;
+  onPreview(p: HostedPage): void;
+  onOpen(p: HostedPage): void;
+  onShare(p: HostedPage): void;
+  onDownloadHTML(p: HostedPage): void;
+  onDelete(p: HostedPage): void;
+};
+
+// SlideCard is the 演示 grid card: a 16:9 static cover, page count, source and
+// actions for presenting, sharing, downloading the HTML, and deleting.
+function SlideCard({
+  p,
+  tr,
+  relTime,
+  shareHint,
+  sharingId,
+  copiedId,
+  downloadingId,
+  busyId,
+  canWrite,
+  onPreview,
+  onOpen,
+  onShare,
+  onDownloadHTML,
+  onDelete,
+}: SlideCardProps) {
+  const slides = p.slide_count ?? 0;
+  return (
+    <div className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/40 transition-colors hover:border-zinc-700">
+      <Hint content={tr('预览', 'Preview')}><button
+        type="button"
+        onClick={() => onPreview(p)}
+        className="relative block w-full border-b border-zinc-800 text-left"
+      >
+        <PageThumb id={p.id} variant="slides" />
+        <span className="absolute inset-0 flex items-center justify-center bg-zinc-950/0 opacity-0 transition-opacity group-hover:bg-zinc-950/30 group-hover:opacity-100">
+          <span className="inline-flex items-center gap-1 rounded-md bg-zinc-900/90 px-2.5 py-1 text-xs font-medium text-zinc-100 ring-1 ring-inset ring-zinc-700">
+            <Eye size={13} /> {tr('预览', 'Preview')}
+          </span>
+        </span>
+      </button></Hint>
+      <div className="flex flex-1 flex-col gap-2 p-3">
+        <div className="min-w-0">
+          <Hint content={p.title}><button
+            type="button"
+            onClick={() => onPreview(p)}
+            className="block w-full truncate text-left text-[13px] font-medium text-zinc-200 hover:text-zinc-100"
+          >
+            {p.title || tr('（未命名演示）', '(untitled presentation)')}
+          </button></Hint>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="text-[11px] text-zinc-500">{tr(`${slides} 页`, `${slides} slides`)}</span>
+            <span className="text-[11px] text-zinc-500">{relTime(p.created_at)}</span>
+            <SourceBadge source={p.source} tr={tr} />
+          </div>
+        </div>
+        <div className="mt-auto flex flex-wrap items-center gap-1.5">
+          <Hint content={tr('在新标签页放映', 'Present in a new tab')}><Button variant="subtle" size="sm"
+            type="button"
+            onClick={() => onOpen(p)}
+            className="inline-flex items-center gap-1 px-2 py-1 transition-colors"
+          >
+            <Play size={13} /> {tr('放映', 'Present')}
+          </Button></Hint>
+          <Hint content={shareHint}><Button variant="subtle" size="sm"
+            type="button"
+            onClick={() => onShare(p)}
+            disabled={sharingId === p.id}
+            className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors ${
+              copiedId === p.id ? 'text-emerald-400' : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
+            }`}
+          >
+            {sharingId === p.id ? <Loader2 size={13} className="animate-spin" /> : copiedId === p.id ? <Check size={13} /> : <Share2 size={13} />}
+            {copiedId === p.id ? tr('已复制', 'Copied') : tr('分享', 'Share')}
+          </Button></Hint>
+          <Hint content={tr('下载自包含 HTML 文件', 'Download the self-contained HTML file')}><Button variant="subtle" size="sm"
+            type="button"
+            onClick={() => onDownloadHTML(p)}
+            disabled={downloadingId === p.id}
+            className="inline-flex items-center gap-1 px-2 py-1 transition-colors"
+          >
+            {downloadingId === p.id ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+            {tr('下载 HTML', 'Download HTML')}
+          </Button></Hint>
+          {canWrite && (
+            <Hint content={tr('删除', 'Delete')}><Button
+              variant="danger"
+              size="sm"
+              type="button"
+              aria-label={tr('删除', 'Delete')}
+              onClick={() => onDelete(p)}
+              disabled={busyId === p.id}
+              className="ml-auto w-7 p-0"
+            >
+              {busyId === p.id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+            </Button></Hint>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -96,19 +216,25 @@ export default function PagesPage() {
   const navigate = useNavigate();
   const { id: routeId } = useParams<{ id?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  // Tab bar: 页面 (serve_page artifacts) | 报告 (generated reports). Driven by
-  // ?tab so links (e.g. the /reports redirect) can deep-link the reports tab.
+  // Tab bar: 页面 (serve_page artifacts) | 演示 (create_slides decks) | 报告
+  // (generated reports) | 数据包. Driven by ?tab so links (e.g. the /reports
+  // redirect) can deep-link a tab.
   const rawTab = searchParams.get('tab');
-  const tab: 'pages' | 'reports' | 'packets' = rawTab === 'reports' || rawTab === 'packets' ? rawTab : 'pages';
-  const setTab = (t: 'pages' | 'reports' | 'packets') => setSearchParams(t === 'pages' ? {} : { tab: t }, { replace: true });
+  const tab: 'pages' | 'slides' | 'reports' | 'packets' =
+    rawTab === 'slides' || rawTab === 'reports' || rawTab === 'packets' ? rawTab : 'pages';
+  const setTab = (t: 'pages' | 'slides' | 'reports' | 'packets') =>
+    setSearchParams(t === 'pages' ? {} : { tab: t }, { replace: true });
   const role = useAuth((s) => s.role);
   const canWrite = role !== 'viewer';
 
   const [items, setItems] = useState<HostedPage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // Search is per artifact tab: a query on 页面 never filters 演示.
   const [search, setSearch] = useState('');
+  const [slideSearch, setSlideSearch] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [preview, setPreview] = useState<HostedPage | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
@@ -131,21 +257,57 @@ export default function PagesPage() {
     void refresh();
   }, [refresh]);
 
-  // Deep link /pages/:id — open that page's preview once the list has loaded.
-  // This is the link serve_page hands the user in chat: landing here drops them
-  // straight into the authed viewer for that artifact.
+  // Deep link /pages/:id — resolve metadata directly so the preview can open
+  // before the list arrives, and pick the 演示 tab for slides. Older backends
+  // lack GET /api/v1/pages/:id, so the list-item fallback below still opens the
+  // preview when metadata fetch fails. Refs keep these effects keyed only on
+  // the route/list so tab navigation does not refetch.
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+  const setSearchParamsRef = useRef(setSearchParams);
+  setSearchParamsRef.current = setSearchParams;
+  useEffect(() => {
+    if (!routeId) return;
+    let alive = true;
+    getPage(routeId)
+      .then((meta) => {
+        // Guard against legacy catch-all mocks returning a list-shaped body.
+        if (!alive || !meta || typeof meta.id !== 'string') return;
+        setPreview((cur) => cur ?? meta);
+        if (meta.kind === 'slides' && tabRef.current !== 'slides') {
+          tabRef.current = 'slides';
+          setSearchParamsRef.current({ tab: 'slides' }, { replace: true });
+        }
+      })
+      .catch(() => {
+        // Fall through to the loaded list item below.
+      });
+    return () => {
+      alive = false;
+    };
+  }, [routeId]);
+
+  // Deep link /pages/:id fallback once the list has loaded. This is the link
+  // serve_page hands the user in chat: landing here drops them straight into
+  // the authed viewer for that artifact. Slides also switch to the 演示 tab.
   useEffect(() => {
     if (!routeId || items.length === 0) return;
     const hit = items.find((p) => p.id === routeId);
-    if (hit) setPreview((cur) => cur ?? hit);
+    if (!hit) return;
+    setPreview((cur) => cur ?? hit);
+    if (hit.kind === 'slides' && tabRef.current !== 'slides') {
+      tabRef.current = 'slides';
+      setSearchParamsRef.current({ tab: 'slides' }, { replace: true });
+    }
   }, [routeId, items]);
 
   // Closing a preview that was opened via a deep link drops the :id from the URL
-  // so a refresh doesn't immediately re-open it.
+  // so a refresh doesn't immediately re-open it. Slides return to the 演示 tab.
   const closePreview = useCallback(() => {
+    const wasSlides = preview?.kind === 'slides';
     setPreview(null);
-    if (routeId) navigate('/pages', { replace: true });
-  }, [routeId, navigate]);
+    if (routeId) navigate(wasSlides ? '/pages?tab=slides' : '/pages', { replace: true });
+  }, [routeId, navigate, preview]);
 
   // Load preview HTML (authed) when a page is opened.
   useEffect(() => {
@@ -165,7 +327,10 @@ export default function PagesPage() {
   }, [preview]);
 
   const onDelete = async (p: HostedPage) => {
-    if (!(await confirmAction(tr(`删除页面「${p.title || p.id}」？分享链接将立即失效。`, `Delete page "${p.title || p.id}"? Its share links die immediately.`)))) return;
+    const message = p.kind === 'slides'
+      ? tr(`删除演示「${p.title || p.id}」？分享链接将立即失效。`, `Delete presentation "${p.title || p.id}"? Its share links die immediately.`)
+      : tr(`删除页面「${p.title || p.id}」？分享链接将立即失效。`, `Delete page "${p.title || p.id}"? Its share links die immediately.`);
+    if (!(await confirmAction(message))) return;
     setBusyId(p.id);
     try {
       await deletePage(p.id);
@@ -206,9 +371,26 @@ export default function PagesPage() {
       setSharingId(null);
     }
   };
+  // Download fetches the stored HTML (authed) and saves it as a standalone file.
+  // Errors surface in the page error banner rather than failing silently.
+  const onDownloadHTML = async (p: HostedPage) => {
+    setDownloadingId(p.id);
+    try {
+      const html = await fetchPageHTML(p.id);
+      downloadHTML(artifactDownloadFilename(p.title, p.id), html);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setDownloadingId(null);
+    }
+  };
   const shareHint = tr(
     '生成 30 天有效的公开链接并复制：凭链接任何人可看、无需登录；删除该页即失效',
     'Mint + copy a 30-day public link: anyone with it can view, no login; delete the page to revoke',
+  );
+  const slideShareHint = tr(
+    '生成 30 天有效的公开链接并复制：凭链接任何人可直接播放、无需登录；删除该演示即失效',
+    'Mint + copy a 30-day public link: anyone with it can play directly, no login; delete the presentation to revoke',
   );
 
   const relTime = (iso: string) => {
@@ -224,15 +406,25 @@ export default function PagesPage() {
     return new Date(iso).toLocaleDateString();
   };
 
-  const shown = items.filter((p) => {
-    const q = search.trim().toLowerCase();
+  const pages = items.filter((p) => p.kind !== 'slides');
+  const slides = items.filter((p) => p.kind === 'slides');
+  const activeSearch = tab === 'slides' ? slideSearch : search;
+  const setActiveSearch = tab === 'slides' ? setSlideSearch : setSearch;
+  const tabItems = tab === 'slides' ? slides : pages;
+  const shown = tabItems.filter((p) => {
+    const q = activeSearch.trim().toLowerCase();
     if (!q) return true;
     return (p.title ?? '').toLowerCase().includes(q) || p.id.includes(q);
   });
 
   useAssistantPage('产物', 'Artifacts', tab === 'pages' ? {
     tab,
-    page_count: items.length,
+    page_count: pages.length,
+    selected_id: preview?.id ?? routeId,
+    loading,
+  } : tab === 'slides' ? {
+    tab,
+    slide_count: slides.length,
     selected_id: preview?.id ?? routeId,
     loading,
   } : undefined);
@@ -244,13 +436,16 @@ export default function PagesPage() {
         subtitle={
           tab === 'pages'
             ? tr('Agent 与工作流通过 serve_page 生成的网页', 'Web pages the agent & workflows generate via serve_page')
-            : tab === 'reports'
-              ? tr('定时或手动生成的运维报告', 'Scheduled and on-demand ops reports')
-              : tr('抓包会话、成员数据包和逐包详情按层级呈现，可从会话发起 AI 分析。', 'Capture sessions, member artifacts, and packet details are presented hierarchically; sessions can start AI analysis.')
+            : tab === 'slides'
+              ? tr('Agent 与工作流通过 create_slides 生成的演示文稿', 'Presentations the agent & workflows generate via create_slides')
+              : tab === 'reports'
+                ? tr('定时或手动生成的运维报告', 'Scheduled and on-demand ops reports')
+                : tr('抓包会话、成员数据包和逐包详情按层级呈现，可从会话发起 AI 分析。', 'Capture sessions, member artifacts, and packet details are presented hierarchically; sessions can start AI analysis.')
         }
         navigation={<TabsList className="flex items-center gap-1">
         {([
           ['pages', tr('页面', 'Pages'), AppWindow],
+          ['slides', tr('演示', 'Presentations'), Presentation],
           ['reports', tr('报告', 'Reports'), FileBarChart],
           ['packets', tr('数据包', 'Packets'), FileCode2],
         ] as const).map(([key, label, Icon]) => (
@@ -273,7 +468,7 @@ export default function PagesPage() {
         />
       ) : (
         <>
-      {items.length > 0 && (
+      {tabItems.length > 0 && (
         <div className="border-b border-zinc-800 px-6 py-3">
           <div className="flex flex-wrap items-center gap-3">
             <Label className="relative block w-64">
@@ -281,14 +476,14 @@ export default function PagesPage() {
               <Search size={12} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500" />
               <Input
                 type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={tr('搜索页面…', 'Search pages…')}
+                value={activeSearch}
+                onChange={(e) => setActiveSearch(e.target.value)}
+                placeholder={tab === 'slides' ? tr('搜索演示…', 'Search presentations…') : tr('搜索页面…', 'Search pages…')}
                 className="w-full pl-8 pr-2"
               />
             </Label>
             <span className="ml-auto text-xs text-zinc-500">
-              {tr(`${items.length} 个 · 匹配 ${shown.length}`, `${items.length} total · ${shown.length} matched`)}
+              {tr(`${tabItems.length} 个 · 匹配 ${shown.length}`, `${tabItems.length} total · ${shown.length} matched`)}
             </span>
           </div>
         </div>
@@ -300,16 +495,50 @@ export default function PagesPage() {
         )}
         {loading ? (
           <div className="py-16 text-center text-xs text-zinc-500">{tr('加载中…', 'Loading…')}</div>
-        ) : items.length === 0 ? (
-          <EmptyStateCard
-            title={tr('还没有生成的页面', 'No generated pages yet')}
-            hint={tr('让工作流或助理用 serve_page 生成一个网页报告，它会出现在这里。', 'Have a workflow or the assistant generate a web report via serve_page — it shows up here.')}
-          />
+        ) : tabItems.length === 0 ? (
+          tab === 'slides' ? (
+            <EmptyStateCard
+              icon={Presentation}
+              title={tr('还没有生成的演示文稿', 'No generated presentations yet')}
+              hint={tr('让工作流或助理用 create_slides 生成一份演示文稿，它会出现在这里。', 'Have a workflow or the assistant generate a presentation via create_slides — it shows up here.')}
+            />
+          ) : (
+            <EmptyStateCard
+              title={tr('还没有生成的页面', 'No generated pages yet')}
+              hint={tr('让工作流或助理用 serve_page 生成一个网页报告，它会出现在这里。', 'Have a workflow or the assistant generate a web report via serve_page — it shows up here.')}
+            />
+          )
         ) : shown.length === 0 ? (
-          <EmptyStateCard title={tr('无匹配的页面', 'No matching pages')} action={<Button onClick={() => setSearch('')}>{tr('清除筛选', 'Clear filters')}</Button>} />
+          tab === 'slides' ? (
+            <EmptyStateCard
+              icon={Presentation}
+              title={tr('无匹配的演示文稿', 'No matching presentations')}
+              action={<Button onClick={() => setSlideSearch('')}>{tr('清除筛选', 'Clear filters')}</Button>}
+            />
+          ) : (
+            <EmptyStateCard title={tr('无匹配的页面', 'No matching pages')} action={<Button onClick={() => setSearch('')}>{tr('清除筛选', 'Clear filters')}</Button>} />
+          )
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {shown.map((p) => (
+            {tab === 'slides' ? shown.map((p) => (
+              <SlideCard
+                key={p.id}
+                p={p}
+                tr={tr}
+                relTime={relTime}
+                shareHint={slideShareHint}
+                sharingId={sharingId}
+                copiedId={copiedId}
+                downloadingId={downloadingId}
+                busyId={busyId}
+                canWrite={canWrite}
+                onPreview={(item) => setPreview(item)}
+                onOpen={onOpen}
+                onShare={(item) => void onShare(item)}
+                onDownloadHTML={(item) => void onDownloadHTML(item)}
+                onDelete={(item) => void onDelete(item)}
+              />
+            )) : shown.map((p) => (
               <div
                 key={p.id}
                 className="group flex flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/40 transition-colors hover:border-zinc-700"
@@ -380,13 +609,39 @@ export default function PagesPage() {
       )}
 
       {preview && (
-        <Modal open onClose={closePreview} size="lg" title={preview.title || tr('页面预览', 'Page preview')}>
+        <Modal
+          open
+          onClose={closePreview}
+          size="lg"
+          title={preview.title || (preview.kind === 'slides' ? tr('演示预览', 'Presentation preview') : tr('页面预览', 'Page preview'))}
+        >
           {previewFailed ? (
-            <div role="alert" className="py-8 text-center text-sm text-danger">{tr('页面加载失败', 'Failed to load page')}</div>
+            <div role="alert" className="py-8 text-center text-sm text-danger">
+              {preview.kind === 'slides' ? tr('演示加载失败', 'Failed to load presentation') : tr('页面加载失败', 'Failed to load page')}
+            </div>
           ) : previewHtml == null ? (
             <div className="flex h-[60vh] w-full items-center justify-center rounded-md border border-zinc-800 bg-white text-xs text-zinc-400">
               <Loader2 size={16} className="mr-2 animate-spin" /> {tr('加载中…', 'Loading…')}
             </div>
+          ) : preview.kind === 'slides' ? (
+            <PresentationViewer
+              key={preview.id}
+              html={previewHtml}
+              title={preview.title || tr('演示文稿', 'Presentation')}
+              previewId={preview.id}
+              downloading={downloadingId === preview.id}
+              onDownload={() => void onDownloadHTML(preview)}
+            >
+              <Hint content={slideShareHint}><Button variant="subtle" size="sm"
+                type="button"
+                onClick={() => void onShare(preview)}
+                disabled={sharingId === preview.id}
+                className={`inline-flex shrink-0 items-center gap-1 ${copiedId === preview.id ? 'text-emerald-400' : 'text-indigo-400 hover:text-indigo-300'}`}
+              >
+                {sharingId === preview.id ? <Loader2 size={11} className="animate-spin" /> : copiedId === preview.id ? <Check size={11} /> : <Share2 size={11} />}
+                {copiedId === preview.id ? tr('已复制公开链接', 'Public link copied') : tr('生成分享链接', 'Share link')}
+              </Button></Hint>
+            </PresentationViewer>
           ) : (
             <HostedPageViewer key={preview.id} html={previewHtml} title={preview.title || 'page'} previewId={preview.id}>
               <Hint content={shareHint}><Button variant="subtle" size="sm"
