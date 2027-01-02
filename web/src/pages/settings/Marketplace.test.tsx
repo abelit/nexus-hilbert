@@ -270,4 +270,32 @@ describe('SettingsMarketplace', () => {
     rerender(<SignatureBadge state="failed" />);
     expect(container).toHaveTextContent('signature failed');
   });
+
+  it('Git URL 页签支持粘贴 skills.sh 页面链接', async () => {
+    let captured: unknown = null;
+    server.use(
+      http.get(installedURL, () => HttpResponse.json({ items: [] })),
+      http.get(registriesURL, () => HttpResponse.json({ items: registries })),
+      http.post(installURL, async ({ request }) => {
+        captured = await request.json();
+        return HttpResponse.json({
+          pack: etcdPack,
+          capabilities: etcdCapabilities,
+          warnings: [],
+        });
+      }),
+    );
+
+    renderMarketplace();
+    await screen.findByText(/还没有安装任何包/);
+
+    await userEvent.click(screen.getByRole('tab', { name: /Git \/ skills\.sh/ }));
+    expect(screen.getByText(/skills\.sh\/<owner>\/<repo>\/<skill>/)).toBeInTheDocument();
+    const input = screen.getByPlaceholderText('https://github.com/owner/repo.git');
+    await userEvent.type(input, 'https://skills.sh/anthropics/skills/pdf');
+    await userEvent.click(screen.getByRole('button', { name: /^安装$/ }));
+
+    await waitFor(() => expect(captured).not.toBeNull());
+    expect(captured).toEqual({ type: 'git', url: 'https://skills.sh/anthropics/skills/pdf' });
+  });
 });

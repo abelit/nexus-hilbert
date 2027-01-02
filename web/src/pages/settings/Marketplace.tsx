@@ -445,7 +445,7 @@ const TABS: Array<{ key: SourceType | 'upload'; labelZh: string; labelEn: string
   { key: 'upload', labelZh: '上传文件', labelEn: 'Upload', icon: Upload },
   { key: 'local', labelZh: '本地路径', labelEn: 'Local path', icon: Folder },
   { key: 'tarball', labelZh: 'Tarball URL', labelEn: 'Tarball URL', icon: Globe },
-  { key: 'git', labelZh: 'Git URL', labelEn: 'Git URL', icon: GitBranch },
+  { key: 'git', labelZh: 'Git / skills.sh', labelEn: 'Git / skills.sh', icon: GitBranch },
 ];
 
 function InstallCard({
@@ -515,8 +515,8 @@ function InstallCard({
       </div>
       <p className="mb-4 text-[11px] text-zinc-500">
         {tr(
-          '支持 4 种安装源，全部走后端 loader，安装成功后弹出 Capability 摘要供二次确认。',
-          'Four install sources, all go through the backend loader. After a successful install a Capability summary pops up for confirmation.',
+          '支持 4 种安装源（含 skills.sh 页面链接），全部走后端 loader，安装成功后弹出 Capability 摘要供二次确认。',
+          'Four install sources (including skills.sh page links), all go through the backend loader. After a successful install a Capability summary pops up for confirmation.',
         )}
         {!isAdmin && (
           <span className="ml-1 text-amber-400">{tr('仅 admin 可执行安装。', 'Only admins can install.')}</span>
@@ -599,7 +599,13 @@ function InstallCard({
 
         {tab === 'git' && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_180px]">
-            <Field label="Git URL" hint={tr('git clone --depth=1 拉取，支持 https / git+ssh', 'git clone --depth=1; supports https / git+ssh')}>
+            <Field
+              label={tr('Git / skills.sh 链接', 'Git / skills.sh URL')}
+              hint={tr(
+                'git clone --depth=1；支持 https / git+ssh 与 https://skills.sh/<owner>/<repo>/<skill> 页面链接（只安装选中的技能）',
+                'git clone --depth=1; supports https / git+ssh and https://skills.sh/<owner>/<repo>/<skill> page links (installs only the selected skill)',
+              )}
+            >
               <Input
                 type="text"
                 value={gitURL}
