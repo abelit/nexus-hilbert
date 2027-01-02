@@ -71,7 +71,7 @@ type Service struct {
 	// specifically the chatruntime SkillRegistry's SKILL.md skills (built-in
 	// + marketplace-installed), which live in a separate registry and would
 	// otherwise be invisible in the catalog. Wired in main.go (HLD-017).
-	extra func() []SkillSummary
+	extra func(context.Context) []SkillSummary
 }
 
 // New builds the service with the given edge caller (typically the
@@ -135,7 +135,7 @@ func (s *Service) resolveHostTarget(ctx context.Context, in ExecuteInput) (uint6
 
 // WithExtraSkills wires a provider of catalog entries not in skillcore
 // (chatruntime SKILL.md skills). Returns the service for chaining.
-func (s *Service) WithExtraSkills(fn func() []SkillSummary) *Service {
+func (s *Service) WithExtraSkills(fn func(context.Context) []SkillSummary) *Service {
 	s.extra = fn
 	return s
 }
@@ -165,6 +165,8 @@ type SkillSummary struct {
 	// form, since the LLM is the intended caller and a hand-filled empty
 	// {} would just fail required-field validation on the inner BaseTool.
 	InventoryOnly bool `json:"inventory_only,omitempty"`
+	// Editable marks custom skills that can be edited / deleted online.
+	Editable bool `json:"editable,omitempty"`
 }
 
 // SkillParamDef mirrors skillcore.ParamDef for JSON. Default is left as
@@ -180,7 +182,7 @@ type SkillParamDef struct {
 }
 
 // List returns the full registry, optionally filtered by category.
-func (s *Service) List(_ context.Context, _ Caller, category string) []SkillSummary {
+func (s *Service) List(ctx context.Context, _ Caller, category string) []SkillSummary {
 	all := skillcore.All()
 	out := make([]SkillSummary, 0, len(all))
 	for _, e := range all {
@@ -197,7 +199,7 @@ func (s *Service) List(_ context.Context, _ Caller, category string) []SkillSumm
 		for _, x := range out {
 			seen[x.Key] = struct{}{}
 		}
-		for _, x := range s.extra() {
+		for _, x := range s.extra(ctx) {
 			if _, dup := seen[x.Key]; dup {
 				continue
 			}

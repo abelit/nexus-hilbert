@@ -214,6 +214,29 @@ func (e ApprovalExecutors) Register(approvalUC *managerbizapproval.Usecase) {
 	// Class=destructive — a skill can ship a binary cloud_bash later runs, so
 	// this only runs after a human approves. The approval IS the authorization,
 	// so the install runs with admin authority; installed_by = proposing user.
+	register("create_skill", func(ctx context.Context, payloadJSON string) (string, error) {
+		var p createSkillPayload
+		if err := json.Unmarshal([]byte(payloadJSON), &p); err != nil {
+			return "", err
+		}
+		if e.Marketplace == nil {
+			return "", fmt.Errorf("marketplace unavailable")
+		}
+		view, err := e.Marketplace.CreateCustomSkill(ctx, managerbizmarketplace.Caller{UserID: p.UserID, Role: "admin"}, managerbizmarketplace.CustomSkillInput{
+			Name:    p.Name,
+			Content: p.Content,
+			Source:  managerbizmarketplace.SourceAI,
+		})
+		if err != nil {
+			return "", err
+		}
+		out, _ := json.Marshal(map[string]any{
+			"created":  view.Name,
+			"source":   view.Source,
+			"warnings": []string{},
+		})
+		return string(out), nil
+	})
 	register("install_skill", func(ctx context.Context, payloadJSON string) (string, error) {
 		var p installSkillPayload
 		if err := json.Unmarshal([]byte(payloadJSON), &p); err != nil {

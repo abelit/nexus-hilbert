@@ -97,6 +97,19 @@ func (r *fakeRepo) List(_ context.Context, tenantID uint64) ([]*model.InstalledP
 	return out, nil
 }
 
+func (r *fakeRepo) Update(_ context.Context, p *model.InstalledPack) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i, row := range r.rows {
+		if row.DeletedAt == nil && row.ID == p.ID {
+			cp := *p
+			r.rows[i] = &cp
+			return nil
+		}
+	}
+	return errs.ErrNotFound
+}
+
 func (r *fakeRepo) DeleteSoft(_ context.Context, tenantID uint64, packID string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -131,6 +144,18 @@ type fakeSkillReg struct {
 	mu     sync.Mutex
 	roots  []string
 	skills []*chatruntime.Skill
+}
+
+func (r *fakeSkillReg) SkillNames() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := make([]string, 0, len(r.skills))
+	for _, sk := range r.skills {
+		if sk != nil && sk.Name != "" {
+			out = append(out, sk.Name)
+		}
+	}
+	return out
 }
 
 func (r *fakeSkillReg) Reload(root string, extras ...string) error {

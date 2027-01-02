@@ -21,6 +21,9 @@ var managerReadDeniedPrefixes = []string{
 	"/v1/webshell",
 	"/v1/mcp-servers",
 	"/v1/edge-enrollment-profiles",
+	// Custom skill CRUD is admin-only at the handler (requireAdmin); keep it
+	// out of the machine-token surface.
+	"/v1/skills/custom",
 	"/v1/infra-sync/settings",
 	// IM app management is admin-only at the handler (requireAdmin), so a
 	// machine token can never succeed there; keep im:read out of the

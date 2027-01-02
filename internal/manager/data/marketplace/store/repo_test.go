@@ -170,3 +170,37 @@ func TestRepoDeleteSoft(t *testing.T) {
 		t.Fatalf("unexpected reinstalled row: %+v", got)
 	}
 }
+
+func TestRepoUpdate(t *testing.T) {
+	repo := newTestRepo(t)
+	ctx := context.Background()
+	pack := samplePack("etcd-tools")
+	if err := repo.Create(ctx, pack); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	updatedAt := time.Now().UTC().Add(time.Hour)
+	pack.DisplayName = "renamed display"
+	pack.Version = "0.2.0"
+	pack.ManifestSHA256 = "ef01"
+	pack.CapabilitiesJSON = `{"skills":["renamed"]}`
+	pack.UpdatedAt = updatedAt
+	if err := repo.Update(ctx, pack); err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+	got, err := repo.GetByPackID(ctx, 0, "etcd-tools")
+	if err != nil {
+		t.Fatalf("GetByPackID: %v", err)
+	}
+	if got.DisplayName != "renamed display" || got.Version != "0.2.0" || got.ManifestSHA256 != "ef01" || got.CapabilitiesJSON != `{"skills":["renamed"]}` {
+		t.Fatalf("updated row = %+v", got)
+	}
+	if !got.UpdatedAt.Equal(updatedAt) {
+		t.Fatalf("updated_at = %v, want %v", got.UpdatedAt, updatedAt)
+	}
+
+	missing := samplePack("missing-pack")
+	missing.ID = 99999
+	if err := repo.Update(ctx, missing); !errors.Is(err, errs.ErrNotFound) {
+		t.Fatalf("Update missing error = %v, want ErrNotFound", err)
+	}
+}
