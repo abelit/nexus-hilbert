@@ -35,21 +35,37 @@ const serviceName = "nexus-hilbert-edge"
 // binary 可执行 + 版本非空。
 var version = "dev"
 
-func main() {
+func stderrLogger() *slog.Logger {
+	return slog.New(slog.NewJSONHandler(os.Stderr, nil))
+}
+
+// serviceLogger opens supervisor.log only after the installer-hardened data
+// directory passes the strict ACL check. Creating or opening a file inside
+// DataDir before EnsureSecureDir runs would leave the directory with the
+// inherited ProgramData ACL and hold a handle that makes the subsequent
+// archive-and-rebuild fail with "Access is denied".
+func serviceLogger() *slog.Logger {
+	if err := install.VerifyDirACL(edgedirs.DataDir); err != nil {
+		return stderrLogger()
+	}
+	logFile, err := os.OpenFile(filepath.Join(edgedirs.DataDir, "supervisor.log"),
+		os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o640)
+	if err != nil {
+		return stderrLogger()
+	}
 	// Windows Service 模式下 os.Stderr 写入 invalid handle 返回 error，
 	// io.MultiWriter 遇到第一个 writer 失败就 short-circuit 不写后续 writer。
 	// 因此 logFile 必须排在 os.Stderr 之前，确保文件一定拿到日志。
-	_ = os.MkdirAll(edgedirs.DataDir, 0o755)
-	logFile, logErr := os.OpenFile(filepath.Join(edgedirs.DataDir, "supervisor.log"),
-		os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o640)
-	var w io.Writer = os.Stderr
-	if logErr == nil {
-		w = io.MultiWriter(logFile, os.Stderr)
-	}
-	log := slog.New(slog.NewJSONHandler(w, nil))
+	return slog.New(slog.NewJSONHandler(io.MultiWriter(logFile, os.Stderr), nil))
+}
 
-	// --install / --uninstall 子命令
+func main() {
+	// --install / --uninstall 子命令：日志走 stderr，不预先创建 DataDir 或
+	// supervisor.log。--install 内的 EnsureSecureDir / migrateLegacyDataDir
+	// 必须面对安装器留下的干净目录；提前创建日志会让 DataDir 带继承 ACL，
+	// 且打开的日志句柄会阻止归档改名与旧目录迁移。
 	if len(os.Args) >= 2 {
+		log := stderrLogger()
 		switch os.Args[1] {
 		case "--install":
 			opts := parseInstallOptions(os.Args[2:])
@@ -102,12 +118,14 @@ func main() {
 
 	isSvc, err := svc.IsWindowsService()
 	if err != nil {
-		log.Error("detect windows service context failed", "err", err)
+		stderrLogger().Error("detect windows service context failed", "err", err)
 		os.Exit(1)
 	}
 
 	if !isSvc {
-		// 开发调试模式：直接跑 worker（不通过 SCM）。
+		// 开发调试模式：直接跑 worker（不通过 SCM）。日志只走 stderr，
+		// 避免在未安装的机器上提前创建未加固的 DataDir。
+		log := stderrLogger()
 		log.Info("running in interactive mode; starting worker directly (dev mode)")
 		if err := runWorkerOnly(log); err != nil {
 			log.Error("interactive worker exited with error", "err", err)
@@ -116,6 +134,7 @@ func main() {
 		return
 	}
 
+	log := serviceLogger()
 	h := &serviceHandler{log: log}
 	if err := svc.Run(serviceName, h); err != nil {
 		log.Error("service Run failed", "err", err)
