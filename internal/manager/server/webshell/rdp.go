@@ -145,41 +145,43 @@ func (h *Handler) serveRDP(ctx context.Context, conn *websocket.Conn, ticket she
 		return
 	}
 
-	stream, err := h.streamer.OpenStream(ctx, ticket.EdgeID)
-	if err != nil {
-		h.log.Warn("rdp: open stream", slog.Any("err", err), slog.Uint64("edge_id", ticket.EdgeID))
-		_ = conn.WriteMessage(websocket.BinaryMessage, encodeRDCleanPathError(rdpCleanPathError{
-			Code:       rdcleanPathErrUnreachable,
-			WSALastErr: wsaCode(err),
-		}))
-		return
-	}
-	defer stream.Close()
-
-	if _, err := stream.Write([]byte(protocol.TargetPreface + rdpLoopbackTarget + "\n")); err != nil {
-		h.log.Warn("rdp: write target preface", slog.Any("err", err))
-		return
-	}
-	if len(req.PreconnectionBlob) > 0 {
-		if _, err := stream.Write(req.PreconnectionBlob); err != nil {
-			h.log.Warn("rdp: write preconnection blob", slog.Any("err", err))
-			return
+	openRDP := func() (io.ReadWriteCloser, []byte, error) {
+		stream, err := h.streamer.OpenStream(ctx, ticket.EdgeID)
+		if err != nil {
+			return nil, nil, fmt.Errorf("open stream: %w", err)
 		}
-	}
-	if _, err := stream.Write(req.X224ConnectionPDU); err != nil {
-		h.log.Warn("rdp: write X.224 request", slog.Any("err", err))
-		return
+		if _, err := stream.Write([]byte(protocol.TargetPreface + rdpLoopbackTarget + "\n")); err != nil {
+			_ = stream.Close()
+			return nil, nil, fmt.Errorf("write target preface: %w", err)
+		}
+		if len(req.PreconnectionBlob) > 0 {
+			if _, err := stream.Write(req.PreconnectionBlob); err != nil {
+				_ = stream.Close()
+				return nil, nil, fmt.Errorf("write preconnection blob: %w", err)
+			}
+		}
+		if _, err := stream.Write(req.X224ConnectionPDU); err != nil {
+			_ = stream.Close()
+			return nil, nil, fmt.Errorf("write X.224 request: %w", err)
+		}
+		confirm, err := readX224PDU(stream, 16*1024)
+		if err != nil {
+			_ = stream.Close()
+			return nil, nil, fmt.Errorf("read X.224 confirm: %w", err)
+		}
+		return stream, confirm, nil
 	}
 
-	confirm, err := readX224PDU(stream, 16*1024)
+	stream, confirm, err := openRDP()
 	if err != nil {
-		h.log.Warn("rdp: read X.224 confirm", slog.Any("err", err))
+		h.log.Warn("rdp: open backend stream", slog.Any("err", err), slog.Uint64("edge_id", ticket.EdgeID))
 		_ = conn.WriteMessage(websocket.BinaryMessage, encodeRDCleanPathError(rdpCleanPathError{
 			Code:       rdcleanPathErrUnreachable,
 			WSALastErr: wsaCode(err),
 		}))
 		return
 	}
+	defer func() { _ = stream.Close() }()
 
 	neg := parseX224Negotiation(confirm)
 	if neg.present && neg.failure {
@@ -196,23 +198,34 @@ func (h *Handler) serveRDP(ctx context.Context, conn *websocket.Conn, ticket she
 		// TLS is negotiated (SSL / HYBRID / HYBRID_EX). The proxy performs the
 		// handshake because browsers cannot; the chain goes back to the client
 		// for its own inspection and CredSSP public-key binding.
-		tlsConn := tls.Client(streamConn{ReadWriteCloser: stream}, &tls.Config{
-			// RDP servers use machine-generated self-signed certificates.
-			// Verification is delegated to the IronRDP client via the chain
-			// returned in the RDCleanPath response.
-			InsecureSkipVerify: true, //nolint:gosec // documented above
-			ServerName:         server,
-			// Server 2008 R2 negotiates TLS 1.0; newer hosts negotiate 1.2+.
-			MinVersion: tls.VersionTLS10, //nolint:gosec // legacy RDP hosts
-		})
-		hsCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
-		err = tlsConn.HandshakeContext(hsCtx)
-		cancel()
-		if err != nil {
-			h.log.Warn("rdp: TLS handshake", slog.Any("err", err), slog.String("server_name", server))
+		tlsConn, handshakeErr := rdpTLSHandshake(ctx, stream, server, tls.VersionTLS12)
+		if handshakeErr != nil && ctx.Err() == nil &&
+			!errors.Is(handshakeErr, context.Canceled) && !errors.Is(handshakeErr, context.DeadlineExceeded) {
+			// Server 2008 R2 / 2012 R2 RDP servers only negotiate TLS 1.0/1.1
+			// and reset the connection when the ClientHello offers TLS 1.2.
+			// Reopen the stream (the failed handshake consumed the old one)
+			// and retry with TLS 1.1 as the maximum version.
+			_ = stream.Close()
+			stream, confirm, err = openRDP()
+			if err != nil {
+				h.log.Warn("rdp: reopen stream for legacy TLS", slog.Any("err", err), slog.String("server_name", server))
+				_ = conn.WriteMessage(websocket.BinaryMessage, encodeRDCleanPathError(rdpCleanPathError{
+					Code:       rdcleanPathErrUnreachable,
+					WSALastErr: wsaCode(err),
+				}))
+				return
+			}
+			if neg = parseX224Negotiation(confirm); neg.present && neg.failure {
+				_ = conn.WriteMessage(websocket.BinaryMessage, encodeRDPNegotiationError(confirm))
+				return
+			}
+			tlsConn, handshakeErr = rdpTLSHandshake(ctx, stream, server, tls.VersionTLS11)
+		}
+		if handshakeErr != nil {
+			h.log.Warn("rdp: TLS handshake", slog.Any("err", handshakeErr), slog.String("server_name", server))
 			_ = conn.WriteMessage(websocket.BinaryMessage, encodeRDCleanPathError(rdpCleanPathError{
 				Code:     rdcleanPathErrTLSHandshake,
-				TLSAlert: tlsAlertCode(err),
+				TLSAlert: tlsAlertCode(handshakeErr),
 			}))
 			return
 		}
@@ -220,7 +233,7 @@ func (h *Handler) serveRDP(ctx context.Context, conn *websocket.Conn, ticket she
 			certs = append(certs, cert.Raw)
 		}
 		rw = tlsConn
-		defer tlsConn.Close()
+		defer func() { _ = tlsConn.Close() }()
 	}
 
 	if err := conn.WriteMessage(websocket.BinaryMessage, encodeRDPResponse(server, confirm, certs)); err != nil {
@@ -229,6 +242,27 @@ func (h *Handler) serveRDP(ctx context.Context, conn *websocket.Conn, ticket she
 	}
 	_ = conn.SetReadDeadline(time.Time{})
 	relayRDP(conn, rw)
+}
+
+// rdpTLSHandshake performs the TLS leg of RDP. maxVersion of 0 uses the Go
+// default; legacy RDP hosts need an explicit TLS 1.1 cap.
+func rdpTLSHandshake(ctx context.Context, stream io.ReadWriteCloser, server string, maxVersion uint16) (*tls.Conn, error) {
+	tlsConn := tls.Client(streamConn{ReadWriteCloser: stream}, &tls.Config{
+		// RDP servers use machine-generated self-signed certificates.
+		// Verification is delegated to the IronRDP client via the chain
+		// returned in the RDCleanPath response.
+		InsecureSkipVerify: true, //nolint:gosec // documented above
+		ServerName:         server,
+		// Server 2008 R2 negotiates TLS 1.0; newer hosts negotiate 1.2+.
+		MinVersion: tls.VersionTLS10, //nolint:gosec // legacy RDP hosts
+		MaxVersion: maxVersion,
+	})
+	hsCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	if err := tlsConn.HandshakeContext(hsCtx); err != nil {
+		return nil, err
+	}
+	return tlsConn, nil
 }
 
 // streamConn adapts the tunnel's io.ReadWriteCloser to net.Conn for crypto/tls.

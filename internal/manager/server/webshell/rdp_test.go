@@ -8,6 +8,7 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/binary"
+	"errors"
 	"io"
 	"log/slog"
 	"math/big"
@@ -15,6 +16,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -129,6 +131,81 @@ func TestParseX224Negotiation(t *testing.T) {
 				t.Fatalf("got %+v", got)
 			}
 		})
+	}
+}
+
+func startRDPProxyTest(t *testing.T, h *Handler) *websocket.Conn {
+	t.Helper()
+	token, _, err := h.mintTicket(shellTicket{Kind: "rdp", DeviceID: 42, EdgeID: 7, ClientIP: "127.0.0.1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	router := chi.NewRouter()
+	router.Get("/v1/devices/{device_id}/rdp", h.openRDP)
+	srv := httptest.NewServer(router)
+	t.Cleanup(srv.Close)
+	u, _ := url.Parse(srv.URL)
+	ws, resp, err := websocket.DefaultDialer.Dial(
+		"ws://"+u.Host+"/v1/devices/42/rdp?ticket="+token,
+		http.Header{"Origin": []string{"http://" + u.Host}},
+	)
+	if err != nil {
+		t.Fatalf("dial: %v (%v)", err, resp)
+	}
+	t.Cleanup(func() { _ = ws.Close() })
+	x224Request := []byte{0x03, 0x00, 0x00, 0x13, 0x0e, 0xe0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x08, 0x00, 0x03, 0x00, 0x00, 0x00}
+	request := derSequence(
+		derContext(0, derInt(rdcleanPathVersion)),
+		derContext(2, derUTF8("vm01.example:3389")),
+		derContext(3, derUTF8(token)),
+		derContext(6, derOctets(x224Request)),
+	)
+	if err := ws.WriteMessage(websocket.BinaryMessage, request); err != nil {
+		t.Fatal(err)
+	}
+	return ws
+}
+
+func TestOpenRDPRetriesLegacyTLS(t *testing.T) {
+	server, err := newFakeRDPServerMaxTLS(true, tls.VersionTLS11)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer server.Close()
+
+	h := &Handler{
+		tickets:  map[string]shellTicket{},
+		failures: map[string]authFailures{},
+		streamer: streamerFunc(func(_ context.Context, _ uint64) (io.ReadWriteCloser, error) {
+			return net.Dial("tcp", server.Addr())
+		}),
+		upgrader: websocket.Upgrader{CheckOrigin: sameOrigin},
+		log:      slog.Default(),
+	}
+	ws := startRDPProxyTest(t, h)
+	_ = ws.SetReadDeadline(time.Now().Add(5 * time.Second))
+	_, response, err := ws.ReadMessage()
+	if err != nil {
+		t.Fatalf("read response: %v", err)
+	}
+	if len(response) == 0 || response[0] != derTagSequence {
+		t.Fatalf("unexpected response: %x", response)
+	}
+	if !containsBytes(response, server.CertDER()) {
+		t.Fatal("server certificate missing from RDCleanPath response")
+	}
+	if got := server.attempts.Load(); got != 2 {
+		t.Fatalf("backend attempts = %d, want 2 (TLS 1.2 then legacy retry)", got)
+	}
+	if err := ws.WriteMessage(websocket.BinaryMessage, []byte("hello-legacy")); err != nil {
+		t.Fatal(err)
+	}
+	_, echoed, err := ws.ReadMessage()
+	if err != nil {
+		t.Fatalf("read echo: %v", err)
+	}
+	if string(echoed) != "hello-legacy" {
+		t.Fatalf("echo = %q", echoed)
 	}
 }
 
@@ -271,6 +348,11 @@ type fakeRDPServer struct {
 	ln      net.Listener
 	certDER []byte
 	tls     bool
+	maxTLS  uint16
+	// rejectNewerTLS mimics old Schannel/RDP hosts (Server 2012 R2) that reset
+	// the connection when the ClientHello offers TLS 1.2 or newer.
+	rejectNewerTLS bool
+	attempts       atomic.Int32
 }
 
 func (s *fakeRDPServer) Addr() string    { return s.ln.Addr().String() }
@@ -278,6 +360,10 @@ func (s *fakeRDPServer) CertDER() []byte { return s.certDER }
 func (s *fakeRDPServer) Close()          { _ = s.ln.Close() }
 
 func newFakeRDPServer(withTLS bool) (*fakeRDPServer, error) {
+	return newFakeRDPServerMaxTLS(withTLS, 0)
+}
+
+func newFakeRDPServerMaxTLS(withTLS bool, maxTLS uint16) (*fakeRDPServer, error) {
 	cert, der, err := selfSignedCert()
 	if err != nil {
 		return nil, err
@@ -286,7 +372,13 @@ func newFakeRDPServer(withTLS bool) (*fakeRDPServer, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &fakeRDPServer{ln: ln, certDER: der, tls: withTLS}
+	s := &fakeRDPServer{
+		ln:             ln,
+		certDER:        der,
+		tls:            withTLS,
+		maxTLS:         maxTLS,
+		rejectNewerTLS: maxTLS != 0 && maxTLS <= tls.VersionTLS11,
+	}
 	go s.serve(cert)
 	return s, nil
 }
@@ -297,6 +389,7 @@ func (s *fakeRDPServer) serve(cert tls.Certificate) {
 		if err != nil {
 			return
 		}
+		s.attempts.Add(1)
 		go s.handle(conn, cert)
 	}
 }
@@ -323,7 +416,22 @@ func (s *fakeRDPServer) handle(conn net.Conn, cert tls.Certificate) {
 		if _, err := conn.Write(confirmPDU(2, false)); err != nil {
 			return
 		}
-		tlsConn := tls.Server(conn, &tls.Config{Certificates: []tls.Certificate{cert}})
+		cfg := &tls.Config{Certificates: []tls.Certificate{cert}}
+		if s.maxTLS != 0 {
+			cfg.MaxVersion = s.maxTLS
+			cfg.MinVersion = tls.VersionTLS10
+		}
+		if s.rejectNewerTLS {
+			cfg.GetConfigForClient = func(chi *tls.ClientHelloInfo) (*tls.Config, error) {
+				for _, v := range chi.SupportedVersions {
+					if v > tls.VersionTLS11 {
+						return nil, errors.New("simulated legacy RDP TLS reset")
+					}
+				}
+				return nil, nil
+			}
+		}
+		tlsConn := tls.Server(conn, cfg)
 		if err := tlsConn.Handshake(); err != nil {
 			return
 		}
