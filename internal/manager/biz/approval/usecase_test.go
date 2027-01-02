@@ -372,3 +372,22 @@ func TestApprove_DuplicateWhileExecutingReturnsConflict(t *testing.T) {
 		t.Fatalf("first approve: %v", err)
 	}
 }
+
+func TestApprove_CompletedApprovalReturnsNotFound(t *testing.T) {
+	repo := approvalRepo(t)
+	uc := approval.NewUsecase(repo, nil)
+	uc.RequireAuthorization(approval.AuthorizerFunc(func(context.Context, uint64) error { return nil }))
+	uc.RegisterExecutor("install_skill", func(context.Context, string) (string, error) {
+		return `{"ok":true}`, nil
+	})
+	a, err := uc.Propose(context.Background(), approval.ProposeInput{Kind: "install_skill", Title: "install skill", Payload: struct{}{}, ProposedBy: 7, SessionID: "sess-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = uc.Approve(context.Background(), 9, a.ID); err != nil {
+		t.Fatalf("first approve: %v", err)
+	}
+	if _, err = uc.Approve(context.Background(), 9, a.ID); !errors.Is(err, errs.ErrNotFound) {
+		t.Fatalf("second approve error = %v, want ErrNotFound", err)
+	}
+}
