@@ -10,20 +10,27 @@ import { useParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 
 import { HostedPageViewer } from '@/components/HostedPageViewer';
-import { fetchPageHTML } from '@/api/pages';
+import { PresentationViewer } from '@/components/PresentationViewer';
+import { fetchPageHTML, getPage, type HostedPage } from '@/api/pages';
 
 export default function PageView() {
   const { id } = useParams<{ id: string }>();
   const [html, setHtml] = useState<string | null>(null);
+  const [kind, setKind] = useState<HostedPage['kind']>(undefined);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!id) return;
     let alive = true;
     setHtml(null);
+    setKind(undefined);
     setFailed(false);
-    fetchPageHTML(id)
-      .then((h) => alive && setHtml(h))
+    Promise.all([fetchPageHTML(id), getPage(id)])
+      .then(([h, meta]) => {
+        if (!alive) return;
+        setHtml(h);
+        setKind(meta?.kind);
+      })
       .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
@@ -48,6 +55,9 @@ export default function PageView() {
         <Loader2 size={16} className="mr-2 animate-spin" /> 加载中…
       </div>
     );
+  }
+  if (kind === 'slides') {
+    return <PresentationViewer key={id} html={html} title="page" />;
   }
   return <HostedPageViewer key={id} html={html} title="page" />;
 }

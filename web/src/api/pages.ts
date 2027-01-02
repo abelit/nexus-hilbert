@@ -8,6 +8,8 @@ import { getToken } from '@/store/auth';
 export type HostedPage = {
   id: string;
   title: string;
+  kind?: 'page' | 'slides' | ''; // '' marks legacy pages written before kind existed
+  slide_count?: number;
   created_at: string;
   url: string; // /api/pages/<id> (authed)
   size_bytes?: number;
@@ -16,6 +18,10 @@ export type HostedPage = {
 
 export function listPages() {
   return request<{ items: HostedPage[]; total: number }>('GET', '/pages');
+}
+
+export function getPage(id: string) {
+  return request<HostedPage>('GET', `/pages/${encodeURIComponent(id)}`);
 }
 
 export function deletePage(id: string) {
