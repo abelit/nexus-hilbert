@@ -35,6 +35,32 @@ export type SkillSummary = {
   // hand-renderable form (raw JSON Schema only). UI should hide the
   // execute button and point the user at chat as the intended caller.
   inventory_only?: boolean;
+  // editable: custom skill created through /v1/skills/custom, editable online.
+  editable?: boolean;
+};
+
+export type CustomSkillActivation = {
+  mode?: 'always' | 'keyword' | string;
+  keywords?: string[];
+};
+
+export type CustomSkillInput = {
+  name?: string;
+  description?: string;
+  when_to_use?: string;
+  activation?: CustomSkillActivation;
+  body?: string;
+  content?: string;
+};
+
+export type CustomSkillView = {
+  name: string;
+  description?: string;
+  when_to_use?: string;
+  activation?: CustomSkillActivation;
+  body?: string;
+  content: string;
+  source: string;
 };
 
 export type SkillListResp = { items: SkillSummary[]; total: number };
@@ -51,6 +77,22 @@ export function listSkills(category?: string) {
 
 export function getSkill(key: string) {
   return request<SkillSummary>('GET', `/skills/${encodeURIComponent(key)}`);
+}
+
+export function getCustomSkill(name: string) {
+  return request<CustomSkillView>('GET', `/skills/custom/${encodeURIComponent(name)}`);
+}
+
+export function createCustomSkill(input: CustomSkillInput) {
+  return request<CustomSkillView>('POST', '/skills/custom', input);
+}
+
+export function updateCustomSkill(name: string, input: CustomSkillInput) {
+  return request<CustomSkillView>('PUT', `/skills/custom/${encodeURIComponent(name)}`, input);
+}
+
+export function deleteCustomSkill(name: string) {
+  return request<void>('DELETE', `/skills/custom/${encodeURIComponent(name)}`);
 }
 
 // BUILTIN_SKILL_I18N: per-skill overrides for the skills shipped with

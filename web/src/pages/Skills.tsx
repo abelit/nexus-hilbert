@@ -5,9 +5,9 @@ import { Hint } from '@/components/ui/Tooltip';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Cloud, Cpu, Wrench, RefreshCw, Play, Search, Puzzle, ChevronDown, ChevronRight } from 'lucide-react';
+import { Cloud, Cpu, Wrench, RefreshCw, Play, Search, Puzzle, ChevronDown, ChevronRight, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { listSkills, localizedSkill, type SkillClass, type SkillScope, type SkillSummary } from '@/api/skills';
+import { deleteCustomSkill, listSkills, localizedSkill, type SkillClass, type SkillScope, type SkillSummary } from '@/api/skills';
 import { listFlowTools, type FlowToolMeta } from '@/api/flows';
 import { createSession, listModels, type LLMProvider } from '@/api/chat';
 import { ApiError } from '@/api/client';
@@ -18,6 +18,8 @@ import { useI18n } from '@/i18n/locale';
 import { useAuth } from '@/store/auth';
 import { toolGroupKey, groupTag, groupTitle, orderedGroupKeys } from '@/lib/toolSkill';
 import { PageHeader } from '@/components/ui';
+import { CustomSkillModal } from '@/components/skills/CustomSkillModal';
+import { useDialogs } from '@/components/ui/useDialogs';
 
 // Lazy-load the install/uninstall surface so the default Catalog tab
 // doesn't pull in the marketplace bundle until the operator actually
@@ -33,8 +35,22 @@ export default function SkillsPage() {
   // a visible, admin-only toggle (re-surfaced 2026-06-21 for the cloud
   // skill marketplace). Non-admins only ever see the catalog.
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const isAdmin = useAuth((s) => s.role) === 'admin';
   const tab: Tab = searchParams.get('tab') === 'install' && isAdmin ? 'install' : 'catalog';
+  const [editing, setEditing] = useState<{ mode: 'create' | 'edit'; name?: string } | null>(null);
+  const [catalogRefresh, setCatalogRefresh] = useState(0);
+
+  const aiCreate = async () => {
+    try {
+      const session = await createSession({ title: tr('AI 创建技能', 'Create skill with AI'), agent_id: 'default' });
+      navigate(`/chat/${session.id}`, {
+        state: { initialPrompt: tr('帮我创建一个技能。需求：', 'Help me create a skill. Requirements: ') },
+      });
+    } catch {
+      /* keep the user on the page when session creation fails */
+    }
+  };
 
   const setTab = (t: Tab) => {
     setSearchParams(
@@ -53,6 +69,18 @@ export default function SkillsPage() {
       <PageHeader
         title={tr('技能', 'Skills')}
         subtitle={tr('LLM 当前可见的能力，以及安装 / 管理扩展', 'Capabilities the LLM can use — plus installing / managing extensions')}
+        actions={
+          isAdmin ? (
+            <>
+              <Button variant="outline" size="sm" type="button" onClick={() => void aiCreate()}>
+                <Sparkles size={12} /> {tr('AI 创建', 'Create with AI')}
+              </Button>
+              <Button variant="primary" size="sm" type="button" onClick={() => setEditing({ mode: 'create' })}>
+                <Plus size={12} /> {tr('新建技能', 'New skill')}
+              </Button>
+            </>
+          ) : undefined
+        }
         navigation={
           isAdmin ? (
             <TabsList className="flex items-center gap-1">
@@ -70,8 +98,23 @@ export default function SkillsPage() {
           </Suspense>
         </div>
       ) : (
-        <CatalogTab />
+        <CatalogTab
+          isAdmin={isAdmin}
+          refreshVersion={catalogRefresh}
+          onRefresh={() => setCatalogRefresh((v) => v + 1)}
+          onEdit={(skill) => setEditing({ mode: 'edit', name: skill.name })}
+        />
       )}</TabsContent>
+      <CustomSkillModal
+        open={editing !== null}
+        mode={editing?.mode ?? 'create'}
+        name={editing?.name}
+        onClose={() => setEditing(null)}
+        onSaved={() => {
+          setEditing(null);
+          setCatalogRefresh((v) => v + 1);
+        }}
+      />
     </main></Tabs>
   );
 }
@@ -167,8 +210,14 @@ function mcpToSkill(t: FlowToolMeta): SkillSummary {
   };
 }
 
-function CatalogTab() {
+function CatalogTab({ isAdmin, refreshVersion, onRefresh, onEdit }: {
+  isAdmin: boolean;
+  refreshVersion: number;
+  onRefresh(): void;
+  onEdit(skill: SkillSummary): void;
+}) {
   const { tr, locale } = useI18n();
+  const { confirmAction, dialog } = useDialogs();
   const [items, setItems] = useState<SkillSummary[]>([]);
   // wire name → Chinese display label, from the flow-tools catalog (the single
   // backend source the flow palette already uses). Lets the Skills page show
@@ -212,7 +261,18 @@ function CatalogTab() {
 
   useEffect(() => {
     fetchSkills();
-  }, [fetchSkills]);
+  }, [fetchSkills, refreshVersion]);
+
+  const handleDelete = useCallback(async (skill: SkillSummary) => {
+    const ok = await confirmAction(tr(`确认删除自定义技能 ${skill.name}？`, `Delete custom skill ${skill.name}?`));
+    if (!ok) return;
+    try {
+      await deleteCustomSkill(skill.name);
+      onRefresh();
+    } catch (e) {
+      setErr(e instanceof ApiError ? e.message : (e as Error).message);
+    }
+  }, [confirmAction, onRefresh, tr]);
 
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const toggleGroup = (k: string) =>
@@ -281,6 +341,7 @@ function CatalogTab() {
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
+        {dialog}
         <div className="border-b border-zinc-800 px-6 py-3">
           <div className="flex flex-wrap items-center gap-3">
             <Label className="relative block w-64">
@@ -400,8 +461,11 @@ function CatalogTab() {
                           <SkillRow
                             key={skill.key}
                             skill={skill}
+                            isAdmin={isAdmin}
                             displayName={locale === 'zh-CN' ? zhNames[skill.key] || skill.name : skill.name}
                             onView={() => setViewing(skill)}
+                            onEdit={() => onEdit(skill)}
+                            onDelete={() => void handleDelete(skill)}
                           />
                         ))}
                     </tbody>
@@ -411,7 +475,13 @@ function CatalogTab() {
             </div>
           )}
         </div>
-        {viewing && <SkillDetailModal skill={viewing} onClose={() => setViewing(null)} />}
+        {viewing && (
+          <SkillDetailModal
+            skill={viewing}
+            onClose={() => setViewing(null)}
+            onEdit={isAdmin && viewing.editable ? () => { const s = viewing; setViewing(null); onEdit(s); } : undefined}
+          />
+        )}
       </div>
   );
 }
@@ -441,7 +511,14 @@ function CategoryChip({
   );
 }
 
-function SkillRow({ skill, displayName, onView }: { skill: SkillSummary; displayName?: string; onView(): void }) {
+function SkillRow({ skill, displayName, onView, isAdmin, onEdit, onDelete }: {
+  skill: SkillSummary;
+  displayName?: string;
+  onView(): void;
+  isAdmin: boolean;
+  onEdit(): void;
+  onDelete(): void;
+}) {
   const { tr } = useI18n();
   return (
     <tr className="cursor-pointer transition-colors hover:bg-zinc-900/40" onClick={onView}>
@@ -464,8 +541,17 @@ function SkillRow({ skill, displayName, onView }: { skill: SkillSummary; display
       <td className="w-full max-w-0 px-4 py-1.5 text-[11px] text-zinc-500">
         <div className="line-clamp-1">{skill.description || '—'}</div>
       </td>
-      <td className="whitespace-nowrap px-4 py-1.5 text-right">
-        {skill.inventory_only ? (
+      <td className="whitespace-nowrap px-4 py-1.5 text-right" onClick={(e) => e.stopPropagation()}>
+        {isAdmin && skill.editable ? (
+          <div className="inline-flex items-center gap-1.5">
+            <Button variant="outline" size="sm" type="button" onClick={onEdit}>
+              <Pencil size={11} /> {tr('编辑', 'Edit')}
+            </Button>
+            <Button variant="outline" size="sm" type="button" onClick={onDelete}>
+              <Trash2 size={11} /> {tr('删除', 'Delete')}
+            </Button>
+          </div>
+        ) : skill.inventory_only ? (
           <Hint content={tr(
               '此能力主要由 AI 助手在 chat 中调用，参数 schema 太复杂没法手动填表',
               'Mainly invoked by the AI assistant in chat — schema too complex for a manual form',
@@ -544,7 +630,7 @@ export function ClassBadge({ value }: { value: SkillClass }) {
 // 顶部元信息条（运行位置 / 类别 / 分类 / key），正文完整描述 + 参数表。
 // 技能由代码或技能包定义、启动时注册进内存 registry，没有可编辑的
 // 存储——所以这里只有查看，没有编辑入口。
-function SkillDetailModal({ skill, onClose }: { skill: SkillSummary; onClose(): void }) {
+function SkillDetailModal({ skill, onClose, onEdit }: { skill: SkillSummary; onClose(): void; onEdit?: () => void }) {
   const { tr } = useI18n();
   return (
     <Modal open onClose={onClose} size="lg" resizable title={skill.name}>
@@ -627,9 +713,15 @@ function SkillDetailModal({ skill, onClose }: { skill: SkillSummary; onClose(): 
 
         <div className="flex items-center justify-between gap-3 border-t border-zinc-800 pt-3">
           <span className="text-[11px] text-zinc-500">
-            {tr('技能由代码 / 技能包定义，不可在线编辑', 'Skills are defined in code / skill packs and cannot be edited online')}
+            {skill.editable
+              ? tr('自定义技能，可在线编辑', 'Custom skill — editable online')
+              : tr('技能由代码 / 技能包定义，不可在线编辑', 'Skills are defined in code / skill packs and cannot be edited online')}
           </span>
-          {skill.inventory_only ? (
+          {skill.editable && onEdit ? (
+            <Button variant="outline" size="sm" onClick={onEdit}>
+              <Pencil size={11} /> {tr('编辑', 'Edit')}
+            </Button>
+          ) : skill.inventory_only ? (
             <span className="text-[11px] text-zinc-500">{tr('仅 AI 调用', 'AI only')}</span>
           ) : (
             <Link
