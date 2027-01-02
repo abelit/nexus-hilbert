@@ -136,6 +136,30 @@ func (r *Repo) SetBindings(ctx context.Context, tenantID uint64, packID, binding
 	return nil
 }
 
+// Update persists the mutable metadata of an installed pack row. Missing rows
+// return errs.ErrNotFound.
+func (r *Repo) Update(ctx context.Context, p *model.InstalledPack) error {
+	if p == nil || p.ID == 0 {
+		return fmt.Errorf("%w: pack id required", errs.ErrInvalid)
+	}
+	res := r.db.WithContext(ctx).Model(&model.InstalledPack{}).
+		Where("id = ? AND deleted_at IS NULL", p.ID).
+		Updates(map[string]any{
+			"display_name":      p.DisplayName,
+			"version":           p.Version,
+			"manifest_sha256":   p.ManifestSHA256,
+			"capabilities_json": p.CapabilitiesJSON,
+			"updated_at":        p.UpdatedAt,
+		})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return errs.ErrNotFound
+	}
+	return nil
+}
+
 // contains is a tiny strings.Contains shim — keeps the import surface
 // small (we only need it for one error-message check above).
 func contains(s, sub string) bool {

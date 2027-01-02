@@ -97,6 +97,19 @@ func (r *fakeRepo) List(_ context.Context, tenantID uint64) ([]*model.InstalledP
 	return out, nil
 }
 
+func (r *fakeRepo) Update(_ context.Context, p *model.InstalledPack) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i, row := range r.rows {
+		if row.DeletedAt == nil && row.ID == p.ID {
+			cp := *p
+			r.rows[i] = &cp
+			return nil
+		}
+	}
+	return errs.ErrNotFound
+}
+
 func (r *fakeRepo) DeleteSoft(_ context.Context, tenantID uint64, packID string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()

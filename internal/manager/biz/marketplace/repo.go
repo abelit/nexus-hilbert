@@ -13,6 +13,7 @@ type Repo interface {
 	GetByPackID(ctx context.Context, tenantID uint64, packID string) (*model.InstalledPack, error)
 	GetByManifestSHA(ctx context.Context, tenantID uint64, sha string) (*model.InstalledPack, error)
 	List(ctx context.Context, tenantID uint64) ([]*model.InstalledPack, error)
+	Update(ctx context.Context, p *model.InstalledPack) error
 	DeleteSoft(ctx context.Context, tenantID uint64, packID string) error
 	SetBindings(ctx context.Context, tenantID uint64, packID, bindingsJSON string) error
 }
