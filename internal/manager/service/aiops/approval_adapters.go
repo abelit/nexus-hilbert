@@ -257,10 +257,12 @@ func (s CloudBashProposer) awaitDecision(ctx context.Context, id string) (string
 // skill install (install_skill tool). The executor fetches + installs the
 // pack from the user-provided source after a human approves.
 type installSkillPayload struct {
-	URL    string `json:"url"`
-	Type   string `json:"type"` // "git" | "tarball"
-	Ref    string `json:"ref,omitempty"`
-	UserID uint64 `json:"user_id,omitempty"`
+	URL     string `json:"url"`
+	Type    string `json:"type"` // "git" | "tarball"
+	Ref     string `json:"ref,omitempty"`
+	Command string `json:"command,omitempty"`
+	Summary string `json:"summary,omitempty"`
+	UserID  uint64 `json:"user_id,omitempty"`
 }
 
 // InstallSkillProposer queues a skill install into the human approval
@@ -277,10 +279,17 @@ func (s InstallSkillProposer) ProposeInstall(ctx context.Context, url, sourceTyp
 		Kind:           "install_skill",
 		Title:          title,
 		Summary:        sourceType,
-		Payload:        installSkillPayload{URL: url, Type: sourceType, Ref: ref, UserID: userID},
-		Source:         "agent",
-		SessionID:      sessionID,
-		ProposedBy:     userID,
+		Payload: installSkillPayload{
+			URL:     url,
+			Type:    sourceType,
+			Ref:     ref,
+			Command: "install skill: " + url,
+			Summary: sourceType,
+			UserID:  userID,
+		},
+		Source:     "agent",
+		SessionID:  sessionID,
+		ProposedBy: userID,
 	})
 	if err != nil {
 		return "", err

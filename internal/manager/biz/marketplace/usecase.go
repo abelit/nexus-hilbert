@@ -673,15 +673,9 @@ func (uc *Usecase) fetchToStaging(ctx context.Context, src Source) (string, stri
 		// URL. Anything that already looks like a real URL or
 		// SSH-style git@host:owner/repo passes through unchanged.
 		cloneURL := expandShorthandGitURL(src.URL)
-		args := []string{"clone", "--depth=1"}
-		if src.Ref != "" {
-			args = append(args, "--branch="+src.Ref)
-		}
-		args = append(args, cloneURL, dst)
-		cmd := exec.CommandContext(ctx, gitCmd, args...)
-		if out, err := cmd.CombinedOutput(); err != nil {
+		if err := cloneGitRepo(ctx, gitCmd, cloneURL, dst, src.Ref); err != nil {
 			_ = os.RemoveAll(stage)
-			return "", "", fmt.Errorf("git clone: %w (%s)", err, strings.TrimSpace(string(out)))
+			return "", "", err
 		}
 		// Drop the .git dir so it doesn't bloat the install or get
 		// scanned by chatruntime.
@@ -708,6 +702,54 @@ func (uc *Usecase) fetchToStaging(ctx context.Context, src Source) (string, stri
 		_ = os.RemoveAll(stage)
 		return "", "", fmt.Errorf("unknown source type %q", src.Type)
 	}
+}
+
+// gitCloneRetryDelays controls bounded retries for transient GitHub/TLS
+// failures (GnuTLS recv error, early EOF). Tests override it for speed.
+var gitCloneRetryDelays = []time.Duration{2 * time.Second, 4 * time.Second}
+
+// cloneGitRepo runs a shallow git clone over HTTP/1.1 with bounded retries.
+// HTTP/1.1 avoids flaky HTTP/2 TLS resets behind some cluster egress paths.
+func cloneGitRepo(ctx context.Context, gitCmd, cloneURL, dst, ref string) error {
+	if gitCmd == "" {
+		gitCmd = "git"
+	}
+	args := []string{
+		"-c", "http.version=HTTP/1.1",
+		"-c", "http.lowSpeedLimit=1000",
+		"-c", "http.lowSpeedTime=30",
+		"clone", "--depth=1",
+	}
+	if ref != "" {
+		args = append(args, "--branch="+ref)
+	}
+	args = append(args, cloneURL, dst)
+	attempts := 1 + len(gitCloneRetryDelays)
+	var lastErr error
+	for attempt := 1; attempt <= attempts; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		_ = os.RemoveAll(dst)
+		cmd := exec.CommandContext(ctx, gitCmd, args...)
+		cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+		out, err := cmd.CombinedOutput()
+		if err == nil {
+			return nil
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		lastErr = fmt.Errorf("git clone: %w (%s)", err, strings.TrimSpace(string(out)))
+		if attempt < attempts {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(gitCloneRetryDelays[attempt-1]):
+			}
+		}
+	}
+	return lastErr
 }
 
 // selectSkillFromClone copies the unique skill directory in cloneDir matching

@@ -247,7 +247,11 @@ func (e ApprovalExecutors) Register(approvalUC *managerbizapproval.Usecase) {
 			URL:  p.URL,
 			Ref:  p.Ref,
 		}
-		res, err := e.Marketplace.Install(ctx, managerbizmarketplace.Caller{UserID: p.UserID, Role: "admin"}, src)
+		// Detach from the approve HTTP request so a client/proxy disconnect
+		// does not kill a long-running git clone mid-transfer.
+		installCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Minute)
+		defer cancel()
+		res, err := e.Marketplace.Install(installCtx, managerbizmarketplace.Caller{UserID: p.UserID, Role: "admin"}, src)
 		if err != nil {
 			return "", err
 		}

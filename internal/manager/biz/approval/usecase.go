@@ -210,7 +210,7 @@ func (u *Usecase) Approve(ctx context.Context, approverID uint64, id string) (*m
 	if err := saveErr; err != nil {
 		return nil, fmt.Errorf("persist approval execution result: %w", err)
 	}
-	a, err = u.repo.Get(ctx, id)
+	a, err = u.repo.Get(writeCtx, id)
 	if err != nil {
 		return nil, fmt.Errorf("read completed approval: %w", err)
 	}
