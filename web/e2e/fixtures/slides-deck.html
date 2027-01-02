@@ -1,0 +1,1403 @@
+<!doctype html>
+<html data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light">
+<title>季度运维回顾</title>
+<style>:root {
+  color-scheme: light;
+  --deck-plane: #000000;
+  --deck-bg: #ffffff;
+  --deck-ink: #18181b;
+  --deck-muted: #52525b;
+  --deck-border: #e4e4e7;
+  --deck-surface: #fafafa;
+  --deck-accent: #4f46e5;
+  --deck-accent-soft: #eef2ff;
+  --deck-accent-ink: #ffffff;
+  --deck-grid: #e7e7e7;
+  --deck-axis: #c2c2c2;
+  --deck-good: #0aac23;
+  --deck-warning: #fbb315;
+  --deck-serious: #f18a59;
+  --deck-critical: #dc3c3d;
+  --deck-series-1: #257de0;
+  --deck-series-2: #f47230;
+  --deck-series-3: #00b894;
+  --deck-series-4: #f2a600;
+  --deck-chrome-bg: rgba(255, 255, 255, 0.94);
+  --deck-chrome-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+  --deck-overlay: rgba(9, 9, 11, 0.55);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --deck-plane: #000000;
+  --deck-bg: #09090b;
+  --deck-ink: #fafafa;
+  --deck-muted: #a1a1aa;
+  --deck-border: #27272a;
+  --deck-surface: #18181b;
+  --deck-accent: #818cf8;
+  --deck-accent-soft: #1e1b4b;
+  --deck-accent-ink: #09090b;
+  --deck-grid: #303030;
+  --deck-axis: #474747;
+  --deck-good: #0aac23;
+  --deck-warning: #fbb315;
+  --deck-serious: #f18a59;
+  --deck-critical: #dc3c3d;
+  --deck-series-1: #338ced;
+  --deck-series-2: #e76624;
+  --deck-series-3: #00a888;
+  --deck-series-4: #d28e05;
+  --deck-chrome-bg: rgba(24, 24, 27, 0.94);
+  --deck-chrome-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  --deck-overlay: rgba(0, 0, 0, 0.62);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: var(--deck-plane);
+  color: var(--deck-ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+.deck-stage {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  width: min(100vw, calc(100dvh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--deck-bg);
+  color: var(--deck-ink);
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  padding: 5.5cqw 6.5cqw;
+  overflow: hidden;
+}
+
+.slide[data-active] {
+  display: flex;
+}
+
+.slide-layout {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+/* Title layout */
+
+.title-layout {
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1.4cqw;
+}
+
+.title-layout::before {
+  content: "";
+  display: block;
+  width: 7cqw;
+  height: 0.55cqw;
+  border-radius: 999px;
+  background: var(--deck-accent);
+}
+
+.title-layout .slide-title {
+  margin: 0;
+  max-width: 84%;
+  font-size: 5.2cqw;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.title-layout .slide-subtitle {
+  margin: 0;
+  max-width: 76%;
+  font-size: 2.1cqw;
+  line-height: 1.45;
+  color: var(--deck-muted);
+  text-wrap: pretty;
+}
+
+/* Section layout */
+
+.section-layout {
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1.4cqw;
+  padding-left: 2.4cqw;
+  border-left: 0.5cqw solid var(--deck-accent);
+}
+
+.section-layout .slide-title {
+  margin: 0;
+  max-width: 86%;
+  font-size: 4.4cqw;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.section-layout .slide-subtitle {
+  margin: 0;
+  max-width: 78%;
+  font-size: 1.9cqw;
+  line-height: 1.45;
+  color: var(--deck-muted);
+}
+
+/* Content layouts */
+
+.content-layout {
+  gap: 2.4cqw;
+}
+
+.slide-header {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7cqw;
+}
+
+.slide-header .slide-title {
+  margin: 0;
+  font-size: 3.2cqw;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.slide-header .slide-subtitle {
+  margin: 0;
+  font-size: 1.55cqw;
+  line-height: 1.4;
+  color: var(--deck-muted);
+}
+
+.slide-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Bullets */
+
+.bullet-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.5cqw;
+}
+
+.slide-content > .bullet-list,
+.slide-content > .kpi-grid,
+.slide-content > .columns-grid {
+  margin-block: auto;
+}
+
+.bullet-item {
+  position: relative;
+  padding-left: 2.4cqw;
+}
+
+.bullet-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.85cqw;
+  width: 0.75cqw;
+  height: 0.75cqw;
+  border-radius: 50%;
+  background: var(--deck-accent);
+}
+
+.bullet-text {
+  display: block;
+  font-size: 2cqw;
+  line-height: 1.38;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.bullet-detail {
+  display: block;
+  margin-top: 0.35cqw;
+  font-size: 1.5cqw;
+  line-height: 1.45;
+  color: var(--deck-muted);
+  overflow-wrap: anywhere;
+}
+
+/* KPI */
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16cqw, 1fr));
+  gap: 1.5cqw;
+  width: 100%;
+}
+
+.kpi-grid--1 {
+  grid-template-columns: minmax(0, 30cqw);
+  justify-content: center;
+}
+
+.kpi-grid--2,
+.kpi-grid--4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.kpi-grid--5,
+.kpi-grid--6 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5cqw;
+  min-width: 0;
+  padding: 1.8cqw 2cqw;
+  background: var(--deck-surface);
+  border: 1px solid var(--deck-border);
+  border-radius: 1.1cqw;
+}
+
+.kpi-label {
+  font-size: 1.3cqw;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--deck-muted);
+  overflow-wrap: anywhere;
+}
+
+.kpi-value {
+  font-size: 3.4cqw;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--deck-ink);
+  overflow-wrap: anywhere;
+}
+
+.kpi-hint {
+  font-size: 1.3cqw;
+  line-height: 1.35;
+  color: var(--deck-muted);
+  overflow-wrap: anywhere;
+}
+
+/* Columns */
+
+.columns-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20cqw, 1fr));
+  gap: 1.5cqw;
+  width: 100%;
+  align-items: stretch;
+}
+
+.column-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+  min-width: 0;
+  padding: 1.8cqw;
+  background: var(--deck-surface);
+  border: 1px solid var(--deck-border);
+  border-radius: 1.1cqw;
+}
+
+.column-heading {
+  margin: 0;
+  font-size: 1.8cqw;
+  line-height: 1.25;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.column-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.8cqw;
+}
+
+.column-list li {
+  position: relative;
+  padding-left: 1.6cqw;
+  font-size: 1.45cqw;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.column-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.6cqw;
+  width: 0.55cqw;
+  height: 0.55cqw;
+  border-radius: 50%;
+  background: var(--deck-accent);
+}
+
+/* Table */
+
+.table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-block: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8cqw;
+  overflow: auto;
+}
+
+.table-caption {
+  margin: 0;
+  font-size: 1.35cqw;
+  line-height: 1.4;
+  color: var(--deck-muted);
+}
+
+.slide-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1.5cqw;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.slide-table th,
+.slide-table td {
+  padding: 0.65cqw 0.9cqw;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--deck-border);
+  overflow-wrap: anywhere;
+}
+
+.slide-table thead th {
+  font-size: 1.25cqw;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--deck-muted);
+  border-bottom: 2px solid var(--deck-border);
+}
+
+.slide-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.slide-table.is-dense {
+  font-size: 1.15cqw;
+  line-height: 1.28;
+}
+
+.slide-table.is-dense th,
+.slide-table.is-dense td {
+  padding: 0.35cqw 0.6cqw;
+}
+
+.slide-table.is-dense thead th {
+  font-size: 1.05cqw;
+}
+
+/* Chart */
+
+.chart-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8cqw;
+}
+
+.chart-svg-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  font-family: inherit;
+}
+
+.chart-caption {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 1.35cqw;
+  line-height: 1.4;
+  color: var(--deck-muted);
+}
+
+.chart-grid-line {
+  stroke: var(--deck-grid);
+  stroke-width: 1;
+}
+
+.chart-axis-line {
+  stroke: var(--deck-axis);
+  stroke-width: 1;
+}
+
+.chart-bar,
+.chart-swatch {
+  stroke: none;
+}
+
+.chart-series-1 {
+  fill: var(--deck-series-1);
+}
+
+.chart-series-2 {
+  fill: var(--deck-series-2);
+}
+
+.chart-series-3 {
+  fill: var(--deck-series-3);
+}
+
+.chart-series-4 {
+  fill: var(--deck-series-4);
+}
+
+.chart-tick-text,
+.chart-x-label,
+.chart-legend-text,
+.chart-unit {
+  fill: var(--deck-muted);
+}
+
+/* Accessibility helpers */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Playback chrome */
+
+.deck-controls {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100vw - 16px);
+  padding: 5px;
+  border: 1px solid var(--deck-border);
+  border-radius: 999px;
+  background: var(--deck-chrome-bg);
+  color: var(--deck-ink);
+  box-shadow: var(--deck-chrome-shadow);
+  transform: translateX(-50%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.deck-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--deck-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.deck-btn:hover {
+  background: var(--deck-surface);
+  border-color: var(--deck-border);
+}
+
+.deck-btn:focus-visible,
+.deck-overview-item:focus-visible {
+  outline: 2px solid var(--deck-accent);
+  outline-offset: 2px;
+}
+
+.deck-btn[aria-pressed="true"] {
+  background: var(--deck-accent-soft);
+  border-color: var(--deck-accent);
+  color: var(--deck-accent);
+}
+
+.deck-btn svg {
+  flex: 0 0 auto;
+  display: block;
+}
+
+.deck-btn--icon {
+  padding: 0;
+}
+
+.deck-divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 2px;
+  background: var(--deck-border);
+}
+
+.deck-counter {
+  min-width: 46px;
+  padding: 0 4px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--deck-muted);
+  white-space: nowrap;
+}
+
+.deck-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: none;
+}
+
+.deck-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.deck-progress::-webkit-progress-value {
+  background: var(--deck-accent);
+  transition: width 180ms ease;
+}
+
+.deck-progress::-moz-progress-bar {
+  background: var(--deck-accent);
+}
+
+/* Overview overlay */
+
+.deck-overview {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 24px 80px;
+  background: var(--deck-overlay);
+}
+
+.deck-overview-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(100%, 980px);
+  max-height: 100%;
+  min-height: 0;
+  padding: 20px;
+  border: 1px solid var(--deck-border);
+  border-radius: 16px;
+  background: var(--deck-bg);
+  color: var(--deck-ink);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+}
+
+.deck-overview-header,
+.deck-notes-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+
+.deck-overview-heading,
+.deck-notes-heading {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: var(--deck-ink);
+}
+
+.deck-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.deck-overview-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--deck-border);
+  border-radius: 10px;
+  background: var(--deck-surface);
+  color: var(--deck-ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.deck-overview-item:hover {
+  border-color: var(--deck-accent);
+}
+
+.deck-overview-item[aria-current="true"] {
+  border-color: var(--deck-accent);
+  background: var(--deck-accent-soft);
+  color: var(--deck-accent);
+}
+
+.deck-overview-num {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--deck-border);
+  border-radius: 999px;
+  background: var(--deck-bg);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-overview-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Speaker notes */
+
+.deck-notes {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100vw, calc(100vh * 16 / 9));
+  width: min(100vw, calc(100dvh * 16 / 9));
+  max-height: min(50vh, 420px);
+  padding: 14px 20px 64px;
+  border-top: 1px solid var(--deck-border);
+  background: var(--deck-chrome-bg);
+  color: var(--deck-ink);
+  box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.18);
+  transform: translateX(-50%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  overflow: auto;
+}
+
+.deck-notes-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--deck-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 860px) {
+  .deck-btn-label {
+    display: none;
+  }
+
+  .deck-btn {
+    padding: 0 8px;
+  }
+
+  .deck-btn--icon {
+    padding: 0;
+  }
+
+  .deck-controls {
+    gap: 2px;
+    padding: 4px;
+  }
+
+  .deck-overview {
+    padding: 12px 12px 72px;
+  }
+
+  .deck-notes {
+    max-height: 70vh;
+    padding: 12px 14px 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Print: every slide on its own 16:9 page */
+
+@page {
+  size: 13.333in 7.5in;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    display: block;
+    width: 13.333in;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    overflow: visible;
+    background: var(--deck-bg);
+    color: var(--deck-ink);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .deck-stage {
+    width: 13.333in;
+    height: auto;
+    aspect-ratio: auto;
+    overflow: visible;
+    background: var(--deck-bg);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .slide,
+  .slide[data-active] {
+    position: relative;
+    inset: auto;
+    display: flex;
+    flex-direction: column;
+    width: 13.333in;
+    height: 7.5in;
+    overflow: hidden;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    break-after: page;
+    page-break-after: always;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .slide:last-of-type {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .deck-controls,
+  .deck-progress,
+  .deck-overview,
+  .deck-notes {
+    display: none !important;
+  }
+}
+</style>
+</head>
+<body>
+<main class="deck-stage">
+<section class="slide" data-slide="1" aria-roledescription="slide" aria-label="1 / 3" data-active>
+  <div class="slide-layout title-layout">
+    <h1 class="slide-title">季度运维回顾</h1>
+    <p class="slide-subtitle">Q4 OPS REVIEW</p>
+  </div>
+</section>
+<section class="slide" data-slide="2" aria-roledescription="slide" aria-label="2 / 3" data-notes="SLIDE-TWO-NOTES">
+  <div class="slide-layout content-layout">
+    <header class="slide-header">
+      <h2 class="slide-title">关键进展</h2>
+    </header>
+    <div class="slide-content">
+      <ul class="bullet-list">
+        <li class="bullet-item">
+          <span class="bullet-text">SLIDE-TWO-BULLET</span>
+          <span class="bullet-detail">核心服务可用性 99.98%</span>
+        </li>
+        <li class="bullet-item">
+          <span class="bullet-text">告警噪声下降</span>
+          <span class="bullet-detail">自动聚合后告警量减少 42%</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+<section class="slide" data-slide="3" aria-roledescription="slide" aria-label="3 / 3" data-notes="SLIDE-THREE-NOTES">
+  <div class="slide-layout content-layout">
+    <header class="slide-header">
+      <h2 class="slide-title">可用性趋势</h2>
+    </header>
+    <div class="slide-content">
+      <figure class="chart-panel">
+        <div class="chart-svg-wrap"><svg class="chart-svg" viewBox="0 0 960 440" role="img" aria-labelledby="chart-title-3"><title id="chart-title-3">可用性趋势</title><g class="chart-legend"><rect class="chart-swatch chart-series-1" x="92" y="10" width="12" height="12" rx="3"></rect><text class="chart-legend-text" x="112" y="21" font-size="15">可用性</text><rect class="chart-swatch chart-series-2" x="179" y="10" width="12" height="12" rx="3"></rect><text class="chart-legend-text" x="199" y="21" font-size="15">自动化率</text></g><text class="chart-unit" x="92" y="48" font-size="14">%</text><g class="chart-grid"><line class="chart-axis-line" x1="92" y1="394" x2="932" y2="394"></line><line class="chart-grid-line" x1="92" y1="309.5" x2="932" y2="309.5"></line><line class="chart-grid-line" x1="92" y1="225" x2="932" y2="225"></line><line class="chart-grid-line" x1="92" y1="140.5" x2="932" y2="140.5"></line><line class="chart-grid-line" x1="92" y1="56" x2="932" y2="56"></line></g><g class="chart-y-labels"><text class="chart-tick-text" x="82" y="399" text-anchor="end" font-size="15">0</text><text class="chart-tick-text" x="82" y="314.5" text-anchor="end" font-size="15">25</text><text class="chart-tick-text" x="82" y="230" text-anchor="end" font-size="15">50</text><text class="chart-tick-text" x="82" y="145.5" text-anchor="end" font-size="15">75</text><text class="chart-tick-text" x="82" y="61" text-anchor="end" font-size="15">100</text></g><g class="chart-bars"><rect class="chart-bar chart-series-1" x="172" y="76.28" width="24" height="317.72" rx="4"><title>可用性 · Q1: 94</title></rect><rect class="chart-bar chart-series-1" x="382" y="67.83" width="24" height="326.17" rx="4"><title>可用性 · Q2: 96.5</title></rect><rect class="chart-bar chart-series-1" x="592" y="62.76" width="24" height="331.24" rx="4"><title>可用性 · Q3: 98</title></rect><rect class="chart-bar chart-series-1" x="802" y="57.69" width="24" height="336.31" rx="4"><title>可用性 · Q4: 99.5</title></rect><rect class="chart-bar chart-series-2" x="198" y="184.44" width="24" height="209.56" rx="4"><title>自动化率 · Q1: 62</title></rect><rect class="chart-bar chart-series-2" x="408" y="157.4" width="24" height="236.6" rx="4"><title>自动化率 · Q2: 70</title></rect><rect class="chart-bar chart-series-2" x="618" y="130.36" width="24" height="263.64" rx="4"><title>自动化率 · Q3: 78</title></rect><rect class="chart-bar chart-series-2" x="828" y="103.32" width="24" height="290.68" rx="4"><title>自动化率 · Q4: 86</title></rect></g><g class="chart-x-labels"><text class="chart-x-label" x="197" y="416" text-anchor="middle" font-size="15">Q1</text><text class="chart-x-label" x="407" y="416" text-anchor="middle" font-size="15">Q2</text><text class="chart-x-label" x="617" y="416" text-anchor="middle" font-size="15">Q3</text><text class="chart-x-label" x="827" y="416" text-anchor="middle" font-size="15">Q4</text></g></svg></div>
+        <figcaption class="chart-caption">SLIDE-THREE-CAPTION</figcaption>
+        <table class="chart-table visually-hidden">
+          <caption>SLIDE-THREE-CAPTION</caption>
+          <thead>
+            <tr>
+              <th scope="col">类别 / Category</th>
+              <th scope="col">可用性</th>
+              <th scope="col">自动化率</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Q1</th>
+              <td>94</td>
+              <td>62</td>
+            </tr>
+            <tr>
+              <th scope="row">Q2</th>
+              <td>96.5</td>
+              <td>70</td>
+            </tr>
+            <tr>
+              <th scope="row">Q3</th>
+              <td>98</td>
+              <td>78</td>
+            </tr>
+            <tr>
+              <th scope="row">Q4</th>
+              <td>99.5</td>
+              <td>86</td>
+            </tr>
+          </tbody>
+        </table>
+      </figure>
+    </div>
+  </div>
+</section>
+<progress class="deck-progress" max="3" value="1" aria-label="进度 / Progress"></progress>
+</main>
+<div class="deck-controls" role="toolbar" aria-label="演示控制 / Presentation controls">
+  <button type="button" class="deck-btn deck-btn--icon" data-deck-action="prev" aria-label="上一页 / Previous slide" title="上一页 / Previous slide (←)">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+  </button>
+  <span class="deck-counter" aria-live="polite">1 / 3</span>
+  <button type="button" class="deck-btn deck-btn--icon" data-deck-action="next" aria-label="下一页 / Next slide" title="下一页 / Next slide (→)">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+  </button>
+  <span class="deck-divider" aria-hidden="true"></span>
+  <button type="button" class="deck-btn" data-deck-action="overview" aria-label="幻灯片概览 / Slide overview" title="幻灯片概览 / Slide overview (O)" aria-pressed="false">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"></rect></g></svg>
+    <span class="deck-btn-label">概览 / Overview</span>
+  </button>
+  <button type="button" class="deck-btn" data-deck-action="notes" aria-label="演讲者备注 / Speaker notes" title="演讲者备注 / Speaker notes (N)" aria-pressed="false">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V6A1.5 1.5 0 0 1 5 4.5z"></path><path d="M7.5 9h9M7.5 12.5h9M7.5 16h5.5"></path></g></svg>
+    <span class="deck-btn-label">备注 / Notes</span>
+  </button>
+  <button type="button" class="deck-btn" data-deck-action="fullscreen" aria-label="全屏 / Fullscreen" title="全屏 / Fullscreen (F)">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9V5.5a1 1 0 0 1 1-1H9M15 4.5h3.5a1 1 0 0 1 1 1V9M19.5 15v3.5a1 1 0 0 1-1 1H15M9 19.5H5.5a1 1 0 0 1-1-1V15"></path></g></svg>
+    <span class="deck-btn-label">全屏 / Fullscreen</span>
+  </button>
+  <button type="button" class="deck-btn" data-deck-action="print" aria-label="打印 / Print" title="打印 / Print (Ctrl/⌘+P)">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 8.5V4.5h9v4M7.5 16.5h9v3h-9zM5.5 8.5h13a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-1v-3h-11v3h-1a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z"></path></g></svg>
+    <span class="deck-btn-label">打印 / Print</span>
+  </button>
+</div>
+<div class="deck-overview" data-deck-overview hidden>
+  <div class="deck-overview-panel" role="dialog" aria-label="幻灯片概览 / Slide overview">
+    <div class="deck-overview-header">
+      <h2 class="deck-overview-heading">幻灯片概览 / Slide overview</h2>
+      <button type="button" class="deck-btn" data-deck-close aria-label="关闭概览 / Close overview" title="关闭概览 / Close overview (Esc)">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+        <span class="deck-btn-label">关闭 / Close</span>
+      </button>
+    </div>
+    <div class="deck-overview-grid">
+      <button type="button" class="deck-overview-item" data-deck-goto="1" aria-label="跳转到第 1 页 / Go to slide 1" aria-current="true">
+        <span class="deck-overview-num" aria-hidden="true">1</span>
+        <span class="deck-overview-title">季度运维回顾</span>
+      </button>
+      <button type="button" class="deck-overview-item" data-deck-goto="2" aria-label="跳转到第 2 页 / Go to slide 2">
+        <span class="deck-overview-num" aria-hidden="true">2</span>
+        <span class="deck-overview-title">关键进展</span>
+      </button>
+      <button type="button" class="deck-overview-item" data-deck-goto="3" aria-label="跳转到第 3 页 / Go to slide 3">
+        <span class="deck-overview-num" aria-hidden="true">3</span>
+        <span class="deck-overview-title">可用性趋势</span>
+      </button>
+    </div>
+  </div>
+</div>
+<aside class="deck-notes" data-deck-notes hidden aria-label="演讲者备注 / Speaker notes">
+  <div class="deck-notes-header">
+    <h2 class="deck-notes-heading">演讲者备注 / Speaker notes</h2>
+    <button type="button" class="deck-btn" data-deck-close aria-label="关闭备注 / Close notes" title="关闭备注 / Close notes (Esc)">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+      <span class="deck-btn-label">关闭 / Close</span>
+    </button>
+  </div>
+  <div class="deck-notes-body" data-deck-notes-body></div>
+</aside>
+<script>(function () {
+  "use strict";
+
+  var NO_NOTES = "本页无备注 / No notes for this slide";
+  var SWIPE_THRESHOLD = 40;
+
+  function init() {
+    var stage = document.querySelector(".deck-stage");
+    if (!stage) {
+      return;
+    }
+
+    var slides = Array.prototype.slice.call(stage.querySelectorAll(".slide"));
+    var total = slides.length;
+    if (!total) {
+      return;
+    }
+
+    var counter = document.querySelector(".deck-counter");
+    var progress = document.querySelector(".deck-progress");
+    var overview = document.querySelector("[data-deck-overview]");
+    var notes = document.querySelector("[data-deck-notes]");
+    var notesBody = document.querySelector("[data-deck-notes-body]");
+    var overviewItems = overview
+      ? Array.prototype.slice.call(overview.querySelectorAll("[data-deck-goto]"))
+      : [];
+    var current = 0;
+    var touchStart = null;
+
+    function clamp(index) {
+      if (index < 0) {
+        return 0;
+      }
+      if (index > total - 1) {
+        return total - 1;
+      }
+      return index;
+    }
+
+    function indexFromHash() {
+      var match = /^#(\d+)$/.exec(window.location.hash || "");
+      if (!match) {
+        return null;
+      }
+      var n = parseInt(match[1], 10);
+      if (!(n >= 1 && n <= total)) {
+        return null;
+      }
+      return n - 1;
+    }
+
+    function notesFor(index) {
+      var raw = slides[index].getAttribute("data-notes");
+      if (raw === null || !raw.trim()) {
+        return NO_NOTES;
+      }
+      return raw;
+    }
+
+    function syncToggle(action, open) {
+      var button = document.querySelector('[data-deck-action="' + action + '"]');
+      if (button) {
+        button.setAttribute("aria-pressed", open ? "true" : "false");
+      }
+    }
+
+    function updateOverviewCurrent() {
+      for (var i = 0; i < overviewItems.length; i++) {
+        var item = overviewItems[i];
+        if (parseInt(item.getAttribute("data-deck-goto"), 10) === current + 1) {
+          item.setAttribute("aria-current", "true");
+        } else {
+          item.removeAttribute("aria-current");
+        }
+      }
+    }
+
+    function updateChrome() {
+      if (counter) {
+        counter.textContent = (current + 1) + " / " + total;
+      }
+      if (progress) {
+        progress.max = total;
+        progress.value = current + 1;
+        progress.setAttribute("aria-valuetext", (current + 1) + " / " + total);
+      }
+      if (notesBody) {
+        notesBody.textContent = notesFor(current);
+      }
+      updateOverviewCurrent();
+    }
+
+    function writeHash() {
+      var target = "#" + (current + 1);
+      if (window.location.hash === target) {
+        return;
+      }
+      try {
+        window.history.replaceState(null, "", target);
+      } catch (err) {
+        // Best effort: replaceState may be blocked on file:// or sandboxed pages.
+      }
+    }
+
+    function show(index, options) {
+      var next = clamp(index);
+      for (var i = 0; i < total; i++) {
+        if (i === next) {
+          slides[i].setAttribute("data-active", "");
+        } else {
+          slides[i].removeAttribute("data-active");
+        }
+      }
+      current = next;
+      updateChrome();
+      if (!options || options.hash !== false) {
+        writeHash();
+      }
+    }
+
+    function step(delta) {
+      show(current + delta);
+    }
+
+    function toggleOverview(force) {
+      if (!overview) {
+        return;
+      }
+      var isOpen = !overview.hasAttribute("hidden");
+      var open = typeof force === "boolean" ? force : !isOpen;
+      if (open === isOpen) {
+        return;
+      }
+      if (open) {
+        overview.removeAttribute("hidden");
+        var activeItem = null;
+        for (var i = 0; i < overviewItems.length; i++) {
+          if (parseInt(overviewItems[i].getAttribute("data-deck-goto"), 10) === current + 1) {
+            activeItem = overviewItems[i];
+            break;
+          }
+        }
+        if (!activeItem) {
+          activeItem = overviewItems[0];
+        }
+        if (activeItem && typeof activeItem.focus === "function") {
+          activeItem.focus();
+        }
+      } else {
+        overview.setAttribute("hidden", "");
+        var overviewButton = document.querySelector('[data-deck-action="overview"]');
+        if (overviewButton && typeof overviewButton.focus === "function") {
+          overviewButton.focus();
+        }
+      }
+      syncToggle("overview", open);
+    }
+
+    function toggleNotes(force) {
+      if (!notes) {
+        return;
+      }
+      var isOpen = !notes.hasAttribute("hidden");
+      var open = typeof force === "boolean" ? force : !isOpen;
+      if (open === isOpen) {
+        return;
+      }
+      if (open) {
+        if (notesBody) {
+          notesBody.textContent = notesFor(current);
+        }
+        notes.removeAttribute("hidden");
+      } else {
+        var focusWasInside = notes.contains(document.activeElement);
+        notes.setAttribute("hidden", "");
+        if (focusWasInside) {
+          var notesButton = document.querySelector('[data-deck-action="notes"]');
+          if (notesButton && typeof notesButton.focus === "function") {
+            notesButton.focus();
+          }
+        }
+      }
+      syncToggle("notes", open);
+    }
+
+    function closeOverlays() {
+      toggleOverview(false);
+      toggleNotes(false);
+    }
+
+    function requestFullscreen() {
+      var root = document.documentElement;
+      try {
+        if (document.fullscreenElement) {
+          var exitResult = document.exitFullscreen();
+          if (exitResult && typeof exitResult.catch === "function") {
+            exitResult.catch(function () {});
+          }
+          return;
+        }
+        if (root && typeof root.requestFullscreen === "function") {
+          var result = root.requestFullscreen();
+          if (result && typeof result.catch === "function") {
+            result.catch(function () {});
+          }
+        }
+      } catch (err) {
+        // Fullscreen may be unavailable or blocked by an embedding viewer.
+      }
+    }
+
+    function isEditable(target) {
+      if (!target || !target.tagName) {
+        return false;
+      }
+      var tag = target.tagName.toLowerCase();
+      return tag === "input" || tag === "textarea" || tag === "select" || target.isContentEditable === true;
+    }
+
+    function onKeydown(event) {
+      if (event.defaultPrevented || event.altKey) {
+        return;
+      }
+      if (event.ctrlKey || event.metaKey) {
+        if (event.key === "p" || event.key === "P" || event.code === "KeyP") {
+          event.preventDefault();
+          window.print();
+        }
+        return;
+      }
+      if (isEditable(event.target)) {
+        return;
+      }
+      var key = event.key;
+      var code = event.code || "";
+      if (key === "ArrowRight" || key === "PageDown") {
+        event.preventDefault();
+        step(1);
+      } else if (key === "ArrowLeft" || key === "PageUp") {
+        event.preventDefault();
+        step(-1);
+      } else if (key === " " || key === "Spacebar" || code === "Space") {
+        event.preventDefault();
+        step(event.shiftKey ? -1 : 1);
+      } else if (key === "Home") {
+        event.preventDefault();
+        show(0);
+      } else if (key === "End") {
+        event.preventDefault();
+        show(total - 1);
+      } else if (key === "Escape") {
+        closeOverlays();
+      } else if (code === "KeyF") {
+        event.preventDefault();
+        requestFullscreen();
+      } else if (code === "KeyO") {
+        event.preventDefault();
+        toggleOverview();
+      } else if (code === "KeyN") {
+        event.preventDefault();
+        toggleNotes();
+      }
+    }
+
+    function onClick(event) {
+      var target = event.target;
+      if (!target || typeof target.closest !== "function") {
+        return;
+      }
+      var gotoButton = target.closest("[data-deck-goto]");
+      if (gotoButton) {
+        var n = parseInt(gotoButton.getAttribute("data-deck-goto"), 10);
+        if (n >= 1 && n <= total) {
+          show(n - 1);
+          toggleOverview(false);
+        }
+        return;
+      }
+      if (target.closest("[data-deck-close]")) {
+        closeOverlays();
+        return;
+      }
+      var actionButton = target.closest("[data-deck-action]");
+      if (!actionButton) {
+        return;
+      }
+      switch (actionButton.getAttribute("data-deck-action")) {
+        case "prev":
+          step(-1);
+          break;
+        case "next":
+          step(1);
+          break;
+        case "overview":
+          toggleOverview();
+          break;
+        case "notes":
+          toggleNotes();
+          break;
+        case "fullscreen":
+          requestFullscreen();
+          break;
+        case "print":
+          window.print();
+          break;
+        default:
+          break;
+      }
+    }
+
+    function onTouchStart(event) {
+      if (!event.touches || event.touches.length !== 1) {
+        touchStart = null;
+        return;
+      }
+      var t = event.touches[0];
+      touchStart = { x: t.clientX, y: t.clientY };
+    }
+
+    function onTouchEnd(event) {
+      if (!touchStart) {
+        return;
+      }
+      var start = touchStart;
+      touchStart = null;
+      if (!event.changedTouches || !event.changedTouches.length) {
+        return;
+      }
+      var t = event.changedTouches[0];
+      var dx = t.clientX - start.x;
+      var dy = t.clientY - start.y;
+      if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dx) < Math.abs(dy)) {
+        return;
+      }
+      step(dx < 0 ? 1 : -1);
+    }
+
+    function onTouchCancel() {
+      touchStart = null;
+    }
+
+    function onHashChange() {
+      var index = indexFromHash();
+      if (index !== null && index !== current) {
+        show(index, { hash: false });
+      }
+    }
+
+    document.addEventListener("keydown", onKeydown);
+    document.addEventListener("click", onClick);
+    stage.addEventListener("touchstart", onTouchStart, { passive: true });
+    stage.addEventListener("touchend", onTouchEnd, { passive: true });
+    stage.addEventListener("touchcancel", onTouchCancel, { passive: true });
+    window.addEventListener("hashchange", onHashChange);
+    if (overview) {
+      overview.addEventListener("click", function (event) {
+        if (event.target === overview) {
+          toggleOverview(false);
+        }
+      });
+    }
+
+    var initial = indexFromHash();
+    show(initial === null ? 0 : initial);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>

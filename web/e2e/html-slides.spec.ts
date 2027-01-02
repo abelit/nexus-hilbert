@@ -1,0 +1,319 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { expect, test, type BrowserContext, type Page, type Route } from '@playwright/test';
+
+test.use({ storageState: { cookies: [], origins: [] } });
+
+const fixturePath = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures/slides-deck.html');
+const fixtureHtml = readFileSync(fixturePath, 'utf8');
+
+const slideId = 'bbbbbbbbbbbbbbbbbbbbbbbb';
+const pageId = 'aaaaaaaaaaaaaaaaaaaaaaaa';
+
+const slideArtifact = {
+  id: slideId,
+  title: '季度运维回顾',
+  kind: 'slides',
+  slide_count: 3,
+  created_at: '2026-12-20T00:00:00Z',
+  url: `/api/pages/${slideId}`,
+  source: 'workflow',
+};
+
+const pageArtifact = {
+  id: pageId,
+  title: '工作流巡检报告',
+  kind: 'page',
+  created_at: '2026-12-18T00:00:00Z',
+  url: `/api/pages/${pageId}`,
+  source: 'chat',
+};
+
+const pageHtml = '<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>工作流巡检报告</title></head><body><h1>PAGE-ARTIFACT-MARKER</h1></body></html>';
+
+// Must match internal/manager/server/pages/http.go slidesCSP.
+const slidesCSP =
+  "sandbox allow-scripts allow-modals allow-downloads; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+
+let shareHtml = fixtureHtml;
+
+function serveDeck(route: Route, body: string) {
+  return route.fulfill({
+    contentType: 'text/html; charset=utf-8',
+    headers: { 'Content-Security-Policy': slidesCSP },
+    body,
+  });
+}
+
+function servePage(route: Route, body: string) {
+  return route.fulfill({
+    contentType: 'text/html; charset=utf-8',
+    headers: { 'Content-Security-Policy': 'sandbox allow-popups allow-downloads' },
+    body,
+  });
+}
+
+const toolbarLabels = {
+  'zh-CN': ['全屏放映', '下载 HTML', '生成分享链接'],
+  'en-US': ['Present full screen', 'Download HTML', 'Share link'],
+} as const;
+
+async function installMocks(page: Page) {
+  await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ body: '', contentType: 'text/css' }));
+  await page.route(url => url.pathname.startsWith('/api/'), async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/p/share-token') {
+      return serveDeck(route, shareHtml);
+    }
+    if (path === `/api/pages/${slideId}`) {
+      return serveDeck(route, fixtureHtml);
+    }
+    if (path === `/api/pages/${pageId}`) {
+      return servePage(route, pageHtml);
+    }
+    if (path === `/api/v1/pages/${slideId}`) {
+      return route.fulfill({ json: slideArtifact });
+    }
+    if (path === `/api/v1/pages/${pageId}`) {
+      return route.fulfill({ json: pageArtifact });
+    }
+    if (path === '/api/v1/pages') {
+      const items = [slideArtifact, pageArtifact];
+      return route.fulfill({ json: { items, total: items.length } });
+    }
+    return route.fulfill({ json: path === '/api/v1/me' ? { id: 1, role: 'admin' } : { items: [], total: 0 } });
+  });
+}
+
+test.beforeEach(async ({ page }) => {
+  shareHtml = fixtureHtml;
+  await page.addInitScript(() => {
+    try {
+      if (window.top !== window) return;
+      localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
+      localStorage.setItem('nexus-hilbert-theme-preference', 'light');
+      localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
+        state: { token: 'fixture', role: 'admin', email: 'test@example.invalid' }, version: 0,
+      }));
+    } catch {
+      // Sandboxed public share pages have an opaque origin and no storage access.
+    }
+  });
+  await installMocks(page);
+});
+
+async function openSlidePreview(page: Page) {
+  const titleButton = page.getByRole('button', { name: '季度运维回顾' });
+  await expect(titleButton).toBeVisible();
+  await titleButton.click();
+  const dialog = page.getByRole('dialog', { name: '季度运维回顾' });
+  await expect(dialog).toBeVisible();
+  const frame = dialog.locator('iframe');
+  await expect(frame).toBeVisible();
+  const deck = frame.contentFrame();
+  await expect(deck.locator('.slide[data-active]')).toHaveAttribute('data-slide', '1');
+  return { dialog, frame, deck };
+}
+
+test('presents slides in a sandboxed preview and supports playback controls', async ({ page }) => {
+  await page.goto('/pages?tab=slides', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('tab', { name: '演示' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('button', { name: '季度运维回顾' })).toBeVisible();
+  await expect(page.getByText('3 页')).toBeVisible();
+  await expect(page.getByText('工作流巡检报告')).toHaveCount(0);
+
+  const { frame, deck } = await openSlidePreview(page);
+
+  // The preview iframe runs deck scripts in an opaque origin and can go fullscreen.
+  await expect(frame).toHaveAttribute('sandbox', 'allow-scripts allow-modals allow-downloads');
+  await expect(frame).not.toHaveAttribute('sandbox', /allow-same-origin/);
+  await expect(frame).toHaveAttribute('allow', /fullscreen/);
+  await expect(frame).toHaveAttribute('allowfullscreen', '');
+
+  const activeSlide = deck.locator('.slide[data-active]');
+  await expect(activeSlide).toHaveAttribute('data-slide', '1');
+  await expect(activeSlide.getByText('季度运维回顾')).toBeVisible();
+  await expect(activeSlide.getByText('Q4 OPS REVIEW')).toBeVisible();
+
+  // Put keyboard focus inside the deck frame, then drive the runtime.
+  await deck.locator('.deck-stage').click({ position: { x: 8, y: 8 } });
+  await page.keyboard.press('ArrowRight');
+  await expect(activeSlide).toHaveAttribute('data-slide', '2');
+  await expect(activeSlide.getByText('SLIDE-TWO-BULLET')).toBeVisible();
+
+  await page.keyboard.press('End');
+  await expect(activeSlide).toHaveAttribute('data-slide', '3');
+  await expect(activeSlide.locator('.chart-caption')).toHaveText('SLIDE-THREE-CAPTION');
+
+  await page.keyboard.press('Home');
+  await expect(activeSlide).toHaveAttribute('data-slide', '1');
+
+  await page.keyboard.press('o');
+  const overview = deck.locator('.deck-overview');
+  await expect(overview).toBeVisible();
+  await deck.locator('[data-deck-goto="2"]').click();
+  await expect(overview).toBeHidden();
+  await expect(activeSlide).toHaveAttribute('data-slide', '2');
+
+  await page.keyboard.press('n');
+  const notes = deck.locator('.deck-notes');
+  await expect(notes).toBeVisible();
+  await expect(deck.locator('[data-deck-notes-body]')).toHaveText('SLIDE-TWO-NOTES');
+});
+
+test('public share starts at the requested slide and stays isolated', async ({ page }) => {
+  const response = await page.goto('/api/p/share-token#2', { waitUntil: 'domcontentloaded' });
+  expect(response?.headers()['content-security-policy']).toBe(slidesCSP);
+  const activeSlide = page.locator('.slide[data-active]');
+  await expect(activeSlide).toHaveAttribute('data-slide', '2');
+  await expect(page.getByText('SLIDE-TWO-BULLET')).toBeVisible();
+
+  await page.keyboard.press('ArrowLeft');
+  await expect(activeSlide).toHaveAttribute('data-slide', '1');
+  await expect(page.getByText('Q4 OPS REVIEW')).toBeVisible();
+
+  expect(await page.evaluate(() => {
+    try {
+      localStorage.getItem('x');
+      return 'readable';
+    } catch {
+      return 'blocked';
+    }
+  })).toBe('blocked');
+  expect(await page.evaluate(() => fetch('/api/v1/pages').then(() => 'ok', () => 'blocked'))).toBe('blocked');
+});
+
+async function expectPrintMarked(page: Page) {
+  await page.evaluate(() => {
+    window.addEventListener('beforeprint', () => {
+      document.documentElement.dataset.printed = 'true';
+    });
+  });
+  await page.locator('[data-deck-action="print"]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-printed', 'true');
+}
+
+function pdfPageCount(pdf: Buffer) {
+  return pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length ?? 0;
+}
+
+// Chrome headless keeps the print job started by window.print() open, so a
+// later page.pdf() on the same tab fails with "Page is already being printed".
+// Render the PDF from a fresh tab that loaded the same share document.
+async function openSharePdfTab(context: BrowserContext) {
+  const pdfPage = await context.newPage();
+  await installMocks(pdfPage);
+  await pdfPage.goto('/api/p/share-token', { waitUntil: 'domcontentloaded' });
+  await expect(pdfPage.locator('.slide[data-active]')).toHaveAttribute('data-slide', '1');
+  return pdfPage;
+}
+
+test('prints one 16:9 page per slide', async ({ page, context }, testInfo) => {
+  await page.goto('/api/p/share-token', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.slide[data-active]')).toHaveAttribute('data-slide', '1');
+  await expectPrintMarked(page);
+  const pdfPage = await openSharePdfTab(context);
+  const pdf = await pdfPage.pdf({ path: testInfo.outputPath('slides.pdf') });
+  expect(pdfPageCount(pdf)).toBe(3);
+  await pdfPage.close();
+});
+
+test('prints one page per slide with the dark theme preserved', async ({ page, context }, testInfo) => {
+  shareHtml = fixtureHtml.replace('<html data-theme="light">', '<html data-theme="dark">');
+  await page.goto('/api/p/share-token', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expectPrintMarked(page);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const pdfPage = await openSharePdfTab(context);
+  await expect(pdfPage.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const pdf = await pdfPage.pdf({ path: testInfo.outputPath('slides-dark.pdf') });
+  expect(pdfPageCount(pdf)).toBe(3);
+  await expect(pdfPage.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await pdfPage.close();
+});
+
+test('downloads the self-contained deck as HTML', async ({ page }) => {
+  await page.goto('/pages?tab=slides', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('button', { name: '季度运维回顾' })).toBeVisible();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: '下载 HTML' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('季度运维回顾.html');
+  const saved = await download.path();
+  expect(saved).not.toBeNull();
+  const content = readFileSync(saved!, 'utf8');
+  expect(content.startsWith('<!doctype html>')).toBe(true);
+  expect(content).toContain('Content-Security-Policy');
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  for (const locale of ['zh-CN', 'en-US'] as const) {
+    test(`presentation preview stays within the viewport at every width (${theme}, ${locale})`, async ({ page }, testInfo) => {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.addInitScript(({ theme, locale }) => {
+        try {
+          localStorage.setItem('nexus-hilbert-locale', locale);
+          localStorage.setItem('nexus-hilbert-theme-preference', theme);
+        } catch {
+          // ignore storage errors in non-SPA documents
+        }
+      }, { theme, locale });
+
+      await page.goto('/pages?tab=slides', { waitUntil: 'domcontentloaded' });
+      await expect(page.getByRole('tab', { name: locale === 'zh-CN' ? '演示' : 'Presentations' })).toHaveAttribute('aria-selected', 'true');
+      const titleButton = page.getByRole('button', { name: '季度运维回顾' });
+      await expect(titleButton).toBeVisible();
+
+      for (const width of [390, 768, 1280, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.mouse.move(0, 0);
+        // Let the scaled thumbnail iframe re-rasterize after the resize before
+        // capturing layout and screenshots.
+        await page.evaluate(() => new Promise<void>(resolve => {
+          let frames = 0;
+          const tick = () => {
+            if (++frames >= 8) resolve();
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }));
+        const pageOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(pageOverflow, `document overflow at ${width}px`).toBeLessThanOrEqual(1);
+        await page.screenshot({
+          path: testInfo.outputPath(`slides-${locale}-${theme}-${width}-list.png`),
+          fullPage: true,
+        });
+
+        await titleButton.click();
+        const dialog = page.getByRole('dialog', { name: '季度运维回顾' });
+        await expect(dialog).toBeVisible();
+        const frame = dialog.locator('iframe');
+        await expect(frame).toBeVisible();
+        await expect(frame.contentFrame().locator('.slide[data-active]')).toHaveAttribute('data-slide', '1');
+
+        const metrics = await dialog.evaluate(el => {
+          const content = el.children[1] as HTMLElement | undefined;
+          return {
+            pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            dialogOverflow: el.scrollWidth - el.clientWidth,
+            contentOverflow: content ? content.scrollWidth - content.clientWidth : 0,
+          };
+        });
+        expect(metrics.pageOverflow, `document overflow with preview open at ${width}px`).toBeLessThanOrEqual(1);
+        expect(metrics.dialogOverflow, `dialog overflow at ${width}px`).toBeLessThanOrEqual(1);
+        expect(metrics.contentOverflow, `dialog content overflow at ${width}px`).toBeLessThanOrEqual(1);
+
+        for (const label of toolbarLabels[locale]) {
+          await expect(dialog.getByRole('button', { name: label })).toBeInViewport({ ratio: 1 });
+        }
+        await page.mouse.move(0, 0);
+        await page.screenshot({ path: testInfo.outputPath(`slides-${locale}-${theme}-${width}-preview.png`) });
+
+        await dialog.getByRole('button', { name: locale === 'zh-CN' ? '关闭' : 'Close' }).click();
+        await expect(dialog).toBeHidden();
+      }
+    });
+  }
+}
