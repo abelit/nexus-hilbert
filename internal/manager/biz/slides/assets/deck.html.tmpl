@@ -1,0 +1,143 @@
+<!doctype html>
+<html data-theme="{{.Theme}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="{{.Theme}}">
+<title>{{.Title}}</title>
+<style>{{.CSS}}</style>
+</head>
+<body>
+<main class="deck-stage">
+{{- range .Slides}}
+<section class="slide" data-slide="{{.Index}}" aria-roledescription="slide" aria-label="{{.Index}} / {{$.SlideCount}}"{{if .Active}} data-active{{end}}{{if .Notes}} data-notes="{{.Notes}}"{{end}}>
+{{- if eq .Layout "title"}}
+  <div class="slide-layout title-layout">
+    <h1 class="slide-title">{{.Title}}</h1>
+    {{- if .Subtitle}}
+    <p class="slide-subtitle">{{.Subtitle}}</p>
+    {{- end}}
+  </div>
+{{- else if eq .Layout "section"}}
+  <div class="slide-layout section-layout">
+    <h2 class="slide-title">{{.Title}}</h2>
+    {{- if .Subtitle}}
+    <p class="slide-subtitle">{{.Subtitle}}</p>
+    {{- end}}
+  </div>
+{{- else}}
+  <div class="slide-layout content-layout">
+    <header class="slide-header">
+      <h2 class="slide-title">{{.Title}}</h2>
+      {{- if .Subtitle}}
+      <p class="slide-subtitle">{{.Subtitle}}</p>
+      {{- end}}
+    </header>
+    <div class="slide-content">
+      {{- if eq .Layout "bullets"}}
+      <ul class="bullet-list">
+        {{- range .Bullets}}
+        <li class="bullet-item">
+          <span class="bullet-text">{{.Text}}</span>
+          {{- if .Detail}}
+          <span class="bullet-detail">{{.Detail}}</span>
+          {{- end}}
+        </li>
+        {{- end}}
+      </ul>
+      {{- else if eq .Layout "kpi"}}
+      <div class="kpi-grid kpi-grid--{{len .Stats}}">
+        {{- range .Stats}}
+        <div class="kpi-card">
+          <div class="kpi-label">{{.Label}}</div>
+          <div class="kpi-value">{{.Value}}</div>
+          {{- if .Hint}}
+          <div class="kpi-hint">{{.Hint}}</div>
+          {{- end}}
+        </div>
+        {{- end}}
+      </div>
+      {{- else if eq .Layout "columns"}}
+      <div class="columns-grid">
+        {{- range .Columns}}
+        <div class="column-card">
+          <h3 class="column-heading">{{.Heading}}</h3>
+          {{- if .Bullets}}
+          <ul class="column-list">
+            {{- range .Bullets}}
+            <li>{{.}}</li>
+            {{- end}}
+          </ul>
+          {{- end}}
+        </div>
+        {{- end}}
+      </div>
+      {{- else if eq .Layout "table"}}
+      {{- with .Table}}
+      <div class="table-wrap">
+        {{- if .Caption}}
+        <p class="table-caption">{{.Caption}}</p>
+        {{- end}}
+        <table class="slide-table{{if .Dense}} is-dense{{end}}">
+          <thead>
+            <tr>
+              {{- range .Headers}}
+              <th scope="col">{{.}}</th>
+              {{- end}}
+            </tr>
+          </thead>
+          <tbody>
+            {{- range .Rows}}
+            <tr>
+              {{- range .}}
+              <td>{{.}}</td>
+              {{- end}}
+            </tr>
+            {{- end}}
+          </tbody>
+        </table>
+      </div>
+      {{- end}}
+      {{- else if eq .Layout "chart"}}
+      {{- with .Chart}}
+      <figure class="chart-panel">
+        <div class="chart-svg-wrap">{{.SVG}}</div>
+        {{- if .Caption}}
+        <figcaption class="chart-caption">{{.Caption}}</figcaption>
+        {{- end}}
+        <table class="chart-table visually-hidden">
+          {{- if .Caption}}
+          <caption>{{.Caption}}</caption>
+          {{- end}}
+          <thead>
+            <tr>
+              <th scope="col">类别 / Category</th>
+              {{- range .Headers}}
+              <th scope="col">{{.}}</th>
+              {{- end}}
+            </tr>
+          </thead>
+          <tbody>
+            {{- range .Rows}}
+            <tr>
+              <th scope="row">{{.Label}}</th>
+              {{- range .Values}}
+              <td>{{.}}</td>
+              {{- end}}
+            </tr>
+            {{- end}}
+          </tbody>
+        </table>
+      </figure>
+      {{- end}}
+      {{- end}}
+    </div>
+  </div>
+{{- end}}
+</section>
+{{- end}}
+</main>
+<script>{{.JS}}</script>
+</body>
+</html>

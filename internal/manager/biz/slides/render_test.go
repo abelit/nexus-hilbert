@@ -1,0 +1,252 @@
+package slides
+
+import (
+	"math"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+func TestRenderStructureAndDefaults(t *testing.T) {
+	html, count, err := Render(validDeck())
+	if err != nil || count != 1 {
+		t.Fatalf("render = %d, %v", count, err)
+	}
+	s := string(html)
+	for _, want := range []string{
+		"<!doctype html>",
+		`data-theme="light"`,
+		`default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'`,
+		`class="deck-stage"`,
+		`<main class="deck-stage">`,
+		`class="slide"`,
+		`data-slide="1"`,
+		`data-active`,
+		`<title>Weekly Ops</title>`,
+		`Weekly Ops`,
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	if strings.Count(s, `data-slide="`) != 1 {
+		t.Fatalf("slide count mismatch")
+	}
+}
+
+func TestRenderEscapesAllContent(t *testing.T) {
+	d := Deck{Title: `</title><script>alert(1)</script>`, Slides: []Slide{
+		{Layout: "title", Subtitle: `<img src=x onerror=alert(1)>`},
+		{Layout: "bullets", Title: `T<svg onload=alert(1)>`, Bullets: []Bullet{{Text: `<script>alert(2)</script>`}}},
+		{Layout: "table", Title: "T", Table: &Table{Headers: []string{`<b>H</b>`}, Rows: [][]string{{`<iframe>`}}}},
+		{Layout: "chart", Title: "C", Chart: &Chart{Labels: []string{`<script>alert(3)</script>`}, Series: []Series{{Name: "s", Values: []float64{1}}}}},
+	}}
+	html, _, err := Render(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(html)
+	for _, bad := range []string{`alert(1)</script>`, `<img src=x onerror`, `<svg onload`, `<script>alert(2)</script>`, `<iframe>`, `<b>H</b>`} {
+		if strings.Contains(s, bad) {
+			t.Fatalf("unescaped %q", bad)
+		}
+	}
+	for _, escaped := range []string{`&lt;script&gt;alert(2)&lt;/script&gt;`, `&lt;img src=x onerror=alert(1)&gt;`} {
+		if !strings.Contains(s, escaped) {
+			t.Errorf("missing escaped %q", escaped)
+		}
+	}
+}
+
+func TestRenderAllLayoutsAndChart(t *testing.T) {
+	d := Deck{Title: "Ops", Subtitle: "Weekly report", Slides: []Slide{
+		{Layout: "title"},
+		{Layout: "section", Title: "Agenda"},
+		{Layout: "bullets", Title: "Findings", Bullets: []Bullet{{Text: "CPU ok", Detail: "p95 41%"}}},
+		{Layout: "kpi", Title: "KPIs", Stats: []Stat{{Label: "Hosts", Value: "32", Hint: "online"}}},
+		{Layout: "columns", Title: "Compare", Columns: []Column{{Heading: "A", Bullets: []string{"one"}}}},
+		{Layout: "table", Title: "List", Table: &Table{Headers: []string{"Name", "State"}, Rows: [][]string{{"db-1", "ok"}}}},
+		{Layout: "chart", Title: "Trend", Chart: &Chart{Labels: []string{"Mon", "Tue"}, Series: []Series{{Name: "CPU", Values: []float64{1.5, 2.0}}}}},
+	}}
+	html, count, err := Render(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if count != len(d.Slides) {
+		t.Fatalf("count = %d, want %d", count, len(d.Slides))
+	}
+	s := string(html)
+	if got := strings.Count(s, `data-slide="`); got != len(d.Slides) {
+		t.Fatalf("slide sections = %d, want %d", got, len(d.Slides))
+	}
+	if got := strings.Count(s, " data-active"); got != 1 {
+		t.Fatalf("data-active occurrences = %d, want 1", got)
+	}
+	for _, want := range []string{
+		"Ops",
+		"Weekly report",
+		"CPU ok",
+		"p95 41%",
+		"Hosts",
+		"32",
+		"Compare",
+		"db-1",
+		"Mon",
+		`<svg`,
+		`role="img"`,
+		`<rect`,
+		`<table`,
+		`<thead`,
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+}
+
+func TestRenderTitleSlideFallbackAndOverride(t *testing.T) {
+	d := Deck{Title: "Deck Title", Subtitle: "Deck Subtitle", Slides: []Slide{
+		{Layout: "title"},
+		{Layout: "title", Title: "Custom Title", Subtitle: "Custom Subtitle"},
+	}}
+	html, _, err := Render(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(html)
+	if !strings.Contains(s, `<h1 class="slide-title">Deck Title</h1>`) {
+		t.Error("title slide did not fall back to deck title")
+	}
+	if !strings.Contains(s, `<p class="slide-subtitle">Deck Subtitle</p>`) {
+		t.Error("title slide did not fall back to deck subtitle")
+	}
+	if !strings.Contains(s, `<h1 class="slide-title">Custom Title</h1>`) {
+		t.Error("title slide override title missing")
+	}
+	if !strings.Contains(s, `<p class="slide-subtitle">Custom Subtitle</p>`) {
+		t.Error("title slide override subtitle missing")
+	}
+}
+
+func TestRenderChartIncludesAxesLegendUnitAndDataTable(t *testing.T) {
+	d := Deck{Title: "Ops", Slides: []Slide{{
+		Layout: "chart",
+		Title:  "Latency",
+		Chart: &Chart{
+			Labels:  []string{"Mon", "Tue"},
+			Series:  []Series{{Name: "p50", Values: []float64{10, 20}}, {Name: "p95 <ms>", Values: []float64{30, 40}}},
+			Unit:    "ms",
+			Caption: "Weekly latency",
+		},
+	}}}
+	html, _, err := Render(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(html)
+	for _, want := range []string{
+		`aria-labelledby="chart-title-1"`,
+		`<title id="chart-title-1">Latency</title>`,
+		`class="chart-legend"`,
+		`chart-series-1`,
+		`chart-series-2`,
+		`chart-grid-line`,
+		`chart-axis-line`,
+		`chart-x-label`,
+		`>ms</text>`,
+		`p95 &lt;ms&gt;`,
+		`class="chart-table visually-hidden"`,
+		`Weekly latency`,
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	if strings.Contains(s, "p95 <ms>") {
+		t.Fatal("series name was not escaped in SVG")
+	}
+}
+
+func TestRenderChartHandlesZeroAndExtremeValues(t *testing.T) {
+	cases := []Chart{
+		{Labels: []string{"A"}, Series: []Series{{Name: "zero", Values: []float64{0}}}},
+		{Labels: []string{"A", "B"}, Series: []Series{{Name: "huge", Values: []float64{math.MaxFloat64, -math.MaxFloat64}}}},
+		{Labels: []string{"A"}, Series: []Series{{Name: "tiny", Values: []float64{1e-12}}}},
+		{Labels: []string{strings.Repeat("界", 50)}, Series: []Series{{Name: strings.Repeat("s", 300), Values: []float64{1}}}},
+	}
+	for i, ch := range cases {
+		d := Deck{Title: "Ops", Slides: []Slide{{Layout: "chart", Title: "C", Chart: &ch}}}
+		html, _, err := Render(d)
+		if err != nil {
+			t.Fatalf("case %d: %v", i, err)
+		}
+		s := string(html)
+		for _, bad := range []string{"NaN", "Inf", `="-"`, `="+"`} {
+			if strings.Contains(s, bad) {
+				t.Fatalf("case %d: output contains %q", i, bad)
+			}
+		}
+	}
+}
+
+func TestRenderNotesCarriedForRuntime(t *testing.T) {
+	d := Deck{Title: "Ops", Slides: []Slide{{Layout: "title", Notes: "Speaker notes & <reminders>"}}}
+	html, _, err := Render(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(html)
+	if !strings.Contains(s, `data-notes=`) {
+		t.Fatal("notes attribute missing")
+	}
+	if strings.Contains(s, "<reminders>") {
+		t.Fatal("notes were not escaped")
+	}
+}
+
+func TestRenderEmbedsStylesAndScript(t *testing.T) {
+	html, _, err := Render(validDeck())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(html)
+	for _, want := range []string{
+		"<style>",
+		"aspect-ratio: 16 / 9",
+		`[data-theme="dark"]`,
+		"system-ui",
+		"<script>",
+		"</script>",
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	if regexp.MustCompile(`(?:src|href)="https?://`).MatchString(s) {
+		t.Fatal("rendered deck loads external resources")
+	}
+	if strings.Contains(s, "@import") {
+		t.Fatal("embedded CSS imports external resources")
+	}
+}
+
+func TestRenderRejectsInvalidDeck(t *testing.T) {
+	d := validDeck()
+	d.Slides = nil
+	html, _, err := Render(d)
+	if err == nil || len(html) != 0 {
+		t.Fatalf("invalid deck rendered: %q, %v", html, err)
+	}
+}
+
+func TestRenderThemeDark(t *testing.T) {
+	d := validDeck()
+	d.Theme = ThemeDark
+	html, _, err := Render(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(html), `data-theme="dark"`) {
+		t.Fatal("theme missing")
+	}
+}
