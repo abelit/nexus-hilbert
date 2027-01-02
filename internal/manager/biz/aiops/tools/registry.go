@@ -111,6 +111,10 @@ type Registry struct {
 	// pageStore wires serve_page to the hosted-pages store + static route.
 	// Set post-construction (cmd/main.go); nil → serve_page NOT registered.
 	pageStore PageStore
+	// slidesStore wires create_slides to the hosted-pages store. Set
+	// post-construction (bootstrap_extensions.go); nil → create_slides NOT
+	// registered.
+	slidesStore SlidesStore
 
 	// k8sSnapshot feeds query_k8s_snapshot. It reads manager DB snapshots,
 	// not the live Kubernetes API.
@@ -144,6 +148,9 @@ func (r *Registry) SetIMMessageSender(s IMMessageSender) { r.imMessageSender = s
 
 // SetPageStore wires serve_page → hosted-pages store.
 func (r *Registry) SetPageStore(p PageStore) { r.pageStore = p }
+
+// SetSlidesStore wires create_slides → hosted-pages store.
+func (r *Registry) SetSlidesStore(s SlidesStore) { r.slidesStore = s }
 
 // SetPacketCaptureOperationCreator wires durable Operation creation into the
 // BaseTool path. It is intentionally post-construction: packet capture and
@@ -440,6 +447,9 @@ func (r *Registry) BuildBaseTools() *ToolBag {
 	}
 	if r.pageStore != nil {
 		out = append(out, NewServePageTool(r.pageStore, r.results, r.log))
+	}
+	if r.slidesStore != nil {
+		out = append(out, NewCreateSlidesTool(r.slidesStore, r.log))
 	}
 
 	// 所有消费方共用完整静态目录，避免工作流画布漏掉 host-files。

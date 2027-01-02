@@ -710,9 +710,11 @@ var coordinatorOnlyTools = map[string]bool{
 // despite a non-"read" Class, because they only produce a benign read-only
 // artifact (host an HTML page) with no infrastructure side-effect. The write
 // gate exists to guard arbitrary host exec (cloud_bash) / install (destructive),
-// not page generation — so serve_page stays usable in normal chat regardless.
+// not page generation — so serve_page / create_slides stay usable in normal chat
+// regardless.
 var alwaysAvailableTools = map[string]bool{
-	"serve_page": true,
+	"serve_page":    true,
+	"create_slides": true,
 }
 
 // filterToolsForAgent applies the agent persona's whitelist + blacklist
@@ -757,7 +759,7 @@ func filterToolsForAgentRole(bag []basetool.BaseTool, agentDef *Agent, isCoordin
 		// Applies BEFORE persona / control-tool checks so that even the
 		// coordinator chat for a viewer cannot dispatch (AgentTool is
 		// Class="write") or mutate (host_restart_service, etc.).
-		// Exception: alwaysAvailableTools (e.g. serve_page) produce a benign,
+		// Exception: alwaysAvailableTools (e.g. serve_page, create_slides) produce a benign,
 		// read-only artifact with no infra side-effect, so the write gate /
 		// viewer downgrade shouldn't hide them — generating a page is not a
 		// dangerous write the way arbitrary host exec is.

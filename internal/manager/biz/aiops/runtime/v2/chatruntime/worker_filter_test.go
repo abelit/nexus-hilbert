@@ -29,6 +29,20 @@ func (o *originTool) InvokableRun(context.Context, string, ...basetool.InvokeOpt
 	return "{}", nil
 }
 
+func TestFilterToolsForAgentRole_ViewerKeepsCreateSlides(t *testing.T) {
+	bag := []basetool.BaseTool{
+		&originTool{name: "create_slides", class: "write"},
+		&originTool{name: "host_restart_service", class: "write"},
+	}
+	view := filterToolsForAgentRole(bag, nil, true, true)
+	if !toolbagHas(view, "create_slides") {
+		t.Fatal("viewer lost create_slides")
+	}
+	if toolbagHas(view, "host_restart_service") {
+		t.Fatal("viewer kept mutating tool")
+	}
+}
+
 func toolbagHas(tools []basetool.BaseTool, name string) bool {
 	for _, t := range tools {
 		if i, _ := t.Info(context.Background()); i != nil && i.Name == name {

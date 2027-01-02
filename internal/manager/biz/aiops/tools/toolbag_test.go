@@ -325,6 +325,12 @@ func TestCoreToolNames_UsesRegistrationTier(t *testing.T) {
 	}
 }
 
+func TestToolBag_CreateSlidesIsCore(t *testing.T) {
+	if !IsCoreToolName("create_slides") {
+		t.Fatal("create_slides must be core")
+	}
+}
+
 // TestToolBag_NilSafety guards against panics on a nil receiver — used
 // by the runtime when the bag isn't wired in test harnesses.
 func TestToolBag_NilSafety(t *testing.T) {

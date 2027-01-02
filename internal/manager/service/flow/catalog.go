@@ -194,6 +194,8 @@ var flowToolLabelZhMap = map[string]string{
 	"list_repo_sources": "列出代码仓",
 	"read_source":       "读源码",
 	"grep_source":       "搜源码",
+	// other (artifacts)
+	"create_slides": "生成演示文稿",
 }
 
 func flowToolLabelZh(name string) string {
@@ -239,6 +241,7 @@ var flowToolDescZhMap = map[string]string{
 	"list_repo_sources":       "列出已注册的代码仓来源。",
 	"read_source":             "读取代码仓里的源文件。",
 	"grep_source":             "在代码仓里 grep 搜索。",
+	"create_slides":           "根据结构化内容生成可播放的 HTML 演示文稿。",
 }
 
 func flowToolDescZh(name string) string {

@@ -1,0 +1,199 @@
+<!doctype html>
+<html data-theme="{{.Theme}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="{{.Theme}}">
+<title>{{.Title}}</title>
+<style>{{.CSS}}</style>
+</head>
+<body>
+<main class="deck-stage">
+{{- range .Slides}}
+<section class="slide" data-slide="{{.Index}}" aria-roledescription="slide" aria-label="{{.Index}} / {{$.SlideCount}}"{{if .Active}} data-active{{end}}{{if .Dense}} data-density="dense"{{end}}{{if .Notes}} data-notes="{{.Notes}}"{{end}}>
+{{- if eq .Layout "title"}}
+  <div class="slide-layout title-layout">
+    <h1 class="slide-title">{{.Title}}</h1>
+    {{- if .Subtitle}}
+    <p class="slide-subtitle">{{.Subtitle}}</p>
+    {{- end}}
+  </div>
+{{- else if eq .Layout "section"}}
+  <div class="slide-layout section-layout">
+    <h2 class="slide-title">{{.Title}}</h2>
+    {{- if .Subtitle}}
+    <p class="slide-subtitle">{{.Subtitle}}</p>
+    {{- end}}
+  </div>
+{{- else}}
+  <div class="slide-layout content-layout">
+    <header class="slide-header">
+      <h2 class="slide-title">{{.Title}}</h2>
+      {{- if .Subtitle}}
+      <p class="slide-subtitle">{{.Subtitle}}</p>
+      {{- end}}
+    </header>
+    <div class="slide-content">
+      {{- if eq .Layout "bullets"}}
+      <ul class="bullet-list">
+        {{- range .Bullets}}
+        <li class="bullet-item">
+          <span class="bullet-text">{{.Text}}</span>
+          {{- if .Detail}}
+          <span class="bullet-detail">{{.Detail}}</span>
+          {{- end}}
+        </li>
+        {{- end}}
+      </ul>
+      {{- else if eq .Layout "kpi"}}
+      <div class="kpi-grid kpi-grid--{{len .Stats}}">
+        {{- range .Stats}}
+        <div class="kpi-card">
+          <div class="kpi-label">{{.Label}}</div>
+          <div class="kpi-value">{{.Value}}</div>
+          {{- if .Hint}}
+          <div class="kpi-hint">{{.Hint}}</div>
+          {{- end}}
+        </div>
+        {{- end}}
+      </div>
+      {{- else if eq .Layout "columns"}}
+      <div class="columns-grid">
+        {{- range .Columns}}
+        <div class="column-card">
+          <h3 class="column-heading">{{.Heading}}</h3>
+          {{- if .Bullets}}
+          <ul class="column-list">
+            {{- range .Bullets}}
+            <li>{{.}}</li>
+            {{- end}}
+          </ul>
+          {{- end}}
+        </div>
+        {{- end}}
+      </div>
+      {{- else if eq .Layout "table"}}
+      {{- with .Table}}
+      <div class="table-wrap">
+        {{- if .Caption}}
+        <p class="table-caption">{{.Caption}}</p>
+        {{- end}}
+        <table class="slide-table{{if .Dense}} is-dense{{end}}">
+          <thead>
+            <tr>
+              {{- range .Headers}}
+              <th scope="col">{{.}}</th>
+              {{- end}}
+            </tr>
+          </thead>
+          <tbody>
+            {{- range .Rows}}
+            <tr>
+              {{- range .}}
+              <td>{{.}}</td>
+              {{- end}}
+            </tr>
+            {{- end}}
+          </tbody>
+        </table>
+      </div>
+      {{- end}}
+      {{- else if eq .Layout "chart"}}
+      {{- with .Chart}}
+      <figure class="chart-panel">
+        <div class="chart-svg-wrap">{{.SVG}}</div>
+        {{- if .Caption}}
+        <figcaption class="chart-caption">{{.Caption}}</figcaption>
+        {{- end}}
+        <table class="chart-table visually-hidden">
+          {{- if .Caption}}
+          <caption>{{.Caption}}</caption>
+          {{- end}}
+          <thead>
+            <tr>
+              <th scope="col">类别 / Category</th>
+              {{- range .Headers}}
+              <th scope="col">{{.}}</th>
+              {{- end}}
+            </tr>
+          </thead>
+          <tbody>
+            {{- range .Rows}}
+            <tr>
+              <th scope="row">{{.Label}}</th>
+              {{- range .Values}}
+              <td>{{.}}</td>
+              {{- end}}
+            </tr>
+            {{- end}}
+          </tbody>
+        </table>
+      </figure>
+      {{- end}}
+      {{- end}}
+    </div>
+  </div>
+{{- end}}
+</section>
+{{- end}}
+<progress class="deck-progress" max="{{.SlideCount}}" value="1" aria-label="进度 / Progress"></progress>
+</main>
+<div class="deck-controls" role="toolbar" aria-label="演示控制 / Presentation controls">
+  <button type="button" class="deck-btn deck-btn--icon" data-deck-action="prev" aria-label="上一页 / Previous slide" title="上一页 / Previous slide (←)">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+  </button>
+  <span class="deck-counter" aria-live="polite">1 / {{.SlideCount}}</span>
+  <button type="button" class="deck-btn deck-btn--icon" data-deck-action="next" aria-label="下一页 / Next slide" title="下一页 / Next slide (→)">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+  </button>
+  <span class="deck-divider" aria-hidden="true"></span>
+  <button type="button" class="deck-btn" data-deck-action="overview" aria-label="幻灯片概览 / Slide overview" title="幻灯片概览 / Slide overview (O)" aria-pressed="false">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"></rect></g></svg>
+    <span class="deck-btn-label">概览 / Overview</span>
+  </button>
+  <button type="button" class="deck-btn" data-deck-action="notes" aria-label="演讲者备注 / Speaker notes" title="演讲者备注 / Speaker notes (N)" aria-pressed="false">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V6A1.5 1.5 0 0 1 5 4.5z"></path><path d="M7.5 9h9M7.5 12.5h9M7.5 16h5.5"></path></g></svg>
+    <span class="deck-btn-label">备注 / Notes</span>
+  </button>
+  <button type="button" class="deck-btn" data-deck-action="fullscreen" aria-label="全屏 / Fullscreen" title="全屏 / Fullscreen (F)">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9V5.5a1 1 0 0 1 1-1H9M15 4.5h3.5a1 1 0 0 1 1 1V9M19.5 15v3.5a1 1 0 0 1-1 1H15M9 19.5H5.5a1 1 0 0 1-1-1V15"></path></g></svg>
+    <span class="deck-btn-label">全屏 / Fullscreen</span>
+  </button>
+  <button type="button" class="deck-btn" data-deck-action="print" aria-label="打印 / Print" title="打印 / Print (Ctrl/⌘+P)">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 8.5V4.5h9v4M7.5 16.5h9v3h-9zM5.5 8.5h13a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-1v-3h-11v3h-1a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z"></path></g></svg>
+    <span class="deck-btn-label">打印 / Print</span>
+  </button>
+</div>
+<div class="deck-overview" data-deck-overview hidden>
+  <div class="deck-overview-panel" role="dialog" aria-label="幻灯片概览 / Slide overview">
+    <div class="deck-overview-header">
+      <h2 class="deck-overview-heading">幻灯片概览 / Slide overview</h2>
+      <button type="button" class="deck-btn" data-deck-close aria-label="关闭概览 / Close overview" title="关闭概览 / Close overview (Esc)">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+        <span class="deck-btn-label">关闭 / Close</span>
+      </button>
+    </div>
+    <div class="deck-overview-grid">
+      {{- range .Slides}}
+      <button type="button" class="deck-overview-item" data-deck-goto="{{.Index}}" aria-label="跳转到第 {{.Index}} 页 / Go to slide {{.Index}}"{{if .Active}} aria-current="true"{{end}}>
+        <span class="deck-overview-num" aria-hidden="true">{{.Index}}</span>
+        <span class="deck-overview-title">{{.Title}}</span>
+      </button>
+      {{- end}}
+    </div>
+  </div>
+</div>
+<aside class="deck-notes" data-deck-notes hidden aria-label="演讲者备注 / Speaker notes">
+  <div class="deck-notes-header">
+    <h2 class="deck-notes-heading">演讲者备注 / Speaker notes</h2>
+    <button type="button" class="deck-btn" data-deck-close aria-label="关闭备注 / Close notes" title="关闭备注 / Close notes (Esc)">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+      <span class="deck-btn-label">关闭 / Close</span>
+    </button>
+  </div>
+  <div class="deck-notes-body" data-deck-notes-body></div>
+</aside>
+<script>{{.JS}}</script>
+</body>
+</html>

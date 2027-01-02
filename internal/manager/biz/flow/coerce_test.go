@@ -27,6 +27,17 @@ func TestCoerceArgsPreservesLargeIntegers(t *testing.T) {
 	}
 }
 
+func TestCoerceArgsToSchemaParsesSlidesJSONString(t *testing.T) {
+	schema := json.RawMessage(`{"type":"object","properties":{"title":{"type":"string"},"slides":{"type":"array"}}}`)
+	got := CoerceArgsToSchema(`{"title":"Deck","slides":"[{\"layout\":\"title\"}]"}`, schema)
+	var args struct {
+		Slides []map[string]any `json:"slides"`
+	}
+	if err := json.Unmarshal([]byte(got), &args); err != nil || len(args.Slides) != 1 || args.Slides[0]["layout"] != "title" {
+		t.Fatalf("coerced = %s, %v", got, err)
+	}
+}
+
 func TestCoerceArgsPreservesWorkflowCompatibility(t *testing.T) {
 	schema := json.RawMessage(`{"properties":{"ids":{"type":"array"},"limit":{"type":"integer"},"enabled":{"type":"boolean"},"options":{"type":"object"}}}`)
 	got := CoerceArgsToSchema(`{"ids":7,"limit":"20","enabled":" TRUE ","options":"{\"x\":1}","unknown":"unchanged"}`, schema)
