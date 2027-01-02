@@ -721,7 +721,7 @@ func TestRunInstall_SecureDirFailure(t *testing.T) {
 	}
 }
 
-// TestRunInstall_SecuresStageAndPluginDirs 验证加固对象是 StageDir 与
+// TestRunInstall_SecuresStageAndPluginDirs 验证加固对象是 DataDir、StageDir 与
 // PluginWorkDir（升级链路的信任根），且在凭证安装之前执行。
 func TestRunInstall_SecuresStageAndPluginDirs(t *testing.T) {
 	var secured []string
@@ -741,7 +741,7 @@ func TestRunInstall_SecuresStageAndPluginDirs(t *testing.T) {
 	if err := runInstall(log, opts, ss, sc, ew); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	want := []string{edgedirs.StageDir, opts.PluginWorkDir}
+	want := []string{edgedirs.DataDir, edgedirs.StageDir, opts.PluginWorkDir}
 	if len(secured) != len(want) {
 		t.Fatalf("secured dirs = %v, want %v", secured, want)
 	}

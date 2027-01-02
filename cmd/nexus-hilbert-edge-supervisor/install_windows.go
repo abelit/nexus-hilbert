@@ -323,13 +323,16 @@ func runInstall(
 	tokenBytes := []byte(opts.Token)
 	defer zeroBytes(tokenBytes)
 
-	// 确保 data 目录存在。跨品牌重装时先搬移旧 ProgramData；只在新目录
-	// 不存在或为空时复制，已运行的新版数据不会被覆盖。
+	// 先确保 data 目录本身存在且 ACL 已收紧，再做旧数据迁移 / 创建子目录。
+	// EnsureSecureDir 会把带显式 ACE 的预植目录归档重建；若先写入文件再收紧，
+	// 整个目录会被判定为不可信并归档，刚创建的子目录和迁移数据会一起丢失。
+	if err := secureUpgradeDir(edgedirs.DataDir); err != nil {
+		return fmt.Errorf("secure dir %s: %w", edgedirs.DataDir, err)
+	}
+	// 跨品牌重装时搬移旧 ProgramData；只在新目录不存在或为空时复制，
+	// 已运行的新版数据不会被覆盖。新建条目会继承 DataDir 的受限 ACL。
 	if err := migrateLegacyDataDir(log); err != nil {
 		return err
-	}
-	if err := os.MkdirAll(edgedirs.DataDir, 0755); err != nil {
-		return fmt.Errorf("create data dir: %w", err)
 	}
 	// StageDir / PluginWorkDir 是升级链路的信任根：升级 bundle 无签名，完整性
 	// 依赖目录 ACL（ProgramData 默认 ACL 允许 Users 创建文件）。必须显式收紧 —
