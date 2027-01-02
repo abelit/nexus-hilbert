@@ -373,7 +373,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:skills-install-fix-20270102-r2"
+          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:approval-recovery-fix-20270102"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
