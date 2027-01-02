@@ -99,6 +99,18 @@ func (r *SkillRegistry) All() []*Skill {
 	return out
 }
 
+// SkillNames returns every loaded skill name in registry order.
+func (r *SkillRegistry) SkillNames() []string {
+	all := r.All()
+	out := make([]string, 0, len(all))
+	for _, sk := range all {
+		if sk != nil && sk.Name != "" {
+			out = append(out, sk.Name)
+		}
+	}
+	return out
+}
+
 // Warnings returns a copy of every warning recorded during Load.
 func (r *SkillRegistry) Warnings() []LoadWarning {
 	r.mu.RLock()

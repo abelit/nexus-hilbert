@@ -278,4 +278,55 @@ describe('SkillsPage', () => {
     await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/chat/sess-ai'));
     expect(createSession).toHaveBeenCalledWith(expect.objectContaining({ agent_id: 'default' }));
   });
+
+  it('详情弹窗容忍 params 为 null 的运行时技能', async () => {
+    const runtimeSkills = [
+      {
+        key: 'chat_skill',
+        name: 'chat_skill',
+        description: 'chat skill description',
+        class: 'safe',
+        scope: 'manager',
+        category: 'skill',
+        params: null,
+        inventory_only: true,
+      },
+    ];
+    server.use(
+      http.get('/api/v1/skills', () => HttpResponse.json({ items: runtimeSkills, total: 1 })),
+    );
+    render(
+      <MemoryRouter>
+        <SkillsPage />
+      </MemoryRouter>,
+    );
+    const rows = await screen.findAllByText('chat_skill');
+    await userEvent.click(rows[rows.length - 1]);
+    expect(await screen.findAllByText('chat skill description')).toHaveLength(2);
+    expect(screen.getAllByText('仅 AI 调用').length).toBeGreaterThan(0);
+  });
+
+  it('高级 Markdown 模板包含激活配置、YAML 安全转义并同步名称', async () => {
+    render(
+      <MemoryRouter>
+        <SkillsPage />
+      </MemoryRouter>,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: /新建技能/ }));
+    await userEvent.type(screen.getByLabelText('名称'), 'md_skill');
+    await userEvent.type(screen.getByLabelText('描述'), 'Run when: production');
+    await userEvent.type(screen.getByLabelText('关键词'), 'alpha, beta');
+    await userEvent.click(screen.getByRole('tab', { name: /高级 Markdown/ }));
+    const raw = screen.getByLabelText('SKILL.md') as HTMLTextAreaElement;
+    await waitFor(() => expect(raw.value).toContain("name: md_skill"));
+    expect(raw.value).toMatch(/description: ['"]Run when: production['"]/);
+    expect(raw.value).toContain('activation:');
+    expect(raw.value).toContain('alpha');
+    expect(raw.value).toContain('beta');
+
+    // Typing the name while the raw template is untouched keeps the name in sync.
+    await userEvent.clear(screen.getByLabelText('名称'));
+    await userEvent.type(screen.getByLabelText('名称'), 'renamed_skill');
+    await waitFor(() => expect(raw.value).toContain('name: renamed_skill'));
+  });
 });

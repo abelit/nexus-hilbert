@@ -632,6 +632,7 @@ export function ClassBadge({ value }: { value: SkillClass }) {
 // 存储——所以这里只有查看，没有编辑入口。
 function SkillDetailModal({ skill, onClose, onEdit }: { skill: SkillSummary; onClose(): void; onEdit?: () => void }) {
   const { tr } = useI18n();
+  const params = skill.params ?? [];
   return (
     <Modal open onClose={onClose} size="lg" resizable title={skill.name}>
       <div className="space-y-4">
@@ -659,7 +660,7 @@ function SkillDetailModal({ skill, onClose, onEdit }: { skill: SkillSummary; onC
           <div className="mb-1.5 text-[11px] uppercase tracking-wider text-zinc-500">
             {tr('参数', 'Parameters')}
           </div>
-          {skill.params.length === 0 ? (
+          {params.length === 0 ? (
             <div className="text-xs text-zinc-500">
               {skill.inventory_only
                 ? tr('参数为原始 JSON Schema（由 AI 在 chat 中调用，无手动表单）', 'Params are raw JSON Schema (invoked by the AI in chat; no manual form)')
@@ -678,7 +679,7 @@ function SkillDetailModal({ skill, onClose, onEdit }: { skill: SkillSummary; onC
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800/60">
-                  {skill.params.map((p) => (
+                  {params.map((p) => (
                     <tr key={p.name}>
                       <td className="whitespace-nowrap px-3 py-1.5 font-mono text-zinc-200">{p.name}</td>
                       <td className="whitespace-nowrap px-3 py-1.5 text-zinc-400">

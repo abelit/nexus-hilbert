@@ -17,6 +17,7 @@ import (
 	chatruntime "github.com/abelit/nexus-hilbert/internal/manager/biz/aiops/runtime/v3/chatruntime"
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/marketplace"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	skillcore "github.com/abelit/nexus-hilbert/internal/skill"
 )
 
 // Source values for user-authored skills stored under the skills root.
@@ -98,7 +99,7 @@ func RenderCustomSkillContent(in CustomSkillInput, existing map[string]any) (str
 	if err != nil {
 		return "", err
 	}
-	body := in.Body
+	body := strings.TrimLeft(in.Body, "\n")
 	if body != "" && !strings.HasSuffix(body, "\n") {
 		body += "\n"
 	}
@@ -121,7 +122,7 @@ func parseSkillDocument(content string) (map[string]any, []byte, string, error) 
 	}
 	rawYAML := rest[:idx]
 	body := rest[idx+len("\n---"):]
-	body = strings.TrimPrefix(body, "\n")
+	body = strings.TrimLeft(body, "\n")
 	fm := map[string]any{}
 	if err := yaml.Unmarshal([]byte(rawYAML), &fm); err != nil {
 		return nil, nil, "", fmt.Errorf("%w: parse SKILL.md frontmatter: %v", errs.ErrInvalid, err)
@@ -218,12 +219,14 @@ func (uc *Usecase) customCapabilitiesJSON(name string) string {
 }
 
 func (uc *Usecase) registryHasSkill(name string) bool {
-	lister, ok := uc.skillReg.(interface{ All() []*chatruntime.Skill })
-	if !ok {
+	if _, ok := skillcore.Get(name); ok {
+		return true
+	}
+	if uc.skillReg == nil {
 		return false
 	}
-	for _, sk := range lister.All() {
-		if sk != nil && sk.Name == name {
+	for _, existing := range uc.skillReg.SkillNames() {
+		if existing == name {
 			return true
 		}
 	}

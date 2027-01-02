@@ -45,6 +45,7 @@ func RuntimeCatalog(registry *chatruntime.SkillRegistry, customSources func(cont
 				Class:         skillcore.ClassSafe,
 				Scope:         scope,
 				Category:      "skill",
+				Params:        []managerbizskill.SkillParamDef{},
 				Source:        source,
 				InventoryOnly: true,
 				Editable:      editable,

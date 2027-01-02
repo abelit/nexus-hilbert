@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { dump } from 'js-yaml';
 import { Loader2 } from 'lucide-react';
 import { Modal } from '@/components/Modal';
 import { Button, Input, Label, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from '@/components/ui';
@@ -28,11 +29,28 @@ function parseKeywords(raw: string): string[] {
     .filter(Boolean);
 }
 
-function buildTemplate(name: string, description: string, body: string, whenToUse: string): string {
-  const lines = ['---', `name: ${name || 'skill_name'}`, `description: ${description || 'skill description'}`];
-  if (whenToUse.trim()) lines.push(`when_to_use: ${whenToUse.trim()}`);
-  lines.push('---', '', body || '# Skill', '');
-  return lines.join('\n');
+function buildTemplate(
+  name: string,
+  description: string,
+  whenToUse: string,
+  activationMode: 'always' | 'keyword',
+  keywordsText: string,
+  body: string,
+): string {
+  const frontmatter: Record<string, unknown> = {
+    name: name.trim() || 'skill_name',
+    description: description.trim() || 'skill description',
+  };
+  if (whenToUse.trim()) frontmatter.when_to_use = whenToUse.trim();
+  const keywords = parseKeywords(keywordsText);
+  frontmatter.activation = {
+    mode: activationMode,
+    ...(keywords.length > 0 ? { keywords } : {}),
+  };
+  let content = body.replace(/^\n+/, '');
+  if (!content) content = '# Skill';
+  if (!content.endsWith('\n')) content += '\n';
+  return `---\n${dump(frontmatter, { lineWidth: -1 })}---\n\n${content}`;
 }
 
 export function CustomSkillModal({ open, mode, name, onClose, onSaved }: Props) {
@@ -45,6 +63,7 @@ export function CustomSkillModal({ open, mode, name, onClose, onSaved }: Props) 
   const [keywordsText, setKeywordsText] = useState('');
   const [body, setBody] = useState('');
   const [rawContent, setRawContent] = useState('');
+  const [rawDirty, setRawDirty] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -61,6 +80,7 @@ export function CustomSkillModal({ open, mode, name, onClose, onSaved }: Props) 
     setKeywordsText('');
     setBody('');
     setRawContent('');
+    setRawDirty(false);
     if (mode !== 'edit' || !name) return;
     let cancelled = false;
     setLoading(true);
@@ -74,6 +94,7 @@ export function CustomSkillModal({ open, mode, name, onClose, onSaved }: Props) 
         setKeywordsText((view.activation?.keywords ?? []).join(', '));
         setBody(view.body ?? '');
         setRawContent(view.content ?? '');
+        setRawDirty(false);
       })
       .catch((e) => {
         if (!cancelled) setErr(e instanceof ApiError ? e.message : (e as Error).message);
@@ -89,13 +110,19 @@ export function CustomSkillModal({ open, mode, name, onClose, onSaved }: Props) 
   const switchTab = useCallback(
     (next: string) => {
       const nextTab = next === 'raw' ? 'raw' : 'form';
-      if (nextTab === 'raw' && mode === 'create' && !rawContent.trim()) {
-        setRawContent(buildTemplate(skillName, description, body, whenToUse));
+      if (nextTab === 'raw' && mode === 'create' && !rawDirty) {
+        setRawContent(buildTemplate(skillName, description, whenToUse, activationMode, keywordsText, body));
       }
       setTab(nextTab);
     },
-    [mode, rawContent, skillName, description, body, whenToUse],
+    [mode, rawDirty, skillName, description, whenToUse, activationMode, keywordsText, body],
   );
+
+  useEffect(() => {
+    if (mode === 'create' && tab === 'raw' && !rawDirty) {
+      setRawContent(buildTemplate(skillName, description, whenToUse, activationMode, keywordsText, body));
+    }
+  }, [mode, tab, rawDirty, skillName, description, whenToUse, activationMode, keywordsText, body]);
 
   const save = async () => {
     if (saving) return;
@@ -243,7 +270,10 @@ export function CustomSkillModal({ open, mode, name, onClose, onSaved }: Props) 
             <Textarea
               id="custom-skill-raw"
               value={rawContent}
-              onChange={(e) => setRawContent(e.target.value)}
+              onChange={(e) => {
+                setRawContent(e.target.value);
+                setRawDirty(true);
+              }}
               disabled={loading || saving}
               rows={18}
               placeholder="---\nname: my_skill\ndescription: ...\n---\n\n# ..."

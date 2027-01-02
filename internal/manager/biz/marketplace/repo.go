@@ -29,6 +29,7 @@ type Repo interface {
 // the registry's internal slice flips.
 type SkillRegistry interface {
 	Reload(skillsRoot string, extras ...string) error
+	SkillNames() []string
 }
 
 // AgentRegistry mirrors SkillRegistry for agent personas.

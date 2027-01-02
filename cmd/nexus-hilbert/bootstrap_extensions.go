@@ -352,6 +352,29 @@ type extensionRuntime interface {
 type registryReloader interface{ Reload(string, ...string) error }
 type registryReloaders []registryReloader
 
+// SkillNames aggregates names from the skill registries (agent registries do
+// not expose SkillNames and are skipped).
+func (rs registryReloaders) SkillNames() []string {
+	seen := map[string]struct{}{}
+	var out []string
+	for _, r := range rs {
+		if r == nil {
+			continue
+		}
+		lister, ok := r.(interface{ SkillNames() []string })
+		if !ok {
+			continue
+		}
+		for _, name := range lister.SkillNames() {
+			if _, ok := seen[name]; !ok {
+				seen[name] = struct{}{}
+				out = append(out, name)
+			}
+		}
+	}
+	return out
+}
+
 func (rs registryReloaders) Reload(root string, extras ...string) error {
 	var errs []error
 	for _, r := range rs {

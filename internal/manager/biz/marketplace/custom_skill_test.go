@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 
 	model "github.com/abelit/nexus-hilbert/internal/manager/model/marketplace"
 	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+	skillcore "github.com/abelit/nexus-hilbert/internal/skill"
 )
 
 func testSha256Content(s string) string {
@@ -276,5 +278,73 @@ func TestCustomSkillSources_OnlyManualAndAI(t *testing.T) {
 	}
 	if len(sources) != 2 || sources["manual_one"] != SourceManual || sources["ai_one"] != SourceAI {
 		t.Fatalf("sources = %+v", sources)
+	}
+}
+
+func TestCreateGetUpdateCustomSkill_RoundTripStable(t *testing.T) {
+	uc, _, _, _, _, _ := newTestUC(t)
+	ctx := context.Background()
+	caller := Caller{UserID: 1, Role: "admin"}
+	created, err := uc.CreateCustomSkill(ctx, caller, CustomSkillInput{
+		Name:        "round_trip",
+		Description: "desc",
+		WhenToUse:   "when needed",
+		Activation:  CustomSkillActivation{Mode: "keyword", Keywords: []string{"alpha"}},
+		Body:        "# Body\n\nHello.\n",
+	})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	view, err := uc.GetCustomSkill(ctx, caller, "round_trip")
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	if strings.HasPrefix(view.Body, "\n") {
+		t.Fatalf("body has leading newline: %q", view.Body)
+	}
+	updated, err := uc.UpdateCustomSkill(ctx, caller, "round_trip", CustomSkillInput{
+		Description: view.Description,
+		WhenToUse:   view.WhenToUse,
+		Activation:  view.Activation,
+		Body:        view.Body,
+	})
+	if err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	if updated.Content != created.Content {
+		t.Fatalf("no-op update drifted content:\ncreated=%q\nupdated=%q", created.Content, updated.Content)
+	}
+}
+
+type customTestSkillExecutor struct{ key string }
+
+func (e customTestSkillExecutor) Metadata() skillcore.Metadata {
+	return skillcore.Metadata{Key: e.key, Name: e.key, Description: "builtin", Class: skillcore.ClassSafe, Scope: skillcore.ScopeManager}
+}
+func (e customTestSkillExecutor) Execute(context.Context, json.RawMessage) (json.RawMessage, error) {
+	return nil, nil
+}
+
+func TestCreateCustomSkill_RejectsBuiltinRegistryAndInstalledPackSkillNames(t *testing.T) {
+	ctx := context.Background()
+	caller := Caller{UserID: 1, Role: "admin"}
+
+	// Installed pack shipping a skill whose name differs from pack_id.
+	uc, _, _, _, _, tmp := newTestUC(t)
+	src := filepath.Join(tmp, "src-pack")
+	writeTestPack(t, src, "etcd-tools")
+	if _, err := uc.Install(ctx, caller, Source{Type: SourceTypeLocal, Path: filepath.Join(src, "etcd-tools")}); err != nil {
+		t.Fatalf("install pack: %v", err)
+	}
+	if _, err := uc.CreateCustomSkill(ctx, caller, CustomSkillInput{Name: "test_skill", Description: "d", Body: "b"}); !errors.Is(err, errs.ErrConflict) {
+		t.Fatalf("installed pack skill collision error = %v, want ErrConflict", err)
+	}
+
+	// Builtin skillcore collision.
+	builtinKey := "builtin_collision_test_skill"
+	skillcore.Register(customTestSkillExecutor{key: builtinKey})
+	uc2, _, _, _, _, _ := newTestUC(t)
+	if _, err := uc2.CreateCustomSkill(ctx, caller, CustomSkillInput{Name: builtinKey, Description: "d", Body: "b"}); !errors.Is(err, errs.ErrConflict) {
+		t.Fatalf("builtin skill collision error = %v, want ErrConflict", err)
 	}
 }
