@@ -32,7 +32,8 @@ ARCH=${2:?arch}
 OUT=${3:?out_dir}
 
 REPO_ROOT=$(cd "$(dirname "$0")/.." && pwd)
-BIN_DIR=$REPO_ROOT/bin/$ARCH
+BIN_ROOT=${EDGE_BIN_ROOT:-$REPO_ROOT/bin}
+BIN_DIR=$BIN_ROOT/$ARCH
 APPLY_SCRIPT=$REPO_ROOT/deploy/install/apply-pending-upgrade.sh
 
 # (src_in_bundle, mode, dest, source_file_on_disk)

@@ -969,6 +969,17 @@ test-k8s-chart: package-k8s-chart ## [test] 校验 Kubernetes Helm Chart 的兼�
 test-publish-k8s-chart: ## [test] 校验 Helm Chart 幂等发布
 	bash scripts/test-publish-helm-chart.sh
 
+.PHONY: stage-k8s-edge-linux stage-k8s-edge-windows verify-k8s-edge-artifacts
+stage-k8s-edge-linux: ## [deploy] 暂存 Linux Edge 安装制品与升级包到 Kubernetes edge-artifacts
+	bash scripts/stage-k8s-edge-linux.sh
+
+stage-k8s-edge-windows: ## [deploy] 暂存 Windows Edge 安装制品到 Kubernetes edge-artifacts
+	bash scripts/stage-k8s-edge-windows.sh
+
+verify-k8s-edge-artifacts: ## [verify] 校验当前 VERSION 的 Edge chart/镜像/升级包/散装制品一致性
+	@test -n "$(PUBLIC_URL)" || { echo "PUBLIC_URL is required, e.g. make verify-k8s-edge-artifacts PUBLIC_URL=https://nxhilbert.aiops.cgzair.com" >&2; exit 2; }
+	bash scripts/verify-k8s-edge-artifacts.sh --public-url "$(PUBLIC_URL)"
+
 .PHONY: package-k8s-cloud-chart publish-k8s-cloud-chart test-k8s-cloud-chart
 package-k8s-cloud-chart: ## [dev/release] 打云端 Kubernetes Helm chart 到 bin/k8s/nexus-hilbert.tgz
 	@mkdir -p bin/k8s
@@ -1103,6 +1114,8 @@ test-edge-attachments: ## [test] 校验附件构建、直链下载和 checksum �
 	bash scripts/test-windows-plugin-assets.sh
 	bash scripts/test-windows-manifest.sh
 	bash scripts/test-stage-k8s-edge-windows.sh
+	bash scripts/test-stage-k8s-edge-linux.sh
+	bash scripts/test-verify-k8s-edge-artifacts.sh
 	bash scripts/test-verify-release-assets.sh
 	bash scripts/test-ensure-cnb-release.sh
 	bash scripts/test-publish-cnb-release-attachments.sh
