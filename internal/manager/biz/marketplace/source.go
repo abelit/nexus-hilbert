@@ -9,6 +9,15 @@
 //	usecase.go — Usecase = the orchestrator wired in cmd/nexus-hilbert
 package marketplace
 
+import (
+	"fmt"
+	"net/url"
+	"regexp"
+	"strings"
+
+	"github.com/abelit/nexus-hilbert/internal/pkg/errs"
+)
+
 // SourceType is a constant set of install transports —
 // (4 个安装路径). The string values are also the canonical
 // wire shape over the install API and are persisted into
@@ -50,6 +59,11 @@ type Source struct {
 
 	// URL is the http(s) URL for SourceTypeTarball / SourceTypeGit.
 	URL string `json:"url,omitempty"`
+
+	// Skill is the optional single-skill slug selected from a skills.sh page
+	// URL. When set, the installer extracts only that skill directory from the
+	// cloned repository.
+	Skill string `json:"skill,omitempty"`
 
 	// Ref is the optional git ref / branch / tag for SourceTypeGit.
 	// Empty defaults to HEAD of the default branch.
@@ -105,3 +119,53 @@ type Caller struct {
 // IsAdmin returns true if the caller has the admin role. Install /
 // uninstall require admin.
 func (c Caller) IsAdmin() bool { return c.Role == "admin" }
+
+var (
+	skillsShOwnerRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]*$`)
+	skillsShSlugRe  = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
+)
+
+// NormalizeSource expands skills.sh page URLs
+// (https://skills.sh/<owner>/<repo>[/<skill>]) into the equivalent GitHub
+// clone source, preserving the selected skill slug when present. Sources that
+// do not point at skills.sh are returned unchanged.
+func NormalizeSource(src Source) (Source, error) {
+	raw := strings.TrimSpace(src.URL)
+	if raw == "" {
+		return src, nil
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return src, nil
+	}
+	host := strings.ToLower(u.Hostname())
+	if host != "skills.sh" && host != "www.skills.sh" {
+		return src, nil
+	}
+	path := strings.Trim(u.Path, "/")
+	parts := strings.Split(path, "/")
+	if len(parts) != 2 && len(parts) != 3 {
+		return src, fmt.Errorf("%w: skills.sh URL must be /<owner>/<repo> or /<owner>/<repo>/<skill>, got %q", errs.ErrInvalid, raw)
+	}
+	owner := strings.ToLower(parts[0])
+	repo := strings.TrimSuffix(strings.ToLower(parts[1]), ".git")
+	if !skillsShOwnerRe.MatchString(owner) || !skillsShOwnerRe.MatchString(repo) {
+		return src, fmt.Errorf("%w: invalid skills.sh owner/repo in %q", errs.ErrInvalid, raw)
+	}
+	out := src
+	out.Type = SourceTypeGit
+	out.URL = "https://github.com/" + owner + "/" + repo + ".git"
+	out.Skill = ""
+	if len(parts) == 3 {
+		slug := strings.ToLower(parts[2])
+		if !skillsShSlugRe.MatchString(slug) {
+			return src, fmt.Errorf("%w: invalid skills.sh skill slug %q", errs.ErrInvalid, parts[2])
+		}
+		out.Skill = slug
+	}
+	return out, nil
+}
+
+func skillSlugKey(s string) string {
+	return strings.ReplaceAll(strings.ToLower(strings.TrimSpace(s)), "-", "_")
+}

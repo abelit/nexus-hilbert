@@ -144,6 +144,11 @@ func (uc *Usecase) Install(ctx context.Context, caller Caller, src Source) (*Ins
 	if !caller.IsAdmin() {
 		return nil, fmt.Errorf("%w: install requires admin role", errs.ErrForbidden)
 	}
+	normalized, err := NormalizeSource(src)
+	if err != nil {
+		return nil, err
+	}
+	src = normalized
 	if err := uc.checkSourceAllowed(src); err != nil {
 		return nil, err
 	}
@@ -681,6 +686,14 @@ func (uc *Usecase) fetchToStaging(ctx context.Context, src Source) (string, stri
 		// Drop the .git dir so it doesn't bloat the install or get
 		// scanned by chatruntime.
 		_ = os.RemoveAll(filepath.Join(dst, ".git"))
+		if src.Skill != "" {
+			selected, selErr := selectSkillFromClone(dst, stage, src.Skill)
+			if selErr != nil {
+				_ = os.RemoveAll(stage)
+				return "", "", selErr
+			}
+			return selected, stage, nil
+		}
 		return dst, stage, nil
 
 	case SourceTypeRegistry:
@@ -695,6 +708,134 @@ func (uc *Usecase) fetchToStaging(ctx context.Context, src Source) (string, stri
 		_ = os.RemoveAll(stage)
 		return "", "", fmt.Errorf("unknown source type %q", src.Type)
 	}
+}
+
+// selectSkillFromClone copies the unique skill directory in cloneDir matching
+// slug (by directory basename, raw frontmatter name, or normalized name with
+// hyphen/underscore equivalence) into stageDir/<slug>, preserving sibling
+// files and executable bits. Ambiguous or missing matches are errors.
+func selectSkillFromClone(cloneDir, stageDir, slug string) (string, error) {
+	if !skillsShSlugRe.MatchString(slug) {
+		return "", fmt.Errorf("%w: invalid skill slug %q", errs.ErrInvalid, slug)
+	}
+	cloneAbs, err := filepath.Abs(cloneDir)
+	if err != nil {
+		return "", err
+	}
+	cloneRoot, err := filepath.EvalSymlinks(cloneAbs)
+	if err != nil {
+		return "", err
+	}
+	wantKey := skillSlugKey(slug)
+	candidates := map[string]struct{}{}
+	walkErr := filepath.WalkDir(cloneDir, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() && d.Name() == ".git" {
+			return filepath.SkipDir
+		}
+		if d.Type()&os.ModeSymlink != 0 {
+			resolved, rerr := filepath.EvalSymlinks(path)
+			if rerr != nil {
+				return fmt.Errorf("%w: resolve symlink %s: %v", errs.ErrInvalid, path, rerr)
+			}
+			if !pathHasPrefix(resolved, cloneRoot) {
+				return fmt.Errorf("%w: symlink %s escapes clone root", errs.ErrInvalid, path)
+			}
+			return nil
+		}
+		if d.IsDir() || d.Name() != "SKILL.md" {
+			return nil
+		}
+		dir := filepath.Dir(path)
+		matched := skillSlugKey(filepath.Base(dir)) == wantKey
+		if !matched {
+			if sk, _, perr := chatruntime.ParseSkillMd(path); perr == nil && sk != nil {
+				matched = skillSlugKey(sk.Name) == wantKey
+			}
+		}
+		if matched {
+			candidates[dir] = struct{}{}
+		}
+		return nil
+	})
+	if walkErr != nil {
+		return "", walkErr
+	}
+	if len(candidates) == 0 {
+		return "", fmt.Errorf("%w: skill %q not found in cloned repository", errs.ErrNotFound, slug)
+	}
+	if len(candidates) > 1 {
+		dirs := make([]string, 0, len(candidates))
+		for d := range candidates {
+			dirs = append(dirs, d)
+		}
+		sort.Strings(dirs)
+		return "", fmt.Errorf("%w: ambiguous skill %q matches multiple directories: %s", errs.ErrInvalid, slug, strings.Join(dirs, ", "))
+	}
+	var srcDir string
+	for d := range candidates {
+		srcDir = d
+	}
+	if err := os.MkdirAll(stageDir, 0o755); err != nil {
+		return "", err
+	}
+	dest := filepath.Join(stageDir, slug)
+	if err := os.RemoveAll(dest); err != nil {
+		return "", err
+	}
+	copyErr := filepath.WalkDir(srcDir, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(srcDir, path)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dest, rel)
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		if d.Type()&os.ModeSymlink != 0 {
+			resolved, rerr := filepath.EvalSymlinks(path)
+			if rerr != nil {
+				return fmt.Errorf("%w: resolve symlink %s: %v", errs.ErrInvalid, path, rerr)
+			}
+			if !pathHasPrefix(resolved, cloneRoot) {
+				return fmt.Errorf("%w: symlink %s escapes clone root", errs.ErrInvalid, path)
+			}
+			link, lerr := os.Readlink(path)
+			if lerr != nil {
+				return lerr
+			}
+			return os.Symlink(link, target)
+		}
+		if d.IsDir() {
+			return os.MkdirAll(target, info.Mode().Perm())
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			return err
+		}
+		in, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		defer in.Close()
+		out, err := os.OpenFile(target, os.O_RDWR|os.O_CREATE|os.O_TRUNC, info.Mode().Perm())
+		if err != nil {
+			return err
+		}
+		defer out.Close()
+		_, err = io.Copy(out, in)
+		return err
+	})
+	if copyErr != nil {
+		_ = os.RemoveAll(dest)
+		return "", copyErr
+	}
+	return dest, nil
 }
 
 // downloadAndExtractTarball curls + tars URL into dst. The HTTP
