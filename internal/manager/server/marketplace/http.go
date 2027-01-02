@@ -30,6 +30,10 @@ type Service interface {
 	Uninstall(ctx context.Context, caller bizmp.Caller, packID string) error
 	SetBindings(ctx context.Context, caller bizmp.Caller, packID string, bindings map[string]string) error
 	Registries(ctx context.Context, caller bizmp.Caller) bizmp.AllowedRegistries
+	GetCustomSkill(ctx context.Context, caller bizmp.Caller, name string) (*bizmp.CustomSkillView, error)
+	CreateCustomSkill(ctx context.Context, caller bizmp.Caller, in bizmp.CustomSkillInput) (*bizmp.CustomSkillView, error)
+	UpdateCustomSkill(ctx context.Context, caller bizmp.Caller, name string, in bizmp.CustomSkillInput) (*bizmp.CustomSkillView, error)
+	DeleteCustomSkill(ctx context.Context, caller bizmp.Caller, name string) error
 }
 
 // Handler bundles the marketplace routes.
@@ -49,6 +53,11 @@ func (h *Handler) Register(r chi.Router) {
 	r.Delete("/v1/marketplace/installed/{pack_id}", h.uninstall)
 	r.Put("/v1/marketplace/installed/{pack_id}/bindings", h.setBindings)
 	r.Get("/v1/marketplace/registries", h.registries)
+
+	r.Get("/v1/skills/custom/{name}", h.getCustomSkill)
+	r.Post("/v1/skills/custom", h.createCustomSkill)
+	r.Put("/v1/skills/custom/{name}", h.updateCustomSkill)
+	r.Delete("/v1/skills/custom/{name}", h.deleteCustomSkill)
 }
 
 type listResp struct {
@@ -142,6 +151,86 @@ func (h *Handler) registries(w http.ResponseWriter, r *http.Request) {
 	}
 	got := h.svc.Registries(r.Context(), caller)
 	writeJSON(w, http.StatusOK, got)
+}
+
+const maxCustomSkillBody = 1 << 20
+
+func (h *Handler) getCustomSkill(w http.ResponseWriter, r *http.Request) {
+	caller, ok := requireAdmin(w, r)
+	if !ok {
+		return
+	}
+	name := chi.URLParam(r, "name")
+	if name == "" {
+		writeErr(w, errs.ErrInvalid)
+		return
+	}
+	view, err := h.svc.GetCustomSkill(r.Context(), caller, name)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, view)
+}
+
+func (h *Handler) createCustomSkill(w http.ResponseWriter, r *http.Request) {
+	caller, ok := requireAdmin(w, r)
+	if !ok {
+		return
+	}
+	var in bizmp.CustomSkillInput
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxCustomSkillBody)).Decode(&in); err != nil {
+		writeErr(w, errors.Join(errs.ErrInvalid, err))
+		return
+	}
+	in.Source = bizmp.SourceManual
+	view, err := h.svc.CreateCustomSkill(r.Context(), caller, in)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, view)
+}
+
+func (h *Handler) updateCustomSkill(w http.ResponseWriter, r *http.Request) {
+	caller, ok := requireAdmin(w, r)
+	if !ok {
+		return
+	}
+	name := chi.URLParam(r, "name")
+	if name == "" {
+		writeErr(w, errs.ErrInvalid)
+		return
+	}
+	var in bizmp.CustomSkillInput
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxCustomSkillBody)).Decode(&in); err != nil {
+		writeErr(w, errors.Join(errs.ErrInvalid, err))
+		return
+	}
+	in.Name = name
+	view, err := h.svc.UpdateCustomSkill(r.Context(), caller, name, in)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, view)
+}
+
+func (h *Handler) deleteCustomSkill(w http.ResponseWriter, r *http.Request) {
+	caller, ok := requireAdmin(w, r)
+	if !ok {
+		return
+	}
+	name := chi.URLParam(r, "name")
+	if name == "" {
+		writeErr(w, errs.ErrInvalid)
+		return
+	}
+	if err := h.svc.DeleteCustomSkill(r.Context(), caller, name); err != nil {
+		writeErr(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // --- helpers ----------------------------------------------------------

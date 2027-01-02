@@ -24,6 +24,10 @@ type stubSvc struct {
 	list       func(ctx context.Context, c bizmp.Caller) ([]*model.InstalledPack, error)
 	uninstall  func(ctx context.Context, c bizmp.Caller, packID string) error
 	registries func(ctx context.Context, c bizmp.Caller) bizmp.AllowedRegistries
+	getCustom  func(ctx context.Context, c bizmp.Caller, name string) (*bizmp.CustomSkillView, error)
+	newCustom  func(ctx context.Context, c bizmp.Caller, in bizmp.CustomSkillInput) (*bizmp.CustomSkillView, error)
+	updCustom  func(ctx context.Context, c bizmp.Caller, name string, in bizmp.CustomSkillInput) (*bizmp.CustomSkillView, error)
+	delCustom  func(ctx context.Context, c bizmp.Caller, name string) error
 }
 
 func (s stubSvc) Install(ctx context.Context, c bizmp.Caller, src bizmp.Source) (*bizmp.InstallResult, error) {
@@ -40,6 +44,18 @@ func (s stubSvc) Registries(ctx context.Context, c bizmp.Caller) bizmp.AllowedRe
 }
 func (s stubSvc) SetBindings(ctx context.Context, c bizmp.Caller, packID string, bindings map[string]string) error {
 	return nil
+}
+func (s stubSvc) GetCustomSkill(ctx context.Context, c bizmp.Caller, name string) (*bizmp.CustomSkillView, error) {
+	return s.getCustom(ctx, c, name)
+}
+func (s stubSvc) CreateCustomSkill(ctx context.Context, c bizmp.Caller, in bizmp.CustomSkillInput) (*bizmp.CustomSkillView, error) {
+	return s.newCustom(ctx, c, in)
+}
+func (s stubSvc) UpdateCustomSkill(ctx context.Context, c bizmp.Caller, name string, in bizmp.CustomSkillInput) (*bizmp.CustomSkillView, error) {
+	return s.updCustom(ctx, c, name, in)
+}
+func (s stubSvc) DeleteCustomSkill(ctx context.Context, c bizmp.Caller, name string) error {
+	return s.delCustom(ctx, c, name)
 }
 
 func newRouter(h *Handler) http.Handler {

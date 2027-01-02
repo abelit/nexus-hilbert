@@ -58,12 +58,6 @@ type extensionsModule struct {
 
 func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.Logger, reg *prometheus.Registry, notifyRouter *notify.Router, storage *storageModule, settings *settingsModule, devices *devicesModule, alerts *alertsModule, tunnel *tunnelModule, aiops *aiopsModule, runtime *runtimeModule, automation *automationModule, iam *iamModule) *extensionsModule {
 	skillSvc := aiops.skillSvc
-	// HLD-017: surface chatruntime SKILL.md skills (built-in + marketplace-
-	// installed) in the /v1/skills catalog. They live in a separate registry
-	// from skillcore, so without this an installed pack (e.g. terrashark) is
-	// invisible in the catalog even though the agent already uses it.
-	skillSvc.WithExtraSkills(managersvcskill.RuntimeCatalog(runtime.bootstrapSkillReg))
-	skillHandler := managerserverskill.NewHandler(skillSvc)
 	operatorRunHandler := managerserveroperatorrun.NewHandler(tunnel.operatorRunSvc)
 
 	// marketplace wiring. Install / List / Uninstall on
@@ -107,6 +101,19 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 		DevMode:              mpDevMode,
 	}, log.With(slog.String("comp", "marketplace")))
 	marketplaceHandler := managerservermarketplace.NewHandler(mpUC)
+	// HLD-017: surface chatruntime SKILL.md skills (built-in + marketplace-
+	// installed) in the /v1/skills catalog. They live in a separate registry
+	// from skillcore, so without this an installed pack (e.g. terrashark) is
+	// invisible in the catalog even though the agent already uses it.
+	skillSvc.WithExtraSkills(managersvcskill.RuntimeCatalog(runtime.bootstrapSkillReg, func(ctx context.Context) map[string]string {
+		sources, err := mpUC.CustomSkillSources(ctx)
+		if err != nil {
+			log.Warn("skill: load custom skill sources", slog.Any("err", err))
+			return nil
+		}
+		return sources
+	}))
+	skillHandler := managerserverskill.NewHandler(skillSvc)
 	// HLD-017 generic secret vault: the single semantics-agnostic credential
 	// store installed skills, external MCP clients, and the log backend use.
 	// The network device domain owns polling but resolves encrypted credentials
