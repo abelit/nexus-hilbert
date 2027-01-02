@@ -167,6 +167,11 @@ COPY --from=builder /out/nexus-hilbert /nexus-hilbert
 # Skill packs are installed separately at /var/lib/nexus-hilbert/skills.
 COPY --from=builder /app/agents /agents
 
+# Built-in manager skills (slides-design etc.). The marketplace root stays
+# writable at /var/lib/nexus-hilbert/skills for installed packs.
+COPY --from=builder /app/skills /skills
+ENV BUILTIN_SKILLS_ROOT=/skills
+
 # ADR-024 edge upgrade bundles are bind-mounted from the host at
 # runtime (see deploy/docker-compose.yml). install.sh / upgrade.sh
 # stage `dist/.../edge-bundles/*.tar.gz` into /opt/nexus-hilbert/edge-bundles

@@ -3,6 +3,12 @@
 
   var NO_NOTES = "本页无备注 / No notes for this slide";
   var SWIPE_THRESHOLD = 40;
+  var THEME_MODES = ["system", "light", "dark"];
+  var THEME_LABELS = {
+    system: { zh: "跟随系统", en: "System" },
+    light: { zh: "浅色", en: "Light" },
+    dark: { zh: "深色", en: "Dark" }
+  };
 
   function init() {
     var stage = document.querySelector(".deck-stage");
@@ -26,6 +32,22 @@
       : [];
     var current = 0;
     var touchStart = null;
+    var root = document.documentElement;
+    var colorMedia = typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-color-scheme: dark)")
+      : null;
+    var themeMode = normalizeThemeMode(root.getAttribute("data-theme-mode"));
+
+    function normalizeThemeMode(mode) {
+      return mode === "light" || mode === "dark" || mode === "system" ? mode : "system";
+    }
+
+    function resolveTheme(mode) {
+      if (mode === "light" || mode === "dark") {
+        return mode;
+      }
+      return colorMedia && colorMedia.matches ? "dark" : "light";
+    }
 
     function clamp(index) {
       if (index < 0) {
@@ -96,33 +118,21 @@
         return;
       }
       layout.style.transform = "";
+      layout.style.height = "";
       slide.removeAttribute("data-fitted");
       var availW = layout.clientWidth;
       var availH = layout.clientHeight;
       if (availW <= 0 || availH <= 0) {
         return;
       }
-      var content = layout.querySelector(".slide-content");
-      var needH;
+      // Measure the natural content box: height:auto collapses flex fill so
+      // centered layouts report their real overflow instead of clipping it.
+      layout.style.height = "auto";
       var needW = layout.scrollWidth;
-      if (content) {
-        var layoutStyle = window.getComputedStyle(layout);
-        var gap = parseFloat(layoutStyle.rowGap) || 0;
-        var header = layout.querySelector(".slide-header");
-        var contentH = content.scrollHeight;
-        var tableWrap = content.querySelector(".table-wrap");
-        var primary = content.firstElementChild;
-        if (tableWrap) {
-          contentH = tableWrap.scrollHeight;
-          if (tableWrap.scrollWidth > tableWrap.clientWidth + 1) {
-            needW = Math.max(needW, layout.clientWidth - tableWrap.clientWidth + tableWrap.scrollWidth);
-          }
-        } else if (primary && primary.scrollHeight > contentH) {
-          contentH = primary.scrollHeight;
-        }
-        needH = (header ? header.offsetHeight : 0) + gap + contentH;
-      } else {
-        needH = layout.scrollHeight;
+      var needH = layout.scrollHeight;
+      layout.style.height = "";
+      if (needW <= 0 || needH <= 0) {
+        return;
       }
       var scale = 1;
       if (needH > availH + 0.5) {
@@ -161,6 +171,29 @@
         fitQueued = false;
         fitSlides();
       });
+    }
+
+    function applyTheme(mode) {
+      themeMode = normalizeThemeMode(mode);
+      var resolved = resolveTheme(themeMode);
+      root.setAttribute("data-theme-mode", themeMode);
+      root.setAttribute("data-theme", resolved);
+      var button = document.querySelector('[data-deck-action="theme"]');
+      if (button) {
+        var label = THEME_LABELS[themeMode];
+        button.setAttribute("aria-label", "主题：" + label.zh + " / Theme: " + label.en);
+        button.setAttribute("title", "主题：" + label.zh + " / Theme: " + label.en + " (T)");
+        button.setAttribute("data-theme-mode", themeMode);
+      }
+      scheduleFit();
+    }
+
+    function cycleTheme() {
+      var index = THEME_MODES.indexOf(themeMode);
+      if (index < 0) {
+        index = 0;
+      }
+      return THEME_MODES[(index + 1) % THEME_MODES.length];
     }
 
     function writeHash() {
@@ -355,6 +388,9 @@
       } else if (code === "KeyN") {
         event.preventDefault();
         toggleNotes();
+      } else if (code === "KeyT") {
+        event.preventDefault();
+        applyTheme(cycleTheme());
       }
     }
 
@@ -392,6 +428,9 @@
           break;
         case "notes":
           toggleNotes();
+          break;
+        case "theme":
+          applyTheme(cycleTheme());
           break;
         case "fullscreen":
           requestFullscreen();
@@ -462,6 +501,20 @@
       });
     }
 
+    if (colorMedia) {
+      var onSchemeChange = function () {
+        if (themeMode === "system") {
+          applyTheme("system");
+        }
+      };
+      if (typeof colorMedia.addEventListener === "function") {
+        colorMedia.addEventListener("change", onSchemeChange);
+      } else if (typeof colorMedia.addListener === "function") {
+        colorMedia.addListener(onSchemeChange);
+      }
+    }
+
+    applyTheme(themeMode);
     var initial = indexFromHash();
     show(initial === null ? 0 : initial);
     fitSlides();

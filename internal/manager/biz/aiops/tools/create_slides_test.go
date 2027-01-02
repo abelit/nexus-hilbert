@@ -41,6 +41,53 @@ func TestCreateSlidesToolSavesRenderedDeck(t *testing.T) {
 	if !strings.Contains(got["note"].(string), "Markdown") {
 		t.Fatalf("note = %v", got["note"])
 	}
+	if !strings.Contains(store.html, `data-theme-mode="system"`) {
+		t.Fatal("default theme must be system")
+	}
+}
+
+func TestCreateSlidesToolRendersNewLayoutsAndFields(t *testing.T) {
+	store := &fakeSlidesStore{}
+	tool := NewCreateSlidesTool(store, nil)
+	args := `{
+		"title":"Ops Review","kicker":"2027 Q1","footer":"Platform Team · 2027-04-08","theme":"dark",
+		"slides":[
+			{"layout":"title"},
+			{"layout":"section","kicker":"Part","title":"Overview","stat":"99.98%","stat_label":"uptime"},
+			{"layout":"statement","kicker":"Thesis","title":"Alerts down 42%","lead":"MTTR 8.4 min","tags":["99.98%"]},
+			{"layout":"kpi","kicker":"KPIs","title":"Metrics","stats":[{"label":"Uptime","value":"99.98%","hint":"+0.18pt","tone":"good","spark":[99.6,99.98]}]},
+			{"layout":"chart","kicker":"Trend","title":"Trend","lead":"Automation up","chart":{"labels":["Q1","Q2"],"series":[{"name":"Auto","values":[62,86]}],"unit":"%"}},
+			{"layout":"compare","kicker":"Impact","title":"Before and after","compare":{"left_title":"Before","right_title":"After","rows":[{"label":"Alerts","before":"78","after":"42","delta":"-46%"}]}},
+			{"layout":"table","kicker":"SLO","title":"Services","table":{"headers":["Service","State"],"rows":[["gateway","稳定"],["bus","风险"]],"status_column":2}},
+			{"layout":"steps","kicker":"Plan","title":"Q2 plan","steps":[{"title":"Automate","detail":"Cover 92%","meta":"Goal 92%"}]},
+			{"layout":"closing","kicker":"讨论","title":"Next steps","subtitle":"Review"}
+		]
+	}`
+	out, err := tool.InvokableRun(t.Context(), args)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got map[string]any
+	if err := json.Unmarshal([]byte(out), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got["slide_count"] != float64(9) || store.count != 9 {
+		t.Fatalf("count = %v / %d", got["slide_count"], store.count)
+	}
+	for _, want := range []string{
+		`data-theme="dark" data-theme-mode="dark"`,
+		`class="section-index">01</div>`,
+		`<span class="num">42%</span>`,
+		`class="compare-grid"`,
+		`class="status status-good"`,
+		`class="status status-bad"`,
+		`class="steps-grid steps-grid--1"`,
+		`data-deck-action="theme"`,
+	} {
+		if !strings.Contains(store.html, want) {
+			t.Errorf("rendered deck missing %q", want)
+		}
+	}
 }
 
 func TestCreateSlidesToolRejectsInvalidArguments(t *testing.T) {
@@ -73,8 +120,18 @@ func TestCreateSlidesToolInfo(t *testing.T) {
 	if info.Name != ToolNameCreateSlides || info.Class != "write" || info.Confirmation != basetool.ConfirmationNotRequired {
 		t.Fatalf("info = %+v", info)
 	}
+	for _, want := range []string{"load_skill", "slides_design", "light", "dark", "system"} {
+		if !strings.Contains(info.WhenToUse+info.Description, want) {
+			t.Errorf("tool guidance missing %q", want)
+		}
+	}
 	schema := string(info.Parameters)
-	for _, want := range []string{`"layout"`, `"title"`, `"slides"`, `"additionalProperties"`, `"bullets"`, `"stats"`, `"columns"`, `"table"`, `"chart"`} {
+	for _, want := range []string{
+		`"layout"`, `"title"`, `"slides"`, `"additionalProperties"`, `"bullets"`, `"stats"`,
+		`"columns"`, `"table"`, `"chart"`, `"closing"`, `"statement"`, `"compare"`, `"steps"`,
+		`"kicker"`, `"footer"`, `"lead"`, `"tags"`, `"stat_label"`, `"tone"`, `"spark"`, `"status_column"`,
+		`"system"`, `"light"`, `"dark"`,
+	} {
 		if !strings.Contains(schema, want) {
 			t.Errorf("schema missing %q", want)
 		}

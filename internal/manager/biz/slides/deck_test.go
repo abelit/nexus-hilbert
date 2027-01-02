@@ -387,3 +387,139 @@ func TestValidateAllowsEmptyThemeAndUnusedFields(t *testing.T) {
 		t.Fatalf("empty theme and unused payload: %v", err)
 	}
 }
+
+func TestValidateThemeSystemAndNewFields(t *testing.T) {
+	d := Deck{
+		Title:  "Ops Review",
+		Kicker: strings.Repeat("界", 60),
+		Footer: strings.Repeat("界", 120),
+		Theme:  ThemeSystem,
+		Slides: []Slide{
+			{Layout: "title", Kicker: strings.Repeat("界", 60), Lead: strings.Repeat("界", 400), Tags: []string{"a", "b", "c", strings.Repeat("界", 60)}},
+			{Layout: "section", Title: "Agenda", Stat: strings.Repeat("界", 60), StatLabel: strings.Repeat("界", 60)},
+			{Layout: "statement", Title: "Thesis"},
+			{Layout: "kpi", Title: "KPIs", Stats: []Stat{{Label: "Uptime", Value: "99.98%", Tone: "good", Spark: []float64{99.6, 99.98}}}},
+			{Layout: "compare", Title: "Before/After", Compare: &Compare{
+				LeftTitle: "Before", RightTitle: "After",
+				Rows: []CompareRow{{Label: "Alerts", Before: "78", After: "42", Delta: "-46%"}},
+			}},
+			{Layout: "table", Title: "Services", Table: &Table{
+				Headers: []string{"Service", "Status"}, Rows: [][]string{{"gateway", "ok"}}, StatusColumn: 2,
+			}},
+			{Layout: "steps", Title: "Plan", Steps: []Step{{Title: "Automate", Detail: "Cover 92%", Meta: "Goal 92%"}}},
+			{Layout: "closing", Title: "Next steps", Subtitle: "Review"},
+		},
+	}
+	if err := Validate(d); err != nil {
+		t.Fatalf("new fields at limits: %v", err)
+	}
+	for _, theme := range []string{"", ThemeLight, ThemeDark, ThemeSystem} {
+		d := validDeck()
+		d.Theme = theme
+		if err := Validate(d); err != nil {
+			t.Fatalf("theme %q: %v", theme, err)
+		}
+	}
+}
+
+func TestValidateRejectsInvalidNewFields(t *testing.T) {
+	slideDeck := func(s Slide) Deck {
+		if s.Layout == "" {
+			s.Layout = "title"
+		}
+		return Deck{Title: "Ops", Slides: []Slide{s}}
+	}
+	cases := map[string]func(*Deck){
+		"deck kicker too long": func(d *Deck) { d.Kicker = strings.Repeat("界", 61) },
+		"deck footer too long": func(d *Deck) { d.Footer = strings.Repeat("界", 121) },
+		"slide kicker too long": func(d *Deck) {
+			*d = slideDeck(Slide{Kicker: strings.Repeat("界", 61)})
+		},
+		"lead too long": func(d *Deck) {
+			*d = slideDeck(Slide{Lead: strings.Repeat("界", 401)})
+		},
+		"too many tags": func(d *Deck) {
+			*d = slideDeck(Slide{Tags: []string{"a", "b", "c", "d", "e"}})
+		},
+		"tag too long": func(d *Deck) {
+			*d = slideDeck(Slide{Tags: []string{strings.Repeat("界", 61)}})
+		},
+		"stat line too long": func(d *Deck) {
+			*d = slideDeck(Slide{Stat: strings.Repeat("界", 61)})
+		},
+		"stat label too long": func(d *Deck) {
+			*d = slideDeck(Slide{StatLabel: strings.Repeat("界", 61)})
+		},
+		"invalid stat tone": func(d *Deck) {
+			*d = slideDeck(Slide{Layout: "kpi", Title: "t", Stats: []Stat{{Label: "a", Value: "1", Tone: "great"}}})
+		},
+		"spark one point": func(d *Deck) {
+			*d = slideDeck(Slide{Layout: "kpi", Title: "t", Stats: []Stat{{Label: "a", Value: "1", Spark: []float64{1}}}})
+		},
+		"spark too many points": func(d *Deck) {
+			*d = slideDeck(Slide{Layout: "kpi", Title: "t", Stats: []Stat{{Label: "a", Value: "1", Spark: make([]float64, 13)}}})
+		},
+		"spark non-finite": func(d *Deck) {
+			*d = slideDeck(Slide{Layout: "kpi", Title: "t", Stats: []Stat{{Label: "a", Value: "1", Spark: []float64{1, math.NaN()}}}})
+		},
+		"table status column negative": func(d *Deck) {
+			*d = slideDeck(Slide{Layout: "table", Title: "t", Table: &Table{Headers: []string{"a"}, Rows: [][]string{{"x"}}, StatusColumn: -1}})
+		},
+		"table status column past end": func(d *Deck) {
+			*d = slideDeck(Slide{Layout: "table", Title: "t", Table: &Table{Headers: []string{"a"}, Rows: [][]string{{"x"}}, StatusColumn: 2}})
+		},
+		"compare missing": func(d *Deck) {
+			*d = slideDeck(Slide{Layout: "compare", Title: "t"})
+		},
+		"compare missing side title": func(d *Deck) {
+			*d = slideDeck(Slide{Layout: "compare", Title: "t", Compare: &Compare{LeftTitle: "Before", Rows: []CompareRow{{Label: "a", Before: "1", After: "2"}}}})
+		},
+		"compare missing rows": func(d *Deck) {
+			*d = slideDeck(Slide{Layout: "compare", Title: "t", Compare: &Compare{LeftTitle: "Before", RightTitle: "After"}})
+		},
+		"compare too many rows": func(d *Deck) {
+			rows := make([]CompareRow, 7)
+			for i := range rows {
+				rows[i] = CompareRow{Label: "a", Before: "1", After: "2"}
+			}
+			*d = slideDeck(Slide{Layout: "compare", Title: "t", Compare: &Compare{LeftTitle: "Before", RightTitle: "After", Rows: rows}})
+		},
+		"compare row missing value": func(d *Deck) {
+			*d = slideDeck(Slide{Layout: "compare", Title: "t", Compare: &Compare{LeftTitle: "Before", RightTitle: "After", Rows: []CompareRow{{Label: "a", Before: "1"}}}})
+		},
+		"compare delta too long": func(d *Deck) {
+			*d = slideDeck(Slide{Layout: "compare", Title: "t", Compare: &Compare{LeftTitle: "Before", RightTitle: "After", Rows: []CompareRow{{Label: "a", Before: "1", After: "2", Delta: strings.Repeat("界", 25)}}}})
+		},
+		"steps missing": func(d *Deck) {
+			*d = slideDeck(Slide{Layout: "steps", Title: "t"})
+		},
+		"too many steps": func(d *Deck) {
+			steps := make([]Step, 5)
+			for i := range steps {
+				steps[i] = Step{Title: "s"}
+			}
+			*d = slideDeck(Slide{Layout: "steps", Title: "t", Steps: steps})
+		},
+		"step missing title": func(d *Deck) {
+			*d = slideDeck(Slide{Layout: "steps", Title: "t", Steps: []Step{{Detail: "x"}}})
+		},
+		"step title too long": func(d *Deck) {
+			*d = slideDeck(Slide{Layout: "steps", Title: "t", Steps: []Step{{Title: strings.Repeat("界", 81)}}})
+		},
+		"step detail too long": func(d *Deck) {
+			*d = slideDeck(Slide{Layout: "steps", Title: "t", Steps: []Step{{Title: "s", Detail: strings.Repeat("界", 201)}}})
+		},
+		"step meta too long": func(d *Deck) {
+			*d = slideDeck(Slide{Layout: "steps", Title: "t", Steps: []Step{{Title: "s", Meta: strings.Repeat("界", 61)}}})
+		},
+	}
+	for name, mutate := range cases {
+		t.Run(name, func(t *testing.T) {
+			d := validDeck()
+			mutate(&d)
+			if err := Validate(d); err == nil {
+				t.Fatal("expected validation error")
+			}
+		})
+	}
+}

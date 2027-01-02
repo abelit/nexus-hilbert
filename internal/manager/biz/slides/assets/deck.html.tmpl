@@ -1,111 +1,222 @@
 <!doctype html>
-<html data-theme="{{.Theme}}">
+<html lang="zh-CN" data-theme="{{.InitialTheme}}" data-theme-mode="{{.ThemeMode}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="color-scheme" content="{{.Theme}}">
+<meta name="color-scheme" content="light dark">
 <title>{{.Title}}</title>
+<script>
+(function () {
+  var root = document.documentElement;
+  var mode = root.getAttribute("data-theme-mode") || "system";
+  var dark = mode === "dark" || (mode === "system" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  root.setAttribute("data-theme", dark ? "dark" : "light");
+})();
+</script>
 <style>{{.CSS}}</style>
 </head>
 <body>
 <main class="deck-stage">
 {{- range .Slides}}
-<section class="slide" data-slide="{{.Index}}" aria-roledescription="slide" aria-label="{{.Index}} / {{$.SlideCount}}"{{if .Active}} data-active{{end}}{{if .Dense}} data-density="dense"{{end}}{{if .Notes}} data-notes="{{.Notes}}"{{end}}>
-{{- if eq .Layout "title"}}
-  <div class="slide-layout title-layout">
-    <h1 class="slide-title">{{.Title}}</h1>
-    {{- if .Subtitle}}
-    <p class="slide-subtitle">{{.Subtitle}}</p>
-    {{- end}}
+<section class="slide slide-{{.Layout}}" data-slide="{{.Index}}" aria-roledescription="slide" aria-label="{{.Index}} / {{$.SlideCount}}"{{if .Active}} data-active{{end}}{{if .Dense}} data-density="dense"{{end}}{{if .Notes}} data-notes="{{.Notes}}"{{end}}>
+  <div class="topline">
+    <span class="brand"><i class="mark" aria-hidden="true"></i>NEXUS HILBERT<span class="brand-extra"> // AIOPS</span></span>
+    <span class="topmeta">{{if $.Kicker}}{{$.Kicker}}{{else}}{{$.Title}}{{end}}</span>
   </div>
-{{- else if eq .Layout "section"}}
-  <div class="slide-layout section-layout">
-    <h2 class="slide-title">{{.Title}}</h2>
-    {{- if .Subtitle}}
-    <p class="slide-subtitle">{{.Subtitle}}</p>
-    {{- end}}
-  </div>
-{{- else}}
-  <div class="slide-layout content-layout">
-    <header class="slide-header">
-      <h2 class="slide-title">{{.Title}}</h2>
-      {{- if .Subtitle}}
-      <p class="slide-subtitle">{{.Subtitle}}</p>
+  <div class="slide-body">
+    <div class="slide-layout">
+{{- if or (eq .Layout "title") (eq .Layout "closing")}}
+      {{- if .Kicker}}
+      <div class="kicker"><i aria-hidden="true"></i>{{.Kicker}}</div>
       {{- end}}
-    </header>
-    <div class="slide-content">
-      {{- if eq .Layout "bullets"}}
-      <ul class="bullet-list">
-        {{- range .Bullets}}
-        <li class="bullet-item">
-          <span class="bullet-text">{{.Text}}</span>
-          {{- if .Detail}}
-          <span class="bullet-detail">{{.Detail}}</span>
-          {{- end}}
-        </li>
+      <h1 class="cover-title">{{.Title}}</h1>
+      {{- if .Subtitle}}
+      <p class="cover-sub">{{.Subtitle}}</p>
+      {{- end}}
+      {{- if $.Footer}}
+      <div class="cover-meta"><span>{{$.Footer}}</span></div>
+      {{- end}}
+      <div class="art art-editorial" aria-hidden="true">
+        <svg viewBox="0 0 420 420">
+          <circle class="ed-ring-soft" cx="210" cy="210" r="196" stroke-width="1"></circle>
+          <circle class="ed-ring-soft" cx="210" cy="210" r="148" stroke-width="1"></circle>
+          <path class="ed-fill" d="M210 210 L210 14 A196 196 0 0 1 406 210 Z" opacity="0.92"></path>
+          <path class="ed-ring" d="M210 210 L210 62 A148 148 0 0 1 358 210 Z" stroke-width="2"></path>
+          <circle class="ed-fill-2" cx="210" cy="210" r="26"></circle>
+          <circle class="ed-dot" cx="210" cy="210" r="10"></circle>
+          <circle class="ed-fill-2" cx="358" cy="62" r="9"></circle>
+          <line class="ed-ring" x1="14" y1="210" x2="406" y2="210" stroke-width="1" opacity="0.4"></line>
+          <line class="ed-ring" x1="210" y1="14" x2="210" y2="406" stroke-width="1" opacity="0.4"></line>
+        </svg>
+      </div>
+      <div class="art art-midnight" aria-hidden="true">
+        <svg viewBox="0 0 460 460">
+          <defs>
+            <radialGradient id="deck-core-{{.Index}}" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" class="core-stop-1"></stop>
+              <stop offset="100%" class="core-stop-2"></stop>
+            </radialGradient>
+          </defs>
+          <circle class="md-orbit" cx="230" cy="230" r="196" stroke-width="1.5"></circle>
+          <circle class="md-orbit-2" cx="230" cy="230" r="166" stroke-width="1.2"></circle>
+          <ellipse class="md-orbit-3" cx="230" cy="230" rx="212" ry="92" transform="rotate(-22 230 230)" stroke-width="1.2"></ellipse>
+          <ellipse class="md-orbit" cx="230" cy="230" rx="106" ry="196" transform="rotate(38 230 230)" stroke-width="1" opacity="0.55"></ellipse>
+          <circle class="md-core" cx="230" cy="230" r="66" fill="url(#deck-core-{{.Index}})"></circle>
+          <circle class="md-core-ring" cx="230" cy="230" r="10"></circle>
+          <circle class="md-node" cx="394" cy="164" r="8"></circle>
+          <circle class="md-node-2" cx="86" cy="306" r="7"></circle>
+          <circle class="md-node" cx="302" cy="404" r="5"></circle>
+          <line class="md-tick" x1="230" y1="34" x2="230" y2="58" stroke-width="2"></line>
+          <line class="md-tick" x1="34" y1="230" x2="58" y2="230" stroke-width="2"></line>
+          <line class="md-tick" x1="402" y1="230" x2="426" y2="230" stroke-width="2"></line>
+        </svg>
+      </div>
+{{- else if eq .Layout "section"}}
+      <div class="section-index">{{.SectionIndex}}</div>
+      <div class="section-main">
+        {{- if .Kicker}}
+        <div class="kicker"><i aria-hidden="true"></i>{{.Kicker}}</div>
         {{- end}}
-      </ul>
-      {{- else if eq .Layout "kpi"}}
-      <div class="kpi-grid kpi-grid--{{len .Stats}}">
-        {{- range .Stats}}
-        <div class="kpi-card">
-          <div class="kpi-label">{{.Label}}</div>
-          <div class="kpi-value">{{.Value}}</div>
-          {{- if .Hint}}
-          <div class="kpi-hint">{{.Hint}}</div>
-          {{- end}}
-        </div>
+        <h2 class="section-title">{{.Title}}</h2>
+        {{- if .Subtitle}}
+        <p class="section-sub">{{.Subtitle}}</p>
+        {{- end}}
+        {{- if .Stat}}
+        <div class="section-stat"><strong>{{.Stat}}</strong>{{- if .StatLabel}}<span>{{.StatLabel}}</span>{{- end}}</div>
         {{- end}}
       </div>
-      {{- else if eq .Layout "columns"}}
-      <div class="columns-grid">
-        {{- range .Columns}}
-        <div class="column-card">
-          <h3 class="column-heading">{{.Heading}}</h3>
-          {{- if .Bullets}}
-          <ul class="column-list">
-            {{- range .Bullets}}
-            <li>{{.}}</li>
-            {{- end}}
-          </ul>
+{{- else if eq .Layout "statement"}}
+      {{- if .Kicker}}
+      <div class="kicker"><i aria-hidden="true"></i>{{.Kicker}}</div>
+      {{- end}}
+      <p class="statement-text">{{.Statement}}</p>
+      {{- if .Lead}}
+      <p class="statement-lead">{{.Lead}}</p>
+      {{- end}}
+      {{- if .Tags}}
+      <div class="tags">
+        {{- range .Tags}}
+        <span class="tag">{{.}}</span>
+        {{- end}}
+      </div>
+      {{- end}}
+{{- else}}
+      <header class="head">
+        <div>
+          {{- if .Kicker}}
+          <div class="kicker"><i aria-hidden="true"></i>{{.Kicker}}</div>
+          {{- end}}
+          <h2 class="h2">{{.Title}}</h2>
+          {{- if .Subtitle}}
+          <p class="sub">{{.Subtitle}}</p>
           {{- end}}
         </div>
-        {{- end}}
+      </header>
+      {{- if eq .Layout "bullets"}}
+      <div class="content">
+        <ul class="bullet-list">
+          {{- range .Bullets}}
+          <li class="bullet-item">
+            <span class="bullet-dot" aria-hidden="true"></span>
+            <div class="bullet-copy">
+              <span class="bullet-text">{{.Text}}</span>
+              {{- if .Detail}}
+              <span class="bullet-detail">{{.Detail}}</span>
+              {{- end}}
+            </div>
+          </li>
+          {{- end}}
+        </ul>
+      </div>
+      {{- else if eq .Layout "kpi"}}
+      <div class="content">
+        <div class="kpi-grid kpi-grid--{{len .Stats}}">
+          {{- range .Stats}}
+          <div class="kpi-item">
+            <div class="kpi-label">{{.Label}}</div>
+            <div class="kpi-value">{{.Value}}</div>
+            <div class="kpi-foot">
+              {{- if .Hint}}
+              <div class="kpi-hint {{.ToneClass}}{{if .ShowArrow}} has-arrow{{end}}{{if .TrendDown}} is-down{{end}}">{{.Hint}}</div>
+              {{- end}}
+              {{- if .Spark}}
+              <div class="kpi-spark" aria-hidden="true">{{.Spark}}</div>
+              {{- end}}
+            </div>
+          </div>
+          {{- end}}
+        </div>
+      </div>
+      {{- else if eq .Layout "columns"}}
+      <div class="content">
+        <div class="columns-grid">
+          {{- range .Columns}}
+          <div class="column-card">
+            <h3 class="column-heading">{{.Heading}}</h3>
+            {{- if .Bullets}}
+            <ul class="column-list">
+              {{- range .Bullets}}
+              <li>{{.}}</li>
+              {{- end}}
+            </ul>
+            {{- end}}
+          </div>
+          {{- end}}
+        </div>
       </div>
       {{- else if eq .Layout "table"}}
       {{- with .Table}}
-      <div class="table-wrap">
-        {{- if .Caption}}
-        <p class="table-caption">{{.Caption}}</p>
-        {{- end}}
-        <table class="slide-table{{if .Dense}} is-dense{{end}}">
-          <thead>
-            <tr>
-              {{- range .Headers}}
-              <th scope="col">{{.}}</th>
-              {{- end}}
-            </tr>
-          </thead>
-          <tbody>
-            {{- range .Rows}}
-            <tr>
-              {{- range .}}
-              <td>{{.}}</td>
-              {{- end}}
-            </tr>
+      <div class="content">
+        <div class="table-wrap">
+          <div class="table-panel">
+            {{- if .Caption}}
+            <p class="table-caption">{{.Caption}}</p>
             {{- end}}
-          </tbody>
-        </table>
+            <table class="data-table{{if .Dense}} is-dense{{end}}">
+              <thead>
+                <tr>
+                  {{- range .Headers}}
+                  <th scope="col">{{.}}</th>
+                  {{- end}}
+                </tr>
+              </thead>
+              <tbody>
+                {{- range .Rows}}
+                <tr>
+                  {{- range .}}
+                  <td>{{- if .IsStatus}}<span class="status status-{{.Tone}}"><i aria-hidden="true"></i>{{.Text}}</span>{{- else}}{{.Text}}{{- end}}</td>
+                  {{- end}}
+                </tr>
+                {{- end}}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
       {{- end}}
       {{- else if eq .Layout "chart"}}
       {{- with .Chart}}
-      <figure class="chart-panel">
-        <div class="chart-svg-wrap">{{.SVG}}</div>
-        {{- if .Caption}}
-        <figcaption class="chart-caption">{{.Caption}}</figcaption>
-        {{- end}}
+      <div class="content">
+        <div class="chart-layout">
+          <div class="chart-plot">
+            <div class="chart-svg-wrap">{{.SVG}}</div>
+            {{- if .Caption}}
+            <p class="chart-caption">{{.Caption}}</p>
+            {{- end}}
+          </div>
+          <aside class="chart-aside">
+            {{- if .Insight}}
+            <div class="insight-label">观察 / Insight</div>
+            <p class="insight">{{.Insight}}</p>
+            {{- end}}
+            <div class="legend">
+              {{- range .Legend}}
+              <span><i class="legend-swatch series-{{.Index}}" aria-hidden="true"></i>{{.Name}}</span>
+              {{- end}}
+            </div>
+          </aside>
+        </div>
         <table class="chart-table visually-hidden">
           {{- if .Caption}}
           <caption>{{.Caption}}</caption>
@@ -129,12 +240,56 @@
             {{- end}}
           </tbody>
         </table>
-      </figure>
+      </div>
       {{- end}}
+      {{- else if eq .Layout "compare"}}
+      {{- with .Compare}}
+      <div class="content">
+        <div class="compare-grid">
+          <div class="compare-col is-before">
+            <div class="col-head">{{.LeftTitle}}</div>
+            {{- range .Rows}}
+            <div class="compare-row"><span class="row-label">{{.Label}}</span><span class="row-val">{{.Before}}</span></div>
+            {{- end}}
+          </div>
+          <div class="compare-arrow" aria-hidden="true"><span>→</span></div>
+          <div class="compare-col is-after">
+            <div class="col-head">{{.RightTitle}}</div>
+            {{- range .Rows}}
+            <div class="compare-row"><span class="row-label">{{.Label}}</span><span class="row-val">{{.After}}{{- if .Delta}}<em class="delta">{{.Delta}}</em>{{- end}}</span></div>
+            {{- end}}
+          </div>
+        </div>
+      </div>
       {{- end}}
+      {{- else if eq .Layout "steps"}}
+      <div class="content">
+        <div class="steps-grid steps-grid--{{len .Steps}}">
+          {{- range .Steps}}
+          <div class="step">
+            <span class="step-node" aria-hidden="true"></span>
+            <div class="step-top">
+              <span class="step-num">{{.Index}}</span>
+              {{- if .Meta}}
+              <span class="step-meta">{{.Meta}}</span>
+              {{- end}}
+            </div>
+            <h3>{{.Title}}</h3>
+            {{- if .Detail}}
+            <p>{{.Detail}}</p>
+            {{- end}}
+          </div>
+          {{- end}}
+        </div>
+      </div>
+      {{- end}}
+{{- end}}
     </div>
   </div>
-{{- end}}
+  <div class="footline">
+    <span>{{$.Footer}}</span>
+    <span>{{.Index}} / {{$.SlideCount}}</span>
+  </div>
 </section>
 {{- end}}
 <progress class="deck-progress" max="{{.SlideCount}}" value="1" aria-label="进度 / Progress"></progress>
@@ -155,6 +310,10 @@
   <button type="button" class="deck-btn" data-deck-action="notes" aria-label="演讲者备注 / Speaker notes" title="演讲者备注 / Speaker notes (N)" aria-pressed="false">
     <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V6A1.5 1.5 0 0 1 5 4.5z"></path><path d="M7.5 9h9M7.5 12.5h9M7.5 16h5.5"></path></g></svg>
     <span class="deck-btn-label">备注 / Notes</span>
+  </button>
+  <button type="button" class="deck-btn" data-deck-action="theme" aria-label="主题：跟随系统 / Theme: System" title="主题：跟随系统 / Theme: System (T)">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"></circle><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"></path></svg>
+    <span class="deck-btn-label">主题 / Theme</span>
   </button>
   <button type="button" class="deck-btn" data-deck-action="fullscreen" aria-label="全屏 / Fullscreen" title="全屏 / Fullscreen (F)">
     <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9V5.5a1 1 0 0 1 1-1H9M15 4.5h3.5a1 1 0 0 1 1 1V9M19.5 15v3.5a1 1 0 0 1-1 1H15M9 19.5H5.5a1 1 0 0 1-1-1V15"></path></g></svg>

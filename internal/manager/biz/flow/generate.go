@@ -109,7 +109,8 @@ func genSystemPrompt(tools []ToolMeta) string {
 最后用 serve_page：先用 llm 节点生成完整 HTML（system 写明"` + reportHTMLPrompt + `"），再 tool serve_page，args {"html":"{{nodes.<llm_id>.output.answer}}","title":"..."}。
 
 ## 演示文稿范式（用户要"生成 PPT / 幻灯片 / 演示"时）
-最后用 create_slides：先用 llm 节点输出一个 slides JSON 数组（每个元素含 "layout" 字段，布局取值 title/section/bullets/kpi/table/chart/columns，以及该布局需要的 title、bullets、stats、table、chart、columns 等字段，结构遵循 create_slides 的 schema），再 tool create_slides，args {"title":"...","slides":"{{nodes.<llm_id>.output.answer}}"}。slides 也支持 JSON 字符串，运行时会自动解析。普通网页报告用 serve_page，不要用 create_slides。
+最后用 create_slides：先用 llm 节点输出一个 slides JSON 数组（每个元素含 "layout" 字段，布局取值 title/closing/section/statement/bullets/kpi/table/chart/columns/compare/steps，以及该布局需要的 title、kicker、lead、tags、stat、stat_label、bullets、stats、table、chart、compare、steps、columns 等字段，结构遵循 create_slides 的 schema；stats 可带 tone 与 spark，table 可带 status_column 状态列），再 tool create_slides，args {"title":"...","kicker":"...","footer":"...","theme":"system","slides":"{{nodes.<llm_id>.output.answer}}"}。slides 也支持 JSON 字符串，运行时会自动解析。
+设计遵循 slides_design 的原则：封面/结束页用 title/closing，章节页 section，核心结论用 statement（title 写带数字的结论，lead 补充，tags 放关键指标），KPI 3–4 个带 tone/hint，图表系列共用单位且不超过 4 个、lead 写一句洞察，表格用 status_column 标状态（稳定/关注/风险），确实有顺序才用 steps；标题写结论、每页一个观点、只使用真实数据不编造。主题 light=编辑感浅色、dark=深空科技深色、system（默认）跟随观看者系统主题。普通网页报告用 serve_page，不要用 create_slides。
 
 ## 可用工具（tool 节点的 tool 名 + 必填参数；只能用这里的名字）
 `)
