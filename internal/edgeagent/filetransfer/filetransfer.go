@@ -9,7 +9,7 @@
 //	NEXUS-HILBERT-FILE-RESP {"ok":true,...}\n
 //
 // followed by raw file bytes for get/put. Files live in a dedicated sandbox
-// directory (C:\ProgramData\nexus-hilbert\transfer or /var/lib/nexus-hilbert-edge/transfer)
+// directory (C:\ProgramData\nexus-hilbert-edge\transfer or /var/lib/nexus-hilbert-edge/transfer)
 // so the channel never exposes arbitrary host paths.
 package filetransfer
 
