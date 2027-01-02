@@ -71,7 +71,7 @@ export function CustomSkillModal({ open, mode, name, onClose, onSaved }: Props) 
         setDescription(view.description ?? '');
         setWhenToUse(view.when_to_use ?? '');
         setActivationMode(view.activation?.mode === 'keyword' ? 'keyword' : 'always');
-        setKeywordsText((view.activation?.keywords ?? []).join('\n'));
+        setKeywordsText((view.activation?.keywords ?? []).join(', '));
         setBody(view.body ?? '');
         setRawContent(view.content ?? '');
       })

@@ -423,7 +423,7 @@ function CatalogTab({ isAdmin, refreshVersion, onRefresh, onEdit }: {
           ) : err && items.length === 0 ? null : filtered.length === 0 ? (
             <EmptyState hasItems={!!(query.trim() || category || scope)} onClear={() => { setQuery(''); setCategory(''); setScope(''); }} />
           ) : (
-            <div className="overflow-hidden rounded-xl border border-zinc-800/60 bg-zinc-900/30">
+            <div className="overflow-x-auto rounded-xl border border-zinc-800/60 bg-zinc-900/30">
               <table className="w-full text-sm">
                 <thead className="border-b border-zinc-800/60 bg-zinc-950/40 text-[11px] uppercase tracking-wider text-zinc-500">
                   <tr className="whitespace-nowrap">
