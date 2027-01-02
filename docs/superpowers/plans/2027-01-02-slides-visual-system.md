@@ -21,7 +21,7 @@
 ### Task 3: 工具 schema、提示词与内置技能
 - 更新 `internal/manager/biz/aiops/tools/create_slides.go`：描述/WhenToUse 引导 `load_skill` 读取 `slides_design`；schema 增加新字段/布局/theme system/tone/spark/status_column/limits；更新 `create_slides_test.go`。
 - 更新 `internal/manager/biz/flow/generate.go`：提示词列出新布局/字段/theme system 与设计规则；更新 `generate_test.go`。
-- 新增 `skills/slides-design/SKILL.md`（完整设计指南）；确保 `chatruntime.LoadAll` 可解析（frontmatter 符合现有规则）；更新 `deploy/Dockerfile.nexus-hilbert` `COPY skills /skills`；镜像通过 `ENV BUILTIN_SKILLS_ROOT=/skills` 暴露内置技能，仍可用环境变量覆盖；补解析/加载测试。
+- 新增 `skills/slides-design/SKILL.md`（完整设计指南）；确保 `chatruntime.LoadAll` 可解析（frontmatter 符合现有规则）；更新 `deploy/Dockerfile.nexus-hilbert` `COPY skills /skills`；镜像通过 `ENV NEXUS_HILBERT_BUILTIN_SKILLS_ROOT=/skills` 暴露内置技能，仍可用环境变量覆盖；补解析/加载测试。
 
 ### Task 4: Fixture、E2E、截图与全量验证
 - 更新 `e2e_fixture_test.go` 示例 deck 以展示新版视觉（保留既有 e2e 文本标记；可新增覆盖新布局的 fixture/用例）；重生成 `web/e2e/fixtures/*.html`。

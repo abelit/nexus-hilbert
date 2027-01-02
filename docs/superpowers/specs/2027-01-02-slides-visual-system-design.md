@@ -23,7 +23,7 @@
 | 5 | 新增可选字段（rune 上限）：deck `kicker` 60、`footer` 120；slide `kicker` 60、`lead` 400、`tags` ≤4 ×60、`stat` 60、`stat_label` 60；`compare.left_title/right_title` 80、`rows` ≤6（`label`/`before`/`after` 60、`delta` 24）；`steps` ≤4（`title` 80、`detail` 200、`meta` 60）；`stats[].tone` 取 `good\|warn\|bad\|neutral`（默认 neutral），`stats[].spark` 2–12 个有限数字；`table.status_column` 为 1-based 列号（0 表示无），该列按关键词映射 good/warn/bad/neutral 状态胶囊。 |
 | 6 | 旧布局 `title`/`section`/`bullets`/`kpi`/`columns`/`table`/`chart` 全部保留并重绘；`section` 自动生成 `01`/`02` 序号；`chart` 继续用服务端 SVG 柱状图，配色按两套主题各自经过 dataviz 校验（浅色蓝/橙/青/黄，深色对应深色步进）。 |
 | 7 | 图表/卡片/状态/KPI 颜色使用 CSS 变量 token；浅色系列色以验证过的分类色序在 `#ffffff` 表面通过，深色在 `--panel` 等效表面 `#0b1324` 通过。 |
-| 8 | 内置技能：仓库根新增 `skills/slides-design/SKILL.md`；镜像 `COPY /app/skills /skills` 并设置 `BUILTIN_SKILLS_ROOT=/skills`，仍可用环境变量覆盖；内容覆盖叙事结构、版式选择、主题选择、写作长度、图表与表格用法。 |
+| 8 | 内置技能：仓库根新增 `skills/slides-design/SKILL.md`；镜像 `COPY /app/skills /skills` 并设置 `NEXUS_HILBERT_BUILTIN_SKILLS_ROOT=/skills`，仍可用环境变量覆盖；内容覆盖叙事结构、版式选择、主题选择、写作长度、图表与表格用法。 |
 | 9 | `create_slides` 的 schema/说明补齐新字段并提示"PPT/演示前先调用 load_skill 读取 slides_design"；工作流生成提示同步列出新布局/字段与默认 theme=system。 |
 
 ## 非目标
