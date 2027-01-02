@@ -63,6 +63,8 @@ const ROUTE_DEFS: RouteDef[] = [
   { path: '/admin/orgs', zh: '用户管理 / 组织', en: 'Admin / Orgs', keywords: ['orgs', 'org', 'team', 'zuzhi'], group: '用户管理' },
   { path: '/edges/shell-sessions', zh: '设备 / WebSSH 会话', en: 'Devices / WebSSH sessions', keywords: ['webssh', 'shell', 'sessions', 'huihua'], group: '基础设施' },
 
+  { path: '/pages?tab=slides', zh: '演示文稿', en: 'Presentations', keywords: ['slides', 'ppt', 'presentation', '演示文稿', '幻灯片', 'yanshi'], group: '日常' },
+
   // The CMDB module contributes its own entries, so adding a page does not edit
   // this file. See web/src/cmdb/routes.tsx.
   ...cmdbPaletteRoutes,
