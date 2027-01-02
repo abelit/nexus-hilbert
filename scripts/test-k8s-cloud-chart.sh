@@ -73,7 +73,7 @@ grep -Fq 'host: "nxhilbert.aiops.cgzair.com"' "$manifests_dir/web.yaml"
 ! grep -Eq 'kind: Secret|helm\.sh/chart' "$manifests_dir"/*.yaml
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:rdp-legacy-tls-fix-20270102"' "$manifests_dir/manager.yaml"
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:topology-label-20270101"' "$manifests_dir/cmdb.yaml"
-grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:approval-recovery-fix-20270102"' "$manifests_dir/web.yaml"
+grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:k8s-edge-upgrade-entry-20270102"' "$manifests_dir/web.yaml"
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/kkfileview:5.1.0"' "$manifests_dir/kkfileview.yaml"
 grep -Fq 'host: "nxpreview.aiops.cgzair.com"' "$manifests_dir/kkfileview.yaml"
 grep -Fq 'name: nexus-hilbert-web' "$manifests_dir/kkfileview.yaml"
