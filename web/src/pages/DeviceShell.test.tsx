@@ -99,6 +99,21 @@ describe('ConnectModal', () => {
     expect(second.send).toHaveBeenLastCalledWith(JSON.stringify({ type: 'resize', cols: 132, rows: 38 }));
   });
 
+  it('tab 标题优先显示设备主机名，不显示过期的 edge 注册名', async () => {
+    const staleEdge = {
+      ...edge,
+      name: '172.30.6.232',
+      host_info: { hostname: 'grafana' },
+    };
+    server.use(
+      http.get('/api/v1/edges', () => HttpResponse.json({ items: [staleEdge], total: 1 })),
+      http.get('/api/v1/edges/70', () => HttpResponse.json(staleEdge)),
+    );
+    renderShell();
+    await waitFor(() => expect(document.title).toBe('Shell · grafana'));
+    expect(screen.getByRole('dialog', { name: '连接到 grafana' })).toBeInTheDocument();
+  });
+
   it('先展示已保存账户，新增账户时直接连接并延后保存', async () => {
     server.use(
       http.get('/api/v1/devices/42/shell/credentials', () =>

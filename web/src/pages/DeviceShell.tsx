@@ -195,10 +195,12 @@ export function DeviceShell() {
     };
   }, [deviceId, tr]);
 
-  const tabTitle = useMemo(() => {
-    if (!edge) return `Shell · ${deviceId}`;
-    return `Shell · ${edge.name || deviceId}`;
-  }, [edge, deviceId]);
+  // Prefer the host facts reported by the agent over edge.name, which is the
+  // hostname captured at enrollment and can drift after a host rename/move.
+  const hostname =
+    extractHostname(edge?.host_info) || edge?.name || deviceId || tr('设备', 'device');
+
+  const tabTitle = useMemo(() => `Shell · ${hostname}`, [hostname]);
   useEffect(() => {
     const prev = document.title;
     document.title = tabTitle;
@@ -490,9 +492,6 @@ export function DeviceShell() {
         return tr('已断开', 'Closed');
     }
   }, [conn, tr]);
-
-  const hostname =
-    extractHostname(edge?.host_info) || edge?.name || deviceId || tr('设备', 'device');
 
   useAssistantPage('设备终端', 'Device terminal', {
     device_id: deviceId,
