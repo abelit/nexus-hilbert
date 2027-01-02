@@ -26,6 +26,15 @@ func TestGenSystemPrompt_WhenMessagingRequested_UsesSharedToolNodes(t *testing.T
 	}
 }
 
+func TestGenSystemPromptSlidesParadigm(t *testing.T) {
+	prompt := genSystemPrompt(nil)
+	for _, want := range []string{"演示文稿范式", "create_slides", "slides", "title/section/bullets/kpi/table/chart/columns", `"title"`, "{{nodes."} {
+		if !strings.Contains(prompt, want) {
+			t.Fatalf("prompt missing %q", want)
+		}
+	}
+}
+
 func TestGenSystemPromptHostedReports(t *testing.T) {
 	rules, example, ok := strings.Cut(genSystemPrompt(nil), "## 示例")
 	for _, part := range []string{rules, example} {

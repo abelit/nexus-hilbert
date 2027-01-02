@@ -108,6 +108,9 @@ func genSystemPrompt(tools []ToolMeta) string {
 ## 报告网页范式（用户要"生成报告/网页/可视化"时）
 最后用 serve_page：先用 llm 节点生成完整 HTML（system 写明"` + reportHTMLPrompt + `"），再 tool serve_page，args {"html":"{{nodes.<llm_id>.output.answer}}","title":"..."}。
 
+## 演示文稿范式（用户要"生成 PPT / 幻灯片 / 演示"时）
+最后用 create_slides：先用 llm 节点输出一个 slides JSON 数组（每个元素含 "layout" 字段，布局取值 title/section/bullets/kpi/table/chart/columns，以及该布局需要的 title、bullets、stats、table、chart、columns 等字段，结构遵循 create_slides 的 schema），再 tool create_slides，args {"title":"...","slides":"{{nodes.<llm_id>.output.answer}}"}。slides 也支持 JSON 字符串，运行时会自动解析。普通网页报告用 serve_page，不要用 create_slides。
+
 ## 可用工具（tool 节点的 tool 名 + 必填参数；只能用这里的名字）
 `)
 	for _, t := range tools {

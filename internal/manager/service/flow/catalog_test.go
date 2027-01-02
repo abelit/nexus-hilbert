@@ -26,6 +26,19 @@ func TestCMDBToolsShareOnePaletteCategory(t *testing.T) {
 	}
 }
 
+func TestCreateSlidesIsAvailableToWorkflowPalette(t *testing.T) {
+	name := aiopstools.ToolNameCreateSlides
+	if isWorkflowPaletteExcludedTool(name) || isFlowRuntimeUnsupportedTool(name) {
+		t.Fatalf("%s excluded from workflow", name)
+	}
+	if flowToolLabelZh(name) != "生成演示文稿" {
+		t.Fatalf("label = %q", flowToolLabelZh(name))
+	}
+	if flowToolDescZh(name) == "" {
+		t.Fatal("missing description")
+	}
+}
+
 func TestMessagingToolsAreSharedWithWorkflowToolPalette(t *testing.T) {
 	for _, name := range []string{aiopstools.ToolNameSendNotification, aiopstools.ToolNameSendIMMessage} {
 		if isWorkflowPaletteExcludedTool(name) {
