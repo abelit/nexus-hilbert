@@ -71,9 +71,9 @@ grep -Fq 'NEXUS_HILBERT_K8S_CHART_TLS_INSECURE: "true"' "$manifests_dir/manager.
 grep -Fq 'host: "nxhilbert.aiops.cgzair.com"' "$manifests_dir/web.yaml"
 ! grep -Fq 'prometheus_backend' "$manifests_dir/web.yaml"
 ! grep -Eq 'kind: Secret|helm\.sh/chart' "$manifests_dir"/*.yaml
-grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:aiops-alert-center-20261231-r1"' "$manifests_dir/manager.yaml"
+grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert:html-slides-20270102"' "$manifests_dir/manager.yaml"
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-cmdb:topology-label-20270101"' "$manifests_dir/cmdb.yaml"
-grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:topology-label-20270101"' "$manifests_dir/web.yaml"
+grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:html-slides-20270102"' "$manifests_dir/web.yaml"
 grep -Fq 'image: "harbor.aiops.cgzair.com/aiopsnexusnova/kkfileview:5.1.0"' "$manifests_dir/kkfileview.yaml"
 grep -Fq 'host: "nxpreview.aiops.cgzair.com"' "$manifests_dir/kkfileview.yaml"
 grep -Fq 'name: nexus-hilbert-web' "$manifests_dir/kkfileview.yaml"
