@@ -637,6 +637,8 @@ Linux 制品（`install.sh`、`nexus-hilbert-edge-linux-*`、插件等）同样�
 
 默认 `web.ingress.enabled=true`，IngressClass 为集群现有的 `nginx`，host 为 `nxhilbert.aiops.cgzair.com`，并默认引用共享通配符 TLS Secret `aiops-wildcard-tls`（`web.ingress.annotations` 使用 `nginx.org/*` 调整请求体上限和超时）。`web.service.type=ClusterIP`，Service 监听 80 转发到 nginx 的 8080（HTTP，TLS 由入口层终止）。
 
+Chart 会自动为 web Ingress 补上 `nginx.org/websocket-services: <web Service 名>`。`nginxinc/kubernetes-ingress` 默认不转发 `Upgrade`/`Connection` 请求头，缺少该注解时 WebSSH（`/api/v1/devices/{id}/shell`）握手会被入口层降级为普通 HTTP，浏览器表现为“连接异常断开”；手工维护 `manifests/web.yaml` 或改用其他 Ingress 控制器时需保持等价配置。
+
 `cgzair-aiops` 命名空间统一使用共享通配符自签证书 Secret **`aiops-wildcard-tls`**
 （证书 SAN：`*.aiops.cgzair.com`、`aiops.cgzair.com`），`nxhilbert.aiops.cgzair.com` 与同命名空间的
 grafana / prometheus / alertmanager / pushgateway / nexus-laplace / nexus-laplace-dingtalk /
