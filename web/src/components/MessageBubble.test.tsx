@@ -217,6 +217,67 @@ describe('MessageBubble shared approval card', () => {
     expect(screen.getByText(/capture_pcap \{"device_id":1/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: locale === 'zh-CN' ? '批准并执行' : 'Approve & run' })).toBeInTheDocument();
   });
+
+  it('shows running state and hides buttons when the approval is already in flight', async () => {
+    setLocale('en-US');
+    vi.mocked(getApproval).mockResolvedValue({
+      id: 'inflight-approval',
+      kind: 'install_skill',
+      title: 'install skill',
+      summary: 'git',
+      payload: '{}',
+      source: 'agent',
+      session_id: 'session-1',
+      status: 'approved',
+      proposed_by: 1,
+      created_at: new Date().toISOString(),
+    });
+    render(<MessageBubble message={{
+      id: 'inflight-card',
+      role: 'tool',
+      kind: 'tool_card',
+      tool_call: {
+        id: 'call-inflight',
+        name: 'install_skill',
+        status: 'pending',
+        result: { status: 'pending_approval', approval_id: 'inflight-approval', kind: 'install_skill' },
+      },
+    }} />);
+    expect(await screen.findByText(/Running/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approve & run' })).not.toBeInTheDocument();
+  });
+
+  it('reconciles a duplicate approve conflict instead of showing not found', async () => {
+    setLocale('en-US');
+    const base: Approval = {
+      id: 'conflict-approval',
+      kind: 'install_skill',
+      title: 'install skill',
+      summary: 'git',
+      payload: '{}',
+      source: 'agent',
+      session_id: 'session-1',
+      status: 'pending',
+      proposed_by: 1,
+      created_at: new Date().toISOString(),
+    };
+    vi.mocked(getApproval).mockResolvedValueOnce(base).mockResolvedValue({ ...base, status: 'approved' });
+    vi.mocked(approveApproval).mockRejectedValue(new Error('conflict: already being processed'));
+    render(<MessageBubble message={{
+      id: 'conflict-card',
+      role: 'tool',
+      kind: 'tool_card',
+      tool_call: {
+        id: 'call-conflict',
+        name: 'install_skill',
+        status: 'pending',
+        result: { status: 'pending_approval', approval_id: 'conflict-approval', kind: 'install_skill' },
+      },
+    }} />);
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Approve & run' }));
+    expect(await screen.findByText(/Running/)).toBeInTheDocument();
+    expect(screen.queryByText(/not found|conflict/)).not.toBeInTheDocument();
+  });
 });
 
 const supportedKinds = [

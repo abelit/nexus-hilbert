@@ -257,6 +257,8 @@ func writeErr(w http.ResponseWriter, err error) {
 		code, slug = http.StatusForbidden, "forbidden"
 	case errors.Is(err, errs.ErrNotFound):
 		code, slug = http.StatusNotFound, "not_found"
+	case errors.Is(err, errs.ErrConflict):
+		code, slug = http.StatusConflict, "conflict"
 	case errors.Is(err, errs.ErrInvalid):
 		code, slug = http.StatusBadRequest, "invalid"
 	}

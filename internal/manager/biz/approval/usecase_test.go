@@ -88,7 +88,7 @@ func TestConcurrentApprovalExecutesOnce(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			_, err := uc.Approve(context.Background(), 9, id)
-			if err != nil && !errors.Is(err, errs.ErrNotFound) {
+			if err != nil && !errors.Is(err, errs.ErrNotFound) && !errors.Is(err, errs.ErrConflict) {
 				t.Error(err)
 			}
 		}()
@@ -335,5 +335,40 @@ func TestAgentApprovalWaitExpiry(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestApprove_DuplicateWhileExecutingReturnsConflict(t *testing.T) {
+	repo := approvalRepo(t)
+	uc := approval.NewUsecase(repo, nil)
+	uc.RequireAuthorization(approval.AuthorizerFunc(func(context.Context, uint64) error { return nil }))
+	started := make(chan struct{})
+	release := make(chan struct{})
+	uc.RegisterExecutor("install_skill", func(context.Context, string) (string, error) {
+		close(started)
+		<-release
+		return `{"ok":true}`, nil
+	})
+	a, err := uc.Propose(context.Background(), approval.ProposeInput{Kind: "install_skill", Title: "install skill: https://github.com/acme/skill.git", Payload: struct{}{}, ProposedBy: 7, SessionID: "sess-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := uc.Approve(context.Background(), 9, a.ID)
+		done <- err
+	}()
+	<-started
+	_, err = uc.Approve(context.Background(), 9, a.ID)
+	if !errors.Is(err, errs.ErrConflict) {
+		t.Fatalf("duplicate approve error = %v, want ErrConflict", err)
+	}
+	row, err := repo.Get(context.Background(), a.ID)
+	if err != nil || row.Status != model.StatusApproved {
+		t.Fatalf("row while executing = %+v err=%v", row, err)
+	}
+	close(release)
+	if err := <-done; err != nil {
+		t.Fatalf("first approve: %v", err)
 	}
 }

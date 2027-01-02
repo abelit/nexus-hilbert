@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { getMessages, loadChatAttachment, type ChatMessage, type ImageAttachment, type ToolCallSummary } from '@/api/chat';
 import { workerTurn, workerTurnSteps, type WorkerTurn } from '@/lib/workerTurn';
-import { approveApproval, rejectApproval, getApproval } from '@/api/approvals';
+import { approveApproval, rejectApproval, getApproval, type Approval } from '@/api/approvals';
 import { cn } from '@/lib/cn';
 import { isConfigDraftConfirmationMessage } from '@/lib/configDraftConfirmation';
 import { useI18n } from '@/i18n/locale';
@@ -1057,6 +1057,32 @@ function PendingApprovalCard({ approvalID, kind, toolName, command }: { approval
   const [policyReason, setPolicyReason] = useState('');
   const isHostBash = approvalKind === 'host_bash';
 
+  const applyApproval = (a: Approval, keepBusyOnPending = false) => {
+    setApprovalKind(a.kind || approvalKind);
+    try {
+      const p = JSON.parse(a.payload) as { command?: string; credentials?: string[]; tool_name?: string; summary?: string; policy_reason?: string };
+      setCmd((cur) => cur || (p.command ?? p.summary ?? ''));
+      if (p.tool_name) setApprovedToolName(p.tool_name);
+      if (Array.isArray(p.credentials)) setCreds(p.credentials.filter(Boolean));
+      setPolicyReason(typeof p.policy_reason === 'string' ? p.policy_reason : '');
+    } catch {
+      /* payload not JSON — leave placeholder */
+    }
+    if (a.status === 'executed') {
+      setState('done');
+      setResultText(a.result ?? '');
+    } else if (a.status === 'rejected') {
+      setState('rejected');
+    } else if (a.status === 'failed') {
+      setState('error');
+      setErrText(a.result ?? 'failed');
+    } else if (a.status === 'approved' || keepBusyOnPending) {
+      setState('busy');
+    } else {
+      setState('idle'); // pending — offer the buttons
+    }
+  };
+
   // Reconcile with the authoritative server status on mount. When chat
   // history is reloaded, the persisted tool message carries only the result
   // blob (no arguments, no live status), so a long-decided proposal would
@@ -1070,27 +1096,7 @@ function PendingApprovalCard({ approvalID, kind, toolName, command }: { approval
     getApproval(approvalID)
       .then((a) => {
         if (!alive) return;
-        setApprovalKind(a.kind || approvalKind);
-        try {
-          const p = JSON.parse(a.payload) as { command?: string; credentials?: string[]; tool_name?: string; summary?: string; policy_reason?: string };
-          if (!cmd && (p.command || p.summary)) setCmd(p.command ?? p.summary ?? '');
-          if (p.tool_name) setApprovedToolName(p.tool_name);
-          if (Array.isArray(p.credentials)) setCreds(p.credentials.filter(Boolean));
-          setPolicyReason(typeof p.policy_reason === 'string' ? p.policy_reason : '');
-        } catch {
-          /* payload not JSON — leave placeholder */
-        }
-        if (a.status === 'executed') {
-          setState('done');
-          setResultText(a.result ?? '');
-        } else if (a.status === 'rejected') {
-          setState('rejected');
-        } else if (a.status === 'failed') {
-          setState('error');
-          setErrText(a.result ?? 'failed');
-        } else {
-          setState('idle'); // pending — offer the buttons
-        }
+        applyApproval(a);
       })
       .catch(() => {
         // Genuinely gone (404) or unreachable: never show dead buttons —
@@ -1103,18 +1109,46 @@ function PendingApprovalCard({ approvalID, kind, toolName, command }: { approval
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [approvalID]);
 
+  // An approval whose status is "approved" is executing in another request
+  // (for example the first click of a duplicated card). Keep polling until
+  // it reaches a terminal state instead of offering buttons that would 409.
+  useEffect(() => {
+    if (state !== 'busy') return;
+    let alive = true;
+    const timer = window.setInterval(() => {
+      getApproval(approvalID)
+        .then((a) => {
+          if (alive) applyApproval(a, true);
+        })
+        .catch(() => {
+          /* transient poll failure — retry next tick */
+        });
+    }, 1500);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, approvalID]);
+
   const approve = async () => {
     setState('busy');
     try {
       const a = await approveApproval(approvalID);
-      if (a.status === 'failed') {
-        setState('error');
-        setErrText(a.result ?? 'failed');
-      } else {
-        setState('done');
-        setResultText(a.result ?? '');
-      }
+      applyApproval(a);
     } catch (e) {
+      // A duplicate approve while another request is executing returns 409.
+      // Reconcile against the authoritative status before surfacing an error.
+      let latest: Approval | null = null;
+      try {
+        latest = await getApproval(approvalID);
+      } catch {
+        /* fall through to the original error */
+      }
+      if (latest && latest.status !== 'pending') {
+        applyApproval(latest);
+        return;
+      }
       setState('error');
       setErrText((e as Error).message);
     }

@@ -28,6 +28,7 @@ import {
   type ImageAttachment,
 } from '@/api/chat';
 import { listApprovals, type Approval } from '@/api/approvals';
+import { pendingApprovalCards } from '@/lib/pendingApprovals';
 import { invalidateChatSessions, useChatSessions } from '@/store/chatSessions';
 import { usePermissions } from '@/store/me';
 import { useI18n } from '@/i18n/locale';
@@ -214,7 +215,7 @@ export default function ChatThreadPage() {
           if (cancelled || request < lastApplied || ownsStream()) return;
           lastApplied = request;
           const items = r.items ?? [];
-          const pending = (ap.items ?? []).filter((a) => a.session_id === sessionId);
+          const pending = pendingApprovalCards(items, ap.items ?? [], sessionId);
           const merged = pending.length
             ? [...items, ...pending.map(approvalCardMessage)]
             : items;
