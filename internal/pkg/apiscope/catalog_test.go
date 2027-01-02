@@ -10,8 +10,15 @@ func TestCatalogLoadsManagerOperations(t *testing.T) {
 	if len(ops) < 343 {
 		t.Fatalf("operations = %d, want at least 343", len(ops))
 	}
-	if len(OperationsFor(ServiceManager)) != 304 {
-		t.Fatalf("manager operations = %d, want 304", len(OperationsFor(ServiceManager)))
+	if len(OperationsFor(ServiceManager)) != 308 {
+		t.Fatalf("manager operations = %d, want 308", len(OperationsFor(ServiceManager)))
+	}
+	customOp, ok := Lookup(ServiceManager, "GET", "/v1/skills/custom/{name}")
+	if !ok || customOp.Scope != "marketplace:read" || customOp.Mutation() {
+		t.Fatalf("custom skill lookup = %+v, %v", customOp, ok)
+	}
+	if MachineCallable(customOp) {
+		t.Fatal("admin-only custom skill read must not be machine-callable")
 	}
 	op, ok := Lookup(ServiceManager, "GET", "/v1/apm/services")
 	if !ok || op.Scope != "apm:read" {
