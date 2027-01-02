@@ -397,6 +397,16 @@ export function KubernetesClusterDetailPage({ kubernetesClusterID }: { kubernete
   const [resourceFilterRetryNonce, setResourceFilterRetryNonce] = useState(0);
   const [resourceFilterRefreshNonce, setResourceFilterRefreshNonce] = useState(0);
 
+  // Device list links here with ?upgrade=1 to open the Helm upgrade command
+  // directly for Kubernetes-managed devices.
+  useEffect(() => {
+    if (!cluster || !isAdmin || searchParams.get('upgrade') !== '1') return;
+    setUpgradeCluster(cluster);
+    const next = new URLSearchParams(searchParams);
+    next.delete('upgrade');
+    setSearchParams(next, { replace: true });
+  }, [cluster, isAdmin, searchParams, setSearchParams]);
+
   useEffect(() => {
     if (!routeClusterID) {
       setLogClusterID('');
