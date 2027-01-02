@@ -137,7 +137,63 @@
 {{- end}}
 </section>
 {{- end}}
+<progress class="deck-progress" max="{{.SlideCount}}" value="1" aria-label="进度 / Progress"></progress>
 </main>
+<div class="deck-controls" role="toolbar" aria-label="演示控制 / Presentation controls">
+  <button type="button" class="deck-btn deck-btn--icon" data-deck-action="prev" aria-label="上一页 / Previous slide" title="上一页 / Previous slide (←)">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+  </button>
+  <span class="deck-counter" aria-live="polite">1 / {{.SlideCount}}</span>
+  <button type="button" class="deck-btn deck-btn--icon" data-deck-action="next" aria-label="下一页 / Next slide" title="下一页 / Next slide (→)">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+  </button>
+  <span class="deck-divider" aria-hidden="true"></span>
+  <button type="button" class="deck-btn" data-deck-action="overview" aria-label="幻灯片概览 / Slide overview" title="幻灯片概览 / Slide overview (O)" aria-pressed="false">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"></rect><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"></rect><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"></rect></g></svg>
+    <span class="deck-btn-label">概览 / Overview</span>
+  </button>
+  <button type="button" class="deck-btn" data-deck-action="notes" aria-label="演讲者备注 / Speaker notes" title="演讲者备注 / Speaker notes (N)" aria-pressed="false">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V6A1.5 1.5 0 0 1 5 4.5z"></path><path d="M7.5 9h9M7.5 12.5h9M7.5 16h5.5"></path></g></svg>
+    <span class="deck-btn-label">备注 / Notes</span>
+  </button>
+  <button type="button" class="deck-btn" data-deck-action="fullscreen" aria-label="全屏 / Fullscreen" title="全屏 / Fullscreen (F)">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9V5.5a1 1 0 0 1 1-1H9M15 4.5h3.5a1 1 0 0 1 1 1V9M19.5 15v3.5a1 1 0 0 1-1 1H15M9 19.5H5.5a1 1 0 0 1-1-1V15"></path></g></svg>
+    <span class="deck-btn-label">全屏 / Fullscreen</span>
+  </button>
+  <button type="button" class="deck-btn" data-deck-action="print" aria-label="打印 / Print" title="打印 / Print (Ctrl/⌘+P)">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 8.5V4.5h9v4M7.5 16.5h9v3h-9zM5.5 8.5h13a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-1v-3h-11v3h-1a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z"></path></g></svg>
+    <span class="deck-btn-label">打印 / Print</span>
+  </button>
+</div>
+<div class="deck-overview" data-deck-overview hidden>
+  <div class="deck-overview-panel" role="dialog" aria-label="幻灯片概览 / Slide overview">
+    <div class="deck-overview-header">
+      <h2 class="deck-overview-heading">幻灯片概览 / Slide overview</h2>
+      <button type="button" class="deck-btn" data-deck-close aria-label="关闭概览 / Close overview" title="关闭概览 / Close overview (Esc)">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+        <span class="deck-btn-label">关闭 / Close</span>
+      </button>
+    </div>
+    <div class="deck-overview-grid">
+      {{- range .Slides}}
+      <button type="button" class="deck-overview-item" data-deck-goto="{{.Index}}" aria-label="跳转到第 {{.Index}} 页 / Go to slide {{.Index}}"{{if .Active}} aria-current="true"{{end}}>
+        <span class="deck-overview-num" aria-hidden="true">{{.Index}}</span>
+        <span class="deck-overview-title">{{.Title}}</span>
+      </button>
+      {{- end}}
+    </div>
+  </div>
+</div>
+<aside class="deck-notes" data-deck-notes hidden aria-label="演讲者备注 / Speaker notes">
+  <div class="deck-notes-header">
+    <h2 class="deck-notes-heading">演讲者备注 / Speaker notes</h2>
+    <button type="button" class="deck-btn" data-deck-close aria-label="关闭备注 / Close notes" title="关闭备注 / Close notes (Esc)">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+      <span class="deck-btn-label">关闭 / Close</span>
+    </button>
+  </div>
+  <div class="deck-notes-body" data-deck-notes-body></div>
+</aside>
 <script>{{.JS}}</script>
 </body>
 </html>

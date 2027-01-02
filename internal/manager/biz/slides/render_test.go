@@ -250,3 +250,115 @@ func TestRenderThemeDark(t *testing.T) {
 		t.Fatal("theme missing")
 	}
 }
+
+func TestRenderIncludesPlaybackChromeAndRuntime(t *testing.T) {
+	html, _, err := Render(validDeck())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(html)
+	for _, action := range []string{"prev", "next", "overview", "notes", "fullscreen", "print"} {
+		if !strings.Contains(s, `data-deck-action="`+action+`"`) {
+			t.Errorf("missing control %s", action)
+		}
+	}
+	for _, want := range []string{
+		`class="deck-controls"`,
+		`role="toolbar"`,
+		"deck-overview",
+		"deck-notes",
+		"deck-counter",
+		`data-deck-goto="1"`,
+		"<script>",
+		"print-color-adjust: exact",
+		"prefers-reduced-motion",
+		"@page",
+		"@media print",
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	if regexp.MustCompile(`(?:src|href)="https?://`).MatchString(s) {
+		t.Fatal("rendered deck loads external resources")
+	}
+}
+
+func TestRuntimeAssetHooks(t *testing.T) {
+	js, err := assetFiles.ReadFile("assets/deck.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(js)
+	for _, want := range []string{
+		"ArrowRight", "ArrowLeft", "PageUp", "PageDown", "Space", "Home", "End",
+		"KeyF", "KeyO", "KeyN", "requestFullscreen", "replaceState", "window.print",
+		"data-deck-goto", "本页无备注 / No notes for this slide",
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("runtime missing %q", want)
+		}
+	}
+	for _, bad := range []string{"fetch(", "XMLHttpRequest", "eval(", "new Function", "https://", "http://"} {
+		if strings.Contains(s, bad) {
+			t.Errorf("runtime must not contain %q", bad)
+		}
+	}
+}
+
+func TestRenderDarkThemeKeepsPrintColors(t *testing.T) {
+	d := validDeck()
+	d.Theme = ThemeDark
+	html, _, err := Render(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(html)
+	if !strings.Contains(s, `data-theme="dark"`) || !strings.Contains(s, "print-color-adjust: exact") {
+		t.Fatal("dark theme must be preserved for print with exact color adjustment")
+	}
+}
+
+func TestRenderChromeIsBilingualAndHiddenByDefault(t *testing.T) {
+	html, _, err := Render(validDeck())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(html)
+	for _, want := range []string{
+		`aria-label="上一页 / Previous slide"`,
+		`aria-label="下一页 / Next slide"`,
+		`aria-label="幻灯片概览 / Slide overview"`,
+		`aria-label="演讲者备注 / Speaker notes"`,
+		`aria-label="全屏 / Fullscreen"`,
+		`aria-label="打印 / Print"`,
+		"data-deck-overview hidden",
+		"data-deck-notes hidden",
+		"break-after: page",
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+}
+
+func TestRenderOverviewDoesNotDuplicateChartIDs(t *testing.T) {
+	d := Deck{Title: "Ops", Slides: []Slide{
+		{Layout: "title"},
+		{Layout: "chart", Title: "Trend", Chart: &Chart{Labels: []string{"Mon"}, Series: []Series{{Name: "CPU", Values: []float64{1}}}}},
+	}}
+	html, _, err := Render(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(html)
+	if got := strings.Count(s, `id="chart-title-2"`); got != 1 {
+		t.Fatalf("chart title id occurrences = %d, want 1", got)
+	}
+	if got := strings.Count(s, `class="deck-overview-item"`); got != len(d.Slides) {
+		t.Fatalf("overview entries = %d, want %d", got, len(d.Slides))
+	}
+	if !strings.Contains(s, `aria-labelledby="chart-title-2"`) {
+		t.Fatal("chart SVG missing from slide")
+	}
+}
