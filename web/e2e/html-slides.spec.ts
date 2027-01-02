@@ -134,6 +134,11 @@ test('presents slides in a sandboxed preview and supports playback controls', as
 
   const { frame, deck } = await openSlidePreview(page);
 
+  // With the runtime active the playback chrome is revealed.
+  await expect(deck.locator('html')).toHaveAttribute('data-deck-ready', 'true');
+  await expect(deck.locator('.deck-controls')).toBeVisible();
+  await expect(deck.locator('.deck-progress')).toBeVisible();
+
   // The preview iframe runs deck scripts in an opaque origin and can go fullscreen.
   await expect(frame).toHaveAttribute('sandbox', 'allow-scripts allow-modals allow-downloads');
   await expect(frame).not.toHaveAttribute('sandbox', /allow-same-origin/);
@@ -269,6 +274,16 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByRole('tab', { name: locale === 'zh-CN' ? '演示' : 'Presentations' })).toHaveAttribute('aria-selected', 'true');
       const titleButton = page.getByRole('button', { name: '季度运维回顾' });
       await expect(titleButton).toBeVisible();
+
+      // Card thumbnails are rendered with scripts disabled (sandbox=""), so
+      // they must show a clean static cover without playback chrome.
+      const thumbnail = page.locator('iframe[title="thumbnail"]').first();
+      await expect(thumbnail).toBeVisible();
+      const thumbnailFrame = thumbnail.contentFrame();
+      await expect(thumbnailFrame.locator('.slide[data-active]')).toBeVisible();
+      expect(await thumbnailFrame.locator('html').getAttribute('data-deck-ready')).toBeNull();
+      await expect(thumbnailFrame.locator('.deck-controls')).toBeHidden();
+      await expect(thumbnailFrame.locator('.deck-progress')).toBeHidden();
 
       for (const width of [390, 768, 1280, 1920]) {
         await page.setViewportSize({ width, height: 900 });

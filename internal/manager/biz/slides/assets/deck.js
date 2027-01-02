@@ -362,6 +362,7 @@
 
     var initial = indexFromHash();
     show(initial === null ? 0 : initial);
+    document.documentElement.setAttribute("data-deck-ready", "true");
   }
 
   if (document.readyState === "loading") {

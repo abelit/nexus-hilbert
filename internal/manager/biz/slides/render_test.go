@@ -293,7 +293,7 @@ func TestRuntimeAssetHooks(t *testing.T) {
 	for _, want := range []string{
 		"ArrowRight", "ArrowLeft", "PageUp", "PageDown", "Space", "Home", "End",
 		"KeyF", "KeyO", "KeyN", "requestFullscreen", "replaceState", "window.print",
-		"data-deck-goto", "本页无备注 / No notes for this slide",
+		"data-deck-goto", "data-deck-ready", "本页无备注 / No notes for this slide",
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("runtime missing %q", want)
@@ -339,6 +339,33 @@ func TestRenderChromeIsBilingualAndHiddenByDefault(t *testing.T) {
 		if !strings.Contains(s, want) {
 			t.Errorf("missing %q", want)
 		}
+	}
+}
+
+func TestRenderChromeHiddenUntilRuntimeReady(t *testing.T) {
+	html, _, err := Render(validDeck())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(html)
+	// Thumbnails load the rendered document with scripts disabled (sandbox=""),
+	// so the static document must keep playback chrome hidden until deck.js
+	// marks the root ready.
+	if !strings.Contains(s, `<html data-theme="light">`) {
+		t.Fatal("static document must not carry the data-deck-ready marker")
+	}
+	for _, pattern := range []string{
+		`\.deck-controls\s*\{[^}]*\bdisplay:\s*none\b`,
+		`\.deck-progress\s*\{[^}]*\bdisplay:\s*none\b`,
+		`html\[data-deck-ready\]\s+\.deck-controls\s*\{[^}]*\bdisplay:\s*flex\b`,
+		`html\[data-deck-ready\]\s+\.deck-progress\s*\{[^}]*\bdisplay:\s*block\b`,
+	} {
+		if !regexp.MustCompile(pattern).MatchString(s) {
+			t.Errorf("missing CSS readiness rule %q", pattern)
+		}
+	}
+	if !strings.Contains(s, `document.documentElement.setAttribute("data-deck-ready", "true")`) {
+		t.Error("runtime does not set the data-deck-ready marker")
 	}
 }
 

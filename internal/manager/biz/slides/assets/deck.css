@@ -528,7 +528,7 @@ body {
   left: 50%;
   bottom: 12px;
   z-index: 50;
-  display: flex;
+  display: none;
   align-items: center;
   gap: 4px;
   max-width: calc(100vw - 16px);
@@ -614,7 +614,7 @@ body {
   right: 0;
   bottom: 0;
   z-index: 20;
-  display: block;
+  display: none;
   width: 100%;
   height: 4px;
   margin: 0;
@@ -637,6 +637,17 @@ body {
 
 .deck-progress::-moz-progress-bar {
   background: var(--deck-accent);
+}
+
+/* Playback chrome is revealed only after the trusted runtime initializes, so
+   scriptless previews and static thumbnails keep a clean cover. */
+
+html[data-deck-ready] .deck-controls {
+  display: flex;
+}
+
+html[data-deck-ready] .deck-progress {
+  display: block;
 }
 
 /* Overview overlay */
