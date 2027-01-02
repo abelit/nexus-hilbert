@@ -373,7 +373,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:approval-recovery-fix-20270102"
+          image: "harbor.aiops.cgzair.com/aiopsnexusnova/nexus-hilbert-web:k8s-edge-upgrade-entry-20270102"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
