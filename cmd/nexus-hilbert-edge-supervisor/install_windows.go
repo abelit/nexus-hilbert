@@ -238,12 +238,16 @@ var secureUpgradeDir = install.EnsureSecureDir
 //  6. ServiceController.Start — sc.exe start（失败即报错：自动化部署必须
 //     收到真实退出码；不回滚已创建服务，保留现场供 SCM/nssm 排障）
 // migrateLegacyDataDir copies the pre-rebrand ProgramData tree into the new
-// location when the new tree is absent or empty. It preserves the encrypted
+// location when the new tree has no persisted data. It preserves the encrypted
 // secrets file byte-for-byte; DPAPI is machine-scoped, so the copied file
 // remains readable by the service without re-enrollment.
+//
+// The installer writes its transient install-*.json handoff file into DataDir
+// before invoking --install; that handoff alone must not count as existing
+// data or a reinstall from ongrid-edge would never migrate.
 func migrateLegacyDataDir(log *slog.Logger) error {
 	entries, err := os.ReadDir(edgedirs.DataDir)
-	if err == nil && len(entries) > 0 {
+	if err == nil && hasPersistedEntries(entries) {
 		return nil
 	}
 	if err != nil && !os.IsNotExist(err) {
@@ -266,6 +270,19 @@ func migrateLegacyDataDir(log *slog.Logger) error {
 		slog.String("from", legacyDataDir),
 		slog.String("to", edgedirs.DataDir))
 	return nil
+}
+
+// hasPersistedEntries reports whether DataDir contains anything beyond the
+// installer's transient install-*.json handoff file.
+func hasPersistedEntries(entries []os.DirEntry) bool {
+	for _, entry := range entries {
+		name := entry.Name()
+		if !entry.IsDir() && strings.HasPrefix(name, "install-") && strings.HasSuffix(name, ".json") {
+			continue
+		}
+		return true
+	}
+	return false
 }
 
 func copyDirTree(src, dst string) error {
