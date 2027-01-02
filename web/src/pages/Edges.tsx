@@ -893,6 +893,7 @@ export default function EdgesPage() {
                       ? (k8sAttachments?.[edge.id] ?? [])
                       : [];
                     const managedByK8s = isK8sManagedEdge(attachments);
+                    const k8sCluster = managedByK8s ? uniqueAttachmentClusters(attachments)[0] : undefined;
                     const displayName = d.name || d.hostname ||
                       (edge ? displayEdgeName(edge, attachments) : "");
                     if (compactNetworkTable) {
@@ -1290,6 +1291,14 @@ export default function EdgesPage() {
                                 }
                                 upgradePackageBusy={
                                   edge ? pkgUpgradingId === edge.id : false
+                                }
+                                onUpgradeK8sEdge={
+                                  k8sCluster && isAdmin
+                                    ? () =>
+                                        navigate(
+                                          `/kubernetes/${k8sCluster.clusterId}?upgrade=1`,
+                                        )
+                                    : undefined
                                 }
                               />
                             </>
@@ -2175,6 +2184,7 @@ function RowMenu({
   onDelete,
   onUpgrade,
   onUpgradePackage,
+  onUpgradeK8sEdge,
   upgradePackageBusy,
 }: {
   device: DeviceRow;
@@ -2188,6 +2198,7 @@ function RowMenu({
   onDelete?: () => void;
   onUpgrade?: () => void;
   onUpgradePackage?: () => void;
+  onUpgradeK8sEdge?: () => void;
   upgradePackageBusy: boolean;
 }) {
   const { tr } = useI18n();
@@ -2347,6 +2358,30 @@ function RowMenu({
                   deviceOnline
                     ? "Online devices cannot be deleted."
                     : "Offline devices can be deleted; Edges and credentials are cleaned too.",
+                )}
+              </div>
+            </>
+          )}
+          {onUpgradeK8sEdge && (
+            <>
+              <div className="my-1 border-t border-zinc-800" />
+              <div className="px-3 pb-1 pt-1 text-[10px] font-medium uppercase tracking-wide text-zinc-500">
+                {tr("Edge 操作", "Edge actions")}
+              </div>
+              <DropdownMenuItem
+                onClick={() => {
+                  setOpen(false);
+                  onUpgradeK8sEdge();
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-zinc-200 hover:bg-zinc-800"
+              >
+                <RotateCw size={13} />{" "}
+                {tr("升级集群 Edge（Helm 升级）", "Upgrade cluster edge (Helm)")}
+              </DropdownMenuItem>
+              <div className="px-3 pb-2 text-[11px] leading-4 text-zinc-500">
+                {tr(
+                  "Kubernetes 托管 Edge 由集群页统一升级。",
+                  "Kubernetes-managed edges are upgraded from the cluster page.",
                 )}
               </div>
             </>

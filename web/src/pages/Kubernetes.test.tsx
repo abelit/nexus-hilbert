@@ -968,6 +968,13 @@ describe('KubernetesPage', () => {
     expect(await screen.findByRole('dialog', { name: 'Helm 卸载命令' })).toBeInTheDocument();
   });
 
+  it('upgrade 查询参数直接打开 Helm 升级命令', async () => {
+    renderKubernetesDetail('/kubernetes/1?upgrade=1');
+
+    expect(await screen.findByText('一键 Helm 升级')).toBeInTheDocument();
+    expect(screen.getByText(/helm upgrade nexus-hilbert-edge/)).toBeInTheDocument();
+  });
+
   it('集群详情提供 Helm 升级命令', async () => {
     renderKubernetesDetail('/kubernetes/1');
 

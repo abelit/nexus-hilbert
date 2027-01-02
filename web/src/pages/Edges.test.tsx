@@ -308,6 +308,26 @@ describe("EdgesPage", () => {
     expect(within(row).getByText(hostname)).toBeInTheDocument();
   });
 
+  it("K8s 托管设备提供集群 Edge 升级入口并打开集群升级命令", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/devices"]}>
+        <EdgesPage />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+    const k8sRow = (await screen.findAllByText("nexus-hilbert-k8s-control-plane"))[0]
+      .closest("tr") as HTMLTableRowElement;
+    await user.click(within(k8sRow).getByRole("button", { name: "操作" }));
+    expect(await screen.findByText("Edge 操作")).toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("menuitem", { name: "升级集群 Edge（Helm 升级）" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("location")).toHaveTextContent("/kubernetes/1?upgrade=1"),
+    );
+  });
+
   it("K8s 设备查看图表使用设备 ID", async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><EdgesPage /></MemoryRouter>);
@@ -1062,5 +1082,5 @@ describe("EdgesPage", () => {
 
 function LocationProbe() {
   const location = useLocation();
-  return <div data-testid="location">{location.pathname}</div>;
+  return <div data-testid="location">{location.pathname + location.search}</div>;
 }
