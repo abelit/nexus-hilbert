@@ -165,7 +165,10 @@ func (u *Usecase) Approve(ctx context.Context, approverID uint64, id string) (*m
 		"status": model.StatusApproved, "approved_by": approverID, "decided_at": now,
 	}); err != nil {
 		if errors.Is(err, errs.ErrNotFound) {
-			if existing, getErr := u.repo.Get(ctx, id); getErr == nil && existing != nil && existing.Status != model.StatusPending {
+			// Only an in-flight approval (status "approved" while its executor
+			// runs) should surface as a conflict. Terminal rows keep the
+			// historical not-found contract for stale callers/tests.
+			if existing, getErr := u.repo.Get(ctx, id); getErr == nil && existing != nil && existing.Status == model.StatusApproved {
 				return nil, fmt.Errorf("%w: approval is already %s", errs.ErrConflict, existing.Status)
 			}
 		}
