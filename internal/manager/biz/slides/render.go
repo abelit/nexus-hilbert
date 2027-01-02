@@ -7,6 +7,7 @@ import (
 	stdhtml "html"
 	"html/template"
 	"math"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -63,9 +64,13 @@ func Render(d Deck) (html []byte, slideCount int, err error) {
 	if err = Validate(d); err != nil {
 		return nil, 0, err
 	}
-	theme := d.Theme
-	if theme == "" {
-		theme = ThemeLight
+	themeMode := d.Theme
+	if themeMode == "" {
+		themeMode = ThemeSystem
+	}
+	initialTheme := ThemeLight
+	if themeMode == ThemeDark {
+		initialTheme = ThemeDark
 	}
 	tmpl, css, js, err := loadAssets()
 	if err != nil {
@@ -73,15 +78,24 @@ func Render(d Deck) (html []byte, slideCount int, err error) {
 	}
 
 	view := deckView{
-		Title:      d.Title,
-		Theme:      theme,
-		CSS:        template.CSS(css),
-		JS:         template.JS(js),
-		SlideCount: len(d.Slides),
-		Slides:     make([]slideView, 0, len(d.Slides)),
+		Title:        d.Title,
+		Kicker:       d.Kicker,
+		Footer:       d.Footer,
+		ThemeMode:    themeMode,
+		InitialTheme: initialTheme,
+		CSS:          template.CSS(css),
+		JS:           template.JS(js),
+		SlideCount:   len(d.Slides),
+		Slides:       make([]slideView, 0, len(d.Slides)),
 	}
+	sectionOrdinal := 0
 	for i, s := range d.Slides {
-		view.Slides = append(view.Slides, buildSlideView(i, s, d))
+		sv := buildSlideView(i, s, d)
+		if s.Layout == layoutSection {
+			sectionOrdinal++
+			sv.SectionIndex = fmt.Sprintf("%02d", sectionOrdinal)
+		}
+		view.Slides = append(view.Slides, sv)
 	}
 
 	var buf bytes.Buffer
@@ -92,34 +106,69 @@ func Render(d Deck) (html []byte, slideCount int, err error) {
 }
 
 type deckView struct {
-	Title      string
-	Theme      string
-	CSS        template.CSS
-	JS         template.JS
-	SlideCount int
-	Slides     []slideView
+	Title        string
+	Kicker       string
+	Footer       string
+	ThemeMode    string
+	InitialTheme string
+	CSS          template.CSS
+	JS           template.JS
+	SlideCount   int
+	Slides       []slideView
 }
 
 type slideView struct {
-	Index    int
-	Layout   string
-	Title    string
-	Subtitle string
-	Active   bool
-	Notes    string
-	Dense    bool
-	Bullets  []Bullet
-	Stats    []Stat
-	Columns  []Column
-	Table    *tableView
-	Chart    *chartView
+	Index        int
+	Layout       string
+	Title        string
+	Subtitle     string
+	Kicker       string
+	Lead         string
+	Tags         []string
+	Stat         string
+	StatLabel    string
+	SectionIndex string
+	Statement    template.HTML
+	Active       bool
+	Notes        string
+	Dense        bool
+	Bullets      []Bullet
+	Stats        []statView
+	Columns      []Column
+	Table        *tableView
+	Chart        *chartView
+	Compare      *Compare
+	Steps        []stepView
+}
+
+type statView struct {
+	Label     string
+	Value     string
+	Hint      string
+	ToneClass string
+	TrendDown bool
+	ShowArrow bool
+	Spark     template.HTML
+}
+
+type stepView struct {
+	Index  string
+	Title  string
+	Detail string
+	Meta   string
 }
 
 type tableView struct {
 	Headers []string
-	Rows    [][]string
+	Rows    [][]tableCellView
 	Caption string
 	Dense   bool
+}
+
+type tableCellView struct {
+	Text     string
+	IsStatus bool
+	Tone     string
 }
 
 type chartView struct {
@@ -127,8 +176,16 @@ type chartView struct {
 	// all escaped with html.EscapeString by renderChartSVG.
 	SVG     template.HTML
 	Caption string
+	Unit    string
+	Insight string
+	Legend  []legendView
 	Headers []string
 	Rows    []chartRowView
+}
+
+type legendView struct {
+	Index int
+	Name  string
 }
 
 type chartRowView struct {
@@ -136,18 +193,98 @@ type chartRowView struct {
 	Values []string
 }
 
+var highlightNumberRE = regexp.MustCompile(`\d+(?:[.,]\d+)*(?:\s?(?:%|pt|min))?`)
+
+// highlightNumbers wraps numeric tokens in the statement headline with a span
+// for emphasis. Every text segment is escaped before interpolation, so the
+// returned markup contains only platform-generated spans and escaped user text.
+func highlightNumbers(text string) template.HTML {
+	var b strings.Builder
+	last := 0
+	for _, loc := range highlightNumberRE.FindAllStringIndex(text, -1) {
+		b.WriteString(stdhtml.EscapeString(text[last:loc[0]]))
+		b.WriteString(`<span class="num">`)
+		b.WriteString(stdhtml.EscapeString(text[loc[0]:loc[1]]))
+		b.WriteString(`</span>`)
+		last = loc[1]
+	}
+	b.WriteString(stdhtml.EscapeString(text[last:]))
+	return template.HTML(b.String())
+}
+
+func statusTone(value string) string {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "稳定", "正常", "健康", "通过", "低风险", "ok", "good", "healthy", "stable", "pass":
+		return "good"
+	case "关注", "警告", "注意", "观察", "watch", "warn", "warning", "medium":
+		return "warn"
+	case "风险", "异常", "失败", "故障", "严重", "高危", "risk", "critical", "high", "error", "fail":
+		return "bad"
+	default:
+		return "neutral"
+	}
+}
+
+func sparkSVG(values []float64) template.HTML {
+	if len(values) < 2 {
+		return ""
+	}
+	const w, h = 92.0, 26.0
+	minV, maxV := values[0], values[0]
+	for _, v := range values[1:] {
+		if v < minV {
+			minV = v
+		}
+		if v > maxV {
+			maxV = v
+		}
+	}
+	span := maxV - minV
+	if span == 0 {
+		span = 1
+	}
+	var b strings.Builder
+	b.WriteString(`<svg viewBox="0 0 92 26" aria-hidden="true" focusable="false"><path d="`)
+	for i, v := range values {
+		x := 2 + float64(i)*(w-4)/float64(len(values)-1)
+		y := h - 3 - (v-minV)/span*(h-8)
+		if i == 0 {
+			b.WriteString("M")
+		} else {
+			b.WriteString("L")
+		}
+		b.WriteString(coord(x))
+		b.WriteString(",")
+		b.WriteString(coord(y))
+	}
+	b.WriteString(`" fill="none" stroke="var(--accent-2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>`)
+	lastX := 2 + (w - 4)
+	lastY := h - 3 - (values[len(values)-1]-minV)/span*(h-8)
+	b.WriteString(`<circle cx="`)
+	b.WriteString(coord(lastX))
+	b.WriteString(`" cy="`)
+	b.WriteString(coord(lastY))
+	b.WriteString(`" r="2.6" fill="var(--accent-2)"></circle></svg>`)
+	return template.HTML(b.String())
+}
+
 func buildSlideView(slideIdx int, s Slide, d Deck) slideView {
 	vs := slideView{
-		Index:    slideIdx + 1,
-		Layout:   s.Layout,
-		Title:    s.Title,
-		Subtitle: s.Subtitle,
-		Active:   slideIdx == 0,
-		Notes:    s.Notes,
-		Dense:    slideIsDense(s),
-		Bullets:  s.Bullets,
-		Stats:    s.Stats,
-		Columns:  s.Columns,
+		Index:     slideIdx + 1,
+		Layout:    s.Layout,
+		Title:     s.Title,
+		Subtitle:  s.Subtitle,
+		Kicker:    s.Kicker,
+		Lead:      s.Lead,
+		Tags:      s.Tags,
+		Stat:      s.Stat,
+		StatLabel: s.StatLabel,
+		Active:    slideIdx == 0,
+		Notes:     s.Notes,
+		Dense:     slideIsDense(s),
+		Bullets:   s.Bullets,
+		Columns:   s.Columns,
+		Compare:   s.Compare,
 	}
 	if s.Layout == layoutTitle {
 		if strings.TrimSpace(vs.Title) == "" {
@@ -156,17 +293,62 @@ func buildSlideView(slideIdx int, s Slide, d Deck) slideView {
 		if strings.TrimSpace(vs.Subtitle) == "" {
 			vs.Subtitle = d.Subtitle
 		}
-	}
-	if s.Layout == layoutTable && s.Table != nil {
-		vs.Table = &tableView{
-			Headers: s.Table.Headers,
-			Rows:    s.Table.Rows,
-			Caption: s.Table.Caption,
-			Dense:   tableIsDense(s.Table),
+		if strings.TrimSpace(vs.Kicker) == "" {
+			vs.Kicker = d.Kicker
 		}
 	}
+	if s.Layout == layoutStatement {
+		vs.Statement = highlightNumbers(vs.Title)
+	}
+	vs.Stats = make([]statView, 0, len(s.Stats))
+	for _, st := range s.Stats {
+		tone := st.Tone
+		if tone == "" {
+			tone = "neutral"
+		}
+		showArrow := st.Hint != "" && (tone == "good" || tone == "warn" || tone == "bad")
+		vs.Stats = append(vs.Stats, statView{
+			Label:     st.Label,
+			Value:     st.Value,
+			Hint:      st.Hint,
+			ToneClass: "tone-" + tone,
+			TrendDown: strings.ContainsAny(st.Hint, "-−↓"),
+			ShowArrow: showArrow,
+			Spark:     sparkSVG(st.Spark),
+		})
+	}
+	vs.Steps = make([]stepView, 0, len(s.Steps))
+	for i, st := range s.Steps {
+		vs.Steps = append(vs.Steps, stepView{
+			Index:  fmt.Sprintf("%02d", i+1),
+			Title:  st.Title,
+			Detail: st.Detail,
+			Meta:   st.Meta,
+		})
+	}
+	if s.Layout == layoutTable && s.Table != nil {
+		tv := &tableView{
+			Headers: s.Table.Headers,
+			Caption: s.Table.Caption,
+			Dense:   tableIsDense(s.Table),
+			Rows:    make([][]tableCellView, len(s.Table.Rows)),
+		}
+		for ri, row := range s.Table.Rows {
+			cells := make([]tableCellView, len(row))
+			for ci, cell := range row {
+				cv := tableCellView{Text: cell}
+				if s.Table.StatusColumn > 0 && ci == s.Table.StatusColumn-1 {
+					cv.IsStatus = true
+					cv.Tone = statusTone(cell)
+				}
+				cells[ci] = cv
+			}
+			tv.Rows[ri] = cells
+		}
+		vs.Table = tv
+	}
 	if s.Layout == layoutChart && s.Chart != nil {
-		vs.Chart = buildChartView(s.Chart, vs.Title, vs.Index)
+		vs.Chart = buildChartView(s.Chart, vs.Title, vs.Index, s.Lead)
 	}
 	return vs
 }
@@ -200,6 +382,32 @@ func slideIsDense(s Slide) bool {
 		return len(s.Stats) >= 5 || total > 400
 	case layoutTable:
 		return tableIsDense(s.Table)
+	case layoutStatement:
+		total := utf8.RuneCountInString(s.Title) + utf8.RuneCountInString(s.Lead)
+		for _, tag := range s.Tags {
+			total += utf8.RuneCountInString(tag)
+		}
+		return total > 260 || len(s.Tags) > 3
+	case layoutCompare:
+		total := 0
+		if s.Compare != nil {
+			total += utf8.RuneCountInString(s.Compare.LeftTitle) + utf8.RuneCountInString(s.Compare.RightTitle)
+			for _, row := range s.Compare.Rows {
+				total += utf8.RuneCountInString(row.Label) + utf8.RuneCountInString(row.Before) + utf8.RuneCountInString(row.After) + utf8.RuneCountInString(row.Delta)
+			}
+			if len(s.Compare.Rows) >= 5 {
+				return true
+			}
+		}
+		return total > 320
+	case layoutSteps:
+		total := 0
+		for _, st := range s.Steps {
+			total += utf8.RuneCountInString(st.Title) + utf8.RuneCountInString(st.Detail) + utf8.RuneCountInString(st.Meta)
+		}
+		return len(s.Steps) >= 4 || total > 360
+	case layoutTitle, layoutClosing:
+		return utf8.RuneCountInString(s.Title)+utf8.RuneCountInString(s.Subtitle) > 240
 	default:
 		return false
 	}
@@ -224,10 +432,12 @@ func tableIsDense(t *Table) bool {
 	return total > 1200
 }
 
-func buildChartView(ch *Chart, slideTitle string, slideIdx int) *chartView {
+func buildChartView(ch *Chart, slideTitle string, slideIdx int, insight string) *chartView {
 	headers := make([]string, len(ch.Series))
+	legend := make([]legendView, len(ch.Series))
 	for i, series := range ch.Series {
 		headers[i] = series.Name
+		legend[i] = legendView{Index: i + 1, Name: series.Name}
 	}
 	rows := make([]chartRowView, len(ch.Labels))
 	for i, label := range ch.Labels {
@@ -240,69 +450,39 @@ func buildChartView(ch *Chart, slideTitle string, slideIdx int) *chartView {
 	return &chartView{
 		SVG:     template.HTML(renderChartSVG(ch, slideTitle, slideIdx)),
 		Caption: ch.Caption,
+		Unit:    ch.Unit,
+		Insight: insight,
+		Legend:  legend,
 		Headers: headers,
 		Rows:    rows,
 	}
 }
 
 const (
-	chartWidth      = 960.0
-	chartHeight     = 440.0
-	chartPadLeft    = 92.0
-	chartPadRight   = 28.0
-	chartPadBottom  = 46.0
-	chartLegendTop  = 10.0
-	chartLegendFont = 15.0
-	chartLegendRowH = 24.0
-	chartSwatchSize = 12.0
+	chartWidth     = 960.0
+	chartHeight    = 420.0
+	chartPadLeft   = 64.0
+	chartPadRight  = 20.0
+	chartPadTop    = 18.0
+	chartPadBottom = 40.0
 )
 
 // renderChartSVG builds the inline bar chart SVG. All user-provided strings
-// (labels, series names, unit, title) are escaped with html.EscapeString, and
-// all numbers come from validated finite values.
+// (labels, series names, title) are escaped with html.EscapeString, and all
+// numbers come from validated finite values. Colors come from theme CSS tokens.
 func renderChartSVG(ch *Chart, slideTitle string, slideIdx int) string {
 	title := strings.TrimSpace(slideTitle)
 	if title == "" {
 		title = "Chart"
 	}
 	titleID := "chart-title-" + strconv.Itoa(slideIdx)
-
 	if len(ch.Labels) == 0 || len(ch.Series) == 0 {
-		return `<svg class="chart-svg" viewBox="0 0 960 440" role="img" aria-labelledby="` +
+		return `<svg class="chart-svg" viewBox="0 0 960 420" role="img" aria-labelledby="` +
 			titleID + `"><title id="` + titleID + `">` + stdhtml.EscapeString(title) + `</title></svg>`
 	}
-
-	var b strings.Builder
-
-	// Legend layout, wrapped by estimated text width.
-	maxLegendW := chartWidth - chartPadLeft - chartPadRight
-	type legendItem struct {
-		name   string
-		x      float64
-		y      float64
-		series int
-	}
-	var legend []legendItem
-	legendX, legendRow := chartPadLeft, 0
-	for si, series := range ch.Series {
-		name := fitText(series.Name, maxLegendW-chartSwatchSize-8, chartLegendFont)
-		itemW := chartSwatchSize + 8 + estimateTextWidth(name, chartLegendFont)
-		if legendX > chartPadLeft && legendX+itemW > chartWidth-chartPadRight {
-			legendRow++
-			legendX = chartPadLeft
-		}
-		y := chartLegendTop + float64(legendRow)*chartLegendRowH
-		legend = append(legend, legendItem{name: name, x: legendX, y: y, series: si})
-		legendX += itemW + 22
-	}
-	legendRows := legendRow + 1
-	plotTop := chartLegendTop + float64(legendRows)*chartLegendRowH + 22
+	plotW := chartWidth - chartPadLeft - chartPadRight
+	plotTop := chartPadTop
 	plotBottom := chartHeight - chartPadBottom
-	if plotTop > plotBottom-40 {
-		plotTop = plotBottom - 40
-	}
-
-	// Value scale always includes the zero baseline.
 	minV, maxV := 0.0, 0.0
 	for _, series := range ch.Series {
 		for _, v := range series.Values {
@@ -326,11 +506,15 @@ func renderChartSVG(ch *Chart, slideTitle string, slideIdx int) string {
 		}
 	}
 	axisFormat := axisFormatFor(maxAbsTick)
+	unit := strings.TrimSpace(ch.Unit)
+	axisUnit := ""
+	if unit != "" && utf8.RuneCountInString(unit) <= 4 {
+		axisUnit = unit
+	}
 	scaleSpan := scaleMax - scaleMin
 	yFor := func(v float64) float64 {
 		var frac float64
 		if math.IsInf(scaleSpan, 0) {
-			// Avoid overflow when the tick range spans most of float64.
 			frac = (v/2 - scaleMin/2) / (scaleMax/2 - scaleMin/2)
 		} else if scaleSpan > 0 {
 			frac = (v - scaleMin) / scaleSpan
@@ -339,7 +523,8 @@ func renderChartSVG(ch *Chart, slideTitle string, slideIdx int) string {
 	}
 	zeroY := yFor(0)
 
-	b.WriteString(`<svg class="chart-svg" viewBox="0 0 960 440" role="img" aria-labelledby="`)
+	var b strings.Builder
+	b.WriteString(`<svg class="chart-svg" viewBox="0 0 960 420" role="img" aria-labelledby="`)
 	b.WriteString(titleID)
 	b.WriteString(`">`)
 	b.WriteString(`<title id="`)
@@ -348,24 +533,6 @@ func renderChartSVG(ch *Chart, slideTitle string, slideIdx int) string {
 	b.WriteString(stdhtml.EscapeString(title))
 	b.WriteString(`</title>`)
 
-	// Legend.
-	b.WriteString(`<g class="chart-legend">`)
-	for _, item := range legend {
-		fmt.Fprintf(&b, `<rect class="chart-swatch chart-series-%d" x="%s" y="%s" width="%s" height="%s" rx="3"></rect>`,
-			item.series+1, coord(item.x), coord(item.y), coord(chartSwatchSize), coord(chartSwatchSize))
-		fmt.Fprintf(&b, `<text class="chart-legend-text" x="%s" y="%s" font-size="%s">%s</text>`,
-			coord(item.x+chartSwatchSize+8), coord(item.y+chartSwatchSize-1), coord(chartLegendFont), stdhtml.EscapeString(item.name))
-	}
-	b.WriteString(`</g>`)
-
-	// Unit label.
-	if unit := strings.TrimSpace(ch.Unit); unit != "" {
-		shown := fitText(unit, maxLegendW, 14)
-		fmt.Fprintf(&b, `<text class="chart-unit" x="%s" y="%s" font-size="14">%s</text>`,
-			coord(chartPadLeft), coord(plotTop-8), stdhtml.EscapeString(shown))
-	}
-
-	// Gridlines, zero baseline and y-axis ticks.
 	b.WriteString(`<g class="chart-grid">`)
 	for _, t := range ticks {
 		y := yFor(t)
@@ -378,20 +545,18 @@ func renderChartSVG(ch *Chart, slideTitle string, slideIdx int) string {
 	}
 	b.WriteString(`</g><g class="chart-y-labels">`)
 	for _, t := range ticks {
-		label := fitText(formatAxisValue(t, axisFormat), chartPadLeft-16, 15)
+		label := fitText(formatAxisValue(t, axisFormat)+axisUnit, chartPadLeft-14, 15)
 		fmt.Fprintf(&b, `<text class="chart-tick-text" x="%s" y="%s" text-anchor="end" font-size="15">%s</text>`,
-			coord(chartPadLeft-10), coord(yFor(t)+5), stdhtml.EscapeString(label))
+			coord(chartPadLeft-12), coord(yFor(t)+5), stdhtml.EscapeString(label))
 	}
 	b.WriteString(`</g>`)
 
-	// Bars.
-	plotW := chartWidth - chartPadLeft - chartPadRight
 	bandW := plotW / float64(len(ch.Labels))
 	nSeries := len(ch.Series)
-	const barGap = 2.0
-	barW := (bandW*0.72 - barGap*float64(nSeries-1)) / float64(nSeries)
-	if barW > 24 {
-		barW = 24
+	const barGap = 6.0
+	barW := (bandW*0.62 - barGap*float64(nSeries-1)) / float64(nSeries)
+	if barW > 46 {
+		barW = 46
 	}
 	if barW < 2 {
 		barW = 2
@@ -421,22 +586,42 @@ func renderChartSVG(ch *Chart, slideTitle string, slideIdx int) string {
 				rx = h / 2
 			}
 			tip := series.Name + " · " + ch.Labels[pi] + ": " + formatChartValue(v)
+			if unit != "" {
+				tip += unit
+			}
 			fmt.Fprintf(&b, `<rect class="chart-bar chart-series-%d" x="%s" y="%s" width="%s" height="%s" rx="%s"><title>%s</title></rect>`,
 				si+1, coord(x), coord(top), coord(barW), coord(h), coord(rx), stdhtml.EscapeString(tip))
 		}
 	}
 	b.WriteString(`</g>`)
 
-	// Category labels.
+	// Direct value labels only on the latest category for each series.
+	lastIdx := len(ch.Labels) - 1
+	lastBandX := chartPadLeft + float64(lastIdx)*bandW
+	for si, series := range ch.Series {
+		if lastIdx < 0 || lastIdx >= len(series.Values) {
+			continue
+		}
+		v := series.Values[lastIdx]
+		x := lastBandX + (bandW-groupW)/2 + float64(si)*(barW+barGap) + barW/2
+		vy := yFor(v)
+		y := vy - 9
+		if v < 0 {
+			y = vy + 17
+		}
+		label := formatChartValue(v) + axisUnit
+		fmt.Fprintf(&b, `<text class="chart-value-label chart-value-series-%d" x="%s" y="%s" text-anchor="middle" font-size="14">%s</text>`,
+			si+1, coord(x), coord(y), stdhtml.EscapeString(label))
+	}
+
 	b.WriteString(`<g class="chart-x-labels">`)
 	for pi, label := range ch.Labels {
 		cx := chartPadLeft + (float64(pi)+0.5)*bandW
-		shown := fitText(label, bandW-6, 15)
+		shown := fitText(label, bandW-8, 15)
 		fmt.Fprintf(&b, `<text class="chart-x-label" x="%s" y="%s" text-anchor="middle" font-size="15">%s</text>`,
-			coord(cx), coord(plotBottom+22), stdhtml.EscapeString(shown))
+			coord(cx), coord(plotBottom+26), stdhtml.EscapeString(shown))
 	}
 	b.WriteString(`</g>`)
-
 	b.WriteString(`</svg>`)
 	return b.String()
 }

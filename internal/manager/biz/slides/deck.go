@@ -10,30 +10,40 @@ import (
 )
 
 const (
-	ThemeLight = "light"
-	ThemeDark  = "dark"
-	MaxSlides  = 40
+	ThemeLight  = "light"
+	ThemeDark   = "dark"
+	ThemeSystem = "system"
+	MaxSlides   = 40
 )
 
 // Deck is the structured input for a presentation.
 type Deck struct {
 	Title    string  `json:"title"`
 	Subtitle string  `json:"subtitle,omitempty"`
+	Kicker   string  `json:"kicker,omitempty"`
+	Footer   string  `json:"footer,omitempty"`
 	Theme    string  `json:"theme,omitempty"`
 	Slides   []Slide `json:"slides"`
 }
 
 // Slide is one page of a deck.
 type Slide struct {
-	Layout   string   `json:"layout"`
-	Title    string   `json:"title,omitempty"`
-	Subtitle string   `json:"subtitle,omitempty"`
-	Bullets  []Bullet `json:"bullets,omitempty"`
-	Stats    []Stat   `json:"stats,omitempty"`
-	Columns  []Column `json:"columns,omitempty"`
-	Table    *Table   `json:"table,omitempty"`
-	Chart    *Chart   `json:"chart,omitempty"`
-	Notes    string   `json:"notes,omitempty"`
+	Layout    string   `json:"layout"`
+	Title     string   `json:"title,omitempty"`
+	Subtitle  string   `json:"subtitle,omitempty"`
+	Kicker    string   `json:"kicker,omitempty"`
+	Lead      string   `json:"lead,omitempty"`
+	Tags      []string `json:"tags,omitempty"`
+	Stat      string   `json:"stat,omitempty"`
+	StatLabel string   `json:"stat_label,omitempty"`
+	Bullets   []Bullet `json:"bullets,omitempty"`
+	Stats     []Stat   `json:"stats,omitempty"`
+	Columns   []Column `json:"columns,omitempty"`
+	Table     *Table   `json:"table,omitempty"`
+	Chart     *Chart   `json:"chart,omitempty"`
+	Compare   *Compare `json:"compare,omitempty"`
+	Steps     []Step   `json:"steps,omitempty"`
+	Notes     string   `json:"notes,omitempty"`
 }
 
 // Bullet is a point with an optional supporting detail.
@@ -44,9 +54,11 @@ type Bullet struct {
 
 // Stat is a KPI tile.
 type Stat struct {
-	Label string `json:"label"`
-	Value string `json:"value"`
-	Hint  string `json:"hint,omitempty"`
+	Label string    `json:"label"`
+	Value string    `json:"value"`
+	Hint  string    `json:"hint,omitempty"`
+	Tone  string    `json:"tone,omitempty"`
+	Spark []float64 `json:"spark,omitempty"`
 }
 
 // Column is a side-by-side column of bullet points.
@@ -55,11 +67,35 @@ type Column struct {
 	Bullets []string `json:"bullets"`
 }
 
-// Table is tabular slide content.
+// Table is tabular slide content. StatusColumn (1-based) marks the column
+// whose cells render as status chips; zero means no status column.
 type Table struct {
-	Headers []string   `json:"headers"`
-	Rows    [][]string `json:"rows"`
-	Caption string     `json:"caption,omitempty"`
+	Headers      []string   `json:"headers"`
+	Rows         [][]string `json:"rows"`
+	Caption      string     `json:"caption,omitempty"`
+	StatusColumn int        `json:"status_column,omitempty"`
+}
+
+// Compare is a before/after comparison slide payload.
+type Compare struct {
+	LeftTitle  string       `json:"left_title"`
+	RightTitle string       `json:"right_title"`
+	Rows       []CompareRow `json:"rows"`
+}
+
+// CompareRow is one metric row in a comparison.
+type CompareRow struct {
+	Label  string `json:"label"`
+	Before string `json:"before"`
+	After  string `json:"after"`
+	Delta  string `json:"delta,omitempty"`
+}
+
+// Step is one ordered item in a steps slide.
+type Step struct {
+	Title  string `json:"title"`
+	Detail string `json:"detail,omitempty"`
+	Meta   string `json:"meta,omitempty"`
 }
 
 // Chart is bar chart slide content.
@@ -77,13 +113,17 @@ type Series struct {
 }
 
 const (
-	layoutTitle   = "title"
-	layoutSection = "section"
-	layoutBullets = "bullets"
-	layoutKPI     = "kpi"
-	layoutColumns = "columns"
-	layoutTable   = "table"
-	layoutChart   = "chart"
+	layoutTitle     = "title"
+	layoutClosing   = "closing"
+	layoutSection   = "section"
+	layoutStatement = "statement"
+	layoutBullets   = "bullets"
+	layoutKPI       = "kpi"
+	layoutColumns   = "columns"
+	layoutTable     = "table"
+	layoutChart     = "chart"
+	layoutCompare   = "compare"
+	layoutSteps     = "steps"
 )
 
 const (
@@ -117,16 +157,39 @@ const (
 	maxChartPoints     = 12
 	maxChartLabel      = 80
 	maxChartSeriesName = 60
+
+	maxKicker    = 60
+	maxFooter    = 120
+	maxLead      = 400
+	maxTags      = 4
+	maxTag       = 60
+	maxStatLine  = 60
+	maxStatSpark = 12
+
+	maxCompareRows  = 6
+	maxCompareTitle = 80
+	maxCompareLabel = 60
+	maxCompareValue = 60
+	maxCompareDelta = 24
+
+	maxSteps      = 4
+	maxStepTitle  = 80
+	maxStepDetail = 200
+	maxStepMeta   = 60
 )
 
 var validLayouts = map[string]bool{
-	layoutTitle:   true,
-	layoutSection: true,
-	layoutBullets: true,
-	layoutKPI:     true,
-	layoutColumns: true,
-	layoutTable:   true,
-	layoutChart:   true,
+	layoutTitle:     true,
+	layoutClosing:   true,
+	layoutSection:   true,
+	layoutStatement: true,
+	layoutBullets:   true,
+	layoutKPI:       true,
+	layoutColumns:   true,
+	layoutTable:     true,
+	layoutChart:     true,
+	layoutCompare:   true,
+	layoutSteps:     true,
 }
 
 // Validate checks deck-level, per-slide and per-layout limits and required
@@ -141,10 +204,16 @@ func Validate(d Deck) error {
 	if err := checkText("deck subtitle", d.Subtitle, maxSubtitle); err != nil {
 		return err
 	}
+	if err := checkText("deck kicker", d.Kicker, maxKicker); err != nil {
+		return err
+	}
+	if err := checkText("deck footer", d.Footer, maxFooter); err != nil {
+		return err
+	}
 	switch d.Theme {
-	case "", ThemeLight, ThemeDark:
+	case "", ThemeLight, ThemeDark, ThemeSystem:
 	default:
-		return fmt.Errorf("deck theme %q is invalid: must be %q or %q", d.Theme, ThemeLight, ThemeDark)
+		return fmt.Errorf("deck theme %q is invalid: must be %q, %q or %q", d.Theme, ThemeLight, ThemeDark, ThemeSystem)
 	}
 	if len(d.Slides) < 1 || len(d.Slides) > MaxSlides {
 		return fmt.Errorf("deck slides must contain between 1 and %d slides, got %d", MaxSlides, len(d.Slides))
@@ -159,7 +228,7 @@ func Validate(d Deck) error {
 
 func validateSlide(idx int, s Slide) error {
 	if !validLayouts[s.Layout] {
-		return fmt.Errorf("slide %d: layout %q is invalid; must be one of title, section, bullets, kpi, columns, table, chart", idx, s.Layout)
+		return fmt.Errorf("slide %d: layout %q is invalid; must be one of title, closing, section, statement, bullets, kpi, columns, table, chart, compare, steps", idx, s.Layout)
 	}
 	if err := checkSlideText(idx, "title", s.Title, maxSlideTitle); err != nil {
 		return err
@@ -169,6 +238,26 @@ func validateSlide(idx int, s Slide) error {
 	}
 	if err := checkSlideText(idx, "subtitle", s.Subtitle, maxSubtitle); err != nil {
 		return err
+	}
+	if err := checkSlideText(idx, "kicker", s.Kicker, maxKicker); err != nil {
+		return err
+	}
+	if err := checkSlideText(idx, "lead", s.Lead, maxLead); err != nil {
+		return err
+	}
+	if err := checkSlideText(idx, "stat", s.Stat, maxStatLine); err != nil {
+		return err
+	}
+	if err := checkSlideText(idx, "stat_label", s.StatLabel, maxStatLine); err != nil {
+		return err
+	}
+	if len(s.Tags) > maxTags {
+		return fmt.Errorf("slide %d: tags must not exceed %d items, got %d", idx, maxTags, len(s.Tags))
+	}
+	for i, tag := range s.Tags {
+		if err := checkSlideText(idx, fmt.Sprintf("tags[%d]", i), tag, maxTag); err != nil {
+			return err
+		}
 	}
 	if err := checkSlideText(idx, "notes", s.Notes, maxNotes); err != nil {
 		return err
@@ -207,6 +296,20 @@ func validateSlide(idx int, s Slide) error {
 		if len(s.Chart.Series) == 0 {
 			return fmt.Errorf("slide %d: chart.series is required for layout %q", idx, s.Layout)
 		}
+	case layoutCompare:
+		if s.Compare == nil {
+			return fmt.Errorf("slide %d: compare is required for layout %q", idx, s.Layout)
+		}
+		if strings.TrimSpace(s.Compare.LeftTitle) == "" || strings.TrimSpace(s.Compare.RightTitle) == "" {
+			return fmt.Errorf("slide %d: compare.left_title and compare.right_title are required for layout %q", idx, s.Layout)
+		}
+		if len(s.Compare.Rows) == 0 {
+			return fmt.Errorf("slide %d: compare.rows is required for layout %q", idx, s.Layout)
+		}
+	case layoutSteps:
+		if len(s.Steps) == 0 {
+			return fmt.Errorf("slide %d: steps is required for layout %q", idx, s.Layout)
+		}
 	}
 
 	if err := validateBullets(idx, s.Bullets); err != nil {
@@ -222,6 +325,12 @@ func validateSlide(idx int, s Slide) error {
 		return err
 	}
 	if err := validateChart(idx, s.Chart); err != nil {
+		return err
+	}
+	if err := validateCompare(idx, s.Compare); err != nil {
+		return err
+	}
+	if err := validateSteps(idx, s.Steps); err != nil {
 		return err
 	}
 	return nil
@@ -255,6 +364,19 @@ func validateStats(idx int, stats []Stat) error {
 		}
 		if err := checkSlideText(idx, fmt.Sprintf("stats[%d].hint", i), st.Hint, maxStatHint); err != nil {
 			return err
+		}
+		switch st.Tone {
+		case "", "good", "warn", "bad", "neutral":
+		default:
+			return fmt.Errorf("slide %d: stats[%d].tone %q is invalid; must be good, warn, bad or neutral", idx, i, st.Tone)
+		}
+		if len(st.Spark) == 1 || len(st.Spark) > maxStatSpark {
+			return fmt.Errorf("slide %d: stats[%d].spark must contain 2 to %d points, got %d", idx, i, maxStatSpark, len(st.Spark))
+		}
+		for j, v := range st.Spark {
+			if math.IsNaN(v) || math.IsInf(v, 0) {
+				return fmt.Errorf("slide %d: stats[%d].spark[%d] must be a finite number", idx, i, j)
+			}
 		}
 	}
 	return nil
@@ -297,6 +419,9 @@ func validateTable(idx int, tbl *Table) error {
 	}
 	if len(tbl.Rows) > maxTableRows {
 		return fmt.Errorf("slide %d: table.rows must not exceed %d rows, got %d", idx, maxTableRows, len(tbl.Rows))
+	}
+	if tbl.StatusColumn < 0 || tbl.StatusColumn > len(tbl.Headers) {
+		return fmt.Errorf("slide %d: table.status_column %d is outside 1..%d", idx, tbl.StatusColumn, len(tbl.Headers))
 	}
 	for i, row := range tbl.Rows {
 		if len(row) != len(tbl.Headers) {
@@ -343,6 +468,60 @@ func validateChart(idx int, ch *Chart) error {
 			if math.IsNaN(v) || math.IsInf(v, 0) {
 				return fmt.Errorf("slide %d: chart.series[%d].values[%d] must be a finite number", idx, i, j)
 			}
+		}
+	}
+	return nil
+}
+
+func validateCompare(idx int, cmp *Compare) error {
+	if cmp == nil {
+		return nil
+	}
+	if err := checkSlideText(idx, "compare.left_title", cmp.LeftTitle, maxCompareTitle); err != nil {
+		return err
+	}
+	if err := checkSlideText(idx, "compare.right_title", cmp.RightTitle, maxCompareTitle); err != nil {
+		return err
+	}
+	if len(cmp.Rows) > maxCompareRows {
+		return fmt.Errorf("slide %d: compare.rows must not exceed %d rows, got %d", idx, maxCompareRows, len(cmp.Rows))
+	}
+	for i, row := range cmp.Rows {
+		if strings.TrimSpace(row.Label) == "" || strings.TrimSpace(row.Before) == "" || strings.TrimSpace(row.After) == "" {
+			return fmt.Errorf("slide %d: compare.rows[%d] requires label, before and after", idx, i)
+		}
+		if err := checkSlideText(idx, fmt.Sprintf("compare.rows[%d].label", i), row.Label, maxCompareLabel); err != nil {
+			return err
+		}
+		if err := checkSlideText(idx, fmt.Sprintf("compare.rows[%d].before", i), row.Before, maxCompareValue); err != nil {
+			return err
+		}
+		if err := checkSlideText(idx, fmt.Sprintf("compare.rows[%d].after", i), row.After, maxCompareValue); err != nil {
+			return err
+		}
+		if err := checkSlideText(idx, fmt.Sprintf("compare.rows[%d].delta", i), row.Delta, maxCompareDelta); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validateSteps(idx int, steps []Step) error {
+	if len(steps) > maxSteps {
+		return fmt.Errorf("slide %d: steps must not exceed %d items, got %d", idx, maxSteps, len(steps))
+	}
+	for i, st := range steps {
+		if strings.TrimSpace(st.Title) == "" {
+			return fmt.Errorf("slide %d: steps[%d].title is required", idx, i)
+		}
+		if err := checkSlideText(idx, fmt.Sprintf("steps[%d].title", i), st.Title, maxStepTitle); err != nil {
+			return err
+		}
+		if err := checkSlideText(idx, fmt.Sprintf("steps[%d].detail", i), st.Detail, maxStepDetail); err != nil {
+			return err
+		}
+		if err := checkSlideText(idx, fmt.Sprintf("steps[%d].meta", i), st.Meta, maxStepMeta); err != nil {
+			return err
 		}
 	}
 	return nil

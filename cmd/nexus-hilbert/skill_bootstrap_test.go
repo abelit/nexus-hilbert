@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -185,5 +186,32 @@ func TestLoadBootstrapRegistriesSkillRoots(t *testing.T) {
 				t.Fatal("agent personas were not loaded")
 			}
 		})
+	}
+}
+
+func TestSlidesDesignBuiltinSkillLoads(t *testing.T) {
+	skillsRoot, err := filepath.Abs("../../skills")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("NEXUS_HILBERT_BUILTIN_SKILLS_ROOT", skillsRoot)
+	t.Setenv("NEXUS_HILBERT_BUILTIN_AGENTS_ROOT", filepath.Join(t.TempDir(), "missing-agents"))
+	t.Setenv("NEXUS_HILBERT_SKILLS_ROOT", filepath.Join(t.TempDir(), "missing-skills"))
+	skills, _ := loadBootstrapRegistries(slog.Default())
+	var found bool
+	for _, skill := range skills.All() {
+		if skill.Name != "slides_design" {
+			continue
+		}
+		found = true
+		if skill.Description == "" || !strings.Contains(skill.PromptBody, "create_slides") {
+			t.Fatalf("slides_design body/description incomplete: %+v", skill)
+		}
+		if skill.Activation.Mode != "keyword" || !slices.Contains(skill.Activation.Keywords, "ppt") {
+			t.Fatalf("slides_design activation = %+v, want keyword with ppt", skill.Activation)
+		}
+	}
+	if !found {
+		t.Fatal("slides_design built-in skill was not loaded")
 	}
 }

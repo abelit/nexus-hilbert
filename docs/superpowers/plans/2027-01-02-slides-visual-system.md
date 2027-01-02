@@ -2,7 +2,7 @@
 
 > **For agentic workers:** 按任务逐步实现并验证。Spec: `docs/superpowers/specs/2027-01-02-slides-visual-system-design.md`
 
-**Goal:** 浅色编辑感 + 深色深空科技双视觉系统、`light/dark/system` 三态主题、新字段/版式、内置 `slides-design` 技能。
+**Goal:** 浅色编辑感 + 深色深空科技双视觉系统、`light/dark/system` 三态主题、新字段/版式、内置 `slides_design` 技能。
 
 **Architecture:** 保留 `html/template` + 内嵌 CSS/JS；模板统一语义标记，`html[data-theme]` 切换两套 token/样式；head 内嵌主题引导脚本；`deck.js` 增加主题模式循环与系统监听；schema 增量字段向后兼容。技能以 `skills/slides-design/SKILL.md` 打包进镜像并默认加载。
 
@@ -19,9 +19,9 @@
 - 修改 `render.go`：Deck/Theme 视图、slideView 新字段、section 自动序号、状态列 tone、数字高亮 HTML（转义安全）、sparkline SVG、图表 SVG 重样式（两套 token 类）、dense 启发式覆盖新布局；更新/新增 `render_test.go`。
 
 ### Task 3: 工具 schema、提示词与内置技能
-- 更新 `internal/manager/biz/aiops/tools/create_slides.go`：描述/WhenToUse 引导 `load_skill` 读取 `slides-design`；schema 增加新字段/布局/theme system/tone/spark/status_column/limits；更新 `create_slides_test.go`。
+- 更新 `internal/manager/biz/aiops/tools/create_slides.go`：描述/WhenToUse 引导 `load_skill` 读取 `slides_design`；schema 增加新字段/布局/theme system/tone/spark/status_column/limits；更新 `create_slides_test.go`。
 - 更新 `internal/manager/biz/flow/generate.go`：提示词列出新布局/字段/theme system 与设计规则；更新 `generate_test.go`。
-- 新增 `skills/slides-design/SKILL.md`（完整设计指南）；确保 `chatruntime.LoadAll` 可解析（frontmatter 符合现有规则）；更新 `deploy/Dockerfile.nexus-hilbert` `COPY skills /skills`；把 `cmd/nexus-hilbert/runtime_builder.go`、`runtime_builder_v2.go`、`bootstrap_extensions.go` 内置技能默认根设为 `./skills`（env 覆盖）；补解析/加载测试。
+- 新增 `skills/slides-design/SKILL.md`（完整设计指南）；确保 `chatruntime.LoadAll` 可解析（frontmatter 符合现有规则）；更新 `deploy/Dockerfile.nexus-hilbert` `COPY skills /skills`；镜像通过 `ENV BUILTIN_SKILLS_ROOT=/skills` 暴露内置技能，仍可用环境变量覆盖；补解析/加载测试。
 
 ### Task 4: Fixture、E2E、截图与全量验证
 - 更新 `e2e_fixture_test.go` 示例 deck 以展示新版视觉（保留既有 e2e 文本标记；可新增覆盖新布局的 fixture/用例）；重生成 `web/e2e/fixtures/*.html`。

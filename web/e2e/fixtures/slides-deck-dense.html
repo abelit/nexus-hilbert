@@ -1,61 +1,143 @@
 <!doctype html>
-<html data-theme="light">
+<html lang="zh-CN" data-theme="light" data-theme-mode="system">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
 <title>密集演示</title>
-<style>:root {
-  color-scheme: light;
-  --deck-plane: #000000;
-  --deck-bg: #ffffff;
-  --deck-ink: #18181b;
-  --deck-muted: #52525b;
-  --deck-border: #e4e4e7;
-  --deck-surface: #fafafa;
-  --deck-accent: #4f46e5;
-  --deck-accent-soft: #eef2ff;
-  --deck-accent-ink: #ffffff;
-  --deck-grid: #e7e7e7;
-  --deck-axis: #c2c2c2;
-  --deck-good: #0aac23;
-  --deck-warning: #fbb315;
-  --deck-serious: #f18a59;
-  --deck-critical: #dc3c3d;
-  --deck-series-1: #257de0;
-  --deck-series-2: #f47230;
-  --deck-series-3: #00b894;
-  --deck-series-4: #f2a600;
-  --deck-chrome-bg: rgba(255, 255, 255, 0.94);
-  --deck-chrome-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
-  --deck-overlay: rgba(9, 9, 11, 0.55);
+<script>
+(function () {
+  var root = document.documentElement;
+  var mode = root.getAttribute("data-theme-mode") || "system";
+  var dark = mode === "dark" || (mode === "system" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  root.setAttribute("data-theme", dark ? "dark" : "light");
+})();
+</script>
+<style>/* Nexus Hilbert slide deck styles.
+   Light theme = Editorial (serif display, cool paper grid, cobalt + emerald).
+   Dark theme  = Midnight (deep space grid, orbital art, HUD panels, mono data). */
+
+:root {
+  --font-sans: "Source Han Sans CN", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "FZDaBiaoSong-B06S", "FZDaBiaoSong-B06", "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", Georgia, "Times New Roman", serif;
+  --font-mono: "SFMono-Regular", "JetBrains Mono", "Cascadia Mono", "Roboto Mono", "Noto Sans Mono CJK SC", ui-monospace, Consolas, monospace;
 }
 
-:root[data-theme="dark"] {
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f5f0;
+  --ink: #121714;
+  --muted: #5d665f;
+  --line: #d4dbd2;
+  --line-strong: #121714;
+  --surface: #ffffff;
+  --soft: #e7ebe4;
+  --panel: #ffffff;
+  --panel-2: #ffffff;
+  --panel-grad: #ffffff;
+  --accent: #1d4ed8;
+  --accent-2: #0f8a66;
+  --accent-soft: #e9eefc;
+  --accent-3: #6d28d9;
+  --good: #0f7a55;
+  --warn: #b45309;
+  --bad: #b42318;
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-grid: #d7ddd5;
+  --chart-axis: #9aa39a;
+  --chart-text: #5d665f;
+  --grid-line: rgba(18, 23, 20, 0.045);
+  --inv-bg: #121714;
+  --inv-grid: rgba(243, 245, 240, 0.055);
+  --inv-ink: #f3f5f0;
+  --inv-muted: #a9b3aa;
+  --inv-line: rgba(243, 245, 240, 0.16);
+  --inv-accent: #86a1ff;
+  --inv-accent-2: #64d3a7;
+  --chrome-bg: rgba(255, 255, 255, 0.95);
+  --chrome-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+  --overlay: rgba(9, 9, 11, 0.55);
+  --font-display: var(--font-serif);
+  --font-body: var(--font-sans);
+  --display-weight: 700;
+  --art-light: block;
+  --art-dark: none;
+  --mark-glow: none;
+  --section-stat-bg: transparent;
+  --tag-bg: var(--surface);
+  --table-num: var(--ink);
+  --chart-panel-shadow: none;
+  --compare-after-shadow: none;
+  --arrow-bg: transparent;
+  --arrow-ring-shadow: none;
+  --delta-bg: transparent;
+  --delta-line: transparent;
+  --status-bg: transparent;
+  --step-node-bg: transparent;
+  --step-node-glow: none;
+  --core-1: #8fe9ff;
+  --core-2: rgba(76, 154, 255, 0.12);
+  --core-ring: #eaf9ff;
+  --art-glow: 0 0 1.6cqw rgba(76, 154, 255, 0.35);
+}
+
+html[data-theme="dark"] {
   color-scheme: dark;
-  --deck-plane: #000000;
-  --deck-bg: #09090b;
-  --deck-ink: #fafafa;
-  --deck-muted: #a1a1aa;
-  --deck-border: #27272a;
-  --deck-surface: #18181b;
-  --deck-accent: #818cf8;
-  --deck-accent-soft: #1e1b4b;
-  --deck-accent-ink: #09090b;
-  --deck-grid: #303030;
-  --deck-axis: #474747;
-  --deck-good: #0aac23;
-  --deck-warning: #fbb315;
-  --deck-serious: #f18a59;
-  --deck-critical: #dc3c3d;
-  --deck-series-1: #338ced;
-  --deck-series-2: #e76624;
-  --deck-series-3: #00a888;
-  --deck-series-4: #d28e05;
-  --deck-chrome-bg: rgba(24, 24, 27, 0.94);
-  --deck-chrome-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
-  --deck-overlay: rgba(0, 0, 0, 0.62);
+  --bg: #050a15;
+  --ink: #eaf2ff;
+  --muted: #8ea0be;
+  --line: rgba(124, 164, 255, 0.17);
+  --line-strong: rgba(124, 164, 255, 0.4);
+  --surface: rgba(11, 22, 43, 0.78);
+  --soft: rgba(17, 32, 60, 0.72);
+  --panel: rgba(11, 22, 43, 0.78);
+  --panel-2: rgba(17, 32, 60, 0.72);
+  --panel-grad: linear-gradient(160deg, rgba(18, 35, 66, 0.88), rgba(8, 17, 35, 0.88));
+  --accent: #4c9aff;
+  --accent-2: #6fe3ff;
+  --accent-soft: rgba(76, 154, 255, 0.16);
+  --accent-3: #a78bfa;
+  --good: #38d39f;
+  --warn: #f2b84b;
+  --bad: #ff7a7a;
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-grid: rgba(124, 164, 255, 0.13);
+  --chart-axis: rgba(142, 160, 190, 0.5);
+  --chart-text: #8ea0be;
+  --slide-bg: radial-gradient(70% 95% at 86% 4%, rgba(76, 154, 255, 0.18), transparent 62%), radial-gradient(58% 78% at 4% 100%, rgba(167, 139, 250, 0.12), transparent 66%), radial-gradient(rgba(124, 164, 255, 0.16) 0.7px, transparent 0.8px), #050a15;
+  --frame-line: rgba(124, 164, 255, 0.13);
+  --chrome-bg: rgba(11, 22, 43, 0.92);
+  --chrome-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  --overlay: rgba(0, 0, 0, 0.62);
+  --font-display: var(--font-sans);
+  --font-body: var(--font-sans);
+  --display-weight: 650;
+  --art-light: none;
+  --art-dark: block;
+  --mark-glow: 0 0 1.1cqw rgba(111, 227, 255, 0.8);
+  --section-stat-bg: rgba(11, 22, 43, 0.72);
+  --tag-bg: rgba(11, 22, 43, 0.66);
+  --table-num: #cfe0ff;
+  --chart-panel-shadow: inset 0 0 4cqw rgba(76, 154, 255, 0.06);
+  --compare-after-shadow: inset 0 0 3.4cqw rgba(76, 154, 255, 0.1), 0 0 2.4cqw rgba(76, 154, 255, 0.08);
+  --arrow-bg: rgba(11, 22, 43, 0.7);
+  --arrow-ring-shadow: 0 0 1.4cqw rgba(76, 154, 255, 0.25);
+  --delta-bg: rgba(56, 211, 159, 0.08);
+  --delta-line: rgba(56, 211, 159, 0.3);
+  --status-bg: rgba(255, 255, 255, 0.03);
+  --step-node-bg: #071022;
+  --step-node-glow: 0 0 1.3cqw rgba(111, 227, 255, 0.45);
+  --core-1: #8fe9ff;
+  --core-2: rgba(76, 154, 255, 0.12);
+  --core-ring: #eaf9ff;
+  --art-glow: 0 0 1.6cqw rgba(76, 154, 255, 0.35);
 }
 
 *,
@@ -78,9 +160,10 @@ body {
   min-height: 100vh;
   display: grid;
   place-items: center;
-  background: var(--deck-plane);
-  color: var(--deck-ink);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
@@ -92,8 +175,8 @@ body {
   aspect-ratio: 16 / 9;
   overflow: hidden;
   container-type: inline-size;
-  background: var(--deck-bg);
-  color: var(--deck-ink);
+  background: var(--bg);
+  color: var(--ink);
 }
 
 .slide {
@@ -101,8 +184,29 @@ body {
   inset: 0;
   display: none;
   flex-direction: column;
-  padding: 5.5cqw 6.5cqw;
+  padding: 4.9cqw 6cqw 4.3cqw;
   overflow: hidden;
+  background-color: var(--bg);
+  color: var(--ink);
+}
+
+html[data-theme="light"] .slide {
+  background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(8.3333% - 1px), var(--grid-line) calc(8.3333% - 1px), var(--grid-line) 8.3333%);
+}
+
+html[data-theme="dark"] .slide {
+  background: var(--slide-bg);
+  background-size: auto, auto, 2.3cqw 2.3cqw, auto;
+}
+
+html[data-theme="dark"] .slide::before {
+  content: "";
+  position: absolute;
+  inset: 1.25cqw;
+  border: 1px solid var(--frame-line);
+  pointer-events: none;
+  z-index: 1;
+  clip-path: polygon(0 0, 8% 0, 8% 0.35%, 0.35% 0.35%, 0.35% 8%, 0 8%, 0 0, 100% 0, 100% 8%, 99.65% 8%, 99.65% 0.35%, 92% 0.35%, 92% 0, 100% 0, 100% 100%, 92% 100%, 92% 99.65%, 99.65% 99.65%, 99.65% 92%, 100% 92%, 100% 100%, 0 100%, 0 92%, 0.35% 92%, 0.35% 99.65%, 8% 99.65%, 8% 100%, 0 100%);
 }
 
 .slide[data-active] {
@@ -115,6 +219,84 @@ html.deck-measuring .slide {
   visibility: hidden;
 }
 
+/* Light closing slide uses the inverted ink layout from the editorial style. */
+html[data-theme="light"] .slide-closing {
+  --ink: var(--inv-ink);
+  --muted: var(--inv-muted);
+  --line: var(--inv-line);
+  --accent: var(--inv-accent);
+  --accent-2: var(--inv-accent-2);
+  background-color: var(--inv-bg) !important;
+  background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(8.3333% - 1px), var(--inv-grid) calc(8.3333% - 1px), var(--inv-grid) 8.3333%) !important;
+  color: var(--inv-ink);
+}
+
+/* Shared chrome */
+
+.topline,
+.footline {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2cqw;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.topline {
+  font-size: 1.02cqw;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7cqw;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.brand-extra {
+  display: none;
+}
+
+.mark {
+  width: 0.62cqw;
+  height: 0.62cqw;
+  display: inline-block;
+  flex: 0 0 auto;
+  background: var(--accent);
+}
+
+.topmeta {
+  font-family: var(--font-mono);
+  font-size: 0.88cqw;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.footline {
+  margin-top: 1.2cqw;
+  padding-top: 1.05cqw;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.88cqw;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+
+.slide-body {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-top: 3.1cqw;
+  padding-bottom: 0.3cqw;
+}
+
 .slide-layout {
   display: flex;
   flex-direction: column;
@@ -124,115 +306,491 @@ html.deck-measuring .slide {
   transform-origin: top center;
 }
 
-.title-layout,
-.section-layout {
+.slide-title .slide-layout,
+.slide-closing .slide-layout,
+.slide-section .slide-layout,
+.slide-statement .slide-layout {
   transform-origin: center center;
 }
 
-/* Title layout */
+/* Dark theme chrome overrides */
 
-.title-layout {
-  justify-content: center;
-  align-items: flex-start;
-  gap: 1.4cqw;
+html[data-theme="dark"] .topline,
+html[data-theme="dark"] .footline {
+  font-family: var(--font-mono);
+  font-size: 0.87cqw;
+  letter-spacing: 0.11em;
 }
 
-.title-layout::before {
-  content: "";
-  display: block;
-  width: 7cqw;
-  height: 0.55cqw;
-  border-radius: 999px;
-  background: var(--deck-accent);
+html[data-theme="dark"] .brand {
+  color: var(--ink);
+  letter-spacing: 0.12em;
 }
 
-.title-layout .slide-title {
-  margin: 0;
-  max-width: 84%;
-  font-size: 5.2cqw;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
+html[data-theme="dark"] .brand-extra {
+  display: inline;
+  color: var(--accent-2);
 }
 
-.title-layout .slide-subtitle {
-  margin: 0;
-  max-width: 76%;
-  font-size: 2.1cqw;
-  line-height: 1.45;
-  color: var(--deck-muted);
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
+html[data-theme="dark"] .mark {
+  background: var(--accent-2);
+  box-shadow: var(--mark-glow);
+  border-radius: 50%;
 }
 
-/* Section layout */
+/* Kicker + headings */
 
-.section-layout {
-  justify-content: center;
-  align-items: flex-start;
-  gap: 1.4cqw;
-  padding-left: 2.4cqw;
-  border-left: 0.5cqw solid var(--deck-accent);
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6cqw;
+  font-size: 1.08cqw;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: 0.04em;
 }
 
-.section-layout .slide-title {
-  margin: 0;
-  max-width: 86%;
-  font-size: 4.4cqw;
-  font-weight: 700;
+.kicker i {
+  width: 0.48cqw;
+  height: 0.48cqw;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+html[data-theme="dark"] .kicker {
+  font-family: var(--font-mono);
+  font-size: 0.98cqw;
+  letter-spacing: 0.1em;
+  color: var(--accent-2);
+}
+
+html[data-theme="dark"] .kicker i {
+  width: 0.42cqw;
+  height: 0.42cqw;
+  border-radius: 0;
+  background: var(--accent-2);
+  box-shadow: var(--mark-glow);
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 2cqw;
+  margin-bottom: 2cqw;
+  flex: 0 0 auto;
+}
+
+.h2 {
+  margin: 0.35cqw 0 0;
+  font-family: var(--font-display);
+  font-size: 3.3cqw;
+  font-weight: var(--display-weight);
   line-height: 1.12;
   letter-spacing: -0.015em;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
+  color: var(--ink);
 }
 
-.section-layout .slide-subtitle {
-  margin: 0;
-  max-width: 78%;
-  font-size: 1.9cqw;
-  line-height: 1.45;
-  color: var(--deck-muted);
-  overflow-wrap: anywhere;
+.sub {
+  margin: 0.55cqw 0 0;
+  font-size: 1.32cqw;
+  line-height: 1.5;
+  color: var(--muted);
 }
 
-/* Content layouts */
-
-.content-layout {
-  gap: 2.4cqw;
+html[data-theme="dark"] .head {
+  margin-bottom: 1.9cqw;
 }
 
-.slide-header {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 0.7cqw;
-}
-
-.slide-header .slide-title {
-  margin: 0;
-  font-size: 3.2cqw;
-  font-weight: 700;
-  line-height: 1.15;
+html[data-theme="dark"] .h2 {
+  font-family: var(--font-sans);
+  font-size: 3.05cqw;
+  font-weight: 650;
+  line-height: 1.16;
   letter-spacing: -0.015em;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
 }
 
-.slide-header .slide-subtitle {
-  margin: 0;
-  font-size: 1.55cqw;
-  line-height: 1.4;
-  color: var(--deck-muted);
-  overflow-wrap: anywhere;
+html[data-theme="dark"] .sub {
+  font-size: 1.26cqw;
 }
 
-.slide-content {
+.content {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* Cover / closing */
+
+.slide-title .slide-layout,
+.slide-closing .slide-layout {
+  position: relative;
+  justify-content: center;
+  padding-right: 27cqw;
+}
+
+.slide-title .kicker,
+.slide-closing .kicker {
+  margin-bottom: 0.9cqw;
+}
+
+.cover-title {
+  margin: 1.1cqw 0 0;
+  font-family: var(--font-display);
+  font-size: 6.1cqw;
+  font-weight: var(--display-weight);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  text-wrap: balance;
+  max-width: 90%;
+}
+
+.cover-sub {
+  margin: 1.5cqw 0 0;
+  font-size: 1.85cqw;
+  line-height: 1.45;
+  color: var(--muted);
+  max-width: 78%;
+}
+
+.cover-meta {
+  margin-top: 2.4cqw;
+  display: flex;
+  gap: 1.4cqw;
+  font-family: var(--font-mono);
+  font-size: 1.08cqw;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+
+html[data-theme="dark"] .cover-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 6.0cqw;
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  max-width: 92%;
+}
+
+html[data-theme="dark"] .cover-sub {
+  margin-top: 1.45cqw;
+  font-size: 1.76cqw;
+  line-height: 1.5;
+  max-width: 78%;
+}
+
+html[data-theme="dark"] .cover-meta {
+  margin-top: 2.3cqw;
+  font-size: 0.95cqw;
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="dark"] .cover-meta span {
+  padding-left: 0.8cqw;
+  border-left: 1px solid var(--line-strong);
+}
+
+.art {
+  position: absolute;
+  z-index: 1;
+  right: 5.4cqw;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 25cqw;
+  pointer-events: none;
+}
+
+.art svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.art-editorial {
+  display: var(--art-light);
+}
+
+.art-midnight {
+  display: var(--art-dark);
+}
+
+html[data-theme="dark"] .art {
+  right: 5.2cqw;
+  width: 27cqw;
+  filter: drop-shadow(var(--art-glow));
+}
+
+.ed-ring {
+  fill: none;
+  stroke: var(--accent);
+}
+
+.ed-ring-soft {
+  fill: none;
+  stroke: var(--line);
+}
+
+.ed-fill {
+  fill: var(--accent);
+}
+
+.ed-fill-2 {
+  fill: var(--accent-2);
+}
+
+.ed-dot {
+  fill: var(--bg);
+}
+
+.md-orbit {
+  fill: none;
+  stroke: var(--accent);
+  stroke-opacity: 0.75;
+}
+
+.md-orbit-2 {
+  fill: none;
+  stroke: var(--accent-2);
+  stroke-opacity: 0.4;
+  stroke-dasharray: 3 7;
+}
+
+.md-orbit-3 {
+  fill: none;
+  stroke: var(--accent-3);
+  stroke-opacity: 0.45;
+}
+
+.md-node {
+  fill: var(--accent-2);
+}
+
+.md-node-2 {
+  fill: var(--accent-3);
+}
+
+.md-core-ring {
+  fill: var(--core-ring);
+}
+
+.md-tick {
+  stroke: var(--line-strong);
+}
+
+.core-stop-1 {
+  stop-color: var(--core-1);
+}
+
+.core-stop-2 {
+  stop-color: var(--core-2);
+}
+
+/* Section */
+
+.slide-section .slide-layout {
+  flex-direction: row;
+  align-items: center;
+  gap: 4.6cqw;
+}
+
+.section-index {
+  flex: 0 0 auto;
+  font-family: var(--font-display);
+  font-size: 12.4cqw;
+  font-weight: var(--display-weight);
+  line-height: 0.83;
+  letter-spacing: -0.045em;
+  color: var(--accent);
+}
+
+.section-main {
+  min-width: 0;
+  max-width: 62%;
+}
+
+.section-title {
+  margin: 0.7cqw 0 0;
+  font-family: var(--font-display);
+  font-size: 4.7cqw;
+  font-weight: var(--display-weight);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.section-sub {
+  margin: 1cqw 0 0;
+  font-size: 1.55cqw;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.section-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 1cqw;
+  margin-top: 2.1cqw;
+  padding-top: 1.15cqw;
+  border-top: 1px solid var(--line);
+}
+
+.section-stat strong {
+  font-family: var(--font-display);
+  font-size: 3.4cqw;
+  font-weight: var(--display-weight);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.section-stat span {
+  font-size: 1.05cqw;
+  color: var(--muted);
+}
+
+html[data-theme="dark"] .slide-section .slide-layout {
+  gap: 4.4cqw;
+}
+
+html[data-theme="dark"] .section-index {
+  font-family: var(--font-mono);
+  font-size: 10.8cqw;
+  font-weight: 700;
+  line-height: 0.85;
+  letter-spacing: -0.06em;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 70%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html[data-theme="dark"] .section-main {
+  max-width: 64%;
+}
+
+html[data-theme="dark"] .section-title {
+  margin: 0.65cqw 0 0;
+  font-family: var(--font-sans);
+  font-size: 4.35cqw;
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+html[data-theme="dark"] .section-sub {
+  margin: 0.95cqw 0 0;
+  font-size: 1.5cqw;
+}
+
+html[data-theme="dark"] .section-stat {
+  display: inline-flex;
+  gap: 0.9cqw;
+  margin-top: 1.9cqw;
+  padding: 0.8cqw 1.2cqw;
+  border: 1px solid var(--line-strong);
+  background: var(--section-stat-bg);
+  clip-path: polygon(0 0, calc(100% - 0.9cqw) 0, 100% 0.9cqw, 100% 100%, 0 100%);
+}
+
+html[data-theme="dark"] .section-stat strong {
+  font-family: var(--font-mono);
+  font-size: 2.7cqw;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--accent-2);
+}
+
+html[data-theme="dark"] .section-stat span {
+  font-size: 0.98cqw;
+  letter-spacing: 0.05em;
+}
+
+/* Statement */
+
+.slide-statement .slide-layout {
+  justify-content: center;
+  padding-right: 5cqw;
+  gap: 1.5cqw;
+}
+
+.statement-text {
+  margin: 0.4cqw 0 0;
+  font-family: var(--font-display);
+  font-size: 4.25cqw;
+  font-weight: var(--display-weight);
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  text-wrap: balance;
+  max-width: 94%;
+}
+
+.statement-text .num {
+  color: var(--accent);
+}
+
+.statement-lead {
+  margin: 0;
+  font-size: 1.62cqw;
+  line-height: 1.62;
+  color: var(--muted);
+  max-width: 76%;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8cqw;
+  margin-top: 0.8cqw;
+}
+
+.tag {
+  font-family: var(--font-mono);
+  font-size: 0.95cqw;
+  padding: 0.48cqw 0.8cqw;
+  border: 1px solid var(--line);
+  background: var(--tag-bg);
+  color: var(--ink);
+  border-radius: 2px;
+}
+
+html[data-theme="dark"] .slide-statement .slide-layout {
+  gap: 1.4cqw;
+  padding-right: 6cqw;
+}
+
+html[data-theme="dark"] .statement-text {
+  margin: 0.35cqw 0 0;
+  font-family: var(--font-sans);
+  font-size: 4.05cqw;
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+  max-width: 94%;
+}
+
+html[data-theme="dark"] .statement-text .num {
+  color: var(--accent-2);
+}
+
+html[data-theme="dark"] .statement-lead {
+  font-size: 1.55cqw;
+  line-height: 1.64;
+}
+
+html[data-theme="dark"] .tags {
+  margin-top: 0.7cqw;
+}
+
+html[data-theme="dark"] .tag {
+  font-family: var(--font-mono);
+  font-size: 0.9cqw;
+  letter-spacing: 0.04em;
+  color: var(--accent-2);
 }
 
 /* Bullets */
@@ -243,28 +801,37 @@ html.deck-measuring .slide {
   padding: 0;
   display: grid;
   gap: 1.5cqw;
-}
-
-.slide-content > .bullet-list,
-.slide-content > .kpi-grid,
-.slide-content > .columns-grid {
   margin-block: auto;
 }
 
 .bullet-item {
   position: relative;
-  padding-left: 2.4cqw;
+  display: flex;
+  gap: 1.4cqw;
+  align-items: flex-start;
+  padding-bottom: 1.2cqw;
+  border-bottom: 1px solid var(--line);
 }
 
-.bullet-item::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.85cqw;
+.bullet-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.bullet-dot {
   width: 0.75cqw;
   height: 0.75cqw;
   border-radius: 50%;
-  background: var(--deck-accent);
+  background: var(--accent);
+  margin-top: 0.7cqw;
+  flex: 0 0 auto;
+}
+
+.bullet-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35cqw;
 }
 
 .bullet-text {
@@ -277,30 +844,70 @@ html.deck-measuring .slide {
 
 .bullet-detail {
   display: block;
-  margin-top: 0.35cqw;
   font-size: 1.5cqw;
   line-height: 1.45;
-  color: var(--deck-muted);
+  color: var(--muted);
   overflow-wrap: anywhere;
+}
+
+html[data-theme="dark"] .bullet-list {
+  gap: 1.1cqw;
+}
+
+html[data-theme="dark"] .bullet-item {
+  gap: 1.2cqw;
+  padding: 1.1cqw 1.4cqw;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  clip-path: polygon(0 0, calc(100% - 0.9cqw) 0, 100% 0.9cqw, 100% 100%, 0 100%);
+}
+
+html[data-theme="dark"] .bullet-item:last-child {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1.1cqw;
+}
+
+html[data-theme="dark"] .bullet-dot {
+  width: 0.6cqw;
+  height: 0.6cqw;
+  border-radius: 0;
+  background: var(--accent-2);
+  box-shadow: var(--mark-glow);
+  margin-top: 0.75cqw;
+}
+
+html[data-theme="dark"] .bullet-text {
+  font-size: 1.75cqw;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+html[data-theme="dark"] .bullet-detail {
+  font-size: 1.32cqw;
+  line-height: 1.55;
 }
 
 /* KPI */
 
 .kpi-grid {
+  margin-block: auto;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16cqw, 1fr));
-  gap: 1.5cqw;
-  width: 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1px solid var(--line);
 }
 
 .kpi-grid--1 {
-  grid-template-columns: minmax(0, 30cqw);
+  grid-template-columns: minmax(0, 32cqw);
   justify-content: center;
 }
 
-.kpi-grid--2,
-.kpi-grid--4 {
+.kpi-grid--2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.kpi-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .kpi-grid--5,
@@ -308,47 +915,141 @@ html.deck-measuring .slide {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.kpi-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5cqw;
+.kpi-item {
   min-width: 0;
-  padding: 1.8cqw 2cqw;
-  background: var(--deck-surface);
-  border: 1px solid var(--deck-border);
-  border-radius: 1.1cqw;
+  padding: 1.8cqw 1.5cqw 2cqw;
+  border-left: 1px solid var(--line);
+}
+
+.kpi-item:first-child {
+  border-left: 0;
+  padding-left: 0;
 }
 
 .kpi-label {
-  font-size: 1.3cqw;
-  line-height: 1.3;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--deck-muted);
-  overflow-wrap: anywhere;
+  font-size: 1.06cqw;
+  letter-spacing: 0.03em;
+  color: var(--muted);
 }
 
 .kpi-value {
-  font-size: 3.4cqw;
-  line-height: 1.1;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--deck-ink);
+  margin: 0.65cqw 0 0.7cqw;
+  font-family: var(--font-display);
+  font-size: 3.9cqw;
+  font-weight: var(--display-weight);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
+.kpi-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.6cqw;
+}
+
 .kpi-hint {
-  font-size: 1.3cqw;
+  display: flex;
+  align-items: center;
+  gap: 0.35cqw;
+  font-size: 1.02cqw;
+  font-weight: 600;
   line-height: 1.35;
-  color: var(--deck-muted);
-  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
+.kpi-hint.has-arrow::before {
+  content: "↗";
+  font-size: 1.05cqw;
+}
+
+.kpi-hint.has-arrow.is-down::before {
+  content: "↘";
+}
+
+.kpi-hint.tone-good {
+  color: var(--good);
+}
+
+.kpi-hint.tone-warn {
+  color: var(--warn);
+}
+
+.kpi-hint.tone-bad {
+  color: var(--bad);
+}
+
+.kpi-spark {
+  display: none;
+}
+
+html[data-theme="dark"] .kpi-grid {
+  gap: 1.25cqw;
+  border: 0;
+}
+
+html[data-theme="dark"] .kpi-item {
+  position: relative;
+  padding: 1.55cqw 1.45cqw 1.4cqw;
+  background: var(--panel-grad);
+  border: 1px solid var(--line);
+  clip-path: polygon(0 0, calc(100% - 1.05cqw) 0, 100% 1.05cqw, 100% 100%, 1.05cqw 100%, 0 calc(100% - 1.05cqw));
+}
+
+html[data-theme="dark"] .kpi-item:first-child {
+  border-left: 1px solid var(--line);
+  padding-left: 1.45cqw;
+}
+
+html[data-theme="dark"] .kpi-item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2.6cqw;
+  height: 0.28cqw;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+
+html[data-theme="dark"] .kpi-label {
+  font-family: var(--font-mono);
+  font-size: 0.92cqw;
+  letter-spacing: 0.06em;
+}
+
+html[data-theme="dark"] .kpi-value {
+  margin: 0.65cqw 0 0.55cqw;
+  font-family: var(--font-sans);
+  font-size: 3.25cqw;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+html[data-theme="dark"] .kpi-hint {
+  font-size: 0.95cqw;
+}
+
+html[data-theme="dark"] .kpi-spark {
+  display: block;
+  width: 5.6cqw;
+  flex: 0 0 auto;
+}
+
+html[data-theme="dark"] .kpi-spark svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
 }
 
 /* Columns */
 
 .columns-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(20cqw, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(18cqw, 1fr));
   gap: 1.5cqw;
   width: 100%;
   align-items: stretch;
@@ -360,16 +1061,18 @@ html.deck-measuring .slide {
   gap: 1cqw;
   min-width: 0;
   padding: 1.8cqw;
-  background: var(--deck-surface);
-  border: 1px solid var(--deck-border);
-  border-radius: 1.1cqw;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 0.34cqw solid var(--accent);
+  border-radius: 2px;
 }
 
 .column-heading {
   margin: 0;
-  font-size: 1.8cqw;
+  font-family: var(--font-display);
+  font-size: 1.9cqw;
   line-height: 1.25;
-  font-weight: 600;
+  font-weight: var(--display-weight);
   overflow-wrap: anywhere;
 }
 
@@ -383,9 +1086,9 @@ html.deck-measuring .slide {
 
 .column-list li {
   position: relative;
-  padding-left: 1.6cqw;
-  font-size: 1.45cqw;
-  line-height: 1.45;
+  padding-left: 1.5cqw;
+  font-size: 1.38cqw;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -393,11 +1096,42 @@ html.deck-measuring .slide {
   content: "";
   position: absolute;
   left: 0;
-  top: 0.6cqw;
-  width: 0.55cqw;
-  height: 0.55cqw;
+  top: 0.55cqw;
+  width: 0.5cqw;
+  height: 0.5cqw;
   border-radius: 50%;
-  background: var(--deck-accent);
+  background: var(--accent-2);
+}
+
+html[data-theme="dark"] .columns-grid {
+  gap: 1.25cqw;
+}
+
+html[data-theme="dark"] .column-card {
+  gap: 0.9cqw;
+  padding: 1.55cqw 1.45cqw;
+  background: var(--panel-grad);
+  border: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+html[data-theme="dark"] .column-heading {
+  font-family: var(--font-sans);
+  font-size: 1.75cqw;
+  font-weight: 600;
+}
+
+html[data-theme="dark"] .column-list li {
+  font-size: 1.28cqw;
+}
+
+html[data-theme="dark"] .column-list li::before {
+  width: 0.45cqw;
+  height: 0.45cqw;
+  border-radius: 2px;
+  background: var(--accent-2);
+  box-shadow: var(--mark-glow);
 }
 
 /* Table */
@@ -405,117 +1139,749 @@ html.deck-measuring .slide {
 .table-wrap {
   flex: 1 1 auto;
   min-height: 0;
-  margin-block: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.8cqw;
-  overflow: auto;
+  justify-content: flex-start;
+  padding-bottom: 0.4cqw;
+}
+
+.table-panel {
+  margin-block: auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
 }
 
 .table-caption {
-  margin: 0;
-  font-size: 1.35cqw;
+  margin: 0 0 0.8cqw;
+  font-size: 1.2cqw;
   line-height: 1.4;
-  color: var(--deck-muted);
+  color: var(--muted);
 }
 
-.slide-table {
+.data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 1.5cqw;
-  line-height: 1.35;
   font-variant-numeric: tabular-nums;
 }
 
-.slide-table th,
-.slide-table td {
-  padding: 0.65cqw 0.9cqw;
+.data-table th {
   text-align: left;
-  vertical-align: top;
-  border-bottom: 1px solid var(--deck-border);
+  font-size: 1.05cqw;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  padding: 0 1.2cqw 1.05cqw 0;
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.data-table td {
+  padding: 1.28cqw 1.2cqw 1.28cqw 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.52cqw;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
-.slide-table thead th {
-  font-size: 1.25cqw;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  color: var(--deck-muted);
-  border-bottom: 2px solid var(--deck-border);
+.data-table td:first-child {
+  font-weight: 650;
 }
 
-.slide-table tbody tr:last-child td {
-  border-bottom: 0;
+.data-table th:last-child,
+.data-table td:last-child {
+  padding-right: 0;
 }
 
-.slide-table.is-dense {
+.data-table.is-dense {
   font-size: 1.15cqw;
   line-height: 1.28;
 }
 
-.slide-table.is-dense th,
-.slide-table.is-dense td {
+.data-table.is-dense th,
+.data-table.is-dense td {
   padding: 0.35cqw 0.6cqw;
 }
 
-.slide-table.is-dense thead th {
+.data-table.is-dense thead th {
   font-size: 1.05cqw;
 }
 
-/* Dense slides: compact typography before the runtime auto-fit pass scales
-   whatever still overflows the 16:9 stage. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45cqw;
+  font-size: 1.18cqw;
+  font-weight: 600;
+}
+
+.status i {
+  width: 0.52cqw;
+  height: 0.52cqw;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-good {
+  color: var(--good);
+}
+
+.status-warn {
+  color: var(--warn);
+}
+
+.status-bad {
+  color: var(--bad);
+}
+
+.status-neutral {
+  color: var(--muted);
+}
+
+html[data-theme="dark"] .table-wrap {
+  padding-bottom: 0.35cqw;
+}
+
+html[data-theme="dark"] .table-panel {
+  padding: 1.2cqw 1.6cqw 0.9cqw;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+html[data-theme="dark"] .table-caption {
+  font-size: 1.05cqw;
+}
+
+html[data-theme="dark"] .data-table th {
+  font-family: var(--font-mono);
+  font-size: 0.88cqw;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  padding: 0 1.2cqw 0.85cqw 0;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+html[data-theme="dark"] .data-table td {
+  padding: 1.12cqw 1.2cqw 1.12cqw 0;
+  font-size: 1.42cqw;
+}
+
+html[data-theme="dark"] .data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+html[data-theme="dark"] .status {
+  font-size: 1.02cqw;
+  padding: 0.28cqw 0.62cqw;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  background: var(--status-bg);
+}
+
+html[data-theme="dark"] .status i {
+  width: 0.42cqw;
+  height: 0.42cqw;
+  box-shadow: 0 0 0.6cqw currentColor;
+}
+
+/* Chart */
+
+.chart-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.72fr) minmax(0, 0.82fr);
+  gap: 2.8cqw;
+  align-items: flex-start;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.chart-plot,
+.chart-aside {
+  margin-block: auto;
+}
+
+.chart-plot {
+  min-width: 0;
+  padding: 1.3cqw 1.5cqw 1cqw;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+
+.chart-svg-wrap {
+  display: flex;
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--font-body);
+}
+
+.chart-grid-line {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+
+.chart-axis-line {
+  stroke: var(--chart-axis);
+  stroke-width: 1;
+}
+
+.chart-tick-text,
+.chart-x-label {
+  fill: var(--chart-text);
+  font-family: var(--font-body);
+}
+
+.chart-bar {
+  stroke: none;
+}
+
+.chart-series-1 {
+  fill: var(--chart-1);
+}
+
+.chart-series-2 {
+  fill: var(--chart-2);
+}
+
+.chart-series-3 {
+  fill: var(--chart-3);
+}
+
+.chart-series-4 {
+  fill: var(--chart-4);
+}
+
+.chart-value-series-1 {
+  fill: var(--chart-1);
+}
+
+.chart-value-series-2 {
+  fill: var(--chart-2);
+}
+
+.chart-value-series-3 {
+  fill: var(--chart-3);
+}
+
+.chart-value-series-4 {
+  fill: var(--chart-4);
+}
+
+.chart-value-label {
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+
+.chart-caption {
+  margin: 0.6cqw 0 0;
+  font-size: 1.1cqw;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.chart-aside {
+  min-width: 0;
+  padding-top: 1.1cqw;
+  border-top: 1.5px solid var(--ink);
+}
+
+.insight-label {
+  font-family: var(--font-mono);
+  font-size: 0.9cqw;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.insight {
+  margin: 0.75cqw 0 1.3cqw;
+  font-family: var(--font-display);
+  font-size: 1.9cqw;
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55cqw;
+  font-size: 1.03cqw;
+  color: var(--muted);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55cqw;
+}
+
+.legend-swatch {
+  width: 0.75cqw;
+  height: 0.75cqw;
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+
+.legend-swatch.series-1 {
+  background: var(--chart-1);
+}
+
+.legend-swatch.series-2 {
+  background: var(--chart-2);
+}
+
+.legend-swatch.series-3 {
+  background: var(--chart-3);
+}
+
+.legend-swatch.series-4 {
+  background: var(--chart-4);
+}
+
+html[data-theme="dark"] .chart-layout {
+  grid-template-columns: minmax(0, 1.74fr) minmax(0, 0.82fr);
+  gap: 2.4cqw;
+}
+
+html[data-theme="dark"] .chart-plot {
+  padding: 1.2cqw 1.4cqw 0.9cqw;
+  background: var(--panel);
+  border-radius: 4px;
+  box-shadow: var(--chart-panel-shadow);
+}
+
+html[data-theme="dark"] .chart-aside {
+  padding-top: 0;
+  padding-left: 1.35cqw;
+  border-top: 0;
+  border-left: 2px solid var(--accent-2);
+}
+
+html[data-theme="dark"] .insight-label {
+  font-size: 0.86cqw;
+  letter-spacing: 0.1em;
+  color: var(--accent-2);
+}
+
+html[data-theme="dark"] .insight {
+  margin: 0.65cqw 0 1.15cqw;
+  font-family: var(--font-sans);
+  font-size: 1.55cqw;
+  line-height: 1.55;
+  font-weight: 550;
+}
+
+html[data-theme="dark"] .legend {
+  gap: 0.52cqw;
+  font-size: 0.98cqw;
+}
+
+html[data-theme="dark"] .legend-swatch {
+  width: 0.7cqw;
+  height: 0.7cqw;
+}
+
+/* Compare */
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.2cqw minmax(0, 1fr);
+  align-items: stretch;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-bottom: 0.6cqw;
+}
+
+.compare-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1.55cqw 1.9cqw 1.2cqw;
+  border: 1px solid var(--line);
+}
+
+.compare-col.is-before {
+  background: var(--soft);
+}
+
+.compare-col.is-after {
+  padding-top: 1.25cqw;
+  background: var(--surface);
+  border-top: 0.34cqw solid var(--accent);
+}
+
+.col-head {
+  margin-bottom: 0.9cqw;
+  font-family: var(--font-display);
+  font-size: 1.95cqw;
+  font-weight: var(--display-weight);
+  letter-spacing: -0.01em;
+}
+
+.compare-col.is-before .col-head {
+  color: var(--muted);
+}
+
+.compare-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1cqw;
+  padding: 1.06cqw 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.compare-row:last-child {
+  border-bottom: 0;
+}
+
+.row-label {
+  font-size: 1.16cqw;
+  color: var(--muted);
+}
+
+.compare-col.is-before .row-val {
+  font-size: 1.85cqw;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.compare-col.is-after .row-val {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.55cqw;
+  font-size: 1.95cqw;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.delta {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 0.9cqw;
+  font-weight: 600;
+  color: var(--good);
+}
+
+.compare-arrow {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  font-size: 1.7cqw;
+}
+
+.compare-arrow::before {
+  content: "";
+  position: absolute;
+  width: 2.9cqw;
+  height: 2.9cqw;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+
+.compare-arrow span {
+  position: relative;
+  z-index: 1;
+  line-height: 1;
+}
+
+html[data-theme="dark"] .compare-grid {
+  padding-bottom: 0.5cqw;
+}
+
+html[data-theme="dark"] .compare-col {
+  padding: 1.45cqw 1.75cqw 1.05cqw;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+html[data-theme="dark"] .compare-col.is-before {
+  background: var(--panel-2);
+}
+
+html[data-theme="dark"] .compare-col.is-after {
+  border-color: var(--line-strong);
+  box-shadow: var(--compare-after-shadow);
+}
+
+html[data-theme="dark"] .col-head {
+  margin-bottom: 0.65cqw;
+  padding-bottom: 0.85cqw;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.95cqw;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+html[data-theme="dark"] .compare-col.is-after .col-head {
+  color: var(--accent-2);
+}
+
+html[data-theme="dark"] .compare-row {
+  padding: 0.98cqw 0;
+}
+
+html[data-theme="dark"] .row-label {
+  font-size: 1.12cqw;
+}
+
+html[data-theme="dark"] .compare-col.is-before .row-val {
+  font-family: var(--font-mono);
+  font-size: 1.55cqw;
+}
+
+html[data-theme="dark"] .compare-col.is-after .row-val {
+  font-family: var(--font-mono);
+  font-size: 1.72cqw;
+}
+
+html[data-theme="dark"] .delta {
+  font-size: 0.82cqw;
+  padding: 0.18cqw 0.38cqw;
+  border: 1px solid var(--delta-line);
+  background: var(--delta-bg);
+  border-radius: 2px;
+}
+
+html[data-theme="dark"] .compare-arrow {
+  color: var(--accent-2);
+  font-size: 1.5cqw;
+}
+
+html[data-theme="dark"] .compare-arrow::before {
+  width: 2.8cqw;
+  height: 2.8cqw;
+  border: 1px solid var(--line-strong);
+  background: var(--arrow-bg);
+  box-shadow: var(--arrow-ring-shadow);
+}
+
+/* Steps */
+
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.5cqw;
+  margin-top: 0.6cqw;
+  flex: 1 1 auto;
+  align-items: start;
+  position: relative;
+  padding-top: 3.8cqw;
+}
+
+.steps-grid--1 {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 62%;
+}
+
+.steps-grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.steps-grid--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.steps-grid::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2.05cqw;
+  height: 1px;
+  background: var(--line);
+}
+
+.step {
+  position: relative;
+  min-width: 0;
+}
+
+.step-node {
+  display: none;
+}
+
+.step-top {
+  position: absolute;
+  top: -3.8cqw;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1cqw;
+}
+
+.step-num {
+  font-family: var(--font-display);
+  font-size: 3.1cqw;
+  font-weight: var(--display-weight);
+  line-height: 1;
+  color: var(--accent);
+  background: var(--bg);
+  padding-right: 0.7cqw;
+}
+
+.step-meta {
+  font-family: var(--font-mono);
+  font-size: 0.9cqw;
+  font-weight: 600;
+  color: var(--accent-2);
+  background: var(--bg);
+  padding-left: 0.6cqw;
+}
+
+.step h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2.05cqw;
+  font-weight: var(--display-weight);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.step p {
+  margin: 0.85cqw 0 0;
+  font-size: 1.3cqw;
+  line-height: 1.6;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+html[data-theme="dark"] .steps-grid {
+  gap: 2.4cqw;
+  margin-top: 0.5cqw;
+  padding-top: 3.4cqw;
+}
+
+html[data-theme="dark"] .steps-grid::before {
+  top: 1.36cqw;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2), transparent);
+  opacity: 0.55;
+}
+
+html[data-theme="dark"] .step-node {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: -3.3cqw;
+  left: 0;
+  width: 1.85cqw;
+  height: 1.85cqw;
+  border: 1px solid var(--accent-2);
+  border-radius: 50%;
+  background: var(--step-node-bg);
+  box-shadow: var(--step-node-glow);
+}
+
+html[data-theme="dark"] .step-node::after {
+  content: "";
+  width: 0.55cqw;
+  height: 0.55cqw;
+  border-radius: 50%;
+  background: var(--accent-2);
+}
+
+html[data-theme="dark"] .step-top {
+  position: static;
+  margin-bottom: 0.75cqw;
+}
+
+html[data-theme="dark"] .step-num {
+  font-family: var(--font-mono);
+  font-size: 0.95cqw;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  background: transparent;
+  padding: 0;
+}
+
+html[data-theme="dark"] .step-meta {
+  font-size: 0.84cqw;
+  background: transparent;
+  padding: 0;
+}
+
+html[data-theme="dark"] .step h3 {
+  font-family: var(--font-sans);
+  font-size: 1.85cqw;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+html[data-theme="dark"] .step p {
+  margin: 0.75cqw 0 0;
+  font-size: 1.24cqw;
+  line-height: 1.6;
+}
+
+/* Dense slides: compact typography before the runtime auto-fit pass */
 
 .slide[data-density="dense"] {
-  padding: 4.5cqw 5.5cqw;
+  padding: 4.5cqw 5.5cqw 4cqw;
 }
 
-.slide[data-density="dense"] .content-layout {
-  gap: 1.6cqw;
+.slide[data-density="dense"] .head {
+  margin-bottom: 1.5cqw;
 }
 
-.slide[data-density="dense"] .slide-header .slide-title {
+.slide[data-density="dense"] .h2 {
   font-size: 2.7cqw;
 }
 
-.slide[data-density="dense"] .slide-header .slide-subtitle {
-  font-size: 1.35cqw;
+.slide[data-density="dense"] .sub {
+  font-size: 1.22cqw;
 }
 
 .slide[data-density="dense"] .bullet-list {
-  gap: 0.9cqw;
+  gap: 0.8cqw;
 }
 
 .slide[data-density="dense"] .bullet-item {
-  padding-left: 2cqw;
+  padding-top: 0.75cqw;
+  padding-bottom: 0.75cqw;
+}
+
+.slide[data-density="dense"] .bullet-copy {
+  gap: 0.2cqw;
 }
 
 .slide[data-density="dense"] .bullet-text {
-  font-size: 1.7cqw;
+  font-size: 1.65cqw;
   line-height: 1.32;
 }
 
 .slide[data-density="dense"] .bullet-detail {
-  margin-top: 0.2cqw;
-  font-size: 1.25cqw;
+  font-size: 1.22cqw;
   line-height: 1.35;
 }
 
 .slide[data-density="dense"] .kpi-grid {
-  gap: 1cqw;
+  gap: 0.8cqw;
 }
 
-.slide[data-density="dense"] .kpi-card {
-  gap: 0.35cqw;
-  padding: 1.3cqw 1.5cqw;
+.slide[data-density="dense"] .kpi-item {
+  padding: 1.15cqw 1.1cqw;
+}
+
+.slide[data-density="dense"] .kpi-value {
+  font-size: 2.75cqw;
 }
 
 .slide[data-density="dense"] .kpi-label,
 .slide[data-density="dense"] .kpi-hint {
-  font-size: 1.15cqw;
-}
-
-.slide[data-density="dense"] .kpi-value {
-  font-size: 2.9cqw;
+  font-size: 1.1cqw;
 }
 
 .slide[data-density="dense"] .columns-grid {
@@ -524,11 +1890,11 @@ html.deck-measuring .slide {
 
 .slide[data-density="dense"] .column-card {
   gap: 0.6cqw;
-  padding: 1.3cqw;
+  padding: 1.2cqw;
 }
 
 .slide[data-density="dense"] .column-heading {
-  font-size: 1.55cqw;
+  font-size: 1.5cqw;
 }
 
 .slide[data-density="dense"] .column-list {
@@ -536,91 +1902,33 @@ html.deck-measuring .slide {
 }
 
 .slide[data-density="dense"] .column-list li {
-  padding-left: 1.35cqw;
-  font-size: 1.2cqw;
+  font-size: 1.18cqw;
   line-height: 1.35;
 }
 
-.slide[data-density="dense"] .table-caption,
-.slide[data-density="dense"] .chart-caption {
-  font-size: 1.2cqw;
+.slide[data-density="dense"] .statement-text {
+  font-size: 3.3cqw;
 }
 
-/* Once deck.js has scaled a layout to fit, the table no longer needs its
-   internal scroll box; the scaled table is already fully inside the stage. */
-.slide[data-fitted] .table-wrap {
-  overflow: hidden;
+.slide[data-density="dense"] .statement-lead {
+  font-size: 1.3cqw;
 }
 
-/* Chart */
-
-.chart-panel {
-  flex: 1 1 auto;
-  min-height: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.8cqw;
+.slide[data-density="dense"] .compare-row {
+  padding: 0.65cqw 0;
 }
 
-.chart-svg-wrap {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
+.slide[data-density="dense"] .step h3 {
+  font-size: 1.65cqw;
 }
 
-.chart-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  font-family: inherit;
+.slide[data-density="dense"] .step p {
+  font-size: 1.12cqw;
 }
 
-.chart-caption {
-  flex: 0 0 auto;
-  margin: 0;
-  font-size: 1.35cqw;
-  line-height: 1.4;
-  color: var(--deck-muted);
-}
-
-.chart-grid-line {
-  stroke: var(--deck-grid);
-  stroke-width: 1;
-}
-
-.chart-axis-line {
-  stroke: var(--deck-axis);
-  stroke-width: 1;
-}
-
-.chart-bar,
-.chart-swatch {
-  stroke: none;
-}
-
-.chart-series-1 {
-  fill: var(--deck-series-1);
-}
-
-.chart-series-2 {
-  fill: var(--deck-series-2);
-}
-
-.chart-series-3 {
-  fill: var(--deck-series-3);
-}
-
-.chart-series-4 {
-  fill: var(--deck-series-4);
-}
-
-.chart-tick-text,
-.chart-x-label,
-.chart-legend-text,
-.chart-unit {
-  fill: var(--deck-muted);
+.slide[data-density="dense"] .chart-caption,
+.slide[data-density="dense"] .table-caption {
+  font-size: 1.1cqw;
 }
 
 /* Accessibility helpers */
@@ -649,11 +1957,11 @@ html.deck-measuring .slide {
   gap: 4px;
   max-width: calc(100vw - 16px);
   padding: 5px;
-  border: 1px solid var(--deck-border);
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--deck-chrome-bg);
-  color: var(--deck-ink);
-  box-shadow: var(--deck-chrome-shadow);
+  background: var(--chrome-bg);
+  color: var(--ink);
+  box-shadow: var(--chrome-shadow);
   transform: translateX(-50%);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
@@ -670,8 +1978,9 @@ html.deck-measuring .slide {
   border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
-  color: var(--deck-ink);
+  color: var(--ink);
   font: inherit;
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 500;
   line-height: 1;
@@ -681,20 +1990,20 @@ html.deck-measuring .slide {
 }
 
 .deck-btn:hover {
-  background: var(--deck-surface);
-  border-color: var(--deck-border);
+  background: var(--accent-soft);
+  border-color: var(--line);
 }
 
 .deck-btn:focus-visible,
 .deck-overview-item:focus-visible {
-  outline: 2px solid var(--deck-accent);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 .deck-btn[aria-pressed="true"] {
-  background: var(--deck-accent-soft);
-  border-color: var(--deck-accent);
-  color: var(--deck-accent);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .deck-btn svg {
@@ -710,7 +2019,7 @@ html.deck-measuring .slide {
   width: 1px;
   height: 20px;
   margin: 0 2px;
-  background: var(--deck-border);
+  background: var(--line);
 }
 
 .deck-counter {
@@ -720,7 +2029,7 @@ html.deck-measuring .slide {
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--deck-muted);
+  color: var(--muted);
   white-space: nowrap;
 }
 
@@ -747,16 +2056,16 @@ html.deck-measuring .slide {
 }
 
 .deck-progress::-webkit-progress-value {
-  background: var(--deck-accent);
+  background: var(--accent);
   transition: width 180ms ease;
 }
 
 .deck-progress::-moz-progress-bar {
-  background: var(--deck-accent);
+  background: var(--accent);
 }
 
-/* Playback chrome is revealed only after the trusted runtime initializes, so
-   scriptless previews and static thumbnails keep a clean cover. */
+/* Revealed only after the trusted runtime initializes, so scriptless
+   previews and static thumbnails keep a clean cover. */
 
 html[data-deck-ready] .deck-controls {
   display: flex;
@@ -776,7 +2085,7 @@ html[data-deck-ready] .deck-progress {
   align-items: center;
   justify-content: center;
   padding: 24px 24px 80px;
-  background: var(--deck-overlay);
+  background: var(--overlay);
 }
 
 .deck-overview-panel {
@@ -787,10 +2096,10 @@ html[data-deck-ready] .deck-progress {
   max-height: 100%;
   min-height: 0;
   padding: 20px;
-  border: 1px solid var(--deck-border);
+  border: 1px solid var(--line);
   border-radius: 16px;
-  background: var(--deck-bg);
-  color: var(--deck-ink);
+  background: var(--bg);
+  color: var(--ink);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
 }
 
@@ -810,7 +2119,7 @@ html[data-deck-ready] .deck-progress {
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: 0.01em;
-  color: var(--deck-ink);
+  color: var(--ink);
 }
 
 .deck-overview-grid {
@@ -829,11 +2138,12 @@ html[data-deck-ready] .deck-progress {
   min-width: 0;
   min-height: 44px;
   padding: 8px 12px;
-  border: 1px solid var(--deck-border);
+  border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--deck-surface);
-  color: var(--deck-ink);
+  background: var(--surface);
+  color: var(--ink);
   font: inherit;
+  font-family: var(--font-sans);
   font-size: 13px;
   line-height: 1.3;
   text-align: left;
@@ -842,13 +2152,13 @@ html[data-deck-ready] .deck-progress {
 }
 
 .deck-overview-item:hover {
-  border-color: var(--deck-accent);
+  border-color: var(--accent);
 }
 
 .deck-overview-item[aria-current="true"] {
-  border-color: var(--deck-accent);
-  background: var(--deck-accent-soft);
-  color: var(--deck-accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .deck-overview-num {
@@ -859,9 +2169,9 @@ html[data-deck-ready] .deck-progress {
   min-width: 24px;
   height: 24px;
   padding: 0 6px;
-  border: 1px solid var(--deck-border);
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--deck-bg);
+  background: var(--bg);
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -888,9 +2198,9 @@ html[data-deck-ready] .deck-progress {
   width: min(100vw, calc(100dvh * 16 / 9));
   max-height: min(50vh, 420px);
   padding: 14px 20px 64px;
-  border-top: 1px solid var(--deck-border);
-  background: var(--deck-chrome-bg);
-  color: var(--deck-ink);
+  border-top: 1px solid var(--line);
+  background: var(--chrome-bg);
+  color: var(--ink);
   box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.18);
   transform: translateX(-50%);
   -webkit-backdrop-filter: blur(10px);
@@ -901,9 +2211,10 @@ html[data-deck-ready] .deck-progress {
 .deck-notes-body {
   flex: 1 1 auto;
   min-height: 0;
+  font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.6;
-  color: var(--deck-ink);
+  color: var(--ink);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -963,8 +2274,8 @@ html[data-deck-ready] .deck-progress {
     min-height: 0;
     margin: 0;
     overflow: visible;
-    background: var(--deck-bg);
-    color: var(--deck-ink);
+    background: var(--bg);
+    color: var(--ink);
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -974,7 +2285,7 @@ html[data-deck-ready] .deck-progress {
     height: auto;
     aspect-ratio: auto;
     overflow: visible;
-    background: var(--deck-bg);
+    background: var(--bg);
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -983,7 +2294,7 @@ html[data-deck-ready] .deck-progress {
   .slide[data-active] {
     position: relative;
     inset: auto;
-    display: flex;
+    display: flex !important;
     flex-direction: column;
     width: 13.333in;
     height: 7.5in;
@@ -1012,91 +2323,139 @@ html[data-deck-ready] .deck-progress {
 </head>
 <body>
 <main class="deck-stage">
-<section class="slide" data-slide="1" aria-roledescription="slide" aria-label="1 / 2" data-active data-density="dense">
-  <div class="slide-layout content-layout">
-    <header class="slide-header">
-      <h2 class="slide-title">密集要点</h2>
-    </header>
-    <div class="slide-content">
-      <ul class="bullet-list">
-        <li class="bullet-item">
-          <span class="bullet-text">DENSE-BULLET-01 稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。</span>
-          <span class="bullet-detail">DENSE-DETAIL-01 自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。</span>
-        </li>
-        <li class="bullet-item">
-          <span class="bullet-text">DENSE-BULLET-02 稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。</span>
-          <span class="bullet-detail">DENSE-DETAIL-02 自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。</span>
-        </li>
-        <li class="bullet-item">
-          <span class="bullet-text">DENSE-BULLET-03 稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。</span>
-          <span class="bullet-detail">DENSE-DETAIL-03 自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。</span>
-        </li>
-        <li class="bullet-item">
-          <span class="bullet-text">DENSE-BULLET-04 稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。</span>
-          <span class="bullet-detail">DENSE-DETAIL-04 自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。</span>
-        </li>
-        <li class="bullet-item">
-          <span class="bullet-text">DENSE-BULLET-05 稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。</span>
-          <span class="bullet-detail">DENSE-DETAIL-05 自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。</span>
-        </li>
-        <li class="bullet-item">
-          <span class="bullet-text">DENSE-BULLET-06 稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。</span>
-          <span class="bullet-detail">DENSE-DETAIL-06 自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。</span>
-        </li>
-        <li class="bullet-item">
-          <span class="bullet-text">DENSE-BULLET-07 稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。</span>
-          <span class="bullet-detail">DENSE-DETAIL-07 自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。</span>
-        </li>
-        <li class="bullet-item">
-          <span class="bullet-text">DENSE-BULLET-08 稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。</span>
-          <span class="bullet-detail">DENSE-DETAIL-08 自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。</span>
-        </li>
-      </ul>
+<section class="slide slide-bullets" data-slide="1" aria-roledescription="slide" aria-label="1 / 2" data-active data-density="dense">
+  <div class="topline">
+    <span class="brand"><i class="mark" aria-hidden="true"></i>NEXUS HILBERT<span class="brand-extra"> // AIOPS</span></span>
+    <span class="topmeta">密集演示</span>
+  </div>
+  <div class="slide-body">
+    <div class="slide-layout">
+      <header class="head">
+        <div>
+          <h2 class="h2">密集要点</h2>
+        </div>
+      </header>
+      <div class="content">
+        <ul class="bullet-list">
+          <li class="bullet-item">
+            <span class="bullet-dot" aria-hidden="true"></span>
+            <div class="bullet-copy">
+              <span class="bullet-text">DENSE-BULLET-01 稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。</span>
+              <span class="bullet-detail">DENSE-DETAIL-01 自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。</span>
+            </div>
+          </li>
+          <li class="bullet-item">
+            <span class="bullet-dot" aria-hidden="true"></span>
+            <div class="bullet-copy">
+              <span class="bullet-text">DENSE-BULLET-02 稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。</span>
+              <span class="bullet-detail">DENSE-DETAIL-02 自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。</span>
+            </div>
+          </li>
+          <li class="bullet-item">
+            <span class="bullet-dot" aria-hidden="true"></span>
+            <div class="bullet-copy">
+              <span class="bullet-text">DENSE-BULLET-03 稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。</span>
+              <span class="bullet-detail">DENSE-DETAIL-03 自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。</span>
+            </div>
+          </li>
+          <li class="bullet-item">
+            <span class="bullet-dot" aria-hidden="true"></span>
+            <div class="bullet-copy">
+              <span class="bullet-text">DENSE-BULLET-04 稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。</span>
+              <span class="bullet-detail">DENSE-DETAIL-04 自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。</span>
+            </div>
+          </li>
+          <li class="bullet-item">
+            <span class="bullet-dot" aria-hidden="true"></span>
+            <div class="bullet-copy">
+              <span class="bullet-text">DENSE-BULLET-05 稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。</span>
+              <span class="bullet-detail">DENSE-DETAIL-05 自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。</span>
+            </div>
+          </li>
+          <li class="bullet-item">
+            <span class="bullet-dot" aria-hidden="true"></span>
+            <div class="bullet-copy">
+              <span class="bullet-text">DENSE-BULLET-06 稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。</span>
+              <span class="bullet-detail">DENSE-DETAIL-06 自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。</span>
+            </div>
+          </li>
+          <li class="bullet-item">
+            <span class="bullet-dot" aria-hidden="true"></span>
+            <div class="bullet-copy">
+              <span class="bullet-text">DENSE-BULLET-07 稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。</span>
+              <span class="bullet-detail">DENSE-DETAIL-07 自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。</span>
+            </div>
+          </li>
+          <li class="bullet-item">
+            <span class="bullet-dot" aria-hidden="true"></span>
+            <div class="bullet-copy">
+              <span class="bullet-text">DENSE-BULLET-08 稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。稳定运行与容量规划持续提升服务质量。</span>
+              <span class="bullet-detail">DENSE-DETAIL-08 自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。自动聚合与容量分析显著降低告警噪声并提升资源利用率。</span>
+            </div>
+          </li>
+        </ul>
+      </div>
     </div>
   </div>
+  <div class="footline">
+    <span></span>
+    <span>1 / 2</span>
+  </div>
 </section>
-<section class="slide" data-slide="2" aria-roledescription="slide" aria-label="2 / 2" data-density="dense">
-  <div class="slide-layout content-layout">
-    <header class="slide-header">
-      <h2 class="slide-title">密集分栏</h2>
-    </header>
-    <div class="slide-content">
-      <div class="columns-grid">
-        <div class="column-card">
-          <h3 class="column-heading">COLUMN-1</h3>
-          <ul class="column-list">
-            <li>DENSE-COL-1-1 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
-            <li>DENSE-COL-1-2 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
-            <li>DENSE-COL-1-3 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
-            <li>DENSE-COL-1-4 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
-            <li>DENSE-COL-1-5 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
-            <li>DENSE-COL-1-6 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
-          </ul>
+<section class="slide slide-columns" data-slide="2" aria-roledescription="slide" aria-label="2 / 2" data-density="dense">
+  <div class="topline">
+    <span class="brand"><i class="mark" aria-hidden="true"></i>NEXUS HILBERT<span class="brand-extra"> // AIOPS</span></span>
+    <span class="topmeta">密集演示</span>
+  </div>
+  <div class="slide-body">
+    <div class="slide-layout">
+      <header class="head">
+        <div>
+          <h2 class="h2">密集分栏</h2>
         </div>
-        <div class="column-card">
-          <h3 class="column-heading">COLUMN-2</h3>
-          <ul class="column-list">
-            <li>DENSE-COL-2-1 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
-            <li>DENSE-COL-2-2 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
-            <li>DENSE-COL-2-3 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
-            <li>DENSE-COL-2-4 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
-            <li>DENSE-COL-2-5 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
-            <li>DENSE-COL-2-6 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
-          </ul>
-        </div>
-        <div class="column-card">
-          <h3 class="column-heading">COLUMN-3</h3>
-          <ul class="column-list">
-            <li>DENSE-COL-3-1 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
-            <li>DENSE-COL-3-2 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
-            <li>DENSE-COL-3-3 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
-            <li>DENSE-COL-3-4 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
-            <li>DENSE-COL-3-5 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
-            <li>DENSE-COL-3-6 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
-          </ul>
+      </header>
+      <div class="content">
+        <div class="columns-grid">
+          <div class="column-card">
+            <h3 class="column-heading">COLUMN-1</h3>
+            <ul class="column-list">
+              <li>DENSE-COL-1-1 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
+              <li>DENSE-COL-1-2 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
+              <li>DENSE-COL-1-3 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
+              <li>DENSE-COL-1-4 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
+              <li>DENSE-COL-1-5 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
+              <li>DENSE-COL-1-6 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
+            </ul>
+          </div>
+          <div class="column-card">
+            <h3 class="column-heading">COLUMN-2</h3>
+            <ul class="column-list">
+              <li>DENSE-COL-2-1 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
+              <li>DENSE-COL-2-2 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
+              <li>DENSE-COL-2-3 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
+              <li>DENSE-COL-2-4 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
+              <li>DENSE-COL-2-5 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
+              <li>DENSE-COL-2-6 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
+            </ul>
+          </div>
+          <div class="column-card">
+            <h3 class="column-heading">COLUMN-3</h3>
+            <ul class="column-list">
+              <li>DENSE-COL-3-1 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
+              <li>DENSE-COL-3-2 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
+              <li>DENSE-COL-3-3 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
+              <li>DENSE-COL-3-4 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
+              <li>DENSE-COL-3-5 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
+              <li>DENSE-COL-3-6 按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。按服务拆分巡检项并跟踪修复进度。</li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>
+  </div>
+  <div class="footline">
+    <span></span>
+    <span>2 / 2</span>
   </div>
 </section>
 <progress class="deck-progress" max="2" value="1" aria-label="进度 / Progress"></progress>
@@ -1117,6 +2476,10 @@ html[data-deck-ready] .deck-progress {
   <button type="button" class="deck-btn" data-deck-action="notes" aria-label="演讲者备注 / Speaker notes" title="演讲者备注 / Speaker notes (N)" aria-pressed="false">
     <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V6A1.5 1.5 0 0 1 5 4.5z"></path><path d="M7.5 9h9M7.5 12.5h9M7.5 16h5.5"></path></g></svg>
     <span class="deck-btn-label">备注 / Notes</span>
+  </button>
+  <button type="button" class="deck-btn" data-deck-action="theme" aria-label="主题：跟随系统 / Theme: System" title="主题：跟随系统 / Theme: System (T)">
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"></circle><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"></path></svg>
+    <span class="deck-btn-label">主题 / Theme</span>
   </button>
   <button type="button" class="deck-btn" data-deck-action="fullscreen" aria-label="全屏 / Fullscreen" title="全屏 / Fullscreen (F)">
     <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9V5.5a1 1 0 0 1 1-1H9M15 4.5h3.5a1 1 0 0 1 1 1V9M19.5 15v3.5a1 1 0 0 1-1 1H15M9 19.5H5.5a1 1 0 0 1-1-1V15"></path></g></svg>
@@ -1163,6 +2526,12 @@ html[data-deck-ready] .deck-progress {
 
   var NO_NOTES = "本页无备注 / No notes for this slide";
   var SWIPE_THRESHOLD = 40;
+  var THEME_MODES = ["system", "light", "dark"];
+  var THEME_LABELS = {
+    system: { zh: "跟随系统", en: "System" },
+    light: { zh: "浅色", en: "Light" },
+    dark: { zh: "深色", en: "Dark" }
+  };
 
   function init() {
     var stage = document.querySelector(".deck-stage");
@@ -1186,6 +2555,22 @@ html[data-deck-ready] .deck-progress {
       : [];
     var current = 0;
     var touchStart = null;
+    var root = document.documentElement;
+    var colorMedia = typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-color-scheme: dark)")
+      : null;
+    var themeMode = normalizeThemeMode(root.getAttribute("data-theme-mode"));
+
+    function normalizeThemeMode(mode) {
+      return mode === "light" || mode === "dark" || mode === "system" ? mode : "system";
+    }
+
+    function resolveTheme(mode) {
+      if (mode === "light" || mode === "dark") {
+        return mode;
+      }
+      return colorMedia && colorMedia.matches ? "dark" : "light";
+    }
 
     function clamp(index) {
       if (index < 0) {
@@ -1256,33 +2641,21 @@ html[data-deck-ready] .deck-progress {
         return;
       }
       layout.style.transform = "";
+      layout.style.height = "";
       slide.removeAttribute("data-fitted");
       var availW = layout.clientWidth;
       var availH = layout.clientHeight;
       if (availW <= 0 || availH <= 0) {
         return;
       }
-      var content = layout.querySelector(".slide-content");
-      var needH;
+      // Measure the natural content box: height:auto collapses flex fill so
+      // centered layouts report their real overflow instead of clipping it.
+      layout.style.height = "auto";
       var needW = layout.scrollWidth;
-      if (content) {
-        var layoutStyle = window.getComputedStyle(layout);
-        var gap = parseFloat(layoutStyle.rowGap) || 0;
-        var header = layout.querySelector(".slide-header");
-        var contentH = content.scrollHeight;
-        var tableWrap = content.querySelector(".table-wrap");
-        var primary = content.firstElementChild;
-        if (tableWrap) {
-          contentH = tableWrap.scrollHeight;
-          if (tableWrap.scrollWidth > tableWrap.clientWidth + 1) {
-            needW = Math.max(needW, layout.clientWidth - tableWrap.clientWidth + tableWrap.scrollWidth);
-          }
-        } else if (primary && primary.scrollHeight > contentH) {
-          contentH = primary.scrollHeight;
-        }
-        needH = (header ? header.offsetHeight : 0) + gap + contentH;
-      } else {
-        needH = layout.scrollHeight;
+      var needH = layout.scrollHeight;
+      layout.style.height = "";
+      if (needW <= 0 || needH <= 0) {
+        return;
       }
       var scale = 1;
       if (needH > availH + 0.5) {
@@ -1321,6 +2694,29 @@ html[data-deck-ready] .deck-progress {
         fitQueued = false;
         fitSlides();
       });
+    }
+
+    function applyTheme(mode) {
+      themeMode = normalizeThemeMode(mode);
+      var resolved = resolveTheme(themeMode);
+      root.setAttribute("data-theme-mode", themeMode);
+      root.setAttribute("data-theme", resolved);
+      var button = document.querySelector('[data-deck-action="theme"]');
+      if (button) {
+        var label = THEME_LABELS[themeMode];
+        button.setAttribute("aria-label", "主题：" + label.zh + " / Theme: " + label.en);
+        button.setAttribute("title", "主题：" + label.zh + " / Theme: " + label.en + " (T)");
+        button.setAttribute("data-theme-mode", themeMode);
+      }
+      scheduleFit();
+    }
+
+    function cycleTheme() {
+      var index = THEME_MODES.indexOf(themeMode);
+      if (index < 0) {
+        index = 0;
+      }
+      return THEME_MODES[(index + 1) % THEME_MODES.length];
     }
 
     function writeHash() {
@@ -1515,6 +2911,9 @@ html[data-deck-ready] .deck-progress {
       } else if (code === "KeyN") {
         event.preventDefault();
         toggleNotes();
+      } else if (code === "KeyT") {
+        event.preventDefault();
+        applyTheme(cycleTheme());
       }
     }
 
@@ -1552,6 +2951,9 @@ html[data-deck-ready] .deck-progress {
           break;
         case "notes":
           toggleNotes();
+          break;
+        case "theme":
+          applyTheme(cycleTheme());
           break;
         case "fullscreen":
           requestFullscreen();
@@ -1622,6 +3024,20 @@ html[data-deck-ready] .deck-progress {
       });
     }
 
+    if (colorMedia) {
+      var onSchemeChange = function () {
+        if (themeMode === "system") {
+          applyTheme("system");
+        }
+      };
+      if (typeof colorMedia.addEventListener === "function") {
+        colorMedia.addEventListener("change", onSchemeChange);
+      } else if (typeof colorMedia.addListener === "function") {
+        colorMedia.addListener(onSchemeChange);
+      }
+    }
+
+    applyTheme(themeMode);
     var initial = indexFromHash();
     show(initial === null ? 0 : initial);
     fitSlides();

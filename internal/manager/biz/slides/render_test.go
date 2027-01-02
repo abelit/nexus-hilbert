@@ -16,10 +16,11 @@ func TestRenderStructureAndDefaults(t *testing.T) {
 	for _, want := range []string{
 		"<!doctype html>",
 		`data-theme="light"`,
+		`data-theme-mode="system"`,
 		`default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'`,
 		`class="deck-stage"`,
 		`<main class="deck-stage">`,
-		`class="slide"`,
+		`class="slide slide-title"`,
 		`data-slide="1"`,
 		`data-active`,
 		`<title>Weekly Ops</title>`,
@@ -67,6 +68,10 @@ func TestRenderAllLayoutsAndChart(t *testing.T) {
 		{Layout: "columns", Title: "Compare", Columns: []Column{{Heading: "A", Bullets: []string{"one"}}}},
 		{Layout: "table", Title: "List", Table: &Table{Headers: []string{"Name", "State"}, Rows: [][]string{{"db-1", "ok"}}}},
 		{Layout: "chart", Title: "Trend", Chart: &Chart{Labels: []string{"Mon", "Tue"}, Series: []Series{{Name: "CPU", Values: []float64{1.5, 2.0}}}}},
+		{Layout: "statement", Title: "Latency down 42%", Lead: "Faster recovery", Tags: []string{"p95"}},
+		{Layout: "compare", Title: "Before and after", Compare: &Compare{LeftTitle: "Before", RightTitle: "After", Rows: []CompareRow{{Label: "Alerts", Before: "78", After: "42", Delta: "-46%"}}}},
+		{Layout: "steps", Title: "Plan", Steps: []Step{{Title: "Step one", Detail: "Do it", Meta: "Goal"}}},
+		{Layout: "closing", Title: "Thanks"},
 	}}
 	html, count, err := Render(d)
 	if err != nil {
@@ -92,6 +97,13 @@ func TestRenderAllLayoutsAndChart(t *testing.T) {
 		"Compare",
 		"db-1",
 		"Mon",
+		"Latency down",
+		"Faster recovery",
+		"Before and after",
+		"Before",
+		"After",
+		"Step one",
+		"Thanks",
 		`<svg`,
 		`role="img"`,
 		`<rect`,
@@ -114,16 +126,16 @@ func TestRenderTitleSlideFallbackAndOverride(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(html)
-	if !strings.Contains(s, `<h1 class="slide-title">Deck Title</h1>`) {
+	if !strings.Contains(s, `<h1 class="cover-title">Deck Title</h1>`) {
 		t.Error("title slide did not fall back to deck title")
 	}
-	if !strings.Contains(s, `<p class="slide-subtitle">Deck Subtitle</p>`) {
+	if !strings.Contains(s, `<p class="cover-sub">Deck Subtitle</p>`) {
 		t.Error("title slide did not fall back to deck subtitle")
 	}
-	if !strings.Contains(s, `<h1 class="slide-title">Custom Title</h1>`) {
+	if !strings.Contains(s, `<h1 class="cover-title">Custom Title</h1>`) {
 		t.Error("title slide override title missing")
 	}
-	if !strings.Contains(s, `<p class="slide-subtitle">Custom Subtitle</p>`) {
+	if !strings.Contains(s, `<p class="cover-sub">Custom Subtitle</p>`) {
 		t.Error("title slide override subtitle missing")
 	}
 }
@@ -147,13 +159,14 @@ func TestRenderChartIncludesAxesLegendUnitAndDataTable(t *testing.T) {
 	for _, want := range []string{
 		`aria-labelledby="chart-title-1"`,
 		`<title id="chart-title-1">Latency</title>`,
-		`class="chart-legend"`,
-		`chart-series-1`,
-		`chart-series-2`,
+		`class="legend"`,
+		`chart-bar chart-series-1`,
+		`chart-bar chart-series-2`,
 		`chart-grid-line`,
 		`chart-axis-line`,
 		`chart-x-label`,
-		`>ms</text>`,
+		`chart-value-label chart-value-series-1`,
+		`ms</text>`,
 		`p95 &lt;ms&gt;`,
 		`class="chart-table visually-hidden"`,
 		`Weekly latency`,
@@ -257,7 +270,7 @@ func TestRenderIncludesPlaybackChromeAndRuntime(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(html)
-	for _, action := range []string{"prev", "next", "overview", "notes", "fullscreen", "print"} {
+	for _, action := range []string{"prev", "next", "overview", "notes", "theme", "fullscreen", "print"} {
 		if !strings.Contains(s, `data-deck-action="`+action+`"`) {
 			t.Errorf("missing control %s", action)
 		}
@@ -292,9 +305,10 @@ func TestRuntimeAssetHooks(t *testing.T) {
 	s := string(js)
 	for _, want := range []string{
 		"ArrowRight", "ArrowLeft", "PageUp", "PageDown", "Space", "Home", "End",
-		"KeyF", "KeyO", "KeyN", "requestFullscreen", "replaceState", "window.print",
+		"KeyF", "KeyO", "KeyN", "KeyT", "requestFullscreen", "replaceState", "window.print",
 		"data-deck-goto", "data-deck-ready", "本页无备注 / No notes for this slide",
 		"deck-measuring", "fitSlides", "beforeprint", "ResizeObserver", "isInteractive",
+		"data-theme-mode", "matchMedia", "applyTheme", "cycleTheme", "prefers-color-scheme: dark",
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("runtime missing %q", want)
@@ -401,6 +415,7 @@ func TestRenderChromeIsBilingualAndHiddenByDefault(t *testing.T) {
 		`aria-label="下一页 / Next slide"`,
 		`aria-label="幻灯片概览 / Slide overview"`,
 		`aria-label="演讲者备注 / Speaker notes"`,
+		`aria-label="主题：跟随系统 / Theme: System"`,
 		`aria-label="全屏 / Fullscreen"`,
 		`aria-label="打印 / Print"`,
 		"data-deck-overview hidden",
@@ -422,7 +437,10 @@ func TestRenderChromeHiddenUntilRuntimeReady(t *testing.T) {
 	// Thumbnails load the rendered document with scripts disabled (sandbox=""),
 	// so the static document must keep playback chrome hidden until deck.js
 	// marks the root ready.
-	if !strings.Contains(s, `<html data-theme="light">`) {
+	if !regexp.MustCompile(`<html [^>]*data-theme="light"[^>]*>`).MatchString(s) {
+		t.Fatal("static document must render the light theme")
+	}
+	if strings.Contains(s, `data-deck-ready="true"`) || strings.Contains(s, `data-deck-ready>`) {
 		t.Fatal("static document must not carry the data-deck-ready marker")
 	}
 	for _, pattern := range []string{
@@ -458,5 +476,178 @@ func TestRenderOverviewDoesNotDuplicateChartIDs(t *testing.T) {
 	}
 	if !strings.Contains(s, `aria-labelledby="chart-title-2"`) {
 		t.Fatal("chart SVG missing from slide")
+	}
+}
+
+func TestRenderThemesAndBootstrap(t *testing.T) {
+	cases := []struct {
+		theme     string
+		wantTheme string
+		wantMode  string
+	}{
+		{ThemeLight, ThemeLight, ThemeLight},
+		{ThemeDark, ThemeDark, ThemeDark},
+		{ThemeSystem, ThemeLight, ThemeSystem},
+		{"", ThemeLight, ThemeSystem},
+	}
+	for _, tc := range cases {
+		d := validDeck()
+		d.Theme = tc.theme
+		html, _, err := Render(d)
+		if err != nil {
+			t.Fatalf("theme %q: %v", tc.theme, err)
+		}
+		s := string(html)
+		wantTag := `data-theme="` + tc.wantTheme + `" data-theme-mode="` + tc.wantMode + `"`
+		if !strings.Contains(s, wantTag) {
+			t.Errorf("theme %q: missing %q", tc.theme, wantTag)
+		}
+		if !strings.Contains(s, `matchMedia("(prefers-color-scheme: dark)")`) {
+			t.Errorf("theme %q: missing system bootstrap", tc.theme)
+		}
+		if !strings.Contains(s, `html[data-theme="light"]`) || !strings.Contains(s, `html[data-theme="dark"]`) {
+			t.Errorf("theme %q: both theme token scopes must be embedded", tc.theme)
+		}
+		// System mode resolves before first paint; explicit modes keep their theme.
+		if tc.theme == ThemeSystem || tc.theme == "" {
+			if !strings.Contains(s, `root.setAttribute("data-theme", dark ? "dark" : "light")`) {
+				t.Errorf("theme %q: bootstrap must resolve system mode", tc.theme)
+			}
+		}
+	}
+}
+
+func TestRenderNewLayoutsFieldsAndStatuses(t *testing.T) {
+	d := Deck{
+		Title:  "Ops Review",
+		Kicker: "2027 Q1 · 运维季度回顾",
+		Footer: "Platform Reliability · 2027-04-08",
+		Slides: []Slide{
+			{Layout: "title"},
+			{Layout: "section", Kicker: "Part one", Title: "Overview", Stat: "99.98%", StatLabel: "uptime"},
+			{Layout: "section", Kicker: "Part two", Title: "Plan"},
+			{
+				Layout: "statement", Kicker: "结论", Title: "Alerts down 42% and uptime 99.98%",
+				Lead: "MTTR fell to 8.4 min.", Tags: []string{"99.98%", "42%"},
+			},
+			{
+				Layout: "kpi", Kicker: "指标", Title: "KPIs", Subtitle: "vs last quarter",
+				Stats: []Stat{
+					{Label: "Uptime", Value: "99.98%", Hint: "+0.18pt", Tone: "good", Spark: []float64{99.6, 99.98}},
+					{Label: "Alerts", Value: "1,284", Hint: "-42%", Tone: "warn"},
+				},
+			},
+			{
+				Layout: "compare", Kicker: "成效", Title: "Before and after", Subtitle: "Q3 → Q1",
+				Compare: &Compare{LeftTitle: "Before", RightTitle: "After", Rows: []CompareRow{
+					{Label: "Daily alerts", Before: "78", After: "42", Delta: "-46%"},
+				}},
+			},
+			{
+				Layout: "table", Kicker: "SLO", Title: "Service SLO",
+				Table: &Table{
+					Headers:      []string{"Service", "State"},
+					Rows:         [][]string{{"gateway", "稳定"}, {"router", "关注"}, {"bus", "风险"}, {"other", "未知"}},
+					StatusColumn: 2,
+				},
+			},
+			{
+				Layout: "steps", Kicker: "Plan", Title: "Q2 plan",
+				Steps: []Step{{Title: "Automate", Detail: "Cover 92%", Meta: "Goal 92%"}, {Title: "Triage", Detail: "Less noise", Meta: "Goal -30%"}},
+			},
+			{Layout: "closing", Kicker: "讨论", Title: "Next steps", Subtitle: "Review and Q2 goals"},
+		},
+	}
+	html, count, err := Render(d)
+	if err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	if count != len(d.Slides) {
+		t.Fatalf("count = %d, want %d", count, len(d.Slides))
+	}
+	s := string(html)
+	for _, want := range []string{
+		"2027 Q1 · 运维季度回顾",
+		"Platform Reliability · 2027-04-08",
+		`<div class="section-index">01</div>`,
+		`<div class="section-index">02</div>`,
+		`<div class="section-stat"><strong>99.98%</strong><span>uptime</span></div>`,
+		`<span class="num">42%</span>`,
+		`<span class="num">99.98%</span>`,
+		`<span class="tag">99.98%</span>`,
+		`kpi-hint tone-good has-arrow`,
+		`kpi-hint tone-warn has-arrow is-down`,
+		`class="kpi-spark"`,
+		`class="compare-grid"`,
+		`<span class="row-label">Daily alerts</span>`,
+		`<em class="delta">-46%</em>`,
+		`<span class="status status-good"><i aria-hidden="true"></i>稳定</span>`,
+		`<span class="status status-warn"><i aria-hidden="true"></i>关注</span>`,
+		`<span class="status status-bad"><i aria-hidden="true"></i>风险</span>`,
+		`<span class="status status-neutral"><i aria-hidden="true"></i>未知</span>`,
+		`class="steps-grid steps-grid--2"`,
+		`<span class="step-num">01</span>`,
+		`<span class="step-num">02</span>`,
+		`class="slide slide-closing"`,
+		`class="art art-editorial"`,
+		`class="art art-midnight"`,
+		`class="brand-extra"`,
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	if strings.Contains(s, "data-theme-mode=\"system\"") && !strings.Contains(s, "data-theme=\"light\"") {
+		t.Fatal("system theme must start with the light theme before bootstrap")
+	}
+}
+
+func TestRenderEscapesStatementTagsCompareStepsAndKicker(t *testing.T) {
+	d := Deck{
+		Title:  "Safe",
+		Kicker: `</span><img src=x onerror=alert(1)>`,
+		Footer: `<script>alert(2)</script>`,
+		Slides: []Slide{
+			{
+				Layout: "statement", Title: `Growth <script>alert(3)</script> 42%`,
+				Lead: `<b>lead</b>`, Tags: []string{`<iframe>`},
+			},
+			{
+				Layout: "compare", Title: "Compare",
+				Compare: &Compare{LeftTitle: `<svg onload=alert(4)>`, RightTitle: "After", Rows: []CompareRow{
+					{Label: `<b>L</b>`, Before: `<i>B</i>`, After: `<u>A</u>`, Delta: `<em>D</em>`},
+				}},
+			},
+			{
+				Layout: "steps", Title: "Steps",
+				Steps: []Step{{Title: `<script>alert(5)</script>`, Detail: `<img src=y onerror=alert(6)>`, Meta: `<b>M</b>`}},
+			},
+			{
+				Layout: "table", Title: "Table",
+				Table: &Table{Headers: []string{"A", "状态"}, Rows: [][]string{{"x", `</span><script>alert(7)</script>`}}, StatusColumn: 2},
+			},
+		},
+	}
+	html, _, err := Render(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(html)
+	for _, bad := range []string{
+		`<img src=x onerror=alert(1)>`, `<script>alert(2)</script>`, `<script>alert(3)</script>`,
+		`<b>lead</b>`, `<iframe>`, `<svg onload=alert(4)>`, `<b>L</b>`, `<i>B</i>`,
+		`<script>alert(5)</script>`, `<img src=y onerror=alert(6)>`, `<script>alert(7)</script>`,
+	} {
+		if strings.Contains(s, bad) {
+			t.Fatalf("unescaped %q", bad)
+		}
+	}
+	for _, escaped := range []string{
+		`&lt;script&gt;alert(3)&lt;/script&gt;`, `<span class="num">42%</span>`,
+		`&lt;img src=x onerror=alert(1)&gt;`, `&lt;iframe&gt;`,
+	} {
+		if !strings.Contains(s, escaped) {
+			t.Errorf("missing escaped %q", escaped)
+		}
 	}
 }

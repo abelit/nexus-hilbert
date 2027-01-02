@@ -17,7 +17,7 @@ const slideArtifact = {
   id: slideId,
   title: '季度运维回顾',
   kind: 'slides',
-  slide_count: 3,
+  slide_count: 9,
   created_at: '2026-12-20T00:00:00Z',
   url: `/api/pages/${slideId}`,
   source: 'workflow',
@@ -131,7 +131,7 @@ test('presents slides in a sandboxed preview and supports playback controls', as
   await page.goto('/pages?tab=slides', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('tab', { name: '演示' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('button', { name: '季度运维回顾' })).toBeVisible();
-  await expect(page.getByText('3 页')).toBeVisible();
+  await expect(page.getByText('9 页')).toBeVisible();
   await expect(page.getByText('工作流巡检报告')).toHaveCount(0);
 
   const { frame, deck } = await openSlidePreview(page);
@@ -149,18 +149,18 @@ test('presents slides in a sandboxed preview and supports playback controls', as
 
   const activeSlide = deck.locator('.slide[data-active]');
   await expect(activeSlide).toHaveAttribute('data-slide', '1');
-  await expect(activeSlide.getByText('季度运维回顾')).toBeVisible();
-  await expect(activeSlide.getByText('Q4 OPS REVIEW')).toBeVisible();
+  await expect(activeSlide.locator('.cover-title')).toHaveText('季度运维回顾');
+  await expect(activeSlide.locator('.cover-sub')).toHaveText('可用性、告警治理与自动化进展');
 
   // Put keyboard focus inside the deck frame, then drive the runtime.
   await deck.locator('.deck-stage').click({ position: { x: 8, y: 8 } });
   await page.keyboard.press('ArrowRight');
   await expect(activeSlide).toHaveAttribute('data-slide', '2');
-  await expect(activeSlide.getByText('SLIDE-TWO-BULLET')).toBeVisible();
+  await expect(activeSlide.locator('.section-index')).toHaveText('01');
 
   await page.keyboard.press('End');
-  await expect(activeSlide).toHaveAttribute('data-slide', '3');
-  await expect(activeSlide.locator('.chart-caption')).toHaveText('SLIDE-THREE-CAPTION');
+  await expect(activeSlide).toHaveAttribute('data-slide', '9');
+  await expect(activeSlide.locator('.cover-title')).toHaveText('下一步讨论');
 
   await page.keyboard.press('Home');
   await expect(activeSlide).toHaveAttribute('data-slide', '1');
@@ -168,14 +168,15 @@ test('presents slides in a sandboxed preview and supports playback controls', as
   await page.keyboard.press('o');
   const overview = deck.locator('.deck-overview');
   await expect(overview).toBeVisible();
-  await deck.locator('[data-deck-goto="2"]').click();
+  await deck.locator('[data-deck-goto="5"]').click();
   await expect(overview).toBeHidden();
-  await expect(activeSlide).toHaveAttribute('data-slide', '2');
+  await expect(activeSlide).toHaveAttribute('data-slide', '5');
+  await expect(activeSlide.locator('.chart-caption')).toHaveText('SLIDE-FIVE-CAPTION');
 
   await page.keyboard.press('n');
   const notes = deck.locator('.deck-notes');
   await expect(notes).toBeVisible();
-  await expect(deck.locator('[data-deck-notes-body]')).toHaveText('SLIDE-TWO-NOTES');
+  await expect(deck.locator('[data-deck-notes-body]')).toHaveText('SLIDE-FIVE-NOTES');
 });
 
 test('focused controls keep Space activation and do not advance slides', async ({ page }) => {
@@ -201,7 +202,7 @@ test('focused controls keep Space activation and do not advance slides', async (
   await page.keyboard.press('Space');
   await expect(deck.locator('.deck-overview')).toBeHidden();
   await expect(activeSlide).toHaveAttribute('data-slide', '3');
-  await expect(deck.locator('.deck-counter')).toHaveText('3 / 3');
+  await expect(deck.locator('.deck-counter')).toHaveText('3 / 9');
 });
 
 async function expectInsideSlide(slide: Locator, target: Locator) {
@@ -264,15 +265,17 @@ test('dense decks fit the last bullet and column inside the stage in playback an
   expect(pdfPageCount(pdf)).toBe(2);
   await page.emulateMedia({ media: 'screen' });
 
-  // Dark theme screenshots for visual review.
-  shareHtml = denseFixtureHtml
-    .replace('<html data-theme="light">', '<html data-theme="dark">')
-    .replace('<meta name="color-scheme" content="light">', '<meta name="color-scheme" content="dark">');
+  // Dark theme (follows prefers-color-scheme in system mode) screenshots and fit.
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/api/p/share-token', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(activeSlide).toHaveAttribute('data-slide', '1');
+  await expect(denseBullets).toHaveAttribute('data-fitted', 'true');
+  await expectInsideSlide(denseBullets, denseBullets.locator('.bullet-item').last());
   await page.screenshot({ path: testInfo.outputPath('dense-dark-slide1.png') });
   await page.keyboard.press('ArrowRight');
   await expect(activeSlide).toHaveAttribute('data-slide', '2');
+  await expectInsideSlide(denseColumns, denseColumns.locator('.column-card').last());
   await page.screenshot({ path: testInfo.outputPath('dense-dark-slide2.png') });
 });
 
@@ -281,11 +284,11 @@ test('public share starts at the requested slide and stays isolated', async ({ p
   expect(response?.headers()['content-security-policy']).toBe(slidesCSP);
   const activeSlide = page.locator('.slide[data-active]');
   await expect(activeSlide).toHaveAttribute('data-slide', '2');
-  await expect(page.getByText('SLIDE-TWO-BULLET')).toBeVisible();
+  await expect(activeSlide.locator('.section-title')).toHaveText('季度概览');
 
   await page.keyboard.press('ArrowLeft');
   await expect(activeSlide).toHaveAttribute('data-slide', '1');
-  await expect(page.getByText('Q4 OPS REVIEW')).toBeVisible();
+  await expect(activeSlide.locator('.cover-sub')).toHaveText('可用性、告警治理与自动化进展');
 
   expect(await page.evaluate(() => {
     try {
@@ -329,22 +332,53 @@ test('prints one 16:9 page per slide', async ({ page, context }, testInfo) => {
   await expectPrintMarked(page);
   const pdfPage = await openSharePdfTab(context);
   const pdf = await pdfPage.pdf({ path: testInfo.outputPath('slides.pdf') });
-  expect(pdfPageCount(pdf)).toBe(3);
+  expect(pdfPageCount(pdf)).toBe(9);
   await pdfPage.close();
 });
 
 test('prints one page per slide with the dark theme preserved', async ({ page, context }, testInfo) => {
-  shareHtml = fixtureHtml.replace('<html data-theme="light">', '<html data-theme="dark">');
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/api/p/share-token', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expectPrintMarked(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   const pdfPage = await openSharePdfTab(context);
+  await pdfPage.emulateMedia({ colorScheme: 'dark' });
   await expect(pdfPage.locator('html')).toHaveAttribute('data-theme', 'dark');
   const pdf = await pdfPage.pdf({ path: testInfo.outputPath('slides-dark.pdf') });
-  expect(pdfPageCount(pdf)).toBe(3);
+  expect(pdfPageCount(pdf)).toBe(9);
   await expect(pdfPage.locator('html')).toHaveAttribute('data-theme', 'dark');
   await pdfPage.close();
+});
+
+test('theme supports system, light and dark and switches from the toolbar or T', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/api/p/share-token', { waitUntil: 'domcontentloaded' });
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-theme-mode', 'system');
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+
+  const themeButton = page.locator('[data-deck-action="theme"]');
+  await expect(themeButton).toHaveAttribute('aria-label', '主题：跟随系统 / Theme: System');
+  await themeButton.click();
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(root).toHaveAttribute('data-theme-mode', 'light');
+  await themeButton.click();
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await expect(root).toHaveAttribute('data-theme-mode', 'dark');
+  await themeButton.click();
+  await expect(root).toHaveAttribute('data-theme-mode', 'system');
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+
+  // System mode follows a live OS theme change.
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await page.keyboard.press('t');
+  await expect(root).toHaveAttribute('data-theme-mode', 'light');
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await page.keyboard.press('t');
+  await expect(root).toHaveAttribute('data-theme-mode', 'dark');
+  await expect(root).toHaveAttribute('data-theme', 'dark');
 });
 
 test('downloads the self-contained deck as HTML', async ({ page }) => {
