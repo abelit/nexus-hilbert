@@ -31,6 +31,17 @@ type FileStore struct {
 // (pages/<id>/index.html) with a meta.json sidecar — so the operations UI can
 // list, preview and delete it.
 func (s FileStore) SavePage(ctx context.Context, title, html string) (string, string, error) {
+	return s.save(ctx, title, html, pagesmodel.KindPage, 0)
+}
+
+// SaveSlides hosts a rendered HTML slide deck using the same directory layout
+// as SavePage and records the slides kind + slide count in the sidecar so
+// readers can pick the right content security policy and show deck metadata.
+func (s FileStore) SaveSlides(ctx context.Context, title, html string, slideCount int) (string, string, error) {
+	return s.save(ctx, title, html, pagesmodel.KindSlides, slideCount)
+}
+
+func (s FileStore) save(ctx context.Context, title, html, kind string, slideCount int) (string, string, error) {
 	var rb [12]byte
 	if _, err := crand.Read(rb[:]); err != nil {
 		return "", "", fmt.Errorf("rand: %w", err)
@@ -44,11 +55,53 @@ func (s FileStore) SavePage(ctx context.Context, title, html string) (string, st
 		return "", "", fmt.Errorf("write page: %w", err)
 	}
 	url := "/api/pages/" + id
-	meta := pagesmodel.Metadata{ID: id, Title: strings.TrimSpace(title), CreatedAt: time.Now().UTC().Format(time.RFC3339), URL: url, SizeBytes: int64(len(html)), Source: aiopstoolsbase.ArtifactSourceFromContext(ctx)}
+	meta := pagesmodel.Metadata{
+		ID:         id,
+		Title:      strings.TrimSpace(title),
+		Kind:       kind,
+		SlideCount: slideCount,
+		CreatedAt:  time.Now().UTC().Format(time.RFC3339),
+		URL:        url,
+		SizeBytes:  int64(len(html)),
+		Source:     aiopstoolsbase.ArtifactSourceFromContext(ctx),
+	}
+	// The sidecar is best-effort: a write failure must not lose the page that
+	// was already stored and is still servable; readers fall back to the HTML
+	// title and empty metadata when meta.json is absent.
 	if mb, err := json.Marshal(meta); err == nil {
 		_ = os.WriteFile(filepath.Join(dir, "meta.json"), mb, 0o644)
 	}
 	return id, url, nil
+}
+
+// GetPage returns metadata for a hosted page. It validates the id and requires
+// the HTML document to exist. A missing sidecar falls back to the <title> in the
+// HTML and leaves Kind empty for legacy page data; identity fields are always
+// derived from the requested id.
+func (s FileStore) GetPage(_ context.Context, id string) (pagesmodel.Metadata, error) {
+	if !pagesbiz.ValidID(id) {
+		return pagesmodel.Metadata{}, fmt.Errorf("%w: invalid page id", errs.ErrInvalid)
+	}
+	html, err := s.ReadPageHTML(id)
+	if err != nil {
+		return pagesmodel.Metadata{}, fmt.Errorf("%w: read page %s: %w", errs.ErrNotFound, id, err)
+	}
+	m := pagesmodel.Metadata{ID: id, URL: "/api/pages/" + id}
+	if mb, err := os.ReadFile(filepath.Join(s.Dir, id, "meta.json")); err == nil {
+		_ = json.Unmarshal(mb, &m)
+		m.ID, m.URL = id, "/api/pages/"+id // identity always derived, never trusted from sidecar
+	}
+	if m.Title == "" {
+		m.Title = extractHTMLTitle(html)
+	}
+	if m.CreatedAt == "" {
+		if info, err := os.Stat(filepath.Join(s.Dir, id)); err == nil {
+			m.CreatedAt = info.ModTime().UTC().Format(time.RFC3339)
+		} else if info, err := os.Stat(filepath.Join(s.Dir, id+".html")); err == nil {
+			m.CreatedAt = info.ModTime().UTC().Format(time.RFC3339)
+		}
+	}
+	return m, nil
 }
 
 // ReadPageHTML returns the hosted HTML for id, supporting both the directory
