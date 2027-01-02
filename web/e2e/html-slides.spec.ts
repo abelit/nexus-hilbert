@@ -59,6 +59,26 @@ const toolbarLabels = {
   'en-US': ['Present full screen', 'Download HTML', 'Share link'],
 } as const;
 
+type SlidesLocale = keyof typeof toolbarLabels;
+type SlidesTheme = 'light' | 'dark';
+
+// Register one init script per page. Multiple addInitScript calls have
+// undefined evaluation order, so locale/theme must not be split across scripts.
+async function installSession(page: Page, locale: SlidesLocale = 'zh-CN', theme: SlidesTheme = 'light') {
+  await page.addInitScript(({ locale, theme }) => {
+    try {
+      if (window.top !== window) return;
+      localStorage.setItem('nexus-hilbert-locale', locale);
+      localStorage.setItem('nexus-hilbert-theme-preference', theme);
+      localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
+        state: { token: 'fixture', role: 'admin', email: 'test@example.invalid' }, version: 0,
+      }));
+    } catch {
+      // Storage can be unavailable in opaque/sandboxed documents.
+    }
+  }, { locale, theme });
+}
+
 async function installMocks(page: Page) {
   await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ body: '', contentType: 'text/css' }));
   await page.route(url => url.pathname.startsWith('/api/'), async route => {
@@ -88,18 +108,6 @@ async function installMocks(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   shareHtml = fixtureHtml;
-  await page.addInitScript(() => {
-    try {
-      if (window.top !== window) return;
-      localStorage.setItem('nexus-hilbert-locale', 'zh-CN');
-      localStorage.setItem('nexus-hilbert-theme-preference', 'light');
-      localStorage.setItem('nexus-hilbert.auth', JSON.stringify({
-        state: { token: 'fixture', role: 'admin', email: 'test@example.invalid' }, version: 0,
-      }));
-    } catch {
-      // Sandboxed public share pages have an opaque origin and no storage access.
-    }
-  });
   await installMocks(page);
 });
 
@@ -117,6 +125,7 @@ async function openSlidePreview(page: Page) {
 }
 
 test('presents slides in a sandboxed preview and supports playback controls', async ({ page }) => {
+  await installSession(page);
   await page.goto('/pages?tab=slides', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('tab', { name: '演示' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('button', { name: '季度运维回顾' })).toBeVisible();
@@ -234,6 +243,7 @@ test('prints one page per slide with the dark theme preserved', async ({ page, c
 });
 
 test('downloads the self-contained deck as HTML', async ({ page }) => {
+  await installSession(page);
   await page.goto('/pages?tab=slides', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('button', { name: '季度运维回顾' })).toBeVisible();
   const [download] = await Promise.all([
@@ -252,16 +262,10 @@ for (const theme of ['light', 'dark'] as const) {
   for (const locale of ['zh-CN', 'en-US'] as const) {
     test(`presentation preview stays within the viewport at every width (${theme}, ${locale})`, async ({ page }, testInfo) => {
       await page.emulateMedia({ colorScheme: theme });
-      await page.addInitScript(({ theme, locale }) => {
-        try {
-          localStorage.setItem('nexus-hilbert-locale', locale);
-          localStorage.setItem('nexus-hilbert-theme-preference', theme);
-        } catch {
-          // ignore storage errors in non-SPA documents
-        }
-      }, { theme, locale });
+      await installSession(page, locale, theme);
 
       await page.goto('/pages?tab=slides', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await expect(page.getByRole('tab', { name: locale === 'zh-CN' ? '演示' : 'Presentations' })).toHaveAttribute('aria-selected', 'true');
       const titleButton = page.getByRole('button', { name: '季度运维回顾' });
       await expect(titleButton).toBeVisible();
