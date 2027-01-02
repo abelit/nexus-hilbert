@@ -15,7 +15,10 @@ export function artifactDownloadFilename(title: string, id: string): string {
     // Leading/trailing dots are hidden or traversal-like on some platforms.
     .replace(/^\.+|\.+$/g, '')
     .trim();
-  const stem = (sanitized || (id ?? '').trim() || 'artifact').slice(0, MAX_STEM_LENGTH);
+  // Truncate by code points before joining so astral characters are not split.
+  const stem = Array.from(sanitized || (id ?? '').trim() || 'artifact')
+    .slice(0, MAX_STEM_LENGTH)
+    .join('');
   return `${stem}.html`;
 }
 
@@ -29,14 +32,15 @@ export function artifactDownloadFilename(title: string, id: string): string {
 export function downloadHTML(filename: string, html: string): void {
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);
+  let anchor: HTMLAnchorElement | null = null;
   try {
-    const anchor = document.createElement('a');
+    anchor = document.createElement('a');
     anchor.href = url;
     anchor.download = filename;
     document.body.appendChild(anchor);
     anchor.click();
-    anchor.remove();
   } finally {
+    anchor?.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 }

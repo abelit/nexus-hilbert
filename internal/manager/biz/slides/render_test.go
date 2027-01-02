@@ -172,7 +172,7 @@ func TestRenderChartHandlesZeroAndExtremeValues(t *testing.T) {
 		{Labels: []string{"A"}, Series: []Series{{Name: "zero", Values: []float64{0}}}},
 		{Labels: []string{"A", "B"}, Series: []Series{{Name: "huge", Values: []float64{math.MaxFloat64, -math.MaxFloat64}}}},
 		{Labels: []string{"A"}, Series: []Series{{Name: "tiny", Values: []float64{1e-12}}}},
-		{Labels: []string{strings.Repeat("界", 50)}, Series: []Series{{Name: strings.Repeat("s", 300), Values: []float64{1}}}},
+		{Labels: []string{strings.Repeat("界", 80)}, Series: []Series{{Name: strings.Repeat("s", 60), Values: []float64{1}}}},
 	}
 	for i, ch := range cases {
 		d := Deck{Title: "Ops", Slides: []Slide{{Layout: "chart", Title: "C", Chart: &ch}}}
@@ -294,6 +294,7 @@ func TestRuntimeAssetHooks(t *testing.T) {
 		"ArrowRight", "ArrowLeft", "PageUp", "PageDown", "Space", "Home", "End",
 		"KeyF", "KeyO", "KeyN", "requestFullscreen", "replaceState", "window.print",
 		"data-deck-goto", "data-deck-ready", "本页无备注 / No notes for this slide",
+		"deck-measuring", "fitSlides", "beforeprint", "ResizeObserver", "isInteractive",
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("runtime missing %q", want)
@@ -303,6 +304,76 @@ func TestRuntimeAssetHooks(t *testing.T) {
 		if strings.Contains(s, bad) {
 			t.Errorf("runtime must not contain %q", bad)
 		}
+	}
+}
+
+func TestSlideDensityHeuristic(t *testing.T) {
+	denseBullets := make([]Bullet, 6)
+	for i := range denseBullets {
+		denseBullets[i] = Bullet{Text: "x"}
+	}
+	denseColumns := make([]Column, 3)
+	for i := range denseColumns {
+		bs := make([]string, 5)
+		for j := range bs {
+			bs[j] = "x"
+		}
+		denseColumns[i] = Column{Heading: "h", Bullets: bs}
+	}
+	denseKPI := make([]Stat, 5)
+	for i := range denseKPI {
+		denseKPI[i] = Stat{Label: "l", Value: "v"}
+	}
+	denseTable := &Table{Headers: []string{"a"}, Rows: make([][]string, 9)}
+	for i := range denseTable.Rows {
+		denseTable.Rows[i] = []string{"x"}
+	}
+
+	cases := []struct {
+		name  string
+		slide Slide
+		want  bool
+	}{
+		{"title", Slide{Layout: "title"}, false},
+		{"short bullets", Slide{Layout: "bullets", Bullets: []Bullet{{Text: "short"}}}, false},
+		{"many bullets", Slide{Layout: "bullets", Bullets: denseBullets}, true},
+		{"long bullets", Slide{Layout: "bullets", Bullets: []Bullet{{Text: strings.Repeat("界", 300), Detail: strings.Repeat("界", 500)}}}, true},
+		{"short columns", Slide{Layout: "columns", Columns: []Column{{Heading: "H", Bullets: []string{"one"}}}}, false},
+		{"many columns", Slide{Layout: "columns", Columns: denseColumns}, true},
+		{"few stats", Slide{Layout: "kpi", Stats: []Stat{{Label: "L", Value: "1"}}}, false},
+		{"many stats", Slide{Layout: "kpi", Stats: denseKPI}, true},
+		{"small table", Slide{Layout: "table", Table: &Table{Headers: []string{"a"}, Rows: [][]string{{"x"}}}}, false},
+		{"dense table", Slide{Layout: "table", Table: denseTable}, true},
+		{"chart", Slide{Layout: "chart", Chart: &Chart{Labels: []string{"a"}, Series: []Series{{Name: "s", Values: []float64{1}}}}}, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := slideIsDense(tc.slide); got != tc.want {
+				t.Fatalf("slideIsDense = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestRenderEmitsDensityMarker(t *testing.T) {
+	bullets := make([]Bullet, 8)
+	for i := range bullets {
+		bullets[i] = Bullet{Text: "x"}
+	}
+	d := Deck{Title: "Ops", Slides: []Slide{
+		{Layout: "title"},
+		{Layout: "bullets", Title: "Dense", Bullets: bullets},
+	}}
+	html, _, err := Render(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(html)
+	if got := strings.Count(s[strings.Index(s, "</head>"):], `data-density="dense"`); got != 1 {
+		t.Fatalf("density markers = %d, want 1", got)
+	}
+	if !strings.Contains(s, `data-slide="2" aria-roledescription="slide" aria-label="2 / 2" data-density="dense"`) {
+		t.Fatal("dense marker missing on dense slide section")
 	}
 }
 

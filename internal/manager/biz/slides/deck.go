@@ -113,8 +113,10 @@ const (
 	maxCaption     = 160
 	maxChartUnit   = 160
 
-	maxChartSeries = 4
-	maxChartPoints = 12
+	maxChartSeries     = 4
+	maxChartPoints     = 12
+	maxChartLabel      = 80
+	maxChartSeriesName = 60
 )
 
 var validLayouts = map[string]bool{
@@ -322,10 +324,18 @@ func validateChart(idx int, ch *Chart) error {
 	if len(ch.Labels) > maxChartPoints {
 		return fmt.Errorf("slide %d: chart.labels must not exceed %d points, got %d", idx, maxChartPoints, len(ch.Labels))
 	}
+	for i, label := range ch.Labels {
+		if err := checkSlideText(idx, fmt.Sprintf("chart.labels[%d]", i), label, maxChartLabel); err != nil {
+			return err
+		}
+	}
 	if len(ch.Series) > maxChartSeries {
 		return fmt.Errorf("slide %d: chart.series must not exceed %d series, got %d", idx, maxChartSeries, len(ch.Series))
 	}
 	for i, s := range ch.Series {
+		if err := checkSlideText(idx, fmt.Sprintf("chart.series[%d].name", i), s.Name, maxChartSeriesName); err != nil {
+			return err
+		}
 		if len(s.Values) != len(ch.Labels) {
 			return fmt.Errorf("slide %d: chart.series[%d].values has %d points, want %d to match labels", idx, i, len(s.Values), len(ch.Labels))
 		}

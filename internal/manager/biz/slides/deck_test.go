@@ -152,7 +152,7 @@ func TestValidateAcceptsLimits(t *testing.T) {
 	}
 	labels := make([]string, 12)
 	for i := range labels {
-		labels[i] = rpt("界", 12)
+		labels[i] = rpt("界", 80)
 	}
 	series := make([]Series, 4)
 	for i := range series {
@@ -160,7 +160,7 @@ func TestValidateAcceptsLimits(t *testing.T) {
 		for j := range values {
 			values[j] = float64(j) * 1.5
 		}
-		series[i] = Series{Name: "s" + string(rune('A'+i)), Values: values}
+		series[i] = Series{Name: rpt("系", 60), Values: values}
 	}
 
 	d.Slides = append(d.Slides,
@@ -176,6 +176,28 @@ func TestValidateAcceptsLimits(t *testing.T) {
 	}
 	if err := Validate(d); err != nil {
 		t.Fatalf("deck at limits: %v", err)
+	}
+}
+
+func TestValidateChartTextLimits(t *testing.T) {
+	chartDeck := func(label, name string) Deck {
+		return Deck{Title: "Ops", Slides: []Slide{{
+			Layout: "chart", Title: "Trend",
+			Chart: &Chart{Labels: []string{label}, Series: []Series{{Name: name, Values: []float64{1}}}},
+		}}}
+	}
+	if err := Validate(chartDeck(strings.Repeat("界", 80), strings.Repeat("系", 60))); err != nil {
+		t.Fatalf("labels 80 and series name 60 runes must pass: %v", err)
+	}
+	if err := Validate(chartDeck(strings.Repeat("界", 81), "s")); err == nil {
+		t.Fatal("chart label with 81 runes must fail")
+	} else if !strings.Contains(err.Error(), "chart.labels[0]") {
+		t.Fatalf("label error = %v", err)
+	}
+	if err := Validate(chartDeck("a", strings.Repeat("系", 61))); err == nil {
+		t.Fatal("chart series name with 61 runes must fail")
+	} else if !strings.Contains(err.Error(), "chart.series[0].name") {
+		t.Fatalf("series name error = %v", err)
 	}
 }
 
@@ -331,6 +353,12 @@ func TestValidateRejectsInvalidPayloadShapes(t *testing.T) {
 			labels := make([]string, 13)
 			values := make([]float64, 13)
 			d.Slides = []Slide{{Layout: "chart", Title: "t", Chart: &Chart{Labels: labels, Series: []Series{{Name: "s", Values: values}}}}}
+		},
+		"chart label too long": func(d *Deck) {
+			d.Slides = []Slide{{Layout: "chart", Title: "t", Chart: &Chart{Labels: []string{strings.Repeat("a", 81)}, Series: []Series{{Name: "s", Values: []float64{1}}}}}}
+		},
+		"chart series name too long": func(d *Deck) {
+			d.Slides = []Slide{{Layout: "chart", Title: "t", Chart: &Chart{Labels: []string{"a"}, Series: []Series{{Name: strings.Repeat("a", 61), Values: []float64{1}}}}}}
 		},
 		"chart infinite value": func(d *Deck) {
 			d.Slides = []Slide{{Layout: "chart", Title: "t", Chart: &Chart{Labels: []string{"a"}, Series: []Series{{Name: "s", Values: []float64{math.Inf(1)}}}}}}

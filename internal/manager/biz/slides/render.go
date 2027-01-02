@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"unicode/utf8"
 )
 
 // assetFiles holds the trusted platform template and runtime assets.
@@ -106,6 +107,7 @@ type slideView struct {
 	Subtitle string
 	Active   bool
 	Notes    string
+	Dense    bool
 	Bullets  []Bullet
 	Stats    []Stat
 	Columns  []Column
@@ -142,6 +144,7 @@ func buildSlideView(slideIdx int, s Slide, d Deck) slideView {
 		Subtitle: s.Subtitle,
 		Active:   slideIdx == 0,
 		Notes:    s.Notes,
+		Dense:    slideIsDense(s),
 		Bullets:  s.Bullets,
 		Stats:    s.Stats,
 		Columns:  s.Columns,
@@ -159,13 +162,66 @@ func buildSlideView(slideIdx int, s Slide, d Deck) slideView {
 			Headers: s.Table.Headers,
 			Rows:    s.Table.Rows,
 			Caption: s.Table.Caption,
-			Dense:   len(s.Table.Rows) > 8 || len(s.Table.Headers) > 5,
+			Dense:   tableIsDense(s.Table),
 		}
 	}
 	if s.Layout == layoutChart && s.Chart != nil {
 		vs.Chart = buildChartView(s.Chart, vs.Title, vs.Index)
 	}
 	return vs
+}
+
+// slideIsDense marks slides whose accepted content is dense enough to benefit
+// from compact typography before the runtime auto-fit pass runs. The marker is
+// only a hint: deck.js measures every slide and scales the layout to fit.
+func slideIsDense(s Slide) bool {
+	switch s.Layout {
+	case layoutBullets:
+		total := 0
+		for _, b := range s.Bullets {
+			total += utf8.RuneCountInString(b.Text) + utf8.RuneCountInString(b.Detail)
+		}
+		return len(s.Bullets) >= 6 || total > 700
+	case layoutColumns:
+		total, count := 0, 0
+		for _, c := range s.Columns {
+			total += utf8.RuneCountInString(c.Heading)
+			for _, b := range c.Bullets {
+				total += utf8.RuneCountInString(b)
+				count++
+			}
+		}
+		return count >= 13 || total > 900
+	case layoutKPI:
+		total := 0
+		for _, st := range s.Stats {
+			total += utf8.RuneCountInString(st.Label) + utf8.RuneCountInString(st.Value) + utf8.RuneCountInString(st.Hint)
+		}
+		return len(s.Stats) >= 5 || total > 400
+	case layoutTable:
+		return tableIsDense(s.Table)
+	default:
+		return false
+	}
+}
+
+func tableIsDense(t *Table) bool {
+	if t == nil {
+		return false
+	}
+	if len(t.Rows) > 8 || len(t.Headers) > 5 {
+		return true
+	}
+	total := utf8.RuneCountInString(t.Caption)
+	for _, h := range t.Headers {
+		total += utf8.RuneCountInString(h)
+	}
+	for _, row := range t.Rows {
+		for _, cell := range row {
+			total += utf8.RuneCountInString(cell)
+		}
+	}
+	return total > 1200
 }
 
 func buildChartView(ch *Chart, slideTitle string, slideIdx int) *chartView {

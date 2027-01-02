@@ -238,6 +238,7 @@ export default function PagesPage() {
   const [preview, setPreview] = useState<HostedPage | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [sharingId, setSharingId] = useState<string | null>(null);
 
@@ -311,6 +312,7 @@ export default function PagesPage() {
 
   // Load preview HTML (authed) when a page is opened.
   useEffect(() => {
+    setPreviewError('');
     if (!preview) {
       setPreviewHtml(null);
       return;
@@ -372,14 +374,18 @@ export default function PagesPage() {
     }
   };
   // Download fetches the stored HTML (authed) and saves it as a standalone file.
-  // Errors surface in the page error banner rather than failing silently.
+  // Errors surface in the page banner for card actions, or inside the preview
+  // modal when the modal overlay would hide the page banner.
   const onDownloadHTML = async (p: HostedPage) => {
     setDownloadingId(p.id);
     try {
       const html = await fetchPageHTML(p.id);
       downloadHTML(artifactDownloadFilename(p.title, p.id), html);
+      if (preview?.id === p.id) setPreviewError('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      const message = e instanceof Error ? e.message : String(e);
+      if (preview?.id === p.id) setPreviewError(message);
+      else setError(message);
     } finally {
       setDownloadingId(null);
     }
@@ -615,6 +621,11 @@ export default function PagesPage() {
           size="lg"
           title={preview.title || (preview.kind === 'slides' ? tr('演示预览', 'Presentation preview') : tr('页面预览', 'Page preview'))}
         >
+          {previewError && (
+            <div role="alert" className="mb-3 rounded-md border border-red-900/50 bg-red-950/30 px-3 py-2 text-xs text-red-400">
+              {previewError}
+            </div>
+          )}
           {previewFailed ? (
             <div role="alert" className="py-8 text-center text-sm text-danger">
               {preview.kind === 'slides' ? tr('演示加载失败', 'Failed to load presentation') : tr('页面加载失败', 'Failed to load page')}

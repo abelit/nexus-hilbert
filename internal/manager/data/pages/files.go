@@ -69,7 +69,11 @@ func (s FileStore) save(ctx context.Context, title, html, kind string, slideCoun
 	// was already stored and is still servable; readers fall back to the HTML
 	// title and empty metadata when meta.json is absent.
 	if mb, err := json.Marshal(meta); err == nil {
-		_ = os.WriteFile(filepath.Join(dir, "meta.json"), mb, 0o644)
+		if err := os.WriteFile(filepath.Join(dir, "meta.json"), mb, 0o644); err != nil && s.Log != nil {
+			s.Log.Warn("pages: write sidecar failed", slog.String("id", id), slog.Any("err", err))
+		}
+	} else if s.Log != nil {
+		s.Log.Warn("pages: marshal sidecar failed", slog.String("id", id), slog.Any("err", err))
 	}
 	return id, url, nil
 }

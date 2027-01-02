@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -27,6 +27,7 @@ function renderView() {
 beforeEach(() => {
   mocks.getPage.mockReset();
   mocks.fetchPageHTML.mockReset();
+  document.title = 'original';
 });
 
 describe('PageView artifact kind routing', () => {
@@ -36,20 +37,33 @@ describe('PageView artifact kind routing', () => {
 
     renderView();
 
-    const frame = await screen.findByTitle('page');
+    const frame = await screen.findByTitle('Deck');
     expect(frame).toHaveAttribute('sandbox', 'allow-scripts allow-modals allow-downloads');
     expect(frame.getAttribute('sandbox')).not.toContain('allow-same-origin');
     expect(mocks.getPage).toHaveBeenCalledWith('slide1');
     expect(mocks.fetchPageHTML).toHaveBeenCalledWith('slide1');
+    await waitFor(() => expect(document.title).toBe('Deck'));
   });
 
-  it('keeps scripts disabled for plain page artifacts', async () => {
+  it('keeps scripts disabled for plain page artifacts and uses the fetched title', async () => {
     mocks.getPage.mockResolvedValue({ id: 'slide1', title: 'Report', kind: 'page' });
     mocks.fetchPageHTML.mockResolvedValue('<!doctype html><html><body>report</body></html>');
 
     renderView();
 
+    const frame = await screen.findByTitle('Report');
+    expect(frame.getAttribute('sandbox')).not.toContain('allow-scripts');
+    await waitFor(() => expect(document.title).toBe('Report'));
+  });
+
+  it('degrades to the plain page viewer when metadata fetch fails', async () => {
+    mocks.getPage.mockRejectedValue(new Error('404'));
+    mocks.fetchPageHTML.mockResolvedValue('<!doctype html><html><body>legacy report</body></html>');
+
+    renderView();
+
     const frame = await screen.findByTitle('page');
     expect(frame.getAttribute('sandbox')).not.toContain('allow-scripts');
+    expect(mocks.fetchPageHTML).toHaveBeenCalledWith('slide1');
   });
 });

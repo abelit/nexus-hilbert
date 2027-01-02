@@ -90,6 +90,79 @@
       updateOverviewCurrent();
     }
 
+    function fitSlide(slide) {
+      var layout = slide.querySelector(".slide-layout");
+      if (!layout) {
+        return;
+      }
+      layout.style.transform = "";
+      slide.removeAttribute("data-fitted");
+      var availW = layout.clientWidth;
+      var availH = layout.clientHeight;
+      if (availW <= 0 || availH <= 0) {
+        return;
+      }
+      var content = layout.querySelector(".slide-content");
+      var needH;
+      var needW = layout.scrollWidth;
+      if (content) {
+        var layoutStyle = window.getComputedStyle(layout);
+        var gap = parseFloat(layoutStyle.rowGap) || 0;
+        var header = layout.querySelector(".slide-header");
+        var contentH = content.scrollHeight;
+        var tableWrap = content.querySelector(".table-wrap");
+        var primary = content.firstElementChild;
+        if (tableWrap) {
+          contentH = tableWrap.scrollHeight;
+          if (tableWrap.scrollWidth > tableWrap.clientWidth + 1) {
+            needW = Math.max(needW, layout.clientWidth - tableWrap.clientWidth + tableWrap.scrollWidth);
+          }
+        } else if (primary && primary.scrollHeight > contentH) {
+          contentH = primary.scrollHeight;
+        }
+        needH = (header ? header.offsetHeight : 0) + gap + contentH;
+      } else {
+        needH = layout.scrollHeight;
+      }
+      var scale = 1;
+      if (needH > availH + 0.5) {
+        scale = Math.min(scale, availH / needH);
+      }
+      if (needW > availW + 0.5) {
+        scale = Math.min(scale, availW / needW);
+      }
+      if (scale < 0.999) {
+        // Keep a small margin so print pagination cannot shave off a line.
+        scale = Math.max(scale * 0.98, 0.1);
+        layout.style.transform = "scale(" + scale.toFixed(4) + ")";
+        slide.setAttribute("data-fitted", "true");
+      }
+    }
+
+    function fitSlides() {
+      if (!total) {
+        return;
+      }
+      var root = document.documentElement;
+      root.classList.add("deck-measuring");
+      for (var i = 0; i < total; i++) {
+        fitSlide(slides[i]);
+      }
+      root.classList.remove("deck-measuring");
+    }
+
+    var fitQueued = false;
+    function scheduleFit() {
+      if (fitQueued) {
+        return;
+      }
+      fitQueued = true;
+      window.requestAnimationFrame(function () {
+        fitQueued = false;
+        fitSlides();
+      });
+    }
+
     function writeHash() {
       var target = "#" + (current + 1);
       if (window.location.hash === target) {
@@ -217,6 +290,21 @@
       return tag === "input" || tag === "textarea" || tag === "select" || target.isContentEditable === true;
     }
 
+    function isInteractive(target) {
+      if (!target) {
+        return false;
+      }
+      if (target.isContentEditable === true) {
+        return true;
+      }
+      if (typeof target.closest !== "function") {
+        return false;
+      }
+      return !!target.closest(
+        'button, a, input, textarea, select, summary, [role="button"], [role="link"], [contenteditable]:not([contenteditable="false"])'
+      );
+    }
+
     function onKeydown(event) {
       if (event.defaultPrevented || event.altKey) {
         return;
@@ -233,6 +321,14 @@
       }
       var key = event.key;
       var code = event.code || "";
+      var isNavigationKey =
+        key === "ArrowRight" || key === "ArrowLeft" || key === "PageDown" || key === "PageUp" ||
+        key === " " || key === "Spacebar" || code === "Space" || key === "Home" || key === "End";
+      // Focused controls own Space/Enter and navigation keys: let buttons
+      // activate through their native click instead of advancing slides.
+      if (isNavigationKey && isInteractive(event.target)) {
+        return;
+      }
       if (key === "ArrowRight" || key === "PageDown") {
         event.preventDefault();
         step(1);
@@ -352,6 +448,12 @@
     stage.addEventListener("touchend", onTouchEnd, { passive: true });
     stage.addEventListener("touchcancel", onTouchCancel, { passive: true });
     window.addEventListener("hashchange", onHashChange);
+    window.addEventListener("resize", scheduleFit);
+    window.addEventListener("beforeprint", fitSlides);
+    window.addEventListener("afterprint", scheduleFit);
+    if (typeof window.ResizeObserver === "function") {
+      new window.ResizeObserver(scheduleFit).observe(stage);
+    }
     if (overview) {
       overview.addEventListener("click", function (event) {
         if (event.target === overview) {
@@ -362,6 +464,7 @@
 
     var initial = indexFromHash();
     show(initial === null ? 0 : initial);
+    fitSlides();
     document.documentElement.setAttribute("data-deck-ready", "true");
   }
 

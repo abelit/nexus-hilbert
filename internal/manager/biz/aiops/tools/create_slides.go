@@ -139,7 +139,7 @@ var createSlidesSchema = json.RawMessage(`{
                 "minItems": 1,
                 "maxItems": 12,
                 "description": "Category labels (at most 12 points).",
-                "items": { "type": "string" }
+                "items": { "type": "string", "maxLength": 80, "description": "Category label (max 80 characters)." }
               },
               "series": {
                 "type": "array",
@@ -149,7 +149,7 @@ var createSlidesSchema = json.RawMessage(`{
                 "items": {
                   "type": "object",
                   "properties": {
-                    "name": { "type": "string", "description": "Series name." },
+                    "name": { "type": "string", "maxLength": 60, "description": "Series name (max 60 characters)." },
                     "values": {
                       "type": "array",
                       "description": "Numeric values; length must equal labels length.",

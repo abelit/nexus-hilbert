@@ -11,7 +11,7 @@
 <body>
 <main class="deck-stage">
 {{- range .Slides}}
-<section class="slide" data-slide="{{.Index}}" aria-roledescription="slide" aria-label="{{.Index}} / {{$.SlideCount}}"{{if .Active}} data-active{{end}}{{if .Notes}} data-notes="{{.Notes}}"{{end}}>
+<section class="slide" data-slide="{{.Index}}" aria-roledescription="slide" aria-label="{{.Index}} / {{$.SlideCount}}"{{if .Active}} data-active{{end}}{{if .Dense}} data-density="dense"{{end}}{{if .Notes}} data-notes="{{.Notes}}"{{end}}>
 {{- if eq .Layout "title"}}
   <div class="slide-layout title-layout">
     <h1 class="slide-title">{{.Title}}</h1>

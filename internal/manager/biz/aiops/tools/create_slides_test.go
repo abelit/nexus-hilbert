@@ -80,3 +80,48 @@ func TestCreateSlidesToolInfo(t *testing.T) {
 		}
 	}
 }
+
+func TestCreateSlidesSchemaChartTextLimits(t *testing.T) {
+	info, err := NewCreateSlidesTool(&fakeSlidesStore{}, nil).Info(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var schema struct {
+		Properties struct {
+			Slides struct {
+				Items struct {
+					Properties struct {
+						Chart struct {
+							Properties struct {
+								Labels struct {
+									Items struct {
+										MaxLength int `json:"maxLength"`
+									} `json:"items"`
+								} `json:"labels"`
+								Series struct {
+									Items struct {
+										Properties struct {
+											Name struct {
+												MaxLength int `json:"maxLength"`
+											} `json:"name"`
+										} `json:"properties"`
+									} `json:"items"`
+								} `json:"series"`
+							} `json:"properties"`
+						} `json:"chart"`
+					} `json:"properties"`
+				} `json:"items"`
+			} `json:"slides"`
+		} `json:"properties"`
+	}
+	if err := json.Unmarshal(info.Parameters, &schema); err != nil {
+		t.Fatal(err)
+	}
+	chart := schema.Properties.Slides.Items.Properties.Chart.Properties
+	if chart.Labels.Items.MaxLength != 80 {
+		t.Fatalf("chart labels maxLength = %d, want 80", chart.Labels.Items.MaxLength)
+	}
+	if chart.Series.Items.Properties.Name.MaxLength != 60 {
+		t.Fatalf("chart series name maxLength = %d, want 60", chart.Series.Items.Properties.Name.MaxLength)
+	}
+}

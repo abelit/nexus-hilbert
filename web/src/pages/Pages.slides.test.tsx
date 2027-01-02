@@ -181,4 +181,17 @@ describe('Pages slides tab', () => {
 
     expect(await screen.findByText('page bbbbbbbbbbbbbbbbbbbbbbbb: 500')).toBeInTheDocument();
   });
+
+  it('shows preview download failures inside the preview modal', async () => {
+    usePagesHandlers([slideItem]);
+    renderAt('/pages/bbbbbbbbbbbbbbbbbbbbbbbb');
+
+    const dialog = await screen.findByRole('dialog', { name: '周报演示' });
+    await within(dialog).findByTitle('周报演示');
+    server.use(http.get('/api/pages/:id', () => HttpResponse.text('nope', { status: 500 })));
+
+    fireEvent.click(within(dialog).getByRole('button', { name: '下载 HTML' }));
+
+    expect(await within(dialog).findByText('page bbbbbbbbbbbbbbbbbbbbbbbb: 500')).toBeInTheDocument();
+  });
 });

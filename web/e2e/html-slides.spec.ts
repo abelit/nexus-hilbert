@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type BrowserContext, type Page, type Route } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page, type Route } from '@playwright/test';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const fixturePath = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures/slides-deck.html');
 const fixtureHtml = readFileSync(fixturePath, 'utf8');
+const denseFixturePath = resolve(dirname(fileURLToPath(import.meta.url)), 'fixtures/slides-deck-dense.html');
+const denseFixtureHtml = readFileSync(denseFixturePath, 'utf8');
 
 const slideId = 'bbbbbbbbbbbbbbbbbbbbbbbb';
 const pageId = 'aaaaaaaaaaaaaaaaaaaaaaaa';
@@ -174,6 +176,104 @@ test('presents slides in a sandboxed preview and supports playback controls', as
   const notes = deck.locator('.deck-notes');
   await expect(notes).toBeVisible();
   await expect(deck.locator('[data-deck-notes-body]')).toHaveText('SLIDE-TWO-NOTES');
+});
+
+test('focused controls keep Space activation and do not advance slides', async ({ page }) => {
+  await installSession(page);
+  await page.goto('/pages?tab=slides', { waitUntil: 'domcontentloaded' });
+  const { deck } = await openSlidePreview(page);
+  const activeSlide = deck.locator('.slide[data-active]');
+
+  // Space on the focused Overview button opens the overview; it must not
+  // also advance the slide behind it.
+  const overviewButton = deck.locator('[data-deck-action="overview"]');
+  await overviewButton.focus();
+  await expect(overviewButton).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(deck.locator('.deck-overview')).toBeVisible();
+  await expect(activeSlide).toHaveAttribute('data-slide', '1');
+
+  // Space on a focused overview entry activates that entry once: jump to the
+  // target slide without a double advance.
+  const gotoThird = deck.locator('[data-deck-goto="3"]');
+  await gotoThird.focus();
+  await expect(gotoThird).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(deck.locator('.deck-overview')).toBeHidden();
+  await expect(activeSlide).toHaveAttribute('data-slide', '3');
+  await expect(deck.locator('.deck-counter')).toHaveText('3 / 3');
+});
+
+async function expectInsideSlide(slide: Locator, target: Locator) {
+  const slideBox = await slide.boundingBox();
+  const targetBox = await target.boundingBox();
+  expect(slideBox, 'slide bounding box').not.toBeNull();
+  expect(targetBox, 'target bounding box').not.toBeNull();
+  expect(targetBox!.width).toBeGreaterThan(0);
+  expect(targetBox!.height).toBeGreaterThan(0);
+  expect(targetBox!.x).toBeGreaterThanOrEqual(slideBox!.x - 0.5);
+  expect(targetBox!.y).toBeGreaterThanOrEqual(slideBox!.y - 0.5);
+  expect(targetBox!.x + targetBox!.width).toBeLessThanOrEqual(slideBox!.x + slideBox!.width + 0.5);
+  expect(targetBox!.y + targetBox!.height).toBeLessThanOrEqual(slideBox!.y + slideBox!.height + 0.5);
+}
+
+async function nextLayoutFrames(page: Page) {
+  await page.evaluate(() => new Promise<void>(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  }));
+}
+
+test('dense decks fit the last bullet and column inside the stage in playback and print', async ({ page }, testInfo) => {
+  shareHtml = denseFixtureHtml;
+  await page.goto('/api/p/share-token', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('html')).toHaveAttribute('data-deck-ready', 'true');
+
+  const activeSlide = page.locator('.slide[data-active]');
+  await expect(activeSlide).toHaveAttribute('data-slide', '1');
+  const denseBullets = page.locator('.slide[data-slide="1"]');
+  await expect(denseBullets).toHaveAttribute('data-fitted', 'true');
+  await expect(denseBullets.getByText('DENSE-BULLET-08')).toBeVisible();
+  await expect(denseBullets.getByText('DENSE-DETAIL-08')).toBeVisible();
+  await expectInsideSlide(denseBullets, denseBullets.locator('.bullet-item').last());
+  await page.screenshot({ path: testInfo.outputPath('dense-light-slide1.png') });
+
+  await page.keyboard.press('ArrowRight');
+  await expect(activeSlide).toHaveAttribute('data-slide', '2');
+  const denseColumns = page.locator('.slide[data-slide="2"]');
+  await expect(denseColumns).toHaveAttribute('data-fitted', 'true');
+  await expect(denseColumns.getByText('DENSE-COL-3-6')).toBeVisible();
+  await expectInsideSlide(denseColumns, denseColumns.locator('.column-card').last());
+  await page.screenshot({ path: testInfo.outputPath('dense-light-slide2.png') });
+
+  // Narrow viewport: the stage rescales and the runtime must re-fit.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await nextLayoutFrames(page);
+  await expectInsideSlide(denseColumns, denseColumns.locator('.column-card').last());
+  await page.screenshot({ path: testInfo.outputPath('dense-narrow-slide2.png'), fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await nextLayoutFrames(page);
+
+  // Print uses the same 16:9 slide stage: every slide must still contain its
+  // full content after the runtime fit is applied.
+  await page.emulateMedia({ media: 'print' });
+  await nextLayoutFrames(page);
+  await expectInsideSlide(denseBullets, denseBullets.locator('.bullet-item').last());
+  await expectInsideSlide(denseColumns, denseColumns.locator('.column-card').last());
+
+  const pdf = await page.pdf({ path: testInfo.outputPath('dense-slides.pdf') });
+  expect(pdfPageCount(pdf)).toBe(2);
+  await page.emulateMedia({ media: 'screen' });
+
+  // Dark theme screenshots for visual review.
+  shareHtml = denseFixtureHtml
+    .replace('<html data-theme="light">', '<html data-theme="dark">')
+    .replace('<meta name="color-scheme" content="light">', '<meta name="color-scheme" content="dark">');
+  await page.goto('/api/p/share-token', { waitUntil: 'domcontentloaded' });
+  await expect(activeSlide).toHaveAttribute('data-slide', '1');
+  await page.screenshot({ path: testInfo.outputPath('dense-dark-slide1.png') });
+  await page.keyboard.press('ArrowRight');
+  await expect(activeSlide).toHaveAttribute('data-slide', '2');
+  await page.screenshot({ path: testInfo.outputPath('dense-dark-slide2.png') });
 });
 
 test('public share starts at the requested slide and stays isolated', async ({ page }) => {

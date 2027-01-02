@@ -194,7 +194,7 @@ var flowToolLabelZhMap = map[string]string{
 	"list_repo_sources": "列出代码仓",
 	"read_source":       "读源码",
 	"grep_source":       "搜源码",
-	// presentation
+	// other (artifacts)
 	"create_slides": "生成演示文稿",
 }
 

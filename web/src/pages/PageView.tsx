@@ -17,6 +17,7 @@ export default function PageView() {
   const { id } = useParams<{ id: string }>();
   const [html, setHtml] = useState<string | null>(null);
   const [kind, setKind] = useState<HostedPage['kind']>(undefined);
+  const [title, setTitle] = useState('page');
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -24,18 +25,27 @@ export default function PageView() {
     let alive = true;
     setHtml(null);
     setKind(undefined);
+    setTitle('page');
     setFailed(false);
-    Promise.all([fetchPageHTML(id), getPage(id)])
+    // Metadata is optional: if GET /api/v1/pages/:id fails (older manager,
+    // rollout, or a plain legacy page) still render the fetched HTML through
+    // the script-disabled plain page viewer.
+    Promise.all([fetchPageHTML(id), getPage(id).catch(() => null)])
       .then(([h, meta]) => {
         if (!alive) return;
         setHtml(h);
         setKind(meta?.kind);
+        setTitle(meta?.title || 'page');
       })
       .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
     };
   }, [id]);
+
+  useEffect(() => {
+    if (html != null) document.title = title;
+  }, [html, title]);
 
   useAssistantPage('产物查看器', 'Artifact viewer', {
     artifact_id: id,
@@ -57,7 +67,7 @@ export default function PageView() {
     );
   }
   if (kind === 'slides') {
-    return <PresentationViewer key={id} html={html} title="page" />;
+    return <PresentationViewer key={id} html={html} title={title} />;
   }
-  return <HostedPageViewer key={id} html={html} title="page" />;
+  return <HostedPageViewer key={id} html={html} title={title} />;
 }

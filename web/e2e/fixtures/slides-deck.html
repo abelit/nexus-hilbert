@@ -109,12 +109,24 @@ body {
   display: flex;
 }
 
+/* deck.js measures every slide once with all of them laid out offscreen. */
+html.deck-measuring .slide {
+  display: flex !important;
+  visibility: hidden;
+}
+
 .slide-layout {
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
   min-height: 0;
+  transform-origin: top center;
+}
+
+.title-layout,
+.section-layout {
+  transform-origin: center center;
 }
 
 /* Title layout */
@@ -142,6 +154,7 @@ body {
   line-height: 1.1;
   letter-spacing: -0.02em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .title-layout .slide-subtitle {
@@ -151,6 +164,7 @@ body {
   line-height: 1.45;
   color: var(--deck-muted);
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 /* Section layout */
@@ -171,6 +185,7 @@ body {
   line-height: 1.12;
   letter-spacing: -0.015em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .section-layout .slide-subtitle {
@@ -179,6 +194,7 @@ body {
   font-size: 1.9cqw;
   line-height: 1.45;
   color: var(--deck-muted);
+  overflow-wrap: anywhere;
 }
 
 /* Content layouts */
@@ -201,6 +217,7 @@ body {
   line-height: 1.15;
   letter-spacing: -0.015em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .slide-header .slide-subtitle {
@@ -208,6 +225,7 @@ body {
   font-size: 1.55cqw;
   line-height: 1.4;
   color: var(--deck-muted);
+  overflow-wrap: anywhere;
 }
 
 .slide-content {
@@ -442,6 +460,96 @@ body {
 
 .slide-table.is-dense thead th {
   font-size: 1.05cqw;
+}
+
+/* Dense slides: compact typography before the runtime auto-fit pass scales
+   whatever still overflows the 16:9 stage. */
+
+.slide[data-density="dense"] {
+  padding: 4.5cqw 5.5cqw;
+}
+
+.slide[data-density="dense"] .content-layout {
+  gap: 1.6cqw;
+}
+
+.slide[data-density="dense"] .slide-header .slide-title {
+  font-size: 2.7cqw;
+}
+
+.slide[data-density="dense"] .slide-header .slide-subtitle {
+  font-size: 1.35cqw;
+}
+
+.slide[data-density="dense"] .bullet-list {
+  gap: 0.9cqw;
+}
+
+.slide[data-density="dense"] .bullet-item {
+  padding-left: 2cqw;
+}
+
+.slide[data-density="dense"] .bullet-text {
+  font-size: 1.7cqw;
+  line-height: 1.32;
+}
+
+.slide[data-density="dense"] .bullet-detail {
+  margin-top: 0.2cqw;
+  font-size: 1.25cqw;
+  line-height: 1.35;
+}
+
+.slide[data-density="dense"] .kpi-grid {
+  gap: 1cqw;
+}
+
+.slide[data-density="dense"] .kpi-card {
+  gap: 0.35cqw;
+  padding: 1.3cqw 1.5cqw;
+}
+
+.slide[data-density="dense"] .kpi-label,
+.slide[data-density="dense"] .kpi-hint {
+  font-size: 1.15cqw;
+}
+
+.slide[data-density="dense"] .kpi-value {
+  font-size: 2.9cqw;
+}
+
+.slide[data-density="dense"] .columns-grid {
+  gap: 1cqw;
+}
+
+.slide[data-density="dense"] .column-card {
+  gap: 0.6cqw;
+  padding: 1.3cqw;
+}
+
+.slide[data-density="dense"] .column-heading {
+  font-size: 1.55cqw;
+}
+
+.slide[data-density="dense"] .column-list {
+  gap: 0.45cqw;
+}
+
+.slide[data-density="dense"] .column-list li {
+  padding-left: 1.35cqw;
+  font-size: 1.2cqw;
+  line-height: 1.35;
+}
+
+.slide[data-density="dense"] .table-caption,
+.slide[data-density="dense"] .chart-caption {
+  font-size: 1.2cqw;
+}
+
+/* Once deck.js has scaled a layout to fit, the table no longer needs its
+   internal scroll box; the scaled table is already fully inside the stage. */
+.slide[data-fitted] .table-wrap {
+  overflow: hidden;
 }
 
 /* Chart */
@@ -1129,6 +1237,79 @@ html[data-deck-ready] .deck-progress {
       updateOverviewCurrent();
     }
 
+    function fitSlide(slide) {
+      var layout = slide.querySelector(".slide-layout");
+      if (!layout) {
+        return;
+      }
+      layout.style.transform = "";
+      slide.removeAttribute("data-fitted");
+      var availW = layout.clientWidth;
+      var availH = layout.clientHeight;
+      if (availW <= 0 || availH <= 0) {
+        return;
+      }
+      var content = layout.querySelector(".slide-content");
+      var needH;
+      var needW = layout.scrollWidth;
+      if (content) {
+        var layoutStyle = window.getComputedStyle(layout);
+        var gap = parseFloat(layoutStyle.rowGap) || 0;
+        var header = layout.querySelector(".slide-header");
+        var contentH = content.scrollHeight;
+        var tableWrap = content.querySelector(".table-wrap");
+        var primary = content.firstElementChild;
+        if (tableWrap) {
+          contentH = tableWrap.scrollHeight;
+          if (tableWrap.scrollWidth > tableWrap.clientWidth + 1) {
+            needW = Math.max(needW, layout.clientWidth - tableWrap.clientWidth + tableWrap.scrollWidth);
+          }
+        } else if (primary && primary.scrollHeight > contentH) {
+          contentH = primary.scrollHeight;
+        }
+        needH = (header ? header.offsetHeight : 0) + gap + contentH;
+      } else {
+        needH = layout.scrollHeight;
+      }
+      var scale = 1;
+      if (needH > availH + 0.5) {
+        scale = Math.min(scale, availH / needH);
+      }
+      if (needW > availW + 0.5) {
+        scale = Math.min(scale, availW / needW);
+      }
+      if (scale < 0.999) {
+        // Keep a small margin so print pagination cannot shave off a line.
+        scale = Math.max(scale * 0.98, 0.1);
+        layout.style.transform = "scale(" + scale.toFixed(4) + ")";
+        slide.setAttribute("data-fitted", "true");
+      }
+    }
+
+    function fitSlides() {
+      if (!total) {
+        return;
+      }
+      var root = document.documentElement;
+      root.classList.add("deck-measuring");
+      for (var i = 0; i < total; i++) {
+        fitSlide(slides[i]);
+      }
+      root.classList.remove("deck-measuring");
+    }
+
+    var fitQueued = false;
+    function scheduleFit() {
+      if (fitQueued) {
+        return;
+      }
+      fitQueued = true;
+      window.requestAnimationFrame(function () {
+        fitQueued = false;
+        fitSlides();
+      });
+    }
+
     function writeHash() {
       var target = "#" + (current + 1);
       if (window.location.hash === target) {
@@ -1256,6 +1437,21 @@ html[data-deck-ready] .deck-progress {
       return tag === "input" || tag === "textarea" || tag === "select" || target.isContentEditable === true;
     }
 
+    function isInteractive(target) {
+      if (!target) {
+        return false;
+      }
+      if (target.isContentEditable === true) {
+        return true;
+      }
+      if (typeof target.closest !== "function") {
+        return false;
+      }
+      return !!target.closest(
+        'button, a, input, textarea, select, summary, [role="button"], [role="link"], [contenteditable]:not([contenteditable="false"])'
+      );
+    }
+
     function onKeydown(event) {
       if (event.defaultPrevented || event.altKey) {
         return;
@@ -1272,6 +1468,14 @@ html[data-deck-ready] .deck-progress {
       }
       var key = event.key;
       var code = event.code || "";
+      var isNavigationKey =
+        key === "ArrowRight" || key === "ArrowLeft" || key === "PageDown" || key === "PageUp" ||
+        key === " " || key === "Spacebar" || code === "Space" || key === "Home" || key === "End";
+      // Focused controls own Space/Enter and navigation keys: let buttons
+      // activate through their native click instead of advancing slides.
+      if (isNavigationKey && isInteractive(event.target)) {
+        return;
+      }
       if (key === "ArrowRight" || key === "PageDown") {
         event.preventDefault();
         step(1);
@@ -1391,6 +1595,12 @@ html[data-deck-ready] .deck-progress {
     stage.addEventListener("touchend", onTouchEnd, { passive: true });
     stage.addEventListener("touchcancel", onTouchCancel, { passive: true });
     window.addEventListener("hashchange", onHashChange);
+    window.addEventListener("resize", scheduleFit);
+    window.addEventListener("beforeprint", fitSlides);
+    window.addEventListener("afterprint", scheduleFit);
+    if (typeof window.ResizeObserver === "function") {
+      new window.ResizeObserver(scheduleFit).observe(stage);
+    }
     if (overview) {
       overview.addEventListener("click", function (event) {
         if (event.target === overview) {
@@ -1401,6 +1611,7 @@ html[data-deck-ready] .deck-progress {
 
     var initial = indexFromHash();
     show(initial === null ? 0 : initial);
+    fitSlides();
     document.documentElement.setAttribute("data-deck-ready", "true");
   }
 

@@ -50,7 +50,7 @@
 | `notifications` | 2 | 2 | 1 | 1 |
 | `operator-runs` | 2 | 0 | 0 | 2 |
 | `packet-captures` | 5 | 0 | 0 | 8 |
-| `pages` | 1 | 0 | 1 | 0 |
+| `pages` | 2 | 0 | 1 | 0 |
 | `profiles` | 1 | 0 | 0 | 0 |
 | `reports` | 6 | 5 | 3 | 2 |
 | `settings` | 1 | 1 | 1 | 1 |

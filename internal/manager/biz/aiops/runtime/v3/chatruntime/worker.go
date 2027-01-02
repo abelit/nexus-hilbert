@@ -752,7 +752,7 @@ func filterToolsForAgentRole(bag []basetool.BaseTool, agentDef *Agent, isCoordin
 		// Applies BEFORE persona / control-tool checks so that even the
 		// coordinator chat for a viewer cannot dispatch (AgentTool is
 		// Class="write") or mutate (host_restart_service, etc.).
-		// Exception: alwaysAvailableTools (e.g. serve_page) produce a benign,
+		// Exception: alwaysAvailableTools (e.g. serve_page, create_slides) produce a benign,
 		// read-only artifact with no infra side-effect, so the write gate /
 		// viewer downgrade shouldn't hide them — generating a page is not a
 		// dangerous write the way arbitrary host exec is.
