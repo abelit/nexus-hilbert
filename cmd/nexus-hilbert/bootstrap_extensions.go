@@ -193,6 +193,7 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 		log.Warn("serve_page: mkdir pages dir failed; serve_page disabled", slog.String("dir", pagesDir), slog.Any("err", err))
 	} else {
 		aiops.toolsReg.SetPageStore(pageStore)
+		aiops.toolsReg.SetSlidesStore(pageStore)
 	}
 	// The chat runtime's tool bag was compiled during runtime setup
 	// BEFORE the cloud_bash proposer existed, so that BuildBaseTools didn't
@@ -245,12 +246,13 @@ func bootstrapExtensions(rootCtx context.Context, cfg *config.Config, log *slog.
 			aiopstoolsdec.Wrap(aiopstools.NewCloudBashTool(managersvcaiops.CloudBashProposer{Usecase: approvalUC}, log), cbDeps),
 			aiopstoolsdec.Wrap(aiopstools.NewInstallSkillTool(managersvcaiops.InstallSkillProposer{Usecase: approvalUC}, log), cbDeps),
 			aiopstoolsdec.Wrap(aiopstools.NewServePageTool(pageStore, aiops.results, log), quickDeps),
+			aiopstoolsdec.Wrap(aiopstools.NewCreateSlidesTool(pageStore, log), quickDeps),
 			aiopstoolsdec.Wrap(aiopstools.NewSendNotificationTool(managersvcaiops.NotificationSender{Channels: alerts.alertRepo, Router: notifyRouter}, log), quickDeps),
 			aiopstoolsdec.Wrap(aiopstools.NewSendIMMessageTool(managersvcimbridge.IMMessageSender{Apps: aiops.imbridgeRepo, WeCom: aiops.wecom.SendGroup}, log), quickDeps),
 		}); err != nil {
 			log.Error("append runtime extension tools failed", slog.Any("err", err))
 		}
-		log.Info("host_bash + cloud_bash + install_skill + serve_page + messaging tools bolted onto chat runtime bag", slog.Int("tool_count", rt.ToolCount()))
+		log.Info("host_bash + cloud_bash + install_skill + serve_page + create_slides + messaging tools bolted onto chat runtime bag", slog.Int("tool_count", rt.ToolCount()))
 		// Admin write-action gate: consult the agent/write_enabled system
 		// setting live on every chat request. When an admin turns it off the
 		// agent goes read-only (all non-read tools stripped from the LLM's

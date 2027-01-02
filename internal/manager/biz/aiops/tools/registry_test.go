@@ -300,6 +300,17 @@ func TestBuildBaseToolsCMDBGatedOnClient(t *testing.T) {
 	}
 }
 
+func TestBuildBaseTools_CreateSlidesOnlyWhenStoreWired(t *testing.T) {
+	reg := NewRegistry(nil, nil, nil, nil, nil, nil, nil, slog.Default())
+	if containsName(toolInfoNames(t, reg.BuildBaseTools().AllTools()), ToolNameCreateSlides) {
+		t.Fatal("create_slides registered without store")
+	}
+	reg.SetSlidesStore(&fakeSlidesStore{})
+	if !containsName(toolInfoNames(t, reg.BuildBaseTools().AllTools()), ToolNameCreateSlides) {
+		t.Fatal("create_slides missing with store")
+	}
+}
+
 func TestBuildBaseTools_HostObservationsWithoutEdgeService(t *testing.T) {
 	devices := devicebiz.NewUsecase(&hostInventoryFixture{}, nil, nil)
 	bag := NewRegistry(nil, nil, devices, &fakePromQuerier{}, nil, nil, nil, nil).BuildBaseTools()

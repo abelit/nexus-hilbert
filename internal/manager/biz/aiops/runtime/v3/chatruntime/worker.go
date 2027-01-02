@@ -703,9 +703,11 @@ var coordinatorOnlyTools = map[string]bool{
 // despite a non-"read" Class, because they only produce a benign read-only
 // artifact (host an HTML page) with no infrastructure side-effect. The write
 // gate exists to guard arbitrary host exec (cloud_bash) / install (destructive),
-// not page generation — so serve_page stays usable in normal chat regardless.
+// not page generation — so serve_page / create_slides stay usable in normal chat
+// regardless.
 var alwaysAvailableTools = map[string]bool{
-	"serve_page": true,
+	"serve_page":    true,
+	"create_slides": true,
 }
 
 // filterToolsForAgent applies the agent persona's whitelist + blacklist
